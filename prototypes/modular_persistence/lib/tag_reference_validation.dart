@@ -48,13 +48,19 @@ Future<Set<(String, String)>> validateTagReferences(ProbeDatabase db) async {
   );
   if (pending.isNotEmpty) throw const InvalidTagHistory();
   for (final receipt in await db.customSelect('SELECT * FROM receipts').get()) {
-    final input = jsonDecode(receipt.read<String>('input'));
+    var input = jsonDecode(receipt.read<String>('input'));
     if (input is! List || input.isEmpty) throw const InvalidTagHistory();
     final key = (
       receipt.read<String>('workspace'),
       receipt.read<String>('result_id'),
     );
     // Metadata commands may share a public ID with a different module.
+    if (input.first == 'merchant-v1' && db.merchantsAware) continue;
+    if (input.first == 'merchant-post-v1' && db.merchantsAware) {
+      if (input.length != 3 || input[1] is! List || (input[1] as List).isEmpty)
+        throw const InvalidTagHistory();
+      input = input[1];
+    }
     if (input.first == 'tag-v1' ||
         input.first == 'category-v1' ||
         input.first == 'archive-v1')
