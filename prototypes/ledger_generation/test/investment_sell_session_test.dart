@@ -151,6 +151,26 @@ void main() {
     return planned;
   }
 
+  test(
+    'generic LedgerStore path rejects an unpaired dividend cash credit',
+    () async {
+      final before = await source.balance(bankRef());
+      final posting = Posting.investmentDividend(
+        id: PublicId.generate(),
+        operation: operation(),
+        date: BusinessDate(2028, 1, 2),
+        account: bankRef(),
+        investmentDividendId: PublicId.generate(),
+        gross: Money.parse(usd, '10'),
+        withholdingTax: Money.parse(usd, '1'),
+        fee: Money.parse(usd, '0'),
+        cashCredit: Money.parse(usd, '9'),
+      );
+      await expectLater(source.post(posting), throwsStateError);
+      expect(await source.balance(bankRef()), before);
+    },
+  );
+
   test('21 to 22 keeps buy and starts with no sale facts', () async {
     final before = jsonDecode(utf8.decode(await source.snapshot())) as Map;
     final recovery = (await source.backup(password)).recoveryKey;
