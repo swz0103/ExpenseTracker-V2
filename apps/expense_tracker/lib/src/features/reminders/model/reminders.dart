@@ -74,6 +74,7 @@ final class ReminderBook implements Listenable {
     required this.entries,
     required this.budgets,
     required this.budgetService,
+    this._amountsHidden,
   });
 
   /// Changes of [reminderTopics] only.
@@ -86,6 +87,12 @@ final class ReminderBook implements Listenable {
   final EntryReader entries;
   final BudgetReader budgets;
   final BudgetService budgetService;
+
+  final bool Function()? _amountsHidden;
+
+  /// Whether the 隱藏金額 switch is on: what goes to the phone's
+  /// notifications then names no amount (review 51 4).
+  bool get amountsHidden => _amountsHidden?.call() ?? false;
 
   /// The ledger's today, read each time: a book followed past midnight
   /// moves on with it.
