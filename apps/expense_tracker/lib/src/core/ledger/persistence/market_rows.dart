@@ -28,6 +28,11 @@ typedef Market = ({
   Map<String, DoubtedFigure> doubtedRates,
   Map<String, DoubtedFigure> doubtedSellRates,
   DateTime? ratesOn,
+
+  /// The rates of [rates] and [sellRates] an earlier board gave, kept
+  /// while a later one left their currency out (PKG-02): each with the
+  /// day of the board it is of, not [ratesOn].
+  Map<String, DateTime> rateDays,
   MarketHistory history,
 });
 
@@ -86,6 +91,7 @@ Market _marketFrom(
   final doubtedSellRates = <String, DoubtedFigure>{};
   DateTime? quotedOn;
   DateTime? ratesOn;
+  final rateDays = <String, DateTime>{};
   Map<String, Object?> part(Map<String, Object?> json, String key) =>
       json[key] as Map<String, Object?>? ?? const {};
   // What the last fetch doubted (D101), kept beside the figures, each
@@ -141,6 +147,11 @@ Market _marketFrom(
         }
         doubted(json, 'doubted', doubtedRates);
         doubted(json, 'doubtedSell', doubtedSellRates);
+        // A rate kept from an earlier board, with its day (PKG-02).
+        for (final MapEntry(:key, :value) in part(json, 'days').entries) {
+          if (value is! String) throw const FormatException('days');
+          rateDays[key] = dayOf(DateTime.parse(value));
+        }
         // The board's day: what a rate doubted is weighed by (D101); a
         // day that cannot be read only leaves it unknown.
         if (json['asOf'] case final String on) {
@@ -162,6 +173,7 @@ Market _marketFrom(
     doubtedRates: doubtedRates,
     doubtedSellRates: doubtedSellRates,
     ratesOn: ratesOn,
+    rateDays: rateDays,
     history: historyOf(dayRows),
   );
 }

@@ -372,7 +372,8 @@ final class MarketDayWrites {
 }
 
 /// The dated rates and closes of a book (D58): its day rows' [history],
-/// with the latest board ([rates], [sellRates], of [ratesOn]) and closes
+/// with the latest board ([rates], [sellRates], of [ratesOn], a rate kept
+/// from an earlier board of its day in [rateDays]) and closes
 /// ([prices], each of its day in [days]) on their days where the rows do
 /// not already give them, as for a book kept before D58, whose only days
 /// are those.
@@ -381,14 +382,16 @@ MarketHistory datedMarket({
   required Map<String, double> rates,
   required Map<String, double> sellRates,
   required DateTime? ratesOn,
+  Map<String, DateTime> rateDays = const {},
   required Map<String, double> prices,
   required Map<String, DateTime> days,
 }) {
   final writes = MarketDayWrites(history);
   void latest(MarketSeries series, Map<String, double> figures, DateTime? on) {
-    if (on == null) return;
     for (final MapEntry(:key, :value) in figures.entries) {
-      writes.keep(series, key, BusinessDate.of(on), value);
+      final day = rateDays[key] ?? on;
+      if (day == null) continue;
+      writes.keep(series, key, BusinessDate.of(day), value);
     }
   }
 
