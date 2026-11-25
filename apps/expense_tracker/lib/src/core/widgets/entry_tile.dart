@@ -345,7 +345,8 @@ class EntryRow extends StatelessWidget {
 }
 
 /// Deletes [entries] as one change, each with the entries written as one
-/// with it (an entry's group goes with it), and tells it with 復原 (D82):
+/// with it (an entry's group goes with it) and a purchase's refunds
+/// (D127, `EntryCommands.removeAll`), and tells it with 復原 (D82):
 /// the one way an entry is deleted, from its form, a swipe or a pick of
 /// many; it is not asked first. Returns what was deleted; none when the
 /// book refuses (a later sale would be short of shares), which it says
@@ -362,7 +363,11 @@ List<Entry> deleteEntries(
   });
   if (removed.isEmpty) return removed;
   Haptics.medium();
-  final one = picked.length == 1 ? picked.single : null;
+  // One picked that took its refunds along (D127) is told as how many.
+  final one =
+      picked.length == 1 && !removed.any((e) => e.refundOf == picked.single.id)
+      ? picked.single
+      : null;
   showUndo(
     context,
     one == null

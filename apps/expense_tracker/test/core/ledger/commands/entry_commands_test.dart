@@ -213,8 +213,9 @@ void main() {
     test('a refund whose purchase is not in the book stays; with its '
         'purchase it comes back', () {
       final ledger = book20();
-      ledger.entryCommands.remove('buy');
+      // The refund first: deleting the purchase takes it along (D127).
       final refund = ledger.entryCommands.removeAll(['ref']);
+      ledger.entryCommands.remove('buy');
       expect(ledger.entryCommands.restoreAll(refund), isFalse);
       expect(trashed(ledger), ['buy', 'ref']);
       expect((ledger.problem.value! as StayedInTrash).count, 1);
@@ -360,13 +361,14 @@ void main() {
       expect(ledger.trash.all.length, 2);
     });
 
-    test('a purchase alone needs only its account reopened', () {
+    test('a purchase needs only its account reopened, and brings its refund '
+        '(D127)', () {
       final ledger = book();
       final buy = ledger.trash.all.firstWhere((t) => t.entry.id == 'buy');
       expect(ledger.entryCommands.holdsOf(buy), [isA<ClosedAccounts>()]);
       expect(ledger.entryCommands.restoreTrashed(buy, reopen: true), isTrue);
       expect(ledger.account('bank').archived, isFalse);
-      expect([for (final e in ledger.entries.all) e.id], ['buy']);
+      expect([for (final e in ledger.entries.all) e.id], ['buy', 'ref']);
     });
   });
 
@@ -822,6 +824,52 @@ void main() {
       expect(l.entryCommands.moveToAccount([l.entries.byId('p')!], 'bank2'), 1);
       expect(l.entries.byId('r')!.account, 'bank2');
       expect(l.balanceService.balance('bank'), 100000);
+    });
+  });
+
+  // R44 1 (D127): book20's purchase of 300 on 銀行 and its refund of 100.
+  group('D127: a purchase goes to the trash with its refunds', () {
+    test('deleted: the refund goes too, no spending below nothing', () {
+      final ledger = book20();
+      final removed = ledger.entryCommands.removeAll(['buy']);
+      expect([for (final e in removed) e.id]..sort(), ['buy', 'ref']);
+      expect(trashed(ledger), ['buy', 'ref']);
+      // 1000 less g1 and a (5 and 7): the purchase and refund both gone.
+      expect(ledger.balanceService.balance('bank'), 988);
+      // Undone: both back.
+      expect(ledger.entryCommands.restoreAll(removed), isTrue);
+      expect(live(ledger), ['buy', 'ref', 'g1', 'g2', 'a']);
+    });
+
+    test('remove takes the refund too, and restore brings it back', () {
+      final ledger = book20();
+      final buy = ledger.entryCommands.remove('buy')!;
+      expect(trashed(ledger), ['buy', 'ref']);
+      expect(ledger.entryCommands.restore(buy), isTrue);
+      expect(trashed(ledger), isEmpty);
+    });
+
+    test('the purchase put back from the trash brings its refund', () {
+      final ledger = book20();
+      ledger.entryCommands.removeAll(['buy']);
+      final buy = ledger.trash.all.firstWhere((t) => t.entry.id == 'buy');
+      expect(ledger.entryCommands.holdsOf(buy), isEmpty);
+      expect(ledger.entryCommands.restoreTrashed(buy), isTrue);
+      expect(live(ledger), ['buy', 'ref', 'g1', 'g2', 'a']);
+      expect(trashed(ledger), isEmpty);
+    });
+
+    test('a refund whose purchase is gone for good stays in the trash', () {
+      final ledger = book20();
+      ledger.entryCommands.removeAll(['buy']);
+      ledger.entryCommands.discardTrashed(
+        ledger.trash.all.where((t) => t.entry.id == 'buy').toList(),
+      );
+      final ref = ledger.trash.all.single;
+      expect(ledger.entryCommands.holdsOf(ref), [isA<OriginalGone>()]);
+      expect(ledger.entryCommands.restoreTrashed(ref), isFalse);
+      expect(trashed(ledger), ['ref']);
+      expect(ledger.entries.byId('ref'), isNull);
     });
   });
 }

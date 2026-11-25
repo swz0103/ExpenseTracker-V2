@@ -15,7 +15,6 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | ACC-01 | 2.4 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending |
 | ACC-02 | 2.4 | p2_4_accounts_test.dart | yes | bank to card flips +5,000 to -5,000 for an account nothing names; the US$-to-card half is fixed in FIX-R45 (D125). Under D125 an account with records keeps its kind, and one without starts over at 0 after asking, which this test's "stays 5,000" does not allow: owner to restate it |
 | ACC-03 | 2.4 | p2_4_accounts_test.dart | yes | editing the balance to 9,000 moves the Aug 31 balance from 5,000 to 10,000 |
-| LOG-06 | 2.4 | p2_4_accounts_test.dart | yes | deleting the purchase leaves spending of -1,000 |
 | F22 | 2.5 | p2_5_market_test.dart | yes | only the silent-failure part: an unreadable board writes nothing to the diagnostics log; the live parse failure itself is not reproducible offline |
 | INV-02 | 2.5 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000 |
 | PKG-02 | 2.5 | p2_5_market_test.dart | yes | JPY missing from the second board is dropped from the stored rates |
@@ -286,6 +285,13 @@ Work package N4 (the import/export contract) and D100. No known-defect id is fix
 ## fixed in FIX-R39
 
 Review round 37 (findings 1–3) and the notices' salt under a Keystore that never seals. No known-defect id: the findings are stated by ordinary tests. A refund goes back in the currency of its spending, card spending to the card, one rule for the composer and the import, an import's refund weighed against spending of the same file (#1): `packages/ledger/entries/test/rules/entry_rules_test.dart` ("a refund goes back in the currency…"), `test/features/import_export/model/import_reader_test.dart` ("a refund naming its spending (review 37 1)"); a 群組 of the file never joins one of the book or its trash (#2): `import_reader_test.dart` ("a 群組 of the file (review 37 2)"); importing into a book already holding part of the file, some files forged (#3): `test/scenarios/import_export/round_trip_test.dart`; the salt kept plain while the Keystore will not seal, the same at every start: `test/core/platform/preferences_test.dart` ("review 37: …").
+
+## fixed in FIX-R45
+
+- LOG-06 (2.4): a purchase goes to the trash with its refunds and comes back with them; a refund whose purchase is gone for good is not put back (D127, review 44 1). `p2_4_accounts_test.dart`; `test/core/ledger/commands/entry_commands_test.dart` ("D127: …"); `test/features/entries/ui/trash_section_test.dart`.
+- ACC-02 (2.4), its second test: a US$ account cannot become a card (D125, review 43 4); the first test stays open (see its row). `test/features/accounts/model/account_form_test.dart` ("D125: …"), `test/features/accounts/forms/account_editor_state_test.dart`.
+
+Review round 43 (findings 1, 3, 4 …) are stated by ordinary tests: `packages/ledger/entries/test/rules/refund_carry_test.dart`, `test/core/ledger/commands/entry_commands_test.dart` ("D126: …"), `test/features/entries/model/compose_form_test.dart` ("D126: …"), `test/features/accounts/model/account_form_test.dart` ("R43 3: …").
 
 ## not covered
 

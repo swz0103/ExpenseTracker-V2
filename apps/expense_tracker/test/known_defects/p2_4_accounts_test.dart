@@ -133,5 +133,5 @@ void main() {
     }
     // Either the purchase stays (4,000) or the refund went with it (0).
     expect(ledger.reportService.expense(2026, 10), greaterThanOrEqualTo(0));
-  }, skip: knownDefect('LOG-06', '2.4'));
+  });
 }

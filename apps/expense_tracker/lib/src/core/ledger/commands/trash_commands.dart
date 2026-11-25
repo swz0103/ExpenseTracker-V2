@@ -83,7 +83,7 @@ final class TrashCommands {
   /// trades kept since, and false with nothing changed when a hold of
   /// [holdsOf] is not agreed: [reopen] opens the closed accounts again,
   /// [withOriginal] puts the refunds' purchases in the trash back first.
-  /// A refund whose purchase is gone for good needs no answer here. When
+  /// A refund whose purchase is gone for good stays (D127). When
   /// the putting back cannot be done, an account opened for it is closed
   /// again. The screens are told once, when it is done or undone, never
   /// of a state between.
@@ -111,7 +111,8 @@ final class TrashCommands {
           if (!withOriginal) return false;
           originals.add(purchase);
         case OriginalGone():
-          break;
+          // Nothing left for it to give back (D127).
+          return false;
       }
     }
     final entry = trashed.entry;
@@ -128,7 +129,11 @@ final class TrashCommands {
     final placed = <Trashed>[];
     // The purchases first, then the refunds that name them.
     for (final root in [...originals, trashed]) {
-      final back = _withGroup(root);
+      final back = [
+        for (final t in _withGroup(root))
+          if (!placed.contains(t)) t,
+      ];
+      if (back.isEmpty) continue;
       if (!_place(back)) {
         _undoPlaced(placed, before, closed);
         return false;
@@ -153,18 +158,32 @@ final class TrashCommands {
     return true;
   }
 
-  /// [root] with the entries of its group still in the trash, as they
-  /// come back from it together: what [holdsOf] weighs is what
+  /// [root] with the entries of its group still in the trash, and the
+  /// refunds there of any of them with their groups (D127), as they come
+  /// back from it together: what [holdsOf] weighs is what
   /// [restoreTrashed] puts back.
   List<Trashed> _withGroup(Trashed root) {
-    final group = root.entry.group;
+    final back = <Trashed>[root];
+    final groups = <String>{?root.entry.group};
+    final ids = {root.entry.id};
+    for (var grew = true; grew;) {
+      grew = false;
+      for (final t in _trash.all) {
+        if (back.contains(t) || _entries.byId(t.entry.id) != null) continue;
+        final group = t.entry.group;
+        if ((group != null && groups.contains(group)) ||
+            ids.contains(t.entry.refundOf)) {
+          back.add(t);
+          ids.add(t.entry.id);
+          if (group != null) groups.add(group);
+          grew = true;
+        }
+      }
+    }
+    // In the trash's order.
     return [
       for (final t in _trash.all)
-        if (identical(t, root) ||
-            (group != null &&
-                t.entry.group == group &&
-                _entries.byId(t.entry.id) == null))
-          t,
+        if (back.contains(t)) t,
     ];
   }
 
