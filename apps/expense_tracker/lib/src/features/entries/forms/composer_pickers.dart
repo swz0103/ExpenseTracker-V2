@@ -46,14 +46,10 @@ extension ComposerPickers on ComposerState {
   }
 
   Future<void> chooseDate() async {
-    final marked = {
+    Set<DateTime> marksOf(int year, int month) => {
       // Exception to as-of-today: the date picker marks every day something is
-      // written on.
-      for (final e in composerLedger.entries.inMonth(
-        form.date.year,
-        form.date.month,
-      ))
-        e.date,
+      // written on, in each month it pages to (review 50 7).
+      for (final e in composerLedger.entries.inMonth(year, month)) e.date,
     };
     final day = await openPage<DateTime>(
       Words.date,
@@ -65,7 +61,7 @@ extension ComposerPickers on ComposerState {
             ? composerLedger.today
             : latestEntryDay(composerLedger.today),
         today: composerLedger.today,
-        marked: marked,
+        marksOf: marksOf,
         color: color,
         onPick: done,
       ),
