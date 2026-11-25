@@ -338,6 +338,22 @@ void main() {
       expect(booked(ledger), 1);
     });
 
+    testWidgets('review 47 4: left open over midnight, the day due is '
+        'booked by itself', (tester) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      final ledger = bookWithRent(tester);
+      expect(booked(ledger), 0);
+      // Midnight comes two minutes on, with the app in front all along.
+      clock.advance(const Duration(minutes: 3));
+      await tester.pump(const Duration(minutes: 3));
+      await until(tester, () => booked(ledger) > 0);
+      expect(ledger.today, DateTime.utc(2026, 11, 5));
+      expect(startup.state, isA<Ready>());
+      expect(booked(ledger), 1);
+    });
+
     testWidgets('a lock that is done before the app is resumed never lets '
         'it be written to the closed ledger', (tester) async {
       await setUpLedger(tester);
