@@ -19,7 +19,7 @@ import '../../../core/formatting/words.dart';
 import '../../../core/messages/done_messages.dart';
 import '../../../core/messages/trash_messages.dart';
 import '../../../core/messages/validation_messages.dart'
-    show kindChangeInUseWords;
+    show kindChangeInUseWords, kindChangeQuestion;
 import 'account_editor.dart';
 import 'loan_fields.dart';
 import 'account_editor_edit_card.dart';
@@ -483,12 +483,8 @@ class AccountEditorState extends State<AccountEditor> {
   /// first (D125); its balance and limit fields show the fresh start.
   Future<void> _pickKind(AccountKind kind) async {
     if (accountForm.asksBeforeKind(kind)) {
-      final ok = await confirm(
-        context,
-        '改成「${_kindLabel(kind)}」？',
-        '改類型',
-        body: '目前餘額、信用額度和結帳日會重設，請重新填寫。',
-      );
+      final (title, action, body) = kindChangeQuestion(_kindLabel(kind));
+      final ok = await confirm(context, title, action, body: body);
       if (!ok || !mounted) return;
     }
     setState(() {

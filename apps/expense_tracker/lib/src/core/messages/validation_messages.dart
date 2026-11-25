@@ -16,6 +16,24 @@ const loanRateTooSmall = '利率最小是 0.01%';
 /// under its kinds, and when a change is refused.
 const kindChangeInUseWords = '已有紀錄的帳戶不能改類型';
 
+/// What is asked before an account nothing names starts over as the
+/// kind called [label] (D125): the title, the yes and the words under it.
+(String, String, String) kindChangeQuestion(String label) =>
+    ('改成「$label」？', '改類型', '目前餘額、信用額度和結帳日會重設，請重新填寫。');
+
+/// Why a form put aside cannot be kept under the category [name], since
+/// merged away or removed (review 44 3).
+String categoryGoneWords(String name) => '分類「$name」已不在，請重新選擇';
+
+/// Why a form put aside cannot pay for a person since archived or
+/// removed (review 44 3).
+const personGoneWords = '代墊的對象已封存或刪除，請重新選擇';
+
+/// Why a category cannot be named [name]: the book keeps it for itself
+/// (review 43 7), a # being a tag's mark.
+String reservedCategoryWords(String name) =>
+    name.startsWith('#') ? '分類名稱不能以 # 開頭，# 是標籤的記號' : '「$name」是帳本保留的名稱，請換一個';
+
 /// Why an account's kind changed without the fresh start it needs is not
 /// saved (D125): picked again from 類型, it is asked first.
 const kindNotAgreedWords = '改類型會重設餘額，請從「類型」重新選擇';

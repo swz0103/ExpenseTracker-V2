@@ -421,10 +421,10 @@ final class ComposeForm {
       category,
       for (final (part, _) in parts ?? const <(String, int)>[]) part,
     ]) {
-      if (gone.contains(name)) return '分類「$name」已不在，請重新選擇';
+      if (gone.contains(name)) return categoryGoneWords(name);
     }
     for (final (person, _) in lending ? lent! : const <(String, int)>[]) {
-      if (gone.contains(person)) return '代墊的對象已封存或刪除，請重新選擇';
+      if (gone.contains(person)) return personGoneWords;
     }
     return null;
   }
