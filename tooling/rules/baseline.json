@@ -150,7 +150,7 @@
     "apps/expense_tracker/lib/src/features/reports/ui/report_blocks.dart": 9,
     "apps/expense_tracker/lib/src/features/reports/ui/report_habits.dart": 10,
     "apps/expense_tracker/lib/src/features/reports/ui/reports.dart": 1,
-    "apps/expense_tracker/lib/src/features/reports/ui/reports_page_state.dart": 41,
+    "apps/expense_tracker/lib/src/features/reports/ui/reports_page_state.dart": 40,
     "apps/expense_tracker/lib/src/features/settings/model/app_update.dart": 1,
     "apps/expense_tracker/lib/src/features/settings/ui/preferences_section.dart": 13,
     "apps/expense_tracker/lib/src/features/settings/ui/update_panel.dart": 8,
