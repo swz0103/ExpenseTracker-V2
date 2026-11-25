@@ -325,6 +325,43 @@ final class Entry {
     mark: mark,
   );
 
+  /// This refund with what it gives back of its spending as that
+  /// spending now stands (D126): the [account] it went back to, its
+  /// [category], [parts], [tags] and worth at [home].
+  Entry withShare({
+    required String account,
+    required String category,
+    required List<(String, int)> parts,
+    required List<String> tags,
+    required int? home,
+  }) => Entry(
+    id: id,
+    date: date,
+    type: type,
+    amount: amount,
+    account: account,
+    category: category,
+    note: note,
+    to: to,
+    holding: holding,
+    shares: shares,
+    recurring: recurring,
+    merchant: merchant,
+    tags: tags,
+    parts: parts,
+    fee: fee,
+    tax: tax,
+    refundOf: refundOf,
+    installments: installments,
+    average: average,
+    split: split,
+    home: home,
+    received: received,
+    group: group,
+    dayTrade: dayTrade,
+    mark: mark,
+  );
+
   /// This entry under another [id], as the store knows it after an edit.
   Entry withId(String id) => _with(id: id);
 

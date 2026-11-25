@@ -193,6 +193,22 @@ final class RefundExceedsRemaining extends RecordIssue {
   final int left;
 }
 
+/// A spending changed to less than its refunds already gave back
+/// (D126): [refunded] is what they gave back.
+final class RefundedBeyondAmount extends RecordIssue {
+  const RefundedBeyondAmount(this.refunded);
+
+  final int refunded;
+}
+
+/// A spending's split changed so that the part of [category] is less
+/// than its refunds already gave back under it (D126).
+final class RefundedBeyondPart extends RecordIssue {
+  const RefundedBeyondPart(this.category);
+
+  final String category;
+}
+
 /// A part of a split of nothing, or less.
 final class SplitPartNotPositive extends RecordIssue {
   const SplitPartNotPositive();

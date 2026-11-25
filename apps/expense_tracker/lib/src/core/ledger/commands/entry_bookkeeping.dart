@@ -107,8 +107,10 @@ final class EntryBookkeeping {
   /// ledger holds when [replacing] names it, with the accounts [opening]
   /// brings, [settling] the account they settle before it is archived
   /// (`EntryCommands.addSettlement`), [back] when they come back from the trash or an
-  /// undo on the days the book held them on. Shares are checked by
-  /// replaying the trades afterwards.
+  /// undo on the days the book held them on. A refund among them whose
+  /// spending is among them too is checked against that spending as
+  /// written (D126). Shares are checked by replaying the trades
+  /// afterwards.
   void check(
     Iterable<Entry> entries, {
     Iterable<String> replacing = const [],
@@ -117,16 +119,39 @@ final class EntryBookkeeping {
     bool back = false,
   }) {
     final replaced = {...replacing};
-    final errors = [
-      for (final e in entries)
-        ...?refusals(
-          e,
-          replacing: replaced.contains(e.id) ? _entries.byId(e.id) : null,
-          opening: opening,
-          settling: settling,
-          back: back,
-        ),
-    ];
+    final written = {for (final e in entries) e.id: e};
+    // A refund written with its spending is checked against the spending
+    // as it is written, with what its other refunds give back by then.
+    ({Entry original, int left})? refunding(Entry e, Entry? was) {
+      final original = written[e.refundOf];
+      if (original == null) return null;
+      var given = 0;
+      for (final r in _entries.refundsOf(original.id)) {
+        if (!written.containsKey(r.id)) given += r.amount;
+      }
+      for (final r in written.values) {
+        if (r.refundOf == original.id && r.id != e.id) given += r.amount;
+      }
+      // The rules add back what the refund replaced gave of the same.
+      final own = was?.refundOf == e.refundOf ? was!.amount : 0;
+      return (original: original, left: original.amount - given - own);
+    }
+
+    final errors = <RecordIssue>[];
+    for (final e in entries) {
+      final was = replaced.contains(e.id) ? _entries.byId(e.id) : null;
+      errors.addAll(
+        refusals(
+              e,
+              replacing: was,
+              opening: opening,
+              settling: settling,
+              back: back,
+              refunding: refunding(e, was),
+            ) ??
+            const [],
+      );
+    }
     if (errors.isNotEmpty) throw RecordRefused(errors);
   }
 
@@ -137,6 +162,7 @@ final class EntryBookkeeping {
     Iterable<Account> opening = const [],
     String? settling,
     bool back = false,
+    ({Entry original, int left})? refunding,
   }) {
     final errors = [
       for (final issue in _validator.issues(
@@ -144,6 +170,7 @@ final class EntryBookkeeping {
         replacing: replacing,
         holdings: false,
         opening: opening,
+        refunding: refunding,
         settling: settling,
         back: back,
       ))

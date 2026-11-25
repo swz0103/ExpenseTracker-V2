@@ -476,8 +476,17 @@ final class ComposeForm {
       build(wholeSplit: true),
       replacing: editing,
     );
-    return found == null ? null : validationMessage(found);
+    if (found != null) return validationMessage(found);
+    return _refundsProblem(build());
   }
+
+  /// Why the refunds of the spending being changed cannot follow [e]
+  /// (D126), as the save asks again; null when they can.
+  String? _refundsProblem(Entry e) =>
+      switch (ledger.entryQueryService.refundsAfter(e)) {
+        RefundsRefused(:final issue) => validationMessage(issue),
+        RefundsCarried() => null,
+      };
 
   /// What [warning] and [saleCost] were last worked out for, and what
   /// they came to (compose_form_trade.dart).
@@ -494,6 +503,7 @@ final class ComposeForm {
       final was = ledger.entries.byId(e.id);
       final found = ledger.entryValidator.validate(e, replacing: was);
       if (found != null) return validationMessage(found);
+      if (_refundsProblem(e) case final said?) return said;
     }
     return null;
   }
