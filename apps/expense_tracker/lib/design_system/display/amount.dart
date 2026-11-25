@@ -5,11 +5,11 @@
 library;
 
 import 'package:core/foundation_values.dart' show Currency;
+import 'package:core/fx/fixed_point.dart' show rateScale;
 import 'package:core/money/amount_format.dart';
 import 'package:core/percent/percent.dart';
 
 import '../../src/core/formatting/words.dart';
-import '../../src/core/ledger/models/fixed_point.dart' show rateScale;
 
 export 'package:core/money/amount_format.dart' show groupDigits;
 export 'package:core/percent/percent.dart' show divideRounded, isOver, percent;

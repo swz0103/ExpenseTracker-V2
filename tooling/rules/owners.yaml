@@ -31,7 +31,7 @@ items:
     owner:
       - packages/core/lib/src/foundation_values/fx.dart
       - apps/expense_tracker/lib/src/core/ledger/repositories/market_data_repository.dart
-      - apps/expense_tracker/lib/src/core/ledger/models/fixed_point.dart
+      - packages/core/lib/fx/fixed_point.dart
     target: packages/core/lib/fx/
     status: scattered
     plan: "D58's dated table is owned (fx-dated-table); left: move the conversion arithmetic of market_data_repository into packages/core/lib/fx, fixed_point keeping only the arithmetic."
