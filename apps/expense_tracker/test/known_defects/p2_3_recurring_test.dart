@@ -30,10 +30,10 @@ void main() {
       );
       final booked = ledger.recurringCommands.bookDue();
       // Booking US$5.00 as NT$500 would be wrong; it waits for a rate.
-      expect(booked, 0);
+      expect(booked.booked, 0);
+      expect(booked.held, hasLength(1));
       expect(ledger.entries.all, isEmpty);
     },
-    skip: knownDefect('LOG-01', '2.3'),
   );
 
   test('REC-01: resuming a paused item does not book the paused months', () {
@@ -77,7 +77,7 @@ void main() {
     ];
     expect(late, isEmpty);
     expect(ledger.balanceService.balance('bank'), 100000 - 3 * 390);
-  }, skip: knownDefect('REC-01', '2.3'));
+  });
 
   test(
     'F14: auto-booking does not repeat a period already entered by hand',

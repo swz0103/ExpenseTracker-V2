@@ -2,7 +2,7 @@
 
 Each row is a finding of the audit with a test that states the CORRECT behaviour and is skipped until its work package fixes it (`skip: knownDefect(id, package)`, see `known_defect.dart`). To run them all: `flutter test --dart-define=RUN_KNOWN_DEFECTS=true test/known_defects`.
 
-`fails-when-enabled` records whether the test FAILS when run enabled, i.e. whether it detects the defect today. `registry_test.dart` requires every skipped id to be listed here and no row to say `no`.
+`fails-when-enabled` records whether the test FAILS when run enabled, i.e. whether it detects the defect today. `registry_test.dart` requires every skipped id to be listed here and no row to say `no`; CI's step 「Known defects still fail」 (`tool/known_defects_still_fail.dart`) runs every skipped test enabled and fails when one passes, so a fixed row cannot stay here.
 
 The expectations were written against today's APIs. A fix that changes an API (for example `BudgetService.allowance`) must update the call in the test it un-skips; the asserted behaviour stays.
 
@@ -10,8 +10,6 @@ The expectations were written against today's APIs. A fix that changes an API (f
 |---|---|---|---|---|
 | BUD-01 | 2.2 | p2_2_budgets_test.dart | yes | raising the limit on Dec 10 rewrites November allowance to 15,000 (expects 10,000) |
 | F14 | 2.3 | p2_3_recurring_test.dart | yes | auto-booking adds a second entry on the day already entered by hand |
-| LOG-01 | 2.3 | p2_3_recurring_test.dart | yes | bookDue books 1 entry for a US$ item with no rate |
-| REC-01 | 2.3 | p2_3_recurring_test.dart | yes | resuming books April-November entries at once |
 | ACC-01 | 2.4 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending |
 | ACC-02 | 2.4 | p2_4_accounts_test.dart | yes | 2 tests; bank to card flips +5,000 to -5,000; a US$ account can become a card |
 | ACC-03 | 2.4 | p2_4_accounts_test.dart | yes | editing the balance to 9,000 moves the Aug 31 balance from 5,000 to 10,000 |
@@ -37,7 +35,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | JRN-10 | 待決定 | p2_0_journal_test.dart | yes | old shape: instalments on an account that is not a card (1) |
 | DAY-01 | 待決定 | r15_day_targets_test.dart | yes | 2 tests; the week strip and the recurring calendar have day cells 37-47 dp wide at 320 and 360 dp (seven across), under Android's 48 dp |
 
-28 findings covered.
+26 findings covered.
 
 ## fixed in FIX-R34
 
@@ -286,6 +284,10 @@ Work package N4 (the import/export contract) and D100. No known-defect id is fix
 ## fixed in FIX-R39
 
 Review round 37 (findings 1–3) and the notices' salt under a Keystore that never seals. No known-defect id: the findings are stated by ordinary tests. A refund goes back in the currency of its spending, card spending to the card, one rule for the composer and the import, an import's refund weighed against spending of the same file (#1): `packages/ledger/entries/test/rules/entry_rules_test.dart` ("a refund goes back in the currency…"), `test/features/import_export/model/import_reader_test.dart` ("a refund naming its spending (review 37 1)"); a 群組 of the file never joins one of the book or its trash (#2): `import_reader_test.dart` ("a 群組 of the file (review 37 2)"); importing into a book already holding part of the file, some files forged (#3): `test/scenarios/import_export/round_trip_test.dart`; the salt kept plain while the Keystore will not seal, the same at every start: `test/core/platform/preferences_test.dart` ("review 37: …").
+
+## fixed in FIX-R46
+
+Review round 45. LOG-01 and REC-01 were already fixed (R5 holds a foreign day with no rate; D61 holds a resumed item with more than one day waiting): `p2_3_recurring_test.dart` runs both in the ordinary suite (LOG-01 updated to the `AutoBooking` result: nothing booked, one held). A row whose test passes when enabled is now caught: CI's 「Known defects still fail」 step, `tool/known_defects_still_fail.dart`, `test/tool/known_defects_still_fail_test.dart`.
 
 ## not covered
 
