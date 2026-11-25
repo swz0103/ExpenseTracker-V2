@@ -206,4 +206,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(at('Apple'), apple);
   });
+
+  testWidgets('a US\$ entry reads as US\$ on its tag\'s page and its '
+      'merchant\'s, never as NT\$ cents (review 41 #2)', (tester) async {
+    ledger = book();
+    ledger.accountCommands.addAccount(
+      const Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+    );
+    ledger.entryCommands.add(
+      Entry(
+        id: 'diner',
+        date: DateTime.utc(2026, 9, 25),
+        type: EntryType.expense,
+        // US\$12.50, worth NT\$401 that day.
+        amount: 1250,
+        home: 401,
+        account: 'usd',
+        category: '飲食日常',
+        merchant: 'Diner',
+        note: '早餐',
+        tags: const ['美國行'],
+      ),
+    );
+    for (final path in [
+      ['#美國行'],
+      ['商家', 'Diner'],
+    ]) {
+      await show(tester, 390, 1, book: ledger);
+      await go(tester, ['更多', '標籤與商家', ...path]);
+      expect(find.text('−USD 12.50'), findsOneWidget, reason: '$path');
+      expect(find.text('1,250'), findsNothing, reason: '$path');
+    }
+  });
 }
