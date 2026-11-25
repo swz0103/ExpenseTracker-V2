@@ -1,4 +1,4 @@
-import 'package:design/display/amount.dart';
+import '../display/amount.dart';
 
 /// What a note says once a change is made (D82): every deletion,
 /// archive, merge, import and budget taken away is told on screen; one
@@ -30,3 +30,8 @@ abstract final class DoneWords {
   static String imported(int count) =>
       '已匯入 ${countOf(count, CountUnit.entries)}紀錄';
 }
+
+/// Why removing an account also empties [count] entries of the trash that
+/// still name it (D78); null when none do.
+String? trashedNamingNote(int count) =>
+    count == 0 ? null : '「最近刪除」裡還有 $count 筆用到它的紀錄，會一併永久清除，無法再放回';

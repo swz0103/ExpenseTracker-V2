@@ -24,9 +24,10 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../model/debts.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/messages/flow_messages.dart';
-import '../../../core/messages/trash_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'debts_page.dart';
 import 'debts_loan_card.dart';
@@ -101,7 +102,7 @@ class PersonPage extends StatelessWidget {
           validationMessage(const ArchivedOwing()),
           Words.settleArchive,
           body: SettleWords.owingBody(person.name),
-          cancel: SettleWords.keep,
+          cancel: Words.keep,
         );
         if (!settle || !context.mounted) return;
       }

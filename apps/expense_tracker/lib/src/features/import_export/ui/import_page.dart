@@ -17,7 +17,9 @@ import 'package:design/design_system.dart';
 
 import '../model/import_export.dart';
 import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/messages/import_messages.dart';
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/diagnostics/error_log.dart';

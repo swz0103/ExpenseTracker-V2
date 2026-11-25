@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/messages/amount_messages.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
@@ -13,6 +12,8 @@ import '../../../core/widgets/shown_amounts.dart';
 import 'package:design/spacing.dart';
 
 import '../model/debts.dart';
+
+import 'package:design/words/progress_words.dart';
 
 /// How much of a loan is paid, as a ring with the share in the middle.
 class PaidRing extends StatelessWidget {

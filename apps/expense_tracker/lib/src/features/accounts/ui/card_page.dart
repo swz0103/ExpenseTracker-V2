@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/messages/amount_messages.dart';
 import '../forms/account_editor.dart';
 import '../forms/reconcile_sheet.dart';
 import '../model/card_summary.dart';
@@ -28,6 +27,7 @@ import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
+import 'package:design/words/progress_words.dart';
 
 /// A credit card: the last statement and when it is due, with 繳卡款;
 /// what has been spent since, the credit left, purchases paid in

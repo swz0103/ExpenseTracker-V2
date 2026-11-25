@@ -17,7 +17,8 @@ import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../messages/done_messages.dart';
+import 'package:design/words/done_messages.dart';
+
 import '../../../design_system/display/status_messages.dart';
 
 import 'package:design/display/amount_text.dart';

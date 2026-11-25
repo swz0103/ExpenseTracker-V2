@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/messages/amount_messages.dart';
 
 import 'package:design/display/amount.dart';
 
@@ -18,6 +17,7 @@ import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+import 'package:design/words/progress_words.dart';
 
 /// Two white cards: what can be spent a day and where the month is
 /// heading; for a past month, what was spent a day and against the

@@ -6,11 +6,6 @@ import '../ledger/ledger.dart';
 
 import 'package:design/display/amount.dart';
 
-/// Why removing an account also empties [count] entries of the trash that
-/// still name it (D78); null when none do.
-String? trashedNamingNote(int count) =>
-    count == 0 ? null : '「最近刪除」裡還有 $count 筆用到它的紀錄，會一併永久清除，無法再放回';
-
 /// What to ask before putting an entry back that [hold] stands in the way
 /// of (D78): the title, the yes and the words under it.
 (String, String, String) restoreQuestion(RestoreHold hold) => switch (hold) {

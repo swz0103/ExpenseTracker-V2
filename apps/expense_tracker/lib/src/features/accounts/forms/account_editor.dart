@@ -9,10 +9,14 @@ import '../../../core/widgets/pickers.dart';
 import '../../../core/widgets/problem_note.dart';
 
 import '../model/account_form.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/messages/flow_messages.dart';
 
 import 'account_editor_state.dart';
+
+import 'package:design/words/words.dart';
 
 /// True when [ledger] has an open account, after offering to add one if
 /// it has none: entries, imports and recurring items all need one.
@@ -162,7 +166,7 @@ Future<String?> _settleInto(
       SettleWords.noAccount(currencyName(account.currency)),
       SettleWords.addAccount,
       body: SettleWords.noAccountBody(account.name),
-      cancel: SettleWords.keep,
+      cancel: Words.keep,
     );
     if (!add || !context.mounted) return null;
     await editAccount(context, ledger, currency: account.currency);

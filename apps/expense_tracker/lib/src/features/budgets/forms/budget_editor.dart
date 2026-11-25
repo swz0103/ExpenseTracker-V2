@@ -10,7 +10,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 import 'package:design/words/words.dart';
 
-import '../../../core/messages/done_messages.dart';
+import 'package:design/words/done_messages.dart';
 
 import 'package:design/display/amount.dart';
 
