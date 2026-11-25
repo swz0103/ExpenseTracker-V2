@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/update_messages.dart';
 
 import 'package:design/display/amount.dart';
@@ -16,6 +15,7 @@ import 'package:design/shape.dart';
 import 'package:design/components/panels.dart';
 import 'package:design/dialogs.dart';
 import 'package:design/spacing.dart';
+import 'package:design/words/progress_words.dart';
 
 /// A newer version: its name and what it changes in a few lines, with
 /// 更新, and 晚一點再說 or 略過這一版 under it. Only these close it: not a

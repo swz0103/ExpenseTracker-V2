@@ -21,8 +21,8 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../../../core/messages/done_messages.dart';
-import '../../../core/messages/trash_messages.dart';
+import 'package:design/words/done_messages.dart';
+
 import 'account_editor.dart';
 import 'loan_fields.dart';
 import 'account_editor_edit_card.dart';

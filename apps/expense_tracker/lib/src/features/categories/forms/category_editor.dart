@@ -9,7 +9,9 @@ import 'package:design/design_system.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/widgets/pickers.dart';
 
 import 'package:design/shape.dart';

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../core/messages/amount_messages.dart';
 
 import 'package:design/display/amount.dart';
 
@@ -34,6 +33,7 @@ import '../core/platform/preferences.dart';
 import 'package:design/findable.dart';
 
 import 'package:shell/setting_topic.dart';
+import 'package:design/words/progress_words.dart';
 
 /// 關於: the main card says the version and how it stands against the
 /// newest (已是最新, 有新版 with 更新, or the download with its bar); two

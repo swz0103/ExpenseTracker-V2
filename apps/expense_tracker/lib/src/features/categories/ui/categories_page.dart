@@ -15,7 +15,9 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/navigation/nav.dart';
 
 import 'package:design/shape.dart';

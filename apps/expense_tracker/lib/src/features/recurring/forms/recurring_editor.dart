@@ -14,7 +14,8 @@ import '../../../core/widgets/calculator.dart';
 import '../../../core/widgets/pickers.dart';
 import '../model/recurring_form.dart';
 import 'recurring_form_widgets.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
 
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';

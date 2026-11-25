@@ -62,7 +62,6 @@ abstract final class SettleWords {
   static String noAccountBody(String name) => '要先新增一個同幣別的帳戶來結清，還是保留「$name」不封存？';
 
   static const addAccount = '新增帳戶';
-  static const keep = '保留';
 
   /// The person page's question before someone with money left is
   /// settled and archived, for [name], under the archive rule's words.
