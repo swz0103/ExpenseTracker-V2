@@ -257,10 +257,16 @@ final class BalanceService {
         0;
   }
 
-  /// Counted foreign accounts left out of the totals for want of a rate.
+  /// Counted foreign accounts left out of the totals for want of a rate;
+  /// not an archived one holding nothing, which leaves nothing out
+  /// (review 51 5).
   List<Account> get unrated => [
     for (final a in _accounts.all)
-      if (a.foreign && a.inNetWorth && _market.rateOf(a.currency) == null) a,
+      if (a.foreign &&
+          a.inNetWorth &&
+          _market.rateOf(a.currency) == null &&
+          !(a.archived && balance(a.id) == 0))
+        a,
   ];
 
   /// What the book is worth at the end of [day], and what it is made of:
