@@ -140,16 +140,25 @@ final class CardSummary {
   /// tag's words) came to this year, of those that count [today]
   /// ([countsOn]): a 預定 one joins on its day. A refund of one (an
   /// annual fee waived) takes back what it gives back (r13 F7).
-  int markedThisYear(EntryMark mark) {
-    final year = today.year;
-    var total = 0;
-    for (var month = 1; month <= today.month; month++) {
-      for (final e in countedOn(_entries.inMonth(year, month), today)) {
-        total += _markedPart(e, mark);
-      }
+  int markedThisYear(EntryMark mark) => _marked(mark).$1;
+
+  /// What the card's entries marked [mark] came to this year and since
+  /// the last close, read once from the card's own entries (its index,
+  /// `ofAccount`), not the book's (review 45 2): kept for this summary.
+  (int, int) _marked(EntryMark mark) => _markedBy[mark] ??= () {
+    final year = DateTime.utc(today.year);
+    var thisYear = 0;
+    var sinceClose = 0;
+    for (final e in countedOn(_entries.ofAccount(card.id), today)) {
+      if (e.date.isBefore(year) && !e.date.isAfter(end)) continue;
+      final part = _markedPart(e, mark);
+      if (!e.date.isBefore(year)) thisYear += part;
+      if (e.date.isAfter(end)) sinceClose += part;
     }
-    return total;
-  }
+    return (thisYear, sinceClose);
+  }();
+
+  final _markedBy = <EntryMark, (int, int)>{};
 
   /// What [e] adds to the card's total of [mark]: its amount when marked
   /// so, less it for a refund of one so marked, else nothing.
@@ -163,13 +172,7 @@ final class CardSummary {
 
   /// What entries on the card marked [mark] came to since the last
   /// close: the cycle not billed yet, of those that count [today].
-  int markedSinceClose(EntryMark mark) {
-    var total = 0;
-    for (final e in countedOn(_entries.all, today)) {
-      if (e.date.isAfter(end)) total += _markedPart(e, mark);
-    }
-    return total;
-  }
+  int markedSinceClose(EntryMark mark) => _marked(mark).$2;
 
   /// The transfer that pays the statement from the main account; null
   /// when nothing is owed.
