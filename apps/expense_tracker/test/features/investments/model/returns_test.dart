@@ -110,6 +110,52 @@ void main() {
     expect(returnsOf(ledger).nextDividend('2330'), isNull);
   });
 
+  test('no yearly return once a starting position is sold, as while it is '
+      'held (review 52 #1)', () {
+    Ledger started(List<Entry> entries) => Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 10000000)],
+      categories: [],
+      entries: entries,
+      holdings: const [
+        Holding(
+          '0056',
+          '0056',
+          shares: 1000,
+          price: 100,
+          cost: 100000,
+          change: 0,
+        ),
+      ],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final buy = trade(
+      'b',
+      DateTime.utc(2026, 1, 10),
+      EntryType.buy,
+      100000,
+      shares: 1000,
+    );
+    final held = started([buy]);
+    expect(returnsOf(held).rate(code: '0056'), isNull);
+    // FIFO takes the starting lot: it said +482% a year at a flat price.
+    final sold = started([
+      buy,
+      trade(
+        's',
+        DateTime.utc(2026, 3, 1),
+        EntryType.sell,
+        100000,
+        shares: 1000,
+      ),
+    ]);
+    expect(sold.holdings.lotsOf('0056').any((l) => l.isOpening), isFalse);
+    expect(returnsOf(sold).rate(code: '0056'), isNull);
+    expect(returnsOf(sold).rate(), isNull);
+  });
+
   test('R26: on 29 February the last year and two years start after the '
       '28th, not after 1 March', () {
     final ledger = book(today: DateTime.utc(2028, 2, 29), [

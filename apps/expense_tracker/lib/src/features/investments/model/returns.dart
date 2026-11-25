@@ -83,7 +83,8 @@ final class Returns {
   /// The yearly money-weighted return of [code], or of everything invested
   /// when null: every trade and dividend, and what is still held as if sold
   /// at today's close. Null when it cannot be worked out, as for shares
-  /// held from before the book began (their buying day is not known).
+  /// held from before the book began, even once sold (their buying day
+  /// and cost are not among the flows).
   /// Only what counts [today] ([countsOn]): a trade an old book dated
   /// later joins on its day, as the holdings take it.
   double? rate({String? code}) =>
@@ -100,9 +101,12 @@ final class Returns {
         if (e.isInvestment) e,
     ];
     final codes = code == null ? {for (final e in invested) e.holding} : {code};
+    // A stock held from before the book began, sold since or not: what
+    // its starting shares cost, and when, is not among the flows, so a
+    // sale of them would count as money made from nothing (review 52 #1).
     for (final c in codes) {
       if (c == null) continue;
-      if (holdings.lotsOf(c).any((l) => l.isOpening)) return null;
+      if (holdings.startedWith(c)) return null;
     }
     final flows = <(DateTime, int)>[
       for (final e in invested)

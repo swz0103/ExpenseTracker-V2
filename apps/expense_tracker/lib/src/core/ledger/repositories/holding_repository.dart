@@ -41,6 +41,11 @@ abstract interface class HoldingReader {
   /// bought at standing in for one.
   bool hasQuote(String code);
 
+  /// Whether [code] was held from before the book began (a starting
+  /// position with shares), sold since or not: what was paid for those
+  /// shares, and when, is not known (review 52 #1).
+  bool startedWith(String code);
+
   /// The lots of [code] still held, oldest first.
   List<Lot> lotsOf(String code);
 
@@ -192,6 +197,10 @@ final class HoldingRepository implements HoldingReader {
 
   @override
   bool hasQuote(String code) => _start.any((h) => h.code == code);
+
+  @override
+  bool startedWith(String code) =>
+      _start.any((h) => h.code == code && h.shares > 0);
 
   @override
   List<Lot> lotsOf(String code) => _replayed.lotsOf(code);
