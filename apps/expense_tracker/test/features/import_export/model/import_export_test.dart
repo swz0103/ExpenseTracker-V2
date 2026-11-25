@@ -146,6 +146,28 @@ void main() {
     );
   });
 
+  test('review 4 F10: each entry of the book stands for one line of the '
+      'file; identical lines beyond it are brought in', () {
+    final ledger = emptyBook();
+    const text =
+        '日期,類型,金額,帳戶,備註\n'
+        '2026-10-01,支出,120,銀行,午餐\n'
+        '2026-10-01,支出,120,銀行,午餐\n'
+        '2026-10-01,支出,120,銀行,午餐\n';
+    final first = importCsv(importBookOf(ledger), text, fallback: 'cash');
+    expect(first.entries, hasLength(3));
+    // Keep one of the three, as if the other two were never imported.
+    addImport(ledger.entryCommands, first.only({0}));
+    final again = importCsv(importBookOf(ledger), text, fallback: 'cash');
+    expect(again.entries, hasLength(2));
+    expect(again.problems, ['第 2 行：帳本裡已經有這一筆']);
+    addImport(ledger.entryCommands, again);
+    expect(
+      importCsv(importBookOf(ledger), text, fallback: 'cash').entries,
+      isEmpty,
+    );
+  });
+
   test('every amount column is read as strictly as 金額: a fee, a tax, '
       'what a transfer brings in and the NT\$ worth, each said by its '
       'column (review 16: CSV per column)', () {

@@ -50,6 +50,10 @@ final class ImportReader {
   /// Refunds already given against spending in this file, by its id.
   final _refunded = <String, int>{};
 
+  /// How many lines of the file were left out as the same as an entry of
+  /// the book, by what makes them the same.
+  final _matched = <Object, int>{};
+
   /// The group each 群組 written in the file is kept under in the book.
   final _groupOf = <String, String>{};
   final _problems = <String>[];
@@ -316,7 +320,15 @@ final class ImportReader {
     }
     if (failure is RefundExceedsRemaining) return importNoOriginalWords;
     if (failure != null) return validationMessage(failure);
-    if (_already(book, made)) return '帳本裡已經有這一筆';
+    // One entry of the book stands for one line of the file (review 4
+    // F10): two lunches of 120 the same day, one kept, bring in the other.
+    final same = _sameAs(made);
+    final held = _alreadyIn(book, made);
+    final matched = _matched[same] ?? 0;
+    if (matched < held) {
+      _matched[same] = matched + 1;
+      return '帳本裡已經有這一筆';
+    }
     if (made.isRefund) {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
     }
@@ -610,20 +622,20 @@ final class ImportReader {
   }
 }
 
+/// What makes two entries the same for an import's duplicate check.
+(DateTime, EntryType, int, String, String, String?, String?, int) _sameAs(
+  Entry e,
+) => (e.date, e.type, e.amount, e.account, e.note, e.to, e.holding, e.shares);
+
+/// How many entries of the book are the same as [entry] ([_sameAs]).
 // Exception to as-of-today: a duplicate check looks at every entry written.
-bool _already(ImportBook book, Entry entry) => book.entries
-    .inMonth(entry.date.year, entry.date.month)
-    .any(
-      (e) =>
-          e.date == entry.date &&
-          e.type == entry.type &&
-          e.amount == entry.amount &&
-          e.account == entry.account &&
-          e.note == entry.note &&
-          e.to == entry.to &&
-          e.holding == entry.holding &&
-          e.shares == entry.shares,
-    );
+int _alreadyIn(ImportBook book, Entry entry) {
+  final key = _sameAs(entry);
+  return book.entries
+      .inMonth(entry.date.year, entry.date.month)
+      .where((e) => _sameAs(e) == key)
+      .length;
+}
 
 /// Spending from a Ministry of Finance e-invoice file, read by the one
 /// reader of them ([readInvoiceFile]): the 消費明細 CSV, with a 發票號碼
