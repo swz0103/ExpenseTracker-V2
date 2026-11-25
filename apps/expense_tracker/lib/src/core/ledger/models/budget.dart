@@ -11,6 +11,7 @@ final class Budget {
     this.warning = 80,
     this.carry = false,
     this.since,
+    this.earlier = const [],
   });
 
   /// A category name, [allSpending] for the total, or `#` and a
@@ -31,7 +32,45 @@ final class Budget {
   /// known.
   final DateTime? since;
 
+  /// The limits it had before [limit] (D128), the oldest first: each
+  /// counts for the months before its [BudgetStep.until], from the end of
+  /// the one before it; [limit] counts from the last one's on. None for a
+  /// budget whose limit never changed, or a book kept before the history
+  /// was: [limit] then counts for every month.
+  final List<BudgetStep> earlier;
+
+  /// The limit of [year]/[month]: the one it had then (D128).
+  int limitIn(int year, int month) {
+    final at = DateTime.utc(year, month);
+    for (final step in earlier) {
+      if (at.isBefore(step.until)) return step.limit;
+    }
+    return limit;
+  }
+
   /// This budget under the name [category], as when it is renamed.
-  Budget renamed(String category) =>
-      Budget(category, limit, warning: warning, carry: carry, since: since);
+  Budget renamed(String category) => Budget(
+    category,
+    limit,
+    warning: warning,
+    carry: carry,
+    since: since,
+    earlier: earlier,
+  );
+}
+
+/// A limit a budget had before it was changed: [limit] for the months
+/// before [until], the first day of the month the change counted from.
+final class BudgetStep {
+  const BudgetStep(this.until, this.limit);
+
+  final DateTime until;
+  final int limit;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BudgetStep && other.until == until && other.limit == limit;
+
+  @override
+  int get hashCode => Object.hash(until, limit);
 }

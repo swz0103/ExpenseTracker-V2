@@ -259,6 +259,11 @@ Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
   if (b.warning != 80) 'warning': b.warning,
   if (b.carry) 'carry': true,
   if (b.since case final since?) 'since': _day(since),
+  if (b.earlier.isNotEmpty)
+    'earlier': [
+      for (final step in b.earlier)
+        {'until': _day(step.until), 'limit': step.limit},
+    ],
 };
 
 Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) => _read(
@@ -270,6 +275,15 @@ Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) => _read(
     since: switch (json['since']) {
       final String day => _date(day),
       _ => null,
+    },
+    // A book kept before the history (D128) has none: its one limit
+    // counts for every month, as it did.
+    earlier: switch (json['earlier']) {
+      final List<Object?> steps => [
+        for (final step in steps.cast<Map<String, Object?>>())
+          BudgetStep(_date(_words(step['until'])), _int(step['limit'])),
+      ],
+      _ => const [],
     },
   ),
 );

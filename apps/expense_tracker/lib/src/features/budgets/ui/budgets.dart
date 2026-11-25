@@ -369,7 +369,7 @@ class _Main extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final left = total - spent;
-    final carried = total - whole.limit;
+    final carried = total - whole.limitIn(year, month);
     final (passed, days) = ledger.budgetService.daysGone(year, month);
     final next = month == 12 ? 1 : month + 1;
     return HeroCard(

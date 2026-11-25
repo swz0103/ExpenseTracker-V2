@@ -193,6 +193,50 @@ void main() {
     });
   });
 
+  test('D128: a budget\'s earlier limits read back whole; a row kept '
+      'before them has its one limit in every month', () {
+    final budget = Budget(
+      '飲食',
+      15000,
+      since: DateTime.utc(2026, 3),
+      earlier: [
+        BudgetStep(DateTime.utc(2026, 6), 8000),
+        BudgetStep(DateTime.utc(2026, 12), 10000),
+      ],
+    );
+    final json = budgetToJson(budget);
+    expect(json['earlier'], [
+      {'until': '2026-06-01', 'limit': 8000},
+      {'until': '2026-12-01', 'limit': 10000},
+    ]);
+    final back = budgetFromJson(json);
+    expect(back.earlier, budget.earlier);
+    expect(budgetToJson(back), json);
+    // March to May 8,000, June to November 10,000, December on 15,000.
+    expect(
+      [
+        for (final m in [3, 5, 6, 11, 12]) back.limitIn(2026, m),
+      ],
+      [8000, 8000, 10000, 10000, 15000],
+    );
+    expect(back.limitIn(2027, 1), 15000);
+
+    final old = budgetFromJson({'category': '飲食', 'limit': 15000});
+    expect(old.earlier, isEmpty);
+    expect(old.limitIn(2020, 1), 15000);
+    expect(budgetToJson(old).containsKey('earlier'), isFalse);
+    expect(
+      () => budgetFromJson({
+        'category': '飲食',
+        'limit': 15000,
+        'earlier': [
+          {'until': 3, 'limit': 1},
+        ],
+      }),
+      throwsFormatException,
+    );
+  });
+
   test('categories, budgets and recurring items read back whole', () {
     final pet = Category(
       '寵物',
