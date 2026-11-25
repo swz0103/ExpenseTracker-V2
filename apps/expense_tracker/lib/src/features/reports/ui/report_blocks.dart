@@ -372,6 +372,10 @@ class CategoryBlock extends StatelessWidget {
       radius: Radii.large,
       onTap: onTap,
       label: '${category.name} $share%',
+      spoken: [
+        ledger.spoken(amount, sense: AmountSense.spending),
+        if (change != null) '較去年同期${change >= 0 ? '多' : '少'} ${change.abs()}%',
+      ].join('，'),
       padding: const EdgeInsets.all(Space.s2),
       child: LayoutBuilder(
         builder: (context, box) {
