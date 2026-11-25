@@ -17,11 +17,11 @@ void main() {
         for (final what in (finder..found.clear()).run(unit)) '$path: $what',
   ];
 
-  test('colours are named in core/design_system, not written in a page', () {
+  test('colours are named in the design system, not written in a page', () {
     // A category's colour is data, kept with the ledger and made up for
     // the preview; the design system names every other colour.
     const exempt = [
-      'src/core/design_system/',
+      'packages/design/lib/',
       'src/core/ledger/',
       '/model/',
       'src/app/demo/',
@@ -37,7 +37,7 @@ void main() {
     // Also a size picked between two, as `fontSize: done ? 16 : 15`; a
     // size worked out from another, as `size * 0.44`, may stand.
     final faults = found(
-      (path) => !path.endsWith('core/design_system/type.dart'),
+      (path) => path != 'packages/design/lib/type.dart',
       FontSizeLiterals(),
     );
     expect(faults, isEmpty, reason: 'use TextSize from type.dart');

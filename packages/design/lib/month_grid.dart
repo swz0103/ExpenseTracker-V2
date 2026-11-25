@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'spacing.dart';
 import 'theme.dart';
-import '../../../design_system/display/date.dart';
+import 'display/date.dart';
 
 import 'package:core/time/utc_days.dart';
 

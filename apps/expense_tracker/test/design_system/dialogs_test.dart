@@ -1,12 +1,12 @@
-import 'package:expense_tracker/src/core/design_system/dialogs.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/android_text_scale.dart';
-import '../../support/places.dart' show loadFonts;
+import '../support/android_text_scale.dart';
+import '../support/places.dart' show loadFonts;
 
 void main() {
   setUpAll(loadFonts);

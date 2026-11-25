@@ -5,12 +5,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/theme.dart' show AppColors;
-import '../../../core/design_system/widget_colors.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/formatting/words.dart';
+import 'package:design/theme.dart' show AppColors;
+import 'package:design/widget_colors.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/display/date.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/messages/widget_messages.dart';
 

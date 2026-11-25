@@ -2,8 +2,8 @@ import 'package:shell/setting_topic.dart';
 
 import 'package:ledger_trade_costs/calc/charges.dart' show fullFeePerMillion;
 
-import '../../../design_system/display/amount.dart' show perMillionPercent;
-import '../formatting/words.dart';
+import 'package:design/display/amount.dart' show perMillionPercent;
+import 'package:design/words/words.dart';
 
 /// The words of the setting 券商手續費折扣: the broker's discount a trade's
 /// fee is suggested at.

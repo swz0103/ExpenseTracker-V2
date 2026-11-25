@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../design_system/glyphs.dart';
+import 'package:design/glyphs.dart';
+
 import 'icons.dart';
-import '../design_system/theme.dart';
-import '../design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../ledger/ledger.dart';
 import 'shown_amounts.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 import 'pickers_days.dart';
 

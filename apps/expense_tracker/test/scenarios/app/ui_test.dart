@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/charts/treemap.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
 import 'package:expense_tracker/src/features/reports/model/report_period.dart';
@@ -13,7 +13,7 @@ import 'package:expense_tracker/src/app/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:expense_tracker/src/core/widgets/swipe_actions.dart';
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -6,7 +6,7 @@ import '../theme.dart';
 import '../components.dart';
 import '../shape.dart';
 import '../spacing.dart';
-import '../../formatting/words.dart';
+import '../words/words.dart';
 
 // The panel in the middle of the screen and its buttons.
 

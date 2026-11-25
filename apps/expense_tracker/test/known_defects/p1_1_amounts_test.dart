@@ -1,6 +1,6 @@
 // Work package 1.1: one amount type for parsing, showing and reading out.
 // Fixed in 1.1; kept as regression tests of the findings.
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/widgets/entry_tile.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';

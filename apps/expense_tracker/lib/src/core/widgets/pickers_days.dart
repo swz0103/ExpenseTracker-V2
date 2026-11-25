@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../design_system/month_grid.dart';
-import '../design_system/theme.dart';
-import '../design_system/design_system.dart';
-import '../../../design_system/display/date.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../formatting/words.dart';
+import 'package:design/month_grid.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 import 'package:core/time/utc_days.dart';
 import 'package:core/time/month_arithmetic.dart';

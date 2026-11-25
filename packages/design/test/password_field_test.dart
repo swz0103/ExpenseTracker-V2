@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/design_system/password_field.dart';
+import 'package:design/password_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

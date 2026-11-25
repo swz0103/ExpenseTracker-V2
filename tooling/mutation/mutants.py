@@ -18,7 +18,7 @@ AREAS = {
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/features/accounts/model/card_summary_test.dart', ASOF),
  'cardsummary': flt('test/features/accounts/model/card_summary_test.dart', ASOF),
- 'amount':  flt('test/design_system/display'),
+ 'amount':  ('packages/design', 'flutter test test/display'),
 }
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/features/budgets test/features/reports test/baseline test/design_system'
@@ -564,7 +564,7 @@ M('cardsummary',CSM,'for (final e in countedOn(_entries.inMonth(year, month), to
 M('cardsummary',CSM,'for (final e in countedOn(_entries.all, today)) {','for (final e in _entries.all) {')
 
 # ---------------- amount.dart ----------------
-AM = APP + 'lib/design_system/display/amount.dart'
+AM = 'packages/design/lib/display/amount.dart'
 M('amount',AM,'String signed(int value) => value > 0','String signed(int value) => value >= 0')
 M('amount',AM,"'−${groupDigits(-value)}'","'−${groupDigits(value)}'")
 M('amount',AM,"? '+${groupDigits(value)}'","? '${groupDigits(value)}'")

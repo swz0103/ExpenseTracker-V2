@@ -4,21 +4,26 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
 import '../../../core/messages/problem_messages.dart';
 import '../model/receipt_photos.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/spacing.dart';
+
 import 'compose_widgets.dart';
 import 'entry_view_card.dart';
 import 'compose_actions.dart';
 import 'fill_layout.dart';
 import 'form_frame.dart';
 import 'form_rows.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import 'composer.dart';
 import 'composer_fields.dart';
 import 'composer_lend.dart';

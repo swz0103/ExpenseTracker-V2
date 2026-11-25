@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/layout.dart';
 
 import '../support/rule_exceptions.dart';
 
@@ -46,8 +46,7 @@ void main() {
 
   test('sums and counts over the entries go through countedOn', () {
     final found = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       for (final line in unpredicated(f.readAsStringSync())) {
         found.add('${f.path}:$line');
       }

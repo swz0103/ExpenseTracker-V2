@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../design_system/paint.dart';
-import '../design_system/theme.dart';
-import '../design_system/shape.dart';
-import '../design_system/motion.dart';
+import 'package:design/paint.dart';
+import 'package:design/theme.dart';
+import 'package:design/shape.dart';
+import 'package:design/motion.dart';
 
 /// One stretch of a report: a week, a month, and what came in and went
 /// out in it. A stretch still ahead has [ahead] set and no figures.

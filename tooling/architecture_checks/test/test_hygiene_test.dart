@@ -18,6 +18,7 @@ const strictPackages = [
   'packages/ledger/postings',
   'packages/ledger/trade_costs',
   'packages/shell',
+  'packages/design',
 ];
 
 final _vague = RegExp(r'throwsA\(\s*(anything|isA<(Object|Exception)>\(\))');

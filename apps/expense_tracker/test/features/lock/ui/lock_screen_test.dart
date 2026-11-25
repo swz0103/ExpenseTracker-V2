@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:core/app_core.dart' show FixedClock;
-import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:design/keys.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_steps.dart';

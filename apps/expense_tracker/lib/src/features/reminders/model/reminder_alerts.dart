@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:core/foundation_values.dart'
     show BusinessDate, NameId, NameSalt;
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/reminder_messages.dart';
 import 'coalesced_run.dart';

@@ -2,20 +2,25 @@ import 'package:core/foundation_values.dart' show Currency;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
-import '../../../core/design_system/dialogs.dart';
-import '../../../core/design_system/glyphs.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
 import '../model/account_form.dart';
 import '../ui/account_card.dart' show cardKindLabel;
 import '../ui/accounts.dart' show walletKinds;
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/messages/done_messages.dart';
 import '../../../core/messages/trash_messages.dart';
 import 'account_editor.dart';

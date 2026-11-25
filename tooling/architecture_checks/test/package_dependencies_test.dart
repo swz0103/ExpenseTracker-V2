@@ -15,6 +15,7 @@ const corePackages = {
   'packages/domain': {'packages/core'},
   'packages/kernel': {'packages/core'},
   'packages/shell': {'packages/core', 'packages/kernel'},
+  'packages/design': {'packages/core', 'packages/shell'},
   'packages/ledger/trade_costs': {'packages/core'},
   'packages/ledger/entries': {'packages/core', 'packages/ledger/trade_costs'},
   'packages/ledger/postings': {
@@ -29,13 +30,14 @@ const corePackages = {
   'infrastructure/market': {'packages/core'},
 };
 
-/// What a module may list: the core and the shell, never another module
-/// (nor the data packages or the app).
+/// What a module may list: the core, the shell and the design system,
+/// never another module (nor the data packages or the app).
 bool moduleMayList(String dependency) =>
     {
       'packages/core',
       'packages/kernel',
       'packages/shell',
+      'packages/design',
     }.contains(dependency) ||
     dependency.startsWith('packages/ledger/');
 

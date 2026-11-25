@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/design_system/haptics.dart';
+import 'package:design/haptics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 輕 plays each tap a step lighter than 標準; 關 plays none.

@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../../design_system/display/status.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/navigation/nav.dart';
-import '../../../core/design_system/dialogs.dart';
+
+import 'package:design/dialogs.dart';
 
 import 'package:ledger_loans/calc/loan_plan.dart';
 
 import '../../../core/widgets/icons.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
 import '../model/debts.dart';
 import '../../../core/messages/done_messages.dart';
 import '../../../core/messages/flow_messages.dart';

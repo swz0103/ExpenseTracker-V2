@@ -17,7 +17,7 @@
   },
   "A4-pure-calc": {},
   "B2-number-format": {
-    "apps/expense_tracker/lib/src/core/design_system/glyphs.dart": 1,
+    "packages/design/lib/glyphs.dart": 1,
     "apps/expense_tracker/lib/src/core/diagnostics/performance_monitor.dart": 2,
     "apps/expense_tracker/lib/src/features/accounts/forms/loan_fields.dart": 3,
     "apps/expense_tracker/lib/src/features/accounts/model/account_form.dart": 1,

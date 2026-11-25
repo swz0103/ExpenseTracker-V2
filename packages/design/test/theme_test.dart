@@ -1,5 +1,5 @@
-import 'package:expense_tracker/src/core/design_system/settings_colors.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/settings_colors.dart';
+import 'package:design/theme.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 

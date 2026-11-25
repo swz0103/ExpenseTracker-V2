@@ -1,5 +1,7 @@
 import '../../../core/ledger/ledger.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import 'compose_form.dart';
 
 // 代墊 and 對方還錢: whom an entry was paid for, and what each owes.

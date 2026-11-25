@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../features/entries/forms/composer.dart';
-import '../../design_system/display/amount.dart';
-import '../core/design_system/glyphs.dart';
-import '../core/design_system/haptics.dart';
-import '../core/design_system/theme.dart';
-import '../core/design_system/design_system.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../core/ledger/ledger.dart';
 import '../core/ledger/trading.dart' show defaultBrokerDiscount;
 import '../core/widgets/entry_tile.dart' show deleteEntries;
@@ -37,9 +39,11 @@ import '../features/recurring/ui/recurring_page.dart';
 import '../features/reports/ui/reports.dart';
 import 'settings_page.dart';
 import '../core/widgets/shown_amounts.dart';
-import '../core/design_system/spacing.dart';
-import '../core/design_system/motion.dart';
-import '../core/formatting/words.dart';
+
+import 'package:design/spacing.dart';
+import 'package:design/motion.dart';
+import 'package:design/words/words.dart';
+
 import 'between_frames.dart';
 
 enum _Tab { overview, ledger, accounts, more }

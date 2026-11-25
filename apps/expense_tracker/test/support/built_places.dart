@@ -5,7 +5,7 @@ import 'package:expense_tracker/src/app/first_screen.dart';
 import 'package:expense_tracker/src/app/load_failed_page.dart';
 import 'package:expense_tracker/src/app/quarantine_notices.dart';
 import 'package:expense_tracker/src/app/upgrade_held_page.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/quarantine.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/upgrade_backup.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';

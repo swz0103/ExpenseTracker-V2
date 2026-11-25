@@ -1,6 +1,6 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, Verified, WeekendsOnly;
-import 'package:expense_tracker/design_system/display/date.dart';
+import 'package:design/display/date.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

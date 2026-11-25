@@ -83,6 +83,18 @@ void main() {
       for (final uri in uris) {
         expect(screens.any(uri.contains), isFalse, reason: '$file: $uri');
       }
+      // Of the design system, only how amounts and dates are written and
+      // the shared words: the rest paints.
+      final design = RegExp("^(?:import|export) '(package:design/[^']+)'");
+      for (final line in File(file).readAsLinesSync()) {
+        final uri = design.firstMatch(line)?[1];
+        if (uri == null) continue;
+        expect(
+          Layout.designPlain.any(uri.startsWith),
+          isTrue,
+          reason: '$file: $uri',
+        );
+      }
     }
   });
 
@@ -174,9 +186,7 @@ void main() {
       r'\b(price|rate|move|shares|close)\b',
       caseSensitive: false,
     );
-    for (final file in Directory('lib').listSync(recursive: true)) {
-      if (file is! File || !file.path.endsWith('.dart')) continue;
-      if (file.path.endsWith('fixed_point.dart')) continue;
+    for (final file in Layout.screenFiles()) {
       for (final (i, line) in file.readAsLinesSync().indexed) {
         for (final m in rounded.allMatches(line)) {
           final sum = m[1]!;
@@ -285,7 +295,7 @@ void main() {
   });
 
   test('pages open through Nav; a route is pushed in one place only', () {
-    for (final file in imports.keys) {
+    for (final file in [for (final f in Layout.screenFiles()) f.path]) {
       if (file == Layout.routePusher) continue;
       final text = File(file).readAsStringSync();
       expect(

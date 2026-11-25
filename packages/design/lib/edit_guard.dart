@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../formatting/words.dart';
+import 'words/words.dart';
 import 'components/buttons.dart';
 import 'components/panels.dart';
 import 'dialogs.dart';

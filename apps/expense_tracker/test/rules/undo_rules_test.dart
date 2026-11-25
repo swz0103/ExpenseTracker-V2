@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/layout.dart';
+
 import '../support/rule_exceptions.dart';
 
 /// D82, one rule: a change that can be undone is not asked first, it is
@@ -160,8 +162,7 @@ void main() {
 
   test('every destructive action is undone or asked first (D82)', () {
     final found = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       // The ledger's own commands call one another.
       if (f.path.startsWith('lib/src/core/ledger/')) continue;
       for (final hit in unsafeIn(f.readAsLinesSync())) {

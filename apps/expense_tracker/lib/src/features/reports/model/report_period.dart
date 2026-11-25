@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:core/time/utc_days.dart';
 
-import '../../../../design_system/display/date.dart';
+import 'package:design/display/date.dart';
 
 /// How long a report runs.
 enum ReportSpan { month, quarter, year, custom }

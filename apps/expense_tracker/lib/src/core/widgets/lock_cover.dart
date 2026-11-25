@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../design_system/app_mark.dart';
-import '../design_system/keys.dart';
-import '../design_system/theme.dart';
+import 'package:design/app_mark.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
 
 /// Draws the app's mark on its paper over everything the app shows,
 /// sheets and dialogs included, while [covered]: the ledger may not be

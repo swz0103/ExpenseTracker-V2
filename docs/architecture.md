@@ -12,11 +12,13 @@ flowchart TB
   market["infrastructure/market<br/>收盤價、匯率"]
   domain["packages/domain<br/>純計算：成本、費稅、帳期、CSV、發票"]
   shell["packages/shell<br/>畫面的擴充點"]
+  design["packages/design<br/>設計系統：顏色、字級、元件、金額與日期的寫法、共用用詞"]
   loans["modules/loans<br/>貸款與代墊模組"]
   postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & postings & core & shell & loans
+  app --> vault & market & domain & postings & core & shell & design & loans
+  design --> shell & core
   loans --> kernel
   shell --> kernel
   vault --> storage
@@ -27,7 +29,7 @@ flowchart TB
   domain --> core
 ```
 
-`packages/*` 是純 Dart、不碰平台（`packages/shell` 例外：它宣告畫面的擴充點，是 Flutter 套件）；不需要帳本狀態的計算一律放 `domain`，App 只呼叫。套件之間誰可以列誰，由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定。
+`packages/*` 是純 Dart、不碰平台（`packages/shell` 與 `packages/design` 例外：前者宣告畫面的擴充點，後者是設計系統，都是 Flutter 套件）；不需要帳本狀態的計算一律放 `domain`，App 只呼叫。套件之間誰可以列誰，由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定。
 
 ## 模組（階段 4）
 
@@ -88,7 +90,7 @@ flowchart TB
     navigation --> platform --> ledger
     navigation --> formatting
     messages --> ledger
-    charts --> design_system --> formatting
+    charts --> formatting
     ledger --> diagnostics --> time
     ledger --> formatting
   end
@@ -97,16 +99,17 @@ flowchart TB
 
 | core 部分 | 內容 | 可以用 |
 | --- | --- | --- |
-| `formatting/` | 金額、日期、共用詞彙 `Words`、`JsonFields`；純函式 | — |
+| `formatting/` | `JsonFields`；純函式 | — |
 | `time/` | `AppClock`：讀時間的唯一地方 | — |
 | `diagnostics/` | `ErrorLog`（去識別化、堆疊、批次寫入）、`UnhandledErrors`（未處理錯誤）、`ErrorSteps`、`PerformanceMonitor` | time |
-| `design_system/` | 顏色 `AppColors`、字級、圖示、動態、面板；`components/` 不知道帳本 | formatting |
-| `charts/` | 圖表 | design_system、formatting |
+| `charts/` | 圖表 | formatting |
 | `ledger/` | 帳本，見下一節；Flutter 只用 `foundation`（ADR-0012） | formatting、diagnostics、time |
 | `platform/` | 偏好設定、背景同步工作、開帳、隱私 | ledger、formatting、diagnostics、time |
 | `messages/` | 告訴使用者的帳本數值與問題，以及手機回覆的結果（掃描、檢查更新） | ledger、formatting、platform |
 | `navigation/` | `Nav`、`AppRoute`、`AppRoutes`、`openFullScreen`（設定頁可帶搜尋到的 `SettingTopic`） | ledger、platform、formatting |
 | `widgets/` | 認得帳本的共用元件：紀錄列、選擇器、計算機 | 以上全部 |
+
+設計系統是 App 之外的套件 `packages/design`（顏色 `AppColors`、字級、圖示、動態、面板、對話框、`Findable`、`EditGuard`，`display/` 寫金額與日期，`words/` 是共用用詞 `Words`、`DoneWords`、`ProgressWords`）；它不知道帳本，模組的畫面也用它。模型只能用它的 `display/` 與 `words/`（不畫東西的部分）。各條畫面規則（B 家族、設計語法、對話框禁令、色碼禁令）也看這個套件與模組的 `lib/`。
 
 功能裡：`model/` 是資料與計算（不碰畫面，只拿帳本中用到的部分，ADR-0013）；`forms/` 是表單與面板，別的功能可以打開；`ui/` 是頁面，只給自己和 `app/` 用。功能之間不能互相需要（含間接）。規則的唯一來源是 `test/support/layout.dart`。
 

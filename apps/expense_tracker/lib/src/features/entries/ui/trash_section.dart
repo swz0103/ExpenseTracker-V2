@@ -2,25 +2,30 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/findable.dart';
+import 'package:design/findable.dart';
 
 import 'package:core/constants/retention.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/design_system/dialogs.dart' show confirm;
+
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/dialogs.dart' show confirm;
+
 import '../../../core/messages/problem_messages.dart';
 import '../../../core/messages/trash_messages.dart';
 import '../../../core/widgets/entry_tile.dart';
-import '../../../core/design_system/settings_colors.dart';
+
+import 'package:design/settings_colors.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/diagnostics/error_log.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/shape.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+import 'package:design/shape.dart';
 
 /// 最近刪除: how many there are and how long they are kept, then each
 /// deleted entry under the day it was for, with how many days it has

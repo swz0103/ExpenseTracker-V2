@@ -2,7 +2,7 @@
 /// however it is left; an unchanged form, or one saved, leaves at once.
 library;
 
-import 'package:expense_tracker/src/core/design_system/design_system.dart';
+import 'package:design/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

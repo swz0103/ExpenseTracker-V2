@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/messages/amount_messages.dart';
-import '../../design_system/display/amount.dart';
+
+import 'package:design/display/amount.dart';
+
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/performance_monitor.dart';
-import '../core/design_system/dialogs.dart';
-import '../core/design_system/glyphs.dart';
-import '../core/design_system/theme.dart';
-import '../core/design_system/design_system.dart';
+
+import 'package:design/dialogs.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../core/ledger/ledger.dart';
 import '../core/messages/flow_messages.dart';
 import '../core/messages/problem_messages.dart';
@@ -18,13 +22,16 @@ import '../core/platform/distribution.dart';
 import '../features/settings/model/app_update.dart';
 import '../features/settings/ui/update_panel.dart';
 import 'platform_services.dart';
-import '../core/design_system/settings_colors.dart';
-import '../core/design_system/app_mark.dart';
-import '../../design_system/display/date.dart';
-import '../core/design_system/shape.dart';
-import '../core/design_system/spacing.dart';
+
+import 'package:design/settings_colors.dart';
+import 'package:design/app_mark.dart';
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import '../core/platform/preferences.dart';
-import '../core/design_system/findable.dart';
+
+import 'package:design/findable.dart';
 
 import 'package:shell/setting_topic.dart';
 

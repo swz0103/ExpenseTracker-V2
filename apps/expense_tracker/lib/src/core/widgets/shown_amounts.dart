@@ -1,5 +1,6 @@
 import '../ledger/ledger.dart' show Ledger;
-import '../../../design_system/display/amount.dart';
+
+import 'package:design/display/amount.dart';
 
 /// Amounts as a ledger shows them: dots in place of every figure while
 /// its 隱藏金額 switch is on. Each screen asks its own ledger, so two books

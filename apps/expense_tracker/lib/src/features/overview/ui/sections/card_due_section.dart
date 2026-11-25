@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../design_system/display/status.dart';
-import '../../../../core/design_system/design_system.dart';
-import '../../../../core/design_system/spacing.dart';
+
+import 'package:design/design_system.dart';
+import 'package:design/spacing.dart';
+
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/navigation/nav.dart';
 
