@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:core/time/utc_days.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/messages/chart_messages.dart';
+
 import '../../../../design_system/display/amount.dart';
 import '../../../core/design_system/paint.dart';
 import '../../../core/design_system/theme.dart';
@@ -46,7 +48,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
   Entry? _buy;
   var _loading = false;
 
-  static const _ranges = ['1月', '3月', '1年', '全部'];
+  static const _ranges = ChartWords.ranges;
   static const _gutter = 46.0;
   static const _height = 190.0;
 
@@ -131,7 +133,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
       }
 
       return Semantics(
-        label: '走勢圖',
+        label: ChartWords.title,
         child: GestureDetector(
           onTapDown: (d) => touch(d.localPosition),
           onHorizontalDragUpdate: (d) => touch(d.localPosition),
@@ -203,7 +205,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
                   TextSpan(
                     text:
                         '${formatYMd(buy.date)} '
-                        '買 ${groupDigits(buy.shares)} 股',
+                        '${ChartWords.bought(groupDigits(buy.shares))}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                     children: [
                       if (buyPrice != null)
@@ -216,14 +218,16 @@ class _PriceChartState extends State<HoldingPriceChart> {
                 )
               : Text(
                   shown == null
-                      ? (_range == 3 ? '從第一次買到現在' : '這段期間')
+                      ? (_range == 3
+                            ? ChartWords.sinceFirstBuy
+                            : ChartWords.thisSpan)
                       : '${formatYMd(shown.$1)} '
-                            '收盤 ${_price(shown.$2)}',
+                            '${ChartWords.close(_price(shown.$2))}',
                   style: mutedSmall,
                 ),
         ),
         if (buyPrice != null && buyPrice > 0)
-          _change(buyPrice, price, '這批 ')
+          _change(buyPrice, price, ChartWords.thisLot)
         else if (first != null && last != null && first > 0)
           _change(first, last, ''),
       ],
@@ -261,10 +265,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
               ? Center(
                   child: Text(
                     _loading
-                        ? '讀取收盤價…'
+                        ? ChartWords.reading
                         : widget.nav.prices != null
-                        ? '這段期間沒有收盤價'
-                        : '連上證交所、櫃買中心後才有走勢',
+                        ? ChartWords.noCloses
+                        : ChartWords.offline,
                     style: mutedSmall,
                   ),
                 )
@@ -291,9 +295,13 @@ class _PriceChartState extends State<HoldingPriceChart> {
           children: [
             LegendKey(
               AppColors.investment,
-              widget.buys.isEmpty ? '我買的時候' : '我買的時候（點一下看那批）',
+              widget.buys.isEmpty ? ChartWords.bought0 : ChartWords.boughtTap,
             ),
-            const LegendKey(AppColors.investment, '均價', line: true),
+            const LegendKey(
+              AppColors.investment,
+              ChartWords.average,
+              line: true,
+            ),
           ],
         ),
       ],
@@ -307,7 +315,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
     final middle = closes[closes.length ~/ 2].$1;
     final long = closes.last.$1.difference(start).inDays > 400;
     String at(DateTime d) => long ? formatYM(d) : formatMd(d);
-    return [at(start), at(middle), '現在'];
+    return [at(start), at(middle), ChartWords.now];
   }
 }
 
