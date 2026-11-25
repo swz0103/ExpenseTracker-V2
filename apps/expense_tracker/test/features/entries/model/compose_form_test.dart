@@ -966,4 +966,33 @@ void main() {
       expect(l.balanceService.balance('card'), 0);
     });
   });
+
+  test('R43 5: a split ends, under its first part, on a foreign account', () {
+    final l = Ledger(
+      today: day,
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+      ],
+      categories: [
+        Category('飲食', 'food', 0xFF5C9A83),
+        Category('交通', 'home', 0xFF5B8DB0),
+      ],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final form = ComposeForm(l, type: EntryType.expense)
+      ..setAmount(1000)
+      ..category = '交通'
+      ..parts = [('飲食', 600), ('交通', 400)];
+    form.account = 'bank';
+    expect(form.parts, [('飲食', 600), ('交通', 400)]);
+    form.account = 'usd';
+    expect(form.parts, isNull);
+    final built = form.build();
+    expect((built.category, built.parts), ('飲食', const <(String, int)>[]));
+  });
 }
