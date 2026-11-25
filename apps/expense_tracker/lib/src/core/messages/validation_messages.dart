@@ -47,6 +47,8 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   RefundOtherCurrency() => '退款要退回和原支出同一種幣別的帳戶',
   EntryDeleted() => '這筆已刪除，可到「最近刪除」救回',
   RefundExceedsRemaining(:final left) => '超過可退金額 ${groupDigits(left)}',
+  RefundedBeyondAmount() => '這筆已有退款，金額不能少於已退的金額',
+  RefundedBeyondPart(:final category) => '這筆已有退款，「$category」的金額不能少於已退的金額',
   SplitPartNotPositive() => '拆分的每一項金額都要大於 0',
   SplitTotalMismatch(:final difference) =>
     '拆分的金額要等於總額（差 ${groupDigits(difference)}）',

@@ -1,5 +1,5 @@
 import 'package:ledger_entries/rules.dart'
-    show EntryDeleted, SaleExceedsHolding;
+    show EntryDeleted, RefundsCarried, RefundsRefused, SaleExceedsHolding;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
@@ -222,7 +222,7 @@ final class EntryCommands {
   /// Puts each of [entries] in place of the one with the same id, as one
   /// change; those the ledger does not hold are left out.
   void replaceAll(List<Entry> entries) {
-    entries = EntryBookkeeping.kept(entries);
+    entries = EntryBookkeeping.kept(_withRefunds(entries).$1);
     _book.check(entries, replacing: entries.map((e) => e.id));
     final before = <int, Entry>{};
     for (final e in entries) {
@@ -260,8 +260,9 @@ final class EntryCommands {
     if (was.any((id) => _entries.byId(id) == null && _trash.holds(id))) {
       throw RecordRefused(const [EntryDeleted()]);
     }
-    entries = EntryBookkeeping.kept(entries);
-    _book.check(entries, replacing: was, settling: settling);
+    final (written, carried) = _withRefunds(entries);
+    entries = EntryBookkeeping.kept(written);
+    _book.check(entries, replacing: {...was, ...carried}, settling: settling);
     final ids = {for (final e in entries) e.id};
     final gone = {...was}..removeAll(ids);
     // Each change made one entry at a time, which the entries' indexes
@@ -296,7 +297,8 @@ final class EntryCommands {
       }
     }, trades: trades);
     final photos = <String, String?>{};
-    for (final id in {...was, ...ids}) {
+    // The refunds carried along keep their own photos.
+    for (final id in {...was, ...ids}.difference(carried)) {
       final now = id == receiptOn ? receipt : null;
       if (!_receipts.set(id, now)) continue;
       photos[id] = now;
@@ -308,6 +310,27 @@ final class EntryCommands {
         dropped: [for (final id in gone) (Collection.entry, id)],
       ),
     );
+  }
+
+  /// [entries] with the refunds of each spending among them that the
+  /// change carries along (D126, `EntryQueryService.refundsAfter`): its
+  /// category, split, tags, account and worth at home; and the ids of
+  /// those refunds. Every edit of an entry comes through here, from the
+  /// form or across many. A change that takes away what the refunds gave
+  /// back is refused with a [RecordRefused], nothing changed.
+  (List<Entry>, Set<String>) _withRefunds(List<Entry> entries) {
+    final ids = {for (final e in entries) e.id};
+    final carried = <Entry>[];
+    for (final e in entries) {
+      switch (_entryQueries.refundsAfter(e, except: ids)) {
+        case RefundsRefused(:final issue):
+          throw RecordRefused([issue]);
+        case RefundsCarried(:final changed):
+          carried.addAll(changed);
+      }
+    }
+    if (carried.isEmpty) return (entries, const {});
+    return ([...entries, ...carried], {for (final r in carried) r.id});
   }
 
   /// Removes the entry with [id] and returns it, for undo. Null when

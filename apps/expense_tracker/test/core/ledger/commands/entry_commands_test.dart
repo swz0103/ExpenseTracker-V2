@@ -665,4 +665,163 @@ void main() {
       expect(l.recurring.all.single.merchant, '全聯');
     });
   });
+
+  // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40, and a
+  // refund of 80 split 48 / 32, with its own receipt photo.
+  group('D126: a purchase changed carries its refunds', () {
+    Ledger refunded({String paid = 'card', bool split = true}) {
+      final l = Ledger(
+        today: DateTime.utc(2026, 10, 4),
+        accounts: const [
+          Account('bank', '銀行', AccountKind.bank, 100000),
+          Account('bank2', '銀行二', AccountKind.bank, 100000),
+          Account('usd', '美金', AccountKind.bank, 0, currency: 'USD'),
+          Account('card', '卡', AccountKind.card, 0, closingDay: 5, dueDay: 20),
+        ],
+        categories: [
+          Category('飲食', 'food', 0xFF5C9A83),
+          Category('交通', 'home', 0xFF5B8DB0),
+        ],
+        entries: [
+          Entry(
+            id: 'p',
+            date: DateTime.utc(2026, 10, 4),
+            type: EntryType.expense,
+            amount: 100,
+            account: paid,
+            category: '飲食',
+            parts: split ? const [('飲食', 60), ('交通', 40)] : const [],
+            tags: const ['a'],
+          ),
+          Entry(
+            id: 'r',
+            date: DateTime.utc(2026, 10, 4),
+            type: EntryType.income,
+            amount: 80,
+            account: paid,
+            category: '飲食',
+            parts: split ? const [('飲食', 48), ('交通', 32)] : const [],
+            tags: const ['a'],
+            refundOf: 'p',
+          ),
+        ],
+        holdings: const [],
+        budgets: const [],
+        recurring: const [],
+        receipts: const {'r': 'r.jpg'},
+      );
+      return l;
+    }
+
+    Map<String, int> october(Ledger l) => l.reportService.spendingBetween(
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 10, 31),
+    );
+
+    String? refusal(void Function() save) {
+      try {
+        save();
+        return null;
+      } on RecordRefused catch (refused) {
+        return refused.issues.single.runtimeType.toString();
+      }
+    }
+
+    test('an amount below what was refunded is refused, nothing changed', () {
+      final l = refunded(split: false);
+      final p = l.entries.byId('p')!;
+      final changed = Entry(
+        id: 'p',
+        date: p.date,
+        type: p.type,
+        amount: 50,
+        account: p.account,
+        category: p.category,
+      );
+      expect(
+        refusal(() => l.entryCommands.save([changed], replacing: ['p'])),
+        'RefundedBeyondAmount',
+      );
+      expect(l.entries.byId('p')!.amount, 100);
+    });
+
+    test('a split part below what was refunded under it is refused', () {
+      final l = refunded();
+      final p = l.entries.byId('p')!;
+      final changed = Entry(
+        id: 'p',
+        date: p.date,
+        type: p.type,
+        amount: 100,
+        account: p.account,
+        category: '飲食',
+        parts: const [('飲食', 20), ('交通', 80)],
+      );
+      expect(
+        refusal(() => l.entryCommands.replace(changed)),
+        'RefundedBeyondPart',
+      );
+    });
+
+    test('the category goes with the refund: no category below nothing', () {
+      final l = refunded(split: false);
+      l.entryCommands.replace(l.entries.byId('p')!.withCategory('交通'));
+      expect(l.entries.byId('r')!.category, '交通');
+      // 100 spent less 80 given back, all under 交通.
+      expect(october(l), {'交通': 20});
+      // The refund keeps its own photo.
+      expect(l.receipts.of('r'), 'r.jpg');
+    });
+
+    test('tags go with the refund', () {
+      final l = refunded();
+      l.entryCommands.replace(
+        l.entries.byId('p')!.withLabels(tags: const ['b', 'c']),
+      );
+      expect(l.entries.byId('r')!.tags, ['b', 'c']);
+    });
+
+    test('a card purchase moved to a bank takes its refund along', () {
+      final l = refunded();
+      l.entryCommands.replace(l.entries.byId('p')!.withAccount('bank2'));
+      expect(l.entries.byId('r')!.account, 'bank2');
+      // The card holds neither now; 銀行二 paid 100 and got 80 back.
+      expect(l.balanceService.balance('card'), 0);
+      expect(l.balanceService.balance('bank2'), 100000 - 100 + 80);
+    });
+
+    test('a purchase moved to an account of another currency takes its '
+        'refund along, worth its share at home', () {
+      final l = refunded(paid: 'bank', split: false);
+      final p = l.entries.byId('p')!;
+      l.entryCommands.replace(
+        Entry(
+          id: 'p',
+          date: p.date,
+          type: p.type,
+          amount: 100,
+          account: 'usd',
+          category: p.category,
+          home: 3200,
+        ),
+      );
+      final r = l.entries.byId('r')!;
+      // 3200 × 80 / 100 = 2560.
+      expect((r.account, r.home), ('usd', 2560));
+    });
+
+    test('改分類 carries the category to the refunds', () {
+      final l = refunded(split: false);
+      expect(l.entryCommands.recategorize([l.entries.byId('p')!], '交通'), 1);
+      expect(l.entries.byId('r')!.category, '交通');
+      expect(october(l), {'交通': 20});
+    });
+
+    test('移到帳戶 moves refunded spending and its refund', () {
+      final l = refunded(paid: 'bank', split: false);
+      expect(l.entryCommands.moveToAccount([l.entries.byId('p')!], 'bank2'), 1);
+      expect(l.entries.byId('r')!.account, 'bank2');
+      expect(l.balanceService.balance('bank'), 100000);
+    });
+  });
 }

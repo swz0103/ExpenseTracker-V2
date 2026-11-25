@@ -11,6 +11,8 @@ void main() {
       CloseMoveRefused(),
       ArchivedOwing(),
       WarningOutOfRange(),
+      RefundedBeyondAmount(1),
+      RefundedBeyondPart('飲食'),
     ];
     for (final issue in errors) {
       expect(issue.severity, Severity.error, reason: '$issue');
