@@ -592,13 +592,7 @@ final class ComposeForm {
       home: foreign ? homeValue : null,
       received: crossing ? receivedValue : null,
       mark: kind == EntryType.expense || kind == EntryType.income ? mark : null,
-      // The sums ticked as paid back, oldest first (review 53, 3).
-      settles: lendingBack
-          ? [
-              for (final (e, _) in owedSums.reversed)
-                if (paying.contains(e.id)) e.id,
-            ]
-          : const [],
+      settles: settlesTicked,
     );
   }
 }

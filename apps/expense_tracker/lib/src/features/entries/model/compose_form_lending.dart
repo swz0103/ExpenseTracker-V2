@@ -146,6 +146,15 @@ extension Lending on ComposeForm {
     setAmount(left < 0 ? 0 : left);
   }
 
+  /// The sums ticked as paid back, oldest first, which a payback keeps
+  /// (review 53, 3); none for anything else.
+  List<String> get settlesTicked => lendingBack
+      ? [
+          for (final (e, _) in owedSums.reversed)
+            if (paying.contains(e.id)) e.id,
+        ]
+      : const [];
+
   /// What the person in [to] owes now; nothing without one.
   int get owedNow => to.isEmpty ? 0 : ledger.balanceService.balance(to);
 

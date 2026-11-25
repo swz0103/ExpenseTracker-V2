@@ -91,12 +91,14 @@ final class LedgerBook implements BookView, BookEdits {
       ledger.accountCommands.trashedNaming(id).length;
 
   @override
+  // Exception to undo rule: the module's page asks first (PersonPage).
   void discardTrashedNaming(String id) => ledger.entryCommands.discardTrashed(
     ledger.accountCommands.trashedNaming(id),
   );
 
   @override
   VoidCallback? removeAccount(String id) =>
+      // Exception to undo rule: the module's page tells it with 復原.
       ledger.accountCommands.removeAccount(id);
 
   @override
