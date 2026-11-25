@@ -278,9 +278,10 @@ void main() {
     await open(tester, account: ledger.account('cash'));
     expect(find.text('已有紀錄的帳戶不能改類型'), findsOneWidget);
     // The other kinds are shown but cannot be pressed.
-    await tester.tap(find.text('信用卡'), warnIfMissed: false);
-    await tester.pumpAndSettle();
-    expect(find.text('改類型'), findsNothing);
+    expect(
+      tester.widget<ChoicePill>(find.widgetWithText(ChoicePill, '信用卡')).onTap,
+      isNull,
+    );
     await go(tester, ['儲存']);
     expect(ledger.account('cash').kind, AccountKind.cash);
   });

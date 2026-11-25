@@ -7,18 +7,18 @@ import '../../../../design_system/display/amount.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'compose_form_refund.dart';
-import 'invoices.dart';
-import 'invoice_qr.dart';
 import '../../../core/ledger/trading.dart';
 import '../../../core/formatting/words.dart';
 export 'compose_form_refund.dart' show RefundFields;
 export 'compose_form_extras.dart' show ExtraFields;
 export 'compose_form_lending.dart' show Lending;
 export 'compose_form_split.dart' show Splitting;
+export 'compose_form_start.dart' show StartFields;
 export 'compose_form_trade.dart' show SaveWarning, ShareChange, TradeFields;
 export 'compose_form_transfer.dart' show TransferFields;
 import 'compose_form_lending.dart';
 import 'compose_form_split.dart';
+import 'compose_form_start.dart';
 import 'compose_form_trade.dart';
 
 /// The kinds of record the composer makes. 代墊 has no tab of its own:
@@ -328,49 +328,6 @@ final class ComposeForm {
     account = entry.account;
   }
 
-  /// Fills a new expense from a scanned paper e-invoice: its day and total,
-  /// its items and number in the note, tagged 發票, and a category guessed
-  /// from the items; the merchant is left to pick, which brings its usual
-  /// category and account.
-  void fillInvoice(InvoiceQr invoice) {
-    date = invoice.date;
-    note = invoice.note;
-    if (!tags.contains(Words.invoice)) tags = [...tags, Words.invoice];
-    mark = EntryMark.invoice;
-    more = true;
-    category = guessCategory(
-      ledger.entryQueryService,
-      ledger.categories,
-      merchant,
-      [for (final item in invoice.items) item.name].join(' '),
-    );
-    // An invoice is in NT$: on an account in another currency, the first
-    // open one in NT$ pays it.
-    if (currency != homeCode) {
-      for (final a in ledger.accounts.open) {
-        if (a.currency == homeCode) {
-          account = a.id;
-          break;
-        }
-      }
-    }
-    setAmount(invoice.total);
-  }
-
-  /// Starts a new expense from [entry], one of `EntryQueryService.usual`: its
-  /// category, merchant, account and amount, on today.
-  void startFrom(Entry entry) {
-    category = entry.category;
-    merchant = entry.merchant;
-    if (entry.merchant.isNotEmpty) more = true;
-    final open = {for (final a in ledger.accounts.open) a.id};
-    if (open.contains(entry.account)) account = entry.account;
-    // The amount only in its own unit.
-    if (ledger.account(entry.account).currency == currency) {
-      setAmount(entry.amount);
-    }
-  }
-
   /// The accounts that keep what someone owes, one per person.
   List<Account> get people => [
     for (final a in ledger.accounts.open)
@@ -386,64 +343,6 @@ final class ComposeForm {
   /// removed. While the form still names one, [problem] says so rather
   /// than save under it (review 44 3).
   final gone = <String>{};
-
-  /// Notes the categories of a form put aside, [entry], that the book no
-  /// longer has.
-  void _noteCategoriesGone(Entry entry) {
-    if (entry.type != EntryType.expense && entry.type != EntryType.income) {
-      return;
-    }
-    final kept = {for (final c in ledger.categories.all) c.name};
-    gone.addAll([
-      for (final name in [
-        entry.category,
-        for (final (part, _) in entry.parts) part,
-      ])
-        if (name.isNotEmpty && !kept.contains(name)) name,
-    ]);
-  }
-
-  /// Notes the people of [lent], as a form put aside left it, that are
-  /// no longer open to pay for.
-  void notePeopleGone() {
-    final open = {for (final a in people) a.id};
-    gone.addAll([
-      for (final (person, _) in lent ?? const <(String, int)>[])
-        if (!open.contains(person)) person,
-    ]);
-  }
-
-  /// Why the form cannot be kept as it names what [gone] holds; null when
-  /// it names none of it.
-  String? get _goneProblem {
-    if (gone.isEmpty) return null;
-    for (final name in [
-      category,
-      for (final (part, _) in parts ?? const <(String, int)>[]) part,
-    ]) {
-      if (gone.contains(name)) return categoryGoneWords(name);
-    }
-    for (final (person, _) in lending ? lent! : const <(String, int)>[]) {
-      if (gone.contains(person)) return personGoneWords;
-    }
-    return null;
-  }
-
-  /// Brings back a form put aside ([entry], its photo), on open accounts.
-  void restore(Entry entry, String? photo) {
-    refunded = ledger.entryQueryService.originalOf(entry) ?? refunded;
-    _noteCategoriesGone(entry);
-    load(entry);
-    findLending(entry);
-    if (entry.isInvestment) trade = entry.type;
-    receipt = photo;
-    final accounts = ledger.accounts.open;
-    final open = {for (final a in accounts) a.id};
-    if (!open.contains(account) && accounts.isNotEmpty) {
-      account = accounts.first.id;
-    }
-    if (!open.contains(to)) to = account;
-  }
 
   /// Moves to the tab [next] with fresh fields, keeping a receipt photo
   /// already chosen: the photo is of what was bought or paid, whichever
@@ -535,7 +434,7 @@ final class ComposeForm {
   /// write rules, which the save asks again, on the entry as it stands
   /// (a split of one part included, though it is kept as no split).
   String? get problem {
-    if (_goneProblem case final said?) return said;
+    if (goneProblem case final said?) return said;
     if (mode == ComposeMode.lend && to.isEmpty) return '請選擇代墊對象';
     if (lending) return _lendingProblem;
     final found = ledger.entryValidator.validate(
