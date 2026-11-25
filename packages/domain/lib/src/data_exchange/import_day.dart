@@ -42,13 +42,16 @@ final class DayRefused extends ImportDay {
 
 /// The day [text] writes, by decision D93: a year of four digits is
 /// Gregorian (2026-03-05, 2026/3/5, 2026.3.5, 20260305), one of three is
-/// the Republic of China's (115/3/5, 1150305), one of one or two is
+/// the Republic of China's (115/3/5, 1150305), 年月日 written out
+/// (2026年3月5日, 115年3月5日), a time of day after it read past
+/// (`2026/03/05 14:22`, `2026-03-05T14:22:01`, review 53 6), one of one
+/// or two is
 /// refused as [DayProblem.shortYear], a day before
 /// [earliestImportYear] as [DayProblem.tooEarly], and one after [latest],
 /// the last day an entry written today may be dated, as
 /// [DayProblem.tooLate].
 ImportDay readImportDay(String text, {BusinessDate? latest}) {
-  final value = text.trim();
+  final value = text.trim().replaceFirst(_time, '');
   final String year;
   final String month;
   final String day;
@@ -82,5 +85,10 @@ ImportDay readImportDay(String text, {BusinessDate? latest}) {
 /// month and the day.
 final _compact = RegExp(r'^(\d{2,4})(\d{2})(\d{2})$');
 
-/// 2026-03-05, 2026/3/5, 115.3.5, 26/10/01.
-final _separated = RegExp(r'^(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,2})$');
+/// 2026-03-05, 2026/3/5, 115.3.5, 26/10/01, 2026年3月5日.
+final _separated = RegExp(
+  r'^(\d{1,4})(?:[-/.]|年)(\d{1,2})(?:[-/.]|月)(\d{1,2})日?$',
+);
+
+/// A time of day after the date: ` 14:22`, ` 14:22:01` or `T14:22`.
+final _time = RegExp(r'(?:\s+|T)\d{1,2}:\d{2}(?::\d{2})?$');
