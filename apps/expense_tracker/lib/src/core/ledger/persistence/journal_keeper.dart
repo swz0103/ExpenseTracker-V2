@@ -540,6 +540,7 @@ final class JournalKeeper {
         balances: ledger.balanceService,
         reports: ledger.reportService,
         statements: ledger.statementService,
+        categories: ledger.categories,
       ),
       reader: reader,
       scope: scope,

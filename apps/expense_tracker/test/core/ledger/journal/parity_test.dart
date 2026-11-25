@@ -199,6 +199,60 @@ void main() {
     // A regression that stops offering pauses (or offers one per account
     // only) falls far below the count.
   });
+
+  test('spending rolled up to its top category is compared too '
+      '(review 48 #4)', () async {
+    final ledger = ledgerOf(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 10000)],
+      categories: [
+        Category('飲食', 'food', 0),
+        Category('早餐', 'food', 0, parent: '飲食'),
+      ],
+      entries: [
+        entryOf(
+          'a',
+          DateTime.utc(2026, 11, 3),
+          EntryType.expense,
+          600,
+          'bank',
+          category: '飲食',
+        ),
+        entryOf(
+          'b',
+          DateTime.utc(2026, 11, 4),
+          EntryType.expense,
+          900,
+          'bank',
+          category: '早餐',
+        ),
+      ],
+    );
+    final b = await post(ledger);
+    final leaves = await checkParity(
+      today: figuresOf(ledger),
+      reader: b.reader,
+    );
+    expect(leaves, isA<InParity>(), reason: _said(leaves));
+    // Against the same book read with no tree, one figure fewer: 早餐's
+    // and 飲食's own rows stay, the tree's one row of 飲食 1,500 goes in
+    // for two (飲食 600, 早餐 900).
+    final flat = await checkParity(
+      today: (
+        day: ledger.today,
+        entries: ledger.entries,
+        accounts: ledger.accounts,
+        holdings: ledger.holdings,
+        balances: ledger.balanceService,
+        reports: ledger.reportService,
+        statements: ledger.statementService,
+        categories: ledgerOf(today: ledger.today).categories,
+      ),
+      reader: b.reader,
+    );
+    expect(flat, isA<InParity>(), reason: _said(flat));
+    expect(leaves.figures, flat.figures - 1);
+  });
 }
 
 String _said(Parity p) => switch (p) {
