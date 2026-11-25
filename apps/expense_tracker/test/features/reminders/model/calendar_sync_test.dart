@@ -173,6 +173,55 @@ void main() {
     }
   });
 
+  test('a sync that would write what the calendar was last given does '
+      'not ask the calendar (review 41 #6)', () async {
+    final ledger = demoLedger();
+    final port = FakeCalendars();
+    final sync = CalendarSync(port, directory);
+    await sync.choose(
+      const CalendarChoice(1, '工作', ''),
+      reminderBookOf(ledger),
+    );
+    final held = await sync.sync(reminderBookOf(ledger));
+    expect(port.reads, 1);
+
+    // A coffee changes no reminder: the calendar is not read again.
+    ledger.entryCommands.add(
+      Entry(
+        id: 'coffee',
+        date: ledger.today,
+        type: EntryType.expense,
+        amount: 65,
+        account: ledger.accounts.all
+            .firstWhere((a) => a.kind == AccountKind.cash)
+            .id,
+        category: '飲食',
+      ),
+    );
+    expect(await sync.sync(reminderBookOf(ledger)), held);
+    expect(port.reads, 1);
+
+    // A reminder renamed is a change: read, then written.
+    final due = reminderBookOf(ledger)
+        .reminders()
+        .firstWhere((r) => r.recurring != null);
+    final item = ledger.recurring.all.firstWhere((r) => r.id == due.recurring);
+    ledger.recurringCommands.saveRecurring(item.copyWith(name: '改名了'));
+    await sync.sync(reminderBookOf(ledger));
+    expect(port.reads, 2);
+    expect(port.applied, hasLength(2));
+
+    // Amounts turned on change every event; a book followed afresh reads
+    // the calendar again, as the person may have changed it by hand.
+    await sync.setAmounts(true, reminderBookOf(ledger));
+    expect(port.reads, 3);
+    sync.follow(reminderBookOf(ledger));
+    await sync.idle;
+    await pumpEventQueue();
+    expect(port.reads, 4);
+    sync.stop();
+  });
+
   test('REM-05: calendar access taken away still lets the link go', () async {
     final ledger = demoLedger();
     final port = FakeCalendars();
