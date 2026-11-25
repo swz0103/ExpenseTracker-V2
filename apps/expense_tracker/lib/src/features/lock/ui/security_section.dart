@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shell/setting_topic.dart';
 
 import '../../backup/model/backup_manager.dart';
 
@@ -21,7 +22,6 @@ import '../../../core/diagnostics/error_log.dart';
 
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
-import 'package:shell/setting_topic.dart';
 import 'package:design/words/words.dart';
 
 /// 安全: the password, the fingerprint, the recovery code, the backup
