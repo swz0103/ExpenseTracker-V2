@@ -193,7 +193,7 @@ final class AccountForm {
       },
     );
     return found.isEmpty
-        ? rateProblem ?? limitProblem ?? discountProblem
+        ? balanceProblem ?? rateProblem ?? limitProblem ?? discountProblem
         : validationMessage(found.first);
   }
 
@@ -223,6 +223,16 @@ final class AccountForm {
   AmountResult get _limitTyped =>
       parseAmount(limit, scale: Currency.scaleOf(homeCode));
 
+  /// What is wrong with the balance as typed: 1000.5 on an NT\$ account,
+  /// 8萬 or 1.234,5 is not a balance, and is said so rather than kept as
+  /// none (review 43 3). Null when it is fine or left empty.
+  String? get balanceProblem => typedProblem(
+    parseAmount(balance, scale: Currency.scaleOf(_balanceCurrency)),
+  );
+
+  /// The currency the balance is typed in: cards and loans in NT\$.
+  String get _balanceCurrency => foreignAllowed ? currency : homeCode;
+
   /// [text] in minor units of [code], exactly as typed; null when it is
   /// empty or not an amount.
   static int? _amountOf(String text, String code) =>
@@ -232,7 +242,7 @@ final class AccountForm {
   /// keeps the balance of an account being changed.
   int? get typedBalance {
     final typed =
-        _amountOf(balance, foreignAllowed ? currency : homeCode) ??
+        _amountOf(balance, _balanceCurrency) ??
         (loan && old == null ? typedPrincipal : null);
     if (typed == null) return null;
     return kind.isDebt ? -typed : typed;
