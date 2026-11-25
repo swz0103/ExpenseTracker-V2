@@ -195,8 +195,9 @@ List<Entry> exportOrder(Iterable<Entry> entries) {
 /// [entries] ([exportOrder]) as CSV with the header line of
 /// [ExchangeColumn], which Excel opens as UTF-8. Every kind of entry is
 /// written with what it takes to read it back as it was: amounts in their
-/// account's currency, a split as 分類=金額;分類=金額, fees and taxes in
-/// NT$, its id, and the ids of what it refunds, is written with and books.
+/// account's currency, after its code when that is not NT$ (`USD 12.50`,
+/// IMP-02), a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
+/// and the ids of what it refunds, is written with and books.
 String toCsv(AccountReader accounts, List<Entry> entries) => writeCsv([
   exchangeHeader,
   for (final e in exportOrder(entries)) _row(accounts, e),
@@ -212,9 +213,11 @@ List<String> _row(AccountReader accounts, Entry e) {
       BusinessDate.of(e.date),
     ),
     ExchangeColumn.kind => ExchangeColumn.kind.cell.write(lineKindOf(e)),
+    // An amount in another currency than NT\$ names it (IMP-02).
     ExchangeColumn.amount => ExchangeColumn.amount.cell.write(
       e.amount,
       currency,
+      coded: account.foreign,
     ),
     ExchangeColumn.account => ExchangeColumn.account.cell.write(account.name),
     ExchangeColumn.into => ExchangeColumn.into.cell.write(to?.name),
@@ -240,9 +243,17 @@ List<String> _row(AccountReader accounts, Entry e) {
     ExchangeColumn.installments => ExchangeColumn.installments.cell.write(
       e.installments,
     ),
+    // What reached a foreign account names its currency, and is written
+    // when it is the amount sent, so the file says what the account is
+    // kept in (IMP-02).
     ExchangeColumn.received => ExchangeColumn.received.cell.write(
-      to == null ? null : received,
+      switch (to) {
+        null => null,
+        Account(foreign: true) => received ?? e.amount,
+        _ => received,
+      },
       to?.currency ?? homeCode,
+      coded: to?.foreign ?? false,
     ),
     ExchangeColumn.home => ExchangeColumn.home.cell.write(e.home, homeCode),
     ExchangeColumn.costing => ExchangeColumn.costing.cell.write(

@@ -50,6 +50,36 @@ void main() {
     ]);
   });
 
+  test('IMP-02: an amount naming its currency makes the account in it; an '
+      'account kept in another refuses the line', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶,轉入帳戶,轉入金額,台幣金額\n'
+      '2026-10-01,支出,USD 12.50,美金帳戶,,,400\n'
+      '2026-10-02,支出,JPY 300,日圓信用卡,,,60\n'
+      '2026-10-03,轉帳,1000,台幣戶,歐元戶,EUR 30.00,\n'
+      '2026-10-04,支出,JPY 5,美元戶,,,1\n'
+      '2026-10-05,支出,7.25,美金帳戶,,,200\n',
+      fallback: 'cash',
+    );
+    final made = {for (final a in result.accounts) a.name: a};
+    expect(made['美金帳戶']!.currency, 'USD');
+    expect(made['歐元戶']!.currency, 'EUR');
+    expect(made['台幣戶']!.currency, 'TWD');
+    // A card is kept in NT\$ only: named in yen it is a bank account.
+    expect(
+      (made['日圓信用卡']!.currency, made['日圓信用卡']!.kind),
+      ('JPY', AccountKind.bank),
+    );
+    // 12.50 dollars is 1250 cents; 30 euros 3000; a line naming no
+    // currency reads in the account's own, 7.25 dollars 725 cents.
+    expect(
+      [for (final e in result.entries) (e.amount, e.received)],
+      [(1250, null), (300, null), (1000, 3000), (725, null)],
+    );
+    expect(result.problems, ['第 5 行：帳戶「美元戶」是美元，這一行的金額是日圓']);
+  });
+
   test('every amount column is read as strictly as 金額: a fee, a tax, '
       'what a transfer brings in and the NT\$ worth, each said by its '
       'column (review 16: CSV per column)', () {
@@ -251,7 +281,7 @@ void main() {
     final entry = found.entries.single;
     expect((entry.account, entry.amount), ('usd', 1250));
     expect(entry.home, (12.5 * 32.1).round());
-    expect(toCsv(ledger.accounts, [entry]), contains(',12.50,美元,'));
+    expect(toCsv(ledger.accounts, [entry]), contains(',USD 12.50,美元,'));
   });
 
   test('R5/D123: a row worth at home at today\'s rate says it is an '
