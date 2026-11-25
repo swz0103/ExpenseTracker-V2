@@ -97,6 +97,7 @@ const recordFields = <String, Set<String>>{
     'auto',
     'skipped',
     'openFrom',
+    'firstDue',
   },
   'trash': {'on', 'entry', 'letGo'},
 };

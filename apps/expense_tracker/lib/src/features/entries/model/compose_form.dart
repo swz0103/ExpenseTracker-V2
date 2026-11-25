@@ -537,6 +537,21 @@ final class ComposeForm {
   }
 
   /// The entry as the form now stands. A split of one part is kept as
+  /// The recurring item the entry books: the opened entry's or the
+  /// draft's, while it is still of the item's kind (spending or income).
+  /// Made a transfer, a trade or the other kind, it books the item no
+  /// more, and saving it lets its day go (review 50 5); one whose item is
+  /// gone keeps the link as it was.
+  String? _bookingOf(EntryType kind) {
+    final id = editing?.recurring ?? draft?.recurring;
+    if (id == null) return null;
+    final item = ledger.recurring.byId(id);
+    if (item == null) return id;
+    return kind == (item.income ? EntryType.income : EntryType.expense)
+        ? id
+        : null;
+  }
+
   /// none, unless [wholeSplit], for its part to be checked.
   Entry build({bool wholeSplit = false}) {
     final kind = type;
@@ -569,7 +584,7 @@ final class ComposeForm {
           : reducing
           ? -shares
           : shares,
-      recurring: editing?.recurring ?? draft?.recurring,
+      recurring: _bookingOf(kind),
       merchant: kind == EntryType.expense ? merchant : '',
       tags: refund != null
           ? refund.tags

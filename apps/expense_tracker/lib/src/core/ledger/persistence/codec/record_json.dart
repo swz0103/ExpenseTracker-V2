@@ -306,6 +306,7 @@ Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
   if (r.skipped.isNotEmpty)
     'skipped': [for (final d in r.skipped.toList()..sort()) _day(d)],
   if (r.openFrom case final from?) 'openFrom': _day(from),
+  if (r.firstDue case final first?) 'firstDue': _day(first),
 };
 
 Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
@@ -336,6 +337,10 @@ Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
             _date(_words(day)),
         },
         openFrom: switch (json['openFrom']) {
+          final String day => _date(day),
+          _ => null,
+        },
+        firstDue: switch (json['firstDue']) {
           final String day => _date(day),
           _ => null,
         },

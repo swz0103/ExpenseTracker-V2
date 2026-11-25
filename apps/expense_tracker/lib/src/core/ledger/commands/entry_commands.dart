@@ -1,5 +1,5 @@
 import 'package:ledger_entries/rules.dart'
-    show EntryDeleted, SaleExceedsHolding;
+    show EntryDeleted, RefundedPurchaseGone, SaleExceedsHolding;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
@@ -121,9 +121,16 @@ final class EntryCommands {
     ];
     final opened = _accounts.addNew(accounts);
     _categories.addAll(named);
+    final first = _book.firstBookings(entries);
+    _recurring.replaceExisting(first);
     _told.changed(Topic.all);
     _context.keep(
-      WriteBatch(accounts: opened, categories: named, entries: entries),
+      WriteBatch(
+        accounts: opened,
+        categories: named,
+        entries: entries,
+        recurring: first,
+      ),
     );
     final added = entries;
     return () => _told.quietly(() {
@@ -264,6 +271,23 @@ final class EntryCommands {
     _book.check(entries, replacing: was, settling: settling);
     final ids = {for (final e in entries) e.id};
     final gone = {...was}..removeAll(ids);
+    // A purchase refunds still name stays (review 50 1): the refunds
+    // would be left naming nothing.
+    if (gone.any(
+      (id) => _entries.refundsOf(id).any((r) => !gone.contains(r.id)),
+    )) {
+      throw RecordRefused(const [RefundedPurchaseGone()]);
+    }
+    // The periods of recurring items an entry taken away, or no longer
+    // booking its item, stood for are let go, as a deletion lets them go
+    // (review 50 1, 5): worked out while they still count.
+    final (skipping, _) = _book.skipping([
+      for (final id in was)
+        if (_entries.byId(id) case final old? when old.recurring != null)
+          if (gone.contains(id) ||
+              entries.firstWhere((e) => e.id == id).recurring != old.recurring)
+            old,
+    ]);
     // Each change made one entry at a time, which the entries' indexes
     // follow (a change of the whole list would throw them away and every
     // balance with them), noted so that a refusal undoes exactly it. A
@@ -295,6 +319,12 @@ final class EntryCommands {
         step();
       }
     }, trades: trades);
+    _recurring.replaceExisting(skipping);
+    final first = _book.firstBookings(entries);
+    _recurring.replaceExisting(first);
+    final items = {
+      for (final r in [...skipping, ...first]) r.id: r,
+    };
     final photos = <String, String?>{};
     for (final id in {...was, ...ids}) {
       final now = id == receiptOn ? receipt : null;
@@ -305,9 +335,11 @@ final class EntryCommands {
       WriteBatch(
         entries: entries,
         receipts: photos,
+        recurring: [...items.values],
         dropped: [for (final id in gone) (Collection.entry, id)],
       ),
     );
+    if (items.isNotEmpty) _told.changed(const {Topic.recurring});
   }
 
   /// Removes the entry with [id] and returns it, for undo. Null when

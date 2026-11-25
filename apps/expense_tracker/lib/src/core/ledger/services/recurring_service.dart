@@ -48,15 +48,19 @@ final class RecurringService {
     },
   );
 
-  /// The first month whose days [item] can still be due on: that of its
-  /// earliest booking, or this month when it has none, or that of a day
-  /// 恢復 brought back before them ([Recurring.openFrom]). A day before it
+  /// The first month whose days [item] can still be due on: that of the
+  /// day its first booking settled when it was written
+  /// ([Recurring.firstDue], review 50 2), else that of its earliest
+  /// booking, or this month when it has none, or that of a day 恢復
+  /// brought back before them ([Recurring.openFrom]). A day before it
   /// was never asked for, and is not now; every day from it on that is
   /// neither booked nor let go is, however long ago (a day 恢復 brings
   /// back included, D66).
   DateTime _firstOpenMonth(Recurring item) {
     final booked = _bookings()[item.id];
-    var from = booked == null || booked.isEmpty ? _today() : booked.first.date;
+    var from =
+        item.firstDue ??
+        (booked == null || booked.isEmpty ? _today() : booked.first.date);
     final back = item.openFrom;
     if (back != null && back.isBefore(from)) from = back;
     return DateTime.utc(from.year, from.month);
@@ -115,14 +119,26 @@ final class RecurringService {
     return taken;
   }
 
+  /// How many days into the next month a booking may slip and still
+  /// stand for a day of the month before (review 50 2): a charge taken on
+  /// the next business day.
+  static const slipDays = 7;
+
   /// Of [days], the one a booking dated [date] stands for: [date] itself,
-  /// else the earliest in its month, else the nearest (the earlier of two
-  /// as near); null when there are none.
+  /// else one of the month before at most [slipDays] earlier (it slipped
+  /// past the month's end), else the earliest in its month, else the
+  /// nearest (the earlier of two as near); null when there are none.
   static DateTime? nearestDay(DateTime date, Iterable<DateTime> days) {
     DateTime? best;
+    final before = monthStart(date, -1);
     int rank(DateTime d) {
       if (d == date) return 0;
-      return d.year == date.year && d.month == date.month ? 1 : 2;
+      if (d.year == before.year &&
+          d.month == before.month &&
+          date.difference(d).inDays <= slipDays) {
+        return 1;
+      }
+      return d.year == date.year && d.month == date.month ? 2 : 3;
     }
 
     for (final d in days) {
@@ -136,7 +152,7 @@ final class RecurringService {
         if (rd < rb) best = d;
         continue;
       }
-      final gap = rd == 1
+      final gap = rd == 2
           ? d.compareTo(b)
           : d.difference(date).abs().compareTo(b.difference(date).abs());
       if (gap < 0 || (gap == 0 && d.isBefore(b))) best = d;
