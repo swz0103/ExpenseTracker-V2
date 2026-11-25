@@ -88,6 +88,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     if (quotes || rates) _publish();
     return marketProblem(
       missed: _journal.unquoted,
+      offline: _journal.exchangesUnreachable,
       doubted: [..._journal.doubtfulCloses, ..._journal.doubtfulRates],
     );
   });

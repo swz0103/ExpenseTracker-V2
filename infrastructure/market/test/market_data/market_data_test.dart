@@ -380,6 +380,20 @@ void main() {
     });
   });
 
+  test('a day list out of reach is told apart from a stock not on it '
+      '(review 52 #5)', () async {
+    final down = gateway(
+      FakeTransport((_) async => throw const FormatException('offline')),
+    );
+    final unreached = await down.stockClose(instrument('2330'));
+    expect((unreached.state, unreached.unreached), (MarketState.failed, true));
+    final up = gateway(
+      FakeTransport((_) async => const MarketResponse(200, '[]')),
+    );
+    final missing = await up.stockClose(instrument('2330'));
+    expect((missing.state, missing.unreached), (MarketState.missing, false));
+  });
+
   group('month reports (review 52)', () {
     const busy = '{"stat":"很抱歉，目前線上人數過多，請您稍候再試"}';
 

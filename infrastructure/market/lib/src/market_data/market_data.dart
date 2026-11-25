@@ -8,10 +8,19 @@ import 'package:core/foundation_values.dart';
 enum MarketState { available, stale, missing, unsupported, failed }
 
 final class MarketResult<T> {
-  const MarketResult(this.state, {this.value, this.reason});
+  const MarketResult(
+    this.state, {
+    this.value,
+    this.reason,
+    this.unreached = false,
+  });
 
   final MarketState state;
   final T? value;
+
+  /// Whether the exchange's list itself could not be had (no connection,
+  /// a refused request), as against having no such figure.
+  final bool unreached;
 
   /// Why the value is not [MarketState.available]; not for display.
   final String? reason;
@@ -228,7 +237,11 @@ final class MarketDataGateway {
     final fetched = await _fetch(uri);
     final snapshot = fetched.snapshot;
     if (snapshot == null) {
-      return MarketResult(fetched.state, reason: fetched.reason);
+      return MarketResult(
+        fetched.state,
+        reason: fetched.reason,
+        unreached: fetched.state == MarketState.failed,
+      );
     }
     try {
       final row = snapshot.row(codeKey, instrument.symbol);

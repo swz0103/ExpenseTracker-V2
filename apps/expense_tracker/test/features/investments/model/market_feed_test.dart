@@ -89,6 +89,10 @@ final class _Exchanges implements MarketTransport {
         }),
       );
     }
+    // TPEx's day list answers, with none of the codes asked.
+    if (uri == MarketDataGateway.tpexUri) {
+      return const MarketResponse(200, '[]');
+    }
     return const MarketResponse(404, '');
   }
 }
