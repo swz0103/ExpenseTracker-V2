@@ -74,7 +74,6 @@ void main() {
       // JPY was not in the second board: its last known rate stays.
       expect(rates['JPY'], 0.2125);
     },
-    skip: knownDefect('PKG-02', '2.5'),
   );
 
   test(

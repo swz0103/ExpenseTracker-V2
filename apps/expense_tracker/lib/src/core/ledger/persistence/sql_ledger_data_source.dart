@@ -1119,6 +1119,19 @@ final class SqlLedgerDataSource implements LedgerDataSource {
           StateError('rates of ${doubted.join(', ')} set aside'),
         );
       }
+      // A currency this board left out keeps its last rate, with the day
+      // of the board it is of (PKG-02): its accounts are still valued.
+      final keptDays = <String, String>{};
+      for (final code in {...kept.rates.keys, ...kept.sellRates.keys}) {
+        if (quoted.containsKey(code) || quotedSelling.containsKey(code)) {
+          continue;
+        }
+        final on = kept.rateDays[code] ?? kept.ratesOn;
+        if (on == null) continue;
+        if (kept.rates[code] case final rate?) fetched[code] = rate;
+        if (kept.sellRates[code] case final rate?) selling[code] = rate;
+        keptDays[code] = '${BusinessDate.of(on)}';
+      }
       final ratesMoved =
           !mapEquals(fetched, kept.rates) ||
           !mapEquals(selling, kept.sellRates);
@@ -1144,6 +1157,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
                 : '${BusinessDate.of(kept.ratesOn!)}',
             'rates': fetched,
             'sell': selling,
+            if (keptDays.isNotEmpty) 'days': keptDays,
             ..._doubtsJson('doubted', heldBuying),
             ..._doubtsJson('doubtedSell', heldSelling),
           }),
@@ -1160,6 +1174,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     rates: market.rates,
     sellRates: market.sellRates,
     ratesOn: market.ratesOn,
+    rateDays: market.rateDays,
     prices: market.prices,
     days: market.days,
   );

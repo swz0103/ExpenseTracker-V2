@@ -13,6 +13,7 @@ MarketHistory datedOf(Market market) => datedMarket(
   rates: market.rates,
   sellRates: market.sellRates,
   ratesOn: market.ratesOn,
+  rateDays: market.rateDays,
   prices: market.prices,
   days: market.days,
 );
@@ -26,6 +27,27 @@ void main() {
     expect(marketDayOf('quotes'), isNull);
     expect(marketDayOf('rates'), isNull);
     expect(() => marketDayOf('day:3/9'), throwsFormatException);
+  });
+
+  test('PKG-02: a rate kept from an earlier board stands on that board\'s '
+      'day, not the latest board\'s', () {
+    final market = marketFrom([
+      StoredRow(
+        0,
+        marketShelf,
+        'rates',
+        jsonEncode({
+          'asOf': '2026-10-02',
+          'rates': {'USD': 31.9, 'JPY': 0.2125},
+          'days': {'JPY': '2026-10-01'},
+        }),
+      ),
+    ]);
+    expect(market.rateDays, {'JPY': DateTime.utc(2026, 10, 1)});
+    final dated = datedOf(market);
+    expect(dated.buying.exactly('USD', d(10, 2)), 31.9);
+    expect(dated.buying.exactly('JPY', d(10, 1)), 0.2125);
+    expect(dated.buying.exactly('JPY', d(10, 2)), isNull);
   });
 
   test('the rows read back as the tables', () {
