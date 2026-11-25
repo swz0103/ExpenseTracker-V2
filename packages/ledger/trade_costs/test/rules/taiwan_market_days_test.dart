@@ -19,14 +19,23 @@ void main() {
   test('the market is closed on office days off and on Labour Day', () {
     expect(taiwanMarketDays.years, {2025, 2026, 2027});
     // Thu 2025-05-01: an office day, a market day off.
-    expect(taiwanHolidays.isBusinessDay(d(2025, 5, 1)).value, isTrue);
-    expect(taiwanMarketDays.isBusinessDay(d(2025, 5, 1)).value, isFalse);
+    expect(taiwanHolidays.onOrAfter(d(2025, 5, 1)).value, d(2025, 5, 1));
+    expect(
+      taiwanMarketDays.onOrAfter(d(2025, 5, 1)).value,
+      isNot(d(2025, 5, 1)),
+    );
     // Fri 2026-10-09 補假: off for both.
-    expect(taiwanMarketDays.isBusinessDay(d(2026, 10, 9)).value, isFalse);
+    expect(
+      taiwanMarketDays.onOrAfter(d(2026, 10, 9)).value,
+      isNot(d(2026, 10, 9)),
+    );
     // Sat 2025-02-08 補行上班: offices open, the exchange neither trades
     // nor settles.
-    expect(taiwanHolidays.isBusinessDay(d(2025, 2, 8)).value, isTrue);
-    expect(taiwanMarketDays.isBusinessDay(d(2025, 2, 8)).value, isFalse);
+    expect(taiwanHolidays.onOrAfter(d(2025, 2, 8)).value, d(2025, 2, 8));
+    expect(
+      taiwanMarketDays.onOrAfter(d(2025, 2, 8)).value,
+      isNot(d(2025, 2, 8)),
+    );
     expect(taiwanMarketDays.workdays, isEmpty);
   });
 

@@ -18,25 +18,31 @@ void main() {
     });
   });
 
-  group('isBusinessDay', () {
+  group('a business day is its own onOrAfter', () {
     test('a weekday holiday is not one, a make-up Saturday is', () {
       expect(
-        taiwanHolidays.isBusinessDay(d(2026, 10, 9)),
-        isA<Verified<bool>>(),
+        taiwanHolidays.onOrAfter(d(2026, 10, 9)),
+        isA<Verified<BusinessDate>>(),
       );
-      expect(taiwanHolidays.isBusinessDay(d(2026, 10, 9)).value, isFalse);
-      expect(taiwanHolidays.isBusinessDay(d(2026, 10, 8)).value, isTrue);
+      expect(
+        taiwanHolidays.onOrAfter(d(2026, 10, 9)).value,
+        isNot(d(2026, 10, 9)),
+      );
+      expect(taiwanHolidays.onOrAfter(d(2026, 10, 8)).value, d(2026, 10, 8));
       // 2025-02-08 is a Saturday worked for the Lunar New Year.
-      expect(taiwanHolidays.isBusinessDay(d(2025, 2, 8)).value, isTrue);
+      expect(taiwanHolidays.onOrAfter(d(2025, 2, 8)).value, d(2025, 2, 8));
       // 2026-10-10 is a Saturday (National Day on a weekend).
-      expect(taiwanHolidays.isBusinessDay(d(2026, 10, 10)).value, isFalse);
+      expect(
+        taiwanHolidays.onOrAfter(d(2026, 10, 10)).value,
+        isNot(d(2026, 10, 10)),
+      );
     });
     test('a year not in the table answers from weekends only', () {
-      final answer = taiwanHolidays.isBusinessDay(d(2028, 1, 3));
-      expect(answer, isA<WeekendsOnly<bool>>());
-      expect((answer as WeekendsOnly<bool>).year, 2028);
+      final answer = taiwanHolidays.onOrAfter(d(2028, 1, 3));
+      expect(answer, isA<WeekendsOnly<BusinessDate>>());
+      expect((answer as WeekendsOnly<BusinessDate>).year, 2028);
       // 2028-01-03 is a Monday.
-      expect(answer.value, isTrue);
+      expect(answer.value, d(2028, 1, 3));
     });
   });
 
@@ -94,23 +100,29 @@ void main() {
     );
     test('closes the days of both', () {
       // Fri 10-09 is off in the first, Tue 10-13 in the second.
-      expect(market.isBusinessDay(d(2026, 10, 9)).value, isFalse);
-      expect(market.isBusinessDay(d(2026, 10, 13)).value, isFalse);
-      expect(market.isBusinessDay(d(2026, 10, 14)).value, isTrue);
+      expect(market.onOrAfter(d(2026, 10, 9)).value, isNot(d(2026, 10, 9)));
+      expect(market.onOrAfter(d(2026, 10, 13)).value, isNot(d(2026, 10, 13)));
+      expect(market.onOrAfter(d(2026, 10, 14)).value, d(2026, 10, 14));
       // Thu 10-08 + 2: Fri off, weekend, Mon 10-12 is day 1, Tue off,
       // Wed 10-14 is day 2.
       expect(market.addBusinessDays(d(2026, 10, 8), 2).value, d(2026, 10, 14));
     });
     test('a make-up Saturday is worked unless the other closes it', () {
-      expect(market.isBusinessDay(d(2026, 10, 17)).value, isTrue);
-      expect(market.isBusinessDay(d(2026, 10, 24)).value, isFalse);
+      expect(market.onOrAfter(d(2026, 10, 17)).value, d(2026, 10, 17));
+      expect(market.onOrAfter(d(2026, 10, 24)).value, isNot(d(2026, 10, 24)));
       expect(market.workdays.keys, [d(2026, 10, 17)]);
     });
     test('knows only the years both cover', () {
       expect(market.years, {2026});
-      expect(market.isBusinessDay(d(2026, 6, 1)), isA<Verified<bool>>());
-      expect(market.isBusinessDay(d(2027, 6, 1)), isA<WeekendsOnly<bool>>());
-      expect(market.isBusinessDay(d(2025, 6, 2)), isA<WeekendsOnly<bool>>());
+      expect(market.onOrAfter(d(2026, 6, 1)), isA<Verified<BusinessDate>>());
+      expect(
+        market.onOrAfter(d(2027, 6, 1)),
+        isA<WeekendsOnly<BusinessDate>>(),
+      );
+      expect(
+        market.onOrAfter(d(2025, 6, 2)),
+        isA<WeekendsOnly<BusinessDate>>(),
+      );
     });
   });
 

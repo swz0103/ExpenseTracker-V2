@@ -98,16 +98,6 @@ final class DatedFigures {
     if (series == null) return null;
     return (figure: series.figures.last, of: series.days.last, found: standsIn);
   }
-
-  /// These figures with [figure] kept for [key] on [day], in place of
-  /// any kept for that day.
-  DatedFigures withFigure(String key, BusinessDate day, double figure) {
-    final all = figures;
-    return DatedFigures({
-      ...all,
-      key: {...?all[key], day: figure},
-    });
-  }
 }
 
 /// One key's figures, oldest day first, with each day's number for
