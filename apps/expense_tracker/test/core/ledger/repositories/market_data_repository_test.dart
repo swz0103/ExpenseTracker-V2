@@ -258,7 +258,9 @@ void main() {
       expect(market.valueAtHomeOn(-1000, 'JPY', sep), -210);
       // US$100 into yen: 100 x 30.0 / 0.21 = 14,285.7 -> 14,286.
       expect(market.convertOn(10000, 'USD', 'JPY', sep), 14286);
-      expect(market.convertOn(3000, 'TWD', 'USD', sep), 10000);
+      // NT\$ into US\$ at the selling rate, the bank selling dollars
+      // (review 50 3): 3,000 / 30.5 = 98.36 dollars, 9,836 cents.
+      expect(market.convertOn(3000, 'TWD', 'USD', sep), 9836);
       expect(market.convertOn(10000, 'USD', 'TWD', sep), 3000);
       expect(market.convertOn(10000, 'EUR', 'TWD', sep), isNull);
       expect(market.toHomeOn(500, 'TWD', sep), 500);
