@@ -3,6 +3,7 @@
 
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
+import 'package:domain/credit_cards.dart' show CardSchedule;
 
 import '../../../../design_system/display/amount.dart';
 import '../../../core/ledger/ledger.dart';
@@ -25,8 +26,8 @@ final class AccountForm {
       limit = '${old?.limit ?? ''}',
       kind = old?.kind ?? AccountKind.bank,
       icon = old?.icon,
-      closing = old?.closingDay ?? 1,
-      due = old?.dueDay ?? 15,
+      closing = old?.closingDay ?? CardSchedule.defaultClosingDay,
+      due = old?.dueDay ?? CardSchedule.defaultDueDay,
       counted = old?.inNetWorth ?? true,
       currency = old?.currency ?? homeCode,
       principal = '${old?.principal ?? ''}',

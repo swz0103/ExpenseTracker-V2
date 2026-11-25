@@ -183,8 +183,8 @@ CardSchedule _scheduleOf(Account a) {
   for (var keep = a.history.length; keep >= 0; keep--) {
     try {
       plain = CardSchedule(
-        closingDay: a.closingDay ?? 1,
-        dueDay: a.dueDay ?? 15,
+        closingDay: a.closingDay ?? CardSchedule.defaultClosingDay,
+        dueDay: a.dueDay ?? CardSchedule.defaultDueDay,
         history: a.history.sublist(0, keep),
       );
       break;

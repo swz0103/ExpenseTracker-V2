@@ -30,6 +30,10 @@ const dividendCategory = '股息收入';
 /// transfer's.
 const feeCategory = '其他支出';
 
+/// Where income goes that has no category of their own, such as a card's
+/// cashback or money a reconcile found: [feeCategory]'s twin.
+const otherIncomeCategory = '其他收入';
+
 /// What an entry does. Buys, sells and dividends are investment entries.
 enum EntryType { expense, income, transfer, buy, sell, dividend }
 
