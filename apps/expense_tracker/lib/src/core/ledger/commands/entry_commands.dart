@@ -1,5 +1,5 @@
 import 'package:ledger_entries/rules.dart'
-    show EntryDeleted, RefundsCarried, RefundsRefused, SaleExceedsHolding;
+    show EntryDeleted, SaleExceedsHolding;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
@@ -222,7 +222,7 @@ final class EntryCommands {
   /// Puts each of [entries] in place of the one with the same id, as one
   /// change; those the ledger does not hold are left out.
   void replaceAll(List<Entry> entries) {
-    entries = EntryBookkeeping.kept(_withRefunds(entries).$1);
+    entries = EntryBookkeeping.kept(_book.withRefunds(entries).$1);
     _book.check(entries, replacing: entries.map((e) => e.id));
     final before = <int, Entry>{};
     for (final e in entries) {
@@ -260,7 +260,7 @@ final class EntryCommands {
     if (was.any((id) => _entries.byId(id) == null && _trash.holds(id))) {
       throw RecordRefused(const [EntryDeleted()]);
     }
-    final (written, carried) = _withRefunds(entries);
+    final (written, carried) = _book.withRefunds(entries);
     entries = EntryBookkeeping.kept(written);
     _book.check(entries, replacing: {...was, ...carried}, settling: settling);
     final ids = {for (final e in entries) e.id};
@@ -312,27 +312,6 @@ final class EntryCommands {
     );
   }
 
-  /// [entries] with the refunds of each spending among them that the
-  /// change carries along (D126, `EntryQueryService.refundsAfter`): its
-  /// category, split, tags, account and worth at home; and the ids of
-  /// those refunds. Every edit of an entry comes through here, from the
-  /// form or across many. A change that takes away what the refunds gave
-  /// back is refused with a [RecordRefused], nothing changed.
-  (List<Entry>, Set<String>) _withRefunds(List<Entry> entries) {
-    final ids = {for (final e in entries) e.id};
-    final carried = <Entry>[];
-    for (final e in entries) {
-      switch (_entryQueries.refundsAfter(e, except: ids)) {
-        case RefundsRefused(:final issue):
-          throw RecordRefused([issue]);
-        case RefundsCarried(:final changed):
-          carried.addAll(changed);
-      }
-    }
-    if (carried.isEmpty) return (entries, const {});
-    return ([...entries, ...carried], {for (final r in carried) r.id});
-  }
-
   /// Removes the entry with [id] and returns it, for undo. Null when
   /// there is none, or when taking it away would leave a later sale short
   /// of shares: that is told through [CommandContext.problem]. A purchase
@@ -377,10 +356,7 @@ final class EntryCommands {
   /// them away would leave a later sale short of shares, which is told
   /// through [CommandContext.problem].
   List<Entry> removeAll(Iterable<String> ids) {
-    final going = {...ids};
-    for (final id in [...going]) {
-      going.addAll([for (final r in _entries.refundsOf(id)) r.id]);
-    }
+    final going = _book.withRefundIds(ids);
     // Found by id and taken away one by one, which the entries' indexes
     // follow: the balances of the accounts left untouched stand.
     final found = [for (final id in going) ?_entries.byId(id)];
@@ -474,10 +450,7 @@ final class EntryCommands {
   /// fits the trades kept since, or when something now stands in its way
   /// ([_heldBack]): then it stays in the trash ([StayedInTrash]).
   bool restore(Entry entry) {
-    final refunds = [
-      for (final t in _trash.all)
-        if (t.entry.refundOf == entry.id) t.entry,
-    ];
+    final refunds = _book.trashedRefundsOf(entry.id);
     if (refunds.isNotEmpty) return restoreAll([entry, ...refunds]);
     return _told.quietly(() => _restore(entry));
   }
@@ -553,6 +526,7 @@ final class EntryCommands {
   /// and the recurring days let go.
   late final _book = EntryBookkeeping(
     context: _context,
+    entryQueries: _entryQueries,
     told: _told,
     entries: _entries,
     holdings: _holdings,
