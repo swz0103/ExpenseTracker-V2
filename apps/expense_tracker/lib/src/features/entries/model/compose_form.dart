@@ -97,6 +97,7 @@ final class ComposeForm {
   late EntryType trade;
   late int amount;
   late DateTime date;
+
   /// The account paying or receiving. Spending split in NT\$ moved to an
   /// account in another currency ends its split, under its first part's
   /// category: a foreign amount is kept whole (review 43 5), and a split

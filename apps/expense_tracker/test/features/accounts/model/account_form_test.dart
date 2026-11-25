@@ -153,21 +153,51 @@ void main() {
 
     test('without records: asked, then balance and rules start over', () {
       final ledger = used();
-      final form = AccountForm(ledger, old: ledger.accounts.byId('usd'));
+      ledger.accountCommands.addAccount(
+        const Account('spare', '備用', AccountKind.bank, 99500),
+      );
+      final form = AccountForm(ledger, old: ledger.accounts.byId('spare'));
       expect(form.kindLocked, isFalse);
-      expect(form.balance, '1000.00');
       expect(form.asksBeforeKind(AccountKind.card), isTrue);
       expect(form.asksBeforeKind(AccountKind.bank), isFalse);
       form.changeKind(AccountKind.card);
       expect(
-        (form.kind, form.balance, form.limit, form.currency),
-        (AccountKind.card, '0', '', 'TWD'),
+        (form.kind, form.balance, form.limit),
+        (AccountKind.card, '0', ''),
       );
       expect(form.problem, isNull);
       expect(form.save(), isTrue);
-      final card = ledger.account('usd');
-      expect((card.kind, card.currency), (AccountKind.card, 'TWD'));
-      expect(ledger.balanceService.balance('usd'), 0);
+      expect(ledger.account('spare').kind, AccountKind.card);
+      expect(ledger.balanceService.balance('spare'), 0);
+    });
+
+    test('a kind set without being asked is not saved', () {
+      final ledger = used();
+      ledger.accountCommands.addAccount(
+        const Account('spare', '備用', AccountKind.bank, 5000),
+      );
+      final form = AccountForm(ledger, old: ledger.accounts.byId('spare'))
+        ..kind = AccountKind.card;
+      expect(form.problem, '改類型會重設餘額，請從「類型」重新選擇');
+      expect(form.save(), isFalse);
+      expect(ledger.balanceService.balance('spare'), 5000);
+    });
+
+    test('an account in another currency is never offered a card', () {
+      final ledger = used();
+      final form = AccountForm(ledger, old: ledger.accounts.byId('usd'));
+      expect(form.kindOffered(AccountKind.card), isFalse);
+      expect(form.kindOffered(AccountKind.cash), isTrue);
+      expect(form.asksBeforeKind(AccountKind.card), isFalse);
+      form.changeKind(AccountKind.card);
+      expect(form.kind, AccountKind.bank);
+      form.changeKind(AccountKind.cash);
+      expect(
+        (form.kind, form.balance, form.currency),
+        (AccountKind.cash, '0', 'USD'),
+      );
+      expect(form.save(), isTrue);
+      expect(ledger.account('usd').currency, 'USD');
     });
 
     test('a new account changes kind freely, nothing asked', () {
