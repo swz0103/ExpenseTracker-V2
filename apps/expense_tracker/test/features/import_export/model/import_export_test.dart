@@ -119,6 +119,33 @@ void main() {
     );
   });
 
+  test('review 53 7: a debit card is a bank account, LINE Pay信用卡 a card '
+      'with the default days', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶\n'
+      '2026-10-01,支出,100,玉山簽帳金融卡\n'
+      '2026-10-01,支出,100,郵局金融卡\n'
+      '2026-10-01,支出,100,LINE Pay信用卡\n'
+      '2026-10-01,支出,100,LINE Pay\n'
+      '2026-10-01,支出,100,國泰世華卡\n',
+      fallback: 'cash',
+    );
+    expect(
+      [
+        for (final a in result.accounts)
+          (a.name, a.kind, a.closingDay, a.dueDay),
+      ],
+      [
+        ('玉山簽帳金融卡', AccountKind.bank, null, null),
+        ('郵局金融卡', AccountKind.bank, null, null),
+        ('LINE Pay信用卡', AccountKind.card, 1, 15),
+        ('LINE Pay', AccountKind.wallet, null, null),
+        ('國泰世華卡', AccountKind.card, 1, 15),
+      ],
+    );
+  });
+
   test('every amount column is read as strictly as 金額: a fee, a tax, '
       'what a transfer brings in and the NT\$ worth, each said by its '
       'column (review 16: CSV per column)', () {

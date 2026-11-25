@@ -7,6 +7,7 @@ import 'package:core/constants/category_colors.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/typed_text.dart' show plainText;
+import 'package:domain/credit_cards.dart' show defaultClosingDay, defaultDueDay;
 import 'package:domain/data_exchange.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -102,8 +103,8 @@ final class ImportReader {
       kind,
       0,
       currency: code,
-      closingDay: card ? 1 : null,
-      dueDay: card ? 15 : null,
+      closingDay: card ? defaultClosingDay : null,
+      dueDay: card ? defaultDueDay : null,
     );
     _accounts.add(made);
     return _names[name] = made.id;
@@ -118,15 +119,15 @@ final class ImportReader {
     return importCurrencyWords(_account(id).name, kept: kept, read: currency);
   }
 
+  /// The kind of account [name] says ([importAccountKindWords]).
   static AccountKind lineKindOf(String name) {
-    bool has(List<String> words) => words.any(name.contains);
-    if (has(['現金', '零錢'])) return AccountKind.cash;
-    if (has(['悠遊', '一卡通', 'Pay', 'pay', '錢包', '支付'])) {
-      return AccountKind.wallet;
+    for (final (words, kind) in importAccountKindWords) {
+      if (words.any(name.contains)) return kind;
+      // A name ending in 卡 is a card, once no wallet's word is in it.
+      if (kind == AccountKind.wallet && name.endsWith(importCardEnding)) {
+        return AccountKind.card;
+      }
     }
-    if (has(['信用卡']) || name.endsWith('卡')) return AccountKind.card;
-    if (has(['貸款', '房貸', '車貸', '信貸'])) return AccountKind.loan;
-    if (has(['代墊', '應收', '借出'])) return AccountKind.receivable;
     return AccountKind.bank;
   }
 

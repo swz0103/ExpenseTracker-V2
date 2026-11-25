@@ -6,6 +6,7 @@ import '../../../core/widgets/icons.dart';
 import '../../../core/design_system/theme.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/amount_messages.dart' show changeOnLastYearWords;
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../../design_system/display/date.dart';
 import '../../../core/design_system/shape.dart';
@@ -374,7 +375,7 @@ class CategoryBlock extends StatelessWidget {
       label: '${category.name} $share%',
       spoken: [
         ledger.spoken(amount, sense: AmountSense.spending),
-        if (change != null) '較去年同期${change >= 0 ? '多' : '少'} ${change.abs()}%',
+        if (change != null) changeOnLastYearWords(change),
       ].join('，'),
       padding: const EdgeInsets.all(Space.s2),
       child: LayoutBuilder(

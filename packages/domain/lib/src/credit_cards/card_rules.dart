@@ -4,6 +4,14 @@ library;
 
 import 'package:core/foundation_values.dart' show BusinessDate;
 
+/// The day a card closes its statement on until the person says, for a
+/// card made new (the account form, an import): the one default
+/// (review 53 7).
+const defaultClosingDay = 1;
+
+/// The day a card's bill is due on until the person says ([defaultClosingDay]).
+const defaultDueDay = 15;
+
 /// The state of a card's last statement.
 sealed class CardBillStatus {
   const CardBillStatus();
