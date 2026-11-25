@@ -168,7 +168,7 @@ void main() {
 
   test('a sum of prices or rates is worked out in whole numbers', () {
     // A double holds 662.05 only nearly, so a product that lands on a
-    // half can round the wrong way: models/fixed_point.dart does it.
+    // half can round the wrong way: core/fx/fixed_point.dart does it.
     final rounded = RegExp(r'\(([^()]*)\)\.round\(\)');
     final money = RegExp(
       r'\b(price|rate|move|shares|close)\b',
