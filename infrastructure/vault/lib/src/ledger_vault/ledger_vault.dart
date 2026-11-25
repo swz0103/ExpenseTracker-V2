@@ -305,11 +305,18 @@ final class LedgerVault {
   /// the most this phone's ledger is known to have stood at: the restore
   /// counts as a change, so no backup or delivery made before it passes
   /// for one of the book restored, and a new one is due (D115).
+  ///
+  /// [current] are the keys of the ledger replaced, when known: a backup
+  /// taken before a reset of the keys ([resetKeys]) brings back the older
+  /// keys, so the photos here that it does not carry, sealed under
+  /// [current], are sealed again under [keys] with the rest of the
+  /// restore, staged and crash-safe the same way (review 49 2).
   Future<OpenVault> restore(
     UnlockedKeyring keys,
     Future<void> Function(EncryptedDatabase staging) fill, {
     bool replacing = false,
     int revisionBefore = 0,
+    UnlockedKeyring? current,
   }) async {
     if (!replacing) _requireAbsent();
     // The ledger replaced, where the backup's keys open it (a backup of
@@ -319,6 +326,9 @@ final class LedgerVault {
       await fill(staging);
       final from = max(staging.revision, max(revisionBefore, replaced));
       staging.write((w) => w.continueRevision(from));
+      if (current != null && !_sameKey(current, keys)) {
+        await _sealAgain(current, keys, keepStaged: true);
+      }
     });
     // The backup is in place: copies set aside as damaged before it are
     // let go of but the newest few (D102), and a journal found damaged
@@ -389,10 +399,26 @@ final class LedgerVault {
     return _open(next);
   }
 
+  /// Whether [a] and [b] seal files alike: the same database key.
+  static bool _sameKey(UnlockedKeyring a, UnlockedKeyring b) {
+    final x = a.databaseKey;
+    final y = b.databaseKey;
+    if (x.length != y.length) return false;
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
+  }
+
   /// Seals the receipt photos and the inbox key again, from the box of
   /// [old] to that of [next], into [stagedFiles]. A file the old box does
-  /// not open (not this ledger's) is left as it is.
-  Future<void> _sealAgain(UnlockedKeyring old, UnlockedKeyring next) async {
+  /// not open (not this ledger's) is left as it is; with [keepStaged], so
+  /// is one a backup already put into [stagedFiles].
+  Future<void> _sealAgain(
+    UnlockedKeyring old,
+    UnlockedKeyring next, {
+    bool keepStaged = false,
+  }) async {
     final receipts = receiptsDirectory;
     if (await receipts.exists()) {
       final from = await FileBox.derive(old, FileBox.receipts);
@@ -400,13 +426,14 @@ final class LedgerVault {
       for (final entity in receipts.listSync()) {
         if (entity is! File) continue;
         final name = entity.uri.pathSegments.last;
+        final staged = File('${stagedFiles.path}/receipts/$name');
+        if (keepStaged && await staged.exists()) continue;
         final List<int> plain;
         try {
           plain = await from.open(name, await entity.readAsBytes());
         } on Object {
           continue;
         }
-        final staged = File('${stagedFiles.path}/receipts/$name');
         await staged.parent.create(recursive: true);
         await staged.writeAsBytes(await to.seal(name, plain), flush: true);
       }
@@ -415,7 +442,8 @@ final class LedgerVault {
     // locked still opens.
     const inboxKey = LedgerInbox.keyName;
     final inbox = File('${directory.path}/$inboxKey');
-    if (await inbox.exists()) {
+    final inboxStaged = File('${stagedFiles.path}/$inboxKey');
+    if (await inbox.exists() && !(keepStaged && await inboxStaged.exists())) {
       try {
         final from = await FileBox.derive(old, FileBox.inbox);
         final to = await FileBox.derive(next, FileBox.inbox);
