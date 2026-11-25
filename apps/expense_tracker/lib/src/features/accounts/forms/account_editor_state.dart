@@ -208,7 +208,9 @@ class AccountEditorState extends State<AccountEditor> {
   List<AccountKind> get _kinds {
     final old = oldAccount;
     return [
-      ...walletKinds,
+      for (final kind in walletKinds)
+        // No card for an account kept in another currency (D125).
+        if (accountForm.kindOffered(kind)) kind,
       if (old != null && !walletKinds.contains(old.kind)) old.kind,
     ];
   }

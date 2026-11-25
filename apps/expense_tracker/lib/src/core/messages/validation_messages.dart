@@ -16,6 +16,10 @@ const loanRateTooSmall = '利率最小是 0.01%';
 /// under its kinds, and when a change is refused.
 const kindChangeInUseWords = '已有紀錄的帳戶不能改類型';
 
+/// Why an account's kind changed without the fresh start it needs is not
+/// saved (D125): picked again from 類型, it is asked first.
+const kindNotAgreedWords = '改類型會重設餘額，請從「類型」重新選擇';
+
 /// What the person is told when the ledger will not keep a record, or
 /// warns before keeping it: every reason's words, in one place.
 String validationMessage(RecordIssue issue) => switch (issue) {

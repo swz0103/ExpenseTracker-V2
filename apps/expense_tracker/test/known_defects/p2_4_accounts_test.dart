@@ -71,7 +71,7 @@ void main() {
     form.save();
     // Holding 5,000 stays holding 5,000 (or the change is refused).
     expect(ledger.balanceService.balance('bank'), 5000);
-  }, skip: knownDefect('ACC-02', '2.4'));
+  });
 
   test('ACC-02: a foreign-currency account cannot become a card', () {
     final ledger = ledgerOf(
