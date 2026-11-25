@@ -20,6 +20,7 @@ import '../../../core/diagnostics/error_steps.dart';
 import '../../../../design_system/display/date.dart';
 import '../../../core/design_system/spacing.dart';
 import '../../../core/time/app_clock.dart';
+import '../../../core/formatting/setting_topic.dart';
 import '../../../core/formatting/words.dart';
 import 'backup_section_manual.dart';
 import 'backup_section_card_row.dart';
@@ -76,6 +77,15 @@ class BackupSection extends StatefulWidget {
   static const topics = [
     BackupTopics.drive_,
     BackupTopics.folder,
+    BackupTopics.export,
+    BackupTopics.restore,
+  ];
+
+  /// The [topics] whose cards the section shows with [drive] and [phone]
+  /// (review 39 #4).
+  static List<SettingTopic> offered({DriveSync? drive, PhoneBackup? phone}) => [
+    if (drive != null) BackupTopics.drive_,
+    if (phone != null) BackupTopics.folder,
     BackupTopics.export,
     BackupTopics.restore,
   ];
