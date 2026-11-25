@@ -14,6 +14,7 @@ import 'package:ledger_loans/model/rate.dart';
 import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
 import '../../../core/messages/trade_messages.dart';
+import 'reconcile.dart' show countedBalance, reconcile;
 
 /// What the account form holds while it is filled in, and what saving
 /// it does to the ledger: a new account, or the changes to [old] with
@@ -394,7 +395,25 @@ final class AccountForm {
     ledger.accountCommands.updateAccount(account);
     final typed = typedBalance;
     if (typed != null && typed != ledger.balanceService.balance(account.id)) {
-      ledger.accountCommands.setBalance(account.id, typed);
+      // An account with records keeps its past: the difference is an
+      // adjustment dated today, as 對帳 writes it, so no statement closed
+      // and no month gone by moves (D130, review 51 1). One with none, or
+      // in another currency (no adjustment without a rate), moves its
+      // opening.
+      final adjustment = ledger.accountCommands.isUsed(account.id)
+          ? reconcile(
+              ledger.balanceService,
+              account,
+              countedBalance(account, typed),
+              id: ledger.newId(),
+              today: ledger.today,
+            )
+          : null;
+      if (adjustment != null) {
+        ledger.entryCommands.add(adjustment);
+      } else {
+        ledger.accountCommands.setBalance(account.id, typed);
+      }
     }
     return true;
   }

@@ -107,8 +107,34 @@ void main() {
         5000,
       );
     },
-    skip: knownDefect('ACC-03', '2.4'),
   );
+
+  test('ACC-03 (review 51 1): typing what a card owes leaves its closed '
+      'statement and the months gone by alone', () {
+    final ledger = ledgerOf(
+      today: day(2026, 11, 25),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('card', '卡', AccountKind.card, 0, closingDay: 10, dueDay: 25),
+      ],
+      entries: [
+        entryOf('a', day(2026, 9, 5), EntryType.expense, 3000, 'card'),
+        entryOf('b', day(2026, 10, 5), EntryType.expense, 2000, 'card'),
+        entryOf('c', day(2026, 11, 20), EntryType.expense, 1000, 'card'),
+      ],
+    );
+    final balances = ledger.balanceService;
+    // Closed 11/10: 3,000 + 2,000.
+    expect(ledger.statementService.statementDue(ledger.account('card')), 5000);
+    final october = balances.netWorthAt(day(2026, 10, 31));
+    // 6,000 owed; 7,500 typed for a 1,500 fee billed today.
+    final form = AccountForm(ledger, old: ledger.account('card'))
+      ..balance = '7500';
+    expect(form.save(), isTrue);
+    expect(balances.balance('card'), -7500);
+    expect(ledger.statementService.statementDue(ledger.account('card')), 5000);
+    expect(balances.netWorthAt(day(2026, 10, 31)), october);
+  });
 
   test('LOG-06: deleting a purchase does not leave its refund as negative spending', () {
     final ledger = ledgerOf(

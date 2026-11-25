@@ -13,7 +13,6 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | LOG-01 | 2.3 | p2_3_recurring_test.dart | yes | bookDue books 1 entry for a US$ item with no rate |
 | REC-01 | 2.3 | p2_3_recurring_test.dart | yes | resuming books April-November entries at once |
 | ACC-01 | 2.4 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending |
-| ACC-03 | 2.4 | p2_4_accounts_test.dart | yes | editing the balance to 9,000 moves the Aug 31 balance from 5,000 to 10,000 |
 | F22 | 2.5 | p2_5_market_test.dart | yes | only the silent-failure part: an unreadable board writes nothing to the diagnostics log; the live parse failure itself is not reproducible offline |
 | INV-02 | 2.5 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000 |
 | PKG-02 | 2.5 | p2_5_market_test.dart | yes | JPY missing from the second board is dropped from the stored rates |
@@ -288,6 +287,7 @@ Review round 37 (findings 1–3) and the notices' salt under a Keystore that nev
 
 - LOG-06 (2.4): a purchase goes to the trash with its refunds and comes back with them; a refund whose purchase is gone for good is not put back (D127, review 44 1). `p2_4_accounts_test.dart`; `test/core/ledger/commands/entry_commands_test.dart` ("D127: …"); `test/features/entries/ui/trash_section_test.dart`.
 - ENT-02 (4.2): spending split in NT$ moved to a foreign account ends its split, under its first part's category, so no split is shown that is saved as none (review 43 5). `p4_2_forms_test.dart`; `test/features/entries/model/compose_form_test.dart` ("R43 5: …").
+- ACC-03 (2.4): a balance typed on an account with records is written as a 對帳調整 entry dated today, so its history, a card's closed statements and past net worth stay (D130 provisional, review 51 1); it still counts as 其他支出/其他收入 until ACC-01. `p2_4_accounts_test.dart` (two tests).
 - ACC-02 (2.4): an account with records keeps its kind; one without changes only when asked first, its balance and rules starting over; a kind set any other way is not saved; a card is never offered to an account in another currency (D125, review 43 4). `p2_4_accounts_test.dart`; `test/features/accounts/model/account_form_test.dart` ("D125: …"), `test/features/accounts/forms/account_editor_state_test.dart`.
 
 Review round 43 (findings 1, 3, 4 …) are stated by ordinary tests: `packages/ledger/entries/test/rules/refund_carry_test.dart`, `test/core/ledger/commands/entry_commands_test.dart` ("D126: …"), `test/features/entries/model/compose_form_test.dart` ("D126: …"), `test/features/accounts/model/account_form_test.dart` ("R43 3: …").
