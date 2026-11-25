@@ -290,9 +290,7 @@ class RecurringPaused extends StatelessWidget {
                   trailing: FilledButton(
                     onPressed: () => refusalShown(
                       context,
-                      () => ledger.recurringCommands.saveRecurring(
-                        r.copyWith(active: true),
-                      ),
+                      () => ledger.recurringCommands.resume(r),
                     ),
                     style: solidButton(
                       AppColors.white,

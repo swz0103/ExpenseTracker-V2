@@ -73,5 +73,11 @@ String heldBooked(int count) => '已記下 ${countOf(count, CountUnit.entries)}�
 /// What could not be booked by itself, told once.
 const heldRefusedTitle = '定期交易未自動入帳';
 
+/// Beside 入帳 on a day due: let the day go without booking it.
+const skipDayWords = '略過';
+
+/// Told once a day due is let go: 已略過 10/5，可在月曆上恢復.
+String skippedDayWords(DateTime day) => '已略過 ${formatMd(day)}，可在月曆上恢復';
+
 /// Over 暫停's list: what a paused item leaves out.
 const pausedHint = '暫停的項目不會出現在月曆上，也不算進每月固定支出';
