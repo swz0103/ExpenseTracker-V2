@@ -543,11 +543,15 @@ final class ComposeForm {
     final refund = refundBeingWritten;
     final split = refund == null ? splitParts : refund.parts;
     final (tradeFee, tradeTax) = charges;
+    // Paid back across currencies: the entry runs from the person, so its
+    // amount is their side and what arrived is the box (review 42 #2).
+    final backAcross = lendingBack && crossing;
+    final across = crossing ? receivedValue : null;
     return Entry(
       id: editing?.id ?? ledger.newId(),
       date: date,
       type: kind,
-      amount: amount,
+      amount: backAcross ? across ?? amount : amount,
       // Paid back: from the person's account into the chosen one.
       account: lendingBack ? to : account,
       category: switch (kind) {
@@ -587,7 +591,7 @@ final class ComposeForm {
       dayTrade: kind == EntryType.sell && dayTrade,
       split: stock && splitShares && !reducing,
       home: foreign ? homeValue : null,
-      received: crossing ? receivedValue : null,
+      received: backAcross ? (across == null ? null : amount) : across,
       mark: kind == EntryType.expense || kind == EntryType.income ? mark : null,
     );
   }

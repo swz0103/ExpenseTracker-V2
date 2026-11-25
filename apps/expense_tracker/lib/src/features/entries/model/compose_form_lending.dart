@@ -27,6 +27,13 @@ extension Lending on ComposeForm {
       back = true;
       account = other;
       to = entry.account;
+      // Kept with the person's side as the amount (in their currency)
+      // and what arrived as received; the form has the box in the
+      // receiving account's currency (review 42 #2).
+      if (entry.received case final arrived?) {
+        received = entry.amount;
+        amount = arrived;
+      }
     }
   }
 
@@ -127,8 +134,24 @@ extension Lending on ComposeForm {
     if (to.isEmpty) return;
     paying = {for (final (e, _) in ledger.reportService.owedBy(to)) e.id};
     final owed = ledger.balanceService.balance(to);
-    if (owed > 0) setAmount(owed);
+    if (owed > 0) _payBack(owed);
   }
+
+  /// [owed], in the person's currency, as what is paid back: the amount
+  /// box is in the receiving account's currency, so a person kept in
+  /// another is worked out at the day's rate (D58) and their side kept
+  /// exactly as [received] (review 42 #2). Without a rate the box stays
+  /// as it was, for the amount to be typed.
+  void _payBack(int owed) {
+    if (!crossing) return setAmount(owed);
+    final there = ledger.marketData.convertOn(owed, toCurrency, currency, date);
+    if (there != null) setAmount(there);
+    received = owed;
+  }
+
+  /// What is being paid back, in the person's currency: the amount, or
+  /// what it comes to in their currency when the account keeps another.
+  int get paidBack => crossing ? receivedValue ?? 0 : amount;
 
   /// One sum ticked or not among what is being paid back; the amount
   /// follows: all they owe but the sums not ticked, which stay owed.
@@ -139,7 +162,7 @@ extension Lending on ComposeForm {
         .owedBy(to)
         .fold(0, (sum, o) => paying.contains(o.$1.id) ? sum : sum + o.$2);
     final left = ledger.balanceService.balance(to) - kept;
-    setAmount(left < 0 ? 0 : left);
+    _payBack(left < 0 ? 0 : left);
   }
 
   /// What the person in [to] owes now; nothing without one.

@@ -510,9 +510,13 @@ class OwedCardRow extends StatelessWidget {
     required this.paying,
     required this.color,
     required this.onToggle,
+    required this.currency,
   });
 
   final List<(Entry, int)> sums;
+
+  /// The person's currency, what each sum left is kept in.
+  final String currency;
   final String Function(Entry sum) titleOf;
   final Set<String> paying;
   final Color color;
@@ -534,7 +538,7 @@ class OwedCardRow extends StatelessWidget {
                 when: e.group == null
                     ? formatMd(e.date)
                     : '${formatMd(e.date)} 一起付的',
-                amount: groupDigits(left),
+                amount: amountIn(left, currency),
                 picked: paying.contains(e.id),
                 color: color,
                 onTap: () => onToggle(e.id),

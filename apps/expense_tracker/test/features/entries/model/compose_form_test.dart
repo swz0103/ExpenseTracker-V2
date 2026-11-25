@@ -879,5 +879,79 @@ void main() {
       // US$100 at 9/1's 30: 3,000.
       expect(form.receivedValue, 3000);
     });
+
+    group('review 42 #2: a US\$ person paying back', () {
+      Ledger owing() {
+        final ledger = foreign();
+        ledger.accountCommands.addAccount(
+          const Account(
+            'amy',
+            'Amy',
+            AccountKind.receivable,
+            0,
+            currency: 'USD',
+          ),
+        );
+        // Paid US$125.00 for Amy from the US$ account.
+        ledger.entryCommands.add(
+          Entry(
+            id: 'dinner',
+            date: day,
+            type: EntryType.transfer,
+            amount: 12500,
+            account: 'usd',
+            to: 'amy',
+          ),
+        );
+        return ledger;
+      }
+
+      ComposeForm paidInto(Ledger ledger, String account) =>
+          ComposeForm(ledger, type: EntryType.income)
+            ..lend(back: true)
+            ..account = account
+            ..to = 'amy'
+            ..payAll();
+
+      test('into a NT\$ account: the box takes NT\$ at the day\'s rate, and '
+          'the entry runs US\$125.00 from her to NT\$4,000', () {
+        final ledger = owing();
+        final form = paidInto(ledger, 'bank');
+        // US$125.00 x 32 = NT$4,000.
+        expect(form.amount, 4000);
+        expect(form.paidBack, 12500);
+        final e = form.build();
+        expect(
+          (e.account, e.amount, e.to, e.received),
+          ('amy', 12500, 'bank', 4000),
+        );
+        ledger.entryCommands.add(e);
+        expect(ledger.problem.value, isNull);
+        expect(ledger.balanceService.balance('amy'), 0);
+
+        // Opened again, it reads the same: NT$4,000 in the box.
+        final again = ComposeForm(ledger, type: EntryType.income, editing: e);
+        expect((again.amount, again.paidBack), (4000, 12500));
+        final same = again.build();
+        expect((same.amount, same.received), (12500, 4000));
+      });
+
+      test('into a US\$ account: the same US\$125.00, nothing converted', () {
+        final form = paidInto(owing(), 'usd');
+        expect(form.amount, 12500);
+        final e = form.build();
+        expect(
+          (e.account, e.amount, e.to, e.received),
+          ('amy', 12500, 'usd', null),
+        );
+      });
+
+      test('a sum left owed is left out in her currency', () {
+        final form = paidInto(owing(), 'bank')..togglePaying('dinner');
+        expect((form.amount, form.paidBack), (0, 0));
+        form.togglePaying('dinner');
+        expect((form.amount, form.paidBack), (4000, 12500));
+      });
+    });
   });
 }
