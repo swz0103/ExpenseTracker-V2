@@ -67,7 +67,7 @@ final class BudgetMonth {
 
   /// Where all spending stands against [total]: within, near the whole
   /// budget's warning share, or over; null when it allows nothing
-  /// ([BudgetService.wholeStatus]).
+  /// ([WholeBudgetStatus.wholeStatus]).
   BudgetStatus? get status => _service.wholeStatus(_year, _month);
 
   /// What counts against [budget] this month.
