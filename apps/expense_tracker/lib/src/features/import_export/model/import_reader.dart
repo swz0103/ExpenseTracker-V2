@@ -235,13 +235,18 @@ final class ImportReader {
       from.currency,
     );
     if (unreadable != null) return unreadable;
-    final kind =
-        named ??
-        (value == null || value == 0
-            ? null
-            : value < 0
-            ? LineKind.expense
-            : LineKind.income);
+    // A negative amount on a line that names spending or income turns it
+    // round (review 53 5), as a bank writes a reversal: spending taken
+    // back is a refund of a purchase it can find, else income; income
+    // taken back is spending.
+    final back = (value ?? 0) < 0;
+    final kind = switch (named) {
+      LineKind.expense when back => LineKind.refund,
+      LineKind.income when back => LineKind.expense,
+      final named? => named,
+      null when value == null || value == 0 => null,
+      null => back ? LineKind.expense : LineKind.income,
+    };
     final stock = kind == LineKind.stock || kind == LineKind.split;
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
@@ -256,6 +261,25 @@ final class ImportReader {
         note,
         income: kind == LineKind.income,
       ),
+      LineKind.refund when named == LineKind.expense => switch (_refund(
+        cell,
+        day,
+        account,
+        from,
+        amount,
+        note,
+      )) {
+        importNoOriginalWords => _cashFlow(
+          cell,
+          day,
+          account,
+          from,
+          amount,
+          note,
+          income: true,
+        ),
+        final made => made,
+      },
       LineKind.refund => _refund(cell, day, account, from, amount, note),
       LineKind.transfer => _transfer(cell, day, account, from, amount, note),
       _ => _investment(cell, kind, day, account, from, amount, note),
