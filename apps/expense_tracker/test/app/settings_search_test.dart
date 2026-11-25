@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/app/settings_search.dart';
 import 'package:expense_tracker/src/core/design_system/findable.dart';
 import 'package:expense_tracker/src/core/formatting/setting_topic.dart';
+import 'package:expense_tracker/src/core/messages/flow_messages.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -173,5 +174,37 @@ void main() {
       expect(frameOn(tester, name), isNull, reason: name);
     }
     expect(said, isEmpty);
+  });
+
+  testWidgets('a setting found whose card this phone does not show is said '
+      'so, not left framing nothing (FIX-R43)', (tester) async {
+    await loadFonts();
+    listen(tester);
+    // No notifier here: the phone's notification strip never comes.
+    await show(tester, 360, 1);
+    await go(tester, ['更多', '設定']);
+    await tester.enterText(find.byType(TextField).first, '電池');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp('^手機的通知設定，在')));
+    await tester.pump();
+    expect(find.text(FlowWords.notOnThisPhone), findsNothing);
+    await tester.pump(findGrace);
+    await tester.pump();
+    expect(find.text(FlowWords.notOnThisPhone), findsOneWidget);
+  });
+
+  testWidgets('a setting found and shown says nothing more', (tester) async {
+    await loadFonts();
+    listen(tester);
+    await show(tester, 360, 1);
+    await go(tester, ['更多', '設定']);
+    await tester.enterText(find.byType(TextField).first, '觸感');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('震動，在外觀與操作'));
+    await tester.pump();
+    await tester.pump(findGrace);
+    await tester.pump();
+    expect(frameOn(tester, '震動'), isNotNull);
+    expect(find.text(FlowWords.notOnThisPhone), findsNothing);
   });
 }

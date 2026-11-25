@@ -1,6 +1,9 @@
 /// What the pages say where a way on or out is offered (D85): a list with
 /// nothing on it, the tour.
 abstract final class FlowWords {
+  /// A setting found by search whose card this phone does not show.
+  static const notOnThisPhone = '這支手機沒有這個設定';
+
   /// 收支紀錄 with nothing written yet (no search, no filter).
   static const noEntriesYet = '還沒有紀錄';
 
