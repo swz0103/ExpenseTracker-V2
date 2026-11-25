@@ -383,15 +383,29 @@ class _OpenedLedgerState extends State<OpenedLedger>
   }
 
   /// Fires at the next local midnight, so a screen left open moves on to
-  /// the new day; set again each time it fires and when the app returns.
+  /// the new day and what falls due on it is booked, as on coming back
+  /// (review 47 4); set again each time it fires and when the app
+  /// returns.
   Timer? _midnight;
 
   void _watchMidnight(Ledger ledger) {
     _midnight?.cancel();
     _midnight = Timer(untilNextMidnight(AppClock.now()), () {
       ledger.checkDay();
-      if (mounted) _watchMidnight(ledger);
+      if (!mounted) return;
+      _watchMidnight(ledger);
+      if (_writable) unawaited(_catchUp(ledger));
     });
+  }
+
+  /// Applies what was confirmed on a notification and books what fell
+  /// due ([LedgerSession.resume]), telling what it did and left; only
+  /// while the ledger is the open one ([_writable], checked by the
+  /// caller).
+  Future<void> _catchUp(Ledger ledger) async {
+    final back = await _session.resume(ledger);
+    if (back.inbox case final inbox? when mounted) _tellInbox(inbox);
+    if (mounted) _tellBooked(ledger, back.booked, back.held);
   }
 
   void _afterFrame(VoidCallback then) =>
@@ -515,9 +529,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
       if (!_writable) return;
       ledger.checkDay();
       _watchMidnight(ledger);
-      final back = await _session.resume(ledger);
-      if (back.inbox case final inbox? when mounted) _tellInbox(inbox);
-      if (mounted) _tellBooked(ledger, back.booked, back.held);
+      await _catchUp(ledger);
       if (_writable) _services.resumed();
     }).ignore();
   }
