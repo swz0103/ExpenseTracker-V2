@@ -4,7 +4,6 @@ import 'package:expense_tracker/src/features/recurring/model/recurring_form.dart
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 void main() {
   test(
@@ -127,7 +126,6 @@ void main() {
       ];
       expect(onTenth, hasLength(1));
     },
-    skip: knownDefect('F14', '2.3'),
   );
 
   test('F82: changing the start date keeps the day of the month chosen', () {

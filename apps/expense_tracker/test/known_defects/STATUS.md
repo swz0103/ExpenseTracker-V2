@@ -9,7 +9,6 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | id | package | test file | fails-when-enabled | note |
 |---|---|---|---|---|
 | BUD-01 | 2.2 | p2_2_budgets_test.dart | yes | raising the limit on Dec 10 rewrites November allowance to 15,000 (expects 10,000) |
-| F14 | 2.3 | p2_3_recurring_test.dart | yes | auto-booking adds a second entry on the day already entered by hand |
 | ACC-01 | 2.4 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending |
 | ACC-02 | 2.4 | p2_4_accounts_test.dart | yes | 2 tests; bank to card flips +5,000 to -5,000; a US$ account can become a card |
 | ACC-03 | 2.4 | p2_4_accounts_test.dart | yes | editing the balance to 9,000 moves the Aug 31 balance from 5,000 to 10,000 |
@@ -35,7 +34,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | JRN-10 | 待決定 | p2_0_journal_test.dart | yes | old shape: instalments on an account that is not a card (1) |
 | DAY-01 | 待決定 | r15_day_targets_test.dart | yes | 2 tests; the week strip and the recurring calendar have day cells 37-47 dp wide at 320 and 360 dp (seven across), under Android's 48 dp |
 
-26 findings covered.
+25 findings covered.
 
 ## fixed in FIX-R34
 
@@ -287,7 +286,7 @@ Review round 37 (findings 1–3) and the notices' salt under a Keystore that nev
 
 ## fixed in FIX-R46
 
-Review round 45. LOG-01 and REC-01 were already fixed (R5 holds a foreign day with no rate; D61 holds a resumed item with more than one day waiting): `p2_3_recurring_test.dart` runs both in the ordinary suite (LOG-01 updated to the `AutoBooking` result: nothing booked, one held). A row whose test passes when enabled is now caught: CI's 「Known defects still fail」 step, `tool/known_defects_still_fail.dart`, `test/tool/known_defects_still_fail_test.dart`.
+Review round 45. LOG-01 and REC-01 were already fixed (R5 holds a foreign day with no rate; D61 holds a resumed item with more than one day waiting): `p2_3_recurring_test.dart` runs both in the ordinary suite (LOG-01 updated to the `AutoBooking` result: nothing booked, one held). F14: `p2_3_recurring_test.dart` (a day of an auto item already entered by hand, unlinked, on its account with its kind, amount and category, is not booked again); `RecurringService.enteredByHand` in `test/core/ledger/services/recurring_service_test.dart` ("a day already entered by hand"). A row whose test passes when enabled is now caught: CI's 「Known defects still fail」 step, `tool/known_defects_still_fail.dart`, `test/tool/known_defects_still_fail_test.dart`.
 
 ## not covered
 

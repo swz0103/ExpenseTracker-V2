@@ -172,10 +172,11 @@ final class RecurringService {
   );
 
   /// Every day from [from] to [to] (both counted) [item] falls due and is
-  /// not booked or let go, earliest first; none for a paused item, and
-  /// none before its first open month. The same days [pendingDate]
-  /// counts, so what the reminders and the calendar say is still to book
-  /// is what the recurring page says.
+  /// not booked, let go or already entered by hand ([enteredByHand]),
+  /// earliest first; none for a paused item, and none before its first
+  /// open month. The same days [pendingDate] counts, so what the
+  /// reminders and the calendar say is still to book is what the
+  /// recurring page says.
   List<DateTime> unpostedDates(
     Recurring item, {
     required DateTime from,
@@ -187,12 +188,35 @@ final class RecurringService {
     final found = <DateTime>[];
     for (final month in monthStarts(from.isBefore(open) ? open : from, to)) {
       for (final d in item.dueIn(month.year, month.month)) {
-        if (!d.isBefore(from) && !d.isAfter(to) && !booked.contains(d)) {
+        if (!d.isBefore(from) &&
+            !d.isAfter(to) &&
+            !booked.contains(d) &&
+            enteredByHand(item, d) == null) {
           found.add(d);
         }
       }
     }
     return found;
+  }
+
+  /// The entry written by hand on [day] that stands for [item]'s booking
+  /// of it (F14): linked to no recurring item, on the item's account, of
+  /// its kind (spending or income), amount and category, dated that very
+  /// day. Null when there is none: the day is still to book.
+  Entry? enteredByHand(Recurring item, DateTime day) {
+    final type = item.income ? EntryType.income : EntryType.expense;
+    // Exception to as-of-today: a booking written ahead, 預定, still books
+    // its day.
+    for (final e in _entries.onDay(day)) {
+      if (e.recurring == null &&
+          e.type == type &&
+          e.account == item.account &&
+          e.amount == item.amount &&
+          e.category == item.category) {
+        return e;
+      }
+    }
+    return null;
   }
 
   /// The next day [item] falls due, this month or later: however far
