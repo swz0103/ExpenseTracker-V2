@@ -74,6 +74,7 @@ final class ReminderBook implements Listenable {
     required this.entries,
     required this.budgets,
     required this.budgetService,
+    required this.categories,
   });
 
   /// Changes of [reminderTopics] only.
@@ -86,6 +87,9 @@ final class ReminderBook implements Listenable {
   final EntryReader entries;
   final BudgetReader budgets;
   final BudgetService budgetService;
+
+  /// The categories, for the id a budget is known by (`budgetIdOf`).
+  final CategoryReader categories;
 
   /// The ledger's today, read each time: a book followed past midnight
   /// moves on with it.
