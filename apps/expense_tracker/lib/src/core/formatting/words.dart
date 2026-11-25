@@ -23,6 +23,12 @@ abstract final class Words {
 
   // What a book holds.
   static const account = '帳戶';
+
+  /// An account's kind, as its form names the choice, and the two kinds
+  /// its pills name short.
+  static const accountKind = '類型';
+  static const bankKind = '銀行';
+  static const walletKind = '支付';
   static const category = '分類';
   static const tag = '標籤';
   static const merchant = '商家';

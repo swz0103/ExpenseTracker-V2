@@ -4,6 +4,7 @@ import '../../../core/design_system/dialogs.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/design_system/spacing.dart';
 import '../../../core/design_system/theme.dart';
+import '../../../core/formatting/words.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/icons.dart' show groupName;
 import '../../../core/messages/validation_messages.dart'
@@ -29,8 +30,8 @@ extension KindGroup on AccountEditorState {
 
   /// What a kind's pill reads.
   String _kindLabelOf(AccountKind kind) => switch (kind) {
-    AccountKind.bank => '銀行',
-    AccountKind.wallet => '支付',
+    AccountKind.bank => Words.bankKind,
+    AccountKind.wallet => Words.walletKind,
     _ => groupName(kind),
   };
 
@@ -39,7 +40,7 @@ extension KindGroup on AccountEditorState {
   Widget kindGroup() {
     final locked = accountForm.kindLocked;
     return FormGroup(
-      title: '類型',
+      title: Words.accountKind,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
