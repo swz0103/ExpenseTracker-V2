@@ -58,6 +58,47 @@ void main() {
     });
   });
 
+  group('R43 3: a balance that is not an amount is said, not kept as none', () {
+    test('a new NT\$ account: each slip is said and nothing is saved', () {
+      for (final (typed, said) in const [
+        ('1000.5', '小數位數比這個幣別多'),
+        ('8萬', '不是有效的金額'),
+        ('1.234,5', '看不出是哪個數字，請寫成 1,234.50 這樣'),
+        ('1e3', '不是有效的金額'),
+        ('--5', '不是有效的金額'),
+      ]) {
+        final ledger = book();
+        final form = AccountForm(ledger)
+          ..name = 'X'
+          ..balance = typed;
+        expect(form.balanceProblem, said, reason: typed);
+        expect(form.problem, said, reason: typed);
+        expect(form.save(), isFalse, reason: typed);
+        expect(ledger.accounts.all.length, 2, reason: typed);
+      }
+    });
+
+    test('an account being changed keeps its balance and says why', () {
+      final ledger = book();
+      final form = AccountForm(ledger, old: ledger.accounts.byId('bank'))
+        ..balance = '500.5';
+      expect(form.problem, '小數位數比這個幣別多');
+      expect(form.save(), isFalse);
+      expect(ledger.balanceService.balance('bank'), 5000);
+    });
+
+    test('cents on a US\$ account and an empty balance are fine', () {
+      final usd = AccountForm(book())
+        ..name = 'X'
+        ..currency = 'USD'
+        ..balance = '1000.5';
+      expect(usd.balanceProblem, isNull);
+      // US\$1,000.50 in cents.
+      expect(usd.typedBalance, 100050);
+      expect((AccountForm(book())..name = 'X').balanceProblem, isNull);
+    });
+  });
+
   test('a new account needs a name and opens at the balance typed', () {
     final ledger = book();
     final form = AccountForm(ledger);
