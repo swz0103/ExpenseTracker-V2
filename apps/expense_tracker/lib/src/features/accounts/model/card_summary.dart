@@ -55,17 +55,14 @@ final class CardSummary {
   /// Purchases still being paid in instalments.
   late final List<Entry> plans = _statements.instalmentsOn(card);
 
-  /// How many instalments of [e] have been billed.
-  int periodsBilled(Entry e) =>
-      _statements.billedPeriods(e, _statements.closedBy);
+  /// How many instalments of [e] have been billed by the end of today:
+  /// the same moment [unbilledOf] is read at, so on a closing day 第 n 期
+  /// and 剩 agree (review 48 #3).
+  int periodsBilled(Entry e) => _statements.billedPeriods(e, today);
 
-  /// What 第 n 期 of [e] comes to, n being [periodsBilled] (the first
-  /// before any is billed): the first period carries what does not divide
-  /// evenly.
-  int periodAmount(Entry e) {
-    final amounts = installmentAmounts(e.amount, e.installments);
-    return amounts[(periodsBilled(e) - 1).clamp(0, amounts.length - 1)];
-  }
+  /// What the next statement bills of [e], refunds by today having
+  /// cancelled what they did: the periods to come add up to [unbilledOf].
+  int nextBilled(Entry e) => _balances.nextBilled(e);
 
   /// What is left to be billed of [e] after today, as [debt] is read at
   /// the end of today: an instalment billed today is owed, not still to
