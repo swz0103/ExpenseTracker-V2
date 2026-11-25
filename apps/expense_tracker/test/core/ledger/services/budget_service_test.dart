@@ -250,6 +250,28 @@ void main() {
       expect(book.budgets.allowance(Budget('交通', 0, carry: true), 2026, 10), 0);
     });
 
+    test('a month of refunds only carries no more than the limit '
+        '(review 48 #5)', () {
+      // 飲食 3,000 on 8/20, 2,000 of it refunded on 9/3, nothing else:
+      // September spent −2,000.
+      final book = Book(
+        entries: [
+          entry('o', amount: 3000, date: DateTime.utc(2026, 8, 20)),
+          entry(
+            'r',
+            type: EntryType.income,
+            amount: 2000,
+            refundOf: 'o',
+            date: DateTime.utc(2026, 9, 3),
+          ),
+        ],
+      );
+      final food = Budget('飲食', 5000, carry: true);
+      expect(book.budgets.spentAgainst(food, 2026, 9), -2000);
+      // 5,000 + at most 5,000 left = 10,000 (not 5,000 + 7,000 = 12,000).
+      expect(book.budgets.allowance(food, 2026, 10), 10000);
+    });
+
     test('a budget set from last month carries its leftover', () {
       final book = Book(
         entries: [entry('a', amount: 300, date: DateTime.utc(2026, 9, 3))],
