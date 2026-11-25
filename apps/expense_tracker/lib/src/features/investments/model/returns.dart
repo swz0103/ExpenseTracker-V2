@@ -174,12 +174,15 @@ final class Returns {
 
   List<DividendGuess> _guessed(Holding h) {
     final since = yearBefore(today);
-    final counted = countedOn(trades.tradesInBookOrder(h.code), today).toList();
     final found = <DividendGuess>[];
     for (final e in trades.tradesOf(h.code)) {
       if (e.type != EntryType.dividend || e.isReduction) continue;
       if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
-      final then = _sharesBefore(h.code, counted, e.date);
+      // The shares held on its eve in today's shares: a split or a
+      // reduction since changes what a share is paid, not what the
+      // holding is (review 52 #2). Shares given since (配股) still add.
+      final eve = e.date.subtract(const Duration(days: 1));
+      final then = holdings.sharesOn(h.code, eve);
       if (then <= 0) continue;
       final next = DateTime.utc(e.date.year + 1, e.date.month);
       found.add((

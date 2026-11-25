@@ -64,7 +64,10 @@ final class WholeBookReturns {
       for (final e in tradesOf(h.code)) {
         if (e.type != EntryType.dividend || e.isReduction) continue;
         if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
-        final then = sharesBefore(h.code, e.date);
+        final then = ledger.holdings.sharesOn(
+          h.code,
+          e.date.subtract(const Duration(days: 1)),
+        );
         if (then <= 0) continue;
         final next = DateTime.utc(e.date.year + 1, e.date.month);
         found.add((
