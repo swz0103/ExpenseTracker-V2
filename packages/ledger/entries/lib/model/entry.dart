@@ -77,6 +77,7 @@ final class Entry {
     this.group,
     this.dayTrade = false,
     this.mark,
+    this.settles = const [],
   });
 
   final String id;
@@ -151,6 +152,12 @@ final class Entry {
 
   /// What the entry is besides its type, if anything ([EntryMark]).
   final EntryMark? mark;
+
+  /// For money paid back by a person (a transfer out of their account):
+  /// the sums paid for them it settles, by id, as ticked on 對方還錢. What
+  /// is paid back goes to these first, then to the oldest still owed;
+  /// empty for one that ticked none, which settles the oldest first.
+  final List<String> settles;
 
   bool get isRefund => refundOf != null;
 
@@ -257,6 +264,7 @@ final class Entry {
     group: group,
     dayTrade: dayTrade,
     mark: mark,
+    settles: settles,
   );
 
   /// This entry as one of those written together as [group] (none when
@@ -287,6 +295,7 @@ final class Entry {
     group: group,
     dayTrade: dayTrade,
     mark: mark,
+    settles: settles,
   );
 
   /// This entry with what ties it to others and what marks it as given:
@@ -323,6 +332,7 @@ final class Entry {
     group: group,
     dayTrade: dayTrade,
     mark: mark,
+    settles: settles,
   );
 
   /// This entry under another [id], as the store knows it after an edit.

@@ -172,6 +172,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   'home': ?e.home,
   'received': ?e.received,
   'group': ?e.group,
+  if (e.settles.isNotEmpty) 'settles': e.settles,
   'mark': ?e.mark?.name,
 };
 
@@ -240,6 +241,13 @@ Entry entryFromJson(
     group: _text(json, 'group'),
     // A mark a later version knows and this one does not reads as none.
     mark: _marks[json['mark']],
+    settles: switch (_list(json, 'settles')) {
+      null => const [],
+      final ids => [
+        for (final id in ids)
+          if (id is String) id else throw const FormatException('settles'),
+      ],
+    },
   ),
 );
 
