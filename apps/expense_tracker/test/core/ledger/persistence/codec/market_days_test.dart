@@ -277,6 +277,8 @@ void main() {
         'rates': {'USD': 30.6, 'JPY': 0.2},
         'closes': {'2330': 610.0},
         'fetched': {'2330': '2025-03-21'},
+        // Marked, so the month's end is named (review 45 4).
+        'folded': true,
       });
       // A month already one row on its first day is left.
       expect(
@@ -298,6 +300,7 @@ void main() {
       final usd = history.buying.on('USD', y25(3, 31), earlierWithinDays: 30);
       // 3/1 to 3/31 is 30 days: an earlier day's, taken.
       expect(usd, (figure: 30.6, of: y25(3, 1), found: FoundOn.earlierDay));
+      expect(history.foldedMonths, {y25(3, 1)});
       // 3/31's close keeps the day after it as fetched on: a split on
       // 3/31 or before is in it, one after not.
       expect(history.closeFetchedOn('2330', y25(3, 1)), y25(4, 1));
@@ -316,10 +319,12 @@ void main() {
       expect(jsonDecode(folded['day:2025-03-01']!), {
         'closes': {'2330': 600.0},
         'fetched': {'2330': '2025-03-10'},
+        'folded': true,
       });
       expect(jsonDecode(folded['day:2025-04-01']!), {
         'rates': {'USD': 30.0},
         'closes': {'2330': 620.0},
+        'folded': true,
       });
     });
 
