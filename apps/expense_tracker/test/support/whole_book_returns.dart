@@ -27,7 +27,7 @@ final class WholeBookReturns {
         : {code};
     for (final c in codes) {
       if (c == null) continue;
-      if (ledger.holdings.lotsOf(c).any((l) => l.isOpening)) return null;
+      if (ledger.holdings.startedWith(c)) return null;
     }
     final flows = <(DateTime, int)>[
       for (final e in countedOn(ledger.entries.all, today))
