@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -6,18 +8,78 @@ import 'shape.dart';
 import 'theme.dart';
 import '../formatting/setting_topic.dart';
 
+/// How long a page opened on a setting waits for its card before it says
+/// the card is not there: a card may come only once the phone has said
+/// what it offers, as the reminders' phone strip does.
+const findGrace = Duration(seconds: 2);
+
 /// The setting a search looked for, told to the [Findable]s of the page
-/// under it; none when the page was opened another way.
-class FindScope extends InheritedWidget {
-  const FindScope({super.key, required this.sought, required super.child});
+/// under it; none when the page was opened another way. When no
+/// [Findable] of it has shown by [findGrace], [onMissing] is called,
+/// once, for the page to say so rather than frame nothing.
+class FindScope extends StatefulWidget {
+  const FindScope({
+    super.key,
+    required this.sought,
+    required this.child,
+    this.onMissing,
+  });
 
   final SettingTopic? sought;
+  final Widget child;
+  final VoidCallback? onMissing;
 
   static SettingTopic? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<FindScope>()?.sought;
+      context.dependOnInheritedWidgetOfExactType<_Sought>()?.sought;
+
+  /// Tells the scope above [context] that its setting was shown.
+  static void found(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Sought>()?.found();
 
   @override
-  bool updateShouldNotify(FindScope oldWidget) => sought != oldWidget.sought;
+  State<FindScope> createState() => _FindScopeState();
+}
+
+class _FindScopeState extends State<FindScope> {
+  Timer? _wait;
+  var _found = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.sought != null && widget.onMissing != null) {
+      _wait = Timer(findGrace, () {
+        if (mounted && !_found) widget.onMissing?.call();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Sought(
+    sought: widget.sought,
+    found: () => _found = true,
+    child: widget.child,
+  );
+}
+
+class _Sought extends InheritedWidget {
+  const _Sought({
+    required this.sought,
+    required this.found,
+    required super.child,
+  });
+
+  final SettingTopic? sought;
+  final VoidCallback found;
+
+  @override
+  bool updateShouldNotify(_Sought oldWidget) => sought != oldWidget.sought;
 }
 
 /// [child], a setting search finds by [topic]. When the page was opened
@@ -56,6 +118,7 @@ class _FindableState extends State<Findable>
 
   void _show() {
     if (!mounted) return;
+    FindScope.found(context);
     _still = MediaQuery.disableAnimationsOf(context);
     if (!_still) {
       // Held for most of the time, then faded out.

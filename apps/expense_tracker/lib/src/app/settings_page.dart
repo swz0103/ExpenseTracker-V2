@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../design_system/display/amount.dart';
 import '../core/design_system/findable.dart';
+import '../core/messages/flow_messages.dart';
 import '../core/design_system/glyphs.dart';
 import '../core/formatting/setting_topic.dart';
 import '../core/design_system/theme.dart';
@@ -81,6 +82,9 @@ class SettingsPage extends StatelessWidget {
         final part = this.part;
         return FindScope(
           sought: sought,
+          // Found in the search, but this phone does not offer it (yet):
+          // said, rather than a page with nothing framed.
+          onMissing: () => showNote(context, FlowWords.notOnThisPhone),
           child: HeadedList(
             padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
             header: CenterHeader(part?.label ?? '設定與資料', onBack: nav.back),
