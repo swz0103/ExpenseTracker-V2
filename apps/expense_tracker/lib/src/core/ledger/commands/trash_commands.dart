@@ -1,4 +1,5 @@
 import 'package:core/constants/retention.dart';
+import 'package:ledger_entries/rules.dart' show refundShare;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
@@ -127,6 +128,7 @@ final class TrashCommands {
     opened.forEach(_accounts.replace);
     final before = _trash.all;
     final placed = <Trashed>[];
+    final entries = <Entry>[];
     // The purchases first, then the refunds that name them.
     for (final root in [...originals, trashed]) {
       final back = [
@@ -134,13 +136,14 @@ final class TrashCommands {
           if (!placed.contains(t)) t,
       ];
       if (back.isEmpty) continue;
-      if (!_place(back)) {
+      final put = _place(back);
+      if (put == null) {
         _undoPlaced(placed, before, closed);
         return false;
       }
       placed.addAll(back);
+      entries.addAll(put);
     }
-    final entries = [for (final t in placed) t.entry];
     final unskipped = _book.unskipping(entries, {
       for (final t in placed) t.entry.id: ?t.letGo,
     });
@@ -188,20 +191,65 @@ final class TrashCommands {
   }
 
   /// Puts [back] out of the trash into the entries, each in its own place
-  /// (D75), when the write rules and the trades allow; false, told
+  /// (D75) and a refund with its share ([_shared]), when the write rules
+  /// and the trades allow, and returns them as put back; null, told
   /// through [CommandContext.problem], with nothing changed when not.
-  bool _place(List<Trashed> back) {
-    if (!_book.tryCheck([for (final t in back) t.entry])) return false;
+  List<Entry>? _place(List<Trashed> back) {
+    final put = <Entry>[];
+    for (final t in back) {
+      put.add(_shared(t.entry, put));
+    }
+    if (!_book.tryCheck(put)) return null;
     final before = _trash.all;
     _trash.removeAll(back);
-    for (final t in back) {
-      _entries.restoreAt(t.entry, t.order ?? _entries.orderOf(t.entry.id));
+    for (final (i, t) in back.indexed) {
+      _entries.restoreAt(put[i], t.order ?? _entries.orderOf(t.entry.id));
     }
     final ids = {for (final t in back) t.entry.id};
-    return _book.tryReplay(() {
+    final ok = _book.tryReplay(() {
       _entries.removeWhere((e) => ids.contains(e.id));
       _trash.replaceWith(before);
     }, trades: back.any((t) => t.entry.isInvestment));
+    return ok ? put : null;
+  }
+
+  /// [e], a refund kept the way an earlier version kept it, with what it
+  /// gives back of its purchase as every refund is written now
+  /// (`refundShare`, D62, D65): its share of the split when it has none,
+  /// the purchase's tags when it has none, its worth at home on an
+  /// account in another currency when it has none (review 49 1). The
+  /// purchase is the book's, or one of [coming] back with it, whose
+  /// refunds given back before it count. Anything else comes back as it
+  /// was.
+  Entry _shared(Entry e, List<Entry> coming) {
+    final of = e.refundOf;
+    if (of == null || e.type != EntryType.income) return e;
+    final purchase =
+        _entries.byId(of) ?? coming.where((x) => x.id == of).firstOrNull;
+    if (purchase == null || purchase.type != EntryType.expense) return e;
+    final foreign = _accounts.resolve(e.account).currency != homeCode;
+    final parts = e.parts.isEmpty;
+    final tags = e.tags.isEmpty;
+    final home = e.home == null && foreign;
+    if (!parts && !tags && !home) return e;
+    final share = refundShare(
+      purchase,
+      e.amount,
+      earlier: [
+        for (final r in _entries.refundsOf(of))
+          if (r.id != e.id) r,
+        for (final r in coming)
+          if (r.refundOf == of) r,
+      ],
+    );
+    final split = parts && share.parts.isNotEmpty;
+    return e.withShare(
+      account: e.account,
+      category: split ? share.category : e.category,
+      parts: split ? share.parts : e.parts,
+      tags: tags ? share.tags : e.tags,
+      home: home ? share.home : e.home,
+    );
   }
 
   /// Takes [placed] out of the entries again into the trash as it was
