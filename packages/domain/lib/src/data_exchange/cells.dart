@@ -39,9 +39,13 @@ final class AmountCell extends CellCodec {
 
   AmountResult read(String text, String currency) {
     final trimmed = text.trim();
-    final number = codeOf(trimmed) == null
+    var number = codeOf(trimmed) == null
         ? trimmed
         : trimmed.replaceFirst(_code, '');
+    // An accountant's negative, `(1,200)` or `1,200-` (review 53 6).
+    if (_negative.firstMatch(number) case final m?) {
+      number = '-${m[1] ?? m[2]}';
+    }
     return parseAmount(
       number.replaceFirstMapped(_dollar, (m) => m[1]!),
       scale: Currency.scaleOf(currency),
@@ -64,6 +68,7 @@ final class AmountCell extends CellCodec {
   }
 
   static final _code = RegExp(r'^([A-Z]{3})\s+');
+  static final _negative = RegExp(r'^\(([^()\-−]+)\)$|^([^()\-−]+)-$');
   static final _dollar = RegExp(r'^([-−+]?)\s*(?:NT)?\$\s*');
 }
 
