@@ -126,6 +126,11 @@ final class ComposeForm {
   /// person's.
   final keptIds = <String>{};
   String? keptOwnId;
+
+  /// The recurring item one's own spending of a group books, opened from
+  /// any of its members: the form shows none, so it is kept (review 43
+  /// #2), or the item's day would be booked a second time.
+  String? keptOwnRecurring;
   final keptLentIds = <String, String>{};
 
   /// Paid wholly for the one person in [lent] (opened from 幫忙付): their
@@ -573,7 +578,7 @@ final class ComposeForm {
           : reducing
           ? -shares
           : shares,
-      recurring: editing?.recurring ?? draft?.recurring,
+      recurring: keptOwnRecurring ?? editing?.recurring ?? draft?.recurring,
       merchant: kind == EntryType.expense ? merchant : '',
       tags: refund != null
           ? refund.tags

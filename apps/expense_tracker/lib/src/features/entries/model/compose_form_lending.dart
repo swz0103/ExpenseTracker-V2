@@ -58,6 +58,13 @@ extension Lending on ComposeForm {
     }
     keptGroup = entry.group;
     keptOwnId = own.isEmpty ? null : own.first.id;
+    // What the form does not show of one's own spending stays with it,
+    // whichever member the group was opened from (review 43 #2): its
+    // receipt photo, saved on it, and the recurring item it books.
+    if (own.isNotEmpty) {
+      receipt = ledger.receipts.of(own.first.id);
+      keptOwnRecurring = own.first.recurring;
+    }
     keptIds.addAll([for (final m in members) m.id]);
     for (final m in others) {
       keptLentIds[m.to!] = m.id;
