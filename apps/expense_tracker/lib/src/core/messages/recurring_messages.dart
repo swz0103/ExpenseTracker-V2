@@ -1,6 +1,7 @@
 import '../ledger/ledger.dart';
 import '../../../design_system/display/amount.dart';
 import '../../../design_system/display/date.dart';
+import '../../../design_system/display/status_messages.dart' show StatusWords;
 import 'amount_messages.dart' show boardTooOldWords;
 import 'validation_messages.dart';
 
@@ -77,7 +78,8 @@ const heldRefusedTitle = '定期交易未自動入帳';
 const skipDayWords = '略過';
 
 /// Told once a day due is let go: 已略過 10/5，可在月曆上恢復.
-String skippedDayWords(DateTime day) => '已略過 ${formatMd(day)}，可在月曆上恢復';
+String skippedDayWords(DateTime day) =>
+    '${StatusWords.skipped} ${formatMd(day)}，可在月曆上恢復';
 
 /// Over 暫停's list: what a paused item leaves out.
 const pausedHint = '暫停的項目不會出現在月曆上，也不算進每月固定支出';
