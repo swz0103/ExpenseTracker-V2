@@ -241,4 +241,65 @@ void main() {
     );
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
+
+  test('an entry\'s amount is written with its currency', () {
+    // `groupDigits(e.amount)` writes 1250 US cents as 1,250, a hundred
+    // times what it is and in the wrong money (review 41 #2). Through
+    // amountIn(minor, currency), entryAmount or EntryFigure instead.
+    // What is in NT$ by its nature is marked `Exception to amounts with
+    // their currency`.
+    const bare = {
+      'groupDigits',
+      'money',
+      'moneySigned',
+      'signed',
+      'spent',
+      'shortAmount',
+    };
+    const amounts = {'amount', 'arrived'};
+    // Review 41 #1, the person page, goes with the loans module (P4-0):
+    // its count may only fall.
+    const pending = {'src/features/debts/ui/person_page.dart': 4};
+    bool isAmount(Expression e) => switch (e) {
+      PrefixExpression(:final operand) => isAmount(operand),
+      PostfixExpression(:final operand) => isAmount(operand),
+      ParenthesizedExpression(:final expression) => isAmount(expression),
+      PrefixedIdentifier(:final identifier) => amounts.contains(
+        identifier.name,
+      ),
+      PropertyAccess(:final propertyName) => amounts.contains(
+        propertyName.name,
+      ),
+      _ => false,
+    };
+    final faults = <String, List<String>>{};
+    for (final s in sources) {
+      if (s.path.startsWith(designSystem) ||
+          s.path.startsWith('design_system/')) {
+        continue;
+      }
+      for (final call in Calls.of(s.unit)) {
+        final (type, member, args) = callOf(call)!;
+        if (!bare.contains(member ?? type)) continue;
+        final first = args.arguments.firstOrNull;
+        if (first == null ||
+            first is NamedArgument ||
+            !isAmount(first.argumentExpression)) {
+          continue;
+        }
+        final line = s.lineOf(call);
+        if (s.excusedAt(line, 'amounts with their currency')) continue;
+        (faults[s.path] ??= []).add('${s.path}:$line: use amountIn');
+      }
+    }
+    for (final MapEntry(key: path, value: most) in pending.entries) {
+      expect(
+        faults.remove(path)?.length ?? 0,
+        lessThanOrEqualTo(most),
+        reason: path,
+      );
+    }
+    final rest = faults.values.expand((f) => f).toList();
+    expect(rest, isEmpty, reason: rest.join('\n'));
+  });
 }

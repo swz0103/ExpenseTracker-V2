@@ -100,6 +100,31 @@ String entryAmount(Entry e, {String currency = homeCode}) {
   };
 }
 
+/// [entry]'s amount at the end of a list row: [entryAmount] in its
+/// account's currency, dots while amounts are hidden, read out with its
+/// direction. The one way a row other than [EntryTile] shows an entry's
+/// amount (tag, merchant and trash rows), so a US\$ entry never reads as
+/// NT\$ cents (review 41 #2).
+class EntryFigure extends StatelessWidget {
+  const EntryFigure(this.ledger, this.entry, {super.key});
+
+  final Ledger ledger;
+  final Entry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final currency = ledger.account(entry.account).currency;
+    return RowFigure(
+      ledger.orDots(entryAmount(entry, currency: currency)),
+      spoken: ledger.spoken(
+        entry.amount,
+        currency: currency,
+        sense: entrySense(entry),
+      ),
+    );
+  }
+}
+
 /// 「飲食日常 · 隨身現金」, or the two accounts of a transfer.
 String entryDetail(Ledger ledger, Entry e) {
   final detail = _detailOf(ledger, e);
@@ -209,7 +234,7 @@ class EntryTile extends StatelessWidget {
           );
     final forOthers = group.length < 2
         ? null
-        : '代墊 ${[for (final m in lent) '${ledger.account(m.to ?? m.account).name} ${ledger.orDots(groupDigits(m.amount))}'].join('、')}';
+        : '代墊 ${[for (final m in lent) '${ledger.account(m.to ?? m.account).name} ${ledger.orDots(amountIn(m.amount, ledger.account(m.account).currency))}'].join('、')}';
     return InkWell(
       onTap: onTap,
       child: Padding(

@@ -128,9 +128,7 @@ final class ReminderBook implements Listenable {
       final unposted = recurringService.unpostedDates(r, from: first, to: last);
       if (unposted.isEmpty) continue;
       final currency = account(r.account).currency;
-      final amount = currency == homeCode
-          ? groupDigits(r.amount)
-          : '$currency ${plainIn(r.amount, currency)}';
+      final amount = amountIn(r.amount, currency);
       for (final d in unposted) {
         found.add(
           Reminder(

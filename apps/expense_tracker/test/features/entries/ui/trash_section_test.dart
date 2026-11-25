@@ -118,4 +118,34 @@ void main() {
     await show(tester, ledger);
     expect(find.textContaining('還剩 0 天'), findsOneWidget);
   });
+
+  testWidgets('a deleted US\$ entry reads as US\$, never as NT\$ cents '
+      '(review 41 #2)', (tester) async {
+    final ledger = demoLedger();
+    ledger.accountCommands.addAccount(
+      const Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+    );
+    ledger.entryCommands.add(
+      Entry(
+        id: 'diner',
+        date: ledger.today,
+        type: EntryType.expense,
+        // US$12.50, worth NT$401 that day.
+        amount: 1250,
+        home: 401,
+        account: 'usd',
+        category: '飲食日常',
+        note: '早餐',
+      ),
+    );
+    ledger.entryCommands.remove('diner');
+    await show(tester, ledger);
+    expect(find.text('−USD 12.50'), findsOneWidget);
+    expect(find.text('1,250'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('支出 美元 12.50')),
+      findsOneWidget,
+      reason: 'read out in its own money',
+    );
+  });
 }

@@ -217,6 +217,9 @@ class HoldingDividendCard extends StatelessWidget {
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
               Text(
+                // Exception to amounts with their currency: a guess, not
+                // an entry, and the dividend card is in NT\$ throughout
+                // (its total and 已實現 too).
                 '約 ${ledger.orDots(groupDigits(coming.amount))}',
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
