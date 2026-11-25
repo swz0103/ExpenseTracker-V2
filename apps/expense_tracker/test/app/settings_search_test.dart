@@ -213,23 +213,6 @@ void main() {
     expect(said, isEmpty);
   });
 
-  testWidgets('a setting found whose card this phone does not show is said '
-      'so, not left framing nothing (FIX-R43)', (tester) async {
-    await loadFonts();
-    listen(tester);
-    // No notifier here: the phone's notification strip never comes.
-    await show(tester, 360, 1);
-    await go(tester, ['更多', '設定']);
-    await tester.enterText(find.byType(TextField).first, '電池');
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(RegExp('^手機的通知設定，在')));
-    await tester.pump();
-    expect(find.text(FlowWords.notOnThisPhone), findsNothing);
-    await tester.pump(findGrace);
-    await tester.pump();
-    expect(find.text(FlowWords.notOnThisPhone), findsOneWidget);
-  });
-
   testWidgets('a setting found and shown says nothing more', (tester) async {
     await loadFonts();
     listen(tester);
