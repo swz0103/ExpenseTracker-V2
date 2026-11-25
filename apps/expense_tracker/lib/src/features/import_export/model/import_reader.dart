@@ -84,23 +84,38 @@ final class ImportReader {
     return book.account(id);
   }
 
-  /// The account named [name], added when the book has none.
-  String _accountNamed(String name) {
+  /// The account named [name], added when the book has none: kept in
+  /// [currency], the one the line's amount names (IMP-02), else in NT\$.
+  /// A card or a loan is kept in NT\$ only, so one named in another
+  /// currency is made a bank account.
+  String _accountNamed(String name, {String? currency}) {
     if (name.isEmpty) return fallback;
     final known = _names[name];
     if (known != null) return known;
-    final kind = lineKindOf(name);
+    final code = currency ?? homeCode;
+    final named = lineKindOf(name);
+    final kind = code != homeCode && named.isDebt ? AccountKind.bank : named;
     final card = kind == AccountKind.card;
     final made = Account(
       book.newId(),
       name,
       kind,
       0,
+      currency: code,
       closingDay: card ? 1 : null,
       dueDay: card ? 15 : null,
     );
     _accounts.add(made);
     return _names[name] = made.id;
+  }
+
+  /// Why the account [id] cannot take an amount the line says is in
+  /// [currency]: it is kept in another; null when it can, or the line
+  /// names no currency (its amount is then in the account's own).
+  String? _currencyRefused(String id, String? currency) {
+    final kept = _account(id).currency;
+    if (currency == null || currency == kept) return null;
+    return importCurrencyWords(_account(id).name, kept: kept, read: currency);
   }
 
   static AccountKind lineKindOf(String name) {
@@ -207,7 +222,12 @@ final class ImportReader {
     final (id, taken) = _idOf(fileId);
     if (taken != null) return taken;
     _id = id!;
-    final account = _accountNamed(cell(ExchangeColumn.account));
+    final currency = AmountCell.codeOf(cell(ExchangeColumn.amount));
+    final account = _accountNamed(
+      cell(ExchangeColumn.account),
+      currency: currency,
+    );
+    if (_currencyRefused(account, currency) case final why?) return why;
     final from = _account(account);
     final (value, unreadable) = readCellAmount(
       cell,
@@ -322,7 +342,7 @@ final class ImportReader {
       category: category,
       parts: parts,
       note: note,
-      merchant: income ? '' : cell(ExchangeColumn.merchant),
+      merchant: cell(ExchangeColumn.merchant),
       tags: ExchangeColumn.tags.cell.read(cell(ExchangeColumn.tags)),
       installments: card && !income
           ? ExchangeColumn.installments.cell.read(
@@ -432,7 +452,9 @@ final class ImportReader {
   ) {
     final into = cell(ExchangeColumn.into);
     if (into.isEmpty) return '轉帳要填轉入帳戶';
-    final to = _accountNamed(into);
+    final arrived = AmountCell.codeOf(cell(ExchangeColumn.received));
+    final to = _accountNamed(into, currency: arrived);
+    if (_currencyRefused(to, arrived) case final why?) return why;
     final target = _account(to);
     if (from.kind == AccountKind.card) return '信用卡不能轉出，請記成支出';
     final (charged, feeProblem) = readCellAmount(cell, ExchangeColumn.fee);

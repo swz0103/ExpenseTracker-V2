@@ -11,7 +11,8 @@ import 'package:domain/data_exchange.dart'
 import 'package:ledger_entries/model.dart' show maxDaysAhead;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 
-import '../../../design_system/display/amount.dart' show groupDigits;
+import '../../../design_system/display/amount.dart'
+    show currencyName, groupDigits;
 import '../../../design_system/display/date.dart' show formatYMd;
 import '../formatting/words.dart';
 import 'amount_messages.dart' show boardTooOldWords;
@@ -69,6 +70,14 @@ final importHeaderWords =
 /// A line of a CSV whose 編號 ([id]) an earlier line of the file has.
 String importRepeatedIdWords(String id) =>
     '檔案裡已經有「${ExchangeColumn.id.name}」是 $id 的一筆';
+
+/// A line whose amount names the currency [read] (`USD 12.50`) for the
+/// [account] of the book kept in another, [kept] (IMP-02).
+String importCurrencyWords(
+  String account, {
+  required String kept,
+  required String read,
+}) => '帳戶「$account」是${currencyName(kept)}，這一行的金額是${currencyName(read)}';
 
 /// A refund line with no spending it can give back: none named or found
 /// with that much left.

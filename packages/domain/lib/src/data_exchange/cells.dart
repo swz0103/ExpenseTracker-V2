@@ -29,20 +29,41 @@ final class DayCell extends CellCodec {
 /// as written, more decimals than the currency has rounded. What could be
 /// read more than one way, such as `1.234,50` or `1 200`, is refused with
 /// its reason rather than guessed at.
+///
+/// An amount may name its currency first, by its code (`USD 12.50`): the
+/// app writes one for every amount kept in a currency other than NT\$
+/// (`coded`), so its own file says what each amount is in and reads back
+/// as it was (IMP-02). [codeOf] finds the code; [read] reads past it.
 final class AmountCell extends CellCodec {
   const AmountCell();
 
-  AmountResult read(String text, String currency) => parseAmount(
-    text.trim().replaceFirstMapped(_dollar, (m) => m[1]!),
-    scale: Currency.scaleOf(currency),
-    decimals: Decimals.round,
-  );
+  AmountResult read(String text, String currency) {
+    final trimmed = text.trim();
+    final number = codeOf(trimmed) == null
+        ? trimmed
+        : trimmed.replaceFirst(_code, '');
+    return parseAmount(
+      number.replaceFirstMapped(_dollar, (m) => m[1]!),
+      scale: Currency.scaleOf(currency),
+      decimals: Decimals.round,
+    );
+  }
 
-  /// [minor] in [currency]; empty for none.
-  String write(int? minor, String currency) => minor == null
-      ? ''
-      : figures(minor, Currency.scaleOf(currency), grouped: false);
+  /// [minor] in [currency], after its code when [coded]; empty for none.
+  String write(int? minor, String currency, {bool coded = false}) {
+    if (minor == null) return '';
+    final number = figures(minor, Currency.scaleOf(currency), grouped: false);
+    return coded ? '$currency $number' : number;
+  }
 
+  /// The currency [text] names before its number (one the app offers,
+  /// [Currency.supported]); null when it names none.
+  static String? codeOf(String text) {
+    final code = _code.firstMatch(text.trim())?[1];
+    return Currency.supported.contains(code) ? code : null;
+  }
+
+  static final _code = RegExp(r'^([A-Z]{3})\s+');
   static final _dollar = RegExp(r'^([-−+]?)\s*(?:NT)?\$\s*');
 }
 

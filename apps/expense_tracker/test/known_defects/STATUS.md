@@ -21,7 +21,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | ENT-06 | 4.2 | p4_2_forms_test.dart | yes | editing a transfer previews fromAfter 98,000, expected 99,000 |
 | DSN-01 | 5.1 | p5_1_design_test.dart | yes | 收入 tab text is 2.21:1 on white (expects 4.5:1) |
 | IMP-01 | 6.1 | p6_1_import_test.dart | yes | a positive amount with no type column is imported as income |
-| IMP-02 | 6.1 | p6_1_import_test.dart | yes | round trip loses the US$ currency (first of 10 differences) |
+| IMP-07 | 待決定 | p6_1_import_test.dart | yes | the rest of IMP-02's round trip: an entries CSV carries no account's opening balance or card billing days (US$ account opening 0, expected 100,000); whether the CSV should carry accounts is the owner's call |
 | JRN-01 | 待決定 | p2_0_journal_test.dart | yes | old shape: foreign spending/income with no worth at home, posted as the same number (1 in the kept awkward book) |
 | JRN-02 | 待決定 | p2_0_journal_test.dart | yes | old shape: transfer across currencies with no amount received, the same number arrives (1) |
 | JRN-03 | 待決定 | p2_0_journal_test.dart | yes | old shape: income under a spending category, counted as income (1) |
@@ -286,7 +286,7 @@ Review round 37 (findings 1–3) and the notices' salt under a Keystore that nev
 
 ## fixed in FIX-R46
 
-Review round 45. LOG-01 and REC-01 were already fixed (R5 holds a foreign day with no rate; D61 holds a resumed item with more than one day waiting): `p2_3_recurring_test.dart` runs both in the ordinary suite (LOG-01 updated to the `AutoBooking` result: nothing booked, one held). F14: `p2_3_recurring_test.dart` (a day of an auto item already entered by hand, unlinked, on its account with its kind, amount and category, is not booked again); `RecurringService.enteredByHand` in `test/core/ledger/services/recurring_service_test.dart` ("a day already entered by hand"). A row whose test passes when enabled is now caught: CI's 「Known defects still fail」 step, `tool/known_defects_still_fail.dart`, `test/tool/known_defects_still_fail_test.dart`.
+Review round 45. LOG-01 and REC-01 were already fixed (R5 holds a foreign day with no rate; D61 holds a resumed item with more than one day waiting): `p2_3_recurring_test.dart` runs both in the ordinary suite (LOG-01 updated to the `AutoBooking` result: nothing booked, one held). F14: `p2_3_recurring_test.dart` (a day of an auto item already entered by hand, unlinked, on its account with its kind, amount and category, is not booked again); `RecurringService.enteredByHand` in `test/core/ledger/services/recurring_service_test.dart` ("a day already entered by hand"). IMP-02 (the currency part): `p6_1_import_test.dart` (US$12.50 comes back as 1250 cents worth NT$400 in a US$ account; groups and an income's payer kept); an amount kept in a currency other than NT$ is written after its code (`USD 12.50`), an account the file makes is kept in the currency its amount names, an account of the book kept in another refuses the line: `packages/domain/test/data_exchange/cells_test.dart` ("IMP-02"), `test/features/import_export/model/import_export_test.dart` ("IMP-02"), the property `test/scenarios/import_export/round_trip_test.dart` ("IMP-02: … a book with none of their accounts"). What the CSV still does not carry (opening balances, billing days) is the new row IMP-07. A row whose test passes when enabled is now caught: CI's 「Known defects still fail」 step, `tool/known_defects_still_fail.dart`, `test/tool/known_defects_still_fail_test.dart`.
 
 ## not covered
 

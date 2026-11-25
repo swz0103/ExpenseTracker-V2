@@ -41,6 +41,43 @@ void main() {
     }
   });
 
+  test('IMP-02: $books random books import into a book with none of their '
+      'accounts, each made in its currency, every amount as it was', () {
+    final r = Random(4602);
+    for (var i = 0; i < books; i++) {
+      final entries = _RandomBook(r).entries();
+      final source = _book();
+      final csv = toCsv(source.accounts, entries);
+      final target = ledgerOf(
+        today: day(_today.$1, _today.$2, _today.$3),
+        accounts: const [Account('other', '別的帳戶', AccountKind.bank, 0)],
+        recurring: source.recurring.all,
+      );
+      final found = importCsv(importBookOf(target), csv, fallback: 'other');
+      expect(found.problems, isEmpty, reason: 'book $i\n$csv');
+      addImport(target.entryCommands, found);
+      // An account by its name and currency, the same in both books.
+      String? named(Ledger book, String? id) => switch (id) {
+        null => null,
+        final id => '${book.account(id).name} ${book.account(id).currency}',
+      };
+      List<Object?> money(Ledger book, Entry e) => [
+        e.date,
+        e.type,
+        e.amount,
+        e.home,
+        e.received,
+        named(book, e.account),
+        named(book, e.to),
+      ];
+      expect(
+        {for (final e in target.entries.all) e.id: money(target, e)},
+        {for (final e in entries) e.id: money(source, e)},
+        reason: 'book $i\n$csv',
+      );
+    }
+  });
+
   test('$books random books import into a book already holding some of '
       'them, some forged, without touching what it holds (review 37 3)', () {
     final r = Random(3737);
