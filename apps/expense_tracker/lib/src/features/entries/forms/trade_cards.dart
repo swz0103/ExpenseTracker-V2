@@ -487,10 +487,11 @@ class SettlementRow extends StatelessWidget {
       sign,
       // Read as a word: a screen reader may skip the sign itself.
       semanticsLabel: spokenSign(sign),
+      // It carries meaning, so it reads at 4.5:1 (hint), not faint.
       style: const TextStyle(
         fontSize: TextSize.title,
         fontWeight: FontWeight.w700,
-        color: AppColors.faint,
+        color: AppColors.hint,
       ),
     ),
   );

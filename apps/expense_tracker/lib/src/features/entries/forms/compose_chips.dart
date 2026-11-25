@@ -377,7 +377,7 @@ class OwedCard extends StatelessWidget {
 }
 
 /// The round mark in an [OwedCard]'s corner: white, or filled in
-/// [color] with a ✓ when [picked].
+/// [color] with a ✓ in [wordsOn] it when [picked].
 class _TickMark extends StatelessWidget {
   const _TickMark({required this.picked, required this.color});
 
@@ -394,12 +394,12 @@ class _TickMark extends StatelessWidget {
       shape: BoxShape.circle,
     ),
     child: picked
-        ? const Text(
+        ? Text(
             '✓',
             style: TextStyle(
               fontSize: TextSize.caption,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: wordsOn(color),
             ),
           )
         : null,
