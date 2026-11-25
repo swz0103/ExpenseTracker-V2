@@ -10,6 +10,7 @@ import 'package:expense_tracker/src/core/design_system/theme.dart';
 import 'package:expense_tracker/src/core/formatting/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -380,5 +381,34 @@ void main() {
     expect(find.byType(Composer), findsNothing);
     expect(ledger.entries.length, count);
     expect(outcomes, [null]);
+  });
+
+  testWidgets('R43 7: a new category the book refuses is not taken', (
+    tester,
+  ) async {
+    final names = ['#家用', '其他二'];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: Composer(
+            ledger: ledger,
+            type: EntryType.expense,
+            categoryEditor: (
+              context, {
+              required title,
+              required initial,
+              required colors,
+              ledger,
+            }) async => initial.copyWith(name: names.removeAt(0)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final state = tester.state<ComposerState>(find.byType(Composer));
+    expect(await state.newCategory(), isNull);
+    expect(ledger.categories.all.any((c) => c.name == '#家用'), isFalse);
+    expect(await state.newCategory(), '其他二');
   });
 }

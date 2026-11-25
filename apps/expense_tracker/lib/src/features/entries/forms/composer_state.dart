@@ -232,7 +232,11 @@ class ComposerState extends State<Composer>
     );
     if (made == null) return null;
     composerLedger.categoryCommands.addCategory(made);
-    return made.name;
+    // Only a category the book kept is taken (review 43 7).
+    final name = made.name.trim();
+    return composerLedger.categories.all.any((c) => c.name == name)
+        ? name
+        : null;
   }
 
   @override
