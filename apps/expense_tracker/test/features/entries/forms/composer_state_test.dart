@@ -411,4 +411,40 @@ void main() {
     expect(ledger.categories.all.any((c) => c.name == '#家用'), isFalse);
     expect(await state.newCategory(), '其他二');
   });
+
+  testWidgets('R43 10: a refund opened again shows the refund form, no '
+      'category of its own', (tester) async {
+    final bought = ledger.entries.all.firstWhere(
+      (e) =>
+          e.type == EntryType.expense &&
+          e.parts.isEmpty &&
+          ledger.entryQueryService.refundable(e) > 50,
+    );
+    final refund = Entry(
+      id: 'back',
+      date: bought.date,
+      type: EntryType.income,
+      amount: 50,
+      account: bought.account,
+      category: bought.category,
+      tags: bought.tags,
+      refundOf: bought.id,
+    );
+    ledger.entryCommands.add(refund);
+    await open(tester, entry: refund);
+    await save(tester);
+    expect(find.text('編輯中'), findsOneWidget);
+    // As a new refund is written: 退款金額 and how much is left to give
+    // back, no category strip.
+    expect(find.bySemanticsLabel(RegExp('^退款金額')), findsWidgets);
+    expect(find.textContaining('最多可退'), findsOneWidget);
+    expect(find.text(bought.category), findsNothing);
+    await amount(tester, '40', label: '退款金額');
+    await save(tester);
+    final kept = ledger.entries.byId('back')!;
+    expect(
+      (kept.amount, kept.category, kept.refundOf),
+      (40, bought.category, bought.id),
+    );
+  });
 }
