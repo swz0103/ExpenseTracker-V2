@@ -97,7 +97,22 @@ final class ComposeForm {
   late EntryType trade;
   late int amount;
   late DateTime date;
-  late String account;
+  /// The account paying or receiving. Spending split in NT\$ moved to an
+  /// account in another currency ends its split, under its first part's
+  /// category: a foreign amount is kept whole (review 43 5), and a split
+  /// still shown would be saved as none.
+  String get account => _account;
+  set account(String id) {
+    _account = id;
+    final split = parts;
+    final code = ledger.accounts.byId(id)?.currency;
+    if (split != null && code != null && code != homeCode) {
+      if (split.isNotEmpty) category = split.first.$1;
+      parts = null;
+    }
+  }
+
+  late String _account;
   late String to;
   late String category;
   String? holding;

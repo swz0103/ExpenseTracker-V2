@@ -18,7 +18,6 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | F22 | 2.5 | p2_5_market_test.dart | yes | only the silent-failure part: an unreadable board writes nothing to the diagnostics log; the live parse failure itself is not reproducible offline |
 | INV-02 | 2.5 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000 |
 | PKG-02 | 2.5 | p2_5_market_test.dart | yes | JPY missing from the second board is dropped from the stored rates |
-| ENT-02 | 4.2 | p4_2_forms_test.dart | yes | form keeps the split but build() drops it after switching to a US$ account |
 | ENT-05 | 4.2 | p4_2_forms_test.dart | yes | picking a merchant replaces the chosen account (card) with cash |
 | ENT-06 | 4.2 | p4_2_forms_test.dart | yes | editing a transfer previews fromAfter 98,000, expected 99,000 |
 | DSN-01 | 5.1 | p5_1_design_test.dart | yes | 收入 tab text is 2.21:1 on white (expects 4.5:1) |
@@ -289,6 +288,7 @@ Review round 37 (findings 1–3) and the notices' salt under a Keystore that nev
 ## fixed in FIX-R45
 
 - LOG-06 (2.4): a purchase goes to the trash with its refunds and comes back with them; a refund whose purchase is gone for good is not put back (D127, review 44 1). `p2_4_accounts_test.dart`; `test/core/ledger/commands/entry_commands_test.dart` ("D127: …"); `test/features/entries/ui/trash_section_test.dart`.
+- ENT-02 (4.2): spending split in NT$ moved to a foreign account ends its split, under its first part's category, so no split is shown that is saved as none (review 43 5). `p4_2_forms_test.dart`; `test/features/entries/model/compose_form_test.dart` ("R43 5: …").
 - ACC-02 (2.4), its second test: a US$ account cannot become a card (D125, review 43 4); the first test stays open (see its row). `test/features/accounts/model/account_form_test.dart` ("D125: …"), `test/features/accounts/forms/account_editor_state_test.dart`.
 
 Review round 43 (findings 1, 3, 4 …) are stated by ordinary tests: `packages/ledger/entries/test/rules/refund_carry_test.dart`, `test/core/ledger/commands/entry_commands_test.dart` ("D126: …"), `test/features/entries/model/compose_form_test.dart` ("D126: …"), `test/features/accounts/model/account_form_test.dart` ("R43 3: …").
