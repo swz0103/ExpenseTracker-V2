@@ -41,6 +41,7 @@ final class Report {
     required this.spending,
     required this.lastSpending,
     required this.names,
+    required this.refunded,
     required this.largest,
     required this.merchants,
     required this.tags,
@@ -100,8 +101,17 @@ final class Report {
     // so a block opens on the entries it sums.
     final spending = byTopCategory(reports.spendingBetween(from, to), parentOf);
     final lastSpending = byTopCategory(_spendingOf(before), parentOf);
-    final names = spending.keys.toList()
-      ..sort((a, b) => spending[b]!.compareTo(spending[a]!));
+    // A category the period's refunds of earlier purchases took below
+    // nothing (D65) gets no block: it is listed apart, and the blocks'
+    // shares are of what the blocks themselves spent.
+    final names = [
+      for (final MapEntry(:key, :value) in spending.entries)
+        if (value > 0) key,
+    ]..sort((a, b) => spending[b]!.compareTo(spending[a]!));
+    final refunded = [
+      for (final MapEntry(:key, :value) in spending.entries)
+        if (value < 0) key,
+    ]..sort((a, b) => spending[a]!.compareTo(spending[b]!));
 
     return Report._(
       today: today,
@@ -128,6 +138,7 @@ final class Report {
       spending: spending,
       lastSpending: lastSpending,
       names: names,
+      refunded: refunded,
       largest: names.fold(
         1,
         (m, n) => max(m, max(spending[n] ?? 0, lastSpending[n] ?? 0)),
@@ -169,8 +180,18 @@ final class Report {
   final Map<String, int> spending;
   final Map<String, int> lastSpending;
 
-  /// The categories spent on, largest first.
+  /// The categories spent on (more than their refunds), largest first:
+  /// those the blocks show.
   final List<String> names;
+
+  /// The categories whose refunds of earlier purchases came to more than
+  /// the period spent on them (D65), most refunded first: no block, but
+  /// listed under the blocks.
+  final List<String> refunded;
+
+  /// What the blocks spent together ([names]): what their shares are of,
+  /// so they add up to 100% whatever was refunded.
+  int get spentOnBlocks => names.fold(0, (sum, n) => sum + spending[n]!);
 
   /// The scale of the category bars.
   final int largest;

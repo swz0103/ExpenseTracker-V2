@@ -230,4 +230,73 @@ void main() {
       expect(r.blocks(3).whereType<RestShare>(), isEmpty);
     });
   });
+
+  group('a refund of an earlier purchase (review 48 #1)', () {
+    // 飲食 5,000 on 10/20, 1,000 of it refunded on 11/3; 交通 3,000 on
+    // 11/4 and 購物 1,000 on 11/5. November: 交通 3,000, 購物 1,000,
+    // 飲食 −1,000; spent 3,000 net.
+    final book = ledgerOf(
+      today: DateTime.utc(2026, 11, 25),
+      entries: [
+        entryOf(
+          'o',
+          DateTime.utc(2026, 10, 20),
+          EntryType.expense,
+          5000,
+          'bank',
+          category: '飲食',
+        ),
+        entryOf(
+          'r',
+          DateTime.utc(2026, 11, 3),
+          EntryType.income,
+          1000,
+          'bank',
+          category: '飲食',
+          refundOf: 'o',
+        ),
+        entryOf(
+          't',
+          DateTime.utc(2026, 11, 4),
+          EntryType.expense,
+          3000,
+          'bank',
+          category: '交通',
+        ),
+        entryOf(
+          's',
+          DateTime.utc(2026, 11, 5),
+          EntryType.expense,
+          1000,
+          'bank',
+          category: '購物',
+        ),
+      ],
+    );
+    final r = Report.of(
+      ReportPeriod.of(ReportSpan.month, DateTime.utc(2026, 11, 25)),
+      entries: book.entries,
+      reports: book.reportService,
+      balances: book.balanceService,
+      categories: book.categories,
+      today: book.today,
+    );
+
+    test('takes the category below nothing out of the blocks, and lists '
+        'it apart', () {
+      expect(r.expense, 3000);
+      expect(r.names, ['交通', '購物']);
+      expect(r.refunded, ['飲食']);
+      // 3,000 + 1,000.
+      expect(r.spentOnBlocks, 4000);
+    });
+
+    test('the blocks, however many, add up to what the blocks spent', () {
+      for (final count in [1, 2, 3]) {
+        final blocks = r.blocks(count);
+        expect(blocks.fold(0, (sum, b) => sum + b.amount), 4000);
+        expect(blocks.every((b) => b.amount > 0), isTrue);
+      }
+    });
+  });
 }
