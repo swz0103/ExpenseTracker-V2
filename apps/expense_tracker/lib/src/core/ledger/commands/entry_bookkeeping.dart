@@ -72,6 +72,23 @@ final class EntryBookkeeping {
     return (changed.values.toList(), days);
   }
 
+  /// The recurring items [written], just kept, give their first booking:
+  /// each with [Recurring.firstDue], the month of the day it settles
+  /// (review 50 2), so moving that booking later does not move the
+  /// item's first month. Items given it before are left.
+  List<Recurring> firstBookings(List<Entry> written) {
+    final changed = <String, Recurring>{};
+    for (final e in written) {
+      final id = e.recurring;
+      if (id == null || changed.containsKey(id)) continue;
+      final item = _recurring.byId(id);
+      if (item == null || item.firstDue != null) continue;
+      final day = _recurringService.dueDayOf(e) ?? e.date;
+      changed[id] = item.copyWith(firstDue: DateTime.utc(day.year, day.month));
+    }
+    return changed.values.toList();
+  }
+
   /// The day each trashed entry of [ids] let go when it was deleted.
   Map<String, DateTime> letGoOf(Set<String> ids) => {
     for (final t in _trash.all)

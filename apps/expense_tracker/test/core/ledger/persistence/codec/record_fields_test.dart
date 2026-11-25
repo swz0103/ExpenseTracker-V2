@@ -128,6 +128,7 @@ void main() {
       auto: true,
       skipped: {day},
       openFrom: day,
+      firstDue: day,
     );
     allKnown('recurring', recurringToJson(recurring));
     allKnown('recurring', recurringToJson(recurring, refs));

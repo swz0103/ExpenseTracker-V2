@@ -46,6 +46,7 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   RefundToOtherAccount() => '信用卡消費的退款要退回同一張卡',
   RefundOtherCurrency() => '退款要退回和原支出同一種幣別的帳戶',
   EntryDeleted() => '這筆已刪除，可到「最近刪除」救回',
+  RefundedPurchaseGone() => '這筆消費有退款，不能整筆改掉；請先刪除它的退款',
   RefundExceedsRemaining(:final left) => '超過可退金額 ${groupDigits(left)}',
   SplitPartNotPositive() => '拆分的每一項金額都要大於 0',
   SplitTotalMismatch(:final difference) =>

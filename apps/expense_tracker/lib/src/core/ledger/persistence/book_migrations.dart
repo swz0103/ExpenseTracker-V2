@@ -40,6 +40,7 @@ const List<BookStep> bookSteps = [
   _namesToIds,
   _refundsMirrorPurchases,
   _marksFromTags,
+  _firstDueMonths,
 ];
 
 /// The version this app brings every book it opens up to.
@@ -362,4 +363,39 @@ String budgetKeyAfter(
   final id = json['categoryId'];
   if (id is! String || id == row.id) return row.id;
   return store.row(row.shelf, id) == null ? id : row.id;
+}
+
+/// Version 4 to 5: each recurring item is given the month it was first
+/// due in (`Recurring.firstDue`, review 50 2), as the app read it until
+/// then: that of its earliest booking, in the book or the trash. An item
+/// never booked, or given one already, is left.
+void _firstDueMonths(EncryptedDatabase store, RowWriter w) {
+  final earliest = <String, String>{};
+  void note(Object? json) {
+    if (json case {'recurring': final String id, 'date': final String day}) {
+      final now = earliest[id];
+      if (now == null || day.compareTo(now) < 0) earliest[id] = day;
+    }
+  }
+
+  for (final row in store.rows(shelf: Collection.entry.name)) {
+    note(readableRecord(row.body));
+  }
+  for (final row in store.rows(shelf: Collection.trash.name)) {
+    note(readableRecord(row.body)?['entry']);
+  }
+  final shelf = Collection.recurring.name;
+  for (final row in store.rows(shelf: shelf)) {
+    final json = readableRecord(row.body);
+    if (json == null || json['firstDue'] != null) continue;
+    final id = json['id'];
+    final day = id is String ? earliest[id] : null;
+    // A day is kept as 2026-11-05: its month's first is 2026-11-01.
+    if (day == null || day.length < 7) continue;
+    w.put(
+      shelf,
+      row.id,
+      jsonEncode({...json, 'firstDue': '${day.substring(0, 7)}-01'}),
+    );
+  }
 }
