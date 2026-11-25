@@ -1,4 +1,6 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:expense_tracker/src/core/formatting/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,39 @@ void main() {
       await go(tester, ['更多', '定期交易']);
       expect(find.text('到期'), findsWidgets);
       expect(cutOff(tester), isEmpty, reason: 'text ${text * 100}%');
+    }
+  });
+
+  testWidgets('review 47 1: 略過 beside 入帳 lets the day due go, shown '
+      'whole at 320 dp; the day can be brought back', (tester) async {
+    for (final text in [1.0, 1.5]) {
+      // Today 2026-10-31; only the gym, due on the 2nd, not booked.
+      final ledger = emptyBook(
+        recurring: [
+          const Recurring(
+            id: 'gym',
+            name: '健身房',
+            amount: 800,
+            day: 2,
+            account: 'bank',
+            category: '娛樂',
+          ),
+        ],
+      );
+      final today = ledger.today;
+      final due = DateTime.utc(today.year, today.month, 2);
+      await show(tester, 320, text, book: ledger);
+      await go(tester, ['更多', '定期交易']);
+      expect(cutOff(tester), isEmpty, reason: 'text ${text * 100}%');
+      await tester.tap(find.byKey(Keys.recurringSkip('gym', due)));
+      await tester.pumpAndSettle();
+      expect(ledger.recurring.byId('gym')!.skipped, {due});
+      expect(
+        ledger.recurringService.pendingDate(ledger.recurring.byId('gym')!),
+        isNot(due),
+      );
+      expect(find.byKey(Keys.recurringSkip('gym', due)), findsNothing);
+      expect(find.text(Words.unarchive), findsWidgets);
     }
   });
 

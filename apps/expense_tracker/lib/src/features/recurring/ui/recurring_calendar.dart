@@ -17,6 +17,8 @@ import '../../../core/design_system/spacing.dart';
 import '../../../core/design_system/month_grid.dart';
 import '../../../core/design_system/motion.dart';
 import '../../../core/formatting/words.dart';
+import '../../../core/messages/recurring_messages.dart'
+    show skipDayWords, skippedDayWords;
 import 'recurring_rows.dart';
 
 /// The grey of a day with several items, or with all of them booked.
@@ -428,13 +430,15 @@ class _DayItemsState extends State<RecurringDayItems> {
     ),
   );
 
-  /// The small button at a row's end: 入帳 or 恢復.
+  /// A small button at a row's end: 入帳, 略過 or 恢復.
   Widget _rowButton(
     String label,
     Color fill,
     VoidCallback onPressed, {
     Color? ink,
+    Key? key,
   }) => FilledButton(
+    key: key,
     onPressed: onPressed,
     style: solidButton(
       fill,
@@ -481,6 +485,44 @@ class _DayItemsState extends State<RecurringDayItems> {
             : AppColors.ink,
       ),
     );
+    final row = Row(
+      children: [
+        !x.settled
+            ? SquareIcon(glyph, color, size: 40)
+            : Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(Radii.medium),
+                ),
+                alignment: Alignment.center,
+                child: GlyphIcon(glyph, size: 20, color: AppColors.muted),
+              ),
+        const SizedBox(width: Space.s3),
+        Expanded(child: _itemWords(item.name, line, color, due: due)),
+        const SizedBox(width: Space.s2),
+        amount,
+        if (due) ...[
+          const SizedBox(width: Space.s2),
+          _rowButton('入帳', markColor, () => widget.onBook(item, x.day)),
+        ] else if (skipped) ...[
+          const SizedBox(width: Space.s2),
+          _rowButton(
+            Words.unarchive,
+            AppColors.white,
+            ink: AppColors.accent,
+            () => refusalShown(
+              context,
+              () => ledger.recurringCommands.unskip(item, x.day),
+            ),
+          ),
+        ] else if (booked != null) ...[
+          const SizedBox(width: Space.s2),
+          const GlyphIcon(Glyph.check, size: 20, color: AppColors.muted),
+        ],
+      ],
+    );
     return ColorCard(
       controlsInside: true,
       color: color,
@@ -489,44 +531,30 @@ class _DayItemsState extends State<RecurringDayItems> {
       onTap: () => booked == null ? widget.onEdit(item) : widget.onOpen(booked),
       label: '${item.name}，${line.replaceAll(' · ', '，')}',
       padding: const EdgeInsets.all(Space.s2),
-      child: Row(
-        children: [
-          !x.settled
-              ? SquareIcon(glyph, color, size: 40)
-              : Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(Radii.medium),
-                  ),
-                  alignment: Alignment.center,
-                  child: GlyphIcon(glyph, size: 20, color: AppColors.muted),
+      child: due
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                row,
+                // 略過 on a line of its own, under 入帳: a narrow phone keeps
+                // the name and the amount whole (review 47 1).
+                const SizedBox(height: Space.s1),
+                _rowButton(
+                  skipDayWords,
+                  AppColors.white,
+                  ink: AppColors.accent,
+                  key: Keys.recurringSkip(item.id, x.day),
+                  () {
+                    final said = refusalShown(
+                      context,
+                      () => ledger.recurringCommands.skip(item, x.day),
+                    );
+                    if (said) showNote(context, skippedDayWords(x.day));
+                  },
                 ),
-          const SizedBox(width: Space.s3),
-          Expanded(child: _itemWords(item.name, line, color, due: due)),
-          const SizedBox(width: Space.s2),
-          amount,
-          if (due) ...[
-            const SizedBox(width: Space.s2),
-            _rowButton('入帳', markColor, () => widget.onBook(item, x.day)),
-          ] else if (skipped) ...[
-            const SizedBox(width: Space.s2),
-            _rowButton(
-              Words.unarchive,
-              AppColors.white,
-              ink: AppColors.accent,
-              () => refusalShown(
-                context,
-                () => ledger.recurringCommands.unskip(item, x.day),
-              ),
-            ),
-          ] else if (booked != null) ...[
-            const SizedBox(width: Space.s2),
-            const GlyphIcon(Glyph.check, size: 20, color: AppColors.muted),
-          ],
-        ],
-      ),
+              ],
+            )
+          : row,
     );
   }
 }

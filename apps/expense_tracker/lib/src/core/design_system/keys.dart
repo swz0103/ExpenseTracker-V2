@@ -28,6 +28,10 @@ abstract final class Keys {
   /// The composer's 刪除 (an entry looked at) or 暫存 (a new one).
   static const discard = ValueKey('compose:discard');
 
+  /// 略過 beside 入帳 on the recurring calendar: the item [id]'s [day].
+  static Key recurringSkip(String id, DateTime day) =>
+      ValueKey(('recurring-skip', id, day));
+
   /// The yes of a question asked before something is done, such as 刪除.
   static const confirm = ValueKey('dialog:confirm');
 
