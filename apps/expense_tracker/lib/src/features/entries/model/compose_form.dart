@@ -127,9 +127,7 @@ final class ComposeForm {
   final keptIds = <String>{};
   String? keptOwnId;
 
-  /// The recurring item one's own spending of a group books, opened from
-  /// any of its members: the form shows none, so it is kept (review 43
-  /// #2), or the item's day would be booked a second time.
+  /// The recurring item one's own spending books, kept (review 43 #2).
   String? keptOwnRecurring;
   final keptLentIds = <String, String>{};
 
@@ -548,8 +546,7 @@ final class ComposeForm {
     final refund = refundBeingWritten;
     final split = refund == null ? splitParts : refund.parts;
     final (tradeFee, tradeTax) = charges;
-    // Paid back across currencies: the entry runs from the person, so its
-    // amount is their side and what arrived is the box (review 42 #2).
+    // Paid back across currencies: their side, then the box (review 42 #2).
     final backAcross = lendingBack && crossing;
     final across = crossing ? receivedValue : null;
     return Entry(
