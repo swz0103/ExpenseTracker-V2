@@ -335,10 +335,14 @@ final class EntryCommands {
 
   /// Removes the entry with [id] and returns it, for undo. Null when
   /// there is none, or when taking it away would leave a later sale short
-  /// of shares: that is told through [CommandContext.problem].
+  /// of shares: that is told through [CommandContext.problem]. A purchase
+  /// goes with its refunds, as [removeAll] takes them (D127).
   Entry? remove(String id) {
     final index = _entries.indexWhere((e) => e.id == id);
     if (index < 0) return null;
+    if (_entries.refundsOf(id).isNotEmpty) {
+      return removeAll([id]).where((e) => e.id == id).firstOrNull;
+    }
     // Its period, worked out while it still counts.
     final (skipping, letGo) = _book.skipping([_entries[index]]);
     final removed = _entries.removeAt(index);
@@ -367,15 +371,19 @@ final class EntryCommands {
     return removed;
   }
 
-  /// Removes every entry of [ids] as one change, and returns them, for
-  /// undo; none when taking them away would leave a later sale short of
-  /// shares, which is told through [CommandContext.problem].
+  /// Removes every entry of [ids] as one change, each purchase with the
+  /// refunds of it (D127: a refund left behind would give back what the
+  /// book no longer holds), and returns them, for undo; none when taking
+  /// them away would leave a later sale short of shares, which is told
+  /// through [CommandContext.problem].
   List<Entry> removeAll(Iterable<String> ids) {
+    final going = {...ids};
+    for (final id in [...going]) {
+      going.addAll([for (final r in _entries.refundsOf(id)) r.id]);
+    }
     // Found by id and taken away one by one, which the entries' indexes
     // follow: the balances of the accounts left untouched stand.
-    final found = [
-      for (final id in {...ids}) ?_entries.byId(id),
-    ];
+    final found = [for (final id in going) ?_entries.byId(id)];
     if (found.isEmpty) return const [];
     final (skipping, letGo) = _book.skipping(_entries.written(found));
     final removed = _entries.removeEach(found);
@@ -460,11 +468,19 @@ final class EntryCommands {
     return held.isEmpty;
   }
 
-  /// Puts back an entry [remove] took away, the screens told once it is
-  /// done. False, told through [CommandContext.problem], when it no longer
+  /// Puts back an entry [remove] took away, with the refunds of it that
+  /// went to the trash with it (D127), the screens told once it is done.
+  /// False, told through [CommandContext.problem], when it no longer
   /// fits the trades kept since, or when something now stands in its way
   /// ([_heldBack]): then it stays in the trash ([StayedInTrash]).
-  bool restore(Entry entry) => _told.quietly(() => _restore(entry));
+  bool restore(Entry entry) {
+    final refunds = [
+      for (final t in _trash.all)
+        if (t.entry.refundOf == entry.id) t.entry,
+    ];
+    if (refunds.isNotEmpty) return restoreAll([entry, ...refunds]);
+    return _told.quietly(() => _restore(entry));
+  }
 
   bool _restore(Entry entry) {
     if (_entries.byId(entry.id) != null) return false;
