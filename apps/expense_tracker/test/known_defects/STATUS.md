@@ -47,7 +47,7 @@ Review round 33 (findings 1–3), D119 and PERF-2's holdsWith. No known-defect i
 
 ## fixed in FLOW-1
 
-- ENT-03: `p4_2_forms_test.dart` (back and a tap beside the sheet on 記一筆 with something typed ask 要捨棄修改嗎？); the one guard of every edit form (D83), `test/core/design_system/edit_guard_test.dart` (取消, back, the scrim and a swipe ask; 繼續編輯 brings the sheet back up; saving does not ask), `test/features/entries/forms/composer_state_test.dart`, `test/rules/edit_forms_rules_test.dart` (every form listed and guarded)
+- ENT-03: `p4_2_forms_test.dart` (back and a tap beside the sheet on 記一筆 with something typed ask 要捨棄修改嗎？); the one guard of every edit form (D83), `packages/design/test/edit_guard_test.dart` (取消, back, the scrim and a swipe ask; 繼續編輯 brings the sheet back up; saving does not ask), `test/features/entries/forms/composer_state_test.dart`, `test/rules/edit_forms_rules_test.dart` (every form listed and guarded)
 
 ## fixed in CORR-1
 
@@ -65,15 +65,15 @@ Work package 2.0 (the journal of postings) was assigned no finding of the audit,
 
 Work package 1.1 (one source for amounts). Each test below now runs in the ordinary suite and states the corrected behaviour; the four that were known-defect tests keep their place in `p1_1_amounts_test.dart` without the skip.
 
-- F107: `p1_1_amounts_test.dart` (entry row read as 支出 1,844); `test/design_system/display/amount_text_test.dart`, `test/core/widgets/entry_tile_test.dart`, `test/core/widgets/calculator_test.dart` (keys named)
+- F107: `p1_1_amounts_test.dart` (entry row read as 支出 1,844); `packages/design/test/display/amount_text_test.dart`, `test/core/widgets/entry_tile_test.dart`, `test/core/widgets/calculator_test.dart` (keys named)
 - IMP-04: `p1_1_amounts_test.dart` (.5 does not abort the import); `test/features/import_export/model/import_export_test.dart` (misreads refused per line)
 - F78: `p1_1_amounts_test.dart` (100.35% says 超支); `test/features/budgets/ui/budgets_month_picker_test.dart` (literal expectations)
 - ACC-05: `p1_1_amounts_test.dart` (80,000 is 80000; only the amount part); `test/features/accounts/model/account_form_test.dart`
 - ENT-04: `test/core/widgets/calculator_test.dart`, `test/core/widgets/amount_keys_test.dart`
 - ENT-09: `test/features/entries/ui/entries_filter_sheet_test.dart`
-- F06: `test/design_system/display/amount_test.dart`, `test/core/widgets/entry_tile_test.dart`
+- F06: `packages/design/test/display/amount_test.dart`, `test/core/widgets/entry_tile_test.dart`
 - F03: `test/features/entries/forms/composer_state_test.dart`
-- RPT-06: `test/app/more_page_test.dart`, `test/design_system/display/amount_test.dart` (number part only; dates belong to the next package)
+- RPT-06: `test/app/more_page_test.dart`, `packages/design/test/display/amount_test.dart` (number part only; dates belong to the next package)
 - F34: `test/features/reports/model/report_test.dart`
 - INV-03: `test/features/investments/ui/holding_page_test.dart`
 - F21: `test/features/accounts/ui/card_page_test.dart`
@@ -140,12 +140,12 @@ Work package 1.2 (one source for dates, the clock and holidays). None of these h
 
 - PKG-05: `packages/core/test/time/clock_test.dart`, `test/core/time/app_clock_test.dart` (today is the phone's own calendar day, not Taipei's)
 - ARC-09: `packages/core/test/time/clock_test.dart` (time to the next local midnight; the app's lifecycle sets a timer to it)
-- PKG-07: `packages/core/test/time/holidays/business_days_test.dart`, `test/features/accounts/model/card_summary_test.dart`, `test/design_system/display/date_test.dart` (card due date 順延至); stock settlement skips holidays, the market's own closures (5/1) and make-up Saturdays (the exchange neither trades nor settles on them) since decision D24 (approved by the owner 2026-11-23); 2025 to 2027 checked against the exchange's published schedule: `packages/ledger/trade_costs/test/calc/settlement_test.dart`, `packages/ledger/trade_costs/test/rules/taiwan_market_days_test.dart`, `test/core/ledger/trading_test.dart`, `test/features/entries/forms/investment_fields_test.dart` (a year in no table: weekends only, shown as 未含國定假日)
+- PKG-07: `packages/core/test/time/holidays/business_days_test.dart`, `test/features/accounts/model/card_summary_test.dart`, `packages/design/test/display/date_test.dart` (card due date 順延至); stock settlement skips holidays, the market's own closures (5/1) and make-up Saturdays (the exchange neither trades nor settles on them) since decision D24 (approved by the owner 2026-11-23); 2025 to 2027 checked against the exchange's published schedule: `packages/ledger/trade_costs/test/calc/settlement_test.dart`, `packages/ledger/trade_costs/test/rules/taiwan_market_days_test.dart`, `test/core/ledger/trading_test.dart`, `test/features/entries/forms/investment_fields_test.dart` (a year in no table: weekends only, shown as 未含國定假日)
 - ENT-16 (b, c): `test/features/entries/model/compose_draft_test.dart` (a draft left on today follows today); the trash retention is `packages/core/lib/constants/retention.dart`; (a) future dates left for a product decision
-- F25: `test/core/ledger/repositories/holding_repository_test.dart`, `test/design_system/display/date_test.dart`
-- F75: `test/design_system/display/date_test.dart` (本月 only for the current month)
-- F86: `test/design_system/display/date_test.dart` (ranges carry years)
-- RPT-06 (date part): rule B3 has no entries left; `test/design_system/display/date_test.dart`
+- F25: `test/core/ledger/repositories/holding_repository_test.dart`, `packages/design/test/display/date_test.dart`
+- F75: `packages/design/test/display/date_test.dart` (本月 only for the current month)
+- F86: `packages/design/test/display/date_test.dart` (ranges carry years)
+- RPT-06 (date part): rule B3 has no entries left; `packages/design/test/display/date_test.dart`
 
 ## fixed in 2.1
 
@@ -163,10 +163,10 @@ The tests of these ids run in every test run now, no longer skipped.
 Work package 1.5 (one decision and one wording per status). These findings had no known-defect test; the tests below run in the ordinary suite.
 
 - F19: `test/features/overview/ui/sections/card_due_section_test.dart` (card page, account list and 總覽 say 已逾期 2 天); `packages/domain/test/credit_cards/card_rules_test.dart`
-- F29: `test/design_system/display/status_test.dart`; the budget square keeps its colour and shows the 快用完/超支 badge only
+- F29: `packages/design/test/display/status_test.dart`; the budget square keeps its colour and shows the 快用完/超支 badge only
 - F07: `test/core/ledger/rules/budget_rules_test.dart` (over by amount, not rounded percent); the overview card says 本月超支 with the badge
 - F44: `test/features/overview/model/home_widget_test.dart` (`state` written for the widget); `android/app/src/test/.../WidgetViewTest.kt`
-- F84: `test/design_system/display/status_test.dart` (a let-go day says 已略過)
+- F84: `packages/design/test/display/status_test.dart` (a let-go day says 已略過)
 - INV-06: `test/core/ledger/repositories/holding_repository_test.dart` (sold-out not held); `packages/domain/test/investments/holding_rules_test.dart` — the sold-out part only; the stale-price mark and the neutral flat colour are not done
 - REC-04: the total reads 本月合計 and a subscription row opens its item; the end-before-start check is 1.4's
 
@@ -222,7 +222,7 @@ Findings of review round 8, no known-defect tests; the tests named cover them.
 
 - D25/D71 (one as-of-today predicate): `test/scenarios/ledger/planned_entries_test.dart` (tags and a card leave 預定 out; an old book's trade dated later joins the holdings on its day), `test/core/ledger/services/report_service_test.dart`, `statement_service_test.dart`, `entry_query_service_test.dart`, `test/features/accounts/model/card_summary_test.dart`, `test/core/ledger/repositories/holding_repository_test.dart`; rule `test/rules/as_of_today_rules_test.dart`
 - D86 (broker discount): `packages/ledger/trade_costs/test/calc/broker_discount_test.dart`, `packages/core/test/money/typed_text_test.dart`, `test/features/accounts/model/account_form_test.dart`, `test/core/messages/trade_messages_test.dart`
-- Hard-coded rate and alert cap: `packages/ledger/trade_costs/test/calc/charges_test.dart`, `test/design_system/display/amount_test.dart`, `test/app/android/notification_adapter_test.dart`, `android/app/src/test/.../ReminderAlarmsTest.kt`, device test in `ReminderAlarmsDeviceTest.kt`
+- Hard-coded rate and alert cap: `packages/ledger/trade_costs/test/calc/charges_test.dart`, `packages/design/test/display/amount_test.dart`, `test/app/android/notification_adapter_test.dart`, `android/app/src/test/.../ReminderAlarmsTest.kt`, device test in `ReminderAlarmsDeviceTest.kt`
 - D56/D81 (wording): rule `test/rules/glossary_rules_test.dart`
 - D41 (concurrency): `infrastructure/storage/test/encrypted_database_test.dart` (built with threads), `test/core/platform/store_threading_test.dart`, `test/core/ledger/persistence/sql_ledger_data_source_test.dart` (a backup starting the moment the last one ends), `test/features/backup/model/drive_backup_test.dart` (every page listed); the quarantine fingerprint was already cleared with its set, `test/app/quarantine_notices_test.dart`
 
