@@ -24,14 +24,20 @@ import '../../../core/design_system/spacing.dart';
 class HoldingPriceChart extends StatefulWidget {
   const HoldingPriceChart({
     super.key,
-    required this.ledger,
+    required this.today,
+    required this.price,
     required this.nav,
     required this.code,
     required this.average,
     required this.buys,
   });
 
-  final Ledger ledger;
+  /// The book's today, the end of every span.
+  final DateTime today;
+
+  /// The holding's price as the book has it; null when it has none, and
+  /// the last close is named instead.
+  final double? price;
   final Nav nav;
   final String code;
   final double average;
@@ -53,7 +59,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
   static const _height = 190.0;
 
   DateTime get _from {
-    final today = widget.ledger.today;
+    final today = widget.today;
     final first = widget.buys.isEmpty
         ? DateTime.utc(today.year - 1, today.month)
         : widget.buys
@@ -244,7 +250,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
         : closes[touched];
     final first = closes == null || closes.isEmpty ? null : closes.first.$2;
     final last = closes == null || closes.isEmpty ? null : closes.last.$2;
-    final price = widget.ledger.holding(widget.code)?.price ?? last ?? 0;
+    final price = widget.price ?? last ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

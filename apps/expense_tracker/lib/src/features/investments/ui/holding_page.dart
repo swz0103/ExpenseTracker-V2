@@ -71,7 +71,8 @@ class HoldingPage extends StatelessWidget {
             _PriceCard(ledger: ledger, held: held, quoted: quoted),
             const SizedBox(height: Space.s3),
             HoldingPriceChart(
-              ledger: ledger,
+              today: ledger.today,
+              price: ledger.holding(code)?.price,
               nav: nav,
               code: code,
               average: average.toDouble(),
