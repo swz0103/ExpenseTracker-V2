@@ -123,6 +123,62 @@ void main() {
     });
   });
 
+  group('平均每週支出 is per seven days counted (review 48 #2)', () {
+    Report month(int year, int month, int days, DateTime today) {
+      final book = ledgerOf(
+        today: today,
+        entries: [
+          for (var d = 1; d <= days; d++)
+            entryOf(
+              'e$d',
+              DateTime.utc(year, month, d),
+              EntryType.expense,
+              100,
+              'bank',
+            ),
+        ],
+      );
+      return Report.of(
+        ReportPeriod(
+          ReportSpan.month,
+          DateTime.utc(year, month),
+          DateTime.utc(year, month),
+        ),
+        entries: book.entries,
+        reports: book.reportService,
+        balances: book.balanceService,
+        categories: book.categories,
+        today: book.today,
+      );
+    }
+
+    final later = DateTime.utc(2026, 11, 25);
+
+    test('a past month of 31 days', () {
+      // 100 a day: 3,100 × 7 / 31 = 700 (five "weeks" said 620).
+      expect(month(2026, 10, 31, later).perStretch, 700);
+    });
+
+    test('a past month of 30 days', () {
+      // 3,000 × 7 / 30 = 700 (five "weeks" said 600).
+      expect(month(2026, 9, 30, later).perStretch, 700);
+    });
+
+    test('a February of 28 days', () {
+      // 2,800 × 7 / 28 = 700.
+      expect(month(2026, 2, 28, later).perStretch, 700);
+    });
+
+    test('this month, over the days up to today', () {
+      // 25 days of 100 by 11/25: 2,500 × 7 / 25 = 700.
+      expect(month(2026, 11, 25, later).perStretch, 700);
+    });
+
+    test('a month not begun', () {
+      expect(month(2026, 12, 0, later).perStretch, 0);
+    });
+  });
+
   test('a category nothing was spent under has nothing', () {
     final (under, total) = Report.spentUnder(
       '沒有這類',
