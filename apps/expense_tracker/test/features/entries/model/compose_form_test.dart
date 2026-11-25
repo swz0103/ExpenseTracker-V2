@@ -915,4 +915,37 @@ void main() {
     out.received = 99000;
     expect(out.receivedRateLine, isNull);
   });
+
+  test('review 45 4: a day of a month kept as one figure names the month\'s '
+      'end, not its first day', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [
+        Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      ],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      rates: const {'USD': 32.0},
+      history: MarketHistory(
+        buying: DatedFigures({
+          'USD': {
+            BusinessDate(2025, 6, 1): 30.0,
+            BusinessDate(2025, 7, 1): 31.0,
+          },
+        }),
+        foldedMonths: {BusinessDate(2025, 6, 1)},
+      ),
+      dataSource: _Nowhere(),
+    );
+    ComposeForm on(DateTime date) => ComposeForm(l, type: EntryType.expense)
+      ..account = 'usd'
+      ..date = date
+      ..setAmount(10000);
+    expect(on(DateTime.utc(2025, 6, 4)).homeRateLine, '臺銀 2025/6 月底即期買入 30');
+    // July 1 is a day's own board, not folded: its day is named.
+    expect(on(DateTime.utc(2025, 7, 4)).homeRateLine, contains('2025/7/1'));
+  });
 }

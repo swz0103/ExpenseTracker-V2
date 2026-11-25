@@ -65,6 +65,9 @@ extension RefundFields on ComposeForm {
         date.isBefore(today)
             ? estimatedPastOldBoard(figure, selling: selling)
             : todaysRate(figure, selling: selling),
+      (:final figure, :final of?, found: _)
+          when ledger.marketData.history.foldedMonths.contains(of) =>
+        rateOfMonthEnd(figure, of.asUtcMidnight, selling: selling),
       (:final figure, :final of?, found: _) when of != BusinessDate.of(today) =>
         rateOfDay(figure, of.asUtcMidnight, today: today, selling: selling),
       (:final figure, of: _, found: _) => todaysRate(figure, selling: selling),

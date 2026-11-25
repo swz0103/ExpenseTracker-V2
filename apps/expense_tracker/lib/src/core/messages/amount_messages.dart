@@ -2,7 +2,7 @@ import 'package:core/money/amount_parser.dart';
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
 
 import '../../../design_system/display/amount.dart';
-import '../../../design_system/display/date.dart' show formatDay;
+import '../../../design_system/display/date.dart' show formatDay, formatYM;
 
 /// What the person is told when what they typed or imported is not an
 /// amount: every reason's words, in one place.
@@ -65,6 +65,12 @@ String estimatedPastOldBoard(double rate, {bool selling = false}) =>
 /// out at, written by [exchangeRate].
 String todaysRate(double rate, {bool selling = false}) =>
     '臺銀${_side(selling)} ${exchangeRate(rate)}';
+
+/// Under a foreign amount's worth in NT\$: the [rate] of a month kept as
+/// one figure, its last (`MarketHistory.foldedMonths`): the month named,
+/// not a day (review 45 4), as 臺銀 2025/6 月底即期買入 30.
+String rateOfMonthEnd(double rate, DateTime month, {bool selling = false}) =>
+    '臺銀 ${formatYM(month)} 月底${_side(selling)} ${exchangeRate(rate)}';
 
 /// Under a foreign amount's worth in NT$: the [rate] of the board of
 /// [day] it is worked out at, that day's or the nearest earlier one kept
