@@ -29,6 +29,8 @@ extension Lending on ComposeForm {
       back = true;
       account = other;
       to = entry.account;
+      // The sums it was ticked against, as kept.
+      paying = {...entry.settles};
     }
   }
 

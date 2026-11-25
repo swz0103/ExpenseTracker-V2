@@ -353,4 +353,31 @@ void main() {
       expect(entryFromJson(row('later')).mark, isNull);
     });
   });
+
+  test('a payback keeps the sums it was ticked against; one kept before '
+      'it had none (review 53, 3)', () {
+    final back = Entry(
+      id: 'b',
+      date: DateTime.utc(2026, 10, 3),
+      type: EntryType.transfer,
+      amount: 200,
+      account: 'ann',
+      to: 'bank',
+      category: transferCategory,
+      settles: const ['taxi'],
+    );
+    final json = entryToJson(back);
+    expect(json['settles'], ['taxi']);
+    expect(entryFromJson(json).settles, ['taxi']);
+    final older = {...json}..remove('settles');
+    expect(entryFromJson(older).settles, isEmpty);
+    expect(entryToJson(entryFromJson(older)).containsKey('settles'), isFalse);
+    expect(
+      () => entryFromJson({
+        ...json,
+        'settles': [1],
+      }),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }
