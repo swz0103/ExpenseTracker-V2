@@ -93,6 +93,24 @@ void main() {
       isEmpty,
     );
     expect(monthReportCloses({'stat': '很抱歉，沒有符合條件的資料!'}), isEmpty);
+    expect(monthReportCloses({'stat': 'ok', 'tables': []}), isEmpty);
     expect(() => monthReportCloses('<html>'), throwsFormatException);
   });
+
+  test(
+    'a busy or error reply is no month, not an empty one (review 52 #3)',
+    () {
+      for (final stat in ['很抱歉，目前線上人數過多，請您稍候再試', '查詢日期小於81年1月4日，請重新查詢!', '']) {
+        expect(
+          () => monthReportCloses({'stat': stat}),
+          throwsFormatException,
+          reason: stat,
+        );
+      }
+      expect(
+        () => monthReportCloses(<String, Object?>{}),
+        throwsFormatException,
+      );
+    },
+  );
 }
