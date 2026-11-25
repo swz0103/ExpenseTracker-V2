@@ -7,14 +7,18 @@ import '../../backup/model/drive_backup.dart';
 import '../../backup/model/restore_sources.dart';
 import '../../../core/platform/startup.dart';
 import '../../../core/platform/startup_state.dart';
-import '../../../core/design_system/dialogs.dart';
+
+import 'package:design/dialogs.dart';
+
 import '../../../core/messages/key_failures.dart';
 import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
 import '../../../core/messages/problem_messages.dart';
 import '../../../core/widgets/diagnostics_export.dart';
-import '../../../../design_system/display/amount.dart' show megabytes;
-import '../../../../design_system/display/date.dart';
+
+import 'package:design/display/amount.dart' show megabytes;
+import 'package:design/display/date.dart';
+
 import '../model/picked_copy.dart';
 import '../model/unlock_countdown.dart';
 import 'views/backup_choosers.dart';

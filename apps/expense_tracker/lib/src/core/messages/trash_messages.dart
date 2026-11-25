@@ -1,8 +1,10 @@
 import 'package:shell/setting_topic.dart';
 
-import '../formatting/words.dart';
+import 'package:design/words/words.dart';
+
 import '../ledger/ledger.dart';
-import '../../../design_system/display/amount.dart';
+
+import 'package:design/display/amount.dart';
 
 /// Why removing an account also empties [count] entries of the trash that
 /// still name it (D78); null when none do.

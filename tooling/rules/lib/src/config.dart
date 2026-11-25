@@ -28,10 +28,16 @@ const scanRoots = [
   'packages/domain/test',
   'packages/kernel/lib',
   'packages/kernel/test',
+  '$designDir/lib',
+  '$designDir/test',
   ledgerDir,
   modulesDir,
   infrastructureDir,
 ];
+
+/// The design system: a Flutter package of colours, type, controls,
+/// dialogs, how amounts and dates are written, and the shared words.
+const designDir = 'packages/design';
 
 /// The data packages, `<infrastructureDir>/<name>/` each with `lib/` and
 /// `test/`: storage, vault and market.
@@ -66,6 +72,15 @@ String? modulePackageOf(String path) {
       : '$prefix$name';
 }
 
+/// Whether [path] is code of the screens: the app's, the design system's
+/// or a module's feature. The rules about how screens write numbers, read
+/// the clock, catch errors and split files (B2, B3, D2, E1) look here.
+bool isScreenCode(String path) =>
+    path.startsWith('$appLib/') ||
+    path.startsWith('$designDir/lib/') ||
+    (modulePackageOf(path) != null &&
+        path.startsWith('${modulePackageOf(path)}/lib/feature/'));
+
 /// The folders of a module's `lib/` that are pure calculation (rule A4):
 /// its feature may build on the shell's screens.
 const modulePureFolders = ['lib/calc/', 'lib/model/'];
@@ -90,11 +105,8 @@ const impurePrefixes = ['package:flutter/', 'dart:io', 'dart:ui', 'dart:ffi'];
 const clockFiles = ['packages/core/lib/time/clock.dart'];
 
 /// Owners of number formatting and parsing (rule B2): the amount parser,
-/// figures and percentages of core, and how the app shows them.
-const numberFormatOwners = [
-  'packages/core/lib',
-  '$appLib/design_system/display/',
-];
+/// figures and percentages of core, and how the design system shows them.
+const numberFormatOwners = ['packages/core/lib', '$designDir/lib/display/'];
 
 /// Owners of "now" (rule B3): the time folder and the composition roots.
 const clockOwners = [
@@ -106,7 +118,7 @@ const clockOwners = [
 /// Owner of padding numbers into dates and times shown to people
 /// (rule B3); machine forms (`2026-01-05`, file stamps) are core's
 /// `BusinessDate`, `YearMonth` and `twoDigits`.
-const paddingOwners = ['$appLib/design_system/display/'];
+const paddingOwners = ['$designDir/lib/display/'];
 
 /// Where user-facing text must not be written inline (rule B9).
 const textScopes = ['$appLib/src/features/', '$appLib/src/app/'];
@@ -147,7 +159,7 @@ const calendarOwners = ['packages/core/lib/time/'];
 /// Values with one owner (rule B5), each written only under its owners.
 const ownedValues = <Object, List<String>>{
   // The app's font family: `appFont`.
-  'Nunito': ['$appLib/src/core/design_system/theme.dart'],
+  'Nunito': ['$designDir/lib/theme.dart'],
   // The build-number define: `currentBuild`.
   'APP_BUILD': ['$appLib/src/features/settings/model/app_update.dart'],
   // The last calendar year: `maxYear`.

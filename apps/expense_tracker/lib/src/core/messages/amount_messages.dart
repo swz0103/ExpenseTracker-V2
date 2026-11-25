@@ -1,8 +1,8 @@
 import 'package:core/money/amount_parser.dart';
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
 
-import '../../../design_system/display/amount.dart';
-import '../../../design_system/display/date.dart' show formatDay;
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart' show formatDay;
 
 /// What the person is told when what they typed or imported is not an
 /// amount: every reason's words, in one place.

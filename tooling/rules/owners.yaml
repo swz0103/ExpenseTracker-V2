@@ -639,8 +639,8 @@ items:
     what: 密碼、救援碼欄位的鍵盤設定（不學習、不建議）
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/src/core/design_system/password_field.dart
-    target: apps/expense_tracker/lib/src/core/design_system/
+      - packages/design/lib/password_field.dart
+    target: packages/design/lib/
     status: owned
   # Review 22 finding 3: the chart's months of closes, sealed.
   - id: price-month-cache
@@ -681,7 +681,7 @@ items:
     layer: app
     owner:
       - apps/expense_tracker/lib/src/core/ledger/commands/undo.dart
-      - apps/expense_tracker/lib/src/core/design_system/feedback.dart
+      - packages/design/lib/feedback.dart
       - apps/expense_tracker/lib/src/core/widgets/entry_tile.dart
     target: apps/expense_tracker/lib/app/commands/
     status: owned
@@ -808,11 +808,11 @@ items:
     what: 顏色與深色色階
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/src/core/design_system/theme.dart
-      - apps/expense_tracker/lib/src/core/design_system/components/colours.dart
-      - apps/expense_tracker/lib/src/core/design_system/settings_colors.dart
-      - apps/expense_tracker/lib/src/core/design_system/widget_colors.dart
-    target: apps/expense_tracker/lib/design_system/tokens/
+      - packages/design/lib/theme.dart
+      - packages/design/lib/components/colours.dart
+      - packages/design/lib/settings_colors.dart
+      - packages/design/lib/widget_colors.dart
+    target: packages/design/lib/
     status: scattered
     plan: "DS-1: colour tokens into lib/design_system/tokens; settings_colors and widget_colors derived from theme.dart's scale."
   # appFont: the theme, canvas text and the preview frame take it; rule B5.
@@ -820,29 +820,29 @@ items:
     what: 字型（Nunito 與中文後備字型）
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/src/core/design_system/theme.dart
-    target: apps/expense_tracker/lib/design_system/tokens/
+      - packages/design/lib/theme.dart
+    target: packages/design/lib/
     status: owned
   - id: type-spacing-touch
     what: 字級、間距、觸控高度
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/src/core/design_system/type.dart
-      - apps/expense_tracker/lib/src/core/design_system/spacing.dart
-      - apps/expense_tracker/lib/src/core/design_system/shape.dart
-    target: apps/expense_tracker/lib/design_system/tokens/
+      - packages/design/lib/type.dart
+      - packages/design/lib/spacing.dart
+      - packages/design/lib/shape.dart
+    target: packages/design/lib/
     status: scattered
     plan: "DS-1: one token file for type, spacing and touch size under lib/design_system/tokens; unused Space steps pruned (review 32, 4.5)."
   - id: dialogs-sheets-pickers
     what: 對話框、面板、選擇器、計算機、清單列
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/src/core/design_system/dialogs.dart
-      - apps/expense_tracker/lib/src/core/design_system/components/panels.dart
+      - packages/design/lib/dialogs.dart
+      - packages/design/lib/components/panels.dart
       - apps/expense_tracker/lib/src/core/widgets/pickers.dart
       - apps/expense_tracker/lib/src/core/widgets/calculator.dart
       - apps/expense_tracker/lib/src/core/widgets/entry_tile.dart
-    target: apps/expense_tracker/lib/design_system/components/
+    target: packages/design/lib/components/
     status: scattered
     plan: "WP-E: every dialog through dialogs.dart (the raw AlertDialogs of review 32 go); pickers and panels move to lib/design_system/components."
   # core/widgets/shown_amounts.dart only passes a book's 隱藏金額 switch
@@ -851,15 +851,15 @@ items:
     what: 金額怎麼顯示、怎麼念
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/design_system/display/
-    target: apps/expense_tracker/lib/design_system/display/
+      - packages/design/lib/display/
+    target: packages/design/lib/display/
     status: owned
   - id: date-display
     what: 日期怎麼顯示
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/design_system/display/date.dart
-    target: apps/expense_tracker/lib/design_system/display/
+      - packages/design/lib/display/date.dart
+    target: packages/design/lib/display/
     status: owned
   - id: status-badges
     what: 狀態徽章的用詞與顏色
@@ -882,9 +882,9 @@ items:
     what: 空白與錯誤狀態的畫面
     layer: design_system
     owner:
-      - apps/expense_tracker/lib/src/core/design_system/feedback.dart
+      - packages/design/lib/feedback.dart
       - apps/expense_tracker/lib/src/core/widgets/problem_note.dart
-    target: apps/expense_tracker/lib/design_system/components/
+    target: packages/design/lib/components/
     status: scattered
     plan: "One empty/error block in feedback.dart, problem_note its variant (with the FIX-R32 notes)."
   - id: all-text
@@ -903,9 +903,9 @@ items:
     layer: design_system
     owner:
       - apps/expense_tracker/lib/src/core/widgets/icons.dart
-      - apps/expense_tracker/lib/src/core/design_system/haptics.dart
-      - apps/expense_tracker/lib/src/core/design_system/motion.dart
-    target: apps/expense_tracker/lib/design_system/icons/ + apps/expense_tracker/lib/design_system/tokens/
+      - packages/design/lib/haptics.dart
+      - packages/design/lib/motion.dart
+    target: packages/design/lib/
     status: scattered
     plan: "DS-1: icons, haptics and motion tokens into lib/design_system; which save earns the heavier knock is asked of BudgetService (review 32, 3.1)."
 

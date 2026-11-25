@@ -2,7 +2,7 @@ library;
 
 import 'package:core/foundation_values.dart' as time;
 
-import '../../src/core/formatting/words.dart';
+import '../words/words.dart';
 
 import 'package:core/time/utc_days.dart';
 

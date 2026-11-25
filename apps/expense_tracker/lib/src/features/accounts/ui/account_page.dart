@@ -4,18 +4,23 @@ import '../../../core/charts/waterfall.dart';
 import '../forms/account_editor.dart';
 import '../forms/reconcile_sheet.dart';
 import 'account_action.dart';
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 /// One account: its balance and this month's flow over [AccountBody].
 class AccountPage extends StatefulWidget {

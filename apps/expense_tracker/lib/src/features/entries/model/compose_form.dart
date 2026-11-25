@@ -3,14 +3,17 @@
 
 import 'package:core/money/price.dart' show timesPrice;
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'compose_form_refund.dart';
 import 'invoices.dart';
 import 'invoice_qr.dart';
 import '../../../core/ledger/trading.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 export 'compose_form_refund.dart' show RefundFields;
 export 'compose_form_extras.dart' show ExtraFields;
 export 'compose_form_lending.dart' show Lending;

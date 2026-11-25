@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
 
-import '../../../design_system/display/amount.dart';
-import '../design_system/glyphs.dart';
-import '../design_system/haptics.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+
 import 'icons.dart';
-import '../design_system/theme.dart';
-import '../design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../ledger/ledger.dart';
 import 'swipe_actions.dart';
 import 'shown_amounts.dart';
-import '../../../design_system/display/date.dart';
-import '../design_system/spacing.dart';
-import '../formatting/words.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
 import '../messages/done_messages.dart';
 import '../../../design_system/display/status_messages.dart';
-import '../../../design_system/display/amount_text.dart';
+
+import 'package:design/display/amount_text.dart';
 
 /// The icon of an entry: its category's, or transfer and trade marks.
 (Glyph, Color) entryMark(Ledger ledger, Entry e) {

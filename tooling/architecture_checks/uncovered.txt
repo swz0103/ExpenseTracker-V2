@@ -14,9 +14,5 @@ src/app/demo/launch.dart::_HomeHandle
 src/app/demo/launch.dart::_HomeScreen
 src/app/demo/launch.dart::_OtherApp
 src/app/demo/launch.dart::_PreviewLaunchState
-src/core/design_system/phone_frame.dart::PhoneFrame
-src/core/design_system/phone_frame.dart::_HomeBar
-src/core/design_system/phone_frame.dart::_StatusBar
-src/core/design_system/phone_frame.dart::_StatusIcons
 src/features/budgets/ui/budgets.dart::_NoBudget
 src/features/recurring/ui/recurring_lists.dart::RecurringPaused

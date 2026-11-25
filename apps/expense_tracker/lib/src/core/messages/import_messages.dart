@@ -11,9 +11,10 @@ import 'package:domain/data_exchange.dart'
 import 'package:ledger_entries/model.dart' show maxDaysAhead;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 
-import '../../../design_system/display/amount.dart' show groupDigits;
-import '../../../design_system/display/date.dart' show formatYMd;
-import '../formatting/words.dart';
+import 'package:design/display/amount.dart' show groupDigits;
+import 'package:design/display/date.dart' show formatYMd;
+import 'package:design/words/words.dart';
+
 import 'amount_messages.dart' show boardTooOldWords;
 
 /// Why a day of an imported file is not taken (D93).

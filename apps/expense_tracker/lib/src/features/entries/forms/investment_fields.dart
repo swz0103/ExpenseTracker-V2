@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../../design_system/display/amount.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/display/date.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/widgets/calculator.dart';
 import '../model/compose_form.dart';
 import 'compose_actions.dart';
@@ -15,7 +17,8 @@ import 'compose_widgets.dart';
 import 'fields_fold.dart';
 import 'note_field.dart';
 import 'trade_cards.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 /// What each [ShareChange] is called, in its order: 沒有, 配股, 分割, 減資.
 const _shareChangeNames = ['沒有', '配股', '分割', '減資'];

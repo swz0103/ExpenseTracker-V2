@@ -5,7 +5,7 @@ import 'components/one_line.dart';
 import 'theme.dart';
 import 'shape.dart';
 import 'spacing.dart';
-import '../formatting/words.dart';
+import 'words/words.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 

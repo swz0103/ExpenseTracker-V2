@@ -23,6 +23,8 @@ $checks = @(
     @{ Path = 'packages/ledger/trade_costs'; Dirs = @('lib', 'test'); Coverage = $true },
     # The screens' contribution points: a Flutter package without timing gates.
     @{ Path = 'packages/shell'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The design system: a Flutter package without timing gates.
+    @{ Path = 'packages/design'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'infrastructure/storage'; Dirs = @('lib', 'bin', 'test'); Workers = @('bin/crash_worker.dart'); Coverage = $true },
     @{ Path = 'infrastructure/vault'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'infrastructure/market'; Dirs = @('lib', 'test'); Coverage = $true },

@@ -57,7 +57,7 @@
 
 ### 畫面
 
-- 顏色、字級、按鈕只從 `core/design_system` 拿，頁面裡不寫色碼、字級數字、`styleFrom`（`app_syntax_test`、`app_design_syntax_test` 讀語法樹檢查，註解與字串不會誤判）。
+- 顏色、字級、按鈕只從設計系統 `packages/design` 拿，頁面裡不寫色碼、字級數字、`styleFrom`（`app_syntax_test`、`app_design_syntax_test` 讀語法樹檢查，註解與字串不會誤判）。
 - 短標籤用 `OneLine`（放不下先縮到 75%，再放不下以…結尾），不讓它斷成兩行（版面測試檢查 12 字以內的文字）。
 - 有標題的頁面用 `HeadedList`，標題固定、內容捲動；內容放得下時不能拖動。
 
@@ -73,7 +73,7 @@
 | 各套件的 `test/` | 套件的規則與格式 |
 
 - 修 bug 先寫一個會重現它的測試，確認在舊程式上失敗、修正後通過。
-- 按按鈕、分頁、選項一律用 `core/design_system/keys.dart` 的 `Keys`（`find.byKey(Keys.save)`）；新的可按元件要測就先加一個 key。`find.text` 只用來確認畫面文字，或點帳本裡的資料本身（某筆紀錄、某個帳戶）（`test_rules_test` 檢查）。
+- 按按鈕、分頁、選項一律用 `packages/design/lib/keys.dart` 的 `Keys`（`find.byKey(Keys.save)`）；新的可按元件要測就先加一個 key。`find.text` 只用來確認畫面文字，或點帳本裡的資料本身（某筆紀錄、某個帳戶）（`test_rules_test` 檢查）。
 - 版面、無障礙、對比測試自動涵蓋 `places.dart` 裡的每一頁：新頁面一定要加進去。
 - 不跳過、不停用測試來讓 CI 變綠。
 

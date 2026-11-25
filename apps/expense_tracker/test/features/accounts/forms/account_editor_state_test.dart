@@ -6,8 +6,8 @@
 library;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/design_system.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/widgets/icons.dart';
 import 'package:expense_tracker/src/features/accounts/forms/account_editor.dart';

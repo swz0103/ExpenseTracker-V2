@@ -6,7 +6,7 @@ import 'components/panels.dart';
 import 'theme.dart';
 import 'shape.dart';
 import 'spacing.dart';
-import '../formatting/words.dart';
+import 'words/words.dart';
 
 // The panels in the middle of the screen that ask or tell (WP-E): one
 // frame, one block of a short title with what it means under it, and one

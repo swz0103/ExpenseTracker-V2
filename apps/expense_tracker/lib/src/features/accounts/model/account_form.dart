@@ -4,7 +4,8 @@
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/validation_messages.dart';

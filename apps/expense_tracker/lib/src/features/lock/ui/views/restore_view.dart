@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/theme.dart';
-import '../../../../core/design_system/design_system.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import 'lock_parts.dart';
-import '../../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import '../../../../core/messages/key_messages.dart';
 
 /// Restoring a ledger from a backup: the file, then what opens it, as

@@ -1,9 +1,10 @@
 import 'package:flutter/painting.dart';
 
 import '../ledger/ledger.dart';
-import '../design_system/glyphs.dart';
-import '../design_system/theme.dart';
-import '../formatting/words.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 
 /// Icon groups a category may take its mark from, by what it is for:
 /// a hundred in all (`icons_test`), each with the name a screen reader

@@ -1,4 +1,4 @@
-import '../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
 
 /// What a note says once a change is made (D82): every deletion,
 /// archive, merge, import and budget taken away is told on screen; one

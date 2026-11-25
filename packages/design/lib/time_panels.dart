@@ -8,12 +8,12 @@ import 'haptics.dart';
 import 'page_header.dart';
 import 'components.dart';
 import 'theme.dart';
-import '../../../design_system/display/date.dart';
+import 'display/date.dart';
 import 'shape.dart';
 import 'spacing.dart';
 import 'month_grid.dart';
 import 'motion.dart';
-import '../formatting/words.dart';
+import 'words/words.dart';
 
 import 'package:core/time/utc_days.dart';
 

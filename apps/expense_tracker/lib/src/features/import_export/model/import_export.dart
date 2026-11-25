@@ -7,7 +7,8 @@ import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:domain/data_exchange.dart';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 
-import '../../../core/formatting/words.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/import_messages.dart';

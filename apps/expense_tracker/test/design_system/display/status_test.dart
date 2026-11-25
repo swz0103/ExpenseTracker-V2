@@ -2,7 +2,7 @@ import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
 import 'package:domain/investments.dart' show HoldingStatus;
 import 'package:expense_tracker/design_system/display/status.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/rules/advance_rules.dart';
 import 'package:expense_tracker/src/core/ledger/rules/budget_rules.dart';
 import 'package:expense_tracker/src/core/ledger/rules/recurring_rules.dart';

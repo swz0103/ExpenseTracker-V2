@@ -1,5 +1,5 @@
-import 'package:expense_tracker/src/core/design_system/design_system.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/features/settings/ui/preferences_section.dart';
 import 'package:flutter/material.dart';

@@ -1,15 +1,14 @@
 import 'dart:io';
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/formatting/words.dart';
-import 'package:expense_tracker/design_system/display/date.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
+import 'package:design/display/date.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
-import 'package:expense_tracker/src/core/design_system/design_system.dart'
-    show SettingCard;
+import 'package:design/design_system.dart' show SettingCard;
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

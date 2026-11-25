@@ -2,9 +2,12 @@ import 'dart:convert';
 
 import 'package:vault/backup_security.dart';
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
-import '../../../../design_system/display/date.dart';
+
+import 'package:design/display/date.dart';
+
 import '../../../../design_system/display/status_messages.dart';
 import '../../../core/messages/recurring_messages.dart';
 

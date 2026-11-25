@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
+import '../display/amount.dart';
 import '../controls.dart';
 import '../glyphs.dart';
 import '../haptics.dart';

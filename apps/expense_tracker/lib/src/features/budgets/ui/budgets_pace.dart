@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/messages/amount_messages.dart';
-import '../../../../design_system/display/amount.dart';
+
+import 'package:design/display/amount.dart';
+
 import '../../../../design_system/display/status.dart';
-import '../../../core/design_system/glyphs.dart';
+
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 /// Two white cards: what can be spent a day and where the month is
 /// heading; for a past month, what was spent a day and against the

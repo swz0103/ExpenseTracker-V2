@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../model/compose_form.dart';
 import '../../../core/widgets/shown_amounts.dart';
 import 'compose_widgets.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import 'composer_state.dart';
 import 'composer_pickers.dart';
 

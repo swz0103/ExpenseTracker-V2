@@ -1,4 +1,4 @@
-import 'package:expense_tracker/design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

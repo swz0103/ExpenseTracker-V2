@@ -11,15 +11,18 @@ import 'package:domain/credit_cards.dart';
 import 'package:domain/investments.dart' show HoldingStatus;
 import 'package:flutter/widgets.dart';
 
-import '../../src/core/design_system/glyphs.dart';
-import '../../src/core/design_system/shape.dart';
-import '../../src/core/design_system/spacing.dart';
-import '../../src/core/design_system/theme.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+
 import '../../src/core/ledger/rules/advance_rules.dart';
 import '../../src/core/ledger/rules/budget_rules.dart';
 import '../../src/core/ledger/rules/recurring_rules.dart';
-import 'amount.dart';
-import 'date.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart';
+
 import 'status_messages.dart';
 
 export 'status_messages.dart';

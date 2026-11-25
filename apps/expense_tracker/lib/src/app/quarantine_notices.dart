@@ -2,9 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../core/design_system/components/panels.dart';
-import '../core/design_system/dialogs.dart';
-import '../core/design_system/keys.dart';
+import 'package:design/components/panels.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/keys.dart';
+
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 import '../core/ledger/persistence/quarantine.dart';

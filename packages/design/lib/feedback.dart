@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../formatting/words.dart';
+import 'words/words.dart';
 import 'theme.dart';
 import 'keys.dart';
 import 'shape.dart';
