@@ -102,16 +102,17 @@ abstract interface class HoldingReader {
   /// What the holdings are worth at their reference closes.
   int get marketValue;
 
-  /// What the shares still held cost.
+  /// What the shares still held cost ([Holding.heldCost]).
   int get costBasis;
 
   /// The holdings' change in value on their last trading day.
   int get dayChange;
 
-  /// Profit or loss of shares already sold.
+  /// Profit or loss of shares no longer held, of every stock
+  /// ([Holding.settled]).
   int get realizedGain;
 
-  /// Dividends received so far.
+  /// Dividends received so far, of every stock.
   int get dividends;
 }
 
@@ -175,17 +176,19 @@ final class HoldingRepository implements HoldingReader {
   @override
   int get marketValue => all.fold(0, (sum, h) => sum + h.value);
 
+  // Over [every], so a stock sold out with nothing realised still counts
+  // its dividends and the cost a reduction left on it (review 42).
   @override
-  int get costBasis => all.fold(0, (sum, h) => sum + h.cost);
+  int get costBasis => every.fold(0, (sum, h) => sum + h.heldCost);
 
   @override
   int get dayChange => all.fold(0, (sum, h) => sum + h.change);
 
   @override
-  int get realizedGain => all.fold(0, (sum, h) => sum + h.realized);
+  int get realizedGain => every.fold(0, (sum, h) => sum + h.settled);
 
   @override
-  int get dividends => all.fold(0, (sum, h) => sum + h.dividends);
+  int get dividends => every.fold(0, (sum, h) => sum + h.dividends);
 
   @override
   bool hasQuote(String code) => _start.any((h) => h.code == code);

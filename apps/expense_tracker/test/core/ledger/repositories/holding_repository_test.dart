@@ -199,6 +199,53 @@ void main() {
     expect(() => holdings.all.add(_tsmc), throwsUnsupportedError);
   });
 
+  group('the totals count every stock as the investments hero shows it '
+      '(review 42 #3)', () {
+    test('a reduction that took the last shares leaves no cost held: the '
+        'rest of the cost is realised as lost', () {
+      final holdings = HoldingRepository([_tsmc], moveOf: (_) => null)
+        ..replay([
+          _trade('b', EntryType.buy, 1, 1000, 100000),
+          _trade('s', EntryType.sell, 2, 500, 70000),
+          _trade('r', EntryType.dividend, 3, -500, 10000),
+        ], today: _today);
+      // The holding keeps 40,000 on no shares, as the journal does.
+      expect(holdings.everByCode('2330')?.cost, 40000);
+      expect(holdings.marketValue, 0);
+      expect(holdings.costBasis, 0);
+      // 70,000 − 50,000 = +20,000 sold; 10,000 back on 50,000 = −40,000
+      // when the shares went: −20,000.
+      expect(holdings.realizedGain, -20000);
+    });
+
+    test('a stock sold at its cost still counts its dividends and is '
+        'listed', () {
+      final holdings = HoldingRepository([_tsmc], moveOf: (_) => null)
+        ..replay([
+          _trade('b', EntryType.buy, 1, 1000, 100000),
+          _trade('d', EntryType.dividend, 2, 0, 5000),
+          _trade('s', EntryType.sell, 3, 1000, 100000),
+        ], today: _today);
+      expect(holdings.realizedGain, 0);
+      expect(holdings.dividends, 5000);
+      expect(holdings.soldOut.single.code, '2330');
+      expect(holdings.soldOut.single.made, 5000);
+    });
+
+    test('a reduction to nothing with nothing realised still counts', () {
+      final holdings =
+          HoldingRepository([
+            _tsmc.copyWith(shares: 1000, cost: 500000),
+          ], moveOf: (_) => null)..replay([
+            _trade('r', EntryType.dividend, 3, -1000, 300000),
+          ], today: _today);
+      // 300,000 back on 500,000: −200,000, though `realized` is 0.
+      expect(holdings.everByCode('2330')?.realized, 0);
+      expect(holdings.realizedGain, -200000);
+      expect(holdings.costBasis, 0);
+    });
+  });
+
   test('new starting positions count after the next replay', () {
     final holdings = make();
     holdings.replaceStart([_tsmc.copyWith(shares: 5, cost: 4000)]);
