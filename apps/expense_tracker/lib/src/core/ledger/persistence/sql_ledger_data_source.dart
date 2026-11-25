@@ -270,6 +270,11 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   DateTime _today() => _clock.today().asUtcMidnight;
 
+  /// The market's day now, Taipei's (`marketDate`), as the gateway counts
+  /// it: what a close is ahead of and fetched on, wherever the phone is
+  /// (review 52 #6).
+  BusinessDate _marketDay() => marketDate(_clock.now().value);
+
   @override
   Future<Ledger> load() => PerformanceMonitor.instance.timeLoad(() async {
     try {
@@ -1281,7 +1286,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       code,
       [for (final (day, close) in closes) (BusinessDate.of(day), close)],
       before: BusinessDate.of(latest),
-      fetchedOn: BusinessDate.of(_today()),
+      fetchedOn: _marketDay(),
       reshapedBy: (day) => reshapedBy(code, day),
     );
     final rows = writes.rows;
@@ -1320,6 +1325,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     final dated = _dated(kept).closes;
     final closesByDay = MarketDayWrites(kept.history);
     final today = _today();
+    // The market's day: a close is ahead of Taipei's today, not the
+    // phone's, so one fetched abroad west of Taipei is not refused.
+    final marketToday = _marketDay().asUtcMidnight;
     // A doubt too old to weigh a fetch by is let go of (review 25).
     final doubtedBefore = doubtsStanding(kept.doubtedCloses, today);
     var quotedOn = kept.quotedOn;
@@ -1352,7 +1360,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       // A close dated after today is no close; one too far from the one
       // kept is doubted (D95). Either way the one kept stays, with its
       // day, and the day the holdings are quoted on does not move for it.
-      if (day.isAfter(today)) {
+      if (day.isAfter(marketToday)) {
         missed.add(code);
         continue;
       }
@@ -1396,7 +1404,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         price,
         kept: prices[code],
         keptOn: keptOn == null ? null : BusinessDate.of(keptOn),
-        fetchedOn: BusinessDate.of(today),
+        fetchedOn: BusinessDate.of(marketToday),
       );
       if (quotedOn == null || day.isAfter(quotedOn)) {
         quotedOn = day;
@@ -1433,10 +1441,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     }
     // A day kept from before that is after today (written by an earlier
     // version) is let go of: the holdings are quoted on no day ahead.
-    if (quotedOn != null && quotedOn.isAfter(today)) {
+    if (quotedOn != null && quotedOn.isAfter(marketToday)) {
       quotedOn = null;
       for (final day in days.values) {
-        if (!day.isAfter(today) &&
+        if (!day.isAfter(marketToday) &&
             (quotedOn == null || day.isAfter(quotedOn))) {
           quotedOn = day;
         }

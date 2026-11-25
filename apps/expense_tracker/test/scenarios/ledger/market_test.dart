@@ -488,6 +488,22 @@ void main() {
       expect(tsmc(data), 1234.5);
     });
 
+    test('on a phone west of Taipei, today\'s Taipei close is taken '
+        '(review 52 #6)', () async {
+      await source();
+      // 07:00 UTC: 15:00 on 9/30 in Taipei, 23:00 on 9/29 in Los Angeles.
+      now = DateTime.utc(2026, 9, 30, 7);
+      daily = closes('1150930', '1,240.00');
+      final abroad = SqlLedgerDataSource(
+        store,
+        clock: FixedClock(UtcInstant(now), offset: const Duration(hours: -8)),
+        market: MarketDataGateway(transport: pages, clock: () => now),
+      );
+      expect(await abroad.refreshQuotes(['2330']), isTrue);
+      expect(abroad.unquoted, isEmpty);
+      expect(abroad.market().quotedOn, DateTime.utc(2026, 9, 30));
+    });
+
     test('a close dated after today is not taken (F7)', () async {
       final data = await source();
       // 9991231 is ROC 999: the year 2910.

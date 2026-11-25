@@ -614,6 +614,11 @@ bool _saysNoData(Object? stat) => stat is String && stat.contains(_noDataWords);
 /// The words of [MarketDataGateway.twseNoData] without its punctuation.
 const _noDataWords = '沒有符合條件的資料';
 
+/// The market's day at [instant]: Taipei's date, wherever the phone is.
+/// The one "today" a close is weighed by: one dated after it is ahead
+/// (D95), and a close is fetched on it (review 52 #6).
+BusinessDate marketDate(DateTime instant) => _taipeiDate(instant);
+
 BusinessDate _taipeiDate(DateTime instant) {
   final local = instant.toUtc().add(const Duration(hours: 8));
   return BusinessDate(local.year, local.month, local.day);
