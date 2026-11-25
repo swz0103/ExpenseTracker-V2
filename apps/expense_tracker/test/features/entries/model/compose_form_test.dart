@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/trading.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
@@ -953,5 +954,74 @@ void main() {
         expect((form.amount, form.paidBack), (4000, 12500));
       });
     });
+  });
+
+  group('review 43 #2: a 代墊 group saved unchanged keeps every member as '
+      'it was', () {
+    final members = [
+      Entry(
+        id: 'own',
+        date: day,
+        type: EntryType.expense,
+        amount: 500,
+        account: 'bank',
+        category: '飲食',
+        group: 'g',
+        merchant: '小館',
+        recurring: 'lunch',
+        tags: const ['同事'],
+      ),
+      Entry(
+        id: 't',
+        date: day,
+        type: EntryType.transfer,
+        amount: 500,
+        account: 'bank',
+        to: 'ann',
+        category: transferCategory,
+        group: 'g',
+      ),
+    ];
+    Ledger grouped() => Ledger(
+      today: day,
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('ann', '阿安', AccountKind.receivable, 0),
+      ],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: members,
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      receipts: const {'own': 'r.jpg'},
+      dataSource: _Nowhere(),
+    );
+
+    for (final opened in ['t', 'own']) {
+      test('opened from $opened', () {
+        final ledger = grouped();
+        final form = ComposeForm(
+          ledger,
+          type: EntryType.transfer,
+          editing: ledger.entries.byId(opened),
+        );
+        final made = form.buildAll();
+        // Saved as the composer saves it.
+        ledger.entryCommands.save(
+          made,
+          replacing: form.openedIds,
+          receipt: form.receipt,
+          receiptOn: made.first.id,
+        );
+        for (final m in members) {
+          expect(
+            entryToJson(ledger.entries.byId(m.id)!),
+            entryToJson(m),
+            reason: m.id,
+          );
+        }
+        expect(ledger.receipts.of('own'), 'r.jpg');
+      });
+    }
   });
 }
