@@ -41,7 +41,7 @@ flowchart TB
 | `modules/<名稱>/lib/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
 | `modules/<名稱>/test/` | 每個 `lib/` 檔都有測試（規則 C1a）；頁面用假的帳本測 | — |
 
-相依宣告只能列 `packages/core`、`packages/kernel`、`packages/ledger/*`、`packages/shell` 與設計系統 `packages/design`，**不能列別的模組**；核心套件也不能列模組。App 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。這些都由 `package_dependencies_test.dart` 守住。套件名稱沿用原來的 `ledger_<名稱>`。模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（B9，狀態用詞 B7），數字、時鐘、例外照 B2、B3、E1。
+相依宣告只能列核心（`packages/core`、分錄核心 `packages/kernel`）與共用的資料型別套件（`packages/domain`、`packages/ledger/entries`），以及畫面的 `packages/shell` 與設計系統 `packages/design`（決策 D132），**不能列別的模組**，也不能列 `packages/ledger/postings`、`trade_costs`、資料套件或 App；核心套件也不能列模組。App 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。這些都由 `package_dependencies_test.dart` 守住。套件名稱沿用原來的 `ledger_<名稱>`。模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（B9，狀態用詞 B7），數字、時鐘、例外照 B2、B3、E1。
 
 **模組怎麼讀帳本**：頁面拿到 `PageContext`（`packages/shell` 的 `book.dart`）：
 - `BookView`：窄的讀取面（帳戶 `BookAccount`、餘額、折合台幣、某帳戶的紀錄、今天、隱藏金額、轉帳草稿、`watch`）；
@@ -63,7 +63,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | `ShellPoints.accountPages`：哪種帳戶的頁面由哪個模組畫（每種一個） | `packages/shell` | App 外框：從我的帳戶、搜尋、紀錄打開帳戶時 |
 | `ShellPoints.settings`：設定與搜尋項目（`SettingTopic`，頁內順序） | `packages/shell` | 已宣告；設定頁還沒讀它（第一個有設定的模組接上） |
 | `ShellPoints.overview`：總覽區塊（預設順序） | `packages/shell` | 已宣告；總覽還沒讀它 |
-| `ShellPoints.composerKinds`、`composerFields`：記帳表單的種類與欄位（做法 D：`Slot`、`Draft`、修訂者）。`Slot.id`、`Amender.slot` 與紀錄的修訂鍵是同一個 `SlotId`；欄位只能用 `buildIn` 畫（型別跟著欄位） | `packages/shell` | 記帳表單（待接上）；`test/app/modules_test.dart` 檢查每個修訂欄位都有修訂者 |
+| `ShellPoints.composerKinds`、`composerFields`（`shell/composer.dart`）：記帳表單的種類與欄位（做法 D：`Slot`、`Draft`、修訂者）。`Slot.id`、`Amender.slot` 與紀錄的修訂鍵是同一個 `SlotId`；欄位只能用 `buildIn` 畫（型別跟著欄位） | `packages/shell` | 還沒有使用者：loans 的還款欄位（D131）或 cards 的分期搬時接上記帳表單；`test/app/modules_test.dart` 檢查每個修訂欄位都有修訂者 |
 | `entryMarks`、`editors`、`importColumns`（`ImportColumn.of`）、`formDefaults`（`FormDefault.of`）、`reminders`、`integrity`、`backupSections`、`budgetScopes` | `packages/shell` | 已宣告，第一個使用者出現時定形 |
 
 **已知的缺口**（評審 46，等對應模組搬時再定）：
@@ -82,7 +82,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 
 | 順序 | 模組 | 需要的擴充點 |
 | --- | --- | --- |
-| 1（已搬） | `loans`：貸款與代墊 | `sheetClaims`、`pages`、`moreEntries`、`accountPages`；記帳表單的還款欄位（待定） |
+| 1（已搬） | `loans`：貸款與代墊 | `sheetClaims`、`pages`、`moreEntries`、`accountPages`；還款拆本金與利息（D131：依攤還表預填、利息記為支出「利息」）要 `composerKinds` 或 `composerFields`，尚未做 |
 | 2 | `cards`：信用卡帳期、分期、帳單 | 修訂者（分期）、`composerFields`、`sheetClaims`（未出帳分期，見缺口）、`reminders`（繳款日）、`entryMarks`、`pages`、`accountPages` |
 | 3 | `investments`：持股、買賣、股利 | `valuers`、`sheetClaims`、`composerKinds`（買進、賣出、股利）、`editors`（分割、減資）、`formDefaults`（手續費與稅）、`overview`、`pages`、`moreEntries` |
 | 4 | `recurring`：定期交易 | `reminders`、`backupSections`、`settings`、`overview`、`pages`、`moreEntries` |

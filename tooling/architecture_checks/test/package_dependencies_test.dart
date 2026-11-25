@@ -34,18 +34,20 @@ const corePackages = {
   'infrastructure/market': {'packages/core'},
 };
 
-/// What a module may list: core, kernel, any of the ledger's subject
-/// packages (`packages/ledger/*`), the shell and the design system;
-/// never another module, the data packages, `packages/domain` or the
-/// app.
-bool moduleMayList(String dependency) =>
-    {
-      'packages/core',
-      'packages/kernel',
-      'packages/shell',
-      'packages/design',
-    }.contains(dependency) ||
-    dependency.startsWith('packages/ledger/');
+/// What a module may list (D132): the core (`packages/core`, the
+/// journal's `packages/kernel`) and the shared data-type packages
+/// (`packages/domain`, `packages/ledger/entries`), with the screens'
+/// `packages/shell` and the design system `packages/design`; never
+/// another module, the ledger's posting or trade-cost packages, the data
+/// packages or the app.
+const moduleMayList = {
+  'packages/core',
+  'packages/kernel',
+  'packages/domain',
+  'packages/ledger/entries',
+  'packages/shell',
+  'packages/design',
+};
 
 /// The app: the one file that names a module's feature.
 const compositionRoot = 'lib/src/app/modules.dart';
@@ -120,9 +122,20 @@ void main() {
     final offenders = <String>[
       for (final module in modules)
         for (final dep in pubspecOf(module).$2)
-          if (!moduleMayList(dep)) '$module -> $dep',
+          if (!moduleMayList.contains(dep)) '$module -> $dep',
     ];
     expect(offenders, isEmpty);
+    // Exactly D132's list: a package added to it is a decision.
+    expect(moduleMayList, {
+      'packages/core',
+      'packages/kernel',
+      'packages/domain',
+      'packages/ledger/entries',
+      'packages/shell',
+      'packages/design',
+    });
+    expect(moduleMayList.contains('packages/ledger/postings'), isFalse);
+    expect(moduleMayList.contains('modules/cards'), isFalse);
   });
 
   test('a module is lib/calc, lib/feature and test', () {
