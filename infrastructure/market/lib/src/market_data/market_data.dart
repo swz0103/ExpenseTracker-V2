@@ -128,18 +128,37 @@ final class MarketDataGateway {
   MarketDataGateway({
     required this._transport,
     DateTime Function()? clock,
-    this.cacheTtl = const Duration(minutes: 20),
+    this.cacheTtl = refreshGap,
     this.retryAfter = const Duration(minutes: 1),
     this.maximumObservationAge = const Duration(days: 4),
+    this.monthReportGap = defaultMonthReportGap,
+    Future<void> Function(Duration gap)? pause,
     Future<Object?> Function(String body)? decodeJson,
   }) : _clock = clock ?? DateTime.now,
+       _pause = pause ?? Future<void>.delayed,
        _decode = decodeJson ?? _decodeHere {
     if (cacheTtl <= Duration.zero ||
         retryAfter < Duration.zero ||
-        maximumObservationAge < Duration.zero) {
+        maximumObservationAge < Duration.zero ||
+        monthReportGap < Duration.zero) {
       throw ArgumentError('Invalid market data time policy');
     }
   }
+
+  /// How long a fetched snapshot stands before the exchanges are asked
+  /// again: the gateway's [cacheTtl] and the app's market refresh gap,
+  /// one number.
+  static const refreshGap = Duration(minutes: 20);
+
+  /// The least time between two month-report requests to one exchange
+  /// (review 52 #4): TWSE blocks an address that asks for more than a few
+  /// every few seconds, and then refuses its other reports too.
+  static const defaultMonthReportGap = Duration(seconds: 2);
+
+  /// TWSE's answer to a month with no trade of the stock: the one
+  /// non-OK `stat` that means an empty month; any other (a busy or error
+  /// reply) is a failure (review 52 #3).
+  static const twseNoData = '很抱歉，沒有符合條件的資料!';
 
   static final twseUri = Uri.https(
     'openapi.twse.com.tw',
@@ -180,6 +199,14 @@ final class MarketDataGateway {
   final Duration cacheTtl;
   final Duration retryAfter;
   final Duration maximumObservationAge;
+
+  /// The least time between two month-report requests to one host.
+  final Duration monthReportGap;
+  final Future<void> Function(Duration gap) _pause;
+
+  /// Each host's turn for its next month-report request: done once the
+  /// one before it has gone out and [monthReportGap] has passed.
+  final _monthTurns = <String, Future<void>>{};
   final _cache = <Uri, _Snapshot>{};
   final _failedAt = <Uri, DateTime>{};
   final _pending = <Uri, Future<_Fetch>>{};
@@ -253,7 +280,8 @@ final class MarketDataGateway {
     MarketResult<StockClose>? last;
     for (var back = 0; back < 2; back++) {
       final (year, month) = shiftMonth(today.year, today.month, -back);
-      final fetched = await _fetch(twseHistoryUri(symbol, year, month));
+      final uri = twseHistoryUri(symbol, year, month);
+      final fetched = await _fetch(uri);
       final snapshot = fetched.snapshot;
       if (snapshot == null) {
         last = MarketResult(fetched.state, reason: fetched.reason);
@@ -272,10 +300,18 @@ final class MarketDataGateway {
           reason: stale ? fetched.reason ?? 'Old observation' : null,
         );
       } on FormatException {
+        _forget(uri, snapshot);
         return const MarketResult(MarketState.failed, reason: 'Bad report');
       }
     }
     return last ?? const MarketResult(MarketState.missing, reason: 'No trade');
+  }
+
+  /// Lets go of [snapshot] of [uri], a month report not served (a busy or
+  /// error reply): the next ask fetches it again rather than reading the
+  /// refusal for [cacheTtl] (review 52 #3).
+  void _forget(Uri uri, _Snapshot snapshot) {
+    if (identical(_cache[uri], snapshot)) _cache.remove(uri);
   }
 
   /// Every trading day's close of [symbol] in [year]/[month], oldest
@@ -294,11 +330,10 @@ final class MarketDataGateway {
         reason: 'Only Taiwan stocks and ETFs',
       );
     }
-    final fetched = await _fetch(
-      otc
-          ? tpexHistoryUri(symbol, year, month)
-          : twseHistoryUri(symbol, year, month),
-    );
+    final uri = otc
+        ? tpexHistoryUri(symbol, year, month)
+        : twseHistoryUri(symbol, year, month);
+    final fetched = await _fetch(uri);
     final snapshot = fetched.snapshot;
     if (snapshot == null) {
       return MarketResult(fetched.state, reason: fetched.reason);
@@ -315,6 +350,7 @@ final class MarketDataGateway {
         reason: closes.isEmpty ? 'No trade' : null,
       );
     } on FormatException {
+      _forget(uri, snapshot);
       return const MarketResult(MarketState.failed, reason: 'Bad report');
     }
   }
@@ -326,7 +362,11 @@ final class MarketDataGateway {
     if (report is! Map<String, Object?>) {
       throw const FormatException('Expected a report');
     }
-    if (report['stat'] != 'OK') return null;
+    // Only TWSE's own "no data" is a month with none; a busy or error
+    // reply is a failure (review 52 #3).
+    final stat = report['stat'];
+    if (_saysNoData(stat)) return null;
+    if (stat != 'OK') throw const FormatException('Report not served');
     final fields = report['fields'];
     final rows = report['data'];
     if (fields is! List || rows is! List) {
@@ -403,8 +443,21 @@ final class MarketDataGateway {
     return future.whenComplete(() => _pending.remove(uri));
   }
 
+  /// Waits for [uri]'s turn when it is a month report: one request to a
+  /// host at a time, [monthReportGap] apart; any other goes at once.
+  Future<void> _monthTurn(Uri uri) {
+    final monthReport =
+        uri.host == twseHistoryHost ||
+        uri.path == tpexHistoryUri('', 1, 1).path;
+    if (!monthReport) return Future<void>.value();
+    final turn = _monthTurns[uri.host] ?? Future<void>.value();
+    _monthTurns[uri.host] = turn.then((_) => _pause(monthReportGap));
+    return turn;
+  }
+
   Future<_Fetch> _request(Uri uri, _Snapshot? prior, UtcInstant now) async {
     try {
+      await _monthTurn(uri);
       final response = await _transport.get(uri);
       if (response.statusCode == 200 &&
           response.body.length <= marketResponseLimit) {
@@ -541,6 +594,13 @@ final _twd = Currency.of('TWD');
 /// and inverse ones (00679B, 00631L, 00632R).
 final _symbol = RegExp(r'^(?:[1-9][0-9]{3}|00[0-9]{2,4})[A-Z]?$');
 
+/// Whether a month report's [stat] is TWSE's "no data"
+/// ([MarketDataGateway.twseNoData]), its punctuation aside.
+bool _saysNoData(Object? stat) => stat is String && stat.contains(_noDataWords);
+
+/// The words of [MarketDataGateway.twseNoData] without its punctuation.
+const _noDataWords = '沒有符合條件的資料';
+
 BusinessDate _taipeiDate(DateTime instant) {
   final local = instant.toUtc().add(const Duration(hours: 8));
   return BusinessDate(local.year, local.month, local.day);
@@ -606,16 +666,23 @@ final _decimal = RegExp(
 /// The closes in a month report of either exchange, oldest first: TWSE's
 /// `fields` and `data` with `stat` OK, or TPEx's under `tables[0]` with
 /// `stat` ok. Column names are matched without their spaces (TPEx writes
-/// `日 期`).
+/// `日 期`). None for TWSE's "no data" ([MarketDataGateway.twseNoData])
+/// or TPEx's ok with no table; any other `stat`, such as TWSE's busy
+/// reply, throws a [FormatException]: a month not read, never an empty
+/// one (review 52 #3).
 List<DayClose> monthReportCloses(Object? report) {
   if (report is! Map<String, Object?>) {
     throw const FormatException('Expected a report');
   }
   final stat = report['stat'];
-  if (stat is! String || stat.toUpperCase() != 'OK') return const [];
+  if (_saysNoData(stat)) return const [];
+  if (stat is! String || stat.toUpperCase() != 'OK') {
+    throw const FormatException('Report not served');
+  }
   Object? fields = report['fields'];
   Object? rows = report['data'];
   final tables = report['tables'];
+  if (tables is List && tables.isEmpty && fields == null) return const [];
   if (tables is List && tables.isNotEmpty && tables.first is Map) {
     final table = tables.first as Map;
     fields = table['fields'];
