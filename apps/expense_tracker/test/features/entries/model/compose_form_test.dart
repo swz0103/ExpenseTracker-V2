@@ -881,6 +881,30 @@ void main() {
       expect(form.receivedValue, 3000);
     });
 
+    test('paid partly for a US\$ person from a US\$ account, one\'s own '
+        'share is worth its share at home (review 43 #6)', () {
+      final ledger = foreign()
+        ..accountCommands.addAccount(
+          const Account(
+            'amy',
+            'Amy',
+            AccountKind.receivable,
+            0,
+            currency: 'USD',
+          ),
+        );
+      // 代墊 tapped first, the US\$ account picked after.
+      final form = ComposeForm(ledger, type: EntryType.expense)
+        ..category = '飲食'
+        ..setAmount(10000)
+        ..lendTo(['amy'])
+        ..account = 'usd';
+      final made = form.buildAll();
+      final own = made.firstWhere((e) => e.type == EntryType.expense);
+      // US$50.00 of US$100.00 at 32: NT$1,600, not the whole NT$3,200.
+      expect((own.amount, own.home), (5000, 1600));
+    });
+
     group('review 42 #2: a US\$ person paying back', () {
       Ledger owing() {
         final ledger = foreign();
