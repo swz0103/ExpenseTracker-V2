@@ -175,6 +175,20 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   'mark': ?e.mark?.name,
 };
 
+/// [e] as JSON with its category and each part's named by the id of the
+/// one of [categories] so named: a record kept outside the book, such as
+/// a form put aside, that follows a rename (review 44 3).
+Map<String, Object?> entryToJsonBy(Entry e, Iterable<Category> categories) =>
+    entryToJson(e, CategoryRefs(categories));
+
+/// An entry from its record, as [entryToJsonBy] wrote it, each category
+/// named by an id found by its name in [categories] now; an id none has
+/// any longer is read as itself, a name the book does not know.
+Entry entryFromJsonBy(
+  Map<String, Object?> json,
+  Iterable<Category> categories,
+) => entryFromJson(json, CategoryRefs(categories));
+
 /// An entry from its record, as [entryToJson] wrote it. With [same], the
 /// values entries repeat (accounts, categories kept by name, merchants,
 /// stocks, tags, short notes, days) are

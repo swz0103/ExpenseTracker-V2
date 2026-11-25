@@ -3,6 +3,8 @@
 // archives it, across most of the ledger's category parts (ADR-0013).
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/validation_messages.dart'
+    show reservedCategoryWords;
 
 /// What the form of a category holds while it is filled in: a new one,
 /// or the changes to [initial]. The name is typed in a field the screen
@@ -78,9 +80,7 @@ final class CategoryForm {
     if (book.categories.isNameFree(trimmed, except: initial.name)) {
       return null;
     }
-    return trimmed.startsWith('#')
-        ? '分類名稱不能以 # 開頭，# 是標籤的記號'
-        : '「$trimmed」是帳本保留的名稱，請換一個';
+    return reservedCategoryWords(trimmed);
   }
 
   /// Whether the form, its name typed as [name], differs from [initial]

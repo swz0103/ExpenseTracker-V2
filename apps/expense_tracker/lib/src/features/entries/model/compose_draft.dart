@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:core/foundation_values.dart' show BusinessDate;
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/ledger/persistence/codec/category_refs.dart';
 import '../../../core/ledger/persistence/codec/record_json.dart';
 import 'compose_form.dart';
 import '../../../core/diagnostics/error_log.dart';
@@ -47,11 +46,13 @@ final class ComposeDraft {
   /// What was paid in the spending for others, by person.
   final List<(String, int)>? lent;
 
-  /// The draft as text, to keep: with [refs], its category and each
-  /// part's by id, so a category renamed since is found under its new
-  /// name (review 44 3).
-  String toJson([CategoryRefs? refs]) => jsonEncode({
-    'entry': entryToJson(entry, refs),
+  /// The draft as text, to keep: with [categories], the book's, its
+  /// category and each part's by id, so a category renamed since is
+  /// found under its new name (review 44 3).
+  String toJson([Iterable<Category>? categories]) => jsonEncode({
+    'entry': categories == null
+        ? entryToJson(entry)
+        : entryToJsonBy(entry, categories),
     'receipt': ?receipt,
     if (savedOn case final day?) 'savedOn': BusinessDate.of(day).toString(),
     if (lent case final shares?)
@@ -60,17 +61,19 @@ final class ComposeDraft {
       ],
   });
 
-  /// The draft kept as [json], its categories found through [refs];
+  /// The draft kept as [json], its categories found among [categories];
   /// null when there is none, or it cannot be read, which leaves it out
   /// rather than stopping the form.
-  static ComposeDraft? read(String? json, [CategoryRefs? refs]) {
+  static ComposeDraft? read(String? json, [Iterable<Category>? categories]) {
     if (json == null) return null;
     try {
       if (jsonDecode(json)
           case {'entry': final Map<String, Object?> entry} &&
               final Map<String, Object?> map) {
         return ComposeDraft(
-          entryFromJson(entry, refs),
+          categories == null
+              ? entryFromJson(entry)
+              : entryFromJsonBy(entry, categories),
           switch (map['receipt']) {
             final String name => name,
             _ => null,
@@ -109,13 +112,11 @@ final class ComposeDrafts {
   /// The book's categories, by whose ids a draft names its own.
   final CategoryReader _categories;
 
-  CategoryRefs get _refs => CategoryRefs(_categories.all);
-
   ComposeDraft? operator [](ComposeMode tab) =>
-      ComposeDraft.read(_drafts.of(tab.name), _refs);
+      ComposeDraft.read(_drafts.of(tab.name), _categories.all);
 
   void operator []=(ComposeMode tab, ComposeDraft draft) =>
-      _commands.setDraft(tab.name, draft.toJson(_refs));
+      _commands.setDraft(tab.name, draft.toJson(_categories.all));
 
   void remove(ComposeMode tab) => _commands.setDraft(tab.name, null);
 }
