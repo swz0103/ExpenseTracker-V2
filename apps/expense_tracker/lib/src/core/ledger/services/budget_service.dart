@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../repositories/budget_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
+import '../rules/budget_rules.dart';
 import 'report_service.dart';
 
 import 'package:core/time/utc_days.dart';
@@ -144,6 +145,21 @@ final class BudgetService {
       }
     }
     return false;
+  }
+
+  /// Where all spending of [year]/[month] stands against what the whole
+  /// budget allows it: within, near its warning share, or over; null when
+  /// it allows nothing (none set). The one reading 更多, the overview, the
+  /// home widget and 預算管理 all show (review 48 #6).
+  BudgetStatus? wholeStatus(int year, int month) {
+    final whole = _budgets.forCategory(allSpending);
+    final allowed = allowance(whole, year, month);
+    if (allowed <= 0) return null;
+    return budgetStatus(
+      spent: _reports.expense(year, month),
+      limit: allowed,
+      warningPercent: whole.warning,
+    );
   }
 
   /// [budget]'s limit for [year]/[month]: with [Budget.carry], plus what

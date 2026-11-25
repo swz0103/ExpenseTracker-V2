@@ -66,9 +66,9 @@ final class BudgetMonth {
   late final int total = _service.allowance(whole, _year, _month);
 
   /// Where all spending stands against [total]: within, near the whole
-  /// budget's warning share, or over.
-  BudgetStatus get status =>
-      budgetStatus(spent: spent, limit: total, warningPercent: whole.warning);
+  /// budget's warning share, or over; null when it allows nothing
+  /// ([BudgetService.wholeStatus]).
+  BudgetStatus? get status => _service.wholeStatus(_year, _month);
 
   /// What counts against [budget] this month.
   int spentOn(Budget budget) =>
