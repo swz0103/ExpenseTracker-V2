@@ -96,6 +96,29 @@ void main() {
     expect(result.totals((_) => 'TWD'), {'TWD': 49000, 'USD': -1250});
   });
 
+  test('review 53 5: a negative amount on a 支出 line is a refund of a '
+      'purchase it finds, else income; on a 收入 line, spending', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶,分類\n'
+      '2026-10-01,支出,1000,銀行,飲食日常\n'
+      '2026-10-02,支出,-200,銀行,飲食日常\n'
+      '2026-10-03,收入,-300,銀行,\n'
+      '2026-10-04,支出,-50,現金,\n',
+      fallback: 'cash',
+    );
+    expect(result.problems, isEmpty);
+    expect(
+      [for (final e in result.entries) (e.type, e.amount, e.refundOf != null)],
+      [
+        (EntryType.expense, 1000, false),
+        (EntryType.income, 200, true),
+        (EntryType.expense, 300, false),
+        (EntryType.income, 50, false),
+      ],
+    );
+  });
+
   test('every amount column is read as strictly as 金額: a fee, a tax, '
       'what a transfer brings in and the NT\$ worth, each said by its '
       'column (review 16: CSV per column)', () {
