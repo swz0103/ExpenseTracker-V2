@@ -67,4 +67,24 @@ void main() {
     );
     expect(LoansPages.debts.value, 'loans.debts');
   });
+
+  testWidgets('a person owing for some days says the oldest', (tester) async {
+    final lunch = transfer(
+      'lunch',
+      DateTime.utc(2026, 10, 1),
+      1200,
+      from: 'bank',
+      to: 'amy',
+    );
+    final b = FakeBook(
+      accounts: book().openAccounts(AccountKind.receivable),
+      balances: {'amy': 1200},
+      owed: {
+        'amy': [(lunch, 1200)],
+      },
+    );
+    await tester.pumpWidget(onPhone(DebtsPage(page: b.page(), debts: b)));
+    // 4 October - 1 October = 3 days.
+    expect(find.text('最久 3 天'), findsOneWidget);
+  });
 }

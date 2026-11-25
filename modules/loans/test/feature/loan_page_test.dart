@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
@@ -80,5 +81,56 @@ void main() {
     expect(repayOf('principal'), LoanRepay.principal);
     expect(repayOf(null), LoanRepay.even);
     expect(repayOf('?'), LoanRepay.even);
+  });
+
+  testWidgets('money taken out is named by its entry; a loan deleted in its '
+      'form closes the page', (tester) async {
+    final taken = transfer(
+      'out',
+      DateTime.utc(2026, 1, 5),
+      120000,
+      from: 'car',
+      to: 'bank',
+      note: '撥款',
+    );
+    final b = FakeBook(
+      accounts:
+          book().openAccounts(AccountKind.loan) +
+          book().openAccounts(AccountKind.bank),
+      balances: {'car': -90000},
+      entries: {
+        'car': [taken],
+      },
+      gone: true,
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    expect(find.textContaining('撥款'), findsOneWidget);
+    await tester.tap(find.byTooltip('更多選項'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('編輯'));
+    await tester.pumpAndSettle();
+    expect(b.asked, ['editLoan car', 'back']);
+  });
+
+  testWidgets('on a narrow phone with large text the words go under the '
+      'ring; a loan gone closes the page', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final b = book();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+        child: onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      ),
+    );
+    expect(find.text('尚欠'), findsOneWidget);
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'gone')),
+    );
+    await tester.pump();
+    expect(b.asked, ['back']);
   });
 }

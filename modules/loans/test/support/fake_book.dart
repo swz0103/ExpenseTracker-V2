@@ -14,6 +14,9 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
     this.entries = const {},
     this.owed = const {},
     this.hidden = false,
+    this.leads = const {},
+    this.trashed = 0,
+    this.gone = false,
   }) : _accounts = {for (final a in accounts) a.id: a};
 
   final Map<String, BookAccount> _accounts;
@@ -21,6 +24,15 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   final Map<String, List<Entry>> entries;
   final Map<String, List<(Entry, int)>> owed;
   bool hidden;
+
+  /// The spending each entry was part of, by its id.
+  final Map<String, Entry> leads;
+
+  /// How many deleted entries name each account.
+  final int trashed;
+
+  /// What the loan form says: deleted or archived there.
+  final bool gone;
   final changes = ChangeNotifier();
 
   /// What the pages asked for, in order.
@@ -63,7 +75,7 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   int effect(Entry entry, String id) => entry.amount;
 
   @override
-  Entry groupLead(Entry entry) => entry;
+  Entry groupLead(Entry entry) => leads[entry.id] ?? entry;
 
   @override
   TransferDrafts get transferDrafts =>
@@ -77,7 +89,7 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   bool usedOutsideTrash(String id) => entriesOf(id).isNotEmpty;
 
   @override
-  int trashedNaming(String id) => 0;
+  int trashedNaming(String id) => trashed;
 
   @override
   void discardTrashedNaming(String id) => asked.add('discard $id');
@@ -107,7 +119,7 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   @override
   Future<bool> editLoan(BuildContext context, String id) async {
     asked.add('editLoan $id');
-    return false;
+    return gone;
   }
 
   @override

@@ -132,4 +132,68 @@ void main() {
     await tester.pump();
     expect(b.asked, ['back']);
   });
+
+  testWidgets('a sum named by the spending it was part of; money back in '
+      'green; the book owes them', (tester) async {
+    final dinner = Entry(
+      id: 'dinner',
+      date: DateTime.utc(2026, 9, 28),
+      type: EntryType.expense,
+      amount: 1000,
+      account: 'bank',
+      category: '飲食',
+      merchant: '鼎泰豐',
+    );
+    final half = transfer(
+      'half',
+      DateTime.utc(2026, 9, 28),
+      500,
+      from: 'bank',
+      to: 'amy',
+    );
+    final back = transfer(
+      'back',
+      DateTime.utc(2026, 9, 30),
+      800,
+      from: 'amy',
+      to: 'bank',
+    );
+    final b = FakeBook(
+      accounts:
+          book().openAccounts(AccountKind.receivable) +
+          book().openAccounts(AccountKind.bank),
+      balances: {'amy': -300},
+      entries: {
+        'amy': [back, half],
+      },
+      leads: {'half': dinner},
+    );
+    await tester.pumpWidget(
+      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+    );
+    expect(find.text('你欠Amy'), findsOneWidget);
+    expect(find.text('鼎泰豐'), findsOneWidget);
+    expect(find.text('−800'), findsOneWidget);
+    await tester.tap(find.text('鼎泰豐'));
+    expect(b.asked, ['show dinner']);
+  });
+
+  testWidgets('刪除 someone the trash still names asks first, then empties '
+      'it', (tester) async {
+    final b = FakeBook(
+      accounts: book().openAccounts(AccountKind.receivable),
+      trashed: 2,
+    );
+    await tester.pumpWidget(
+      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+    );
+    await tester.tap(find.byTooltip('更多選項'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刪除'));
+    await tester.pumpAndSettle();
+    expect(find.text('刪除「Amy」？'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    expect(b.asked, ['discard amy', 'remove amy', 'back']);
+  });
 }

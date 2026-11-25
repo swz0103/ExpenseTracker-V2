@@ -185,4 +185,37 @@ void main() {
     await tester.pump();
     expect(book.asked, contains('back'));
   });
+
+  testWidgets('its pages, as the app builds them from the point', (
+    tester,
+  ) async {
+    final c = Contributions();
+    LoansModule.install(c, const ModuleHost(), debts: _reads);
+    final book = FakeBook(
+      accounts: const [
+        BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+        ),
+      ],
+    );
+    for (final (page, id) in [
+      (LoansPages.debts, null),
+      (LoansPages.account, 'car'),
+    ]) {
+      final shellPage = c
+          .of(ShellPoints.pages)
+          .singleWhere((p) => p.key == page);
+      await tester.pumpWidget(
+        onPhone(
+          Builder(
+            builder: (context) => shellPage.build(context, book.page(id: id)),
+          ),
+        ),
+      );
+      expect(find.text('車貸'), findsWidgets);
+    }
+  });
 }

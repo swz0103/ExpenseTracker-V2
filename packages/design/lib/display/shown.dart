@@ -1,5 +1,3 @@
-import 'package:core/money/amount_format.dart' show groupDigits;
-
 import 'amount.dart';
 
 /// Amounts as a screen shows them: dots in place of every figure while

@@ -295,4 +295,114 @@ void main() {
       ['first', 'a30', 'b30', 'setup'],
     );
   });
+
+  test('every ordered point reads by its order, whoever added first', () {
+    final c = Contributions();
+    SettingsItem setting(String name, int order) => SettingsItem(
+      page: const SettingsPageKey('p'),
+      topic: SettingTopic(name),
+      order: order,
+      build: (_) => const SizedBox(),
+    );
+    c.on(ShellPoints.settings)
+      ..add(module, setting('b', 2))
+      ..add(module, setting('a', 1));
+    OverviewBlockItem block(String key, int order) => OverviewBlockItem(
+      key: key,
+      title: key,
+      order: order,
+      build: (_) => const SizedBox(),
+    );
+    c.on(ShellPoints.overview)
+      ..add(module, block('y', 20))
+      ..add(module, block('x', 10));
+    EntryKind kind(String name, int order) => EntryKind(
+      kind: IntentType(name),
+      label: name,
+      order: order,
+      build: (_, _) => null,
+      open: (_) => null,
+    );
+    c.on(ShellPoints.composerKinds)
+      ..add(module, kind('sell', 2))
+      ..add(module, kind('buy', 1));
+    c.on(ShellPoints.composerFields)
+      ..add(
+        module,
+        ComposerField<int>(
+          slot: paid,
+          order: 2,
+          build: (_, _) => const SizedBox(),
+        ),
+      )
+      ..add(
+        module,
+        ComposerField<int>(
+          slot: const Slot<int>(SlotId('other'), encode: _same, decode: _whole),
+          order: 1,
+          build: (_, _) => const SizedBox(),
+        ),
+      );
+    c
+        .on(ShellPoints.entryMarks)
+        .add(
+          module,
+          EntryMark(kind: transfer, build: (_, _) => const SizedBox()),
+        );
+    expect(
+      [for (final s in c.sorted(ShellPoints.settings)) s.topic.name],
+      ['a', 'b'],
+    );
+    expect([for (final o in c.sorted(ShellPoints.overview)) o.key], ['x', 'y']);
+    expect(
+      [for (final k in c.sorted(ShellPoints.composerKinds)) k.label],
+      ['buy', 'sell'],
+    );
+    expect(
+      [for (final f in c.sorted(ShellPoints.composerFields)) f.slot.id],
+      ['other', 'loans.paid'],
+    );
+    expect(
+      () => c
+          .on(ShellPoints.entryMarks)
+          .add(
+            module,
+            EntryMark(kind: transfer, build: (_, _) => const SizedBox()),
+          ),
+      throwsA(isA<DuplicateContribution>()),
+    );
+  });
+
+  test('what a module page and a button on 更多 are given', () {
+    const account = BookAccount(
+      id: 'car',
+      name: '車貸',
+      kind: AccountKind.loan,
+      currency: 'TWD',
+      principal: 1000,
+      rate: 215,
+      months: 12,
+      repay: 'even',
+    );
+    expect((account.rate, account.months, account.repay), (215, 12, 'even'));
+    const key = PageKey('loans.debts');
+    final opened = <PageKey>[];
+    final more = MoreContext(book: _NoBook(), open: opened.add);
+    more.open(key);
+    expect(opened, [key]);
+    final page = PageContext(
+      book: more.book,
+      edits: _NoBook(),
+      nav: _NoBook(),
+      id: 'car',
+    );
+    expect(page.id, 'car');
+    expect(BookTopic.values, hasLength(4));
+  });
+}
+
+/// Stands for the app where nothing is asked of it.
+final class _NoBook implements BookView, BookEdits, ShellNav {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
