@@ -10,6 +10,7 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
 import '../../../core/widgets/problem_note.dart';
 import '../model/recurring_schedule.dart';
+import '../model/recurring_totals.dart';
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../../design_system/display/date.dart';
 import '../../../core/design_system/shape.dart';
@@ -324,10 +325,11 @@ class _DayItemsState extends State<RecurringDayItems> {
     final away = day.difference(todayDay).inDays;
     final allSettled = items.isNotEmpty && items.every((x) => x.settled);
     final overdue = items.any((x) => !x.settled) && away < 0;
-    final total = items.fold(
-      0,
-      (sum, x) => sum + ledger.recurringService.worth(x.item),
-    );
+    final total = RecurringTotals(
+      ledger.recurring,
+      ledger.recurringService,
+      today: ledger.today,
+    ).onDay(items);
     final when = away == 0
         ? Words.today
         : away > 0
