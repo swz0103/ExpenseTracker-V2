@@ -4,14 +4,17 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 /// The business rules run anywhere: no files, network, database or UI.
+/// The folders of their code: a package's `lib`, and of a module only
+/// its calculation and model (its `lib/feature` adds pages).
 const platformFree = [
-  'packages/core',
-  'packages/domain',
-  'packages/kernel',
-  'packages/ledger/entries',
-  'modules/loans',
-  'packages/ledger/postings',
-  'packages/ledger/trade_costs',
+  'packages/core/lib',
+  'packages/domain/lib',
+  'packages/kernel/lib',
+  'packages/ledger/entries/lib',
+  'modules/loans/lib/calc',
+  'modules/loans/lib/model',
+  'packages/ledger/postings/lib',
+  'packages/ledger/trade_costs/lib',
 ];
 
 /// The only SDK libraries the business packages may use.
@@ -35,7 +38,7 @@ void main() {
     final offenders = <String>[];
     var checked = 0;
     for (final package in platformFree) {
-      final lib = Directory(p.join(root, package, 'lib'));
+      final lib = Directory(p.join(root, package));
       for (final file in lib.listSync(recursive: true).whereType<File>()) {
         if (!file.path.endsWith('.dart')) continue;
         checked++;

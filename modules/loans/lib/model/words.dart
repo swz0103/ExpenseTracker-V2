@@ -1,0 +1,76 @@
+/// Every word the loans module says, in one place (rule B9 for a
+/// module), with the words of where an advance stands (rule B7).
+library;
+
+import '../calc/loan_plan.dart' show LoanRepay;
+
+/// The words of 代墊與借貸, of a person's page and of a loan's.
+abstract final class LoansWords {
+  /// The page's title, and its button on 更多.
+  static const title = '代墊與借貸';
+  static const addLoan = '新增貸款';
+  static const loans = '貸款';
+
+  /// 代墊與借貸 with no one paid for yet: how someone comes on it.
+  static const noPeopleYet = '記一筆支出時按「代墊」選人，幫忙付的錢就會記在這裡，收回時在收入選「對方還錢」';
+
+  /// 代墊與借貸 with no loan yet.
+  static const noLoansYet = '房貸、信貸或車貸，按右上的＋新增';
+
+  // Both ways, on the page's main card.
+  static const owedToYou = '別人欠你';
+  static const youOwe = '你還欠';
+  static String loanCount(String count) => '$count貸款';
+
+  // A person.
+  static const nothingOwed = '沒有欠款';
+  static String oldest(String days) => '最久 $days';
+  static String personSaid(String name, String amount, String age) =>
+      '$name，欠你 $amount，$age';
+  static String youOweThem(String name) => '你欠$name';
+  static const owesYou = '還欠你';
+  static const nothingToCollect = '沒有待收回的';
+  static String notCollected(String count, String days) =>
+      '$count還沒收回 · 最久 $days';
+  static const rename = '改名';
+  static String deleteAsk(String name) => '刪除「$name」？';
+  static const stillOwed = '還沒收回';
+  static const dealings = '往來紀錄';
+  static const payFor = '幫忙付';
+  static const collect = '收回';
+  static String ofAll(String amount) => '共 $amount';
+  static const noRecords = '還沒有紀錄';
+
+  /// The person page's question before someone with money left is
+  /// settled and archived, for [name], under the archive rule's words.
+  static String owingBody(String name) => '要記一筆結清，再封存「$name」嗎？';
+
+  /// On 更多: what people owe, in NT$.
+  static String owedOnMore(String amount) => '欠你 $amount';
+
+  // A loan.
+  static const left = '尚欠';
+  static String borrowed(String amount) => '原借 $amount';
+  static String repaid(String amount) => '已還 $amount';
+  static String monthly(String repay, String amount) => '$repay · 每月約 $amount';
+  static const reconcile = '對帳';
+  static const payments = '還款紀錄';
+  static const pay = '記一筆還款';
+  static String payment(String day) => '還款 $day';
+  static String from(String account) => '從 $account';
+}
+
+/// The words of where a sum paid for someone stands (rule B7: written
+/// only here and in the app's status words).
+abstract final class AdvanceWords {
+  static const open = '未收回';
+  static const partlySettled = '部分收回';
+  static const settled = '已結清';
+}
+
+/// [LoanRepay] as the form and a loan's page name it.
+String repayName(LoanRepay repay) => switch (repay) {
+  LoanRepay.even => '本息平均',
+  LoanRepay.principal => '本金平均',
+  LoanRepay.interest => '只繳息',
+};

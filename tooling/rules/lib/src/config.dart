@@ -120,11 +120,28 @@ const clockOwners = [
 /// `BusinessDate`, `YearMonth` and `twoDigits`.
 const paddingOwners = ['$designDir/lib/display/'];
 
-/// Where user-facing text must not be written inline (rule B9).
+/// Where user-facing text must not be written inline (rule B9): the
+/// app's features and frame, and every module's `lib/` ([isModuleLib]).
 const textScopes = ['$appLib/src/features/', '$appLib/src/app/'];
 
-/// Owner of the user-facing text (rule B9).
-const textOwners = ['$appLib/src/core/messages/'];
+/// Owners of the user-facing text (rule B9): the app's catalogues, the
+/// design system's shared words, and each module's words file
+/// ([moduleWordsFile]).
+const textOwners = ['$appLib/src/core/messages/', '$designDir/lib/words/'];
+
+/// Each module's words, under its `lib/`: the one file of it that writes
+/// what the person reads (rules B7 and B9).
+const moduleWordsFile = 'lib/model/words.dart';
+
+/// Whether [path] is under a module's `lib/`.
+bool isModuleLib(String path) =>
+    modulePackageOf(path) != null &&
+    path.startsWith('${modulePackageOf(path)}/lib/');
+
+/// Whether [path] is a module's words file ([moduleWordsFile]).
+bool isModuleWords(String path) =>
+    modulePackageOf(path) != null &&
+    path == '${modulePackageOf(path)}/$moduleWordsFile';
 
 /// The status words (rule B7): written as a string literal only by their
 /// owners; everywhere else they come from the status presentation.
@@ -143,7 +160,8 @@ const statusWords = [
   '部分收回',
 ];
 
-/// Where rule B7 looks: the app's code.
+/// Where rule B7 looks: the app's code, and every module's `lib/`
+/// ([isModuleLib]), whose words file owns its statuses' words.
 const statusWordScopes = ['$appLib/'];
 
 /// Owners of the status words (rule B7): the status presentation and its

@@ -1,15 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../features/entries/forms/composer.dart';
-
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/spacing.dart';
+import 'package:design/motion.dart';
+import 'package:design/words/words.dart';
 
+import '../features/entries/forms/composer.dart';
 import '../core/ledger/ledger.dart';
 import '../core/ledger/trading.dart' show defaultBrokerDiscount;
 import '../core/widgets/entry_tile.dart' show deleteEntries;
@@ -17,16 +18,11 @@ import '../core/widgets/problem_note.dart';
 import '../core/platform/quick_action.dart';
 import '../core/widgets/tour.dart';
 import 'platform_services.dart';
-import '../features/accounts/forms/account_editor.dart'
-    show editLoan, settleAndArchive;
-import '../features/accounts/forms/reconcile_sheet.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
 import '../features/budgets/ui/budgets.dart';
 import '../features/accounts/ui/card_page.dart';
 import '../features/categories/ui/categories_page.dart';
-import '../features/debts/ui/debts_page.dart';
-import '../features/debts/ui/person_page.dart';
 import '../features/investments/ui/holding_page.dart';
 import '../features/investments/ui/investments.dart';
 import '../features/tags/ui/tag_page.dart';
@@ -39,12 +35,9 @@ import '../features/recurring/ui/recurring_page.dart';
 import '../features/reports/ui/reports.dart';
 import 'settings_page.dart';
 import '../core/widgets/shown_amounts.dart';
-
-import 'package:design/spacing.dart';
-import 'package:design/motion.dart';
-import 'package:design/words/words.dart';
-
 import 'between_frames.dart';
+import 'ledger_book.dart';
+import 'module_pages.dart';
 
 enum _Tab { overview, ledger, accounts, more }
 
@@ -118,6 +111,10 @@ class _AppShellState extends State<AppShell> {
       ),
     ],
   );
+
+  /// What the modules add to the screens.
+  final _modules = ModulePages.installed();
+
   late final Nav _nav = Nav(
     open: _open,
     back: () => setState(() => _page = _parent),
@@ -275,11 +272,6 @@ class _AppShellState extends State<AppShell> {
   Widget _morePage(Ledger ledger, MoreDestination page) => switch (page) {
     MoreDestination.reports => ReportsPage(ledger: ledger, nav: _nav),
     MoreDestination.investments => InvestmentsPage(ledger: ledger, nav: _nav),
-    MoreDestination.debts => DebtsPage(
-      ledger: ledger,
-      nav: _nav,
-      addLoan: (context) => editLoan(context, ledger),
-    ),
     MoreDestination.budgets => BudgetsPage(ledger: ledger, nav: _nav),
     MoreDestination.recurring => RecurringPage(ledger: ledger, nav: _nav),
     MoreDestination.categories => CategoriesPage(ledger: ledger, nav: _nav),
@@ -303,38 +295,32 @@ class _AppShellState extends State<AppShell> {
       ),
       _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
       _Tab.accounts => AccountsPage(ledger: widget.ledger, nav: _nav),
-      _Tab.more => MorePage(ledger: widget.ledger, nav: _nav),
+      _Tab.more => MorePage(
+        ledger: widget.ledger,
+        nav: _nav,
+        modules: _modules,
+        book: LedgerBook(widget.ledger),
+      ),
     };
   }
 
   /// The page [page] opens over the tabs.
   Widget _routed(Ledger ledger, AppRoute page) => switch (page) {
     // Gone, such as after a restore: back to the tab.
-    AccountRoute(:final id) ||
-    DebtRoute(:final id) when !ledger.accounts.contains(id) => _gone(),
-    // Money paid for someone and loans have pages of their own,
-    // wherever they are opened from.
-    AccountRoute(:final id) || DebtRoute(:final id)
-        when ledger.account(id).kind == AccountKind.receivable =>
-      PersonPage(
-        key: ValueKey(page),
-        ledger: ledger,
-        nav: _nav,
-        personId: id,
-        settle: (context, person, left) =>
-            settleAndArchive(context, ledger, person, left: left),
-      ),
-    AccountRoute(:final id) || DebtRoute(:final id)
-        when ledger.account(id).kind == AccountKind.loan =>
-      LoanPage(
-        key: ValueKey(page),
-        ledger: ledger,
-        nav: _nav,
-        loanId: id,
-        edit: (context, loan) => editLoan(context, ledger, loan: loan),
-        reconcile: (context, loan) => reconcileAccount(context, ledger, loan),
-      ),
-    DebtRoute() => _gone(),
+    AccountRoute(:final id) when !ledger.accounts.contains(id) => _gone(),
+    // An account a module draws the page of (money paid for someone,
+    // loans), wherever it is opened from.
+    AccountRoute(:final id)
+        when _modules.accountPage(ledger.account(id).kind) != null =>
+      _modules.build(
+            ledger,
+            _nav,
+            _modules.accountPage(ledger.account(id).kind)!,
+            id,
+          ) ??
+          _gone(),
+    ModuleRoute(page: final key, :final id) =>
+      _modules.build(ledger, _nav, key, id) ?? _gone(),
     AccountRoute(:final id) =>
       ledger.account(id).kind == AccountKind.card
           ? CardPage(

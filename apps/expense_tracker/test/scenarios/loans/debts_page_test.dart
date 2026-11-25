@@ -2,8 +2,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
-import '../../../support/seeded_book.dart' show emptyBook;
+import '../../support/places.dart';
+import '../../support/seeded_book.dart' show emptyBook;
 
 /// 代墊與借貸's loan card: its ring is read as 已還 and a percent, and the
 /// card as its name, what was borrowed, what is owed and that share

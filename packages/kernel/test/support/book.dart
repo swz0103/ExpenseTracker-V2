@@ -169,7 +169,9 @@ IntentRegistry registry({bool amendable = true}) => IntentRegistry()
   ..register<Beans>(
     const IntentSpec(type: Beans.kind, owner: owner, rule: BeansRule()),
   )
-  ..amend(const Amender(slot: 'fx', owner: owner, order: 10, amend: convert));
+  ..amend(
+    const Amender(slot: SlotId('fx'), owner: owner, order: 10, amend: convert),
+  );
 
 /// A journal over a memory store, finding intents in [kept].
 ({Journal journal, MemoryPostingStore store, Map<IntentId, LedgerIntent> kept})

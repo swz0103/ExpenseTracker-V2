@@ -1,8 +1,5 @@
 /// Where a sum paid for someone (代墊) stands: the one place that decides
-/// open, partly settled or settled.
-///
-/// Lives here until advances have a package of their own
-/// (`packages/ledger/advances/rules/`).
+/// open, partly settled or settled, and how long it has waited.
 library;
 
 /// The state of one advance.
@@ -22,4 +19,11 @@ AdvanceStatus advanceStatus({required int amount, required int left}) {
   if (left <= 0) return AdvanceStatus.settled;
   if (left < amount) return AdvanceStatus.partlySettled;
   return AdvanceStatus.open;
+}
+
+/// Whole days from [day] to [today]: how long a sum paid for someone has
+/// waited; nothing for one dated ahead.
+int daysSince(DateTime today, DateTime day) {
+  final days = today.difference(day).inDays;
+  return days < 0 ? 0 : days;
 }

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
+import '../../support/places.dart';
 
 /// The page of one person paid for (代墊朋友 in the demo book): what
 /// they still owe and since when, each sum named by its note or by the

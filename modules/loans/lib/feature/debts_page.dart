@@ -1,20 +1,17 @@
-import 'package:flutter/material.dart';
-
-import 'package:design/display/amount.dart';
-import 'package:design/glyphs.dart';
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/shown_amounts.dart';
-
+import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
+import 'package:shell/book.dart';
 
-import '../model/debts.dart';
-import '../../../core/messages/flow_messages.dart';
+import '../calc/advance.dart';
+import '../model/debts_reads.dart';
+import '../model/words.dart';
 import 'debts_loan_card.dart';
 
 /// The first letter of a name, for its circle.
@@ -23,59 +20,59 @@ String _initial(String name) {
   return runes.isEmpty ? '?' : String.fromCharCode(runes.first);
 }
 
+/// The module's pages, by key: 代墊與借貸 itself, and the page of one
+/// person paid for or one loan, which returns to it.
+abstract final class LoansPages {
+  static const debts = PageKey('loans.debts');
+  static const account = PageKey('loans.account');
+}
+
 /// 代墊與借貸: money paid for people and loans, kept apart from 我的帳戶
 /// as investments are. On top, both ways apart (別人欠你 | 你還欠: a small
 /// sum lent and a mortgage do not add up to anything); then a square for
 /// each person, and a card for each loan with how much is paid as a ring.
 class DebtsPage extends StatelessWidget {
-  const DebtsPage({
-    super.key,
-    required this.ledger,
-    required this.nav,
-    required this.addLoan,
-  });
+  const DebtsPage({super.key, required this.page, required this.debts});
 
-  final Ledger ledger;
-  final Nav nav;
-
-  /// Opens the form of a new loan from 新增貸款: the accounts' form,
-  /// given by the app.
-  final Future<void> Function(BuildContext context) addLoan;
+  final PageContext page;
+  final DebtsReads debts;
 
   @override
   Widget build(BuildContext context) {
+    final book = page.book;
+    final nav = page.nav;
     return ListenableBuilder(
       // Balances of people and loans, foreign ones valued at the rates.
-      listenable: ledger.watch(const {
-        Topic.entries,
-        Topic.accounts,
-        Topic.market,
+      listenable: book.watch(const {
+        BookTopic.entries,
+        BookTopic.accounts,
+        BookTopic.market,
       }),
       builder: (context, _) {
-        final people = peopleOwing(ledger.accounts, ledger.balanceService);
-        final loans = openLoans(ledger.accounts);
-        final balances = ledger.balanceService;
+        final people = [for (final id in debts.peopleOwing()) book.account(id)];
+        final loans = [for (final id in debts.openLoans()) book.account(id)];
         // In NT$: people and loans kept in other currencies at home.
-        final lent = owedByPeople(ledger.accounts, ledger.balanceService);
-        final borrowed = owedOnAll(balances, loans);
+        final lent = debts.owedByPeople();
+        final borrowed = debts.owedOnLoans();
+        final shown = Shown(book.amountsHidden);
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
           header: CenterHeader(
-            '代墊與借貸',
+            LoansWords.title,
             onBack: nav.back,
             actions: [
               HeaderButton(
                 glyph: Glyph.add,
-                label: '新增貸款',
-                onTap: () => addLoan(context),
+                label: LoansWords.addLoan,
+                onTap: () => page.edits.addLoan(context),
               ),
             ],
           ),
           children: [
             _BothWays(
-              ledger: ledger,
+              shown: shown,
               lent: lent,
-              people: people.where((p) => owedFrom(balances, p) > 0).length,
+              people: people.where((p) => debts.owedFrom(p.id) > 0).length,
               borrowed: borrowed,
               loans: loans.length,
             ),
@@ -86,33 +83,35 @@ class DebtsPage extends StatelessWidget {
                   horizontal: Space.s1,
                   vertical: Space.s2,
                 ),
-                child: Text(FlowWords.noPeopleYet, style: mutedSmall),
+                child: Text(LoansWords.noPeopleYet, style: mutedSmall),
               )
             else
               CardGrid(columns: 3, gap: 10, [
                 for (final person in people)
                   _PersonSquare(
-                    ledger: ledger,
+                    book: book,
+                    debts: debts,
                     person: person,
-                    onTap: () => nav.open(AppRoutes.debt(person.id)),
+                    onTap: () => nav.open(LoansPages.account, id: person.id),
                   ),
               ]),
-            const RuleHead('貸款'),
+            const RuleHead(LoansWords.loans),
             if (loans.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: Space.s1,
                   vertical: Space.s2,
                 ),
-                child: Text(FlowWords.noLoansYet, style: mutedSmall),
+                child: Text(LoansWords.noLoansYet, style: mutedSmall),
               ),
             for (final loan in loans)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s2),
                 child: DebtLoanCard(
-                  ledger: ledger,
+                  shown: shown,
+                  debts: debts,
                   loan: loan,
-                  onTap: () => nav.open(AppRoutes.debt(loan.id)),
+                  onTap: () => nav.open(LoansPages.account, id: loan.id),
                 ),
               ),
           ],
@@ -125,14 +124,14 @@ class DebtsPage extends StatelessWidget {
 /// 別人欠你 | 你還欠 on the page's main card, a thin rule between.
 class _BothWays extends StatelessWidget {
   const _BothWays({
-    required this.ledger,
+    required this.shown,
     required this.lent,
     required this.people,
     required this.borrowed,
     required this.loans,
   });
 
-  final Ledger ledger;
+  final Shown shown;
   final int lent;
   final int people;
   final int borrowed;
@@ -183,8 +182,8 @@ class _BothWays extends StatelessWidget {
           children: [
             Expanded(
               child: half(
-                '別人欠你',
-                ledger.orDots(groupDigits(lent)),
+                LoansWords.owedToYou,
+                shown.money(lent),
                 countOf(people, CountUnit.people),
                 lent > 0 ? AppColors.positive : AppColors.ink,
               ),
@@ -192,9 +191,9 @@ class _BothWays extends StatelessWidget {
             const VerticalDivider(width: 32, color: AppColors.accentRule),
             Expanded(
               child: half(
-                '你還欠',
-                ledger.orDots(groupDigits(borrowed)),
-                '${countOf(loans, CountUnit.entries)}貸款',
+                LoansWords.youOwe,
+                shown.money(borrowed),
+                LoansWords.loanCount(countOf(loans, CountUnit.entries)),
                 AppColors.ink,
               ),
             ),
@@ -234,35 +233,37 @@ class PersonInitial extends StatelessWidget {
 /// the oldest of it has waited, on their colour's tint.
 class _PersonSquare extends StatelessWidget {
   const _PersonSquare({
-    required this.ledger,
+    required this.book,
+    required this.debts,
     required this.person,
     required this.onTap,
   });
 
-  final Ledger ledger;
-  final Account person;
+  final BookView book;
+  final DebtsReads debts;
+  final BookAccount person;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final owed = ledger.reportService.owedBy(person.id);
+    final owed = debts.owedBy(person.id);
     final oldest = owed.isEmpty ? null : owed.last.$1.date;
     final color = nameColor(person.name);
     final ink = deepOf(color);
     // In the person's own currency (review 41): US\$125 is not 12,500.
-    final amount = ledger.moneyIn(
-      owedFrom(ledger.balanceService, person),
-      person.currency,
-    );
+    final amount = Shown(book.amountsHidden)
+        .moneyIn(debts.owedFrom(person.id), person.currency);
     final age = oldest == null
-        ? '沒有欠款'
-        : '最久 ${countOf(daysSince(ledger.today, oldest), CountUnit.days)}';
+        ? LoansWords.nothingOwed
+        : LoansWords.oldest(
+            countOf(daysSince(book.today, oldest), CountUnit.days),
+          );
     return ColorCard(
       color: color,
       radius: Radii.largeIncreased,
       onTap: onTap,
       // Read from the name on, not the initial on the round mark.
-      label: '${person.name}，欠你 $amount，$age',
+      label: LoansWords.personSaid(person.name, amount, age),
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
         Space.s4,
@@ -493,7 +494,7 @@ List<LineRun> debtBoardRuns(
   String title,
   int count,
   Widget Function(int i) row, {
-  String empty = '還沒有紀錄',
+  String empty = LoansWords.noRecords,
 }) => [
   LineRun.one(RuleHead(title)),
   if (count == 0)

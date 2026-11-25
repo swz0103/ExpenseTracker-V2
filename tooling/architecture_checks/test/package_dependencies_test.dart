@@ -14,7 +14,11 @@ const corePackages = {
   'packages/core': <String>{},
   'packages/domain': {'packages/core'},
   'packages/kernel': {'packages/core'},
-  'packages/shell': {'packages/core', 'packages/kernel'},
+  'packages/shell': {
+    'packages/core',
+    'packages/kernel',
+    'packages/ledger/entries',
+  },
   'packages/design': {'packages/core', 'packages/shell'},
   'packages/ledger/trade_costs': {'packages/core'},
   'packages/ledger/entries': {'packages/core', 'packages/ledger/trade_costs'},
@@ -30,8 +34,10 @@ const corePackages = {
   'infrastructure/market': {'packages/core'},
 };
 
-/// What a module may list: the core, the shell and the design system,
-/// never another module (nor the data packages or the app).
+/// What a module may list: core, kernel, any of the ledger's subject
+/// packages (`packages/ledger/*`), the shell and the design system;
+/// never another module, the data packages, `packages/domain` or the
+/// app.
 bool moduleMayList(String dependency) =>
     {
       'packages/core',
@@ -108,7 +114,8 @@ void main() {
     );
   });
 
-  test('a module lists only the core and the shell, never another module', () {
+  test('a module lists only the core, the shell and the design system, '
+      'never another module', () {
     expect(modules, contains('modules/loans'));
     final offenders = <String>[
       for (final module in modules)
@@ -138,7 +145,8 @@ void main() {
       final path = p.relative(f.path, from: app).replaceAll(r'\', '/');
       final text = f.readAsStringSync();
       for (final name in names) {
-        if (!text.contains("'package:$name/feature/")) continue;
+        // Either quote, an import or an export (review 46, 13).
+        if (!RegExp('[\'"]package:$name/feature/').hasMatch(text)) continue;
         if (path == compositionRoot) {
           rooted++;
         } else {

@@ -2,21 +2,19 @@
 /// colour, its glyph, what a screen reader says, and a stable id for the
 /// home widget. The only place status words are written; whether a state
 /// holds is decided by the rules (`packages/domain` for cards and
-/// holdings, `src/core/ledger/rules/` for budgets, recurring items and
-/// advances), never here and never on a screen.
+/// holdings, `src/core/ledger/rules/` for budgets and recurring items),
+/// never here and never on a screen. A module's statuses are shown by
+/// the module (the loans module's advances), in the same [StatusLook].
 library;
 
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
 import 'package:domain/investments.dart' show HoldingStatus;
-import 'package:flutter/widgets.dart';
 
 import 'package:design/glyphs.dart';
-import 'package:design/shape.dart';
-import 'package:design/spacing.dart';
+import 'package:design/status_look.dart';
 import 'package:design/theme.dart';
 
-import '../../src/core/ledger/rules/advance_rules.dart';
 import '../../src/core/ledger/rules/budget_rules.dart';
 import '../../src/core/ledger/rules/recurring_rules.dart';
 
@@ -25,31 +23,9 @@ import 'package:design/display/date.dart';
 
 import 'status_messages.dart';
 
+export 'package:design/status_look.dart';
+
 export 'status_messages.dart';
-
-/// One status as it is shown: [words] on screen, in [color] with
-/// [glyph], read out as [spoken]; [id] names the state for the home
-/// widget, which shows the words it is given and colours by the id.
-final class StatusLook {
-  const StatusLook({
-    required this.id,
-    required this.words,
-    required this.color,
-    required this.glyph,
-    this.alerts = false,
-    String? spoken,
-  }) : spoken = spoken ?? words;
-
-  final String id;
-  final String words;
-  final Color color;
-  final Glyph glyph;
-  final String spoken;
-
-  /// Whether the state asks for attention: the one treatment for it is
-  /// the [StatusBadge].
-  final bool alerts;
-}
 
 /// A card's last statement on screen: 已繳清, 11/20 繳款 · 還有 3 天,
 /// 今天繳款 or 已逾期 2 天, short enough for an account card's line; read
@@ -200,60 +176,6 @@ StatusLook recurringLook(RecurringPeriodStatus status) => switch (status) {
     glyph: Glyph.hourglass,
   ),
 };
-
-/// A sum paid for someone on screen.
-StatusLook advanceLook(AdvanceStatus status) => switch (status) {
-  AdvanceStatus.open => const StatusLook(
-    id: 'open',
-    words: StatusWords.open,
-    color: AppColors.muted,
-    glyph: Glyph.hourglass,
-  ),
-  AdvanceStatus.partlySettled => const StatusLook(
-    id: 'partlySettled',
-    words: StatusWords.partlySettled,
-    color: Palette.gold,
-    glyph: Glyph.coins,
-  ),
-  AdvanceStatus.settled => const StatusLook(
-    id: 'settled',
-    words: StatusWords.settled,
-    color: AppColors.positive,
-    glyph: Glyph.check,
-  ),
-};
-
-/// The one visual treatment of a status that asks for attention: its
-/// words on a small block of its colour.
-class StatusBadge extends StatelessWidget {
-  const StatusBadge(this.look, {super.key});
-
-  final StatusLook look;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s2,
-        vertical: Space.half,
-      ),
-      decoration: BoxDecoration(
-        color: look.color,
-        borderRadius: BorderRadius.circular(Radii.small),
-      ),
-      child: Text(
-        look.words,
-        semanticsLabel: look.spoken,
-        textScaler: TextScaler.noScaling,
-        style: const TextStyle(
-          fontSize: TextSize.caption,
-          fontWeight: FontWeight.w800,
-          color: AppColors.onAccent,
-        ),
-      ),
-    );
-  }
-}
 
 /// The words of a day of recurring items once each is booked or let go:
 /// 已入帳, 已略過, or both when the day has some of each.

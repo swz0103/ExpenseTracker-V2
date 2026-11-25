@@ -512,6 +512,13 @@ void f(int m) {
 
   group('B7-status-words', () {
     const rule = StatusWordLiterals();
+    test("a module's statuses are worded in its words file only", () {
+      final v = run(rule, {
+        'modules/loans/lib/feature/look.dart': "const a = '已結清';\n",
+        'modules/loans/lib/model/words.dart': "const a = '已結清';\n",
+      });
+      expect(v.map((e) => e.file), ['modules/loans/lib/feature/look.dart']);
+    });
     test('flags a status word in a plain, interpolated or nested literal', () {
       final v = run(rule, {
         '$_app/src/features/a/x.dart': r'''
@@ -541,6 +548,15 @@ const d = '剩下';
 
   group('B9-text-literals', () {
     const rule = TextLiterals();
+    test("a module's lib writes its words only in its words file", () {
+      final v = run(rule, {
+        'modules/loans/lib/feature/page.dart': "const a = '代墊';\n",
+        'modules/loans/lib/model/words.dart': "const a = '代墊';\n",
+        'modules/loans/test/page_test.dart': "const a = '代墊';\n",
+        'packages/design/lib/words/words.dart': "const a = '收入';\n",
+      });
+      expect(v.map((e) => e.file), ['modules/loans/lib/feature/page.dart']);
+    });
     test('counts simple, interpolated and adjacent literals once each', () {
       final v = run(rule, {
         '$_app/src/features/a/x.dart': r'''

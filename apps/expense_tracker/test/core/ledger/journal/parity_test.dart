@@ -110,11 +110,13 @@ void main() {
     expect(sheet.rows.first.accounts, [const AccountId('acct:car-loan')]);
     expect(sheet.rows.first.worth, lessThan(0));
     // A second module claiming the loans as well is a boundary to mend.
-    final twice = valuedAsTheApp(
-      holdings: ledger.holdings,
-      market: ledger.marketData,
+    final twice = Contributions();
+    installModules(
+      twice,
+      ModuleHost(
+        valuer: appValuer(holdings: ledger.holdings, market: ledger.marketData),
+      ),
     );
-    installModules(twice);
     twice
         .on(sheetClaims)
         .add(

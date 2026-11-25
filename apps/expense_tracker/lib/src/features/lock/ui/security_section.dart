@@ -1,28 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:shell/setting_topic.dart';
-
-import '../../backup/model/backup_manager.dart';
-
 import 'package:design/dialogs.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/recovery_code.dart';
+import 'package:design/settings_colors.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
+import '../../backup/model/backup_manager.dart';
 import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
 import '../../../core/platform/preferences.dart';
 import '../../../core/platform/preference_choices.dart';
 import '../../../core/messages/problem_messages.dart';
 import '../../../core/platform/screen_privacy.dart';
-
-import 'package:design/recovery_code.dart';
-import 'package:design/settings_colors.dart';
-
 import '../../../core/diagnostics/error_log.dart';
-
-import 'package:design/shape.dart';
-import 'package:design/spacing.dart';
-import 'package:design/words/words.dart';
 
 /// 安全: the password, the fingerprint, the recovery code, the backup
 /// passphrase, how soon the ledger locks by itself, hiding the screens,

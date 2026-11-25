@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import 'package:design/display/amount.dart';
 
 import '../../../../design_system/display/status.dart';

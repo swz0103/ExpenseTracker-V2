@@ -184,31 +184,50 @@ final class BookReader {
     final claims = _contributions.owned(sheetClaims);
     final rows = [
       for (final (owner, claim) in claims)
-        (owner: owner, claim: claim, worth: 0, accounts: <AccountId>[]),
+        (
+          owner: owner,
+          claim: claim,
+          worth: 0,
+          accounts: <AccountId>[],
+          unvalued: <AccountId>[],
+        ),
     ];
     var unclaimedWorth = 0;
     final unclaimed = <AccountId>[];
+    final unclaimedUnvalued = <AccountId>[];
     final contested = <AccountId, List<String>>{};
-    for (final MapEntry(key: id, :value) in worth.values.entries) {
-      final account = accounts[id]!;
+    final unpriced = worth.unvalued.toSet();
+    // Every account of the sheet, not only those with a sum: one just
+    // opened is in its row at nothing, one no valuer prices is named.
+    for (final account in accounts.all) {
+      if (!account.inNetWorth || !account.cls.isBalanceSheet) continue;
+      final id = account.id;
+      final valued = worth.values[id];
+      final unvalued = valued == null && unpriced.contains(id);
+      final value = valued ?? 0;
       final taking = [
         for (var i = 0; i < rows.length; i++)
           if (rows[i].claim.claims(account)) i,
       ];
       if (taking.isEmpty) {
         unclaimedWorth += value;
-        unclaimed.add(id);
+        (unvalued ? unclaimedUnvalued : unclaimed).add(id);
         continue;
       }
       if (taking.length > 1) {
         contested[id] = [for (final i in taking) rows[i].claim.row];
       }
       final first = rows[taking.first];
+      if (unvalued) {
+        first.unvalued.add(id);
+        continue;
+      }
       rows[taking.first] = (
         owner: first.owner,
         claim: first.claim,
         worth: first.worth + value,
         accounts: first.accounts..add(id),
+        unvalued: first.unvalued,
       );
     }
     return (
@@ -219,6 +238,7 @@ final class BookReader {
             row: r.claim.row,
             worth: r.worth,
             accounts: r.accounts,
+            unvalued: r.unvalued,
           ),
       ],
       unclaimed: (
@@ -226,6 +246,7 @@ final class BookReader {
         row: unclaimedRow,
         worth: unclaimedWorth,
         accounts: unclaimed,
+        unvalued: unclaimedUnvalued,
       ),
       net: worth.net,
       contested: contested,

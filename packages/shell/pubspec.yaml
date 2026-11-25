@@ -11,6 +11,8 @@ dependencies:
     path: ../core
   kernel:
     path: ../kernel
+  ledger_entries:
+    path: ../ledger/entries
 dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:

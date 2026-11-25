@@ -7,6 +7,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker/src/app/ledger_book.dart';
+import 'package:expense_tracker/src/app/module_pages.dart';
 
 import '../baseline/baseline_ledger.dart';
 
@@ -31,6 +33,8 @@ void main() {
         home: Scaffold(
           body: MorePage(
             ledger: ledger,
+            modules: ModulePages.installed(),
+            book: LedgerBook(ledger),
             nav: Nav(
               open: (_) {},
               back: () {},
@@ -70,6 +74,8 @@ void main() {
         home: Scaffold(
           body: MorePage(
             ledger: ledger,
+            modules: ModulePages.installed(),
+            book: LedgerBook(ledger),
             nav: Nav(
               open: (_) {},
               back: () {},

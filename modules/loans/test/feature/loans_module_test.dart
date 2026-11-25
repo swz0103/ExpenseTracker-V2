@@ -1,7 +1,16 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:kernel/kernel.dart';
 import 'package:ledger_loans/feature/loans_module.dart';
-import 'package:test/test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_entries/model.dart' show AccountKind;
+import 'package:ledger_loans/feature/debts_page.dart';
+import 'package:ledger_loans/model/debts_reads.dart';
+import 'package:shell/points.dart';
+
+import '../support/fake_book.dart';
+
+DebtsReads _reads(BookView book) => book as FakeBook;
 
 const twd = CurrencyCode('TWD');
 const accounts = OwnerId('accounts');
@@ -57,7 +66,7 @@ void main() {
       [p(bank, 50000), p(car, -300000), p(amy, 1200), p(opening, 248800)],
     );
     final contributions = Contributions();
-    LoansModule.install(contributions);
+    LoansModule.install(contributions, const ModuleHost(), debts: _reads);
     final sheet = BookReader(store, tree, contributions, twd).balanceSheet(day);
     expect(
       [for (final r in sheet.rows) (r.owner, r.row, r.worth)],
@@ -74,5 +83,106 @@ void main() {
     );
     expect(sheet.net, -248800);
     expect(sheet.contested, isEmpty);
+  });
+
+  test('installed twice into one registry, it is refused; into two, each '
+      'holds it once', () {
+    final one = Contributions();
+    LoansModule.install(one, const ModuleHost(), debts: _reads);
+    expect(
+      () => LoansModule.install(one, const ModuleHost(), debts: _reads),
+      throwsA(isA<DuplicateContribution>()),
+    );
+    final other = Contributions();
+    LoansModule.install(other, const ModuleHost(), debts: _reads);
+    expect(other.of(sheetClaims), hasLength(2));
+    expect(
+      [for (final p in other.of(ShellPoints.pages)) p.key],
+      [LoansPages.debts, LoansPages.account],
+    );
+    expect(other.of(ShellPoints.pages).last.parent, LoansPages.debts);
+    expect(
+      {for (final a in other.of(ShellPoints.accountPages)) a.kind: a.page},
+      {
+        AccountKind.loan: LoansPages.account,
+        AccountKind.receivable: LoansPages.account,
+      },
+    );
+    final more = other.of(ShellPoints.moreEntries).single;
+    expect((more.key, more.group, more.order), ('loans', MoreGroup.plans, 30));
+  });
+
+  test('the module owns the loans and the people, by their tag', () {
+    expect(
+      LoansModule.owns(money(car, AccountClass.liability, 'loan')),
+      isTrue,
+    );
+    expect(
+      LoansModule.owns(money(amy, AccountClass.asset, 'receivable')),
+      isTrue,
+    );
+    expect(LoansModule.owns(money(bank, AccountClass.asset, 'bank')), isFalse);
+  });
+
+  testWidgets('its button on 更多 says what people owe and opens its page', (
+    tester,
+  ) async {
+    final c = Contributions();
+    LoansModule.install(c, const ModuleHost(), debts: _reads);
+    final book = FakeBook(
+      accounts: const [
+        BookAccount(
+          id: 'amy',
+          name: 'Amy',
+          kind: AccountKind.receivable,
+          currency: 'TWD',
+        ),
+      ],
+      balances: {'amy': 1200},
+    );
+    final opened = <PageKey>[];
+    final more = c.of(ShellPoints.moreEntries).single;
+    await tester.pumpWidget(
+      onPhone(
+        Builder(
+          builder: (context) =>
+              more.build(context, MoreContext(book: book, open: opened.add)),
+        ),
+      ),
+    );
+    expect(find.text('欠你 1,200'), findsOneWidget);
+    await tester.tap(find.text('代墊與借貸'));
+    expect(opened, [LoansPages.debts]);
+  });
+
+  testWidgets('the account page is a person\'s or a loan\'s, and closes '
+      'for one gone', (tester) async {
+    final book = FakeBook(
+      accounts: const [
+        BookAccount(
+          id: 'amy',
+          name: 'Amy',
+          kind: AccountKind.receivable,
+          currency: 'TWD',
+        ),
+        BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+        ),
+      ],
+    );
+    for (final (id, name) in [('amy', 'Amy'), ('car', '車貸')]) {
+      await tester.pumpWidget(
+        onPhone(LoansModule.accountPage(book.page(id: id), book)),
+      );
+      expect(find.text(name), findsWidgets);
+    }
+    await tester.pumpWidget(
+      onPhone(LoansModule.accountPage(book.page(id: 'gone'), book)),
+    );
+    await tester.pump();
+    expect(book.asked, contains('back'));
   });
 }

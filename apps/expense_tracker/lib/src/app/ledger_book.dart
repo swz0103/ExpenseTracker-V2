@@ -1,0 +1,148 @@
+import 'package:flutter/widgets.dart';
+import 'package:shell/book.dart';
+
+import '../core/ledger/ledger.dart';
+import '../core/messages/validation_messages.dart';
+import '../core/navigation/nav.dart';
+import '../features/accounts/forms/account_editor.dart' as accounts;
+import '../features/accounts/forms/reconcile_sheet.dart';
+
+/// The book as a module's page reads and changes it ([BookView],
+/// [BookEdits]), over the app's [ledger]: the one place a module's page
+/// reaches the ledger, and only for what the shell's interfaces name.
+final class LedgerBook implements BookView, BookEdits {
+  const LedgerBook(this.ledger);
+
+  final Ledger ledger;
+
+  static BookAccount _view(Account a) => BookAccount(
+    id: a.id,
+    name: a.name,
+    kind: a.kind,
+    currency: a.currency,
+    principal: a.principal,
+    rate: a.loan?.rate,
+    months: a.loan?.months,
+    repay: a.loan?.repay?.name,
+  );
+
+  static Topic _topic(BookTopic topic) => switch (topic) {
+    BookTopic.entries => Topic.entries,
+    BookTopic.accounts => Topic.accounts,
+    BookTopic.categories => Topic.categories,
+    BookTopic.market => Topic.market,
+  };
+
+  @override
+  Listenable watch(Set<BookTopic> topics) =>
+      ledger.watch({for (final t in topics) _topic(t)});
+
+  @override
+  DateTime get today => ledger.today;
+
+  @override
+  bool get amountsHidden => ledger.amounts.hidden;
+
+  @override
+  List<BookAccount> openAccounts(AccountKind kind) => [
+    for (final a in ledger.accounts.open)
+      if (a.kind == kind) _view(a),
+  ];
+
+  @override
+  bool contains(String id) => ledger.accounts.contains(id);
+
+  @override
+  BookAccount account(String id) => _view(ledger.account(id));
+
+  @override
+  int balance(String id) => ledger.balanceService.balance(id);
+
+  @override
+  int finalBalance(String id) => ledger.balanceService.finalBalance(id);
+
+  @override
+  int worthOf(String account) =>
+      ledger.balanceService.worthOf(ledger.account(account));
+
+  @override
+  List<Entry> entriesOf(String id) => ledger.balanceService.entriesOf(id);
+
+  @override
+  int effect(Entry entry, String id) => ledger.balanceService.effect(entry, id);
+
+  @override
+  Entry groupLead(Entry entry) => ledger.entryQueryService.groupLead(entry);
+
+  @override
+  TransferDrafts get transferDrafts => ledger.transferDrafts;
+
+  @override
+  void rename(String id, String name) => ledger.accountCommands.updateAccount(
+    ledger.account(id).copyWith(name: name),
+  );
+
+  @override
+  bool usedOutsideTrash(String id) =>
+      ledger.accountCommands.usedOutsideTrash(id);
+
+  @override
+  int trashedNaming(String id) =>
+      ledger.accountCommands.trashedNaming(id).length;
+
+  @override
+  void discardTrashedNaming(String id) => ledger.entryCommands.discardTrashed(
+    ledger.accountCommands.trashedNaming(id),
+  );
+
+  @override
+  VoidCallback? removeAccount(String id) =>
+      ledger.accountCommands.removeAccount(id);
+
+  @override
+  String explain(RecordIssue issue) => validationMessage(issue);
+
+  @override
+  Future<bool> settleAndArchive(BuildContext context, String id, int left) =>
+      accounts.settleAndArchive(
+        context,
+        ledger,
+        ledger.account(id),
+        left: left,
+      );
+
+  @override
+  Future<void> addLoan(BuildContext context) =>
+      accounts.editLoan(context, ledger);
+
+  @override
+  Future<bool> editLoan(BuildContext context, String id) =>
+      accounts.editLoan(context, ledger, loan: ledger.account(id));
+
+  @override
+  Future<void> reconcile(BuildContext context, String id) =>
+      reconcileAccount(context, ledger, ledger.account(id));
+}
+
+/// The app frame as a module's page asks it ([ShellNav]), over the app's
+/// [Nav]: a module's page opens as the [ModuleRoute] [route] makes of
+/// it, returning to the page its module names.
+final class AppShellNav implements ShellNav {
+  const AppShellNav(this._nav, {required this.route});
+
+  final Nav _nav;
+  final ModuleRoute Function(PageKey page, {String? id}) route;
+
+  @override
+  void back() => _nav.back();
+
+  @override
+  void open(PageKey page, {String? id}) => _nav.open(route(page, id: id));
+
+  @override
+  Future<void> compose({required EntryType type, Entry? draft}) =>
+      _nav.compose(type: type, draft: draft);
+
+  @override
+  void showEntry(Entry entry) => _nav.showEntry(entry);
+}
