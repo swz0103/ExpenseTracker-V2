@@ -57,4 +57,26 @@ void main() {
       },
     );
   }
+
+  for (final dark in [false, true]) {
+    test('quiet words that say something (hint) read at 4.5:1 on every '
+        'surface, ${dark ? 'dark' : 'light'}; faint does not, so it is '
+        'only for what waits to be typed (review 41 #4)', () {
+      Shade.dark = dark;
+      const surfaces = {
+        'white': AppColors.white,
+        'paper': AppColors.paper,
+        'surface': AppColors.surface,
+      };
+      for (final MapEntry(key: name, value: under) in surfaces.entries) {
+        expect(
+          contrastOf(AppColors.hint, under),
+          greaterThanOrEqualTo(4.5),
+          reason: 'hint on $name',
+        );
+      }
+      // Faint on paper in the light theme reads at about 2.0:1.
+      expect(contrastOf(AppColors.faint, AppColors.paper), lessThan(4.5));
+    });
+  }
 }
