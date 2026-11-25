@@ -1,4 +1,5 @@
 import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:expense_tracker/src/core/formatting/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,5 +75,32 @@ void main() {
     await tester.tap(find.byKey(Keys.snack('復原')));
     await tester.pumpAndSettle();
     expect([for (final r in ledger.recurring.all) r.id], ['gym']);
+  });
+
+  testWidgets('R43 8: the amount of a US\$ item is typed in US\$', (
+    tester,
+  ) async {
+    final book = emptyBook(
+      recurring: [
+        const Recurring(
+          id: 'net',
+          name: '串流',
+          amount: 1000,
+          day: 2,
+          account: 'usd',
+          category: '娛樂',
+        ),
+      ],
+    );
+    await show(tester, 360, 1, book: book);
+    await go(tester, ['更多', '定期交易', '~管理', '串流']);
+    await tester.tap(find.bySemanticsLabel(RegExp('^金額')));
+    await tester.pumpAndSettle();
+    for (final key in ['C', '5', '0', Words.done]) {
+      await tester.tap(find.byKey(Keys.calc(key)));
+      await tester.pumpAndSettle();
+    }
+    // US\$50 typed: 5,000 cents, shown as 50.00.
+    expect(find.textContaining('50.00', findRichText: true), findsOneWidget);
   });
 }
