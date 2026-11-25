@@ -146,16 +146,20 @@ final class BudgetService {
     return false;
   }
 
-  /// [budget]'s limit for [year]/[month]: with [Budget.carry], plus what
-  /// was left of it the month before, when it counted then. Only the
-  /// month before: a leftover does not pile up.
+  /// [budget]'s limit for [year]/[month], the one it had then (D128):
+  /// with [Budget.carry], plus what was left of the month before's limit,
+  /// when it counted then. Only the month before: a leftover does not
+  /// pile up.
   int allowance(Budget budget, int year, int month) {
-    if (!budget.carry || budget.limit == 0) return budget.limit;
+    final limit = budget.limitIn(year, month);
+    if (!budget.carry || limit == 0) return limit;
     final last = monthStart(DateTime.utc(year, month), -1);
     final since = budget.since;
-    if (since != null && last.isBefore(since)) return budget.limit;
-    final left = budget.limit - spentAgainst(budget, last.year, last.month);
-    return budget.limit + (left > 0 ? left : 0);
+    if (since != null && last.isBefore(since)) return limit;
+    final left =
+        budget.limitIn(last.year, last.month) -
+        spentAgainst(budget, last.year, last.month);
+    return limit + (left > 0 ? left : 0);
   }
 }
 
