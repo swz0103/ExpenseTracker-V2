@@ -313,7 +313,10 @@ class _ImportPageState extends State<_ImportPage> {
         Space.s6,
       ),
       children: [
-        _summary(found, chosen.entries.fold(0, (sum, e) => sum + e.amount)),
+        _summary(
+          found,
+          chosen.totals((id) => widget.ledger.account(id).currency),
+        ),
         const SizedBox(height: Space.s2),
         _accountChoice(),
         if (added.isNotEmpty) ...[
@@ -343,8 +346,9 @@ class _ImportPageState extends State<_ImportPage> {
     );
   }
 
-  /// 讀到: how many entries, their [total], and the lines skipped.
-  Widget _summary(Import found, int total) {
+  /// 讀到: how many entries, what they change the book by in each
+  /// currency ([Import.totals]), and the lines skipped.
+  Widget _summary(Import found, Map<String, int> totals) {
     final color = _color;
     return ColorCard(
       color: color,
@@ -372,7 +376,8 @@ class _ImportPageState extends State<_ImportPage> {
                   ),
                 ),
                 Text(
-                  '合計 ${widget.ledger.money(total)}',
+                  '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.ledger.moneySigned(value) : widget.ledger.orDots('${value < 0 ? '−' : '+'}'
+                          '${amountIn(value.abs(), key)}')].join('、')}',
                   style: TextStyle(
                     fontSize: TextSize.body,
                     color: deepOf(color),

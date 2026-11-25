@@ -80,6 +80,22 @@ void main() {
     expect(result.problems, ['第 5 行：帳戶「美元戶」是美元，這一行的金額是日圓']);
   });
 
+  test('review 53 4: the preview\'s total adds income and takes away '
+      'spending, per currency; transfers are left out', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶,轉入帳戶,台幣金額\n'
+      '2026-10-01,收入,50000,銀行,,\n'
+      '2026-10-02,支出,1000,銀行,,\n'
+      '2026-10-03,轉帳,3000,銀行,現金,\n'
+      '2026-10-04,支出,USD 12.50,美金帳戶,,400\n',
+      fallback: 'cash',
+    );
+    expect(result.problems, isEmpty);
+    // 50,000 - 1,000 = 49,000; US$12.50 spent is -1,250 cents.
+    expect(result.totals((_) => 'TWD'), {'TWD': 49000, 'USD': -1250});
+  });
+
   test('every amount column is read as strictly as 金額: a fee, a tax, '
       'what a transfer brings in and the NT\$ worth, each said by its '
       'column (review 16: CSV per column)', () {
