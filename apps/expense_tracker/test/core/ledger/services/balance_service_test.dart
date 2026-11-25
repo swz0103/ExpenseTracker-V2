@@ -125,6 +125,31 @@ void main() {
     expect(book.balances.assets, 1000);
   });
 
+  test('review 51 5: an archived foreign account holding nothing is not '
+      'named for want of a rate; one still holding money is', () {
+    final book = Book(
+      accounts: const [
+        Account(
+          'gone',
+          '舊美元',
+          AccountKind.bank,
+          0,
+          currency: 'USD',
+          archived: true,
+        ),
+        Account(
+          'kept',
+          '舊日圓',
+          AccountKind.bank,
+          500,
+          currency: 'JPY',
+          archived: true,
+        ),
+      ],
+    );
+    expect(book.balances.unrated.map((a) => a.id), ['kept']);
+  });
+
   test('a foreign account counts at its rate once there is one', () {
     final book = Book(
       accounts: const [

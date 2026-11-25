@@ -15,6 +15,12 @@ abstract final class Words {
   static const fee = '手續費';
   static const lend = '代墊';
 
+  // What the book is worth (D63): what is held, what is owed, and the two
+  // together.
+  static const netWorth = '淨資產';
+  static const assets = '資產';
+  static const debts = '負債';
+
   // What a book holds.
   static const account = '帳戶';
   static const category = '分類';

@@ -177,10 +177,10 @@ class _NetWorth extends StatelessWidget {
         net -
         ledger.balanceService.netWorthAt(monthEnd(today.year, today.month - 1));
     final parts = [
-      ('資產', worth.saved, AppColors.bank),
+      (Words.assets, worth.saved, AppColors.bank),
       (Words.investment, worth.invested, AppColors.holdings),
       (Words.lend, worth.lent, AppColors.receivable),
-      ('負債', worth.owed, AppColors.card),
+      (Words.debts, worth.owed, AppColors.card),
     ];
     final shown = [
       for (final p in parts)
@@ -188,7 +188,7 @@ class _NetWorth extends StatelessWidget {
     ];
     return HeroFigure(
       icon: Glyph.wallet,
-      label: '淨資產',
+      label: Words.netWorth,
       value: ledger.money(net),
       valueColor: AppColors.ofBalance(net),
       trailing: moved == 0
