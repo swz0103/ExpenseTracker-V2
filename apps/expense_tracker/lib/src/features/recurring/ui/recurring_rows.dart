@@ -59,6 +59,11 @@ class RecurringRow extends StatelessWidget {
       radius: Radii.large,
       onTap: onTap,
       label: '${item.name}，$sub${next.isEmpty ? '' : '，下次 $next'}',
+      spoken: ledger.spoken(
+        item.amount,
+        currency: ledger.account(item.account).currency,
+        sense: item.income ? AmountSense.income : AmountSense.spending,
+      ),
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
         Space.s2,
