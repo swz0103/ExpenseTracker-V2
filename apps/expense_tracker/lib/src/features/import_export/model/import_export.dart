@@ -99,6 +99,31 @@ final class Import {
   /// 略過 N 行 lists them.
   final List<String> problems;
 
+  /// What these entries change the book by, by currency (review 53 4):
+  /// income and cash dividends add, spending takes away, each in its
+  /// account's currency ([currencyOf] an account of the book; one this
+  /// import adds is found among [accounts]). Transfers and trades only
+  /// move money between accounts and are left out. NT\$ first, the rest
+  /// in the order they first appear.
+  Map<String, int> totals(String Function(String account) currencyOf) {
+    final made = {for (final a in accounts) a.id: a.currency};
+    final sums = <String, int>{homeCode: 0};
+    for (final e in entries) {
+      final sign = switch (e.type) {
+        EntryType.income || EntryType.dividend => 1,
+        EntryType.expense => -1,
+        _ => 0,
+      };
+      if (sign == 0) continue;
+      final currency = made[e.account] ?? currencyOf(e.account);
+      sums[currency] = (sums[currency] ?? 0) + sign * e.amount;
+    }
+    return {
+      for (final MapEntry(:key, :value) in sums.entries)
+        if (value != 0 || key == homeCode) key: value,
+    };
+  }
+
   /// This import with only the entries at [kept] (their places in
   /// [entries]), and only the new accounts and categories those use.
   Import only(Set<int> kept) {
