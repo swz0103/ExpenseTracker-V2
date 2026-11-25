@@ -305,6 +305,13 @@ final class ArchivedOwing extends RecordIssue {
   const ArchivedOwing();
 }
 
+/// An account's kind changed while entries, deleted ones that may come
+/// back or recurring items name it (D125): its balance and the rules its
+/// entries were kept by would be read as another kind's.
+final class KindChangeInUse extends RecordIssue {
+  const KindChangeInUse();
+}
+
 /// A statement close moved where the card's schedule cannot hold it:
 /// more than a week from its scheduled day, or not before its payment.
 final class CloseMoveRefused extends RecordIssue {

@@ -61,6 +61,7 @@ void main() {
     const LoanRateTooHigh(10000): '利率不能超過 100%，請確認是否打錯',
     const CloseMoveRefused(): '結帳日只能前後調整 7 天內，而且要在繳款日之前',
     const ArchivedOwing(): '還有沒結清的款項，結清後才能封存',
+    const KindChangeInUse(): '已有紀錄的帳戶不能改類型',
     const NegativeBudgetLimit(): '預算額度不能是負數',
     const WarningOutOfRange(): '提醒比例要在 1% 到 100% 之間',
   };

@@ -167,6 +167,34 @@ final class AccountForm {
     return plainIn(account.kind.isDebt ? -balance : balance, account.currency);
   }
 
+  /// Whether the account's kind can no longer change: entries, deleted
+  /// ones that may come back or recurring items name it, kept by the
+  /// rules of its kind (D125).
+  bool get kindLocked {
+    final before = old;
+    return before != null && ledger.accountCommands.isUsed(before.id);
+  }
+
+  /// Whether picking [next] asks first: an account already kept, with
+  /// nothing naming it, starts its balance and rules over (D125).
+  bool asksBeforeKind(AccountKind next) =>
+      old != null && next != kind && !kindLocked;
+
+  /// The kind picked. An account already kept starts over as the new
+  /// kind (D125): no balance, no credit limit, the usual billing days,
+  /// and in NT\$ when the kind is kept in NT\$ only. One with records
+  /// keeps its kind ([kindLocked]).
+  void changeKind(AccountKind next) {
+    if (next == kind || kindLocked) return;
+    kind = next;
+    if (old == null) return;
+    balance = '0';
+    limit = '';
+    closing = 1;
+    due = 15;
+    if (!foreignAllowed) currency = homeCode;
+  }
+
   /// Cards and loans are kept in NT$.
   bool get foreignAllowed => !kind.isDebt;
 
@@ -192,6 +220,9 @@ final class AccountForm {
         _ => null,
       },
     );
+    if (found.isEmpty && kind != old?.kind && kindLocked) {
+      return kindChangeInUseWords;
+    }
     return found.isEmpty
         ? balanceProblem ?? rateProblem ?? limitProblem ?? discountProblem
         : validationMessage(found.first);
@@ -310,7 +341,8 @@ final class AccountForm {
       limit: terms.limit,
       archived: before.archived,
       inNetWorth: counted,
-      currency: before.currency,
+      // An account starting over as a card or loan (D125) is in NT\$.
+      currency: foreignAllowed ? before.currency : homeCode,
       closes: before.closes,
       history: before.history,
       principal: typedPrincipal,
