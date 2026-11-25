@@ -1,19 +1,15 @@
-import 'package:flutter/material.dart';
-
-
-import 'package:design/display/amount.dart';
-import 'package:design/glyphs.dart';
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/shown_amounts.dart';
-
+import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
-
-import '../model/debts.dart';
-
+import 'package:design/theme.dart';
 import 'package:design/words/progress_words.dart';
+import 'package:flutter/material.dart';
+import 'package:shell/book.dart';
+
+import '../model/debts_reads.dart';
+import '../model/words.dart';
 
 /// How much of a loan is paid, as a ring with the share in the middle.
 class PaidRing extends StatelessWidget {
@@ -66,24 +62,24 @@ class PaidRing extends StatelessWidget {
 class DebtLoanCard extends StatelessWidget {
   const DebtLoanCard({
     super.key,
-    required this.ledger,
+    required this.shown,
+    required this.debts,
     required this.loan,
     required this.onTap,
   });
 
-  final Ledger ledger;
-  final Account loan;
+  final Shown shown;
+  final DebtsReads debts;
+  final BookAccount loan;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final share = paidShare(ledger.balanceService, loan);
+    final share = debts.paidShare(loan.id);
     final principal = loan.principal;
     final color = nameColor(loan.name);
     final ink = deepOf(color);
-    final owed = ledger.orDots(
-      groupDigits(owedOn(ledger.balanceService, loan)),
-    );
+    final owed = shown.money(debts.owedOn(loan.id));
     return ColorCard(
       color: color,
       onTap: onTap,
@@ -91,9 +87,9 @@ class DebtLoanCard extends StatelessWidget {
       // it; the ring's share last.
       label: [
         loan.name,
-        if (principal != null) '原借 ${ledger.orDots(groupDigits(principal))}',
-        '尚欠 $owed',
-        if (share != null) '已還 ${ratioWholePercent(share)}',
+        if (principal != null) LoansWords.borrowed(shown.money(principal)),
+        '${LoansWords.left} $owed',
+        if (share != null) LoansWords.repaid(ratioWholePercent(share)),
       ].join('，'),
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
@@ -124,7 +120,7 @@ class DebtLoanCard extends StatelessWidget {
                 ),
                 if (principal != null)
                   OneLine(
-                    '原借 ${ledger.orDots(groupDigits(principal))}',
+                    LoansWords.borrowed(shown.money(principal)),
                     style: TextStyle(fontSize: TextSize.small, color: ink),
                   ),
               ],
@@ -134,7 +130,7 @@ class DebtLoanCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '尚欠',
+                LoansWords.left,
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
               Text(

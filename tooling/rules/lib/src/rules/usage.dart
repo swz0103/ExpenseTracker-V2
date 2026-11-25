@@ -276,7 +276,9 @@ final class StatusWordLiterals extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnderAny(statusWordScopes) && !file.isUnderAny(statusWordOwners);
+      (file.isUnderAny(statusWordScopes) || isModuleLib(file.path)) &&
+      !file.isUnderAny(statusWordOwners) &&
+      !isModuleWords(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {
@@ -305,7 +307,9 @@ final class TextLiterals extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnderAny(textScopes) && !file.isUnderAny(textOwners);
+      (file.isUnderAny(textScopes) || isModuleLib(file.path)) &&
+      !file.isUnderAny(textOwners) &&
+      !isModuleWords(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {

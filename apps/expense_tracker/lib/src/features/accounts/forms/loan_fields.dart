@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
-import '../../../core/widgets/icons.dart';
-
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+
+import 'package:ledger_loans/model/words.dart' show repayName;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/calculator.dart';

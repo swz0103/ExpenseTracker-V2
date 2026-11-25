@@ -22,12 +22,6 @@ List<Account> openLoans(AccountReader accounts) => [
     if (a.kind == AccountKind.loan) a,
 ];
 
-/// Whole days from [day] to [today].
-int daysSince(DateTime today, DateTime day) {
-  final days = today.difference(day).inDays;
-  return days < 0 ? 0 : days;
-}
-
 /// What [person] owes in all, as a positive amount or nothing.
 int owedFrom(BalanceService balances, Account person) {
   final balance = balances.balance(person.id);

@@ -1,8 +1,9 @@
-# Stricter than the SDK default, as for every package since the new
-# architecture (ADR-0001, health check G9-16), on top of Dart's recommended lints.
-include: package:lints/recommended.yaml
+# As the app's: Flutter's recommended lints, stricter casts and types.
+include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  exclude:
+    - build/**
   language:
     strict-casts: true
     strict-raw-types: true
@@ -16,3 +17,4 @@ linter:
     - prefer_final_fields
     - test_types_in_equals
     - unawaited_futures
+    - comment_references

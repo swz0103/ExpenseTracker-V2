@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-
 import 'package:design/display/amount.dart';
 
 import '../core/diagnostics/error_log.dart';

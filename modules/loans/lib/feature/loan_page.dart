@@ -1,0 +1,152 @@
+import 'package:design/design_system.dart';
+import 'package:design/display/date.dart';
+import 'package:design/display/shown.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
+import 'package:ledger_entries/model.dart';
+import 'package:shell/book.dart';
+
+import '../calc/loan_plan.dart';
+import '../model/debts_reads.dart';
+import '../model/words.dart';
+import 'debts_loan_card.dart';
+import 'debts_page.dart';
+
+/// How a loan is paid back, by the name the book keeps
+/// ([BookAccount.repay]); 本息平均 when none is kept.
+LoanRepay repayOf(String? name) =>
+    LoanRepay.values.asNameMap()[name] ?? LoanRepay.even;
+
+/// The page of one loan: how much is paid as a big ring, what is left,
+/// what was taken out and paid; ⋯ with 編輯 and 對帳; 記一筆還款; and
+/// every payment with the account it came from.
+class LoanPage extends StatelessWidget {
+  const LoanPage({
+    super.key,
+    required this.page,
+    required this.debts,
+    required this.loanId,
+  });
+
+  final PageContext page;
+  final DebtsReads debts;
+  final String loanId;
+
+  BookView get _book => page.book;
+  ShellNav get _nav => page.nav;
+  Shown get _shown => Shown(_book.amountsHidden);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      // The loan's terms, balance and payments.
+      listenable: _book.watch(const {BookTopic.entries, BookTopic.accounts}),
+      builder: (context, _) {
+        if (!_book.contains(loanId)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _nav.back());
+          return const SizedBox.shrink();
+        }
+        final loan = _book.account(loanId);
+        final owed = debts.owedOn(loan.id);
+        final share = debts.paidShare(loan.id);
+        final color = nameColor(loan.name);
+        final entries = _book.entriesOf(loan.id);
+        // Rows built as they come on screen, however many payments.
+        return HeadedList.lazy(
+          padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
+          header: CenterHeader(loan.name, onBack: _nav.back),
+          runs: [
+            LineRun.each([
+              DebtHero(
+                color: color,
+                lead: share == null
+                    ? SquareIcon(Glyph.loan, color, size: 60)
+                    : PaidRing(share: share, color: color, size: 96),
+                label: LoansWords.left,
+                value: _shown.money(owed),
+                lines: _lines(loan, owed),
+                menu: DotsMenu([
+                  DotsItem(Glyph.edit, Words.edit, () async {
+                    final gone = await page.edits.editLoan(context, loan.id);
+                    if (gone) _nav.back();
+                  }),
+                  DotsItem(
+                    Glyph.check,
+                    LoansWords.reconcile,
+                    () => page.edits.reconcile(context, loan.id),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: Space.s3),
+              _payButton(loan, color),
+            ]),
+            ...debtBoardRuns(
+              LoansWords.payments,
+              entries.length,
+              (i) => _paymentRow(entries[i], loan, color),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The lines under what is owed: what was borrowed and paid, and the
+  /// month's payment when the loan's terms give one.
+  List<String> _lines(BookAccount loan, int owed) {
+    final principal = loan.principal;
+    final repay = repayOf(loan.repay);
+    return [
+      if (principal != null) ...[
+        LoansWords.borrowed(_shown.money(principal)),
+        LoansWords.repaid(
+          _shown.money(principal - owed < 0 ? 0 : principal - owed),
+        ),
+      ],
+      if (loanPlan(
+            amount: principal,
+            rate: loan.rate,
+            months: loan.months,
+            repay: repay,
+          )
+          case final plan?)
+        LoansWords.monthly(repayName(repay), _shown.money(plan.first)),
+    ];
+  }
+
+  /// 記一筆還款: opens the composer on a payment into [loan].
+  Widget _payButton(BookAccount loan, Color color) {
+    return DebtAction(
+      glyph: Glyph.add,
+      label: LoansWords.pay,
+      color: color,
+      solid: true,
+      onTap: () => _nav.compose(
+        type: EntryType.transfer,
+        draft: _book.transferDrafts.payInto(loan.id),
+      ),
+    );
+  }
+
+  /// A payment into the loan with the account it came from, or the money
+  /// taken out.
+  Widget _paymentRow(Entry e, BookAccount loan, Color color) {
+    return QuoteRow(
+      onTap: () => _nav.showEntry(e),
+      lead: SquareIcon(
+        e.to == loan.id ? Glyph.check : Glyph.loan,
+        color,
+        size: 40,
+      ),
+      title: e.to == loan.id
+          ? LoansWords.payment(formatMd(e.date))
+          : '${e.title} ${formatMd(e.date)}',
+      detail: e.to == loan.id
+          ? LoansWords.from(_book.account(e.account).name)
+          : null,
+      trailing: RowFigure(_shown.money(e.amount)),
+    );
+  }
+}

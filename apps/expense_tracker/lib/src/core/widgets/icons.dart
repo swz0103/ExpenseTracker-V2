@@ -361,10 +361,3 @@ Color entryColor(EntryType type) => switch (type) {
   EntryType.transfer => AppColors.transfer,
   EntryType.buy => AppColors.investment,
 };
-
-/// [LoanRepay] as the form names it.
-String repayName(LoanRepay repay) => switch (repay) {
-  LoanRepay.even => '本息平均',
-  LoanRepay.principal => '本金平均',
-  LoanRepay.interest => '只繳息',
-};

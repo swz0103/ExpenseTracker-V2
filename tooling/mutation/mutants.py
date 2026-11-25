@@ -8,7 +8,7 @@ ASOF = 'test/scenarios/ledger/as_of_today_test.dart'
 AREAS = {
  'core':    ('packages/core', 'dart test'),
  'trade':   ('packages/ledger/trade_costs', 'dart test'),
- 'loans':   ('modules/loans', 'dart test'),
+ 'loans':   ('modules/loans', 'flutter test'),
  'entries': ('packages/ledger/entries', 'dart test'),
  'domain':  ('packages/domain', 'dart test'),
  'balance': flt('test/core/ledger/services/balance_service_test.dart', ASOF),

@@ -16,23 +16,33 @@ final class SheetClaim {
   final bool Function(LedgerAccount account) claims;
 }
 
-/// Where modules claim accounts for the balance sheet's rows.
-const sheetClaims = ContributionPoint<SheetClaim>('sheet.claims');
+/// Where modules claim accounts for the balance sheet's rows; no two
+/// claims may name one row.
+const sheetClaims = ContributionPoint<SheetClaim>('sheet.claims', keyOf: _row);
+
+Object? _row(SheetClaim claim) => claim.row;
 
 /// A row of the balance sheet: who claimed it, its name, what its
 /// accounts are worth in the book's currency (a liability below nothing)
-/// and which accounts they are. The row no module claimed has no owner.
+/// and which accounts they are, an account with nothing posted yet
+/// among them at nothing; [unvalued] are those of its accounts no valuer
+/// can price (a currency with no rate), left out of [worth] as they are
+/// left out of the net. The row no module claimed has no owner.
 typedef SheetRow = ({
   OwnerId? owner,
   String row,
   int worth,
   List<AccountId> accounts,
+  List<AccountId> unvalued,
 });
 
-/// The balance sheet at a day: a row per claim, in the order claimed,
-/// and [unclaimed], the accounts no claim took, so the rows always add up
-/// to [net]. An account two claims take counts in the first and is named
-/// in [contested]: a module boundary to mend, never a figure counted
+/// The balance sheet at a day: a row per claim, in the order claimed
+/// (the order `installModules` installs them in: the line order there
+/// decides which row a contested account counts in), and [unclaimed],
+/// the accounts no claim took, so the rows always add up to [net]. An
+/// account kept out of net worth (`inNetWorth` false) is in no row. An
+/// account two claims take counts in the first and is named in
+/// [contested]: a module boundary to mend, never a figure counted
 /// twice.
 typedef BalanceSheet = ({
   List<SheetRow> rows,

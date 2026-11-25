@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
+import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:shell/points.dart';
 import 'package:shell/setting_topic.dart';
 
@@ -8,7 +9,7 @@ const module = OwnerId('loans');
 const transfer = IntentType('transfer');
 
 /// A whole NT$ amount, kept as an int.
-const paid = Slot<int>('loans.paid', encode: _same, decode: _whole);
+const paid = Slot<int>(SlotId('loans.paid'), encode: _same, decode: _whole);
 Object? _same(int value) => value;
 int? _whole(Object? kept) => kept is int ? kept : null;
 
@@ -16,7 +17,8 @@ void main() {
   test('no two points share a name', () {
     final names = [for (final p in ShellPoints.all) p.name];
     expect(names.toSet(), hasLength(names.length));
-    expect(names, hasLength(12));
+    expect(names, hasLength(ShellPoints.all.length));
+    expect(names, contains('shell.pages'));
   });
 
   test('a module adds to a point, the screen reads it with who added it', () {
@@ -24,6 +26,7 @@ void main() {
     final item = SettingsItem(
       page: const SettingsPageKey('loans'),
       topic: const SettingTopic('貸款提醒', words: ['還款']),
+      order: 10,
       build: (_) => const SizedBox(),
     );
     c.on(ShellPoints.settings).add(module, item);
@@ -34,6 +37,7 @@ void main() {
           OverviewBlockItem(
             key: 'loans',
             title: '貸款',
+            order: 30,
             build: (_) => const Text(''),
           ),
         );
@@ -125,11 +129,15 @@ void main() {
           .on(ShellPoints.importColumns)
           .add(
             module,
-            ImportColumn(headers: const ['還款'], slot: paid, read: int.tryParse),
+            ImportColumn.of(
+              headers: const ['還款'],
+              slot: paid,
+              read: int.tryParse,
+            ),
           );
       c
           .on(ShellPoints.formDefaults)
-          .add(module, FormDefault(slot: paid, suggest: (_) => 5059));
+          .add(module, FormDefault.of(slot: paid, suggest: (_) => 5059));
       c
           .on(ShellPoints.reminders)
           .add(module, ReminderSource(key: 'loans.due', due: (_) => const []));
@@ -158,8 +166,12 @@ void main() {
           );
       expect(c.of(ShellPoints.entryMarks).single.kind, transfer);
       expect(c.of(ShellPoints.editors).single.kind, transfer);
-      expect(c.of(ShellPoints.importColumns).single.read('12'), 12);
-      expect(c.of(ShellPoints.formDefaults).single.suggest(Draft()), 5059);
+      final read = Draft();
+      expect(c.of(ShellPoints.importColumns).single.apply(read, '12'), isTrue);
+      expect(read.get(paid), 12);
+      final suggested = Draft();
+      c.of(ShellPoints.formDefaults).single.apply(suggested);
+      expect(suggested.get(paid), 5059);
       expect(
         c.of(ShellPoints.reminders).single.due(Day.stored(20261125)),
         isEmpty,
@@ -172,4 +184,115 @@ void main() {
       );
     },
   );
+
+  testWidgets('read back from their points, the typed items of a module '
+      'keep their own type (review 46, 6)', (tester) async {
+    final c = Contributions();
+    c
+        .on(ShellPoints.importColumns)
+        .add(
+          module,
+          ImportColumn.of<int>(
+            headers: const ['還款'],
+            slot: paid,
+            read: int.tryParse,
+          ),
+        );
+    c
+        .on(ShellPoints.formDefaults)
+        .add(module, FormDefault.of<int>(slot: paid, suggest: (_) => 7));
+    c
+        .on(ShellPoints.composerFields)
+        .add(
+          module,
+          ComposerField<int>(
+            slot: paid,
+            order: 1,
+            build: (context, host) => Text('${host.value}'),
+          ),
+        );
+    // As the importer and the composer read them: without the slot's
+    // type, which used to fail with a TypeError.
+    final column = c.of(ShellPoints.importColumns).single;
+    final draft = Draft();
+    expect(column.apply(draft, 'abc'), isFalse);
+    expect(draft.toJson(), isEmpty);
+    expect(column.apply(draft, '12'), isTrue);
+    expect(column.slot, paid.id);
+    final empty = Draft();
+    c.of(ShellPoints.formDefaults).single.apply(empty);
+    expect(empty.get(paid), 7);
+    // What the person typed is kept, not suggested over.
+    c.of(ShellPoints.formDefaults).single.apply(draft);
+    expect(draft.get(paid), 12);
+    final ComposerField<Object> field = c.of(ShellPoints.composerFields).single;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => field.buildIn(context, draft, changed: () {}),
+        ),
+      ),
+    );
+    expect(find.text('12'), findsOneWidget);
+  });
+
+  test('a point keys its items: one installed twice is refused', () {
+    final c = Contributions();
+    final page = ShellPage(
+      key: const PageKey('loans.debts'),
+      build: (_, _) => const SizedBox(),
+    );
+    c.on(ShellPoints.pages).add(module, page);
+    expect(
+      () => c.on(ShellPoints.pages).add(module, page),
+      throwsA(isA<DuplicateContribution>()),
+    );
+    c
+        .on(ShellPoints.accountPages)
+        .add(
+          module,
+          const AccountPages(
+            kind: AccountKind.loan,
+            page: PageKey('loans.debts'),
+          ),
+        );
+    expect(
+      () => c
+          .on(ShellPoints.accountPages)
+          .add(
+            const OwnerId('cards'),
+            const AccountPages(kind: AccountKind.loan, page: PageKey('x')),
+          ),
+      throwsA(isA<DuplicateContribution>()),
+    );
+    final field = ComposerField<int>(
+      slot: paid,
+      order: 1,
+      build: (_, _) => const SizedBox(),
+    );
+    c.on(ShellPoints.composerFields).add(module, field);
+    expect(
+      () => c.on(ShellPoints.composerFields).add(const OwnerId('other'), field),
+      throwsA(isA<DuplicateContribution>()),
+    );
+  });
+
+  test('更多 reads its entries by group, then order, then owner', () {
+    MoreEntry entry(String key, MoreGroup group, int order) => MoreEntry(
+      key: key,
+      group: group,
+      order: order,
+      build: (_, _) => const SizedBox(),
+    );
+    final c = Contributions();
+    c.on(ShellPoints.moreEntries)
+      ..add(const OwnerId('b'), entry('setup', MoreGroup.setup, 5))
+      ..add(const OwnerId('b'), entry('b30', MoreGroup.plans, 30))
+      ..add(const OwnerId('a'), entry('a30', MoreGroup.plans, 30))
+      ..add(const OwnerId('a'), entry('first', MoreGroup.reports, 99));
+    expect(
+      [for (final e in c.sorted(ShellPoints.moreEntries)) e.key],
+      ['first', 'a30', 'b30', 'setup'],
+    );
+  });
 }

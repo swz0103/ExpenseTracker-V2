@@ -37,12 +37,6 @@ abstract final class FlowWords {
 
   /// 我的帳戶 with no account yet.
   static const noAccountsYet = '還沒有帳戶，按右上的新增開始';
-
-  /// 代墊與借貸 with no one paid for yet: how someone comes on it.
-  static const noPeopleYet = '記一筆支出時按「代墊」選人，幫忙付的錢就會記在這裡，收回時在收入選「對方還錢」';
-
-  /// 代墊與借貸 with no loan yet.
-  static const noLoansYet = '房貸、信貸或車貸，按右上的＋新增';
 }
 
 /// What settling an account or a person before archiving says: where the
@@ -62,8 +56,4 @@ abstract final class SettleWords {
   static String noAccountBody(String name) => '要先新增一個同幣別的帳戶來結清，還是保留「$name」不封存？';
 
   static const addAccount = '新增帳戶';
-
-  /// The person page's question before someone with money left is
-  /// settled and archived, for [name], under the archive rule's words.
-  static String owingBody(String name) => '要記一筆結清，再封存「$name」嗎？';
 }

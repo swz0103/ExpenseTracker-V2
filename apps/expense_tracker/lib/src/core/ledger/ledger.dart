@@ -49,7 +49,6 @@ export 'package:ledger_entries/rules.dart';
 export 'services/integrity_service.dart'
     show IntegrityProblem, MissingAccount, MissingRefundOriginal, RecordKind;
 export 'models/models.dart';
-export 'rules/advance_rules.dart';
 export 'rules/budget_rules.dart';
 export 'rules/recurring_rules.dart';
 // The narrow parts a model takes in place of the whole ledger

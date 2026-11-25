@@ -14,20 +14,29 @@ void main() {
     );
     expect(
       () => r.amend(
-        const Amender(slot: 'fx', owner: owner, order: 1, amend: convert),
+        const Amender(
+          slot: SlotId('fx'),
+          owner: owner,
+          order: 1,
+          amend: convert,
+        ),
       ),
       throwsStateError,
     );
     expect(r.types, [Move.kind, Beans.kind]);
     expect(r[const IntentType('none')], isNull);
-    expect(r.amenderOf('none'), isNull);
+    expect(r.amenderOf(const SlotId('none')), isNull);
   });
 
   test('amenders run lowest order first', () {
     Posted keep(Amendment a) => Lines(a.lines);
     final r = IntentRegistry()
-      ..amend(Amender(slot: 'late', owner: owner, order: 20, amend: keep))
-      ..amend(Amender(slot: 'early', owner: owner, order: 10, amend: keep));
+      ..amend(
+        Amender(slot: SlotId('late'), owner: owner, order: 20, amend: keep),
+      )
+      ..amend(
+        Amender(slot: SlotId('early'), owner: owner, order: 10, amend: keep),
+      );
     expect([for (final a in r.amenders) a.slot], ['early', 'late']);
   });
 

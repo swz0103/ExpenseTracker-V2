@@ -493,7 +493,6 @@ abstract final class ToolColors {
   static const investments = Palette.indigo;
   static const budgets = Palette.green;
   static const recurring = Palette.orange;
-  static const debts = Palette.violet;
   static const categories = Palette.rose;
   static const tags = Palette.gold;
   static const settings = Palette.slate;

@@ -1,5 +1,5 @@
 import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the same each month: a million at 2% over 20 years', () {
