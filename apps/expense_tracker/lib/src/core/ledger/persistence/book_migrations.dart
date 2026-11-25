@@ -280,7 +280,10 @@ void _marksFromTags(EncryptedDatabase store, RowWriter w) {
 
 /// The tags earlier versions identified these entries by, read once to
 /// give them their mark.
+// Exception to shared words: the tags as earlier versions wrote them, read
+// as they were whatever the screens say now.
 const _rewardTag = '回饋';
+// Exception to shared words: as above.
 const _annualFeeTag = '年費';
 // Exception to shared words: the tag as earlier versions wrote it, read
 // as it was whatever the screens say now.
