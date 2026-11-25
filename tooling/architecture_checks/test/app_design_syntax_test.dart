@@ -296,9 +296,6 @@ Widget d() => CupertinoActionSheet();
       'shortAmount',
     };
     const amounts = {'amount', 'arrived'};
-    // Review 41 #1, the person page, goes with the loans module (P4-0):
-    // its count may only fall.
-    const pending = {'src/features/debts/ui/person_page.dart': 4};
     bool isAmount(Expression e) => switch (e) {
       PrefixExpression(:final operand) => isAmount(operand),
       PostfixExpression(:final operand) => isAmount(operand),
@@ -330,13 +327,6 @@ Widget d() => CupertinoActionSheet();
         if (s.excusedAt(line, 'amounts with their currency')) continue;
         (faults[s.path] ??= []).add('${s.path}:$line: use amountIn');
       }
-    }
-    for (final MapEntry(key: path, value: most) in pending.entries) {
-      expect(
-        faults.remove(path)?.length ?? 0,
-        lessThanOrEqualTo(most),
-        reason: path,
-      );
     }
     final rest = faults.values.expand((f) => f).toList();
     expect(rest, isEmpty, reason: rest.join('\n'));

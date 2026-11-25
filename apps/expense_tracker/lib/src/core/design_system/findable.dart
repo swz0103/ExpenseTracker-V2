@@ -6,7 +6,8 @@ import 'package:flutter/semantics.dart';
 import 'motion.dart';
 import 'shape.dart';
 import 'theme.dart';
-import '../formatting/setting_topic.dart';
+
+import 'package:shell/setting_topic.dart';
 
 /// How long a page opened on a setting waits for its card before it says
 /// the card is not there: a card may come only once the phone has said
