@@ -362,6 +362,36 @@ final class Entry {
     mark: mark,
   );
 
+  /// This entry with its worth at [home] and what it delivers,
+  /// [received], as given: null for either works it out anew.
+  Entry withWorth({required int? home, required int? received}) => Entry(
+    id: id,
+    date: date,
+    type: type,
+    amount: amount,
+    account: account,
+    category: category,
+    note: note,
+    to: to,
+    holding: holding,
+    shares: shares,
+    recurring: recurring,
+    merchant: merchant,
+    tags: tags,
+    parts: parts,
+    fee: fee,
+    tax: tax,
+    refundOf: refundOf,
+    installments: installments,
+    average: average,
+    split: split,
+    home: home,
+    received: received,
+    group: group,
+    dayTrade: dayTrade,
+    mark: mark,
+  );
+
   /// This entry under another [id], as the store knows it after an edit.
   Entry withId(String id) => _with(id: id);
 

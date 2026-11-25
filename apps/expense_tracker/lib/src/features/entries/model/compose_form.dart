@@ -381,9 +381,58 @@ final class ComposeForm {
   List<String> categoryChoices() =>
       ledger.reportService.categoriesByUse(income: tab == ComposeMode.income);
 
+  /// What a form put aside named that the book no longer keeps open: a
+  /// category since merged away or removed, a person since archived or
+  /// removed. While the form still names one, [problem] says so rather
+  /// than save under it (review 44 3).
+  final gone = <String>{};
+
+  /// Notes the categories of a form put aside, [entry], that the book no
+  /// longer has.
+  void _noteCategoriesGone(Entry entry) {
+    if (entry.type != EntryType.expense && entry.type != EntryType.income) {
+      return;
+    }
+    final kept = {for (final c in ledger.categories.all) c.name};
+    gone.addAll([
+      for (final name in [
+        entry.category,
+        for (final (part, _) in entry.parts) part,
+      ])
+        if (name.isNotEmpty && !kept.contains(name)) name,
+    ]);
+  }
+
+  /// Notes the people of [lent], as a form put aside left it, that are
+  /// no longer open to pay for.
+  void notePeopleGone() {
+    final open = {for (final a in people) a.id};
+    gone.addAll([
+      for (final (person, _) in lent ?? const <(String, int)>[])
+        if (!open.contains(person)) person,
+    ]);
+  }
+
+  /// Why the form cannot be kept as it names what [gone] holds; null when
+  /// it names none of it.
+  String? get _goneProblem {
+    if (gone.isEmpty) return null;
+    for (final name in [
+      category,
+      for (final (part, _) in parts ?? const <(String, int)>[]) part,
+    ]) {
+      if (gone.contains(name)) return '分類「$name」已不在，請重新選擇';
+    }
+    for (final (person, _) in lending ? lent! : const <(String, int)>[]) {
+      if (gone.contains(person)) return '代墊的對象已封存或刪除，請重新選擇';
+    }
+    return null;
+  }
+
   /// Brings back a form put aside ([entry], its photo), on open accounts.
   void restore(Entry entry, String? photo) {
     refunded = ledger.entryQueryService.originalOf(entry) ?? refunded;
+    _noteCategoriesGone(entry);
     load(entry);
     findLending(entry);
     if (entry.isInvestment) trade = entry.type;
@@ -486,6 +535,7 @@ final class ComposeForm {
   /// write rules, which the save asks again, on the entry as it stands
   /// (a split of one part included, though it is kept as no split).
   String? get problem {
+    if (_goneProblem case final said?) return said;
     if (mode == ComposeMode.lend && to.isEmpty) return '請選擇代墊對象';
     if (lending) return _lendingProblem;
     final found = ledger.entryValidator.validate(
