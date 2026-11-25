@@ -85,7 +85,7 @@ void main() {
       ..save();
     final a = ledger.account('usd');
     expect(a.kind == AccountKind.card && a.foreign, isFalse);
-  }, skip: knownDefect('ACC-02', '2.4'));
+  });
 
   test(
     'ACC-03: editing the balance of an account leaves its history alone',

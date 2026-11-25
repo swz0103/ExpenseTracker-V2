@@ -271,4 +271,29 @@ void main() {
     expect(find.text('小數位數比這個幣別多'), findsNWidgets(2));
     expect(ledger.balanceService.balance('cash'), before);
   });
+
+  testWidgets('D125: an account with records keeps its kind, and says why', (
+    tester,
+  ) async {
+    await open(tester, account: ledger.account('cash'));
+    expect(find.text('已有紀錄的帳戶不能改類型'), findsOneWidget);
+    // The other kinds are shown but cannot be pressed.
+    await tester.tap(find.text('信用卡'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('改類型'), findsNothing);
+    await go(tester, ['儲存']);
+    expect(ledger.account('cash').kind, AccountKind.cash);
+  });
+
+  testWidgets('D125: an account nothing names starts over as the kind picked, '
+      'asked first', (tester) async {
+    ledger.accountCommands.addAccount(
+      const Account('new', '新帳戶', AccountKind.bank, 700),
+    );
+    await open(tester, account: ledger.account('new'));
+    expect(find.text('已有紀錄的帳戶不能改類型'), findsNothing);
+    await go(tester, ['信用卡', '改類型', '儲存']);
+    expect(ledger.account('new').kind, AccountKind.card);
+    expect(ledger.balanceService.balance('new'), 0);
+  });
 }

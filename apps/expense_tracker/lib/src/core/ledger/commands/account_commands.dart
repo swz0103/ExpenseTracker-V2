@@ -4,6 +4,7 @@ import 'package:ledger_entries/rules.dart'
     show
         ArchivedOwing,
         CloseMoveRefused,
+        KindChangeInUse,
         RecordIssue,
         accountIssues,
         archiveIssues;
@@ -56,11 +57,15 @@ final class AccountCommands {
   }
 
   /// Puts [account] in place of the one with the same id. A person who
-  /// still owes money, or is owed it, is not archived ([ArchivedOwing]).
+  /// still owes money, or is owed it, is not archived ([ArchivedOwing]);
+  /// an account anything names keeps its kind ([KindChangeInUse], D125).
   void updateAccount(Account account) {
     final before = _accounts.byId(account.id);
     if (before == null) return addAccount(account);
     _check(account);
+    if (account.kind != before.kind && isUsed(account.id)) {
+      throw RecordRefused(const [KindChangeInUse()]);
+    }
     if (account.archived && !before.archived) {
       final issues = _archiveIssues(account);
       if (issues.isNotEmpty) throw RecordRefused(issues);

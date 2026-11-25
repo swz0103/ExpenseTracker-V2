@@ -11,6 +11,7 @@ void main() {
       CloseMoveRefused(),
       ArchivedOwing(),
       WarningOutOfRange(),
+      KindChangeInUse(),
       RefundedBeyondAmount(1),
       RefundedBeyondPart('飲食'),
     ];

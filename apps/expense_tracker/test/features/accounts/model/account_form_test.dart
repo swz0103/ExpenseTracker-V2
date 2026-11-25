@@ -99,6 +99,85 @@ void main() {
     });
   });
 
+  group('D125: an account keeps its kind once it has records', () {
+    Ledger used() => Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 99500),
+        Account('bank2', '銀行二', AccountKind.bank, 0),
+        Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+      ],
+      categories: [],
+      entries: [
+        Entry(
+          id: 't',
+          date: DateTime.utc(2026, 10, 4),
+          type: EntryType.transfer,
+          amount: 500,
+          account: 'bank',
+          to: 'bank2',
+          category: '轉帳',
+        ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    test('with records: locked, a change is said and not saved', () {
+      final ledger = used();
+      final form = AccountForm(ledger, old: ledger.accounts.byId('bank'));
+      expect(form.kindLocked, isTrue);
+      expect(form.asksBeforeKind(AccountKind.card), isFalse);
+      form.changeKind(AccountKind.card);
+      expect(form.kind, AccountKind.bank);
+      // Set behind the form's back, the save still refuses it.
+      form.kind = AccountKind.card;
+      expect(form.problem, '已有紀錄的帳戶不能改類型');
+      expect(form.save(), isFalse);
+      expect(ledger.account('bank').kind, AccountKind.bank);
+      expect(ledger.balanceService.balance('bank'), 99000);
+    });
+
+    test('the command refuses it too', () {
+      final ledger = used();
+      expect(
+        () => ledger.accountCommands.updateAccount(
+          ledger.account('bank').copyWith(kind: AccountKind.card),
+        ),
+        throwsA(isA<RecordRefused>()),
+      );
+      expect(ledger.account('bank').kind, AccountKind.bank);
+    });
+
+    test('without records: asked, then balance and rules start over', () {
+      final ledger = used();
+      final form = AccountForm(ledger, old: ledger.accounts.byId('usd'));
+      expect(form.kindLocked, isFalse);
+      expect(form.balance, '1000.00');
+      expect(form.asksBeforeKind(AccountKind.card), isTrue);
+      expect(form.asksBeforeKind(AccountKind.bank), isFalse);
+      form.changeKind(AccountKind.card);
+      expect(
+        (form.kind, form.balance, form.limit, form.currency),
+        (AccountKind.card, '0', '', 'TWD'),
+      );
+      expect(form.problem, isNull);
+      expect(form.save(), isTrue);
+      final card = ledger.account('usd');
+      expect((card.kind, card.currency), (AccountKind.card, 'TWD'));
+      expect(ledger.balanceService.balance('usd'), 0);
+    });
+
+    test('a new account changes kind freely, nothing asked', () {
+      final form = AccountForm(used())..balance = '300';
+      expect(form.asksBeforeKind(AccountKind.card), isFalse);
+      form.changeKind(AccountKind.card);
+      expect((form.kind, form.balance), (AccountKind.card, '300'));
+    });
+  });
+
   test('a new account needs a name and opens at the balance typed', () {
     final ledger = book();
     final form = AccountForm(ledger);

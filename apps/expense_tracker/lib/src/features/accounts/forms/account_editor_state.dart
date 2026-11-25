@@ -18,6 +18,8 @@ import '../../../core/design_system/spacing.dart';
 import '../../../core/formatting/words.dart';
 import '../../../core/messages/done_messages.dart';
 import '../../../core/messages/trash_messages.dart';
+import '../../../core/messages/validation_messages.dart'
+    show kindChangeInUseWords;
 import 'account_editor.dart';
 import 'loan_fields.dart';
 import 'account_editor_edit_card.dart';
@@ -434,30 +436,66 @@ class AccountEditorState extends State<AccountEditor> {
     );
   }
 
-  /// 類型: the kinds of 我的帳戶 as pills.
+  /// What a kind's pill reads.
+  static String _kindLabel(AccountKind kind) => switch (kind) {
+    AccountKind.bank => '銀行',
+    AccountKind.wallet => '支付',
+    _ => groupName(kind),
+  };
+
+  /// 類型: the kinds of 我的帳戶 as pills. An account with records keeps
+  /// its kind, said under them (D125).
   Widget _kindGroup() {
+    final locked = accountForm.kindLocked;
     return FormGroup(
       title: '類型',
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, kind) in _kinds.indexed) ...[
-            if (i > 0) const SizedBox(width: Space.s2),
-            Expanded(
-              child: ChoicePill(
-                label: switch (kind) {
-                  AccountKind.bank => '銀行',
-                  AccountKind.wallet => '支付',
-                  _ => groupName(kind),
-                },
-                selected: kind == accountForm.kind,
-                background: AppColors.white,
-                onTap: () => setState(() => accountForm.kind = kind),
-              ),
+          Row(
+            children: [
+              for (final (i, kind) in _kinds.indexed) ...[
+                if (i > 0) const SizedBox(width: Space.s2),
+                Expanded(
+                  child: ChoicePill(
+                    label: _kindLabel(kind),
+                    selected: kind == accountForm.kind,
+                    background: AppColors.white,
+                    onTap: locked ? null : () => _pickKind(kind),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (locked)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s2),
+              child: Text(kindChangeInUseWords, style: mutedSmall),
             ),
-          ],
         ],
       ),
     );
+  }
+
+  /// [kind] picked. An account already kept starts over as it, asked
+  /// first (D125); its balance and limit fields show the fresh start.
+  Future<void> _pickKind(AccountKind kind) async {
+    if (accountForm.asksBeforeKind(kind)) {
+      final ok = await confirm(
+        context,
+        '改成「${_kindLabel(kind)}」？',
+        '改類型',
+        body: '目前餘額、信用額度和結帳日會重設，請重新填寫。',
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() {
+      accountForm.changeKind(kind);
+      if (balanceField.text != accountForm.balance) {
+        balanceField.text = accountForm.balance;
+      }
+      if (_limit.text != accountForm.limit) _limit.text = accountForm.limit;
+    });
   }
 
   /// 幣別: the usual currencies, and 更多 for every one.

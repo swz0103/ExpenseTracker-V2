@@ -13,7 +13,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | LOG-01 | 2.3 | p2_3_recurring_test.dart | yes | bookDue books 1 entry for a US$ item with no rate |
 | REC-01 | 2.3 | p2_3_recurring_test.dart | yes | resuming books April-November entries at once |
 | ACC-01 | 2.4 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending |
-| ACC-02 | 2.4 | p2_4_accounts_test.dart | yes | 2 tests; bank to card flips +5,000 to -5,000; a US$ account can become a card |
+| ACC-02 | 2.4 | p2_4_accounts_test.dart | yes | bank to card flips +5,000 to -5,000 for an account nothing names; the US$-to-card half is fixed in FIX-R45 (D125). Under D125 an account with records keeps its kind, and one without starts over at 0 after asking, which this test's "stays 5,000" does not allow: owner to restate it |
 | ACC-03 | 2.4 | p2_4_accounts_test.dart | yes | editing the balance to 9,000 moves the Aug 31 balance from 5,000 to 10,000 |
 | LOG-06 | 2.4 | p2_4_accounts_test.dart | yes | deleting the purchase leaves spending of -1,000 |
 | F22 | 2.5 | p2_5_market_test.dart | yes | only the silent-failure part: an unreadable board writes nothing to the diagnostics log; the live parse failure itself is not reproducible offline |
