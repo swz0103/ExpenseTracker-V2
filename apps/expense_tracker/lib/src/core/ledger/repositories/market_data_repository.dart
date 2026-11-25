@@ -177,9 +177,20 @@ final class MarketDataRepository implements MarketDataReader {
     });
   }
 
+  /// [from] at the board's buying rate (the bank buys it of you), into
+  /// [to] at its selling rate (the bank sells it to you), the buying rate
+  /// when no selling one is kept (review 50 3).
   @override
   int? convertOn(int amount, String from, String to, DateTime day) =>
-      _converted(amount, from, to, (c) => rateOn(c, day)?.figure);
+      _converted(
+        amount,
+        from,
+        to,
+        (c) => rateOn(c, day)?.figure,
+        into: (c) =>
+            rateOn(c, day, side: BoardSide.selling)?.figure ??
+            rateOn(c, day)?.figure,
+      );
 
   @override
   Map<String, double> get rates => Map.unmodifiable(_rates);
@@ -228,20 +239,27 @@ final class MarketDataRepository implements MarketDataReader {
     );
   }
 
+  /// As [convertOn], at today's board.
   @override
-  int? convert(int amount, String from, String to) =>
-      _converted(amount, from, to, (c) => _rates[c]);
+  int? convert(int amount, String from, String to) => _converted(
+    amount,
+    from,
+    to,
+    (c) => _rates[c],
+    into: (c) => _sellRates[c] ?? _rates[c],
+  );
 
   int? _converted(
     int amount,
     String from,
     String to,
-    double? Function(String currency) rateOf,
-  ) {
+    double? Function(String currency) rateOf, {
+    required double? Function(String currency) into,
+  }) {
     if (from == to) return amount;
     if (to == homeCode) return _atRate(amount, from, rateOf(from));
-    final into = rateOf(to);
-    if (into == null || into <= 0) return null;
+    final intoRate = into(to);
+    if (intoRate == null || intoRate <= 0) return null;
     // NT$ per unit of [from] (one for NT$ itself), over NT$ per unit of
     // [to], in whole numbers: amount / unit(from) × rate(from) / rate(to)
     // × unit(to).
@@ -255,12 +273,14 @@ final class MarketDataRepository implements MarketDataReader {
     }
     return roundedBigQuotient(
       BigInt.from(amount) * fromRate * BigInt.from(_unit(to)),
-      BigInt.from(_unit(from)) * scaledRate(into),
+      BigInt.from(_unit(from)) * scaledRate(intoRate),
     );
   }
 
+  /// The smallest units in one of [currency]: 10 to the power of its
+  /// scale ([Currency.scaleOf], review 50 6).
   static int _unit(String currency) =>
-      Currency.scaleOf(currency) == 0 ? 1 : 100;
+      BigInt.from(10).pow(Currency.scaleOf(currency)).toInt();
 
   /// Takes everything fetched anew, in place of what was kept.
   void replace({

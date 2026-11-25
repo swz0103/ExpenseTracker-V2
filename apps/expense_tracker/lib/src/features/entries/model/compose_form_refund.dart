@@ -1,5 +1,6 @@
 import 'package:core/time/calendar_day.dart' show BusinessDate;
-import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:core/foundation_values.dart' show BoardSide;
+import 'package:core/fx/dated_figures.dart' show FigureOn, FoundOn;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
@@ -20,7 +21,8 @@ extension RefundFields on ComposeForm {
   }
 
   /// [received], else the amount at the rates of its day (D58: that
-  /// day's board, else the nearest earlier day's, else today's).
+  /// day's board, else the nearest earlier day's, else today's): sent at
+  /// the buying rate, received at the selling rate (review 50 3).
   int? get receivedValue =>
       received ??
       ledger.marketData.convertOn(amount, currency, toCurrency, date);
@@ -31,22 +33,41 @@ extension RefundFields on ComposeForm {
   /// by with no board kept on or before it, or only one more than
   /// `doubtfulMoveKeptDays` older (D123), is valued at today's rate only
   /// as an estimate (R5), said with why.
-  String? get homeRateLine {
-    if (home != null) return null;
+  String? get homeRateLine =>
+      home != null ? null : _rateLine(ledger.marketData.rateOn(currency, date));
+
+  /// What is said under [receivedValue] of the rate it is worked out at,
+  /// as [homeRateLine] says it (review 50 3): into a foreign account the
+  /// board's selling rate of what arrives, else the buying rate of what
+  /// is sent; null once typed, or without a rate.
+  String? get receivedRateLine {
+    if (received != null) return null;
+    final market = ledger.marketData;
+    if (toCurrency == homeCode) return _rateLine(market.rateOn(currency, date));
+    final selling = market.rateOn(toCurrency, date, side: BoardSide.selling);
+    return selling != null
+        ? _rateLine(selling, selling: true)
+        : _rateLine(market.rateOn(toCurrency, date));
+  }
+
+  /// The words for a rate [found] for the entry's day: a board kept for
+  /// it or before it named by its day (D58), today's as today's; a day
+  /// gone by valued at today's rate is an estimate (R5, D123).
+  String? _rateLine(FigureOn? found, {bool selling = false}) {
     final today = ledger.today;
-    return switch (ledger.marketData.rateOn(currency, date)) {
+    return switch (found) {
       null => null,
       (:final figure, found: FoundOn.today, of: _) =>
         date.isBefore(today)
-            ? estimatedAtTodaysRate(figure)
-            : todaysRate(figure),
+            ? estimatedAtTodaysRate(figure, selling: selling)
+            : todaysRate(figure, selling: selling),
       (:final figure, found: FoundOn.todayEarlierTooOld, of: _) =>
         date.isBefore(today)
-            ? estimatedPastOldBoard(figure)
-            : todaysRate(figure),
+            ? estimatedPastOldBoard(figure, selling: selling)
+            : todaysRate(figure, selling: selling),
       (:final figure, :final of?, found: _) when of != BusinessDate.of(today) =>
-        rateOfDay(figure, of.asUtcMidnight, today: today),
-      (:final figure, of: _, found: _) => todaysRate(figure),
+        rateOfDay(figure, of.asUtcMidnight, today: today, selling: selling),
+      (:final figure, of: _, found: _) => todaysRate(figure, selling: selling),
     };
   }
 
