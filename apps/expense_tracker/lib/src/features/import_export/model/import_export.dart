@@ -432,7 +432,10 @@ Iterable<Import?> _importing(
   // The file's way with the sign of 支出, from all its lines first (D139).
   var spending = 0;
   var negative = 0;
+  // A step a line, as the reading below: one pass over a long file at
+  // once would hold the screen (the import gate).
   for (final (line: _, cells: row) in rows.skip(1)) {
+    yield null;
     String cell(ExchangeColumn column) => head.cell(row, column);
     if (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind)) case KindNamed(
       kind: LineKind.expense,
