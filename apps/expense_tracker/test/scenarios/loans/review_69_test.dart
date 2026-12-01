@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/ledger/models/category.dart';
+import 'package:ledger_accounts/model/category.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 

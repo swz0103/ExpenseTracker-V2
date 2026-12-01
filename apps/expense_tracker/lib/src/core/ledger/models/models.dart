@@ -7,7 +7,7 @@ export 'package:ledger_loans/model/loan_terms.dart' show LoanRepay, LoanTerms;
 export 'package:ledger_accounts/model.dart';
 
 export 'budget.dart';
-export 'category.dart';
+export 'package:ledger_accounts/model/category.dart';
 export 'holding.dart';
 export 'recurring.dart';
 export 'trashed.dart';
