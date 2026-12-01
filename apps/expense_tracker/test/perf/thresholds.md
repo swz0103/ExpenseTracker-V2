@@ -468,7 +468,9 @@ first letter searched for after a save (the least of three, as a ratio).
 a change of the shares (worked out again from the sold stock's own trades,
 kept by the entries in book order) and read again with nothing changed
 (kept), each as a share of the old way, every entry before the sale
-replayed whole; the least of three runs. Before, that whole replay ran on
+replayed whole; the least of three tries within a run, each share the
+median of the runs the contention witness marked clean (FIX-R43: once
+0.31 on a busy host when one run decided it). Before, that whole replay ran on
 every rebuild of the form, the fold closed or not. That the stock's own
 trades give the same cost as all of them is proved in
 `test/features/entries/model/compose_form_trade_test.dart`.

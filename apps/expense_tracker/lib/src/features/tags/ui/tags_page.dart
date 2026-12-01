@@ -457,14 +457,14 @@ class TagSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: Space.s2),
           Text(
-            ledger.orDots(groupDigits(spent)),
+            ledger.money(spent),
             style: const TextStyle(
               fontSize: TextSize.big,
               fontWeight: FontWeight.w800,
             ),
           ),
           Text(
-            '${project.days > 1 ? '每天約 ${ledger.orDots(groupDigits(project.perDay))} · ' : ''}'
+            '${project.days > 1 ? '每天約 ${ledger.money(project.perDay)} · ' : ''}'
             '${countOf(project.entries.length, CountUnit.entries)}',
             style: TextStyle(
               fontSize: TextSize.body,

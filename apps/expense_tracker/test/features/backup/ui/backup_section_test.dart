@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -58,6 +59,35 @@ final class _Keys implements BackupManager {
       throw UnimplementedError('${invocation.memberName} is not used by 備份與還原');
 }
 
+/// A backup file held in memory, as Drive is sent it: its length and
+/// bytes come back at once, with no file read, so the Drive tests step on
+/// the fake clock alone and no load on the host can outrun them.
+final class _MemoryBackup implements File {
+  static final _bytes = Uint8List.fromList(const [0x78]);
+
+  @override
+  String get path => '記帳本.etbk';
+
+  @override
+  Uri get uri => Uri.file(path);
+
+  @override
+  Future<int> length() async => _bytes.length;
+
+  @override
+  Future<Uint8List> readAsBytes() async => _bytes;
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} is not sent to Drive');
+}
+
+/// What the Drive tests back up: the file in memory.
+Future<void> _toDrive(
+  Future<void> Function(File file) use, {
+  bool withPhotos = true,
+}) => use(_MemoryBackup());
+
 void main() {
   late Directory directory;
   late _Keys keys;
@@ -86,7 +116,7 @@ void main() {
       forget: (_) async {},
     ),
     preferences,
-    withBackup: withBackup,
+    withBackup: _toDrive,
     revision: () => 1,
     ledger: 'L1',
   );
@@ -133,6 +163,10 @@ void main() {
       await tester.pumpAndSettle();
     }
   }
+
+  /// The Drive tests' steps: every port is a fake that answers at once,
+  /// so the screen settles on the fake clock alone, with no real wait.
+  Future<void> step(WidgetTester tester) => tester.pumpAndSettle();
 
   /// The tick that turns a way of backing up on or off.
   Finder tick(String title) =>
@@ -231,7 +265,7 @@ void main() {
       addTearDown(sync.dispose);
       await open(tester, drive: sync);
       await tester.tap(tick('Google 雲端硬碟'));
-      await settle(tester);
+      await step(tester);
       expect(sync.linked, isTrue);
       expect(find.text('已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次'), findsOneWidget);
       expect(find.text('上次備份'), findsWidgets);
@@ -243,8 +277,9 @@ void main() {
 
       // Stopping asks first, and leaves what is on Drive.
       await tester.tap(tick('Google 雲端硬碟'));
-      await settle(tester);
-      await tap(tester, '停止');
+      await step(tester);
+      await go(tester, ['^停止']);
+      await step(tester);
       expect(sync.linked, isFalse);
       expect(find.text('已停止雲端硬碟備份'), findsOneWidget);
       expect(find.text('沒有自動備份'), findsOneWidget);
@@ -264,7 +299,7 @@ void main() {
         preferences,
         withBackup: (use, {withPhotos = true}) async {
           sent++;
-          await withBackup(use);
+          await _toDrive(use);
         },
         revision: () => 1,
         ledger: 'L1',
@@ -274,7 +309,7 @@ void main() {
       await open(tester, drive: sync);
       expect(find.text('連 Wi-Fi 時一起備份'), findsOneWidget);
       // On mobile data: waits.
-      expect(await tester.runAsync(sync.backUpIfDue), isFalse);
+      expect(await sync.backUpIfDue(), isFalse);
       expect(sent, 0);
 
       await tester.tap(find.byKey(Keys.photosOnWifi));
@@ -282,7 +317,7 @@ void main() {
       expect(preferences.photosOnWifi, isFalse);
       expect(find.text('任何網路都一起備份'), findsOneWidget);
       // Now it goes on mobile data too.
-      expect(await tester.runAsync(sync.backUpIfDue), isTrue);
+      expect(await sync.backUpIfDue(), isTrue);
       expect(sent, 1);
     });
 
@@ -292,7 +327,7 @@ void main() {
       addTearDown(sync.dispose);
       await open(tester, drive: sync);
       await tester.tap(tick('Google 雲端硬碟'));
-      await settle(tester);
+      await step(tester);
       expect(sync.linked, isFalse);
       expect(find.text('沒有連結 Google 雲端硬碟'), findsOneWidget);
     });

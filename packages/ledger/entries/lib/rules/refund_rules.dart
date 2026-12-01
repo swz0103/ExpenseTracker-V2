@@ -129,7 +129,8 @@ final class RefundsRefused extends RefundCarry {
 /// amount or on its own, is shared again the same way. A move to an
 /// account of another currency ([sameCurrency] false) is refused
 /// ([RefundedOtherCurrency], D133): the refunds' amounts are of the old
-/// currency. So is a day after any refund's ([RefundedBeforeSpending]).
+/// currency. So is a day moved later, past any refund's ([RefundedBeforeSpending]);
+/// a day left where it was is not refused, even past a refund.
 RefundCarry carryRefunds(
   Entry was,
   Entry now,
@@ -139,7 +140,11 @@ RefundCarry carryRefunds(
 }) {
   if (refunds.isEmpty) return const RefundsCarried([]);
   if (!sameCurrency) return const RefundsRefused(RefundedOtherCurrency());
-  if (refunds.any((r) => dayOf(now.date).isAfter(dayOf(r.date)))) {
+  // Only a day moved later is refused: a purchase already after a refund
+  // (an older book, or a refund dated before it) can still be edited.
+  final movedLater = dayOf(now.date).isAfter(dayOf(was.date));
+  if (movedLater &&
+      refunds.any((r) => dayOf(now.date).isAfter(dayOf(r.date)))) {
     return const RefundsRefused(RefundedBeforeSpending());
   }
   final total = refunds.fold(0, (sum, r) => sum + r.amount);

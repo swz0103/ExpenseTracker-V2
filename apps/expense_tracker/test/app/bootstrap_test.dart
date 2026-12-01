@@ -1,3 +1,8 @@
+// Real encrypted files and key derivation: tagged so a quick loop may
+// leave it out (`--exclude-tags timing,io`); CI runs it.
+@Tags(['io'])
+library;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -61,7 +66,9 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  /// Lets real work (files, key derivation, the book loading) finish.
+  /// Lets real work (files, key derivation, the book loading) finish:
+  /// polled until [done] holds and no longer (review 54 #10), then the
+  /// screen given its moment to draw what came of it.
   Future<void> until(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 80 && !done(); i++) {
       await tester.runAsync(
@@ -69,7 +76,7 @@ void main() {
       );
       await tester.pump();
     }
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 300));
   }
 
   bool shown(Finder finder) => finder.evaluate().isNotEmpty;
@@ -604,13 +611,16 @@ void main() {
       await setUpLedger(tester);
       final open = (startup.state as Ready).vault;
       open.store.write((w) {
-        for (var i = 0; i < 3000; i++) {
+        for (var i = 0; i < 1200; i++) {
           w.put('gone', 'entry/e$i', '{"at":${i + 1}}');
         }
       });
       startup.lock();
       final file = File('${directory.path}/ledger.db');
       final bytes = file.readAsBytesSync();
+      // Just past page 20 (1,200 rows make about 26 pages; 3,000 made 64
+      // and took the test 10 s, review 54 #10).
+      expect(bytes.length ~/ 4096, greaterThan(22), reason: 'too few rows');
       // Page 20 of the file, all zeros: not one the records are read
       // from (the first page still opens; the rows read whole).
       bytes.fillRange(4096 * 20, 4096 * 21, 0);

@@ -33,6 +33,17 @@ void main() {
     expect(faults, isEmpty, reason: 'name the colour in theme.dart');
   });
 
+  test('colours on a fill come from the design system, not Colors', () {
+    // `Colors.white` on a person's colour reads at 2.4:1 on gold; the
+    // design system's wordsOn(fill) keeps 4.5:1 (review 41 #3).
+    const exempt = ['packages/design/lib/', 'src/app/demo/'];
+    final faults = found(
+      (path) => !exempt.any(path.contains),
+      FlutterColours(),
+    );
+    expect(faults, isEmpty, reason: 'use wordsOn or an AppColors name');
+  });
+
   test('words take a size from the type scale', () {
     // Also a size picked between two, as `fontSize: done ? 16 : 15`; a
     // size worked out from another, as `size * 0.44`, may stand.

@@ -291,7 +291,7 @@ class ReportsPageState extends State<ReportsPage> {
           glyph: Glyph.calendar,
           color: _tabs[0].$3,
           label: byMonth ? '平均每月支出' : '平均每週支出',
-          value: ledger.orDots(groupDigits(report.perStretch)),
+          value: ledger.money(report.perStretch),
           sub: _versus(report.expense, report.lastExpense),
         ),
         ReportBlock(
@@ -299,9 +299,7 @@ class ReportsPageState extends State<ReportsPage> {
           color: _tabs[3].$3,
           label: '支出最高',
           value: peak == null ? '—' : _stretchName(buckets[peak]),
-          sub: peak == null
-              ? ''
-              : ledger.orDots(groupDigits(buckets[peak].expense)),
+          sub: peak == null ? '' : ledger.money(buckets[peak].expense),
         ),
       ]),
       const SizedBox(height: Space.s3),
@@ -387,8 +385,8 @@ class ReportsPageState extends State<ReportsPage> {
         children: [
           Expanded(
             child: Text(
-              '淨資產 期初 ${ledger.orDots(groupDigits(report.worthBefore))}'
-              ' → 期末 ${ledger.orDots(groupDigits(report.worthNow))}',
+              '淨資產 期初 ${ledger.money(report.worthBefore)}'
+              ' → 期末 ${ledger.money(report.worthNow)}',
               style: mutedSmall,
             ),
           ),
