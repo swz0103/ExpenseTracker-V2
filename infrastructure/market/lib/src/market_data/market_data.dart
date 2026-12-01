@@ -219,7 +219,7 @@ final class MarketDataGateway {
   final Future<void> Function(Duration gap) _pause;
 
   /// Each host's turn for its next month-report request: done once the
-  /// one before it has gone out and [monthReportGap] has passed.
+  /// one before it has its reply and [monthReportGap] has passed.
   final _monthTurns = <String, Future<void>>{};
   final _cache = <Uri, _Snapshot>{};
   final _failedAt = <Uri, DateTime>{};
@@ -466,21 +466,30 @@ final class MarketDataGateway {
   }
 
   /// Waits for [uri]'s turn when it is a month report: one request to a
-  /// host at a time, [monthReportGap] apart; any other goes at once.
-  Future<void> _monthTurn(Uri uri) {
+  /// host at a time, the next sent [monthReportGap] after the reply to
+  /// the one before is in (review 61 5); any other goes at once. Returns
+  /// what ends the turn, to call once the reply is in, or failed.
+  Future<void Function()> _monthTurn(Uri uri) async {
     final monthReport =
         uri.host == twseHistoryHost ||
         uri.path == tpexHistoryUri('', 1, 1).path;
-    if (!monthReport) return Future<void>.value();
-    final turn = _monthTurns[uri.host] ?? Future<void>.value();
-    _monthTurns[uri.host] = turn.then((_) => _pause(monthReportGap));
-    return turn;
+    if (!monthReport) return () {};
+    final before = _monthTurns[uri.host] ?? Future<void>.value();
+    final replied = Completer<void>();
+    _monthTurns[uri.host] = replied.future.then((_) => _pause(monthReportGap));
+    await before;
+    return replied.complete;
   }
 
   Future<_Fetch> _request(Uri uri, _Snapshot? prior, UtcInstant now) async {
     try {
-      await _monthTurn(uri);
-      final response = await _transport.get(uri);
+      final replied = await _monthTurn(uri);
+      final MarketResponse response;
+      try {
+        response = await _transport.get(uri);
+      } finally {
+        replied();
+      }
       if (response.statusCode == 200 &&
           response.body.length <= marketResponseLimit) {
         final bank = uri == bankRatesUri;
