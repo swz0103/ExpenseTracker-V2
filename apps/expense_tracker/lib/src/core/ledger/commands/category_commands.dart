@@ -183,8 +183,9 @@ final class CategoryCommands {
               warning: kept.warning,
               carry: kept.carry,
               since: _earlier(kept.since, budget.since),
-              // Within it, the kept budget's limits stand as they were.
-              earlier: within ? kept.earlier : const [],
+              // Within it, the kept budget's limits stand as they were;
+              // else each month's is the two limits of then (review 66 4).
+              earlier: within ? kept.earlier : _summedSteps(kept, budget),
             );
       _budgets.put(merged);
       unit.registerDirty(merged);
@@ -261,6 +262,38 @@ final class CategoryCommands {
 
 /// The earlier of two budgets' starts; none (counted from the first
 /// month) when either has none.
+/// The earlier limits (D128) of [a] and [b] merged into one budget:
+/// at each month either changed or began counting, the sum of the two
+/// limits in force the month before it, a budget not yet counting then
+/// ([Budget.since]) adding nothing, as `BudgetService.allowance` reads
+/// it. Steps no different from the next are left out.
+List<BudgetStep> _summedSteps(Budget a, Budget b) {
+  int of(Budget x, DateTime m) {
+    final since = x.since;
+    if (since != null && m.isBefore(since)) return 0;
+    return x.limitIn(m.year, m.month);
+  }
+
+  final first = _earlier(a.since, b.since);
+  final bounds = {
+    for (final x in [a, b]) ...[
+      for (final step in x.earlier) step.until,
+      ?x.since,
+    ],
+  }.where((d) => first == null || d.isAfter(first)).toList()..sort();
+  final steps = <BudgetStep>[];
+  for (final until in bounds) {
+    final m = DateTime.utc(until.year, until.month - 1);
+    steps.add(BudgetStep(until, of(a, m) + of(b, m)));
+  }
+  final last = a.limit + b.limit;
+  return [
+    for (final (i, step) in steps.indexed)
+      if (step.limit != (i + 1 < steps.length ? steps[i + 1].limit : last))
+        step,
+  ];
+}
+
 DateTime? _earlier(DateTime? a, DateTime? b) =>
     a == null || b == null ? null : (a.isBefore(b) ? a : b);
 

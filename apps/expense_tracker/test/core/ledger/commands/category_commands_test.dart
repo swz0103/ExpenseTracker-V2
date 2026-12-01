@@ -78,6 +78,38 @@ void main() {
       expect(open.budgets.forCategory('交通').since, isNull);
     });
 
+    test('each month keeps the sum of the two limits of then (review 66 '
+        '4, R66-4)', () {
+      final l = book(
+        budgets: [
+          // 交通: 1,000 until 11/2026, 2,000 since.
+          Budget(
+            '交通',
+            2000,
+            since: day(2026, 1, 1),
+            earlier: [BudgetStep(day(2026, 11, 1), 1000)],
+          ),
+          // 飲食: 300 until 9/2026, 500 since; counted from 3/2026.
+          Budget(
+            '飲食',
+            500,
+            since: day(2026, 3, 1),
+            earlier: [BudgetStep(day(2026, 9, 1), 300)],
+          ),
+        ],
+      );
+      l.categoryCommands.mergeCategory('飲食', '交通');
+      final b = l.budgets.forCategory('交通');
+      expect(
+        [
+          for (final m in [1, 2, 3, 8, 9, 10, 11, 12]) b.limitIn(2026, m),
+        ],
+        [1000, 1000, 1300, 1300, 1500, 1500, 2500, 2500],
+      );
+      expect(b.limit, 2500);
+      expect(b.since, day(2026, 1, 1));
+    });
+
     test('puts the subcategories under the target', () {
       final l = book();
       l.categoryCommands.mergeCategory('飲食', '交通');
