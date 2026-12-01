@@ -138,10 +138,9 @@ final class JournalKeeper {
     final contributions = Contributions();
     BookReader read() =>
         BookReader(_store, _journal!.accounts, contributions, homeCurrency);
-    final ledger = _ledger!;
     final valuer = appValuer(
-      holdings: ledger.holdings,
-      market: ledger.marketData,
+      holdings: _ledger!.holdings,
+      market: _ledger!.marketData,
     );
     _modules(contributions, ModuleHost(valuer: valuer, reader: read));
     return read();
