@@ -18,8 +18,8 @@ void showSkippedLines(BuildContext context, Import found, Color color) {
     (context) => CenterPanel(
       glyph: Glyph.info,
       color: color,
-      title: '略過 ${found.skipped} 行',
-      detail: '這些不會匯入',
+      title: importSkippedTitle(found.skipped),
+      detail: importSkippedDetail,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -29,7 +29,7 @@ void showSkippedLines(BuildContext context, Import found, Color color) {
               child: Text(why, style: const TextStyle(fontSize: TextSize.body)),
             ),
           if (found.problems.length < found.skipped)
-            const Text('其他的看不懂或是空白行', style: mutedSmall),
+            const Text(importSkippedOtherWords, style: mutedSmall),
           const SizedBox(height: Space.s2),
           const Text(duplicateRules, style: mutedSmall),
         ],
