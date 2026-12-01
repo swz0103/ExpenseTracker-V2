@@ -63,6 +63,23 @@ class RemindersTest {
         )
     }
 
+    // Review 60: names that hold the separator, or move it between them,
+    // still make another key.
+    @Test
+    fun alertKeysAreApartWhateverTheNamesHold() {
+        val keys = listOf(
+            ReminderAlarms.alertKey("a|", "b", "", ""),
+            ReminderAlarms.alertKey("a", "|b", "", ""),
+            ReminderAlarms.alertKey("a||b", "", "", ""),
+            ReminderAlarms.alertKey("a", "", "", "||b"),
+            ReminderAlarms.alertKey("1:a", "", "", ""),
+            ReminderAlarms.alertKey("", "1:a", "", ""),
+            ReminderAlarms.alertKey("ab", "", "", ""),
+            ReminderAlarms.alertKey("a", "b", "", ""),
+        )
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
     @Test
     fun theSameAlertKeepsItsIntentsWhereverItStands() {
         val key = ReminderAlarms.alertKey("due:netflix@2026-11-24", "due:netflix", "netflix", "2026-11-24")
