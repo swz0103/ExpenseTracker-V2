@@ -88,4 +88,45 @@ void main() {
       expect(only.recurringService.enteredByHand(b, nov5), isNull);
     });
   });
+
+  group('review 66 3: a day found entered by hand stays booked', () {
+    List<Entry> start() => [
+      hand('b10', DateTime.utc(2026, 10, 5), recurring: 'netflix'),
+      hand('h', nov5),
+    ];
+
+    test('R66-3: the hand entry corrected to 420 is not booked again', () {
+      final ledger = book([item('netflix', auto: true)], start());
+      expect(ledger.recurringCommands.bookDue().booked, 0);
+      // Linked to the item when it was found.
+      expect(ledger.entries.byId('h')!.recurring, 'netflix');
+      // Corrected as the form writes it, the link kept.
+      ledger.entryCommands.save(
+        [hand('h', nov5, amount: 420, recurring: 'netflix')],
+        replacing: ['h'],
+      );
+      expect(ledger.recurringCommands.bookDue().booked, 0);
+      // Or written over with no link at all: the day is let go.
+      ledger.entryCommands.save(
+        [hand('h', nov5, amount: 430)],
+        replacing: ['h'],
+      );
+      expect(ledger.recurringCommands.bookDue().booked, 0);
+      expect(
+        [
+          for (final e in ledger.entries.all)
+            if (e.date == nov5) e.amount,
+        ],
+        [430],
+      );
+    });
+
+    test('deleting it lets the day go, as for any booking', () {
+      final ledger = book([item('netflix', auto: true)], start());
+      ledger.recurringCommands.bookDue();
+      ledger.entryCommands.remove('h');
+      expect(ledger.recurringCommands.bookDue().booked, 0);
+      expect(ledger.recurring.all.single.skipped, contains(nov5));
+    });
+  });
 }
