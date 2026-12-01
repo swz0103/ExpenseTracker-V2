@@ -1,0 +1,78 @@
+import 'package:design/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
+
+import '../../../core/messages/import_messages.dart';
+import '../model/import_export.dart';
+
+/// What the import preview says of how a file was read: the lines it
+/// left out, and the way its 支出 were read.
+
+/// The lines of [found] left out and why, on a panel in [color].
+void showSkippedLines(BuildContext context, Import found, Color color) {
+  showPanel<void>(
+    context,
+    (context) => CenterPanel(
+      glyph: Glyph.info,
+      color: color,
+      title: '略過 ${found.skipped} 行',
+      detail: '這些不會匯入',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final why in found.problems)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s2),
+              child: Text(why, style: const TextStyle(fontSize: TextSize.body)),
+            ),
+          if (found.problems.length < found.skipped)
+            const Text('其他的看不懂或是空白行', style: mutedSmall),
+          const SizedBox(height: Space.s2),
+          const Text(duplicateRules, style: mutedSmall),
+        ],
+      ),
+      actions: [
+        PanelButton(Words.gotIt, onTap: () => Navigator.of(context).pop()),
+      ],
+    ),
+  );
+}
+
+/// The caption under the preview's card saying how the file's 支出 were
+/// read (D139), [words], with the offer to read them the other way in
+/// [color]: a tap calls [onFlip] (review 70, 2).
+class SpendingSignsCaption extends StatelessWidget {
+  const SpendingSignsCaption(
+    this.signs,
+    this.words, {
+    required this.color,
+    required this.onFlip,
+    super.key,
+  });
+
+  final SpendingSigns signs;
+  final String words;
+  final Color color;
+  final VoidCallback onFlip;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    key: Keys.importFlipSigns,
+    onTap: onFlip,
+    child: Text.rich(
+      TextSpan(
+        text: '$words　',
+        children: [
+          TextSpan(
+            text: flipSpendingWords(signed: signs != SpendingSigns.signed),
+            style: TextStyle(color: color),
+          ),
+        ],
+      ),
+      style: mutedSmall,
+    ),
+  );
+}

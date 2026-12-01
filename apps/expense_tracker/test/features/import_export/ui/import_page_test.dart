@@ -96,15 +96,17 @@ void main() {
       find.textContaining(flipSpendingWords(signed: true), findRichText: true),
       findsOneWidget,
     );
-    await tester.tap(plain);
+    await tester.tap(find.byKey(Keys.importFlipSigns));
     await tester.pumpAndSettle();
     expect(
       find.textContaining(signedSpendingWords, findRichText: true),
       findsOneWidget,
     );
-    await tester.tap(
+    expect(
       find.textContaining(flipSpendingWords(signed: false), findRichText: true),
+      findsOneWidget,
     );
+    await tester.tap(find.byKey(Keys.importFlipSigns));
     await tester.pumpAndSettle();
     expect(
       find.textContaining(plainSpendingWords, findRichText: true),
