@@ -246,4 +246,35 @@ void main() {
     );
     expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
   });
+
+  testWidgets('review 76, 5: a last payment a little short leaves a last '
+      'period to pay, not an empty draft', (tester) async {
+    final b = FakeBook(
+      accounts: [
+        BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+          principal: 120000,
+          rate: 0,
+          months: 12,
+          repay: 'even',
+          start: DateTime.utc(2025, 10, 1),
+          paid: [
+            for (var i = 0; i < 11; i++)
+              (day: DateTime.utc(2025, 10 + i, 1), amount: 10000),
+            (day: DateTime.utc(2026, 9, 1), amount: 9000),
+          ],
+        ),
+      ],
+      balances: {'car': -1000},
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    expect(find.text('本息平均 · 每月約 1,000'), findsOneWidget);
+    await tester.tap(find.text('記一筆還款'));
+    expect((b.drafted!.amount, b.drafted!.fee), (1000, 0));
+  });
 }
