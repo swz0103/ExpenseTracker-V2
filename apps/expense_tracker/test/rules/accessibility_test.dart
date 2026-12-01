@@ -6,6 +6,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/ink_contrast.dart';
 import '../support/places.dart';
 
 /// Every place a person reaches (places.dart), checked against Android's
@@ -55,10 +56,15 @@ void main() {
     }
   }
 
-  // Words on their grounds read at 4.5:1 (Android's textContrastGuideline)
-  // on every place, the demo's as well as the review's and the built
-  // ones, on both themes (review 55 #5). [lowContrast] lists the places
-  // still known to fall short, to clear one at a time.
+  // Words on their grounds read at 4.5:1 (3:1 when large) on every place,
+  // the demo's as well as the review's and the built ones, on both themes
+  // (review 55 #5), by Android's textContrastGuideline, which samples the
+  // pixels of each semantics node's whole rect. A node it fails passes
+  // only when its words are found drawn and each, in its own colour,
+  // reads well against its own ground ([pixelOnly]):
+  // the places it used to skip (a tile's icon, a clipped chip, a thin
+  // track inside the node's rect) are artefacts of the rect, not low ink
+  // (review 68 #4).
   for (final dark in [false, true]) {
     for (final place in allPlaces) {
       final theme = dark ? 'dark' : 'light';
@@ -69,29 +75,18 @@ void main() {
         await place.open(tester, const Look(360, 1, height: 2600));
         final result = await textContrastGuideline.evaluate(tester);
         semantics.dispose();
-        expect(result.passed, isTrue, reason: '${result.reason}');
-      }, skip: lowContrast.contains('$theme, ${place.name}'));
+        final unexplained = result.passed
+            ? const <String>[]
+            : pixelOnly(tester, '${result.reason}');
+        expect(
+          unexplained,
+          isEmpty,
+          reason: '${unexplained.join(', ')}\n${result.reason}',
+        );
+      });
     }
   }
 }
-
-/// Places whose words do not yet all read at 4.5:1, as `theme, place`:
-/// a ratchet, only to shrink. As found when DS-1 widened the check
-/// (2026-12-01); DS-2 cleared the date pickers and the time wheel by
-/// taking their weekday, out-of-month and unchosen words to `hint`
-/// (review 65 #6), and the unchosen words of Segments to `muted`, which
-/// clears the dark trade tabs. Left: the light investment form, the
-/// more-icons captions and 新增帳戶's chip (the account form FEAT-1 is
-/// rewriting), 篩選's dash and a picked category chip.
-const lowContrast = <String>{
-  'light, 篩選',
-  'light, 新增帳戶',
-  'light, 帳戶 更多圖示',
-  'light, 記一筆 投資',
-  'light, review: 記一筆 買進',
-  'dark, 帳戶 更多圖示',
-  'dark, 記一筆 全部分類',
-};
 
 /// Names a screen reader reads with the same words twice: a card's own
 /// label followed by the words it was made from.
