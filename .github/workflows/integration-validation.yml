@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/**'
+      - '.github/actions/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'packages/**'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/**'
+      - '.github/actions/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'packages/**'
@@ -86,6 +88,16 @@ jobs:
           key: pub-${{ runner.os }}-dart-3.13.4-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
             pub-${{ runner.os }}-dart-3.13.4-
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          projects: |
+            infrastructure/storage
+            infrastructure/vault
+          targets: linux-x64
+          pub: dart
       - shell: pwsh
         run: |
           $packages = @(
@@ -140,6 +152,12 @@ jobs:
           flutter-version: '3.47.5'
           channel: stable
           cache: true
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: linux-x64
       - name: Baseline and known defects
         # The behaviour recorded before the refactoring (test/baseline) and
         # the defects pinned as they are (test/known_defects): first, for a
