@@ -201,6 +201,29 @@ void main() {
     });
   });
 
+  test('review 58 2: confirm books only a day still open; with none, '
+      'nothing, never a second entry dated today', () {
+    final ledger = book(recurring: [rent(auto: false)], entries: [booked(10)]);
+    final item = ledger.recurring.all.single;
+    // November 1 is open (today 11/13): booked on its day.
+    expect(ledger.recurringCommands.confirm(item), isTrue);
+    expect(days(ledger), [
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 11, 1),
+    ]);
+    // Nothing open now: neither asked again, nor a day booked, nor one it
+    // does not fall on, books anything.
+    expect(ledger.recurringService.pendingDate(item), isNull);
+    expect(ledger.recurringCommands.confirm(item), isFalse);
+    for (final day in [DateTime.utc(2026, 11, 1), DateTime.utc(2026, 11, 2)]) {
+      expect(ledger.recurringCommands.confirm(item, day: day), isFalse);
+    }
+    expect(days(ledger), [
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 11, 1),
+    ]);
+  });
+
   test('D66: confirm books the day asked for', () {
     final ledger = book(recurring: [rent(auto: false)]);
     ledger.recurringCommands.confirm(
