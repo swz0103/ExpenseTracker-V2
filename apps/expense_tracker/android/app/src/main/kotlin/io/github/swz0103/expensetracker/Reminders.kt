@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -74,6 +75,20 @@ object Reminders {
     const val EXTRA_RECURRING = "recurring"
     const val EXTRA_DAY = "day"
     const val EXTRA_CHANNEL = "channel"
+
+    /**
+     * The tags of the reminders' notifications, as the app writes them
+     * (reminder_alerts.dart): the daily nudge, a due item, a budget. Only
+     * a notification so tagged is the plan's to take away ([clearShown]);
+     * any other the app posts with a tag, such as the sideload build's
+     * 「新版本」 (`updates`), and the test notification (`test`) stay.
+     */
+    val REMINDER_TAG_PREFIXES = listOf("nudge", "due:", "budget:")
+
+    /** Whether the plan takes away a notification showing with [tag]: one
+     *  of the reminders' ([REMINDER_TAG_PREFIXES]) no longer [wanted]. */
+    fun clears(tag: String?, wanted: Set<String>): Boolean =
+        tag != null && tag !in wanted && REMINDER_TAG_PREFIXES.any { tag.startsWith(it) }
 
     /** The test notification's alarm, apart from the kept alerts'. */
     private const val TEST_ID = ReminderAlarms.TEST_CODE
@@ -243,14 +258,13 @@ object Reminders {
         return null
     }
 
-    /** Takes away the app's notifications showing whose tag is not [wanted]. */
+    /** Takes away the reminders showing whose tag is not [wanted]
+     *  ([clears]); the app's other notifications stay. */
     private fun clearShown(context: Context, wanted: Set<String>) {
         if (Build.VERSION.SDK_INT < 23) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         for (shown in manager.activeNotifications) {
-            val tag = shown.tag ?: continue
-            // The test notification stays until swiped away.
-            if (tag != "test" && tag !in wanted) manager.cancel(tag, shown.id)
+            if (clears(shown.tag, wanted)) manager.cancel(shown.tag, shown.id)
         }
     }
 
@@ -381,6 +395,7 @@ object Reminders {
                     alert.optString("recurring"),
                     alert.optString("day"),
                     alert.optString("channel"),
+                    key = idOf(alert, index),
                 )
             },
             markPosted = { markPosted(context, idOf(alert, index)) },
@@ -462,8 +477,11 @@ object Reminders {
         tag: String,
         recurring: String,
         day: String,
+        key: String,
     ): PendingIntent {
+        // Keyed to the alert, not only to its slot ([ReminderAlarms.alertUri]).
         val intent = Intent(context, ConfirmReceiver::class.java)
+            .setData(Uri.parse(ReminderAlarms.alertUri(ReminderAlarms.CONFIRM, key)))
             .putExtra(EXTRA_ID, id)
             .putExtra(EXTRA_TAG, tag)
             .putExtra(EXTRA_RECURRING, recurring)
@@ -479,7 +497,9 @@ object Reminders {
 
     /** Posts one alert in [channel]; tapping it opens the app, or the
      *  composer. False when nothing was posted: notifications are off, or
-     *  there is no channel to post in. */
+     *  there is no channel to post in. [key] names the alert (a kept
+     *  alert's id): its tap and 「確認入帳」 are its own, whichever slot
+     *  [id] it holds. */
     fun show(
         context: Context,
         id: Int,
@@ -490,12 +510,19 @@ object Reminders {
         recurring: String = "",
         day: String = "",
         channel: String = "",
+        key: String = "",
     ): Boolean {
         if (!allowed(context)) return false
+        val alertKey = ReminderAlarms.alertKey(key, tag, recurring, day)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val postIn = channelFor(context, channel) ?: return false
         // Request codes from 1000 on, apart from the widget's.
-        val tap = MainActivity.opening(context, quick, 1000 + id)
+        val tap = MainActivity.opening(
+            context,
+            quick,
+            1000 + id,
+            ReminderAlarms.alertUri(ReminderAlarms.TAP, alertKey),
+        )
         val notification = NotificationCompat.Builder(context, postIn)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -510,7 +537,7 @@ object Reminders {
                     addAction(
                         0,
                         word(context, "confirm", NativeWords.REMINDER_CONFIRM),
-                        confirming(context, id, tag, recurring, day),
+                        confirming(context, id, tag, recurring, day, alertKey),
                     )
                 }
             }

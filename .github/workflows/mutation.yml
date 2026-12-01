@@ -13,12 +13,27 @@ on:
 permissions:
   contents: read
 
+# The nightly run and a run by hand each have their own group, so one
+# started by hand never cancels the nightly run in flight (review 56); a
+# second run by hand still replaces the first.
 concurrency:
-  group: mutation-${{ github.ref }}
-  cancel-in-progress: true
+  group: mutation-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
+  # The runner's own tests and every mutant's anchor, once, before the 13
+  # areas; no Flutter needed.
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 tooling/mutation/test_mutate.py
+
   area:
+    needs: runner
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -57,7 +72,6 @@ jobs:
           copy="$RUNNER_TEMP/mutation"
           mkdir -p "$copy"
           git archive HEAD | tar -x -C "$copy"
-          python3 tooling/mutation/test_mutate.py
           python3 "$copy/tooling/mutation/mutate.py" \
             --areas '${{ matrix.area }}' \
             --out "$RUNNER_TEMP/results-${{ matrix.area }}.tsv" \

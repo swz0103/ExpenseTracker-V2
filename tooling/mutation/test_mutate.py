@@ -81,8 +81,37 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(mutate.read_json(self.baseline), {'calc': 60})
         with open(self.baseline, 'w') as f:
             json.dump({'calc': 40}, f)
-        self.assertEqual(self.run_tool('--check', '--update'), 0)
+        # Without the stale calc-03, which fails --check on its own.
+        self.assertEqual(self.run_tool(
+            '--check', '--update', '--ids', 'calc-01,calc-02,calc-04,calc-05'), 0)
         self.assertEqual(mutate.read_json(self.baseline), {'calc': 50})
+
+    def test_check_fails_on_a_stale_mutant(self):
+        # calc-03's text is gone: the score alone (50%) would pass.
+        with open(self.baseline, 'w') as f:
+            json.dump({'calc': 50}, f)
+        self.assertEqual(self.run_tool('--check'), 1)
+        self.assertEqual(mutate.stale(mutate.read_results(self.out)),
+                         ['calc-03'])
+
+    def test_check_fails_on_an_area_left_with_no_score(self):
+        # Every mutant of calc stale, as when its file moves.
+        os.rename(os.path.join(self.root, 'calc.txt'),
+                  os.path.join(self.root, 'moved.txt'))
+        with open(os.path.join(self.root, 'calc.txt'), 'w') as f:
+            f.write('a + b\n')
+        with open(self.out, 'w') as f:
+            for i in (1, 2, 3, 5):
+                f.write(f'calc-0{i}\tcalc\tcalc.txt:?\tx\ty\t'
+                        'INVALID(old occurs 0x)\t0s\n')
+        found = mutate.scores(mutate.read_results(self.out))
+        self.assertEqual(mutate.check(found, {'calc': 50, 'gone': 10}),
+                         ([], [], ['calc', 'gone']))
+
+    def test_stale_anchors_are_found_without_running_a_test(self):
+        m = mutate.load_catalogue(self.catalogue)
+        self.assertEqual(mutate.stale_anchors(m.MUTANTS, self.root),
+                         [('calc-03', 'calc.txt', 0)])
 
     def test_rows_already_written_are_not_run_again(self):
         with open(self.out, 'w') as f:
@@ -100,6 +129,24 @@ class RunnerTest(unittest.TestCase):
             f.write('a - b\nx * 2\n# note\n')
         with self.assertRaises(SystemExit):
             self.run_tool()
+
+
+class CatalogueTest(unittest.TestCase):
+    """The real catalogue against the code as it is now: a change that
+    moves a mutant's text fails here, on its pull request, rather than
+    at night (review 56)."""
+
+    def test_every_anchor_occurs_exactly_once(self):
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        self.assertEqual(
+            mutate.stale_anchors(m.MUTANTS, mutate.DEFAULT_ROOT), [],
+            'mutant text is stale: update mutants.py')
+
+    def test_every_area_has_a_mutant_and_a_baseline(self):
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        areas = {mu[1] for mu in m.MUTANTS}
+        self.assertEqual(areas, set(m.AREAS))
+        self.assertEqual(set(mutate.read_json(mutate.BASELINE)), areas)
 
 
 if __name__ == '__main__':

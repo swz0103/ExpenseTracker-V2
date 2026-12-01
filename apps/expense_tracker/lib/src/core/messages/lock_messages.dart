@@ -16,6 +16,9 @@ abstract final class LockWords {
   /// The backup chosen could not be downloaded.
   static const notDownloaded = '無法下載備份';
 
+  /// A file chosen to restore whose header cannot be read as a backup's.
+  static const notABackup = '這個檔案不是記帳本的備份';
+
   /// Above the backups on Google Drive, to restore one.
   static const pickDriveBackup = '要還原哪一份備份';
 
