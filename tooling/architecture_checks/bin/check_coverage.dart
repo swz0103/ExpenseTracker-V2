@@ -39,9 +39,39 @@ void main(List<String> args) {
   final results = checkFloors(selected, measured);
   for (final result in results) {
     stdout.writeln('${result.failed ? 'FAIL' : 'ok  '} $result');
+    if (result.failed) {
+      _unrun(File(p.join(root, result.package, 'coverage', 'lcov.info')));
+    }
   }
   if (results.any((r) => r.failed)) exit(1);
 }
 
 double? _percent(File lcov) =>
     lcov.existsSync() ? parseLcov(lcov.readAsStringSync()).percent : null;
+
+/// The lines of each file [lcov] counts and no test ran, so a floor a CI
+/// run misses can be read from its log.
+void _unrun(File lcov) {
+  if (!lcov.existsSync()) return;
+  String? file;
+  final lines = <int>[];
+  void flush() {
+    if (file != null && lines.isNotEmpty) {
+      stdout.writeln('       $file: ${lines.join(', ')}');
+    }
+    lines.clear();
+  }
+
+  for (final line in const LineSplitter().convert(lcov.readAsStringSync())) {
+    if (line.startsWith('SF:')) {
+      flush();
+      file = line.substring(3);
+    } else if (line.startsWith('DA:')) {
+      final parts = line.substring(3).split(',');
+      if (parts.length > 1 && parts[1].trim() == '0') {
+        lines.add(int.tryParse(parts[0]) ?? 0);
+      }
+    }
+  }
+  flush();
+}
