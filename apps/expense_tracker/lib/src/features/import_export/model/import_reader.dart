@@ -39,8 +39,7 @@ final class ImportReader {
   /// The lines read, with the line each came from.
   final _found = <(int, Entry)>[];
 
-  /// The entries read by the 編號 the file gives them, for a refund later
-  /// in the file to name.
+  /// The entries read by their 編號 in the file, for a later refund.
   final _byFileId = <String, Entry>{};
 
   /// The entries read by the id each takes, for the spending a refund
@@ -170,8 +169,7 @@ final class ImportReader {
         : written;
   }
 
-  /// Reads the [line] of the file; why it cannot be kept, or null when
-  /// it was.
+  /// Reads the [line] of the file; why it cannot be kept, or null.
   String? read(ImportCell cell, {required int line}) {
     _line = line;
     final latest = latestEntryDay(book.today);
