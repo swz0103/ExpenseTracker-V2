@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/features/overview/forms/overview_editor.dart';
 import 'package:flutter/material.dart';

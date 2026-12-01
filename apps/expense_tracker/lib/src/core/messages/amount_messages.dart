@@ -2,8 +2,9 @@ import 'package:core/money/amount_parser.dart';
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
 import 'package:ledger_entries/rules.dart' show MissingAmount;
 
-import '../../../design_system/display/amount.dart';
-import '../../../design_system/display/date.dart' show formatDay, formatYM;
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart' show formatDay, formatYM;
+
 import 'validation_messages.dart' show validationMessage;
 
 /// What the person is told when what they typed or imported is not an
@@ -29,17 +30,6 @@ String? typedProblem(AmountResult typed) => switch (typed) {
 /// Why a [column] of an imported line is left out: 金額看不懂：不是有效的金額.
 String unreadableColumn(String column, AmountProblem problem) =>
     '$column看不懂：${amountProblemMessage(problem)}';
-
-/// What a progress bar or ring is read as, before its percent, so a
-/// screen reader never starts with a bare number.
-abstract final class ProgressWords {
-  static const cycleGone = '本期已過';
-  static const limitUsed = '額度已用';
-  static const instalmentsPaid = '分期已繳';
-  static const used = '已用';
-  static const repaid = '已還';
-  static const downloading = '下載中';
-}
 
 /// A sign between figures read as a word: 減 for −, 加 for + or ＋.
 String spokenSign(String sign) => sign == '−' ? '減' : '加';

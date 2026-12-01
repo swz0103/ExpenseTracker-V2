@@ -41,6 +41,7 @@ const List<BookStep> bookSteps = [
   _refundsMirrorPurchases,
   _marksFromTags,
   _trashedRefundsMirrorPurchases,
+  _loanStarts,
   _firstDueMonths,
 ];
 
@@ -416,7 +417,7 @@ String budgetKeyAfter(
   return store.row(row.shelf, id) == null ? id : row.id;
 }
 
-/// Version 5 to 6: each recurring item is given the month it was first
+/// Version 6 to 7: each recurring item is given the month it was first
 /// due in (`Recurring.firstDue`, review 50 2), as the app read it until
 /// then: that of its earliest booking, in the book or the trash. An item
 /// never booked, or given one already, is left.
@@ -448,5 +449,39 @@ void _firstDueMonths(EncryptedDatabase store, RowWriter w) {
       row.id,
       jsonEncode({...json, 'firstDue': '${day.substring(0, 7)}-01'}),
     );
+  }
+}
+
+/// Step 6 (D131, review 53, 2): a loan with terms keeps the day of its
+/// first payment, the first transfer into it, so its months gone are
+/// counted from it; one paid nothing yet is left without, and takes the
+/// day of its first payment when it comes (`BalanceService.loanStart`).
+void _loanStarts(EncryptedDatabase store, RowWriter w) {
+  final loans = <String, String>{};
+  final accounts = Collection.account.name;
+  for (final row in store.rows(shelf: accounts)) {
+    final json = readableRecord(row.body);
+    if (json == null || json['loanStart'] != null) continue;
+    if (json case {'id': final String id, 'kind': 'loan', 'months': int _}) {
+      loans[id] = row.id;
+    }
+  }
+  if (loans.isEmpty) return;
+  final first = <String, String>{};
+  for (final row in store.rows(shelf: Collection.entry.name)) {
+    final json = readableRecord(row.body);
+    if (json case {'to': final String to, 'date': final String day}
+        when loans.containsKey(to)) {
+      final kept = first[to];
+      if (kept == null || day.compareTo(kept) < 0) first[to] = day;
+    }
+  }
+  for (final row in store.rows(shelf: accounts)) {
+    final json = readableRecord(row.body);
+    final id = json?['id'];
+    if (json == null || id is! String || !loans.containsKey(id)) continue;
+    if (first[id] case final day?) {
+      w.put(accounts, row.id, jsonEncode({...json, 'loanStart': day}));
+    }
   }
 }

@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

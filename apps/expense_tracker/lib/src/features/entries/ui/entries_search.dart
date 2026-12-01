@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import 'entries_filter_sheet.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 /// The search box and 篩選 beside it, at the top of the entries.
 class EntriesSearchRow extends StatelessWidget {

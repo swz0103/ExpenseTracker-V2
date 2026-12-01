@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:domain/data_exchange.dart' show FileText;
 
-import 'package:expense_tracker/src/core/design_system/components/cards.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:design/components/cards.dart';
+import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';

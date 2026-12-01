@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:shell/book.dart' show PageKey;
 import 'package:shell/setting_topic.dart';
 
 import '../platform/sync_job.dart';
@@ -9,7 +10,6 @@ import '../ledger/ledger.dart';
 enum MoreDestination {
   reports,
   investments,
-  debts,
   budgets,
   recurring,
   categories,
@@ -87,21 +87,28 @@ final class HoldingRoute extends AppRoute {
   int get hashCode => Object.hash(HoldingRoute, code);
 }
 
-/// A person paid for, or a loan, opened from 代墊與借貸 and returning
-/// to it.
-final class DebtRoute extends AppRoute {
-  const DebtRoute(this.id);
+/// A page a module adds (`ShellPoints.pages`), on the record [id] when
+/// it shows one, returning to the module's page [up], or to the tab
+/// underneath when none.
+final class ModuleRoute extends AppRoute {
+  const ModuleRoute(this.page, {this.id, this.up});
 
-  final String id;
-
-  @override
-  AppRoute get parent => AppRoutes.debts;
-
-  @override
-  bool operator ==(Object other) => other is DebtRoute && other.id == id;
+  final PageKey page;
+  final String? id;
+  final PageKey? up;
 
   @override
-  int get hashCode => Object.hash(DebtRoute, id);
+  AppRoute? get parent => switch (up) {
+    final up? => ModuleRoute(up),
+    null => null,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ModuleRoute && other.page == page && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(ModuleRoute, page, id);
 }
 
 /// 標籤與商家 on its 商家 half: where a merchant's page goes back to.
@@ -168,7 +175,6 @@ final class RecurringRoute extends AppRoute {
 abstract final class AppRoutes {
   static const reports = SectionRoute(MoreDestination.reports);
   static const investments = SectionRoute(MoreDestination.investments);
-  static const debts = SectionRoute(MoreDestination.debts);
   static const budgets = SectionRoute(MoreDestination.budgets);
   static const recurring = SectionRoute(MoreDestination.recurring);
   static const categories = SectionRoute(MoreDestination.categories);
@@ -177,7 +183,6 @@ abstract final class AppRoutes {
 
   static AppRoute account(String id) => AccountRoute(id);
   static AppRoute holding(String code) => HoldingRoute(code);
-  static AppRoute debt(String id) => DebtRoute(id);
   static AppRoute tag(String name) => TagRoute(name);
   static AppRoute merchant(String name) => TagRoute(name, merchant: true);
   static AppRoute settingsPart(

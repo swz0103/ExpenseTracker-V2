@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/app/bootstrap.dart';
 import 'package:expense_tracker/src/app/shell.dart';
-import 'package:expense_tracker/src/core/design_system/feedback.dart';
+import 'package:design/feedback.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';

@@ -3,15 +3,18 @@ import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:core/money/amount_parser.dart';
 import 'package:flutter/material.dart';
 
-import '../../../design_system/display/amount.dart';
-import '../design_system/glyphs.dart';
-import '../design_system/haptics.dart';
-import '../design_system/theme.dart';
-import '../design_system/design_system.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import 'amount_keys.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
 import '../messages/amount_messages.dart';
 
 export 'amount_keys.dart';

@@ -1,18 +1,20 @@
 import 'dart:async';
 
-import '../design_system/theme.dart';
+import 'package:design/theme.dart';
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../design_system/glyphs.dart';
-import '../design_system/components/buttons.dart';
-import '../design_system/keys.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/components/buttons.dart';
+import 'package:design/keys.dart';
+
 import '../messages/flow_messages.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../design_system/motion.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/motion.dart';
 
 /// One stop of a [Tour]: the place it lights and what it says there.
 final class TourStop {

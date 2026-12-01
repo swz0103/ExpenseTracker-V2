@@ -1,6 +1,6 @@
 import 'package:ledger_entries/rules.dart' show maxLoanRate;
 import 'package:ledger_loans/model/rate.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('rates as typed, in hundredths of a percent', () {

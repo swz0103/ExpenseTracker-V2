@@ -1,6 +1,7 @@
 import 'package:shell/setting_topic.dart';
 
-import '../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../platform/update_status.dart';
 
 /// What 更新 says: how this build stands against the newest, and why a

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
 
 // The pieces of a category's form, each told what to show and what a
 // tap does; the form holds the state.

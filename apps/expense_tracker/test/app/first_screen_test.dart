@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:expense_tracker/src/app/first_screen.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';

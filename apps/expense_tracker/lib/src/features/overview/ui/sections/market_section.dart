@@ -3,17 +3,20 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../../core/charts/bar_scale.dart';
-import '../../../../../design_system/display/amount.dart';
-import '../../../../core/design_system/glyphs.dart';
-import '../../../../core/design_system/theme.dart';
-import '../../../../core/design_system/design_system.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/navigation/nav.dart';
 import '../../../../core/widgets/entry_tile.dart' show holdingLabel;
 import '../../../../core/widgets/shown_amounts.dart';
-import '../../../../../design_system/display/date.dart';
-import '../../../../core/design_system/shape.dart';
-import '../../../../core/design_system/spacing.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 /// 投資行情: today's profit and the market value, then each holding's move
 /// as a bar; a tap on one shows its value and gain so far.

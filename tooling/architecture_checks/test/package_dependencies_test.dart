@@ -14,7 +14,12 @@ const corePackages = {
   'packages/core': <String>{},
   'packages/domain': {'packages/core'},
   'packages/kernel': {'packages/core'},
-  'packages/shell': {'packages/core', 'packages/kernel'},
+  'packages/shell': {
+    'packages/core',
+    'packages/kernel',
+    'packages/ledger/entries',
+  },
+  'packages/design': {'packages/core', 'packages/shell'},
   'packages/ledger/trade_costs': {'packages/core'},
   'packages/ledger/entries': {'packages/core', 'packages/ledger/trade_costs'},
   'packages/ledger/postings': {
@@ -29,15 +34,20 @@ const corePackages = {
   'infrastructure/market': {'packages/core'},
 };
 
-/// What a module may list: the core and the shell, never another module
-/// (nor the data packages or the app).
-bool moduleMayList(String dependency) =>
-    {
-      'packages/core',
-      'packages/kernel',
-      'packages/shell',
-    }.contains(dependency) ||
-    dependency.startsWith('packages/ledger/');
+/// What a module may list (D132): the core (`packages/core`, the
+/// journal's `packages/kernel`) and the shared data-type packages
+/// (`packages/domain`, `packages/ledger/entries`), with the screens'
+/// `packages/shell` and the design system `packages/design`; never
+/// another module, the ledger's posting or trade-cost packages, the data
+/// packages or the app.
+const moduleMayList = {
+  'packages/core',
+  'packages/kernel',
+  'packages/domain',
+  'packages/ledger/entries',
+  'packages/shell',
+  'packages/design',
+};
 
 /// The app: the one file that names a module's feature.
 const compositionRoot = 'lib/src/app/modules.dart';
@@ -106,14 +116,26 @@ void main() {
     );
   });
 
-  test('a module lists only the core and the shell, never another module', () {
+  test('a module lists only the core, the shell and the design system, '
+      'never another module', () {
     expect(modules, contains('modules/loans'));
     final offenders = <String>[
       for (final module in modules)
         for (final dep in pubspecOf(module).$2)
-          if (!moduleMayList(dep)) '$module -> $dep',
+          if (!moduleMayList.contains(dep)) '$module -> $dep',
     ];
     expect(offenders, isEmpty);
+    // Exactly D132's list: a package added to it is a decision.
+    expect(moduleMayList, {
+      'packages/core',
+      'packages/kernel',
+      'packages/domain',
+      'packages/ledger/entries',
+      'packages/shell',
+      'packages/design',
+    });
+    expect(moduleMayList.contains('packages/ledger/postings'), isFalse);
+    expect(moduleMayList.contains('modules/cards'), isFalse);
   });
 
   test('a module is lib/calc, lib/feature and test', () {
@@ -136,7 +158,8 @@ void main() {
       final path = p.relative(f.path, from: app).replaceAll(r'\', '/');
       final text = f.readAsStringSync();
       for (final name in names) {
-        if (!text.contains("'package:$name/feature/")) continue;
+        // Either quote, an import or an export (review 46, 13).
+        if (!RegExp('[\'"]package:$name/feature/').hasMatch(text)) continue;
         if (path == compositionRoot) {
           rooted++;
         } else {

@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/layout.dart';
 
 import '../support/rule_exceptions.dart';
 
@@ -142,8 +142,7 @@ void main() {
   test('what the person reads ends sentences by one rule: the message '
       'catalogues and the words still in place (D81, reviews 31 and 32)', () {
     final found = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       for (final hit in sentenceEndsIn(f.readAsStringSync())) {
         found.add('${f.path}:$hit');
       }
@@ -158,8 +157,7 @@ void main() {
 
   test('what the person reads uses one word for one thing (D81)', () {
     final found = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       if (_elsewhere.contains(f.path)) continue;
       for (final hit in variantsIn(f.readAsLinesSync())) {
         found.add('${f.path}:$hit');

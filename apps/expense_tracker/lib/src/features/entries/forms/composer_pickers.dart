@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import '../../../core/design_system/dialogs.dart';
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/trading.dart';
 import '../../../core/widgets/calculator.dart';
@@ -19,7 +20,9 @@ import '../model/invoices.dart';
 import '../model/invoice_qr.dart';
 import 'compose_widgets.dart';
 import 'holding_choices.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import 'composer_state.dart';
 
 // The choices the form opens: amount, day, account, category, holding,

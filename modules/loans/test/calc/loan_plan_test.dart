@@ -1,5 +1,5 @@
 import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the same each month: a million at 2% over 20 years', () {
@@ -213,5 +213,138 @@ void main() {
     expect(schedule[9], (payment: 1, interest: 0, principal: 1, balance: 0));
     expect(schedule[10], (payment: 0, interest: 0, principal: 0, balance: 0));
     expect(schedule[11], (payment: 0, interest: 0, principal: 0, balance: 0));
+  });
+
+  group('the current period (review 53, 2)', () {
+    test('months gone from the first payment', () {
+      final start = DateTime.utc(2026, 1, 15);
+      expect(monthsGone(start, DateTime.utc(2026, 1, 10)), 0);
+      expect(monthsGone(start, DateTime.utc(2026, 1, 15)), 0);
+      // 14 February is a day short of a whole month.
+      expect(monthsGone(start, DateTime.utc(2026, 2, 14)), 0);
+      expect(monthsGone(start, DateTime.utc(2026, 2, 15)), 1);
+      expect(monthsGone(start, DateTime.utc(2027, 1, 20)), 12);
+      expect(monthsGone(start, DateTime.utc(2025, 12, 1)), 0);
+    });
+
+    test('what is owed now over the months left (probe P3)', () {
+      final start = DateTime.utc(2021, 10, 1);
+      // 1,200,000 at 2.5% over 120 months, five years gone, 600,000
+      // repaid early: 600,000 over the 60 months left is 10,648 a month.
+      expect(
+        currentLoanPlan(
+          owed: 600000,
+          rate: 250,
+          months: 120,
+          repay: LoanRepay.even,
+          start: start,
+          today: DateTime.utc(2026, 10, 1),
+        )!.first,
+        loanPlan(
+          amount: 600000,
+          rate: 250,
+          months: 60,
+          repay: LoanRepay.even,
+        )!.first,
+      );
+      expect(
+        loanPlan(
+          amount: 600000,
+          rate: 250,
+          months: 60,
+          repay: LoanRepay.even,
+        )!.first,
+        10648,
+      );
+      // 本金平均攤還 in month 61: owed 600,000, 60 months left:
+      // 600,000 / 60 = 10,000 principal + 600,000 * 2.5% / 12 = 1,250.
+      expect(
+        currentLoanPlan(
+          owed: 600000,
+          rate: 250,
+          months: 120,
+          repay: LoanRepay.principal,
+          start: start,
+          today: DateTime.utc(2026, 10, 1),
+        )!.first,
+        11250,
+      );
+      // A rate change to 3%: what is still owed over the months left,
+      // not the original loan again.
+      expect(
+        currentLoanPlan(
+          owed: 600000,
+          rate: 300,
+          months: 120,
+          repay: LoanRepay.even,
+          start: start,
+          today: DateTime.utc(2026, 10, 1),
+        )!.first,
+        loanPlan(
+          amount: 600000,
+          rate: 300,
+          months: 60,
+          repay: LoanRepay.even,
+        )!.first,
+      );
+      // No start, or the term over: none.
+      expect(
+        currentLoanPlan(
+          owed: 1,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.even,
+          start: null,
+          today: DateTime.utc(2026, 10, 1),
+        ),
+        isNull,
+      );
+      expect(
+        currentLoanPlan(
+          owed: 1,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.even,
+          start: DateTime.utc(2020, 1, 1),
+          today: DateTime.utc(2026, 10, 1),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  test('this month\'s payment split (D131)', () {
+    // Before the first payment: month 1 of the loan as taken out.
+    final first = currentLoanPeriod(
+      owed: 1200000,
+      rate: 250,
+      months: 120,
+      repay: LoanRepay.even,
+      start: null,
+      today: DateTime.utc(2026, 10, 4),
+    )!;
+    expect((first.interest, first.principal), (2500, 8812));
+    // A year in, on what is still owed over the 108 months left.
+    final later = currentLoanPeriod(
+      owed: 1000000,
+      rate: 250,
+      months: 120,
+      repay: LoanRepay.principal,
+      start: DateTime.utc(2025, 10, 4),
+      today: DateTime.utc(2026, 10, 4),
+    )!;
+    // 1,000,000 * 2.5% / 12 = 2,083.3 -> 2,083; 1,000,000 / 108 = 9,259.
+    expect((later.interest, later.principal), (2083, 9259));
+    expect(
+      currentLoanPeriod(
+        owed: 1,
+        rate: 0,
+        months: null,
+        repay: LoanRepay.even,
+        start: null,
+        today: DateTime.utc(2026, 10, 4),
+      ),
+      isNull,
+    );
   });
 }

@@ -1,4 +1,5 @@
-import '../formatting/words.dart';
+import 'package:design/words/words.dart';
+
 import 'problem_messages.dart';
 import '../ledger/persistence/quarantine.dart';
 import '../ledger/persistence/upgrade_backup.dart';

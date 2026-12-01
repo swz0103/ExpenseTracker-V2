@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/glyphs.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/widgets/balance_hero.dart';
 import '../../../../core/widgets/shown_amounts.dart';
-import '../../../../../design_system/display/date.dart';
+
+import 'package:design/display/date.dart';
 
 /// The month's balance as the page's main tile, with income, spending
 /// and dividends along its foot.

@@ -2,7 +2,7 @@
 /// stock a capital reduction left with cost and no shares (review 42 #3).
 library;
 
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/investments/ui/investments.dart';

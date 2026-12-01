@@ -30,6 +30,7 @@ Map<String, Object?> accountToJson(Account a) => {
   'months': ?a.loan?.months,
   'repay': ?a.loan?.repay?.name,
   'payFrom': ?a.loan?.payFrom,
+  if (a.loan?.start case final start?) 'loanStart': _day(start),
   'brokerDiscount': ?a.brokerDiscount,
   if (a.closes.isNotEmpty)
     'closes': {
@@ -58,6 +59,10 @@ LoanTerms? _loanTerms(Map<String, Object?> json) {
       _ => null,
     },
     payFrom: _text(json, 'payFrom'),
+    start: switch (_text(json, 'loanStart')) {
+      final String day => _date(day),
+      null => null,
+    },
   );
   return terms.isEmpty ? null : terms;
 }
@@ -163,6 +168,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
         {..._ref('name', name, refs, idKey: 'categoryId'), 'amount': amount},
     ],
   if (e.fee != 0) 'fee': e.fee,
+  if (e.feeAs case final feeAs?) ..._ref('feeAs', feeAs, refs),
   if (e.tax != 0) 'tax': e.tax,
   'refundOf': ?e.refundOf,
   if (e.installments != 0) 'installments': e.installments,
@@ -172,6 +178,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   'home': ?e.home,
   'received': ?e.received,
   'group': ?e.group,
+  if (e.settles.isNotEmpty) 'settles': e.settles,
   'mark': ?e.mark?.name,
 };
 
@@ -254,6 +261,14 @@ Entry entryFromJson(
     group: _text(json, 'group'),
     // A mark a later version knows and this one does not reads as none.
     mark: _marks[json['mark']],
+    feeAs: _refName(json, 'feeAs', refs),
+    settles: switch (_list(json, 'settles')) {
+      null => const [],
+      final ids => [
+        for (final id in ids)
+          if (id is String) id else throw const FormatException('settles'),
+      ],
+    },
   ),
 );
 

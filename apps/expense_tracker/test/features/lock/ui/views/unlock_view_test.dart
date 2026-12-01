@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/design_system/spacing.dart';
+import 'package:design/spacing.dart';
 import 'package:expense_tracker/src/features/lock/ui/views/unlock_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

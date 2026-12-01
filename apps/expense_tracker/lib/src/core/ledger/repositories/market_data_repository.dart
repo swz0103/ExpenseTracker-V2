@@ -3,10 +3,11 @@ import 'package:core/foundation_values.dart'
 import 'package:core/time/calendar_day.dart';
 import 'package:core/fx/dated_figures.dart'
     show DatedFigures, FigureOn, MarketHistory;
+import 'package:core/fx/fixed_point.dart'
+    show rateScale, roundedBigQuotient, scaledRate;
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
 
-import '../models/models.dart'
-    show homeCode, rateScale, roundedBigQuotient, scaledRate;
+import '../models/models.dart' show homeCode;
 
 /// What the screens and queries may ask of the market data.
 abstract interface class MarketDataReader {

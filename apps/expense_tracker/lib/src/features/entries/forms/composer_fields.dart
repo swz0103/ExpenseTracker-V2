@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../model/compose_form.dart';
 import '../../../core/messages/installment_messages.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+
 import 'compose_cards.dart';
 import 'extras_fields.dart';
 import 'investment_fields.dart';
 import 'lend_fields.dart';
 import 'form_rows.dart';
 import 'note_field.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import 'composer_state.dart';
 import 'composer_pickers.dart';
 import 'composer_amount.dart';
@@ -138,13 +145,13 @@ extension ComposerFields on ComposerState {
               form.takesFee
                   ? PickCard(
                       icon: Glyph.coins,
-                      label: Words.fee,
-                      value: '手續費 ${groupDigits(form.fee)}',
+                      label: form.feeLabel,
+                      value: '${form.feeLabel} ${groupDigits(form.fee)}',
                       valueColor: form.fee > 0
                           ? AppColors.negative
                           : AppColors.ink,
                       onTap: () async {
-                        final value = await askAmount(Words.fee, form.fee);
+                        final value = await askAmount(form.feeLabel, form.fee);
                         if (value != null) {
                           update(() => form.fee = value);
                         }

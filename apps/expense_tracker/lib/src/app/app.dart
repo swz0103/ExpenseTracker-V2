@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import '../core/design_system/feedback.dart';
-import '../core/design_system/haptics.dart';
-import '../core/design_system/theme.dart';
+import 'package:design/feedback.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+
 import '../core/platform/preferences.dart';
 import '../core/platform/preference_choices.dart';
 import '../core/widgets/privacy_cover.dart';
