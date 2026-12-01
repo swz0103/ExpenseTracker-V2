@@ -217,7 +217,7 @@ class PlanSection extends StatelessWidget {
           const SizedBox(height: Space.half),
           OneLine(
             next == null
-                ? '沒有待扣款項目'
+                ? Words.noDue
                 : '${next.name} ${ledger.orDots(recurringAmount(ledger, next))}',
             style: const TextStyle(
               fontSize: TextSize.small,

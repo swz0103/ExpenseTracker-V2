@@ -115,7 +115,7 @@ class RestoreView extends StatelessWidget {
           onSubmitted: onSubmit,
         ),
       ],
-      action: '還原',
+      action: Words.restore,
       actionKey: Keys.restoreGo,
       busy: busy,
       onSubmit: onSubmit,

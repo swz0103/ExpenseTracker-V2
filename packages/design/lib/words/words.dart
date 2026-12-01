@@ -67,6 +67,15 @@ abstract final class Words {
   static const add = '新增';
   static const back = '返回';
 
+  /// Bring back what a backup holds, and set a thing back to how it
+  /// began (review 55 #8: each was written in several places).
+  static const restore = '還原';
+  static const reset = '重設';
+
+  /// Nothing waits to be charged this month: 總覽's 計畫 and 更多 say it
+  /// in the same words.
+  static const noDue = '沒有待扣款';
+
   /// A form's main button (D81: 儲存).
   static const save = '儲存';
 

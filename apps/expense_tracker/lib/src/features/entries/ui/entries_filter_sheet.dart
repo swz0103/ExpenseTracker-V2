@@ -8,6 +8,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
+import '../../../core/messages/flow_messages.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/widgets/pickers.dart';
@@ -325,7 +326,7 @@ class _FilterSheetState extends State<_FilterSheet> {
       trailing: TextButton(
         onPressed: _clear,
         style: wordButton(AppColors.muted),
-        child: const Text('清除'),
+        child: const Text(FlowWords.clearFilters),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
