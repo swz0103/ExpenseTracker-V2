@@ -118,7 +118,7 @@ void main() {
 
   test('a module lists only the core, the shell and the design system, '
       'never another module', () {
-    expect(modules, contains('modules/loans'));
+    expect(modules, containsAll(['modules/loans', 'modules/reports']));
     final offenders = <String>[
       for (final module in modules)
         for (final dep in pubspecOf(module).$2)

@@ -1,5 +1,6 @@
 import 'package:kernel/kernel.dart';
 import 'package:ledger_loans/feature/loans_module.dart';
+import 'package:ledger_reports/feature/reports_module.dart';
 
 import '../core/ledger/journal/valuation.dart';
 import '../features/debts/model/ledger_debts.dart';
@@ -32,4 +33,5 @@ void installModules(Contributions contributions, ModuleHost host) {
       );
     },
   );
+  ReportsModule.install(contributions, host);
 }

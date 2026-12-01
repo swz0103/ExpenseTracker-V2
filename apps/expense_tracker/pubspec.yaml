@@ -25,6 +25,8 @@ dependencies:
     path: ../../packages/ledger/entries
   ledger_loans:
     path: ../../modules/loans
+  ledger_reports:
+    path: ../../modules/reports
   ledger_postings:
     path: ../../packages/ledger/postings
   ledger_trade_costs:
