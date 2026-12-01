@@ -27,6 +27,29 @@ final class MarketResult<T> {
 }
 
 /// One day's closing price from TWSE or TPEx.
+/// One month's figure in a year report: its weighted average price, the
+/// one price TWSE's year report gives per month (it has no close).
+final class MonthFigure {
+  const MonthFigure(this.year, this.month, this.decimalPrice);
+
+  final int year;
+  final int month;
+  final String decimalPrice;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MonthFigure &&
+      other.year == year &&
+      other.month == month &&
+      other.decimalPrice == decimalPrice;
+
+  @override
+  int get hashCode => Object.hash(year, month, decimalPrice);
+
+  @override
+  String toString() => 'MonthFigure($year-$month, $decimalPrice)';
+}
+
 /// One trading day's close in a month report.
 final class DayClose {
   const DayClose(this.date, this.decimalPrice);
@@ -201,6 +224,15 @@ final class MarketDataGateway {
         'date': '$year${month.toString().padLeft(2, '0')}01',
         'stockNo': symbol,
       });
+
+  /// TWSE's year of one listed stock month by month (個股月成交資訊,
+  /// FMSRFK): each month's high, low and weighted average price, in one
+  /// request for the whole year (D137). It has no month's close.
+  static Uri twseYearUri(String symbol, int year) => Uri.https(
+    twseHistoryHost,
+    '/rwd/zh/afterTrading/FMSRFK',
+    {'date': '${year}0101', 'stockNo': symbol, 'response': 'json'},
+  );
 
   /// TPEx's month report of one stock traded over the counter: each
   /// trading day's open, high, low and close, under `tables[0]`.
@@ -380,6 +412,47 @@ final class MarketDataGateway {
         closes.isEmpty ? MarketState.missing : MarketState.available,
         value: closes,
         reason: closes.isEmpty ? 'No trade' : null,
+      );
+    } on FormatException {
+      _forget(uri, snapshot);
+      return const MarketResult(MarketState.failed, reason: 'Bad report');
+    }
+  }
+
+  /// Each finished month's figure of listed [symbol] in [year], oldest
+  /// first, from TWSE's year report ([twseYearUri]): one request, paced
+  /// like the month reports, for a year the chart would otherwise ask
+  /// twelve times for (D137). The month this is asked in, and any after
+  /// it, are left out: not yet finished. Missing when TWSE has no such
+  /// stock or no trade that year; a busy or error reply fails.
+  Future<MarketResult<List<MonthFigure>>> yearFigures(
+    String symbol,
+    int year,
+  ) async {
+    if (!_symbol.hasMatch(symbol)) {
+      return const MarketResult(
+        MarketState.unsupported,
+        reason: 'Only Taiwan stocks and ETFs',
+      );
+    }
+    final uri = twseYearUri(symbol, year);
+    final fetched = await _fetch(uri);
+    final snapshot = fetched.snapshot;
+    if (snapshot == null) {
+      return MarketResult(fetched.state, reason: fetched.reason);
+    }
+    try {
+      final today = _taipeiDate(_clock());
+      final figures = [
+        for (final figure in yearReportFigures(snapshot.decoded))
+          if (monthIndex(figure.year, figure.month) <
+              monthIndex(today.year, today.month))
+            figure,
+      ];
+      return MarketResult(
+        figures.isEmpty ? MarketState.missing : MarketState.available,
+        value: figures,
+        reason: figures.isEmpty ? 'No trade' : null,
       );
     } on FormatException {
       _forget(uri, snapshot);
@@ -758,4 +831,53 @@ List<DayClose> monthReportCloses(Object? report) {
     closes.add(DayClose(_rocSlashDate(row[dayAt]), price));
   }
   return closes;
+}
+
+/// The months in TWSE's year report (個股月成交資訊), oldest first: `年度`
+/// (ROC), `月份` and `加權(A/B)平均價` under `fields` and `data` with
+/// `stat` OK. None for TWSE's "no data"; any other `stat`, such as its
+/// busy reply, throws a [FormatException]: a year not read, never an
+/// empty one (review 52 #3).
+List<MonthFigure> yearReportFigures(Object? report) {
+  if (report is! Map<String, Object?>) {
+    throw const FormatException('Expected a report');
+  }
+  final stat = report['stat'];
+  if (_saysNoData(stat)) return const [];
+  if (stat is! String || stat.toUpperCase() != 'OK') {
+    throw const FormatException('Report not served');
+  }
+  final fields = report['fields'];
+  final rows = report['data'];
+  if (fields is! List || rows is! List) {
+    throw const FormatException('Expected fields and rows');
+  }
+  final names = [for (final f in fields) '$f'.replaceAll(' ', '')];
+  final yearAt = names.indexOf('年度');
+  final monthAt = names.indexOf('月份');
+  final priceAt = names.indexWhere((n) => n.startsWith('加權'));
+  if (yearAt < 0 || monthAt < 0 || priceAt < 0) {
+    throw const FormatException('Unexpected report columns');
+  }
+  int whole(Object? value) {
+    final n = value is int ? value : int.tryParse('$value'.trim());
+    if (n == null) throw const FormatException('Expected a whole number');
+    return n;
+  }
+
+  final figures = <MonthFigure>[];
+  for (final row in rows) {
+    if (row is! List || row.length != fields.length) {
+      throw const FormatException('Invalid report row');
+    }
+    final month = whole(row[monthAt]);
+    if (month < 1 || month > 12) throw const FormatException('Invalid month');
+    final price = _positiveDecimal(row[priceAt]);
+    if (price == null) continue;
+    figures.add(MonthFigure(whole(row[yearAt]) + rocYearOffset, month, price));
+  }
+  figures.sort(
+    (a, b) => monthIndex(a.year, a.month) - monthIndex(b.year, b.month),
+  );
+  return figures;
 }

@@ -28,7 +28,11 @@ final class _Prices extends SyncJob implements PriceHistory {
   Future<void> refresh({bool force = false}) async {}
 
   @override
-  Future<List<(DateTime, double)>> history(String code, DateTime from) async {
+  Future<List<(DateTime, double)>> history(
+    String code,
+    DateTime from, {
+    void Function(List<(DateTime, double)> closes)? onPartial,
+  }) async {
     asked.add(from);
     if (empty) return const [];
     return [
