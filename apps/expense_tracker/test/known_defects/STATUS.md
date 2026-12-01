@@ -287,13 +287,16 @@ Work package N4 (the import/export contract) and D100. No known-defect id is fix
 
 Review round 37 (findings 1–3) and the notices' salt under a Keystore that never seals. No known-defect id: the findings are stated by ordinary tests. A refund goes back in the currency of its spending, card spending to the card, one rule for the composer and the import, an import's refund weighed against spending of the same file (#1): `packages/ledger/entries/test/rules/entry_rules_test.dart` ("a refund goes back in the currency…"), `test/features/import_export/model/import_reader_test.dart` ("a refund naming its spending (review 37 1)"); a 群組 of the file never joins one of the book or its trash (#2): `import_reader_test.dart` ("a 群組 of the file (review 37 2)"); importing into a book already holding part of the file, some files forged (#3): `test/scenarios/import_export/round_trip_test.dart`; the salt kept plain while the Keystore will not seal, the same at every start: `test/core/platform/preferences_test.dart` ("review 37: …").
 
+## fixed in P4-1
+
+- DEB-02 (D131, review 53 #1): 記一筆還款 opens on the month's principal with its interest as a fee under 利息; `modules/loans/test/feature/loan_page_test.dart` (probe P3's split), `test/scenarios/loans/loan_repayment_test.dart` (尚欠, the bank, 利息 spending, net worth, parity).
+
 ## not covered
 
 One line per finding that has no test here. Findings with an executed reproduction come first with the specific reason; the rest were found by reading code (no executed reproduction), which the brief does not require.
 
 ### With an executed reproduction
 
-- DEB-02 (S1, 2.4): the fix adds a principal/interest repayment form and fields that do not exist yet, so nothing can be asserted on today's API
 - PKG-01 (S2, 1.3): partly fixed in 1.3: the discount is the preference 券商手續費折扣 (default 6折; since D7 each account may keep its own, test/features/accounts/model/account_form_test.dart; tests in test/core/platform/preferences_test.dart and test/features/entries/model/compose_form_test.dart); the day-trade tax stays open, as an entry has no notion of a day trade, and the holiday table belongs to the dates package
 - F24 (S2, 1.4): the intended behaviour (warn or refuse a buy that overdraws) is not decided; 1.4 shows a non-blocking warning (`NegativeBalanceAfter`) for the owner to confirm
 - F77 (S2, 2.2): does not reproduce at ledger level: budgetCrossings already reports 本月總預算已超支 for the same data; the device case came from other state

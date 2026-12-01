@@ -13,6 +13,9 @@ abstract final class Words {
   static const dividend = '股息';
   static const investment = '投資';
   static const fee = '手續費';
+
+  /// A loan repayment's interest, its fee (D131).
+  static const interest = '利息';
   static const lend = '代墊';
 
   // What a book holds.

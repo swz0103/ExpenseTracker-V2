@@ -38,6 +38,7 @@ void main() {
     dayTrade: true,
     mark: EntryMark.reward,
     settles: const ['s'],
+    feeAs: '飲食',
   );
   final refs = CategoryRefs([
     Category('飲食', 'food', 1, id: 'c1'),

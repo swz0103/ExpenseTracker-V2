@@ -188,3 +188,26 @@ LoanPlan? currentLoanPlan({
     repay: repay,
   );
 }
+
+/// This month's payment of a loan, split into its interest and its
+/// principal (D131): the first period of what is still [owed] over the
+/// months left by [today], counted from the first payment on [start]
+/// (the whole term before it). Null while a term is missing, or once it
+/// is over.
+LoanPeriod? currentLoanPeriod({
+  required int? owed,
+  required int? rate,
+  required int? months,
+  required LoanRepay repay,
+  required DateTime? start,
+  required DateTime today,
+}) {
+  if (months == null) return null;
+  final left = start == null ? months : months - monthsGone(start, today);
+  return loanSchedule(
+    amount: owed,
+    rate: rate,
+    months: left,
+    repay: repay,
+  )?.first;
+}

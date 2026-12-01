@@ -168,6 +168,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
         {..._ref('name', name, refs, idKey: 'categoryId'), 'amount': amount},
     ],
   if (e.fee != 0) 'fee': e.fee,
+  if (e.feeAs case final feeAs?) ..._ref('feeAs', feeAs, refs),
   if (e.tax != 0) 'tax': e.tax,
   'refundOf': ?e.refundOf,
   if (e.installments != 0) 'installments': e.installments,
@@ -246,6 +247,7 @@ Entry entryFromJson(
     group: _text(json, 'group'),
     // A mark a later version knows and this one does not reads as none.
     mark: _marks[json['mark']],
+    feeAs: _refName(json, 'feeAs', refs),
     settles: switch (_list(json, 'settles')) {
       null => const [],
       final ids => [

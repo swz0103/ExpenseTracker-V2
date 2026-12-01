@@ -179,4 +179,33 @@ void main() {
     // 600,000 / 60 = 10,000, + 600,000 * 2.5% / 12 = 1,250.
     expect(find.text('本金平均 · 本月 11,250'), findsOneWidget);
   });
+
+  testWidgets('D131: 記一筆還款 opens on the month\'s principal, with its '
+      'interest as spending under 利息 (probe P3)', (tester) async {
+    final b = FakeBook(
+      accounts: const [
+        BookAccount(
+          id: 'house',
+          name: '房貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+          principal: 1200000,
+          rate: 250,
+          months: 120,
+          repay: 'even',
+        ),
+      ],
+      balances: {'house': -1200000},
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'house')),
+    );
+    await tester.tap(find.text('記一筆還款'));
+    // Month 1 of 11,312: 1,200,000 * 2.5% / 12 = 2,500 interest, the rest
+    // 8,812 principal.
+    final draft = b.drafted!;
+    expect((draft.amount, draft.fee, draft.feeAs), (8812, 2500, '利息'));
+    expect((draft.account, draft.to), ('bank', 'house'));
+    expect(draft.amount + draft.fee, 11312);
+  });
 }

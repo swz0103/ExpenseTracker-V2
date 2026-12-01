@@ -130,7 +130,8 @@ class LoanPage extends StatelessWidget {
     ];
   }
 
-  /// 記一筆還款: opens the composer on a payment into [loan].
+  /// 記一筆還款: opens the composer on a payment into [loan], its interest
+  /// and principal as the schedule has them this month (D131).
   Widget _payButton(BookAccount loan, Color color) {
     return DebtAction(
       glyph: Glyph.add,
@@ -139,7 +140,23 @@ class LoanPage extends StatelessWidget {
       solid: true,
       onTap: () => _nav.compose(
         type: EntryType.transfer,
-        draft: _book.transferDrafts.payInto(loan.id),
+        draft: switch (currentLoanPeriod(
+          owed: debts.owedOn(loan.id),
+          rate: loan.rate,
+          months: loan.months,
+          repay: repayOf(loan.repay),
+          start: loan.start,
+          today: _book.today,
+        )) {
+          // The month's interest and principal from the schedule, to
+          // confirm or change (D131).
+          final period? => _book.transferDrafts.repay(
+            loan.id,
+            principal: period.principal,
+            interest: period.interest,
+          ),
+          null => _book.transferDrafts.payInto(loan.id),
+        },
       ),
     );
   }

@@ -71,6 +71,8 @@ const recordFields = <String, Set<String>>{
     'group',
     'mark',
     'settles',
+    'feeAs',
+    'feeAsId',
   },
   'budget': {'category', 'categoryId', 'limit', 'warning', 'carry', 'since'},
   'recurring': {
