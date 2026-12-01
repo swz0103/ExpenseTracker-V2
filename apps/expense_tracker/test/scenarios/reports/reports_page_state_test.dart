@@ -3,8 +3,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_reports/feature/report_blocks.dart' show CategoryBlock;
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
-import '../../../support/seeded_book.dart' show emptyBook;
+import '../../support/places.dart';
+import '../../support/seeded_book.dart' show emptyBook;
 
 /// 財務報表's percents, each rounded to a whole percent (review 16:
 /// percent call sites): the biggest category's share of spending, and

@@ -9,7 +9,7 @@ import '../core/messages/problem_messages.dart';
 import '../core/widgets/entry_tile.dart';
 import '../core/widgets/icons.dart';
 import '../features/debts/model/ledger_debts.dart';
-import '../features/reports/ledger_reports.dart';
+import '../features/reports/model/ledger_reports.dart';
 import 'ledger_book.dart';
 
 /// The modules the app is built with, each taken in through the

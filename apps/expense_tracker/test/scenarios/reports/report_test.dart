@@ -4,9 +4,9 @@ import 'package:ledger_reports/calc/report.dart';
 import 'package:ledger_reports/calc/report_period.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../baseline/baseline_ledger.dart';
+import '../../baseline/baseline_ledger.dart';
 
-import 'package:expense_tracker/src/features/reports/ledger_reports.dart';
+import 'package:expense_tracker/src/features/reports/model/ledger_reports.dart';
 
 void main() {
   final ledger = demoLedger();
