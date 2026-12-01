@@ -7,7 +7,7 @@ import 'package:yaml/yaml.dart';
 /// Each package keeps its own lockfile, so a shared dependency could drift
 /// to different versions without anyone noticing (code audit M-03). Every
 /// Dart package must lock the same version of each hosted package. The
-/// Flutter app and the Flutter packages (packages/shell) are left out: the
+/// Flutter app and the Flutter packages (packages/shell, packages/design, modules/loans) are left out: the
 /// Flutter SDK pins their versions.
 void main() {
   test('every lockfile pins the same version of a shared package', () {

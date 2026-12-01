@@ -1,8 +1,10 @@
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/installment_messages.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../../design_system/display/amount.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/words/words.dart';
+
 import '../../../../design_system/display/status_messages.dart';
 
 /// The sign an entry's amount is written with: − for money out, + for

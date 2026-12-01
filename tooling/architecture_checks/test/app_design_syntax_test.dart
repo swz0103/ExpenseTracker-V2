@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));
   final sources = appSources(root);
-  const designSystem = 'src/core/design_system/';
+  const designSystem = 'packages/design/lib/';
 
   List<String> where(
     bool Function(AppSource s) applies,
@@ -24,7 +24,7 @@ void main() {
       if (applies(s)) ...faults(s),
   ];
 
-  test('buttons take their look from core/design_system', () {
+  test('buttons take their look from the design system', () {
     const buttons = {
       'FilledButton',
       'TextButton',
@@ -76,7 +76,7 @@ void main() {
   test('panels that ask or tell come from the design system (WP-E)', () {
     // One look for every question, notice and choice: confirm, askText,
     // tell, chooseOne, pickTime, pickDateRange, a DialogBlock or a
-    // DialogFrame from core/design_system, opened by its showPanel or
+    // DialogFrame from the design system, opened by its showPanel or
     // showSheet; never a dialog, sheet, picker or menu of a screen's own.
     // Every reference counts, a tear-off (`builder: AlertDialog.new`) as
     // much as a call (review 39 #5).
@@ -107,7 +107,7 @@ void main() {
       for (final (name, node) in _Names.of(s.unit)) {
         if (raw.contains(name)) {
           yield '${s.path}:${s.lineOf(node)}: $name; use confirm, askText, '
-              'tell, chooseOne or DialogBlock (core/design_system)';
+              'tell, chooseOne or DialogBlock (packages/design)';
         }
       }
     });
@@ -139,16 +139,17 @@ Widget d() => CupertinoActionSheet();
   test('how much larger the phone draws words is asked in one place', () {
     // Worked out on each page it gave a different answer for Android's
     // own 200%, which is not linear.
-    final faults = where((s) => !s.path.endsWith('design_system/type.dart'), (
-      s,
-    ) sync* {
-      for (final call in Calls.of(s.unit)) {
-        final (type, member, _) = callOf(call)!;
-        if (type == 'textScalerOf' || member == 'textScalerOf') {
-          yield '${s.path}:${s.lineOf(call)}: use textGrowth or wordsWidth';
+    final faults = where(
+      (s) => !s.path.endsWith('packages/design/lib/type.dart'),
+      (s) sync* {
+        for (final call in Calls.of(s.unit)) {
+          final (type, member, _) = callOf(call)!;
+          if (type == 'textScalerOf' || member == 'textScalerOf') {
+            yield '${s.path}:${s.lineOf(call)}: use textGrowth or wordsWidth';
+          }
         }
-      }
-    });
+      },
+    );
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
 
@@ -157,8 +158,8 @@ Widget d() => CupertinoActionSheet();
     // belong to one drawing; whole numbers otherwise are steps.
     final faults = where(
       (s) =>
-          !s.path.endsWith('design_system/shape.dart') &&
-          !s.path.endsWith('design_system/spacing.dart'),
+          !s.path.endsWith('packages/design/lib/shape.dart') &&
+          !s.path.endsWith('packages/design/lib/spacing.dart'),
       (s) sync* {
         String at(AstNode n) => '${s.path}:${s.lineOf(n)}';
         for (final call in Calls.of(s.unit)) {
@@ -209,48 +210,50 @@ Widget d() => CupertinoActionSheet();
   test('every animation stops when the person asks to reduce motion', () {
     // A duration goes through Motion.of, which is none while motion is
     // off, or is marked `Exception to motion` with how it is spared.
-    final faults = where((s) => !s.path.endsWith('design_system/motion.dart'), (
-      s,
-    ) sync* {
-      for (final call in Calls.of(s.unit)) {
-        // Given no time, AnimatedSize trips over its own layout.
-        if (callOf(call)!.$1 == 'AnimatedSize') {
-          yield '${s.path}:${s.lineOf(call)}: use MotionSize';
+    final faults = where(
+      (s) => !s.path.endsWith('packages/design/lib/motion.dart'),
+      (s) sync* {
+        for (final call in Calls.of(s.unit)) {
+          // Given no time, AnimatedSize trips over its own layout.
+          if (callOf(call)!.$1 == 'AnimatedSize') {
+            yield '${s.path}:${s.lineOf(call)}: use MotionSize';
+          }
         }
-      }
-      for (final a in NamedArguments.of(s.unit)) {
-        if (a.name.lexeme != 'duration') continue;
-        final e = a.argumentExpression;
-        final viaMotion =
-            e is MethodInvocation &&
-            e.methodName.name == 'of' &&
-            e.target?.toSource() == 'Motion';
-        final none = e.toSource() == 'Duration.zero';
-        if (viaMotion || none || insideCall(a, 'MotionSize')) continue;
-        if (s.excusedAt(s.lineOf(a), 'motion')) continue;
-        yield '${s.path}:${s.lineOf(a)}: use Motion.of(context, …)';
-      }
-    });
+        for (final a in NamedArguments.of(s.unit)) {
+          if (a.name.lexeme != 'duration') continue;
+          final e = a.argumentExpression;
+          final viaMotion =
+              e is MethodInvocation &&
+              e.methodName.name == 'of' &&
+              e.target?.toSource() == 'Motion';
+          final none = e.toSource() == 'Duration.zero';
+          if (viaMotion || none || insideCall(a, 'MotionSize')) continue;
+          if (s.excusedAt(s.lineOf(a), 'motion')) continue;
+          yield '${s.path}:${s.lineOf(a)}: use Motion.of(context, …)';
+        }
+      },
+    );
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
 
   test('animations keep to the motion scale', () {
     // Motion's durations (Material 3's), or a mark of why not; a Timer is
     // a wait, not a movement.
-    final faults = where((s) => !s.path.endsWith('design_system/motion.dart'), (
-      s,
-    ) sync* {
-      for (final call in Calls.of(s.unit)) {
-        final (type, member, args) = callOf(call)!;
-        if (type != 'Duration' || member != null) continue;
-        final millis = args.arguments.any(
-          (a) => a is NamedArgument && a.name.lexeme == 'milliseconds',
-        );
-        if (!millis || insideCall(call, 'Timer')) continue;
-        if (s.excusedAt(s.lineOf(call), 'the motion scale')) continue;
-        yield '${s.path}:${s.lineOf(call)}: use one of Motion\'s durations';
-      }
-    });
+    final faults = where(
+      (s) => !s.path.endsWith('packages/design/lib/motion.dart'),
+      (s) sync* {
+        for (final call in Calls.of(s.unit)) {
+          final (type, member, args) = callOf(call)!;
+          if (type != 'Duration' || member != null) continue;
+          final millis = args.arguments.any(
+            (a) => a is NamedArgument && a.name.lexeme == 'milliseconds',
+          );
+          if (!millis || insideCall(call, 'Timer')) continue;
+          if (s.excusedAt(s.lineOf(call), 'the motion scale')) continue;
+          yield '${s.path}:${s.lineOf(call)}: use one of Motion\'s durations';
+        }
+      },
+    );
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
 
@@ -260,13 +263,13 @@ Widget d() => CupertinoActionSheet();
     // such as a CSV's columns, is marked `Exception to shared words`.
     final words = {
       for (final s in sources)
-        if (s.path.endsWith('core/formatting/words.dart'))
+        if (s.path.endsWith('packages/design/lib/words/words.dart'))
           for (final literal in Strings.of(s.unit)) literal.value,
     };
     expect(words, isNotEmpty);
     final faults = where(
       (s) =>
-          !s.path.endsWith('core/formatting/words.dart') &&
+          !s.path.endsWith('packages/design/lib/words/words.dart') &&
           !s.path.contains('/demo/') &&
           !s.excusedFile('shared words'),
       (s) sync* {

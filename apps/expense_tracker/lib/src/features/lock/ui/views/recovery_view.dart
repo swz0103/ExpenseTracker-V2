@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/design_system.dart';
+import 'package:design/design_system.dart';
+
 import 'lock_parts.dart';
-import '../../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import '../../../../core/messages/key_messages.dart';
 
 /// Opening a ledger with the recovery code given when it was made, when

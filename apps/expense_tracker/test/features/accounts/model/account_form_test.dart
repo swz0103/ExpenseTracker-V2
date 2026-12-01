@@ -572,4 +572,41 @@ void main() {
       expect(card.discountProblem, isNull);
     });
   });
+
+  test('review 53, 2: a loan being changed is worked out on what it still '
+      'owes over the months left, a new rate applying to that', () {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: [
+        const Account('bank', '銀行', AccountKind.bank, 5000),
+        Account(
+          'car',
+          '車貸',
+          AccountKind.loan,
+          -600000,
+          principal: 1200000,
+          loan: LoanTerms(
+            rate: 250,
+            months: 120,
+            repay: LoanRepay.even,
+            start: DateTime.utc(2021, 10, 4),
+          ),
+        ),
+      ],
+      categories: [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final form = AccountForm(ledger, old: ledger.account('car'));
+    // 600,000 owed, 120 - 60 months gone = 60 left, at 2.5%: 10,648.
+    expect(form.plan?.first, 10648);
+    form.rate = '3';
+    // The same 600,000 over the same 60 months at 3%:
+    // 600,000 * 0.25% * 1.0025^60 / (1.0025^60 - 1) = 10,781.2 -> 10,781;
+    // not 11,587, the original 1,200,000 over 120 again.
+    expect(form.plan?.first, 10781);
+  });
 }

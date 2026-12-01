@@ -22,7 +22,7 @@ final class NumberFormat extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnder(appLib) && !file.isUnderAny(numberFormatOwners);
+      isScreenCode(file.path) && !file.isUnderAny(numberFormatOwners);
 
   static const _formatters = {'toStringAsFixed', 'toStringAsPrecision'};
   static const _parsers = {'parse', 'tryParse'};
@@ -73,7 +73,7 @@ final class ClockAndPadding extends FileRule {
       'the app reads DateTime.now() or pads dates by hand outside their owners';
 
   @override
-  bool appliesTo(SourceFile file) => file.isUnder(appLib);
+  bool appliesTo(SourceFile file) => isScreenCode(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {
@@ -276,7 +276,9 @@ final class StatusWordLiterals extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnderAny(statusWordScopes) && !file.isUnderAny(statusWordOwners);
+      (file.isUnderAny(statusWordScopes) || isModuleLib(file.path)) &&
+      !file.isUnderAny(statusWordOwners) &&
+      !isModuleWords(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {
@@ -305,7 +307,9 @@ final class TextLiterals extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnderAny(textScopes) && !file.isUnderAny(textOwners);
+      (file.isUnderAny(textScopes) || isModuleLib(file.path)) &&
+      !file.isUnderAny(textOwners) &&
+      !isModuleWords(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {
@@ -315,7 +319,8 @@ final class TextLiterals extends FileRule {
   }
 }
 
-/// B10: an amount is written for people by the display layer, through
+/// B10: an amount is written for people by the display layer (the app's,
+/// the design system's and the modules'), through
 /// `ShownAmounts` (`money`, `moneyIn`, `shares`), which knows whether
 /// amounts are hidden and in what currency; a `groupDigits(` call
 /// anywhere else writes a figure by hand and says no currency (review 54
@@ -332,7 +337,9 @@ final class GroupDigitsByHand extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnder(appLib) && !file.isUnderAny(groupDigitsOwners);
+      file.isUnderAny(const [appLib, '$designDir/lib', '$modulesDir/']) &&
+      !file.isUnderAny(groupDigitsOwners) &&
+      !file.path.contains('/test/');
 
   @override
   List<Violation> checkFile(SourceFile file) => [

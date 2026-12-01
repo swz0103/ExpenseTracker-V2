@@ -3,11 +3,13 @@ import 'package:kernel/kernel.dart';
 
 /// A value a composer's draft keeps under [id], and how it is kept as
 /// JSON: an intent kind's own field, or the value an amender reads
-/// (design D: the slot's value is stored with the intent).
+/// (design D: the slot's value is stored with the intent). The [id] of
+/// an amendment's slot is its `Amender`'s slot and the key the intent
+/// keeps the value under: one [SlotId] for the three.
 final class Slot<T extends Object> {
   const Slot(this.id, {required this.encode, required this.decode});
 
-  final String id;
+  final SlotId id;
   final Object? Function(T value) encode;
 
   /// The value kept, or null when what is kept is not one.
@@ -76,14 +78,18 @@ final class ComposerField<T extends Object> {
   const ComposerField({
     required this.slot,
     required this.order,
-    required this.build,
+    required this._build,
     this.kinds,
   });
 
   final Slot<T> slot;
   final int order;
   final Set<IntentType>? kinds;
-  final Widget Function(BuildContext context, FieldHost<T> host) build;
+
+  /// How the field draws, with its own [T]: called only by [buildIn],
+  /// which has it. Read back from the point as a `ComposerField<Object>`,
+  /// a host of `Object` would not be one of [T] (review 46, 6).
+  final Widget Function(BuildContext context, FieldHost<T> host) _build;
 
   /// This field drawn from [draft], a change kept back into it.
   Widget buildIn(
@@ -91,7 +97,7 @@ final class ComposerField<T extends Object> {
     Draft draft, {
     required VoidCallback changed,
     String? problem,
-  }) => build(
+  }) => _build(
     context,
     FieldHost<T>(
       value: draft.get(slot),

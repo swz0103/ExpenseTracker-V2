@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/findable.dart';
+import 'package:design/findable.dart';
 
 import 'package:shell/setting_topic.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/messages/backup_messages.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/shape.dart';
+
+import 'package:design/spacing.dart';
+import 'package:design/shape.dart';
 
 /// A setting on a [BackupCard]: its name, and on the right its value
 /// with › or a control.

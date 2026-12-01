@@ -16,11 +16,15 @@ import 'src/core/diagnostics/error_log.dart';
 import 'src/core/diagnostics/error_steps.dart';
 import 'src/core/diagnostics/unhandled_errors.dart';
 import 'src/core/messages/diagnostics_messages.dart';
-import 'src/core/design_system/feedback.dart';
+
+import 'package:design/feedback.dart';
+
 import 'src/app/android/clipboard_adapter.dart';
 import 'src/app/android/haptics_adapter.dart';
-import 'src/core/design_system/haptics.dart';
-import 'src/core/design_system/recovery_code.dart';
+
+import 'package:design/haptics.dart';
+import 'package:design/recovery_code.dart';
+
 import 'src/core/platform/sensitive_clipboard.dart';
 import 'src/core/platform/app_files.dart';
 

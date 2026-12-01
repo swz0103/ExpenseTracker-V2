@@ -1,6 +1,6 @@
 # 設計系統
 
-> 畫面怎麼長、用哪些顏色、字級和元件。程式在 `apps/expense_tracker/lib/src/core/design_system/`；頁面不自己寫顏色、字級、按鈕樣式（`app_design_syntax_test` 讀語法樹檢查）。
+> 畫面怎麼長、用哪些顏色、字級和元件。程式在 `packages/design/lib/`；頁面不自己寫顏色、字級、按鈕樣式（`app_design_syntax_test` 讀語法樹檢查）。
 
 ## 原則
 
@@ -42,7 +42,7 @@
 - **色**：色盤、分類、帳戶群組、圖表的長條與線、圖例（`darkFill`、`markOf`）：同色相、飽和度 80%，亮度一律調到在卡片上 3.6:1，所以所有色塊一樣亮、比字暗一階。
 - **底**：色塊卡的淡底，由「色」混進底色（`tintOf`）。
 
-`test/core/design_system/theme_test.dart` 檢查每個色塊的深色值都照這條規則。
+`packages/design/test/theme_test.dart` 檢查每個色塊的深色值都照這條規則。
 
 ## 字級
 

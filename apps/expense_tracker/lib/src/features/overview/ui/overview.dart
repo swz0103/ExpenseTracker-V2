@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/design_system.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/platform/preferences.dart';
 import '../model/overview_blocks.dart';
@@ -12,7 +13,9 @@ import 'sections/flow_section.dart';
 import 'sections/market_section.dart';
 import 'sections/plan_section.dart';
 import 'sections/summary_section.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/spacing.dart';
+
 import '../model/home_widget.dart';
 
 /// 總覽: the month in four figures, what falls due, a week of days with

@@ -8,7 +8,7 @@ ASOF = 'test/scenarios/ledger/as_of_today_test.dart'
 AREAS = {
  'core':    ('packages/core', 'dart test'),
  'trade':   ('packages/ledger/trade_costs', 'dart test'),
- 'loans':   ('modules/loans', 'dart test'),
+ 'loans':   ('modules/loans', 'flutter test'),
  'entries': ('packages/ledger/entries', 'dart test'),
  'domain':  ('packages/domain', 'dart test'),
  'balance': flt('test/core/ledger/services/balance_service_test.dart', ASOF),
@@ -18,7 +18,7 @@ AREAS = {
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/features/accounts/model/card_summary_test.dart', ASOF),
  'cardsummary': flt('test/features/accounts/model/card_summary_test.dart', ASOF),
- 'amount':  flt('test/design_system/display'),
+ 'amount':  ('packages/design', 'flutter test test/display'),
 }
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/features/budgets test/features/reports test/baseline test/design_system'
@@ -101,8 +101,8 @@ M('trade',CH,'BigInt.from(_million * BrokerDiscountRange.highest)','BigInt.from(
 M('trade',CH,'oddLot ? oddLotMinimumFee : minimumFee','oddLot ? minimumFee : oddLotMinimumFee')
 M('trade',CH,'quantity.coefficient < BigInt.from(1000)','quantity.coefficient <= BigInt.from(1000)')
 M('trade',CH,'if (gross.minorUnits == BigInt.zero) return gross;','if (gross.minorUnits == BigInt.one) return gross;')
-M('trade',CH,'int minimumFee = 20,','int minimumFee = 21,')
-M('trade',CH,'int oddLotMinimumFee = 1,','int oddLotMinimumFee = 2,')
+M('trade',CH,'const defaultMinimumFee = 20;','const defaultMinimumFee = 21;')
+M('trade',CH,'const defaultOddLotMinimumFee = 1;','const defaultOddLotMinimumFee = 2;')
 M('trade',CH,'minimumFee < 0 ||','minimumFee <= 0 ||')
 M('trade',CH,'oddLotMinimumFee < 0) {','oddLotMinimumFee <= 0) {')
 M('trade',CH,'dayTrade ? rates.dayTradeTax : rates.stockTax','dayTrade ? rates.stockTax : rates.dayTradeTax')
@@ -359,14 +359,14 @@ M('balance',BS,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((da
 M('balance',BS,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
 M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, until: day);','final worth = worthOf(a, until: day);')  # 10
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
-M('balance',BS,'if (a.kind != kind || !a.inNetWorth) continue;','if (a.kind != kind) continue;')  # 12
-M('balance',BS,'if (worth < 0) total -= worth;','total -= worth;')  # 13
+M('balance',BS,'if (_accounts.byId(id)?.kind == kind) total += owed;','total += owed;')  # 12
+M('balance',BS,'owedBy[a.id] = -worth;','owedBy[a.id] = worth;')  # 13
 M('balance',BS,'Duration(days: 7 * (weeks - 1))','Duration(days: 7 * weeks)')
 M('balance',BS,'final end = last.isAfter(today) ? today : last;','final end = last;')  # 15 planned this week
 M('balance',BS,'running.until(start.subtract(const Duration(days: 1)));','running.until(start);')  # 16
 M('balance',BS,'final last = start.add(const Duration(days: 6));','final last = start.add(const Duration(days: 7));')  # 17
 M('balance',BS,'final worth = worthOf(a, until: day);','final worth = worthOf(a);')  # 18
-M('balance',BS,'_market.rateOf(a.currency) == null) a,','_market.rateOf(a.currency) != null) a,')
+M('balance',BS,'_market.rateOf(a.currency) == null &&','_market.rateOf(a.currency) != null &&')
 M('balance',BS,'when was == version && identical(from, own)','when was == version')
 M('balance',BS,'return low == 0 ? 0 : totals[low - 1];','return low == 0 ? 0 : totals[low == days.length ? low - 1 : low];')
 M('balance',BS,'return total + running.until(end);','return running.until(end);')
@@ -393,11 +393,11 @@ M('report',RSV,'|| e.merchant.isEmpty) continue;',') continue;')
 M('report',RSV,'rows.sort((a, b) => b.$3.compareTo(a.$3));','rows.sort((a, b) => a.$3.compareTo(b.$3));')
 M('report',RSV,'rows.sort((a, b) => b.$2.compareTo(a.$2));','rows.sort((a, b) => a.$2.compareTo(b.$2));')
 M('report',RSV,'if (e.spending == 0) continue;','if (e.spending != 0) continue;')
-M('report',RSV,'var back = -_accounts.resolve(person).opening;','var back = _accounts.resolve(person).opening;')
-M('report',RSV,'back -= change;','back += change;')  # 13
+M('report',RSV,'var credit = -_accounts.resolve(person).opening;','var credit = _accounts.resolve(person).opening;')
+M('report',RSV,'credit += paid;','credit -= paid;')  # 13
 M('report',RSV,'if (countsOn(e.date, _today())) e,','e,')  # 14 owedBy as of today
-M('report',RSV,'if (amount > taken) owed.add','if (amount >= taken) owed.add')  # 15
-M('report',RSV,'return owed.reversed.toList();','return owed.toList();')
+M('report',RSV,'if (left[e.id]! > 0) (e, left[e.id]!),','if (left[e.id]! >= 0) (e, left[e.id]!),')  # 15
+M('report',RSV,'for (final e in lent.reversed)','for (final e in lent)')
 M('report',RSV,'.fold(0, (total, e) => total + e.earning);','.fold(0, (total, e) => total + e.spending);')
 M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
 M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
@@ -430,7 +430,7 @@ M('budget',BU,'if (!budget.carry || budget.limit == 0) return budget.limit;','if
 M('budget',BU,'if (!budget.carry || budget.limit == 0) return budget.limit;','if (budget.carry || budget.limit == 0) return budget.limit;')
 M('budget',BU,'last.isBefore(since)','!last.isAfter(since)')
 M('budget',BU,'last.isBefore(since)','last.isAfter(since)')
-M('budget',BU,'(left > 0 ? left : 0)','left')
+M('budget',BU,'left.clamp(0, budget.limit)','left')
 M('budget',BU,'final last = monthStart(DateTime.utc(year, month), -1);','final last = monthStart(DateTime.utc(year, month), -2);')  # 12
 M('budget',BU,'budget.limit - spentAgainst(budget, last.year, last.month)','budget.limit + spentAgainst(budget, last.year, last.month)')
 M('budget',BU,'total += spendingUnder(e, budget.category, _parentOf);','total -= spendingUnder(e, budget.category, _parentOf);')  # 14
@@ -519,8 +519,8 @@ M('cardcycle',CY,'_utc(cycle.startsAfter).add(const Duration(days: 1))','_utc(cy
 M('cardcycle',CY,'if (day.compareTo(until) > 0) break;','if (day.compareTo(until) >= 0) break;')  # 05
 M('cardcycle',CY,'if (e.installments < 1) return 0;','if (e.installments < 2) return 0;')
 M('cardcycle',CY,'for (var keep = a.history.length; keep >= 0; keep--) {','for (var keep = a.history.length; keep > 0; keep--) {')
-M('cardcycle',CY,'closingDay: a.closingDay ?? 1,','closingDay: a.closingDay ?? 2,')
-M('cardcycle',CY,'dueDay: a.dueDay ?? 15,','dueDay: a.dueDay ?? 16,')
+M('cardcycle',CY,'closingDay: a.closingDay ?? CardSchedule.defaultClosingDay,','closingDay: a.closingDay ?? CardSchedule.defaultClosingDay + 1,')
+M('cardcycle',CY,'dueDay: a.dueDay ?? CardSchedule.defaultDueDay,','dueDay: a.dueDay ?? CardSchedule.defaultDueDay + 1,')
 M('cardcycle',CY,'if (count < 2) return [(e.date, e.amount)];','if (count < 1) return [(e.date, e.amount)];')
 M('cardcycle',CY,'(_utc(day), shares[k]),','(_utc(day), shares[0]),')  # 11
 M('cardcycle',CY,'_day(e.date),\n        count,\n      ).indexed)','_day(e.date.add(const Duration(days: 1))),\n        count,\n      ).indexed)')  # 12
@@ -528,21 +528,21 @@ M('cardcycle',CY,'_utc(cycle.dueOn),','_utc(cycle.closesOn),')
 M('cardcycle',CY,'final until = _day(at);','final until = _day(at.add(const Duration(days: 1)));')
 M('cardcycle',CY,'if (kept != null && identical(kept.$1, this)) return kept.$2;','if (kept != null) return kept.$2;')
 M('cardcycle',CY,'if (day.isAfter(at)) left += share;','if (!day.isBefore(at)) left += share;')
-M('cardcycle',CY,'if (r.date.isAfter(at)) continue;','')
+M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      if (r.date.isAfter(at)) continue;','left += share;\n    }\n    for (final r in refunds) {')
 M('cardcycle',CY,'_day(end.add(const Duration(days: 1)))','_day(end)')
 
 # ---------------- card summary ----------------
 CSM = APP + 'lib/src/features/accounts/model/card_summary.dart'
 M('cardsummary',CSM,'(sum, e) => sum - _balances.effect(e, card.id),','(sum, e) => sum + _balances.effect(e, card.id),')
-M('cardsummary',CSM,'amounts[(periodsBilled(e) - 1).clamp(0, amounts.length - 1)]','amounts[(periodsBilled(e)).clamp(0, amounts.length - 1)]')
+M('cardsummary',CSM,'_statements.billedPeriods(e, today);','_statements.billedPeriods(e, _statements.closedBy);')
 M('cardsummary',CSM,'int unbilledOf(Entry e) => _balances.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03
 M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l == null ? null : l - debt + pending;')
 M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l == null ? null : l - debt;')
 M('cardsummary',CSM,'((debt + pending) / l).clamp(0, 1)','((debt + pending) / l).clamp(0, 2)')
 M('cardsummary',CSM,'((debt + pending) / l).clamp(0, 1)','((debt) / l).clamp(0, 1)')
 M('cardsummary',CSM,'return percent(debt + pending, l);','return percent(debt, l);')
-M('cardsummary',CSM,'(debt + pending) * 100 >= l * 80','(debt + pending) * 100 > l * 80')
-M('cardsummary',CSM,'(debt + pending) * 100 >= l * 80','(debt + pending) * 100 >= l * 90')
+M('cardsummary',CSM,'(debt + pending) * 100 >= l * nearLimitPercent','(debt + pending) * 100 > l * nearLimitPercent')
+M('cardsummary',CSM,'static const nearLimitPercent = 80;','static const nearLimitPercent = 90;')
 M('cardsummary',CSM,'l != null && l > 0 && (debt','l != null && (debt')
 M('cardsummary',CSM,'late final DateTime nextClose = card.closeAfter(end);','late final DateTime nextClose = card.closeAfter(end.add(const Duration(days: 1)));')  # 12
 M('cardsummary',CSM,'int get cycleDays => nextClose.difference(end).inDays;','int get cycleDays => end.difference(nextClose).inDays;')  # 13
@@ -554,9 +554,9 @@ M('cardsummary',CSM,'for (var month = 1; month <= today.month; month++) {','for 
 M('cardsummary',CSM,'if (e.mark == mark) return e.amount;','if (e.mark == mark) return -e.amount;')  # 19
 M('cardsummary',CSM,'if (e.date.isAfter(end)) total += _markedPart(e, mark);','if (!e.date.isBefore(end)) total += _markedPart(e, mark);')  # 20
 M('cardsummary',CSM,'late final int debt = -_balances.balance(card.id);','late final int debt = _balances.balance(card.id);')
-M('cardsummary',CSM,'int get closingDay => card.closingDay ?? 1;','int get closingDay => card.closingDay ?? 2;')
-M('cardsummary',CSM,'int get dueDay => card.dueDay ?? 15;','int get dueDay => card.dueDay ?? 16;')
-M('cardsummary',CSM,"reward ? '其他收入' : feeCategory","reward ? feeCategory : '其他收入'")
+M('cardsummary',CSM,'int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay;','int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay + 1;')
+M('cardsummary',CSM,'int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay;','int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay + 1;')
+M('cardsummary',CSM,'reward ? otherIncomeCategory : feeCategory','reward ? feeCategory : otherIncomeCategory')
 M('cardsummary',CSM,'late final int pending = plans.fold(0, (sum, e) => sum + unbilledOf(e));','late final int pending = plans.fold(0, (sum, e) => sum - unbilledOf(e));')
 M('cardsummary',CSM,'if (e.account != card.id) return 0;','')
 M('cardsummary',CSM,'_entries.byId(of)?.mark == mark) return -e.amount;','_entries.byId(of)?.mark == mark) return e.amount;')
@@ -564,7 +564,7 @@ M('cardsummary',CSM,'for (final e in countedOn(_entries.inMonth(year, month), to
 M('cardsummary',CSM,'for (final e in countedOn(_entries.all, today)) {','for (final e in _entries.all) {')
 
 # ---------------- amount.dart ----------------
-AM = APP + 'lib/design_system/display/amount.dart'
+AM = 'packages/design/lib/display/amount.dart'
 M('amount',AM,'String signed(int value) => value > 0','String signed(int value) => value >= 0')
 M('amount',AM,"'−${groupDigits(-value)}'","'−${groupDigits(value)}'")
 M('amount',AM,"? '+${groupDigits(value)}'","? '${groupDigits(value)}'")
@@ -589,6 +589,9 @@ MUTANTS = [x for x in MUTANTS if x is not None]
 # Mutants that cannot change what the code does, with why: left out of the
 # score. Each was checked by hand; a code change can make one live again.
 EQUIVALENT = {
+    'budget-07': 'allowance: with a limit of 0 every path returns 0, '
+                 'since what is left is clamped to 0..limit = 0..0 '
+                 '(review 48 #5), so the early return changes nothing',
     'core-42': "trimmedDecimals: figures() never writes '-0' (a negative "
                "minor keeps a non-zero digit after trimming)",
     'core-43': "fixedDecimals: figures() never writes '-0.00' for the same "

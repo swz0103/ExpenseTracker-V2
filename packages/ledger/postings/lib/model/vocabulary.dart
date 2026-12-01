@@ -166,15 +166,15 @@ abstract final class Refusals {
 /// The slots amendments are kept under.
 abstract final class Slots {
   /// What an amount in another currency is worth: a [ForeignValue].
-  static const fx = 'fx';
+  static const fx = SlotId('fx');
 
   /// How many instalments a purchase is billed in: an int, 2 or more.
-  static const instalments = 'instalments';
+  static const instalments = SlotId('instalments');
 
   /// What a refund of a purchase in instalments changes of what its card
   /// is billed: a `List<(Day, int)>`, each day with what is billed more
   /// (less when negative), as the card cycle's rule worked it out.
-  static const cancelledInstalments = 'instalments.cancelled';
+  static const cancelledInstalments = SlotId('instalments.cancelled');
 }
 
 /// The order the amenders run in, lowest first: instalments spread a

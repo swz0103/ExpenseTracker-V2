@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import '../core/platform/startup_state.dart';
 
 import 'load_failed_page.dart';
-import '../core/design_system/theme.dart';
+
+import 'package:design/theme.dart';
+
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 import '../core/messages/loading_messages.dart';

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import '../design_system/feedback.dart';
+import 'package:design/feedback.dart';
+
 import '../ledger/ledger.dart' show LedgerProblem;
 import '../messages/problem_messages.dart';
 

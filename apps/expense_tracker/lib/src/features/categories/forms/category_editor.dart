@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/widgets/pickers.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import '../model/category_form.dart';
 import 'category_form_widgets.dart';
 

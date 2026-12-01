@@ -2,7 +2,7 @@
 // new book keeps (and renames as it likes), not words the screens say.
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:ledger_entries/model.dart'
-    show dividendCategory, feeCategory, otherIncomeCategory;
+    show dividendCategory, feeCategory, interestCategory, otherIncomeCategory;
 
 /// The categories a new book starts with, with their marks and colours,
 /// each with an id of its own: the one list, which the demo book is
@@ -18,6 +18,11 @@ List<Category> starterCategories() => [
   Category(dividendCategory, 'dividend', 0xFF5A6FA8, income: true),
   Category(otherIncomeCategory, 'income', 0xFF4E8A9A, income: true),
 ];
+
+/// The category a loan repayment's interest is spending under (D131),
+/// as a book that has none yet is given it the first time one is saved.
+Category interestCategoryRecord() =>
+    Category(interestCategory, 'coins', 0xFF9A7B4F);
 
 final class Category {
   /// A new category has an [id] of its own unless it is given one, as when
