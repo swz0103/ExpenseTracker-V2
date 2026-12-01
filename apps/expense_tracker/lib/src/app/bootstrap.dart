@@ -563,7 +563,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
         );
       }
       if (ledger == null) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return const Scaffold(body: LoadingState());
       }
       return AppShell(
         ledger: ledger,
