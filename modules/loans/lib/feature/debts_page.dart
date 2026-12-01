@@ -223,7 +223,7 @@ class PersonInitial extends StatelessWidget {
       style: TextStyle(
         fontSize: size * 0.42,
         fontWeight: FontWeight.w800,
-        color: AppColors.onSolid,
+        color: wordsOn(nameColor(name)),
       ),
     ),
   );

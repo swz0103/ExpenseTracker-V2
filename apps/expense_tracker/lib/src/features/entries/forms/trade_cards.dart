@@ -207,18 +207,12 @@ class HoldingCodePill extends StatelessWidget {
       onTap: onTap,
       selected: picked,
       label: name.isEmpty ? code : '$code $name',
-      child: Container(
+      child: TintedChip(
+        color: AppColors.investment,
+        picked: picked,
+        edge: 2,
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: Space.s3),
-        decoration: BoxDecoration(
-          color: picked
-              ? AppColors.investment.withValues(alpha: 0.12)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.medium),
-          border: picked
-              ? Border.all(color: AppColors.investment, width: 2)
-              : null,
-        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -227,7 +221,7 @@ class HoldingCodePill extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.small,
                 fontWeight: FontWeight.w800,
-                color: picked ? AppColors.investment : AppColors.ink,
+                color: TintedChip.inkOf(AppColors.investment, picked: picked),
               ),
             ),
             if (name.isNotEmpty) ...[
@@ -236,7 +230,11 @@ class HoldingCodePill extends StatelessWidget {
                 name,
                 style: TextStyle(
                   fontSize: TextSize.small,
-                  color: picked ? AppColors.investment : AppColors.muted,
+                  color: TintedChip.inkOf(
+                    AppColors.investment,
+                    picked: picked,
+                    rest: AppColors.muted,
+                  ),
                 ),
               ),
             ],
@@ -312,16 +310,11 @@ class HoldingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    return Material(
-      color: picked
-          ? AppColors.investment.withValues(alpha: 0.12)
-          : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: picked
-            ? const BorderSide(color: AppColors.investment, width: 2)
-            : BorderSide.none,
-      ),
+    return TintedChip(
+      color: AppColors.investment,
+      picked: picked,
+      radius: Radii.large,
+      edge: 2,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -336,7 +329,7 @@ class HoldingCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: TextSize.title,
                   fontWeight: FontWeight.w800,
-                  color: picked ? AppColors.investment : AppColors.ink,
+                  color: TintedChip.inkOf(AppColors.investment, picked: picked),
                 ),
               ),
               Text(

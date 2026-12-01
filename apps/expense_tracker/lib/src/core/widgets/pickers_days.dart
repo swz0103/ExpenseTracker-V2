@@ -182,12 +182,10 @@ class _QuickDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    return Material(
-      color: picked ? color.withValues(alpha: 0.12) : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: picked ? BorderSide(color: color, width: 1.5) : BorderSide.none,
-      ),
+    return TintedChip(
+      color: color,
+      picked: picked,
+      radius: Radii.large,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -205,7 +203,7 @@ class _QuickDay extends StatelessWidget {
                   style: TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w700,
-                    color: picked ? color : AppColors.ink,
+                    color: TintedChip.inkOf(color, picked: picked),
                   ),
                 ),
                 Text(formatMEd(day), style: mutedCaption),

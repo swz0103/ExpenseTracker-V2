@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Quiet words that say something are drawn in hint, which reads at
-/// 4.5:1; faint is left for the 0 that waits to be typed (review 41 #4).
+/// 4.5:1, the 0 that waits to be typed too (review 41 #4, review 55 #5).
 void main() {
   Color colourOf(WidgetTester tester, String text) =>
       tester.widget<Text>(find.text(text)).style!.color!;
@@ -30,11 +30,11 @@ void main() {
     expect(colourOf(tester, r'NT$'), AppColors.hint);
   });
 
-  testWidgets('the unit beside the empty 0 waits in faint with it', (
+  testWidgets('the empty 0 and its unit wait in hint, not the kind colour', (
     tester,
   ) async {
     await showHero(tester, empty: true);
-    expect(colourOf(tester, r'NT$'), AppColors.faint);
-    expect(colourOf(tester, '0'), AppColors.faint);
+    expect(colourOf(tester, r'NT$'), AppColors.hint);
+    expect(colourOf(tester, '0'), AppColors.hint);
   });
 }

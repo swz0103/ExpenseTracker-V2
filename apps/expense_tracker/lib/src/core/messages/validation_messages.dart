@@ -78,6 +78,7 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   RefundedBeyondPart(:final category) => '這筆已有退款，「$category」的金額不能少於已退的金額',
   RefundedOtherCurrency() => '這筆已有退款，不能改成其他幣別的帳戶',
   RefundedBeforeSpending() => '這筆已有退款，日期不能晚於退款的日期',
+  RefundBeforeSpending() => '退款的日期不能早於原支出的日期',
   SplitPartNotPositive() => '拆分的每一項金額都要大於 0',
   SplitTotalMismatch(:final difference) =>
     '拆分的金額要等於總額（差 ${groupDigits(difference)}）',

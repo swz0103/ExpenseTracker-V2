@@ -1,3 +1,4 @@
+import 'package:design/components/colours.dart';
 import 'package:design/settings_colors.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/painting.dart';
@@ -54,4 +55,44 @@ void main() {
       darkFill(AppColors.positive.light),
     );
   });
+
+  // Every AppColors colour that words are written in, on every ground
+  // words sit on, both themes: 4.5:1 for body text (review 55 #4). track
+  // is a ground for bars, not words, and faint only waits to be typed
+  // (review 41 #4), so neither is held here.
+  const words = <String, Shade>{
+    'ink': AppColors.ink,
+    'muted': AppColors.muted,
+    'hint': AppColors.hint,
+    'accent': AppColors.accent,
+    'positive': AppColors.positive,
+    'negative': AppColors.negative,
+    'transfer': AppColors.transfer,
+    'investment': AppColors.investment,
+    'goldText': AppColors.goldText,
+  };
+  const grounds = <String, Shade>{
+    'paper': AppColors.paper,
+    'white': AppColors.white,
+    'surface': AppColors.surface,
+    'selected': AppColors.selected,
+    'hero': AppColors.hero,
+    'tile': AppColors.tile,
+    'group': AppColors.group,
+  };
+  for (final dark in [false, true]) {
+    test('every text colour reads at 4.5:1 on every ground, '
+        '${dark ? 'dark' : 'light'}', () {
+      final faults = [
+        for (final MapEntry(key: w, value: word) in words.entries)
+          for (final MapEntry(key: g, value: ground) in grounds.entries)
+            if (contrastOf(_on(word, dark), _on(ground, dark)) case final r
+                when r < 4.5)
+              '$w on $g: ${r.toStringAsFixed(2)}',
+      ];
+      expect(faults, isEmpty, reason: faults.join('\n'));
+    });
+  }
 }
+
+Color _on(Shade s, bool dark) => Color(dark ? s.darkValue : s.light);

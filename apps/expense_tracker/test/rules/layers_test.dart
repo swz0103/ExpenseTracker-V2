@@ -378,7 +378,8 @@ void main() {
     const ceilings = {
       'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1495,
       'lib/src/core/ledger/repositories/entry_repository.dart': 837,
-      'lib/src/core/ledger/commands/entry_commands.dart': 615,
+      // Excused with no ceiling at 615 lines; review 63 #3's undo fix.
+      'lib/src/core/ledger/commands/entry_commands.dart': 617,
     };
     final excused = <String>{};
     for (final file in imports.keys) {

@@ -166,6 +166,8 @@ class BusyMark extends StatelessWidget {
       dimension: 20,
       child: CircularProgressIndicator(
         strokeWidth: 2,
+        // Exception to words on a fill: it turns on a solidButton of the
+        // accent or a kind colour.
         color: AppColors.onAccent,
       ),
     );

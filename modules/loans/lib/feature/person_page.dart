@@ -330,7 +330,7 @@ class _DaysTag extends StatelessWidget {
         style: TextStyle(
           fontSize: TextSize.caption,
           fontWeight: FontWeight.w800,
-          color: long ? AppColors.onAccent : AppColors.muted,
+          color: long ? wordsOn(Palette.gold) : AppColors.muted,
         ),
       ),
     );

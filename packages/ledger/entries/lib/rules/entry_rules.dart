@@ -1,6 +1,7 @@
 import 'dart:math' show max;
 
 import 'package:core/foundation_values.dart' show Currency;
+import 'package:core/time/utc_days.dart' show dayOf;
 import 'package:core/money/amount_parser.dart'
     show maxAmountUnits, maxMinorUnits;
 
@@ -96,6 +97,7 @@ final class RefundFacts {
     required this.left,
     this.currency = homeCode,
     this.own = 0,
+    this.spentOn,
   });
 
   /// The account the spending was paid from, its kind and its currency.
@@ -109,6 +111,11 @@ final class RefundFacts {
   /// What the refund being changed already gave back, which counts as
   /// left for its new amount.
   final int own;
+
+  /// The day of the spending, which a refund may not come before
+  /// ([RefundBeforeSpending], review 63 #1). Null when the refund keeps
+  /// the day it already had, so an older one dated earlier still edits.
+  final DateTime? spentOn;
 }
 
 /// Everything the ledger has to say about keeping [e]: errors, which
@@ -205,6 +212,10 @@ List<RecordIssue> entryIssues(Entry e, EntryFacts facts) {
   }
   if (refunded != null && e.amount > refunded.left + refunded.own) {
     found.add(RefundExceedsRemaining(refunded.left));
+  }
+  final spentOn = refunded?.spentOn;
+  if (spentOn != null && dayOf(e.date).isBefore(dayOf(spentOn))) {
+    found.add(const RefundBeforeSpending());
   }
   found.addAll(_splitIssues(e));
   if (e.installments < 0 || e.installments > maxInstallments) {
