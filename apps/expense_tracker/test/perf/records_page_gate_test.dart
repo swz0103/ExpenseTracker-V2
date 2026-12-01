@@ -97,8 +97,11 @@ void main() {
     final toggle = await built(tester, ledger.amounts.toggle);
     await built(tester, ledger.amounts.toggle);
     final saved = await built(tester, () => save(ledger));
-    // What a search keeps: worked out once, before the saves.
+    // What a search keeps: worked out once, before the saves. The first
+    // letter keys every entry's words (review 67 #4).
+    final cold = Stopwatch()..start();
     await type(tester, '午');
+    final coldUs = cold.elapsedMicroseconds;
     await type(tester, '');
     final search = await leastOf(gateTries, () async {
       save(ledger);
@@ -111,7 +114,7 @@ void main() {
     });
     // The undo note's timer.
     await tester.pumpAndSettle(const Duration(seconds: 10));
-    return {'toggle': toggle, 'save': saved, 'search': search};
+    return {'toggle': toggle, 'save': saved, 'search': search, 'cold': coldUs};
   }
 
   testWidgets('紀錄 builds and searches as much at 100,000 entries', (
@@ -144,6 +147,15 @@ void main() {
           'the first letter after a save took ${small['search']} µs on '
           'the demo book, ${large['search']} µs with 100,000 entries: '
           'the search works out what it kept again',
+    );
+    // The first letter on a book just opened keys 100,000 entries' words
+    // (review 67 #4: 0.5 s here with the one-pass key, some 2.5 s before).
+    expect(
+      large['cold']!,
+      lessThan(1200000),
+      reason:
+          'the first letter searched on a book of 100,000 entries took '
+          '${large['cold']} µs',
     );
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
