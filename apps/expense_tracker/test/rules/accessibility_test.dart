@@ -6,7 +6,6 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/built_places.dart';
 import '../support/places.dart';
 
 /// Every place a person reaches (places.dart), checked against Android's
@@ -56,24 +55,46 @@ void main() {
     }
   }
 
-  // The dark theme's words on their grounds, 4.5:1, on the places of the
-  // newer screens: the older pages' own contrast is its own work (the
-  // investment form's tabs, the pickers' day names).
-  for (final place in [
-    ...reviewPlaces.where((p) => !p.name.contains('買進')),
-    ...builtPlaces,
-  ]) {
-    testWidgets('dark, ${place.name}: words read at 4.5:1', (tester) async {
-      Shade.dark = true;
-      addTearDown(() => Shade.dark = false);
-      final semantics = tester.ensureSemantics();
-      await place.open(tester, const Look(360, 1, height: 2600));
-      final result = await textContrastGuideline.evaluate(tester);
-      semantics.dispose();
-      expect(result.passed, isTrue, reason: '${result.reason}');
-    });
+  // Words on their grounds read at 4.5:1 (Android's textContrastGuideline)
+  // on every place, the demo's as well as the review's and the built
+  // ones, on both themes (review 55 #5). [lowContrast] lists the places
+  // still known to fall short, to clear one at a time.
+  for (final dark in [false, true]) {
+    for (final place in allPlaces) {
+      final theme = dark ? 'dark' : 'light';
+      testWidgets('$theme, ${place.name}: words read at 4.5:1', (tester) async {
+        Shade.dark = dark;
+        addTearDown(() => Shade.dark = false);
+        final semantics = tester.ensureSemantics();
+        await place.open(tester, const Look(360, 1, height: 2600));
+        final result = await textContrastGuideline.evaluate(tester);
+        semantics.dispose();
+        expect(result.passed, isTrue, reason: '${result.reason}');
+      }, skip: lowContrast.contains('$theme, ${place.name}'));
+    }
   }
 }
+
+/// Places whose words do not yet all read at 4.5:1, as `theme, place`:
+/// a ratchet, only to shrink. As found when DS-1 widened the check
+/// (2026-12-01): mostly the date pickers' weekday and out-of-month day
+/// names, the investment form's tabs and hero, and the more-icons sheet.
+const lowContrast = <String>{
+  'light, 篩選',
+  'light, 選日期區間',
+  'light, 新增帳戶',
+  'light, 帳戶 更多圖示',
+  'light, 選提醒時間',
+  'light, 記一筆 投資',
+  'light, 記一筆 選日期',
+  'light, review: 記一筆 買進',
+  'dark, 選日期區間',
+  'dark, 帳戶 更多圖示',
+  'dark, 記一筆 投資',
+  'dark, 記一筆 選日期',
+  'dark, 記一筆 全部分類',
+  'dark, review: 記一筆 買進',
+};
 
 /// Names a screen reader reads with the same words twice: a card's own
 /// label followed by the words it was made from.
