@@ -73,9 +73,8 @@ void main() {
     expect(find.text('飲食日常 · 新台幣金額以今日匯率估算'), findsOneWidget);
   });
 
-  testWidgets('D139: the preview says how the file writes its 支出', (
-    tester,
-  ) async {
+  testWidgets('D139: the preview says how the file writes its 支出, and '
+      'a tap reads it the other way (review 70, 2)', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async => call.method == 'Clipboard.getData'
@@ -90,6 +89,26 @@ void main() {
     );
     await show(tester, 360, 1, book: demoLedger());
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
-    expect(find.text(signedSpendingWords), findsOneWidget);
+    // One negative 支出 is no evidence of a signed file: plain.
+    final plain = find.textContaining(plainSpendingWords, findRichText: true);
+    expect(plain, findsOneWidget);
+    expect(
+      find.textContaining(flipSpendingWords(signed: true), findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tap(plain);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(signedSpendingWords, findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.textContaining(flipSpendingWords(signed: false), findRichText: true),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(plainSpendingWords, findRichText: true),
+      findsOneWidget,
+    );
   });
 }
