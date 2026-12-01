@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/calc/loan_progress.dart';
 import 'package:ledger_loans/model/words.dart';
 
 void main() {
@@ -18,8 +19,12 @@ void main() {
     expect(LoansWords.monthly('本息平均', '10,000'), '本息平均 · 每月約 10,000');
     expect(LoansWords.thisMonth('本金平均', '11,250'), '本金平均 · 本月 11,250');
     expect(
-      LoansWords.shortened('本息平均 · 每月約 5,053'),
-      '本息平均 · 每月約 5,053（依縮短年限計）',
+      LoansWords.prepaid('本息平均 · 每月約 5,053', LoanPrepay.shorten),
+      '本息平均 · 每月約 5,053（縮短年限）',
+    );
+    expect(
+      LoansWords.prepaid('本息平均 · 每月約 4,000', LoanPrepay.lower),
+      '本息平均 · 每月約 4,000（降低月付金）',
     );
     expect(LoansWords.owingBody('Amy'), '要記一筆結清，再封存「Amy」嗎？');
     expect(LoansWords.deleteAsk('Amy'), '刪除「Amy」？');

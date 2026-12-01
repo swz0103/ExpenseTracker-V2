@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/features/entries/model/compose_form_transfer
     show feeCategoriesOf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/calc/loan_progress.dart';
 
 import '../../core/ledger/journal/posted_book.dart';
 
@@ -60,14 +61,14 @@ void main() {
   // 120,000 at 0% over 12 months, 本金平均攤還: 10,000 a month, first paid
   // on 1/5.
   group('R62 #1 months left', () {
-    LoanPeriod? at(int owed, DateTime today) => currentLoanPeriod(
+    LoanPeriod? at(int owed, DateTime today) => LoanProgress(
       owed: owed,
       rate: 0,
       months: 12,
       repay: LoanRepay.principal,
       start: DateTime.utc(2026, 1, 5),
       today: today,
-    );
+    ).thisPeriod;
     test('on the due day, before paying the 2nd: 10,000 (holds)', () {
       expect(at(110000, DateTime.utc(2026, 2, 5))!.principal, 10000);
     });
@@ -76,14 +77,14 @@ void main() {
     });
     test('after paying the 1st, 每月約 for the rest of January: 10,000', () {
       expect(
-        currentLoanPlan(
+        LoanProgress(
           owed: 110000,
           rate: 0,
           months: 12,
           repay: LoanRepay.principal,
           start: DateTime.utc(2026, 1, 5),
           today: DateTime.utc(2026, 1, 20),
-        )!.first,
+        ).plan!.first,
         10000,
       );
     });

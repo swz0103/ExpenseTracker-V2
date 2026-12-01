@@ -209,42 +209,120 @@ void main() {
     expect(draft.amount + draft.fee, 11312);
   });
 
-  testWidgets('D143: after a lump sum, 每月約 says it is on a shortened '
-      'term', (tester) async {
-    FakeBook paidIn(List<({DateTime day, int amount})> paid, int owed) =>
-        FakeBook(
-          accounts: [
-            BookAccount(
-              id: 'car',
-              name: '車貸',
-              kind: AccountKind.loan,
-              currency: 'TWD',
-              principal: 120000,
-              rate: 0,
-              months: 12,
-              repay: 'even',
-              start: DateTime.utc(2026, 9, 4),
-              paid: paid,
-            ),
-          ],
-          balances: {'car': -owed},
-        );
-    final lump = paidIn([
-      (day: DateTime.utc(2026, 9, 4), amount: 10000),
-      (day: DateTime.utc(2026, 9, 20), amount: 50000),
-    ], 60000);
-    await tester.pumpWidget(
-      onPhone(LoanPage(page: lump.page(), debts: lump, loanId: 'car')),
+  FakeBook car({
+    List<({DateTime day, int amount})> paid = const [],
+    int owed = 120000,
+    int? paidPeriods,
+    List<({DateTime day, int period})> marks = const [],
+    ({String kind, DateTime on, int? keep})? prepay,
+    int months = 12,
+  }) => FakeBook(
+    accounts: [
+      BookAccount(
+        id: 'car',
+        name: '車貸',
+        kind: AccountKind.loan,
+        currency: 'TWD',
+        principal: 120000,
+        rate: 0,
+        months: months,
+        repay: 'even',
+        start: DateTime.utc(2026, 9, 4),
+        paid: paid,
+        paidPeriods: paidPeriods,
+        paidAsOf: paidPeriods == null ? null : DateTime.utc(2026, 9, 10),
+        marks: marks,
+        prepay: prepay,
+      ),
+    ],
+    balances: {'car': -owed},
+  );
+
+  testWidgets('D144: a loan with no count of its own asks for one, and '
+      'the ask opens the form', (tester) async {
+    final b = car(
+      paid: [(day: DateTime.utc(2026, 9, 4), amount: 10000)],
+      owed: 110000,
     );
-    // 60,000 over the 6 months left once 6 are paid: 10,000.
-    expect(find.text('本息平均 · 每月約 10,000（依縮短年限計）'), findsOneWidget);
-    final regular = paidIn([
-      (day: DateTime.utc(2026, 9, 4), amount: 10000),
-    ], 110000);
     await tester.pumpWidget(
-      onPhone(LoanPage(page: regular.page(), debts: regular, loanId: 'car')),
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
     );
     expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
+    await tester.tap(find.text('填入目前已繳期數，計算會更準'));
+    expect(b.asked, contains('editLoan car'));
+  });
+
+  testWidgets('D144: with a count, the page says it, asks nothing, and '
+      'the draft pays the next period', (tester) async {
+    final b = car(
+      owed: 60000,
+      paidPeriods: 5,
+      marks: [(day: DateTime.utc(2026, 9, 20), period: 6)],
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    expect(find.text('填入目前已繳期數，計算會更準'), findsNothing);
+    expect(find.text('已繳 6／12 期'), findsOneWidget);
+    expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
+    await tester.tap(find.text('記一筆還款'));
+    expect((b.drafted!.amount, b.drafted!.loanPeriod), (10000, 7));
+  });
+
+  testWidgets('a loan with no terms drafts a payment to fill in', (
+    tester,
+  ) async {
+    final b = FakeBook(
+      accounts: [
+        const BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+        ),
+      ],
+      balances: {'car': -1000},
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    expect(find.text('填入目前已繳期數，計算會更準'), findsNothing);
+    await tester.tap(find.text('記一筆還款'));
+    expect((b.drafted!.amount, b.drafted!.loanPeriod), (0, null));
+  });
+
+  testWidgets('D145: 每月約 follows the prepayment chosen and says which', (
+    tester,
+  ) async {
+    final shorter = car(
+      owed: 50000,
+      paidPeriods: 2,
+      months: 7,
+      prepay: (kind: 'shorten', on: DateTime.utc(2026, 9, 20), keep: 10000),
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: shorter.page(), debts: shorter, loanId: 'car')),
+    );
+    expect(find.text('本息平均 · 每月約 10,000（縮短年限）'), findsOneWidget);
+    final lower = car(
+      owed: 50000,
+      paidPeriods: 2,
+      prepay: (kind: 'lower', on: DateTime.utc(2026, 9, 20), keep: null),
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: lower.page(), debts: lower, loanId: 'car')),
+    );
+    expect(find.text('本息平均 · 每月約 5,000（降低月付金）'), findsOneWidget);
+    // A way a later version knows reads as none.
+    final later = car(
+      owed: 50000,
+      paidPeriods: 2,
+      prepay: (kind: 'later', on: DateTime.utc(2026, 9, 20), keep: null),
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: later.page(), debts: later, loanId: 'car')),
+    );
+    expect(find.text('本息平均 · 每月約 5,000'), findsOneWidget);
   });
 
   testWidgets('review 76, 5: a last payment a little short leaves a last '
