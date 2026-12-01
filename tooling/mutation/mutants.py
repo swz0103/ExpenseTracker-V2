@@ -14,7 +14,7 @@ AREAS = {
  'balance': flt('test/core/ledger/services/balance_service_test.dart', ASOF),
  # The report service stays in the app; the report's calc is the reports
  # module's (modules/reports/lib/calc), read by the app's report tests.
- 'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/features/reports'),
+ 'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/scenarios/reports'),
  'budget':  flt('test/core/ledger/services/budget_service_test.dart', ASOF),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
@@ -23,7 +23,7 @@ AREAS = {
  'amount':  ('packages/design', 'flutter test test/display'),
 }
 # wide pass: for survivors, run a much broader app test set
-_wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/features/budgets test/features/reports test/baseline test/design_system'
+_wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/features/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
 for k in ('core','trade','loans','entries','domain','balance','report','budget','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
