@@ -4,6 +4,8 @@ import 'package:core/money/amount_parser.dart' show parseDecimal;
 import 'package:flutter/foundation.dart' show Listenable;
 import 'package:market/market_data.dart';
 
+import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/platform/sync_job.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/persistence/sql_ledger_data_source.dart';
@@ -218,7 +220,18 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     for (final year in going && !_otc.contains(code) ? years : const <int>{}) {
       final result = await gateway.yearFigures(code, year);
       final value = result.value;
-      if (value == null && result.state != MarketState.missing) break;
+      if (value == null && result.state != MarketState.missing) {
+        // The run stops here, as at a month that cannot be read (review
+        // 52 #4, review 72 #2); noted, so a year report that keeps
+        // failing is seen rather than quietly costing a request a month.
+        ErrorLog.instance.record(
+          ErrorSteps.priceHistory,
+          StateError('A TWSE year report could not be read: ${result.state}'),
+          StackTrace.current,
+        );
+        going = false;
+        break;
+      }
       for (final figure in value ?? const <MonthFigure>[]) {
         if (parseDecimal(figure.decimalPrice) case final price?) {
           figures[YearMonth(figure.year, figure.month).toString()] = price;

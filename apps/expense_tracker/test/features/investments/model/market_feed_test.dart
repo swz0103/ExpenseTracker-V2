@@ -138,6 +138,24 @@ final class _FiveYears implements MarketTransport {
   }
 }
 
+/// [inner], with every TWSE year report refused.
+final class _YearRefused implements MarketTransport {
+  _YearRefused(this.inner);
+
+  final _FiveYears inner;
+  var refused = 0;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    if (uri.path.contains('FMSRFK')) {
+      refused++;
+      inner.asked.add(uri);
+      return const MarketResponse(500, '');
+    }
+    return inner.get(uri);
+  }
+}
+
 /// [inner], refusing every month or year report after the first [after].
 final class _Refusing implements MarketTransport {
   _Refusing(this.inner, this.after);
@@ -518,6 +536,16 @@ void main() {
       await reopened.history('2330', from, onPartial: first.add);
       expect(first.first, hasLength(59));
       expect(again.asked, hasLength(1));
+    });
+
+    test('R72-1: a refused year report stops the run (review 52 #4)', () async {
+      final exchanges = _FiveYears();
+      final refusing = _YearRefused(exchanges);
+      final (_, chart) = await open(refusing, kept: true, pause: (_) async {});
+      await chart.history('2330', DateTime.utc(2021, 10));
+      // The three newest months by day, then the one year report refused.
+      expect(refusing.refused, 1);
+      expect(exchanges.asked, hasLength(3 + 1));
     });
 
     test('D137: a month\'s figure is drawn, never a close: kept when the '
