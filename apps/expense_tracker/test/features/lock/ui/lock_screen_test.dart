@@ -1035,6 +1035,24 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a file over the largest backup is refused in words, '
+        'not copied (review 56)', (tester) async {
+      final startup = await backedUp(tester);
+      startup.lockToRestore();
+      await showWith(
+        tester,
+        startup,
+        RestoreSources(
+          pickFile: () async =>
+              throw const BackupException(BackupProblem.tooLarge),
+        ),
+      );
+      await press(tester, '選擇備份檔');
+      await tester.pumpAndSettle();
+      expect(find.text('這個檔案超過 4 GB，不是記帳本的備份'), findsOneWidget);
+      expect(find.text('已選好備份檔'), findsNothing);
+    });
+
     testWidgets('a backup on Google Drive is listed, downloaded and '
         'described', (tester) async {
       final startup = await backedUp(tester);
