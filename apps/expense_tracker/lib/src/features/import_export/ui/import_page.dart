@@ -1,5 +1,6 @@
 import 'package:domain/data_exchange.dart'
     show FileText, TextRead, TextUnreadable;
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -404,7 +405,10 @@ class _ImportPageState extends State<_ImportPage> {
           if (found.skipped > 0)
             TextButton(
               onPressed: () => _skipped(found),
-              style: wordButton(deepOf(color), minimumSize: Size(0, 48)),
+              style: wordButton(
+                deepOf(color),
+                minimumSize: Size(0, Space.target),
+              ),
               child: Text(
                 '略過 ${found.skipped} 行 ⓘ',
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -554,7 +558,7 @@ class _BigChoice extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: Space.s6),
     child: Column(
       children: [
-        SquareIcon(glyph, color, size: 60),
+        SquareIcon(glyph, color, size: IconTile.hero),
         const SizedBox(height: Space.s3),
         Text(
           label,

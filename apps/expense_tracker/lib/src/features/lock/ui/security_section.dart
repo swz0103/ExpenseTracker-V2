@@ -200,12 +200,12 @@ class _SecuritySectionState extends State<SecuritySection> {
         detail: KeyWords.resetWhy,
         askCurrent: backupManager.hasPassword,
         askNew: false,
-        action: KeyWords.resetGo,
+        action: Words.reset,
         actionKey: Keys.resetGo,
         refuse: backupManager.refusePassword,
         submit: (current, _) =>
             // Exception to undo rule: asked by this panel, which takes the
-            // current password and its own 重設 (KeyWords.resetGo).
+            // current password and its own 重設 (Words.reset).
             backupManager.resetKeys(backupManager.hasPassword ? current : null),
       ),
     );
@@ -411,7 +411,7 @@ class _Choice extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.large),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: Space.target),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.s4),
           child: Row(

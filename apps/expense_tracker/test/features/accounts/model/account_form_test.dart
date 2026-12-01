@@ -1,5 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -683,5 +684,182 @@ void main() {
     // 600,000 * 0.25% * 1.0025^60 / (1.0025^60 - 1) = 10,781.2 -> 10,781;
     // not 11,587, the original 1,200,000 over 120 again.
     expect(form.plan?.first, 10781);
+  });
+
+  group('D135: a loan\'s 開始日', () {
+    // 120,000 at 0% over 12 months, 本金平均攤還; one payment booked on
+    // 1/5, which starts it while no day is kept.
+    Ledger loanBook() => Ledger(
+      today: DateTime.utc(2026, 1, 20),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 500000),
+        Account(
+          'car',
+          '車貸',
+          AccountKind.loan,
+          -120000,
+          principal: 120000,
+          loan: LoanTerms(rate: 0, months: 12, repay: LoanRepay.principal),
+        ),
+      ],
+      categories: [],
+      entries: [
+        TransferDrafts.between(
+          id: 'pay1',
+          date: DateTime.utc(2026, 1, 5),
+          amount: 10000,
+          from: 'bank',
+          to: 'car',
+        ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    test('starts at the first payment, and keeps none unchanged', () {
+      final ledger = loanBook();
+      final form = AccountForm(ledger, old: ledger.account('car'));
+      expect(form.start, DateTime.utc(2026, 1, 5));
+      expect(form.firstPaid, DateTime.utc(2026, 1, 5));
+      // 110,000 over the 11 months left.
+      expect(form.plan?.first, 10000);
+      expect(form.build().loan?.start, isNull);
+      expect(form.startProblem, isNull);
+    });
+
+    test('an earlier day moves 每月約, the total and the repayment draft', () {
+      final ledger = loanBook();
+      final form = AccountForm(ledger, old: ledger.account('car'))
+        ..start = DateTime.utc(2025, 12, 5);
+      // December's payment was due too: 110,000 over the 10 months left.
+      expect(form.plan?.first, 11000);
+      expect(form.problem, isNull);
+      expect(form.save(), isTrue);
+      final car = ledger.account('car');
+      expect(car.loan?.start, DateTime.utc(2025, 12, 5));
+      expect(ledger.balanceService.loanStart(car), DateTime.utc(2025, 12, 5));
+      // The opening is untouched: the start is a term, not a balance.
+      expect(ledger.balanceService.balance('car'), -110000);
+    });
+
+    test('a day after the first payment is refused and said why', () {
+      final ledger = loanBook();
+      final form = AccountForm(ledger, old: ledger.account('car'))
+        ..start = DateTime.utc(2026, 1, 6);
+      expect(form.startProblem, LoanFormWords.startAfterFirstPaid);
+      expect(form.problem, LoanFormWords.startAfterFirstPaid);
+      expect(form.save(), isFalse);
+    });
+  });
+
+  group('D134: 期初餘額 apart from 目前餘額', () {
+    // A bank with 10,000 at the start and a card owing 1,000 at the
+    // start, each with one spending on 11/10; the book's first record is
+    // older, on 11/1.
+    Ledger book() => Ledger(
+      today: DateTime.utc(2026, 12, 1),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 10000),
+        Account('cash', '現金', AccountKind.cash, 0),
+        Account(
+          'card',
+          '卡',
+          AccountKind.card,
+          -1000,
+          closingDay: 20,
+          dueDay: 5,
+        ),
+      ],
+      categories: [],
+      entries: [
+        Entry(
+          id: 'old',
+          date: DateTime.utc(2026, 11, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'cash',
+          category: '飲食',
+        ),
+        for (final a in ['bank', 'card'])
+          Entry(
+            id: 'e$a',
+            date: DateTime.utc(2026, 11, 10),
+            type: EntryType.expense,
+            amount: 500,
+            account: a,
+            category: '飲食',
+          ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    test('shown with records, and says older records move the balance', () {
+      final l = book();
+      expect(AccountForm(l).opensApart, isFalse);
+      final form = AccountForm(l, old: l.account('bank'));
+      expect(form.opensApart, isTrue);
+      expect(form.opening, '10000');
+      expect(form.backdatedAhead, isTrue);
+      expect(AccountForm(l, old: l.account('cash')).backdatedAhead, isFalse);
+    });
+
+    test('the opening moves; no 對帳調整; net worth follows', () {
+      final l = book();
+      final before = l.balanceService.netWorthAt(l.today);
+      final form = AccountForm(l, old: l.account('bank'))..opening = '12000';
+      expect(form.adjustmentAhead, isNull);
+      expect(form.save(), isTrue);
+      expect(l.account('bank').opening, 12000);
+      expect(l.balanceService.balance('bank'), 11500);
+      expect(l.entries.all, hasLength(3), reason: 'no 對帳調整 written');
+      expect(l.balanceService.netWorthAt(l.today), before + 2000);
+    });
+
+    test('a card\'s 期初欠款, and its statement follows', () {
+      final l = book();
+      final dueBefore = l.statementService.statementDue(l.account('card'));
+      final form = AccountForm(l, old: l.account('card'));
+      expect(form.opening, '1000');
+      form.opening = '1500';
+      expect(form.save(), isTrue);
+      expect(l.account('card').opening, -1500);
+      expect(l.balanceService.balance('card'), -2000);
+      expect(
+        l.statementService.statementDue(l.account('card')),
+        dueBefore + 500,
+      );
+    });
+
+    test('目前餘額 still writes the 對帳調整 (D130), the opening kept', () {
+      final l = book();
+      final form = AccountForm(l, old: l.account('bank'))..balance = '9000';
+      expect(form.adjustmentAhead, '會在今天新增一筆對帳調整 −500');
+      expect(form.save(), isTrue);
+      expect(l.account('bank').opening, 10000);
+      expect(l.balanceService.balance('bank'), 9000);
+    });
+
+    test('review 63, 2: a card\'s hint is signed as its field changes', () {
+      final l = book();
+      // Owes 1,500; typed 2,000: +500, though the entry is spending.
+      final form = AccountForm(l, old: l.account('card'))..balance = '2000';
+      expect(form.adjustmentAhead, '會在今天新增一筆對帳調整 +500');
+    });
+
+    test('both at once are refused, each said why', () {
+      final l = book();
+      final form = AccountForm(l, old: l.account('bank'))
+        ..opening = '12000'
+        ..balance = '1';
+      expect(form.problem, OpeningWords.bothChanged);
+      form.balance = '9500';
+      form.opening = '1.2.3';
+      expect(form.openingProblem, isNotNull);
+    });
   });
 }

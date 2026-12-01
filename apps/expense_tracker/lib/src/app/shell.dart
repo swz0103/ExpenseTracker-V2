@@ -1,3 +1,5 @@
+import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -198,6 +200,9 @@ class _AppShellState extends State<AppShell> {
       scan: widget.services.scanQr,
       brokerDiscount:
           widget.services.preferences?.brokerDiscount ?? defaultBrokerDiscount,
+      brokerMinimums:
+          widget.services.preferences?.brokerMinimums ??
+          BrokerMinimums.standard,
     );
     if (result == null || !mounted) return;
     final (outcome, saved) = result;

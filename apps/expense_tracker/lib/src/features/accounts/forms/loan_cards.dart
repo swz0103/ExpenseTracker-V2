@@ -1,3 +1,5 @@
+import '../../../core/messages/validation_messages.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -33,6 +35,8 @@ class LoanCard extends StatelessWidget {
     required this.onRate,
     required this.onMonths,
     required this.onDay,
+    required this.start,
+    required this.onStart,
   });
 
   final Color color;
@@ -47,6 +51,10 @@ class LoanCard extends StatelessWidget {
   final VoidCallback onRate;
   final VoidCallback onMonths;
   final VoidCallback onDay;
+
+  /// The 開始日 as shown (D135), and what tapping it opens.
+  final String start;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +99,13 @@ class LoanCard extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+          const SizedBox(height: Space.s2),
+          LoanBlock(
+            label: LoanFormWords.start,
+            value: start,
+            ink: ink,
+            onTap: onStart,
           ),
         ],
       ),

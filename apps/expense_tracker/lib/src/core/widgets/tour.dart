@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design/sizes.dart';
 import 'package:design/theme.dart';
 
 import 'dart:math' as math;
@@ -240,7 +241,7 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
                 onPressed: () => unawaited(_finish()),
                 style: wordButton(
                   AppColors.tourPaper,
-                  minimumSize: const Size(64, 48),
+                  minimumSize: const Size(Controls.wordWidth, Space.target),
                 ),
                 child: const Text(FlowWords.skipTour),
               ),

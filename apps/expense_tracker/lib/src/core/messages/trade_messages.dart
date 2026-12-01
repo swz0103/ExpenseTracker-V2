@@ -1,6 +1,11 @@
 import 'package:shell/setting_topic.dart';
 
-import 'package:ledger_trade_costs/calc/charges.dart' show fullFeePerMillion;
+import 'package:ledger_trade_costs/calc/charges.dart'
+    show
+        BrokerMinimums,
+        defaultMinimumFee,
+        defaultOddLotMinimumFee,
+        fullFeePerMillion;
 
 import 'package:design/display/amount.dart' show perMillionPercent;
 import 'package:design/words/words.dart';
@@ -66,6 +71,32 @@ String discountTyped(int? basisPoints) {
 
 /// What search finds in AppearanceSection (N8): each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
+/// The broker's least fees as a setting (D136).
+abstract final class BrokerMinimumText {
+  static const title = '券商最低手續費';
+
+  /// What it changes, under the choices.
+  static const detail = '試算的手續費打折後低於這個金額時，以這個金額計；券商不同可調整';
+
+  /// The two rows' labels: a board lot, an odd lot.
+  static const boardLot = '整股';
+  static const oddLot = '零股';
+
+  /// The card's line: both minimums.
+  static String summary(BrokerMinimums m) =>
+      '$boardLot ${m.boardLot} 元 · $oddLot ${m.oddLot} 元';
+
+  /// A minimum as a choice.
+  static String fee(int ntd) => '$ntd 元';
+
+  /// Other words it is found by in the settings' search.
+  static const searchWords = [Words.fee, '最低', '低消', '券商', '零股', '股票'];
+
+  /// The minimums offered, in NT$: the usual first (D136).
+  static const boardLots = [defaultMinimumFee, 10, 1, 0];
+  static const oddLots = [defaultOddLotMinimumFee, 0];
+}
+
 abstract final class AppearanceTopics {
   static const look = SettingTopic('外觀', words: ['深色', '淺色', '主題']);
 
@@ -78,5 +109,10 @@ abstract final class AppearanceTopics {
   static const discount = SettingTopic(
     BrokerDiscountText.title,
     words: BrokerDiscountText.searchWords,
+  );
+
+  static const minimumFee = SettingTopic(
+    BrokerMinimumText.title,
+    words: BrokerMinimumText.searchWords,
   );
 }

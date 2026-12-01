@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
+
 import '../../../core/ledger/ledger.dart';
 
 import 'package:design/glyphs.dart';
@@ -47,7 +49,7 @@ class SideChoice extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.large),
           onTap: () => onChanged(side),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 50),
+            constraints: const BoxConstraints(minHeight: Controls.row),
             child: Center(
               child: Text(
                 side ? Words.income : Words.expense,
@@ -216,7 +218,11 @@ class CategoryChoice extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 chosen
-                    ? SquareIcon(iconFor(category.icon), color, size: 48)
+                    ? SquareIcon(
+                        iconFor(category.icon),
+                        color,
+                        size: IconTile.large,
+                      )
                     : Container(
                         width: 48,
                         height: 48,

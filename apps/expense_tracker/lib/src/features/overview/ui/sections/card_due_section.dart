@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
+
 import '../../../../../design_system/display/status.dart';
 
 import 'package:design/design_system.dart';
@@ -37,7 +39,7 @@ class CardDueSection extends StatelessWidget {
               if (cardBillLook(statements.billStatus(card)) case final look
                   when look.alerts)
                 QuoteRow(
-                  lead: SquareIcon(look.glyph, look.color, size: 40),
+                  lead: SquareIcon(look.glyph, look.color, size: IconTile.row),
                   title: card.name,
                   detail: look.words,
                   onTap: () => nav.open(AppRoutes.account(card.id)),

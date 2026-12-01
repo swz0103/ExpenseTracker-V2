@@ -66,6 +66,25 @@ final class TrashRepository implements TrashReader {
   /// Whether the entry [id] is in the trash.
   bool holds(String id) => _items.any((t) => t.entry.id == id);
 
+  /// What an undo of [taken] puts back: for each entry not in the book
+  /// ([inBook]), the copy the trash holds now, as it was last deleted, not
+  /// the snapshot (review 65 #2); and how many the trash no longer holds,
+  /// emptied from it since (review 65 #3).
+  ({List<Entry> back, int gone}) backOf(
+    Iterable<Entry> taken,
+    Entry? Function(String id) inBook,
+  ) {
+    final out = [
+      for (final e in taken)
+        if (inBook(e.id) == null) e.id,
+    ];
+    final back = [
+      for (final id in out)
+        ?_items.where((t) => t.entry.id == id).firstOrNull?.entry,
+    ];
+    return (back: back, gone: out.length - back.length);
+  }
+
   /// The deleted entries that name the account [id].
   List<Trashed> mentioning(String id) => [
     for (final t in _items)

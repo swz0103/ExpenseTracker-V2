@@ -113,7 +113,7 @@ class _HoldingChoicesState extends State<HoldingChoices> {
       borderRadius: BorderRadius.circular(Radii.large),
       onTap: add,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 74),
+        constraints: const BoxConstraints(minHeight: Space.s18),
         child: const Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

@@ -64,14 +64,14 @@ final class LendFields {
       lead: UsualChip(
         icon: Glyph.wallet,
         name: '自己',
-        amount: groupDigits(_f.own),
+        amount: _f.ledger.orDots(amountIn(_f.own, _f.currency)),
         onTap: _a.calculate,
       ),
       [
         for (final (i, (person, value)) in shares.indexed)
           LentShareChip(
             name: _f.ledger.account(person).name,
-            amount: groupDigits(value),
+            amount: _f.ledger.orDots(amountIn(value, _f.currency)),
             color: AppColors.receivable,
             onTap: _a.viewing
                 ? null
@@ -107,6 +107,7 @@ final class LendFields {
           paying: _f.paying,
           color: _a.color,
           currency: _f.toCurrency,
+          shown: _f.ledger.orDots,
           onToggle: (id) => _a.update(() => _f.togglePaying(id)),
         );
 }

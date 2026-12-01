@@ -190,67 +190,88 @@ final class ReportService {
   /// raised their account's balance (a sum paid for them, as it arrived
   /// in the account's currency), with what is left of it once whatever
   /// lowered the balance (what they paid back, anything else kept on the
-  /// account) is taken off, as each came: after what they owed from the
-  /// start, a payback goes to the sums it was ticked against
-  /// ([Entry.settles], 對方還錢), then to the oldest still owed; what is
-  /// left over waits for the sums paid for them later. Those paid off
-  /// are left out. Newest first, and last what they owed from the start
-  /// and still owe ([TransferDrafts.openingOwed], review 58, 1). Each
-  /// entry counts what it does to the balance ([BalanceService.effect]),
-  /// so what is listed adds up to the balance whenever it is owed.
-  List<(Entry, int)> owedBy(String person) =>
-      _cache.remember(('owedBy', person, _today()), () {
-        final moves = [
-          for (final e in _balances.entriesOf(person).reversed)
-            if (countsOn(e.date, _today())) e,
-        ];
-        // Below nothing: what they owed from the start, paid back before
-        // anything lent; above: what they paid ahead.
-        var credit = -_accounts.resolve(person).opening;
-        final lent = <Entry>[];
-        final left = <String, int>{};
-        int take(String id, int most) {
-          final taken = most < left[id]! ? most : left[id]!;
-          left[id] = left[id]! - taken;
-          return taken;
-        }
+  /// account) is taken off, as each came. What they owed from the start
+  /// is the oldest sum. A payback goes to the sums it was ticked against
+  /// ([Entry.settles], 對方還錢; [TransferDrafts.openingSettled] for what
+  /// was owed from the start, review 62, 5), then to the oldest still
+  /// owed; what is left over waits for the sums paid for them later.
+  /// Those paid off are left out. Newest first, and last what they owed
+  /// from the start and still owe ([TransferDrafts.openingOwed], review
+  /// 58, 1). Each entry counts what it does to the balance
+  /// ([BalanceService.effect]), so what is listed adds up to the balance
+  /// whenever it is owed. The entries in [without] are left out, as a
+  /// payback being changed sees the book without itself (review 62, 2).
+  List<(Entry, int)> owedBy(String person, {Set<String> without = const {}}) =>
+      without.isEmpty
+      ? _cache.remember((
+          'owedBy',
+          person,
+          _today(),
+        ), () => _owedBy(person, without))
+      : _owedBy(person, without);
 
-        for (final e in moves) {
-          final change = _balances.effect(e, person);
-          if (change > 0) {
-            lent.add(e);
-            left[e.id] = change;
-            if (credit > 0) credit -= take(e.id, credit);
-            continue;
-          }
-          var paid = -change;
-          if (credit < 0) {
-            final opening = paid < -credit ? paid : -credit;
-            credit += opening;
-            paid -= opening;
-          }
-          for (final id in e.settles) {
-            if (paid > 0 && left.containsKey(id)) paid -= take(id, paid);
-          }
-          for (final sum in lent) {
-            if (paid > 0) paid -= take(sum.id, paid);
-          }
-          credit += paid;
-        }
-        return [
-          for (final e in lent.reversed)
-            if (left[e.id]! > 0) (e, left[e.id]!),
-          if (credit < 0)
-            (
-              TransferDrafts.openingOwed(
-                person,
-                date: moves.isEmpty ? _today() : moves.first.date,
-                amount: -credit,
-              ),
-              -credit,
-            ),
-        ];
-      });
+  List<(Entry, int)> _owedBy(String person, Set<String> without) {
+    final moves = [
+      for (final e in _balances.entriesOf(person).reversed)
+        if (countsOn(e.date, _today()) && !without.contains(e.id)) e,
+    ];
+    final openingId = TransferDrafts.openingOwedId(person);
+    // Above nothing: what they paid ahead, for the sums paid for them
+    // later. Below: what they owed from the start, the oldest sum.
+    var credit = -_accounts.resolve(person).opening;
+    final lent = <String>[];
+    final entries = <String, Entry>{};
+    final left = <String, int>{};
+    if (credit < 0) {
+      lent.add(openingId);
+      left[openingId] = -credit;
+      credit = 0;
+    }
+    // The oldest sum that may still be owed: those before it are paid
+    // off, so each payback starts there (review 62, 10).
+    var oldest = 0;
+    int take(String id, int most) {
+      final taken = most < left[id]! ? most : left[id]!;
+      left[id] = left[id]! - taken;
+      return taken;
+    }
+
+    for (final e in moves) {
+      final change = _balances.effect(e, person);
+      if (change > 0) {
+        lent.add(e.id);
+        entries[e.id] = e;
+        left[e.id] = change;
+        if (credit > 0) credit -= take(e.id, credit);
+        continue;
+      }
+      var paid = -change;
+      for (final ticked in e.settles) {
+        if (paid == 0) break;
+        final id = TransferDrafts.namesOpening(ticked) ? openingId : ticked;
+        if (left.containsKey(id)) paid -= take(id, paid);
+      }
+      while (paid > 0 && oldest < lent.length) {
+        paid -= take(lent[oldest], paid);
+        if (left[lent[oldest]] == 0) oldest++;
+      }
+      credit += paid;
+    }
+    final openingLeft = left[openingId] ?? 0;
+    return [
+      for (final id in lent.reversed)
+        if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),
+      if (openingLeft > 0)
+        (
+          TransferDrafts.openingOwed(
+            person,
+            date: moves.isEmpty ? _today() : moves.first.date,
+            amount: openingLeft,
+          ),
+          openingLeft,
+        ),
+    ];
+  }
 
   /// Every tag with how many entries carry it and their spending, most
   /// used first: of the entries that count today ([countsOn]), so a 預定

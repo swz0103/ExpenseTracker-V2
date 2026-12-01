@@ -105,8 +105,12 @@ final class EntryValidator {
         left: given?.left ?? _entryQueries.refundable(original),
         own: replacing?.refundOf == e.refundOf ? replacing!.amount : 0,
         // A refund kept on the day it had is not refused for it (an
-        // older book's refund dated before its spending still edits).
-        spentOn: replacing?.refundOf == e.refundOf && replacing?.date == e.date
+        // older book's refund dated before its spending still edits), nor
+        // one coming back from the trash or an undo as it was (review 65
+        // #1): the rule is for new refunds only.
+        spentOn:
+            back ||
+                (replacing?.refundOf == e.refundOf && replacing?.date == e.date)
             ? null
             : original.date,
       );
