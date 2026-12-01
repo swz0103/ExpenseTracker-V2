@@ -112,3 +112,12 @@ List<Category> feeCategoriesOf(
   }
   return const [];
 }
+
+/// [feeCategoriesOf] in the book of [form], as its save writes [made].
+List<Category> feeCategoriesFor(ComposeForm form, List<Entry> made) =>
+    feeCategoriesOf(
+      form.ledger.categories,
+      form.ledger.entries,
+      made,
+      today: form.ledger.today,
+    );
