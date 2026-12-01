@@ -78,7 +78,12 @@ abstract class SyncJob extends ChangeNotifier {
 }
 
 /// A holding's daily closes, for its chart: what the exchanges answered,
-/// kept on the phone once read. The preview has none.
+/// kept on the phone once read. The preview has none. `onPartial` is
+/// given the line as it fills, the kept part first (D137).
 abstract interface class PriceHistory {
-  Future<List<(DateTime, double)>> history(String code, DateTime from);
+  Future<List<(DateTime, double)>> history(
+    String code,
+    DateTime from, {
+    void Function(List<(DateTime, double)> closes)? onPartial,
+  });
 }

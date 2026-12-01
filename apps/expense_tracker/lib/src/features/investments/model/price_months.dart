@@ -8,9 +8,15 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/formatting/json_fields.dart';
 
-/// One stock's finished months of daily closes, by `yyyy-mm`, and whether
-/// it is traded over the counter (TPEx).
-typedef CodeMonths = ({bool otc, Map<String, List<(DateTime, double)>> months});
+/// One stock's finished months of daily closes, by `yyyy-mm`; its month
+/// figures from TWSE's year report (a month's weighted average price,
+/// drawn until its days are read; D137), by `yyyy-mm`; and whether it is
+/// traded over the counter (TPEx).
+typedef CodeMonths = ({
+  bool otc,
+  Map<String, List<(DateTime, double)>> months,
+  Map<String, double> figures,
+});
 
 /// The finished months of daily closes kept on the phone for the charts,
 /// in one file sealed with the ledger's key (the vault's `FileBox` of
@@ -106,8 +112,18 @@ final class PriceMonths {
 
   static CodeMonths _code(JsonFields json) {
     final months = json.need<Map<String, Object?>>('months');
+    final figures = json.json['figures'];
     return (
       otc: json.flag('otc') ?? false,
+      // None in a file an older version wrote.
+      figures: {
+        if (figures is Map<String, Object?>)
+          for (final MapEntry(:key, :value) in figures.entries)
+            if (value is num)
+              key: value.toDouble()
+            else
+              key: throw const FormatException('A figure is a price'),
+      },
       months: {
         for (final MapEntry(:key, :value) in months.entries)
           key: [
@@ -143,6 +159,7 @@ final class PriceMonths {
             for (final MapEntry(:key, :value) in codes.entries)
               key: {
                 'otc': value.otc,
+                'figures': value.figures,
                 'months': {
                   for (final MapEntry(:key, :value) in value.months.entries)
                     key: [

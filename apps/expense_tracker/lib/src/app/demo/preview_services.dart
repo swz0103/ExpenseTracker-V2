@@ -130,7 +130,11 @@ final class DemoPrices extends SyncJob implements PriceHistory {
   Future<void> refresh({bool force = false}) async {}
 
   @override
-  Future<List<(DateTime, double)>> history(String code, DateTime from) async {
+  Future<List<(DateTime, double)>> history(
+    String code,
+    DateTime from, {
+    void Function(List<(DateTime, double)> closes)? onPartial,
+  }) async {
     final ledger = _ledger?.call();
     final today = ledger?.today ?? AppClock.today();
     final end = ledger?.holding(code)?.price ?? 100;

@@ -86,18 +86,27 @@ class _PriceChartState extends State<HoldingPriceChart> {
     if (feed == null) return;
     setState(() => _loading = true);
     final from = _from;
-    final all = await feed.history(widget.code, from);
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _closes = [
-        for (final c in all)
-          if (!c.$1.isBefore(from)) c,
-      ];
-      _touched = null;
-      _buy = null;
-    });
+    final asked = ++_asked;
+    // The line is drawn as it fills, what is kept first (D137); a range
+    // picked since is not drawn over.
+    void show(List<(DateTime, double)> all, {bool done = false}) {
+      if (!mounted || asked != _asked) return;
+      setState(() {
+        if (done) _loading = false;
+        _closes = [
+          for (final c in all)
+            if (!c.$1.isBefore(from)) c,
+        ];
+        _touched = null;
+        _buy = null;
+      });
+    }
+
+    show(await feed.history(widget.code, from, onPartial: show), done: true);
   }
+
+  /// Which [_load] is the latest.
+  var _asked = 0;
 
   String _price(double p) => stockPrice(p);
 

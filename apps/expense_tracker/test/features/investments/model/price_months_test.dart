@@ -36,11 +36,16 @@ void main() {
   final august = <String, CodeMonths>{
     '2330': (
       otc: false,
+      figures: const {},
       months: {
         '2026-08': [(DateTime.utc(2026, 8, 28), 1100.0)],
       },
     ),
-    '6488': (otc: true, months: {'2026-08': <(DateTime, double)>[]}),
+    '6488': (
+      otc: true,
+      months: {'2026-08': <(DateTime, double)>[]},
+      figures: {'2025-01': 501.89},
+    ),
   };
 
   test('written sealed, read back as written', () async {
