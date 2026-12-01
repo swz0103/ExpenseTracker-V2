@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// the accounts closed and each recurring item's days skipped.
 String restoreState(Ledger l) => [
   'entries ${[for (final e in l.entries.all) '${e.id}@${l.entries.orderOf(e.id)}:${e.amount}']}',
-  'trash ${[for (final t in l.trash.all) '${t.entry.id}/${t.on.toIso8601String()}/${t.order}/${t.letGo?.toIso8601String()}']}',
+  'trash ${[for (final t in l.trash.all) '${t.entry.id}/${t.on.toIso8601String()}/${t.order}/${t.letGo?.toIso8601String()}/${t.spentOn?.toIso8601String()}']}',
   'accounts ${[for (final a in l.accounts.all) '${a.id}:${a.archived}']}',
   'recurring ${[
     for (final r in l.recurring.all) '${r.id}:${[for (final d in r.skipped.toList()..sort()) d.toIso8601String()]}',

@@ -56,7 +56,13 @@ final class TrashRepository implements TrashReader {
       final next = change(t.entry);
       if (next != null) {
         changed.add(
-          _items[i] = Trashed(next, t.on, order: t.order, letGo: t.letGo),
+          _items[i] = Trashed(
+            next,
+            t.on,
+            order: t.order,
+            letGo: t.letGo,
+            spentOn: t.spentOn,
+          ),
         );
       }
     }

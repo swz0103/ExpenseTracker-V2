@@ -226,7 +226,13 @@ DecodedBook decodeBook(
       Collection.trash,
       (j) => trashedFromJson(j, refs, same),
     ))
-      Trashed(t.entry, t.on, order: trashPlaces[t.entry.id], letGo: t.letGo),
+      Trashed(
+        t.entry,
+        t.on,
+        order: trashPlaces[t.entry.id],
+        letGo: t.letGo,
+        spentOn: t.spentOn,
+      ),
   ];
   final expiredIds = [
     if (trashFrom != null)
