@@ -411,7 +411,7 @@ class _Choice extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.large),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: Space.target),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.s4),
           child: Row(

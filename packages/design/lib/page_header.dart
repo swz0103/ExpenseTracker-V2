@@ -143,7 +143,10 @@ class StepSwitch extends StatelessWidget {
           onTap: tap,
           borderRadius: BorderRadius.circular(Radii.small),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            constraints: const BoxConstraints(
+              minWidth: Space.target,
+              minHeight: Space.target,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.s2,

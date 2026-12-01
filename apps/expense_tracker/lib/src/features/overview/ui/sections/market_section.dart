@@ -149,7 +149,7 @@ class _MarketSectionState extends State<MarketSection> {
       onTap: () => setState(() => _holding = picked ? null : h.code),
       borderRadius: BorderRadius.circular(Radii.small),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: Space.target),
         padding: const EdgeInsets.symmetric(horizontal: Space.s1),
         decoration: BoxDecoration(
           color: picked ? AppColors.selected.withValues(alpha: 0.6) : null,
