@@ -2,8 +2,6 @@ import 'package:core/foundation_values.dart' show BusinessDate, YearMonth;
 import 'package:design/sizes.dart';
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 
-import '../../../core/messages/import_messages.dart';
-
 import 'package:design/findable.dart';
 
 import 'package:flutter/material.dart';
@@ -16,7 +14,10 @@ import 'package:design/glyphs.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/widgets/pickers.dart';
-import '../model/import_export.dart';
+
+import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/model/words.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/problem_messages.dart';
 import 'import_page.dart';
@@ -199,7 +200,7 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   Future<void> _export() async {
     final entries = _entries(_span);
-    final text = toCsv(_ledger.accounts, entries);
+    final text = toCsv(_ledger.accounts.resolve, entries);
     final what = ' ${countOf(entries.length, CountUnit.entries)}紀錄的 CSV';
     final backupManager = widget.backupManager;
     final messenger = ScaffoldMessenger.maybeOf(context);

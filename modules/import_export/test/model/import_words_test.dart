@@ -1,5 +1,5 @@
 import 'package:domain/data_exchange.dart';
-import 'package:expense_tracker/src/core/messages/import_messages.dart';
+import 'package:ledger_import_export/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// D93 and R12 F6: why a day or an invoice of a file is not taken.

@@ -2,6 +2,9 @@ import 'package:domain/data_exchange.dart'
     show FileText, TextRead, TextUnreadable;
 import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
+
+import '../../../core/messages/amount_messages.dart' show boardTooOldWords;
+
 import 'package:flutter/services.dart';
 
 import 'package:design/display/amount.dart';
@@ -16,13 +19,16 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/platform/picked_file.dart';
-import '../model/import_export.dart';
+
+import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/model/words.dart';
+
+import '../model/ledger_imports.dart';
 import 'import_read_notes.dart';
 import '../../../core/ledger/ledger.dart';
 
 import 'package:design/words/done_messages.dart';
 
-import '../../../core/messages/import_messages.dart';
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/diagnostics/error_log.dart';
 
@@ -110,12 +116,14 @@ class _ImportPageState extends State<_ImportPage> {
     final ledger = widget.ledger;
     final reading = ++_reading;
     final found = widget.invoices
-        ? importInvoices(importBookOf(ledger), _text, account: _account)
+        ? importInvoices(LedgerImports(ledger), _text, account: _account)
         : await importCsvApart(
-            importBookOf(ledger),
+            LedgerImports(ledger),
             _text,
             fallback: _account,
             signs: _signs,
+            apart: readApart,
+            due: sliceDue(),
           );
     if (!mounted || reading != _reading) return;
     setState(() {
@@ -485,7 +493,7 @@ class _ImportPageState extends State<_ImportPage> {
     final detail = [
       if (e.category.isNotEmpty) e.category,
       if (_found?.estimated[e.id] case final found?)
-        importEstimatedWords(found),
+        importEstimatedWords(found, oldBoard: boardTooOldWords),
     ];
     return QuoteRow(
       onTap: () => _toggle(i),
@@ -566,28 +574,5 @@ class _BigChoice extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-/// What an import reads from [ledger], its trash walked once.
-ImportBook importBookOf(Ledger ledger) {
-  final ids = <String>{};
-  final groups = <String>{};
-  for (final t in ledger.trash.all) {
-    ids.add(t.entry.id);
-    if (t.entry.group case final group?) groups.add(group);
-  }
-  return ImportBook(
-    accounts: ledger.accounts,
-    recurring: ledger.recurring,
-    inTrash: ids.contains,
-    groupInTrash: groups.contains,
-    categories: ledger.categories,
-    entries: ledger.entries,
-    entryQueryService: ledger.entryQueryService,
-    entryValidator: ledger.entryValidator,
-    marketData: ledger.marketData,
-    today: ledger.today,
-    newId: ledger.newId,
   );
 }
