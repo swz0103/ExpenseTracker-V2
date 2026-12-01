@@ -356,10 +356,7 @@ void main() {
           module,
           EntryMark(kind: transfer, build: (_, _) => const SizedBox()),
         );
-    expect(
-      [for (final s in c.sorted(ShellPoints.settings)) s.key],
-      ['a', 'b'],
-    );
+    expect([for (final s in c.sorted(ShellPoints.settings)) s.key], ['a', 'b']);
     expect([for (final o in c.sorted(ShellPoints.overview)) o.key], ['x', 'y']);
     expect(
       [for (final k in c.sorted(ShellPoints.composerKinds)) k.label],

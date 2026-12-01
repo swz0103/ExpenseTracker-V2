@@ -383,7 +383,6 @@ void main() {
       'lib/src/core/ledger/commands/entry_commands.dart': 624,
       'lib/src/core/platform/preferences.dart': 618,
       // Review 66 1: the per-file sign of 支出.
-      'lib/src/features/import_export/model/import_reader.dart': 628,
     };
     final excused = <String>{};
     for (final file in imports.keys) {
