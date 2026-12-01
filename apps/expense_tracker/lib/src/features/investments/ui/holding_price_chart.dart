@@ -12,17 +12,20 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/navigation/nav.dart';
+import '../../../core/platform/sync_job.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
 /// The holding's daily closes as a line over 1月, 3月, 1年 or 全部, on
-/// the page itself: the average cost as a dashed line, the buys as dots,
-/// today's close and the average named on the right. A finger on the line
-/// reads the day and close under it; on a buy, that buy: when, how many
-/// at what price, and how it stands now. The closes come from the
-/// exchanges through [Nav.market], kept on the phone once read.
+/// the page itself, each point placed by its date: the average cost as a
+/// dashed line, the buys as dots, today's close and the average named on
+/// the right. A finger on the line reads the day and close under it, or,
+/// for a month whose days are not yet read, that month's 均價; on a buy,
+/// that buy: when, how many at what price, and how it stands now. The
+/// closes come from the exchanges through [Nav.market], kept on the phone
+/// once read.
 class HoldingPriceChart extends StatefulWidget {
   const HoldingPriceChart({
     super.key,
@@ -52,7 +55,12 @@ class HoldingPriceChart extends StatefulWidget {
 class _PriceChartState extends State<HoldingPriceChart> {
   var _range = 3;
   List<(DateTime, double)>? _closes;
-  int? _touched;
+
+  /// The days of [_closes] that are a month's average, not a close.
+  Set<DateTime> _averages = const {};
+
+  /// The day under the finger, kept by date while the line fills.
+  DateTime? _touched;
   Entry? _buy;
   var _loading = false;
 
@@ -84,21 +92,31 @@ class _PriceChartState extends State<HoldingPriceChart> {
   Future<void> _load() async {
     final feed = widget.nav.prices;
     if (feed == null) return;
-    setState(() => _loading = true);
+    // A new span clears what the finger read.
+    setState(() {
+      _loading = true;
+      _touched = null;
+      _buy = null;
+    });
     final from = _from;
     final asked = ++_asked;
     // The line is drawn as it fills, what is kept first (D137); a range
     // picked since is not drawn over.
-    void show(List<(DateTime, double)> all, {bool done = false}) {
+    // The month the span starts in keeps its average, drawn at the
+    // month's start (review 72 #1).
+    final month = monthStart(from);
+    void show(PriceLine all, {bool done = false}) {
       if (!mounted || asked != _asked) return;
       setState(() {
         if (done) _loading = false;
         _closes = [
           for (final c in all)
-            if (!c.$1.isBefore(from)) c,
+            if (!c.$1.isBefore(all.averages.contains(c.$1) ? month : from)) c,
         ];
-        _touched = null;
-        _buy = null;
+        _averages = all.averages;
+        // The line filling in keeps what the finger reads: the same day
+        // while it is still drawn, and the same buy (review 72 #4).
+        if (!_closes!.any((c) => c.$1 == _touched)) _touched = null;
       });
     }
 
@@ -110,6 +128,15 @@ class _PriceChartState extends State<HoldingPriceChart> {
 
   String _price(double p) => stockPrice(p);
 
+  /// The point [buy]'s dot sits on: its day's close or, while its month's
+  /// days are not read, that month's average; none on a day not drawn.
+  DateTime? _dotOf(Entry buy, Set<DateTime> days) {
+    final day = dayOf(buy.date);
+    if (days.contains(day)) return day;
+    final month = monthStart(day);
+    return _averages.contains(month) && days.contains(month) ? month : null;
+  }
+
   /// The line itself, at least two closes: a touch reads the close under
   /// the finger, or a buy within its reach.
   Widget _plot(
@@ -119,25 +146,28 @@ class _PriceChartState extends State<HoldingPriceChart> {
     int? touched,
   ) => LayoutBuilder(
     builder: (context, box) {
-      final plot = box.maxWidth - _gutter;
+      final axis = _Axis(closes, box.maxWidth - _gutter);
       final scale = _Scale.of(closes, widget.average, _height);
-      final buys = {for (final e in widget.buys) dayOf(e.date): e};
+      final days = {for (final c in closes) c.$1};
+      final buys = {for (final e in widget.buys) ?_dotOf(e, days): e};
       // Red when the span closed higher than it began, green when lower.
       final tone = AppColors.ofMarket(closes.last.$2 - closes.first.$2);
       void touch(Offset at) {
-        final i = (at.dx / plot * (closes.length - 1)).round().clamp(
-          0,
-          closes.length - 1,
-        );
+        // The point nearest the finger in time.
+        var i = 0;
+        for (var j = 1; j < closes.length; j++) {
+          if ((axis.x(closes[j].$1) - at.dx).abs() <
+              (axis.x(closes[i].$1) - at.dx).abs()) {
+            i = j;
+          }
+        }
         // A buy within a finger's reach is read as that buy.
         Entry? near;
         var nearest = 24.0;
-        for (final (j, (day, close)) in closes.indexed) {
+        for (final (day, close) in closes) {
           final hit = buys[day];
           if (hit == null) continue;
-          final d =
-              (Offset(j * plot / (closes.length - 1), scale.y(close)) - at)
-                  .distance;
+          final d = (Offset(axis.x(day), scale.y(close)) - at).distance;
           if (d < nearest) {
             nearest = d;
             near = hit;
@@ -145,7 +175,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
         }
         setState(() {
           _buy = near;
-          _touched = near == null ? i : null;
+          _touched = near == null ? closes[i].$1 : null;
         });
       }
 
@@ -158,12 +188,13 @@ class _PriceChartState extends State<HoldingPriceChart> {
             size: Size(box.maxWidth, _height),
             painter: _LinePainter(
               closes: closes,
+              axis: axis,
               scale: scale,
               gutter: _gutter,
               average: widget.average,
               price: price,
               buys: buys.keys.toSet(),
-              chosen: buy == null ? null : dayOf(buy.date),
+              chosen: buy == null ? null : _dotOf(buy, days),
               touched: touched,
               line: markOf(tone),
               fill: tintOf(markOf(tone), 0.25),
@@ -237,6 +268,11 @@ class _PriceChartState extends State<HoldingPriceChart> {
                       ? (_range == 3
                             ? ChartWords.sinceFirstBuy
                             : ChartWords.thisSpan)
+                      : _averages.contains(shown.$1)
+                      ? ChartWords.monthAverage(
+                          formatYM(shown.$1),
+                          _price(shown.$2),
+                        )
                       : '${formatYMd(shown.$1)} '
                             '${ChartWords.close(_price(shown.$2))}',
                   style: mutedSmall,
@@ -253,7 +289,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
   @override
   Widget build(BuildContext context) {
     final closes = _closes;
-    final touched = _touched;
+    final touched = switch (closes?.indexWhere((c) => c.$1 == _touched)) {
+      final int i when i >= 0 => i,
+      _ => null,
+    };
     final buy = _buy;
     final shown = closes == null || touched == null || touched >= closes.length
         ? null
@@ -324,15 +363,31 @@ class _PriceChartState extends State<HoldingPriceChart> {
     );
   }
 
-  /// Three dates under the line: its start, middle and 現在; years for a
-  /// long span, month and day for a short one.
+  /// Three dates under the line: its start, the day halfway in time, and
+  /// 現在; years for a long span, month and day for a short one.
   List<String> _ticks(List<(DateTime, double)> closes) {
     final start = closes.first.$1;
-    final middle = closes[closes.length ~/ 2].$1;
-    final long = closes.last.$1.difference(start).inDays > 400;
+    final span = closes.last.$1.difference(start).inDays;
+    final middle = start.add(Duration(days: span ~/ 2));
+    final long = span > 400;
     String at(DateTime d) => long ? formatYM(d) : formatMd(d);
     return [at(start), at(middle), ChartWords.now];
   }
+}
+
+/// Where a day sits across the chart's [width]: by its date, from the
+/// first point at the left to the last at the right, so a month drawn as
+/// one average takes a month's width, as its days will (review 72 #1).
+final class _Axis {
+  _Axis(List<(DateTime, double)> closes, this.width)
+    : first = closes.first.$1,
+      days = max(1, closes.last.$1.difference(closes.first.$1).inDays);
+
+  final DateTime first;
+  final int days;
+  final double width;
+
+  double x(DateTime day) => day.difference(first).inDays / days * width;
 }
 
 /// Where a price sits on the chart: the closes and the average, with a
@@ -366,6 +421,7 @@ final class _Scale {
 class _LinePainter extends CustomPainter {
   _LinePainter({
     required this.closes,
+    required this.axis,
     required this.scale,
     required this.gutter,
     required this.average,
@@ -381,6 +437,7 @@ class _LinePainter extends CustomPainter {
   });
 
   final List<(DateTime, double)> closes;
+  final _Axis axis;
   final _Scale scale;
   final double gutter;
   final double average;
@@ -399,7 +456,7 @@ class _LinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final width = size.width - gutter;
-    double x(int i) => i * width / (closes.length - 1);
+    double x(int i) => axis.x(closes[i].$1);
     final y = scale.y;
     _paintLevels(canvas, width);
     final path = Path()..moveTo(0, y(closes.first.$2));
