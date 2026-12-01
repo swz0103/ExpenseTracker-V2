@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/navigation/nav.dart';
 import '../model/report.dart';
@@ -13,7 +14,9 @@ import 'reports_page_state.dart';
 import 'dart:math';
 
 import '../../../core/charts/treemap.dart';
-import '../../../../design_system/display/amount.dart';
+
+import 'package:design/display/amount.dart';
+
 import 'report_blocks.dart';
 
 /// 財務報表: any stretch of time, not only a month. A month, quarter, year

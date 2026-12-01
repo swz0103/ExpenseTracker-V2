@@ -2,19 +2,27 @@ import 'package:core/constants/category_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../forms/category_editor.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/haptics.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/done_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/navigation/nav.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 /// 分類: 支出 or 收入 on two big segments, then that kind's categories
 /// three to a row, each its solid icon and name on its own tint, a small

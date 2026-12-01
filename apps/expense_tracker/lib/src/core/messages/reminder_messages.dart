@@ -1,6 +1,7 @@
 import 'package:shell/setting_topic.dart';
 
-import '../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../design_system/display/status_messages.dart';
 
 /// The words of the reminders: the names the phone's settings show for

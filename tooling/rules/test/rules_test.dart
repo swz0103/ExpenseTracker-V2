@@ -52,7 +52,7 @@ void main() {
         run(rule, {
           '$_feat/a/ui/page.dart':
               "import '../model/x.dart';\n"
-              "import '../../../core/design_system/theme.dart';\n"
+              "import 'package:design/theme.dart';\n"
               "import 'package:flutter/material.dart';\n"
               "import 'dart:async';\n",
         }),
@@ -160,6 +160,21 @@ void f(double d, String s) {
       });
       expect(v, hasLength(8));
     });
+    test("looks at the design system and a module's feature too", () {
+      final v = run(rule, {
+        'packages/design/lib/a.dart': 'void f(String s) { int.parse(s); }\n',
+        'modules/loans/lib/feature/b.dart':
+            'void f(String s) { int.parse(s); }\n',
+        // A module's calculation and tests are not screens.
+        'modules/loans/lib/calc/c.dart': 'void f(String s) { int.parse(s); }\n',
+        'modules/loans/test/d_test.dart':
+            'void f(String s) { int.parse(s); }\n',
+      });
+      expect(v.map((e) => e.file), [
+        'modules/loans/lib/feature/b.dart',
+        'packages/design/lib/a.dart',
+      ]);
+    });
     test('the old formatting folder is no longer an owner', () {
       expect(
         run(rule, {
@@ -172,7 +187,7 @@ void f(double d, String s) {
     test('passes the owners and other parse calls', () {
       expect(
         run(rule, {
-          '$_app/design_system/display/a.dart':
+          'packages/design/lib/display/a.dart':
               'void f(String s) { int.parse(s); }\n',
           '$_app/src/features/a/x.dart':
               'void f(String s) { DateTime.parse(s); s.trim(); }\n',
@@ -433,7 +448,7 @@ bool f(DateTime other, int y, int m) {
     const rule = OwnedValues();
     test('flags an owned value outside its owner', () {
       final v = run(rule, {
-        '$_app/src/core/design_system/paint.dart':
+        'packages/design/lib/paint.dart':
             "const f = TextStyle(fontFamily: 'Nunito');\n",
         '$_app/src/app/about.dart':
             "const b = String.fromEnvironment('APP_BUILD');\n",
@@ -449,7 +464,7 @@ bool f(DateTime other, int y, int m) {
     test('passes the owners, tests and other values', () {
       expect(
         run(rule, {
-          '$_app/src/core/design_system/theme.dart':
+          'packages/design/lib/theme.dart':
               "const f = TextStyle(fontFamily: 'Nunito');\n",
           '$_app/src/features/settings/model/app_update.dart':
               "const b = int.fromEnvironment('APP_BUILD');\n",
@@ -486,7 +501,7 @@ void f(int m) {
           '$_app/src/core/time/app_clock.dart': 'final a = DateTime.now();\n',
           '$_app/main.dart': 'final a = DateTime.now();\n',
           '$_app/main_preview.dart': 'final a = DateTime.now();\n',
-          '$_app/design_system/display/d.dart':
+          'packages/design/lib/display/d.dart':
               "String f(int m) => m.toString().padLeft(2, '0');\n",
           '$_app/src/features/a/x.dart':
               "String f(int m) => m.toString().padLeft(3, '0');\n",
@@ -498,6 +513,13 @@ void f(int m) {
 
   group('B7-status-words', () {
     const rule = StatusWordLiterals();
+    test("a module's statuses are worded in its words file only", () {
+      final v = run(rule, {
+        'modules/loans/lib/feature/look.dart': "const a = '已結清';\n",
+        'modules/loans/lib/model/words.dart': "const a = '已結清';\n",
+      });
+      expect(v.map((e) => e.file), ['modules/loans/lib/feature/look.dart']);
+    });
     test('flags a status word in a plain, interpolated or nested literal', () {
       final v = run(rule, {
         '$_app/src/features/a/x.dart': r'''
@@ -527,6 +549,15 @@ const d = '剩下';
 
   group('B9-text-literals', () {
     const rule = TextLiterals();
+    test("a module's lib writes its words only in its words file", () {
+      final v = run(rule, {
+        'modules/loans/lib/feature/page.dart': "const a = '代墊';\n",
+        'modules/loans/lib/model/words.dart': "const a = '代墊';\n",
+        'modules/loans/test/page_test.dart': "const a = '代墊';\n",
+        'packages/design/lib/words/words.dart': "const a = '收入';\n",
+      });
+      expect(v.map((e) => e.file), ['modules/loans/lib/feature/page.dart']);
+    });
     test('counts simple, interpolated and adjacent literals once each', () {
       final v = run(rule, {
         '$_app/src/features/a/x.dart': r'''
@@ -552,7 +583,7 @@ void f(int n) {
 }
 ''',
           '$_app/src/core/messages/m.dart': "const a = '訊息';\n",
-          '$_app/src/core/design_system/x.dart': "const a = '訊息';\n",
+          'packages/design/lib/x.dart': "const a = '訊息';\n",
           '$_app/src/app/y.dart': "const a = 'english';\n",
         }),
         isEmpty,

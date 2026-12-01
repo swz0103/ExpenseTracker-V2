@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 
-import '../core/design_system/dialogs.dart';
-import '../core/design_system/keys.dart';
-import '../core/design_system/spacing.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/keys.dart';
+import 'package:design/spacing.dart';
+
 import '../core/ledger/persistence/upgrade_backup.dart';
 import '../core/messages/loading_messages.dart';
 import '../core/messages/diagnostics_messages.dart';

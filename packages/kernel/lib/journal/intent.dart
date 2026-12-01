@@ -125,7 +125,7 @@ final class Amender {
     this.streams,
   });
 
-  final String slot;
+  final SlotId slot;
   final OwnerId owner;
 
   /// Amenders run in this order, lowest first.
@@ -156,7 +156,9 @@ final class IntentRegistry {
 
   void amend(Amender amender) {
     if (amenderOf(amender.slot) != null) {
-      throw StateError('amendment slot registered twice: ${amender.slot}');
+      throw StateError(
+        'amendment slot registered twice: ${amender.slot.value}',
+      );
     }
     _amenders
       ..add(amender)
@@ -166,7 +168,7 @@ final class IntentRegistry {
   /// The amenders, in the order they run.
   List<Amender> get amenders => List.unmodifiable(_amenders);
 
-  Amender? amenderOf(String slot) {
+  Amender? amenderOf(SlotId slot) {
     for (final a in _amenders) {
       if (a.slot == slot) return a;
     }

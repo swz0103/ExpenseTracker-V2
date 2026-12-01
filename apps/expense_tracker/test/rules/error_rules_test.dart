@@ -37,8 +37,7 @@ void main() {
 
   test('a caught error is recorded, thrown on, or explained', () {
     final unseen = <String>[];
-    for (final f in Directory(Layout.src).listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       final text = f.readAsStringSync();
       for (final m in clause.allMatches(text)) {
         final body = block(text, m.end - 1);
@@ -63,8 +62,7 @@ void main() {
     // marked `Exception to error words` (rule_exceptions.dart).
     final raw = RegExp(r'\$\{?(error|err|e)\}?(?![A-Za-z0-9_.(])');
     final said = <String>[];
-    for (final f in Directory(Layout.src).listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       if (f.path.contains('/core/diagnostics/')) continue;
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
@@ -85,10 +83,7 @@ void main() {
   // D84: no technical words reach the person. An error becomes words only
   // in core/messages/problem_messages.dart (describeProblem, problemNote,
   // failureNote), which never say the error itself.
-  final source = [
-    for (final f in Directory(Layout.src).listSync(recursive: true))
-      if (f is File && f.path.endsWith('.dart')) f,
-  ];
+  final source = [...Layout.screenFiles()];
 
   /// The lines of [files] matching [pattern], not in a comment, not
   /// excused as `Exception to error words`, outside [_elsewhere].

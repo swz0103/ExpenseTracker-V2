@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/layout.dart';
+
 /// No page listens to the whole ledger (review 1, #13): each listens to
 /// `ledger.watch(topics)`, the topics it reads, so a budget changed does
 /// not build 帳戶 again, nor an entry 分類. A change of the day, a reload
@@ -97,8 +99,7 @@ void main() {
 
   test('no page listens to the whole ledger', () {
     final found = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       final path = f.path.replaceAll(r'\', '/');
       for (final line in wholeLedger(f.readAsStringSync())) {
         if (_allowed.containsKey(path)) continue;

@@ -3,13 +3,14 @@ import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/ledger/ledger.dart';
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 // The cards of a trade on the entry form: its figures, the sums it
 // settles at, and the holdings to choose from.

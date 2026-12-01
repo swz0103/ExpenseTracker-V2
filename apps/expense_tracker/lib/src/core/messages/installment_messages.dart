@@ -1,5 +1,6 @@
 import '../ledger/ledger.dart';
-import '../../../design_system/display/amount.dart';
+
+import 'package:design/display/amount.dart';
 
 /// The instalment counts the entry form offers, 0 for 不分期: up to the
 /// write rules' [maxInstallments], so the form never offers a count the

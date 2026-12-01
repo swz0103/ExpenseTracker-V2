@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/design_system.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/trading.dart';
 import '../../accounts/forms/account_editor.dart';
@@ -117,4 +118,13 @@ class Composer extends StatefulWidget {
 
   @override
   State<Composer> createState() => ComposerState();
+}
+
+/// Gives [ledger] the category [made]'s fees are spending under when it
+/// has none: a loan repayment's 利息 (D131), the first time one is saved.
+void giveFeeCategory(Ledger ledger, List<Entry> made) {
+  if (made.any((e) => e.feeAs == interestCategory) &&
+      ledger.categories.byName(interestCategory).id.isEmpty) {
+    ledger.categoryCommands.addCategory(interestCategoryRecord());
+  }
 }

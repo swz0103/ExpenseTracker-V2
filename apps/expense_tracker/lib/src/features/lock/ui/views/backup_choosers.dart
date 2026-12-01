@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/dialogs.dart';
+import 'package:design/dialogs.dart';
+
 import '../../../../core/messages/key_failures.dart';
 import '../../../../core/messages/key_messages.dart';
 import '../../../../core/platform/startup_state.dart';

@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../design_system/display/amount.dart';
-import '../design_system/paint.dart';
-import '../design_system/theme.dart';
-import '../design_system/shape.dart';
-import '../design_system/motion.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/paint.dart';
+import 'package:design/theme.dart';
+import 'package:design/shape.dart';
+import 'package:design/motion.dart';
 
 /// One month of [FlowChart].
 final class FlowMonth {

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/feedback.dart';
-import '../../../core/design_system/dialogs.dart';
+import 'package:design/display/date.dart';
+import 'package:design/feedback.dart';
+import 'package:design/dialogs.dart';
+
 import '../../../core/messages/key_messages.dart';
 import '../model/old_key_backups.dart';
 

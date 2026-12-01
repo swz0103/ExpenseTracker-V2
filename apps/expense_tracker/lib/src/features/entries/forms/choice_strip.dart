@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/spacing.dart';
+
 import 'compose_widgets.dart';
 
 // A row of choices that slides sideways, its last one pinned.

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/findable.dart';
+import 'package:design/findable.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/messages/problem_messages.dart';
 import '../model/calendar_sync.dart';
 import '../model/reminder_alerts.dart';
@@ -15,12 +17,14 @@ import '../model/reminder_rules.dart';
 import '../model/reminders.dart';
 import '../../../core/messages/reminder_messages.dart';
 import '../../../core/platform/preferences.dart';
-import '../../../core/design_system/settings_colors.dart';
-import '../../../core/diagnostics/error_log.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/shape.dart';
 
+import 'package:design/settings_colors.dart';
+
+import '../../../core/diagnostics/error_log.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+import 'package:design/shape.dart';
 import 'package:shell/setting_topic.dart';
 
 import '../../../../design_system/display/status_messages.dart';

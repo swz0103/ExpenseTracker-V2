@@ -6,8 +6,9 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
-import '../../../design_system/display/amount.dart';
-import '../../../design_system/display/date.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart';
+
 import '../platform/startup_state.dart';
 import 'lock_messages.dart';
 

@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/layout.dart';
+
 /// The code points [font] draws: read from its `cmap` table (format 4,
 /// Windows Unicode BMP).
 Set<int> _coverage(Uint8List font) {
@@ -55,8 +57,7 @@ void main() {
       File('fonts/NotoSansTC-Regular.ttf').readAsBytesSync(),
     );
     final missing = <String>{};
-    for (final file in Directory('lib').listSync(recursive: true)) {
-      if (file is! File || !file.path.endsWith('.dart')) continue;
+    for (final file in Layout.screenFiles()) {
       for (final rune in file.readAsStringSync().runes) {
         // CJK ideographs, full-width punctuation, and the kana block a
         // separator such as ・ comes from: next to a Chinese character,

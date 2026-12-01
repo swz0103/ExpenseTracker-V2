@@ -127,6 +127,18 @@ typedef ParityScope = ({
 
 const ParityScope everything = (accounts: null, months: null, codes: null);
 
+/// The app's own classification of the balance sheet's rows the modules
+/// claim: which kinds of its accounts each row is for. Kept apart from
+/// the modules' claims, which read the journal's accounts, so the parity
+/// check compares the two (review 46, 1); a row a new module claims is
+/// added here as it is installed, or the check says so.
+const sheetRowKinds = <String, Set<AccountKind>>{
+  // The loans module (modules/loans): loans taken out, and the people
+  // paid for, signed (one the book owes lowers it).
+  'loans.loans': {AccountKind.loan},
+  'loans.people': {AccountKind.receivable},
+};
+
 /// Compares what [today] shows with what [reader] sums from the
 /// postings, within [scope]: each account's balance at the end of each
 /// day either side changes it, each month's income, spending and
@@ -358,24 +370,42 @@ Future<Parity> checkParity({
     );
   }
 
-  // 5b. Each module's balance-sheet row: what the app counts for the
-  // accounts it claims, and no account claimed twice.
+  // 5b. Each module's balance-sheet row, against the app's own
+  // classification of its accounts (sheetRowKinds), not the row's own
+  // list: what the app counts for the accounts of the row's kinds, and
+  // each of them in the row, so a claim that stops matching (a tag
+  // renamed) is caught (review 46, 1); and no account claimed twice.
   if (scope == everything) {
     if (pause != null) await pause();
     final sheet = reader.balanceSheet(now);
+    final inSheet = [
+      for (final a in today.accounts.all)
+        if (a.inNetWorth) a,
+    ];
     for (final row in sheet.rows) {
-      final claimed = row.accounts.toSet();
+      final kinds = sheetRowKinds[row.row] ?? const <AccountKind>{};
+      final expected = [
+        for (final a in inSheet)
+          if (kinds.contains(a.kind)) a,
+      ];
       check(
         Figure.sheetRow,
         row.row,
         '$now',
-        today.accounts.all
-            .where((a) => claimed.contains(moneyAccount(a.id)))
-            .fold(
-              0,
-              (sum, a) => sum + today.balances.worthOf(a, until: today.day),
-            ),
+        expected.fold(
+          0,
+          (sum, a) => sum + today.balances.worthOf(a, until: today.day),
+        ),
         row.worth,
+      );
+      final claimed = {...row.accounts, ...row.unvalued};
+      final wanted = {for (final a in expected) moneyAccount(a.id)};
+      check(
+        Figure.sheetClaims,
+        '${row.row} accounts',
+        '$now',
+        0,
+        claimed.difference(wanted).length + wanted.difference(claimed).length,
       );
     }
     check(Figure.sheetClaims, 'book', '$now', 0, sheet.contested.length);
