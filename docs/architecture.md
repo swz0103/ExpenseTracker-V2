@@ -90,7 +90,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | 4 | `recurring`：定期交易 | `reminders`、`backupSections`、`settings`、`overview`、`pages`、`moreEntries` |
 | 5 | `budgets`：預算 | `budgetScopes`、`reminders`、`overview`、`backupSections`、`pages`、`moreEntries` |
 | 6 | `reports`：報表 | `overview`、`settings`、`pages`、`moreEntries` |
-| 7 | `import_export`：匯入匯出 | `importColumns`、`backupSections`、`settings` |
+| 7（計算已搬） | `import_export`：匯入匯出 | `importColumns`、`backupSections`、`settings`；`lib/calc` 已有匯入的行（帳戶種類、支出正負號 D139/D140、重複判斷）、欄位與發票（含 QR Code），讀帳本只拿某月的紀錄。`ImportBook`、`Import`、讀檔器與匯入頁仍在 App：匯入帶著 App 的 `Account`（它列了 loans 模組）與 `Category`，模組不能列它們（D132） |
 
 
 ## App 內部分層
