@@ -125,7 +125,7 @@ final class LifecycleServices {
     vault,
     beforeLock: () async => _ledger?.settled,
     export: android ? androidExportFile : null,
-    pick: android ? androidPickFile : null,
+    pick: android ? androidPickImportFile : null,
   );
 
   /// The phone's calendar for due dates.
