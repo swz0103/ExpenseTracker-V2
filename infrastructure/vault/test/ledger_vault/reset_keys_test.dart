@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 import 'package:vault/backup_security.dart';
+import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
 const password = 'correct horse battery';
@@ -367,6 +368,100 @@ void main() {
       expect(r1.readAsBytesSync(), kept);
       expect(target.stagedFiles.existsSync(), isFalse);
     });
+  });
+
+  group('review 49 2: a backup from before a reset, without photos', () {
+    Future<bool> opens(UnlockedKeyring keys, File sealed) async {
+      try {
+        final box = await FileBox.derive(keys, FileBox.receipts);
+        return utf8.decode(
+              await box.open('r1.etr', sealed.readAsBytesSync()),
+            ) ==
+            utf8.decode(photo);
+      } on Object {
+        return false;
+      }
+    }
+
+    // The ledger with photo r1, its weekly backup without photos, then
+    // its keys reset; closed. The recovery code is the one before.
+    Future<(LedgerVault, File, File, UnlockedKeyring, String)> setUp() async {
+      final vault = vaultAt('l');
+      final (open, code) = await vault.create(password);
+      open.store.write((w) => w.put('entry', 'e1', '{"amount":120}'));
+      final box = await FileBox.derive(open.keys, FileBox.receipts);
+      await vault.receiptsDirectory.create(recursive: true);
+      final r1 = File('${vault.receiptsDirectory.path}/r1.etr')
+        ..writeAsBytesSync(await box.seal('r1.etr', photo));
+      final weekly = File('${directory.path}/weekly.etbk');
+      await LedgerBackup.write(
+        store: open.store,
+        keys: open.keys,
+        file: weekly,
+        backupId: 'w',
+        createdAt: DateTime.utc(2026, 11, 1),
+      );
+      final reset = await open.keys.reset(password: password);
+      final opened = await vault.resetKeys(open, reset.unlocked);
+      expect(await opens(opened.keys, r1), isTrue);
+      final keys = opened.keys;
+      opened.close();
+      return (vault, weekly, r1, keys, code);
+    }
+
+    Future<OpenVault> restore(
+      LedgerVault vault,
+      File weekly,
+      String code, {
+      UnlockedKeyring? current,
+    }) async {
+      final header = await LedgerBackup.readHeader(weekly);
+      final oldKeys = await codec.unlockWithRecovery(header.keyring, code);
+      return vault.restore(
+        oldKeys,
+        (staging) =>
+            LedgerBackup.restore(file: weekly, keys: oldKeys, into: staging),
+        replacing: true,
+        current: current,
+      );
+    }
+
+    test('restored knowing the keys it replaces, the photos open with the '
+        'backup\'s keys', () async {
+      final (vault, weekly, r1, keys, code) = await setUp();
+      final restored = await restore(vault, weekly, code, current: keys);
+      addTearDown(restored.close);
+      expect(await opens(restored.keys, r1), isTrue);
+    });
+
+    test(
+      'a photo the backup carries is the backup\'s, not sealed again',
+      () async {
+        final (vault, weekly, r1, keys, code) = await setUp();
+        final header = await LedgerBackup.readHeader(weekly);
+        final oldKeys = await codec.unlockWithRecovery(header.keyring, code);
+        final carried = utf8.encode('the backup\'s own photo');
+        final restored = await vault.restore(
+          oldKeys,
+          (staging) async {
+            await LedgerBackup.restore(
+              file: weekly,
+              keys: oldKeys,
+              into: staging,
+            );
+            final box = await FileBox.derive(oldKeys, FileBox.receipts);
+            final staged = File('${vault.stagedFiles.path}/receipts/r1.etr');
+            await staged.parent.create(recursive: true);
+            await staged.writeAsBytes(await box.seal('r1.etr', carried));
+          },
+          replacing: true,
+          current: keys,
+        );
+        addTearDown(restored.close);
+        final box = await FileBox.derive(restored.keys, FileBox.receipts);
+        expect(await box.open('r1.etr', r1.readAsBytesSync()), carried);
+      },
+    );
   });
 }
 

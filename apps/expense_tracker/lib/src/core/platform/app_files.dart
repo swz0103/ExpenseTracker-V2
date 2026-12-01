@@ -37,6 +37,14 @@ abstract final class AppFiles {
   /// Files waiting to be handed to another app (a backup, a CSV).
   static const exports = 'exports';
 
+  /// The ledgers kept before a restore or an upgrade (`LedgerFolder`).
+  static const beforeRestore = 'before-restore';
+
+  /// The folders a whole backup is written into through a `.part` first
+  /// (`EncryptedBackupManager`): one a stop cut short is left there, and
+  /// cleared at the next start ([exports] goes whole).
+  static const writtenWhole = [backups, beforeRestore];
+
   /// What Android's own backup takes: [cloudCopy] and nothing else
   /// (res/xml/backup_rules.xml, data_extraction_rules.xml).
   static const cloud = 'cloud';

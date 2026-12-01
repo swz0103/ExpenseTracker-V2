@@ -13,6 +13,19 @@ import '../../../core/diagnostics/error_steps.dart';
 final class ComposeDraft {
   const ComposeDraft(this.entry, this.receipt, [this.lent, this.savedOn]);
 
+  /// [form] put aside on [today]: what was typed, not what was worked out
+  /// from it. A foreign amount's worth in NT\$ and what a transfer
+  /// between currencies delivers are kept only when typed, so a form
+  /// taken back on a later day works them out at that day's rate (D58,
+  /// review 43 9).
+  ComposeDraft.of(ComposeForm form, DateTime today)
+    : this(
+        form.build().withWorth(home: form.home, received: form.received),
+        form.receipt,
+        form.lent,
+        today,
+      );
+
   final Entry entry;
   final String? receipt;
 
@@ -33,9 +46,13 @@ final class ComposeDraft {
   /// What was paid in the spending for others, by person.
   final List<(String, int)>? lent;
 
-  /// The draft as text, to keep.
-  String toJson() => jsonEncode({
-    'entry': entryToJson(entry),
+  /// The draft as text, to keep: with [categories], the book's, its
+  /// category and each part's by id, so a category renamed since is
+  /// found under its new name (review 44 3).
+  String toJson([Iterable<Category>? categories]) => jsonEncode({
+    'entry': categories == null
+        ? entryToJson(entry)
+        : entryToJsonBy(entry, categories),
     'receipt': ?receipt,
     if (savedOn case final day?) 'savedOn': BusinessDate.of(day).toString(),
     if (lent case final shares?)
@@ -44,16 +61,19 @@ final class ComposeDraft {
       ],
   });
 
-  /// The draft kept as [json]; null when there is none, or it cannot be
-  /// read, which leaves it out rather than stopping the form.
-  static ComposeDraft? read(String? json) {
+  /// The draft kept as [json], its categories found among [categories];
+  /// null when there is none, or it cannot be read, which leaves it out
+  /// rather than stopping the form.
+  static ComposeDraft? read(String? json, [Iterable<Category>? categories]) {
     if (json == null) return null;
     try {
       if (jsonDecode(json)
           case {'entry': final Map<String, Object?> entry} &&
               final Map<String, Object?> map) {
         return ComposeDraft(
-          entryFromJson(entry),
+          categories == null
+              ? entryFromJson(entry)
+              : entryFromJsonBy(entry, categories),
           switch (map['receipt']) {
             final String name => name,
             _ => null,
@@ -84,16 +104,19 @@ final class ComposeDraft {
 /// Forms put aside with 暫存, by tab, kept in the ledger they were
 /// written for, so they outlast the app being closed by the phone.
 final class ComposeDrafts {
-  const ComposeDrafts(this._drafts, this._commands);
+  const ComposeDrafts(this._drafts, this._commands, this._categories);
 
   final DraftReader _drafts;
   final AttachmentCommands _commands;
 
+  /// The book's categories, by whose ids a draft names its own.
+  final CategoryReader _categories;
+
   ComposeDraft? operator [](ComposeMode tab) =>
-      ComposeDraft.read(_drafts.of(tab.name));
+      ComposeDraft.read(_drafts.of(tab.name), _categories.all);
 
   void operator []=(ComposeMode tab, ComposeDraft draft) =>
-      _commands.setDraft(tab.name, draft.toJson());
+      _commands.setDraft(tab.name, draft.toJson(_categories.all));
 
   void remove(ComposeMode tab) => _commands.setDraft(tab.name, null);
 }

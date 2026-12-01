@@ -369,7 +369,7 @@ class ReportsPageState extends State<ReportsPage> {
       SizedBox(width: Space.s2),
       LegendKey(AppColors.positive, Words.income),
       SizedBox(width: Space.s2),
-      LegendKey(AppColors.investment, '淨資產', line: true),
+      LegendKey(AppColors.investment, Words.netWorth, line: true),
     ],
   );
 

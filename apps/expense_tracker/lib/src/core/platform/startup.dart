@@ -308,6 +308,10 @@ final class Startup extends ChangeNotifier {
       keys,
       replacing: replacing,
       revisionBefore: max(revisionAtLeast, await _revisionBefore()),
+      // The keys of the ledger closed for it, while known: photos the
+      // backup does not carry are sealed again under its keys, also for a
+      // backup taken before a reset of the keys (review 49 2).
+      current: replacing ? _resume : null,
       (staging) async {
         await LedgerBackup.restore(
           file: file,

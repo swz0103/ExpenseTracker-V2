@@ -46,7 +46,6 @@ void main() {
       // the form let go of it and no longer shows one.
       expect(built.parts.isNotEmpty, form.parts != null);
     },
-    skip: knownDefect('ENT-02', '4.2'),
   );
 
   group('ENT-03: closing 記一筆 with something typed', () {
