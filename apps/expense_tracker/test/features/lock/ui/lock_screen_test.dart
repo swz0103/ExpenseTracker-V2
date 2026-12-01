@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:core/app_core.dart' show FixedClock;
@@ -1051,6 +1052,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('這個檔案超過 4 GB，不是記帳本的備份'), findsOneWidget);
       expect(find.text('已選好備份檔'), findsNothing);
+    });
+
+    testWidgets('the lock screen is busy until a picked backup is copied '
+        'in: a second pick is not started (review 60)', (tester) async {
+      final startup = await backedUp(tester);
+      startup.lockToRestore();
+      final copied = Completer<String?>();
+      var picks = 0;
+      await showWith(
+        tester,
+        startup,
+        RestoreSources(
+          pickFile: () {
+            picks++;
+            return copied.future;
+          },
+        ),
+      );
+      await press(tester, '選擇備份檔');
+      await tester.pump();
+      await press(tester, '選擇備份檔');
+      await tester.pump();
+      expect(picks, 1);
+      copied.complete(null);
+      await tester.pumpAndSettle();
+      await press(tester, '選擇備份檔');
+      await tester.pump();
+      expect(picks, 2);
     });
 
     testWidgets('a backup on Google Drive is listed, downloaded and '

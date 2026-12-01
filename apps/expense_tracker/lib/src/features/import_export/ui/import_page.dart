@@ -15,6 +15,7 @@ import 'package:design/words/words.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
+import '../../../core/platform/picked_file.dart';
 import '../model/import_export.dart';
 import '../../../core/ledger/ledger.dart';
 
@@ -129,7 +130,15 @@ class _ImportPageState extends State<_ImportPage> {
       read = await readFile();
     } on Object catch (error) {
       ErrorLog.instance.record('讀取匯入檔', error);
-      if (mounted) showNote(context, importUnreadableFileWords);
+      if (mounted) {
+        showNote(
+          context,
+          // Over the import's cap: not copied in, so not read (review 60).
+          error is PickedFileTooLarge
+              ? importFileTooLargeWords(error.maxBytes)
+              : importUnreadableFileWords,
+        );
+      }
       return;
     }
     if (read == null || !mounted) return;
