@@ -30,6 +30,10 @@ const dividendCategory = '股息收入';
 /// transfer's.
 const feeCategory = '其他支出';
 
+/// The category a loan repayment's interest is spending under (D131): the
+/// fee of a transfer into a loan ([Entry.feeAs]). A starter category.
+const interestCategory = '利息';
+
 /// What an entry does. Buys, sells and dividends are investment entries.
 enum EntryType { expense, income, transfer, buy, sell, dividend }
 
@@ -78,6 +82,7 @@ final class Entry {
     this.dayTrade = false,
     this.mark,
     this.settles = const [],
+    this.feeAs,
   });
 
   final String id;
@@ -159,6 +164,11 @@ final class Entry {
   /// empty for one that ticked none, which settles the oldest first.
   final List<String> settles;
 
+  /// For a transfer: the category its [fee] is spending under; null for
+  /// [feeCategory]. A loan repayment books its interest this way, the
+  /// transfer itself being the principal (D131: [interestCategory]).
+  final String? feeAs;
+
   bool get isRefund => refundOf != null;
 
   /// [amount] in whole NT$: [home] when the entry has one.
@@ -212,7 +222,7 @@ final class Entry {
   /// [feeCategory]; a refund's parts give back (D65).
   List<(String, int)> get spendingParts {
     if (spending == 0) return const [];
-    if (type == EntryType.transfer) return [(feeCategory, fee)];
+    if (type == EntryType.transfer) return [(feeAs ?? feeCategory, fee)];
     if (_splitCounts) {
       return isRefund
           ? [for (final (name, value) in parts) (name, -value)]
@@ -265,6 +275,7 @@ final class Entry {
     dayTrade: dayTrade,
     mark: mark,
     settles: settles,
+    feeAs: feeAs,
   );
 
   /// This entry as one of those written together as [group] (none when
@@ -296,6 +307,7 @@ final class Entry {
     dayTrade: dayTrade,
     mark: mark,
     settles: settles,
+    feeAs: feeAs,
   );
 
   /// This entry with what ties it to others and what marks it as given:
@@ -333,10 +345,42 @@ final class Entry {
     dayTrade: dayTrade,
     mark: mark,
     settles: settles,
+    feeAs: feeAs,
   );
 
   /// This entry under another [id], as the store knows it after an edit.
   Entry withId(String id) => _with(id: id);
+
+  /// This entry with its fee under [category].
+  Entry _feeAs(String category) => Entry(
+    id: id,
+    date: date,
+    type: type,
+    amount: amount,
+    account: account,
+    category: this.category,
+    note: note,
+    to: to,
+    holding: holding,
+    shares: shares,
+    recurring: recurring,
+    merchant: merchant,
+    tags: tags,
+    parts: parts,
+    fee: fee,
+    tax: tax,
+    refundOf: refundOf,
+    installments: installments,
+    average: average,
+    split: split,
+    home: home,
+    received: received,
+    group: group,
+    dayTrade: dayTrade,
+    mark: mark,
+    settles: settles,
+    feeAs: category,
+  );
 
   /// This entry kept in [account] instead.
   Entry withAccount(String account) => _with(account: account);
@@ -354,6 +398,17 @@ final class Entry {
       merged[into] = (merged[into] ?? 0) + value;
     }
     final renamed = from == null || category == from ? name : category;
+    if (feeAs != null && feeAs == from) {
+      return _with(
+        category: renamed,
+        parts: merged.length < 2
+            ? const []
+            : [
+                for (final MapEntry(:key, :value) in merged.entries)
+                  (key, value),
+              ],
+      )._feeAs(name);
+    }
     return _with(
       category: merged.length == 1 ? merged.keys.single : renamed,
       parts: merged.length < 2

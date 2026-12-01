@@ -79,7 +79,7 @@
     "apps/expense_tracker/lib/src/features/entries/forms/compose_widgets.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_amount.dart": 7,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_extras.dart": 2,
-    "apps/expense_tracker/lib/src/features/entries/forms/composer_fields.dart": 9,
+    "apps/expense_tracker/lib/src/features/entries/forms/composer_fields.dart": 8,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_lend.dart": 5,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_pickers.dart": 8,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_state.dart": 15,

@@ -304,6 +304,7 @@ class ComposerState extends State<Composer>
     // the receipt photo, in place of what was opened.
     final made = form.buildAll();
     final entry = made.first;
+    giveFeeCategory(composerLedger, made);
     try {
       composerLedger.entryCommands.save(
         made,

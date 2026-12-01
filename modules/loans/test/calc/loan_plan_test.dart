@@ -312,4 +312,39 @@ void main() {
       );
     });
   });
+
+  test('this month\'s payment split (D131)', () {
+    // Before the first payment: month 1 of the loan as taken out.
+    final first = currentLoanPeriod(
+      owed: 1200000,
+      rate: 250,
+      months: 120,
+      repay: LoanRepay.even,
+      start: null,
+      today: DateTime.utc(2026, 10, 4),
+    )!;
+    expect((first.interest, first.principal), (2500, 8812));
+    // A year in, on what is still owed over the 108 months left.
+    final later = currentLoanPeriod(
+      owed: 1000000,
+      rate: 250,
+      months: 120,
+      repay: LoanRepay.principal,
+      start: DateTime.utc(2025, 10, 4),
+      today: DateTime.utc(2026, 10, 4),
+    )!;
+    // 1,000,000 * 2.5% / 12 = 2,083.3 -> 2,083; 1,000,000 / 108 = 9,259.
+    expect((later.interest, later.principal), (2083, 9259));
+    expect(
+      currentLoanPeriod(
+        owed: 1,
+        rate: 0,
+        months: null,
+        repay: LoanRepay.even,
+        start: null,
+        today: DateTime.utc(2026, 10, 4),
+      ),
+      isNull,
+    );
+  });
 }

@@ -143,13 +143,13 @@ extension ComposerFields on ComposerState {
               form.takesFee
                   ? PickCard(
                       icon: Glyph.coins,
-                      label: Words.fee,
-                      value: '手續費 ${groupDigits(form.fee)}',
+                      label: form.feeLabel,
+                      value: '${form.feeLabel} ${groupDigits(form.fee)}',
                       valueColor: form.fee > 0
                           ? AppColors.negative
                           : AppColors.ink,
                       onTap: () async {
-                        final value = await askAmount(Words.fee, form.fee);
+                        final value = await askAmount(form.feeLabel, form.fee);
                         if (value != null) {
                           update(() => form.fee = value);
                         }

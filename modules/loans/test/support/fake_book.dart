@@ -133,9 +133,14 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   @override
   void open(PageKey page, {String? id}) => asked.add('open ${page.value} $id');
 
+  /// The draft the composer was last opened on.
+  Entry? drafted;
+
   @override
-  Future<void> compose({required EntryType type, Entry? draft}) async =>
-      asked.add('compose ${type.name} ${draft?.account}>${draft?.to}');
+  Future<void> compose({required EntryType type, Entry? draft}) async {
+    drafted = draft;
+    asked.add('compose ${type.name} ${draft?.account}>${draft?.to}');
+  }
 
   @override
   void showEntry(Entry entry) => asked.add('show ${entry.id}');
