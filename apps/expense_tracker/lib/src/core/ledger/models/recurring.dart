@@ -23,6 +23,7 @@ final class Recurring {
     this.merchant = '',
     this.auto = false,
     this.skipped = const {},
+    this.byHand = const {},
     this.openFrom,
     this.firstDue,
   });
@@ -35,6 +36,12 @@ final class Recurring {
   /// is not booked again. Restoring the entry, or 恢復 on the calendar,
   /// takes the day out again.
   final Set<DateTime> skipped;
+
+  /// Days whose booking is an entry written by hand that
+  /// `RecurringCommands.bookDue` linked to it by itself (review 70, 4):
+  /// not the person's choice, so deleting that entry opens the day again
+  /// rather than letting it go.
+  final Set<DateTime> byHand;
 
   /// The earliest day brought back by 恢復, from which its days are asked
   /// for again even when no booking is left from before (D66); null when
@@ -85,6 +92,7 @@ final class Recurring {
     bool? active,
     bool? auto,
     Set<DateTime>? skipped,
+    Set<DateTime>? byHand,
     String? merchant,
     DateTime? openFrom,
     DateTime? firstDue,
@@ -104,6 +112,7 @@ final class Recurring {
     merchant: merchant ?? this.merchant,
     auto: auto ?? this.auto,
     skipped: skipped ?? this.skipped,
+    byHand: byHand ?? this.byHand,
     openFrom: openFrom ?? this.openFrom,
     firstDue: firstDue ?? this.firstDue,
   );

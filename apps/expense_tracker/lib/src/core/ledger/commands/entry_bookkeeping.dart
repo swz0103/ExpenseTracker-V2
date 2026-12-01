@@ -149,7 +149,7 @@ final class EntryBookkeeping {
       throw RecordRefused(const [RefundedPurchaseGone()]);
     }
     final kept = {for (final e in entries) e.id: e};
-    return skipping([
+    return skipping(reopen: false, [
       for (final id in was)
         if (_entries.byId(id) case final old? when old.recurring != null)
           if (gone.contains(id) || kept[id]?.recurring != old.recurring) old,
@@ -158,8 +158,14 @@ final class EntryBookkeeping {
 
   /// The recurring items [removed] booked, each with the day it lets go:
   /// a booking deleted is a period skipped, not one to book again; and
-  /// the day each entry of [removed] stood for, by its id.
-  (List<Recurring>, Map<String, DateTime>) skipping(List<Entry> removed) {
+  /// the day each entry of [removed] stood for, by its id. A deleted
+  /// entry written by hand and linked by `RecurringCommands.bookDue`
+  /// ([Recurring.byHand]) opens its day again instead, when [reopen]
+  /// (review 70, 4): the link was never the person's choice.
+  (List<Recurring>, Map<String, DateTime>) skipping(
+    List<Entry> removed, {
+    bool reopen = true,
+  }) {
     final changed = <String, Recurring>{};
     final days = <String, DateTime>{};
     for (final e in removed) {
@@ -167,6 +173,10 @@ final class EntryBookkeeping {
       if (day == null) continue;
       // dueDayOf found the item, so it is held.
       final item = changed[e.recurring] ?? _recurring.byId(e.recurring!)!;
+      if (reopen && item.byHand.contains(day)) {
+        changed[item.id] = item.copyWith(byHand: {...item.byHand}..remove(day));
+        continue;
+      }
       changed[item.id] = item.copyWith(skipped: {...item.skipped, day});
       days[e.id] = day;
     }

@@ -17,7 +17,7 @@ import '../../entries/model/invoices.dart';
 import 'import_lines.dart' show SpendingSigns;
 import 'import_reader.dart';
 
-export 'import_lines.dart' show SpendingSigns;
+export 'import_lines.dart' show SpendingSigns, signedSpendingAtLeast;
 
 /// The parts of the book an import reads: what is there already, to
 /// leave out what it holds and to add what it lacks, and new ids
@@ -344,23 +344,31 @@ DateTime? utcDayOf(ImportDay read) => switch (read) {
 /// The same pipeline as [importCsvApart], all at once: for the tests
 /// (the baseline among them); the app imports with [importCsvApart].
 @visibleForTesting
-Import importCsv(ImportBook book, String text, {required String fallback}) =>
-    switch (_readCsv(text)) {
-      (rows: final rows?, unreadable: _) => _importing(
-        book,
-        rows,
-        fallback,
-      ).last!,
-      (rows: _, :final unreadable) => _unreadableFile(unreadable!),
-    };
+Import importCsv(
+  ImportBook book,
+  String text, {
+  required String fallback,
+  SpendingSigns? signs,
+}) => switch (_readCsv(text)) {
+  (rows: final rows?, unreadable: _) => _importing(
+    book,
+    rows,
+    fallback,
+    signs,
+  ).last!,
+  (rows: _, :final unreadable) => _unreadableFile(unreadable!),
+};
 
 /// [importCsv] without holding the screen still: a long [text] is read
 /// as CSV on a worker isolate, and its lines are read a slice of time at
-/// a time ([importSlice]), the screen drawn between slices.
+/// a time ([importSlice]), the screen drawn between slices. [signs]
+/// reads the file's 支出 the way the person chose in the preview, in
+/// place of the way found from its lines (review 70, 2).
 Future<Import> importCsvApart(
   ImportBook book,
   String text, {
   required String fallback,
+  SpendingSigns? signs,
 }) async {
   final read = text.length < readApartFrom
       ? _readCsv(text)
@@ -369,7 +377,7 @@ Future<Import> importCsvApart(
   if (rows == null) return _unreadableFile(read.unreadable!);
   final slice = Stopwatch()..start();
   Import? found;
-  for (final step in _importing(book, rows, fallback)) {
+  for (final step in _importing(book, rows, fallback, signs)) {
     found = step;
     if (slice.elapsed > importSlice) {
       await Future<void>.delayed(Duration.zero);
@@ -409,8 +417,9 @@ Import _unreadableFile(int line) =>
 Iterable<Import?> _importing(
   ImportBook book,
   List<CsvRecord> rows,
-  String fallback,
-) sync* {
+  String fallback, [
+  SpendingSigns? chosen,
+]) sync* {
   if (rows.isEmpty) {
     yield const Import([], 0);
     return;
@@ -423,7 +432,10 @@ Iterable<Import?> _importing(
   // The file's way with the sign of 支出, from all its lines first (D139).
   var spending = 0;
   var negative = 0;
+  // A step a line, as the reading below: one pass over a long file at
+  // once would hold the screen (the import gate).
   for (final (line: _, cells: row) in rows.skip(1)) {
+    yield null;
     String cell(ExchangeColumn column) => head.cell(row, column);
     if (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind)) case KindNamed(
       kind: LineKind.expense,
@@ -442,7 +454,9 @@ Iterable<Import?> _importing(
   final reader = ImportReader(
     book,
     fallback,
-    signs: SpendingSigns.of(negative, spending),
+    signs: spending == 0
+        ? SpendingSigns.none
+        : chosen ?? SpendingSigns.of(negative, spending),
   );
   for (final (:line, cells: row) in rows.skip(1)) {
     final problem = reader.read((column) => head.cell(row, column), line: line);

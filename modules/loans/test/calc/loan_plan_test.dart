@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+
 import 'package:ledger_loans/calc/loan_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -483,6 +485,123 @@ void main() {
     });
     test('a month left unpaid before the latest is past: the calendar', () {
       expect(paymentsMade(d(1, 10), d(4, 1), paid: [d(1, 10), d(3, 1)]), 3);
+    });
+  });
+
+  // Review 70, 1: a payer late every month is matched period by period,
+  // not counted one ahead. First paid on 1/10, every payment on the 11th.
+  group('a payer late every month (review 70, 1)', () {
+    DateTime d(int m, int day) => DateTime.utc(2026, m, day);
+    final start = d(1, 10);
+    test('R70-1a: paid 1/11 and 2/11, today 3/9: 2 made', () {
+      expect(paymentsMade(start, d(3, 9), paid: [d(1, 11), d(2, 11)]), 2);
+    });
+    test('R70-1b: paid 1/11, 2/11, 3/11, today 3/15: 3 made', () {
+      expect(
+        paymentsMade(start, d(3, 15), paid: [d(1, 11), d(2, 11), d(3, 11)]),
+        3,
+      );
+    });
+    test('R70-1c: 每月約, the draft and the form agree on 10,000', () {
+      final late = [d(1, 11), d(2, 11)];
+      expect(
+        currentLoanPeriod(
+          owed: 100000,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.principal,
+          start: start,
+          today: d(3, 9),
+          paid: late,
+        )?.principal,
+        10000,
+      );
+      expect(
+        currentLoanPlan(
+          owed: 100000,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.principal,
+          start: start,
+          today: d(3, 9),
+          paid: late,
+        )!.first,
+        10000,
+      );
+    });
+    test('R70-1d: one payment split in two transfers counts once', () {
+      expect(
+        paymentsMade(start, d(2, 15), paid: [d(1, 10), d(2, 10), d(2, 12)]),
+        2,
+      );
+      // The rest paid within the 寬限期 is the same payment; past it, the
+      // next period's, early.
+      expect(
+        paymentsMade(
+          start,
+          d(2, 25),
+          paid: [d(1, 10), d(2, 10), d(2, 10 + loanPaymentGraceDays)],
+        ),
+        2,
+      );
+      expect(
+        paymentsMade(
+          start,
+          d(2, 25),
+          paid: [d(1, 10), d(2, 10), d(2, 11 + loanPaymentGraceDays)],
+        ),
+        3,
+      );
+    });
+    test('an extra payment between two days, then the next on its day', () {
+      expect(
+        paymentsMade(start, d(2, 15), paid: [d(1, 10), d(1, 20), d(2, 10)]),
+        2,
+      );
+    });
+    test('the first payment booked months in: the calendar', () {
+      expect(paymentsMade(start, d(5, 12), paid: [d(5, 10)]), 5);
+    });
+    test('control: an on-time payer', () {
+      expect(paymentsMade(start, d(3, 9), paid: [d(1, 10), d(2, 10)]), 2);
+    });
+
+    // Every payment made, on time, late, early or split in two: never
+    // more counted than payments booked, nor more than one ahead.
+    test('random schedules: never more than booked or than due + 1', () {
+      final r = Random(7070);
+      for (var run = 0; run < 2000; run++) {
+        final first = DateTime.utc(
+          2025 + r.nextInt(2),
+          1 + r.nextInt(12),
+          1 + r.nextInt(31),
+        );
+        final periods = 1 + r.nextInt(24);
+        final paid = <DateTime>[];
+        for (var k = 0; k < periods; k++) {
+          final due = DateTime.utc(first.year, first.month + k, 1);
+          final last = DateTime.utc(due.year, due.month + 1, 0).day;
+          final day = DateTime.utc(
+            due.year,
+            due.month,
+            first.day > last ? last : first.day,
+          );
+          final at = day.add(Duration(days: r.nextInt(23) - 10));
+          paid.add(at);
+          if (r.nextInt(4) == 0) {
+            paid.add(at.add(Duration(days: r.nextInt(4))));
+          }
+        }
+        final today = first.add(
+          Duration(days: r.nextInt(30 * (periods - 1) + 1)),
+        );
+        final made = paymentsMade(first, today, paid: paid..shuffle(r));
+        final booked = paid.where((p) => !p.isAfter(today)).length;
+        final due = paymentsMade(first, today);
+        final why = 'first $first today $today paid ${paid..sort()}';
+        if (booked > 0) expect(made, lessThanOrEqualTo(booked), reason: why);
+        expect(made, lessThanOrEqualTo(due + 1), reason: why);
+      }
     });
   });
 }

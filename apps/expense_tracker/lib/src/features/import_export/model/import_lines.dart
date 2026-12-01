@@ -36,6 +36,11 @@ LineKind? lineKindRead(LineKind? named, int? value, {bool signed = false}) {
   };
 }
 
+/// How many 支出 lines of a file, at least, must be negative for it to
+/// read as [SpendingSigns.signed] (review 70, 2): a small file of one
+/// purchase and its returns typed negative is plain, not a bank's way.
+const signedSpendingAtLeast = 3;
+
 /// How a file writes its 支出 amounts (D139), told in the import preview.
 enum SpendingSigns {
   /// No 支出 line with an amount.
@@ -49,12 +54,21 @@ enum SpendingSigns {
   signed;
 
   /// The way of a file whose 支出 lines with an amount are [negative] of
-  /// [count].
+  /// [count]: signed only on evidence, more than half of them and at
+  /// least [signedSpendingAtLeast]; a tie reads as plain.
   static SpendingSigns of(int negative, int count) => count == 0
       ? none
-      : negative * 2 > count
+      : negative >= signedSpendingAtLeast && negative * 2 > count
       ? signed
       : plain;
+
+  /// The other reading, as the preview's tap switches it (review 70, 2):
+  /// plain and signed swap, none stays.
+  SpendingSigns get flipped => switch (this) {
+    none => none,
+    plain => signed,
+    signed => plain,
+  };
 }
 
 /// What makes two entries the same for an import's duplicate check.
