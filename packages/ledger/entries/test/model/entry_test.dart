@@ -200,6 +200,39 @@ void main() {
     expect(plain.withCategory('x', from: interestCategory).feeAs, isNull);
   });
 
+  test('D144: a repayment keeps the period it pays through every change', () {
+    final pay = TransferDrafts(
+      main: 'bank',
+      today: DateTime.utc(2026, 10, 4),
+    ).repay('house', principal: 8812, interest: 2500, period: 8);
+    expect(pay.loanPeriod, 8);
+    expect(pay.withCategory('房貸利息', from: interestCategory).loanPeriod, 8);
+    expect(pay.withId('y').loanPeriod, 8);
+    expect(pay.inGroup('g').loanPeriod, 8);
+    expect(pay.withLinks(recurring: 'r').loanPeriod, 8);
+    expect(
+      pay
+          .withShare(
+            account: 'b',
+            category: 'c',
+            parts: const [],
+            tags: const [],
+            home: null,
+          )
+          .loanPeriod,
+      8,
+    );
+    expect(pay.withWorth(home: null, received: null).loanPeriod, 8);
+    expect(pay.withAccount('cash').loanPeriod, 8);
+    expect(
+      TransferDrafts(
+        main: 'bank',
+        today: DateTime.utc(2026, 10, 4),
+      ).repay('house', principal: 1, interest: 1).loanPeriod,
+      isNull,
+    );
+  });
+
   test('withWorth sets the worth at home and what arrives, nothing else', () {
     final e = Entry(
       id: 'x',

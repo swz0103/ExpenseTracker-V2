@@ -15,26 +15,37 @@ final class LedgerBook implements BookView, BookEdits {
 
   final Ledger ledger;
 
-  BookAccount _view(Account a) => BookAccount(
-    id: a.id,
-    name: a.name,
-    kind: a.kind,
-    currency: a.currency,
-    principal: a.principal,
-    rate: ledger.loanOf(a.id)?.rate,
-    months: ledger.loanOf(a.id)?.months,
-    repay: ledger.loanOf(a.id)?.repay?.name,
-    start: a.kind == AccountKind.loan
-        ? ledger.balanceService.loanStart(a)
-        : null,
-    changedOn: ledger.loanOf(a.id)?.changedOn,
-    paid: a.kind == AccountKind.loan
-        ? ledger.balanceService.loanPaid(a.id)
-        : const [],
-    paidWhole: a.kind == AccountKind.loan
-        ? ledger.balanceService.loanPaidWhole(a.id)
-        : const [],
-  );
+  BookAccount _view(Account a) {
+    final terms = ledger.loanOf(a.id);
+    final loan = a.kind == AccountKind.loan;
+    return BookAccount(
+      id: a.id,
+      name: a.name,
+      kind: a.kind,
+      currency: a.currency,
+      principal: a.principal,
+      rate: ledger.loanOf(a.id)?.rate,
+      months: ledger.loanOf(a.id)?.months,
+      repay: ledger.loanOf(a.id)?.repay?.name,
+      start: a.kind == AccountKind.loan
+          ? ledger.balanceService.loanStart(a)
+          : null,
+      changedOn: ledger.loanOf(a.id)?.changedOn,
+      paid: a.kind == AccountKind.loan
+          ? ledger.balanceService.loanPaid(a.id)
+          : const [],
+      paidWhole: a.kind == AccountKind.loan
+          ? ledger.balanceService.loanPaidWhole(a.id)
+          : const [],
+      paidPeriods: terms?.anchor?.periods,
+      paidAsOf: terms?.anchor?.asOf,
+      marks: loan ? ledger.balanceService.loanMarks(a.id) : const [],
+      prepay: switch (terms?.prepay) {
+        final p? => (kind: p.kind.name, on: p.on, keep: p.keep),
+        null => null,
+      },
+    );
+  }
 
   static Topic _topic(BookTopic topic) => switch (topic) {
     BookTopic.entries => Topic.entries,

@@ -8,6 +8,7 @@ library;
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/widgets/icons.dart';
 import 'package:expense_tracker/src/features/accounts/forms/account_editor.dart';
@@ -296,5 +297,30 @@ void main() {
     await go(tester, ['信用卡', '改類型', '儲存']);
     expect(ledger.account('new').kind, AccountKind.card);
     expect(ledger.balanceService.balance('new'), 0);
+  });
+
+  testWidgets('D144: 目前已繳幾期 is typed, or 剩餘期數 instead, and kept '
+      'with the loan\'s terms', (tester) async {
+    await open(tester, account: ledger.account('car-loan'));
+    await tester.tap(find.textContaining('未填（推算'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '5');
+    await tester.tap(find.text(Words.done).last);
+    await tester.pumpAndSettle();
+    expect(find.text('5 期'), findsOneWidget);
+    await tester.tap(find.text('改填剩餘期數'));
+    await tester.pumpAndSettle();
+    expect(find.text('剩餘期數'), findsOneWidget);
+    expect(find.text('55 期'), findsOneWidget);
+    await tester.tap(find.text('55 期'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '50');
+    await tester.tap(find.text(Words.done).last);
+    await tester.pumpAndSettle();
+    await go(tester, ['儲存']);
+    expect(ledger.loanOf('car-loan')?.anchor, (
+      periods: 10,
+      asOf: ledger.today,
+    ));
   });
 }

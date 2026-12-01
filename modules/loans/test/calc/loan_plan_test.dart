@@ -1,7 +1,9 @@
 import 'dart:math' show Random;
 
-import 'package:ledger_loans/calc/loan_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_loans/calc/loan_plan.dart';
+
+import '../support/progress.dart';
 
 /// Payments of 10,000 each on [days]: one period's principal of the loans
 /// below (120,000 at 0% over 12 months).
