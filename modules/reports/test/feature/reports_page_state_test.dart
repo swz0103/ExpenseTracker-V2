@@ -1,6 +1,9 @@
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_reports/feature/report_blocks.dart' show CategoryBlock;
+import 'package:ledger_reports/feature/period_charts.dart' show PeriodBars;
+import 'package:ledger_reports/feature/report_book.dart' show ReportBook;
 import 'package:ledger_reports/feature/reports.dart';
 
 import '../support/fake_reads.dart';
@@ -30,8 +33,13 @@ FakeReads year({bool holdings = true}) => FakeReads(
 );
 
 void main() {
-  Future<FakeNav> show(WidgetTester tester, FakeReads reads) async {
-    tester.view.physicalSize = const Size(360, 1600);
+  // The test font is wider than the app's: a range's header is given room.
+  Future<FakeNav> show(
+    WidgetTester tester,
+    FakeReads reads, {
+    double width = 360,
+  }) async {
+    tester.view.physicalSize = Size(width, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final nav = FakeNav();
@@ -128,5 +136,104 @@ void main() {
     await tester.tap(find.text('分類').first);
     await tester.pumpAndSettle();
     expect(find.text('這段時間沒有紀錄'), findsOneWidget);
+  });
+
+  testWidgets('存成圖片 that fails is kept in the log and said', (tester) async {
+    errors.clear();
+    final nav = FakeNav()..save = (name, bytes) async => throw StateError('滿了');
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ReportsPage(book: bookOf(year()), nav: nav),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('存成圖片'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump();
+    expect(errors, ['存成圖片']);
+    expect(find.textContaining('沒有存成圖片'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    errors.clear();
+  });
+
+  testWidgets('自訂 picks a run of days; leaving it keeps the period', (
+    tester,
+  ) async {
+    await show(tester, year(), width: 600);
+    await tester.tap(find.text('自訂').first);
+    await tester.pumpAndSettle();
+    expect(find.text('報表期間'), findsOneWidget);
+    await tester.tap(find.text('本月'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Words.done));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026/10 –'), findsWidgets);
+    // The period's label opens it again; left, nothing changes.
+    await tester.tap(find.textContaining('2026/10 –').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Words.cancel));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026/10 –'), findsWidgets);
+  });
+
+  testWidgets('比較 against 自訂 picks the other run of days', (tester) async {
+    await show(tester, year());
+    await tester.tap(find.text('比較').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('自訂').last);
+    await tester.pumpAndSettle();
+    expect(find.text('要比較的期間'), findsOneWidget);
+    await tester.tap(find.text('本月'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Words.done));
+    await tester.pumpAndSettle();
+    expect(find.text('要比較的期間'), findsNothing);
+  });
+
+  testWidgets('a bar tapped reads its stretch out; again, it lets go', (
+    tester,
+  ) async {
+    await show(tester, year());
+    final bars = find.byType(PeriodBars).first;
+    final box = tester.getRect(bars);
+    // September, the ninth of twelve months.
+    final september = Offset(box.left + box.width * 8.5 / 12, box.center.dy);
+    await tester.tapAt(september);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('9 月'), findsWidgets);
+    await tester.tapAt(september);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a category of refunds only stands as its own row', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      FakeReads([
+        earn(d(10, 1), 1000),
+        refund(d(10, 4), 500, '服飾'),
+      ], today: d(10, 31)),
+    );
+    await tester.tap(find.text('分類').first);
+    await tester.pumpAndSettle();
+    expect(find.text('服飾 退款 −500'), findsOneWidget);
+  });
+
+  test('a book made anew of the same parts is the same book, so the '
+      'page keeps its report across rebuilds (review 71, 1)', () {
+    final reads = year();
+    final view = FakeView();
+    final one = ReportBook(reads, view, looks);
+    expect(ReportBook(reads, view, looks), one);
+    expect(ReportBook(reads, view, looks).hashCode, one.hashCode);
+    expect(ReportBook(year(), view, looks), isNot(one));
   });
 }

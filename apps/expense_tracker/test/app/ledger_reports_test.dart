@@ -1,4 +1,5 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/app/ledger_book.dart';
 import 'package:expense_tracker/src/app/ledger_reports.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,5 +44,15 @@ void main() {
     expect(category.name, name);
     expect(category.icon, ledger.category(name).icon);
     expect(reads.parentOf(name), ledger.categories.byName(name).parent);
+  });
+
+  test('the reads and the book of one ledger are the same made anew, so '
+      'a page keeps its report across rebuilds (review 71, 1)', () {
+    expect(LedgerReports(ledger), LedgerReports(ledger));
+    expect(LedgerReports(ledger).hashCode, LedgerReports(ledger).hashCode);
+    expect(LedgerReports(demoLedger()), isNot(LedgerReports(ledger)));
+    expect(LedgerBook(ledger), LedgerBook(ledger));
+    expect(LedgerBook(ledger).hashCode, LedgerBook(ledger).hashCode);
+    expect(LedgerBook(demoLedger()), isNot(LedgerBook(ledger)));
   });
 }

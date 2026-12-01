@@ -65,4 +65,13 @@ final class LedgerReports implements ReportReads {
     final c = ledger.category(name);
     return ReportCategory(c.name, c.icon, c.color);
   }
+
+  /// The same reads as another of the same ledger, so a page's report
+  /// kept for it is kept across rebuilds (review 71, 1).
+  @override
+  bool operator ==(Object other) =>
+      other is LedgerReports && identical(other.ledger, ledger);
+
+  @override
+  int get hashCode => identityHashCode(ledger);
 }
