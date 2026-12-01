@@ -2,9 +2,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
 import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
     show importBookOf;
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
@@ -24,7 +25,7 @@ void main() {
     final r = Random(9104);
     for (var i = 0; i < books; i++) {
       final entries = _RandomBook(r).entries();
-      final csv = toCsv(_book().accounts, entries);
+      final csv = toCsv(_book().accounts.resolve, entries);
       final target = _book();
       final found = importCsv(importBookOf(target), csv, fallback: 'bank');
       expect(found.problems, isEmpty, reason: 'book $i\n$csv');
@@ -37,7 +38,7 @@ void main() {
         reason: 'book $i\n$csv',
       );
       // And the file it writes is the file it was read from.
-      expect(toCsv(target.accounts, target.entries.all), csv);
+      expect(toCsv(target.accounts.resolve, target.entries.all), csv);
     }
   });
 
@@ -47,7 +48,7 @@ void main() {
     for (var i = 0; i < books; i++) {
       final entries = _RandomBook(r).entries();
       final source = _book();
-      final csv = toCsv(source.accounts, entries);
+      final csv = toCsv(source.accounts.resolve, entries);
       final target = ledgerOf(
         today: day(_today.$1, _today.$2, _today.$3),
         accounts: const [Account('other', '別的帳戶', AccountKind.bank, 0)],
@@ -85,7 +86,7 @@ void main() {
       final written = _RandomBook(r).entries();
       final forged = i.isOdd;
       final entries = forged ? _forge(r, written) : written;
-      final csv = toCsv(_book().accounts, entries);
+      final csv = toCsv(_book().accounts.resolve, entries);
       final target = _book(_someOf(r, written));
       // Some of what it holds deleted: their ids and groups in the trash.
       for (final e in [...target.entries.all]) {
