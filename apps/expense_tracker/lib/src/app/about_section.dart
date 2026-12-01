@@ -1,3 +1,4 @@
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
 import 'package:flutter/services.dart';
@@ -96,7 +97,7 @@ class AboutSection extends StatelessWidget {
     final ok = await confirm(
       context,
       FlowWords.resetSampleAsk,
-      FlowWords.resetSample,
+      Words.reset,
       danger: true,
       body: FlowWords.resetSampleBody,
     );

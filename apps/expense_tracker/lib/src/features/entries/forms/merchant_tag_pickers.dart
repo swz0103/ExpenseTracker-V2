@@ -170,7 +170,7 @@ class _TagPickerState extends State<TagPicker> {
               ),
             ),
             IconButton(
-              tooltip: '加入',
+              tooltip: Words.add,
               onPressed: _add,
               icon: const GlyphIcon(Glyph.add, color: AppColors.accent),
             ),

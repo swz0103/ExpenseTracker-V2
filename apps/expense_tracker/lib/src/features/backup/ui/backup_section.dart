@@ -53,7 +53,7 @@ Future<void> restoreFromBackup(
   try {
     await backupManager.restoreAnother();
   } on Object catch (error) {
-    ErrorLog.instance.record('還原', error);
+    ErrorLog.instance.record(Words.restore, error);
     if (context.mounted) {
       showNote(context, problemNote('沒有開始還原', error));
     }
@@ -334,7 +334,7 @@ class _BackupSectionState extends State<BackupSection> {
                   child: ManualBackup(
                     topic: BackupTopics.restore,
                     glyph: Glyph.download,
-                    label: '還原',
+                    label: Words.restore,
                     color: SettingsColors.invoice,
                     onTap: () =>
                         restoreFromBackup(context, widget.backupManager),
@@ -513,14 +513,16 @@ class BackupHero extends StatelessWidget {
         ? null
         : AppClock.now().difference(at.toLocal()).inDays;
     final small = !on
-        ? (at == null ? '還沒有備份' : '上次 ${_BackupSectionState._when(at)}')
+        ? (at == null
+              ? BackupWords.none
+              : '上次 ${_BackupSectionState._when(at)}')
         : stale && days != null
         ? '上次 ${_BackupSectionState._when(at!)}'
         : '上次備份';
     final big =
         label ??
         (at == null
-            ? '還沒有備份'
+            ? BackupWords.none
             : stale && days != null
             ? '已經 ${countOf(days, CountUnit.days)}沒備份'
             : _BackupSectionState._when(at));
