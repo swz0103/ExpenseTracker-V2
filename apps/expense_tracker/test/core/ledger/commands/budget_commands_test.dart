@@ -39,6 +39,51 @@ void main() {
     );
   });
 
+  group('D128: a new limit counts from the month it is set', () {
+    test('the months before keep theirs; changed again the same month, '
+        'no second step', () {
+      var now = day(2026, 10, 4);
+      final l = ledgerOf(today: now, clock: () => now);
+      l.budgetCommands.setBudget('飲食', 5000);
+      expect(l.budgets.forCategory('飲食').earlier, isEmpty);
+      now = day(2026, 12, 10);
+      l.checkDay();
+      l.budgetCommands.setBudget('飲食', 8000);
+      l.budgetCommands.setBudget('飲食', 9000);
+      final b = l.budgets.forCategory('飲食');
+      expect(b.earlier, [BudgetStep(day(2026, 12, 1), 5000)]);
+      // October and November 5,000; December on 9,000.
+      expect(
+        [
+          for (final m in [10, 11, 12]) b.limitIn(2026, m),
+        ],
+        [5000, 5000, 9000],
+      );
+      expect(b.limitIn(2027, 3), 9000);
+      // March 2027: a third limit; the steps before stay.
+      now = day(2027, 3, 2);
+      l.checkDay();
+      l.budgetCommands.setBudget('飲食', 7000);
+      expect(l.budgets.forCategory('飲食').earlier, [
+        BudgetStep(day(2026, 12, 1), 5000),
+        BudgetStep(day(2027, 3, 1), 9000),
+      ]);
+    });
+
+    test('a budget set this month, the same limit or only the warning '
+        'changed, leaves no step', () {
+      var now = day(2026, 10, 4);
+      final l = ledgerOf(today: now, clock: () => now);
+      l.budgetCommands.setBudget('飲食', 5000);
+      l.budgetCommands.setBudget('飲食', 6000);
+      expect(l.budgets.forCategory('飲食').earlier, isEmpty);
+      now = day(2026, 11, 4);
+      l.checkDay();
+      l.budgetCommands.setBudget('飲食', 6000, warning: 90);
+      expect(l.budgets.forCategory('飲食').earlier, isEmpty);
+    });
+  });
+
   test('nothing to take away gives no undo', () {
     expect(book().budgetCommands.removeBudget('娛樂'), isNull);
   });

@@ -54,7 +54,14 @@ const fetchedField = 'fetched';
 typedef DayFigures = ({
   Map<MarketSeries, Map<String, double>> figures,
   Map<String, BusinessDate> fetched,
+
+  /// A month folded into its first day ([foldedDays]): the figures are
+  /// the month's last.
+  bool folded,
 });
+
+/// The field a folded month's row is marked by ([foldedDays]).
+const foldedField = 'folded';
 
 /// The figures of the day row [body]. Throws a [FormatException] for a
 /// row that cannot be read.
@@ -80,7 +87,11 @@ DayFigures dayFiguresOf(String body) {
       kept[key] = value.toDouble();
     }
   }
-  return (figures: figures, fetched: fetched);
+  return (
+    figures: figures,
+    fetched: fetched,
+    folded: json[foldedField] == true,
+  );
 }
 
 /// The history of the day rows read as [days].
@@ -90,6 +101,10 @@ MarketHistory historyOf(Map<BusinessDate, DayFigures> days) {
       series: <String, Map<BusinessDate, double>>{},
   };
   final fetched = <String, Map<BusinessDate, BusinessDate>>{};
+  final folded = <BusinessDate>{
+    for (final MapEntry(key: day, value: row) in days.entries)
+      if (row.folded) day,
+  };
   for (final MapEntry(key: day, value: row) in days.entries) {
     for (final MapEntry(:key, :value) in row.fetched.entries) {
       (fetched[key] ??= {})[day] = value;
@@ -101,7 +116,7 @@ MarketHistory historyOf(Map<BusinessDate, DayFigures> days) {
       }
     }
   }
-  return _history(tables, fetched);
+  return _history(tables, fetched, folded);
 }
 
 /// How many days before today the day rows are kept each by itself
@@ -159,6 +174,7 @@ Map<String, String?> foldedDays(
       for (final series in MarketSeries.values)
         if (figures[series]!.isNotEmpty) series.field: figures[series],
       if (fetched.isNotEmpty) fetchedField: fetched,
+      foldedField: true,
     });
   }
   return changes;
@@ -166,8 +182,10 @@ Map<String, String?> foldedDays(
 
 MarketHistory _history(
   Map<MarketSeries, Map<String, Map<BusinessDate, double>>> tables,
-  Map<String, Map<BusinessDate, BusinessDate>> fetched,
-) => MarketHistory(
+  Map<String, Map<BusinessDate, BusinessDate>> fetched, [
+  Set<BusinessDate> folded = const {},
+]) => MarketHistory(
+  foldedMonths: folded,
   buying: DatedFigures(tables[MarketSeries.buying] ?? const {}),
   selling: DatedFigures(tables[MarketSeries.selling] ?? const {}),
   closes: DatedFigures(tables[MarketSeries.closes] ?? const {}),
@@ -372,7 +390,8 @@ final class MarketDayWrites {
 }
 
 /// The dated rates and closes of a book (D58): its day rows' [history],
-/// with the latest board ([rates], [sellRates], of [ratesOn]) and closes
+/// with the latest board ([rates], [sellRates], of [ratesOn], a rate kept
+/// from an earlier board of its day in [rateDays]) and closes
 /// ([prices], each of its day in [days]) on their days where the rows do
 /// not already give them, as for a book kept before D58, whose only days
 /// are those.
@@ -381,14 +400,16 @@ MarketHistory datedMarket({
   required Map<String, double> rates,
   required Map<String, double> sellRates,
   required DateTime? ratesOn,
+  Map<String, DateTime> rateDays = const {},
   required Map<String, double> prices,
   required Map<String, DateTime> days,
 }) {
   final writes = MarketDayWrites(history);
   void latest(MarketSeries series, Map<String, double> figures, DateTime? on) {
-    if (on == null) return;
     for (final MapEntry(:key, :value) in figures.entries) {
-      writes.keep(series, key, BusinessDate.of(on), value);
+      final day = rateDays[key] ?? on;
+      if (day == null) continue;
+      writes.keep(series, key, BusinessDate.of(day), value);
     }
   }
 

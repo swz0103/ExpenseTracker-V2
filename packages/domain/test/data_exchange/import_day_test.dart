@@ -21,6 +21,23 @@ void main() {
     expect(read(' 2026-03-05 '), BusinessDate(2026, 3, 5));
   });
 
+  test('review 53 6: 年月日 written out, and a time of day after the date', () {
+    for (final text in [
+      '2026年3月5日',
+      '2026年03月05日',
+      '2026/03/05 14:22',
+      '2026/03/05 14:22:01',
+      '2026-03-05T14:22',
+      '115年3月5日',
+    ]) {
+      expect(read(text), BusinessDate(2026, 3, 5), reason: text);
+    }
+    // A time with nothing before it, or a day not of the calendar, still
+    // is not one.
+    expect(problem('14:22'), DayProblem.unreadable);
+    expect(problem('2026年2月30日 10:00'), DayProblem.unreadable);
+  });
+
   test('a three-digit year is the Republic of China\'s', () {
     // 115 + 1911 = 2026.
     expect(read('115/3/5'), BusinessDate(2026, 3, 5));

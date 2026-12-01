@@ -22,6 +22,7 @@ class DayChoices extends StatefulWidget {
     required this.latest,
     required this.onPick,
     this.marked = const {},
+    this.marksOf,
     this.today,
     this.color = AppColors.accent,
   });
@@ -30,6 +31,10 @@ class DayChoices extends StatefulWidget {
   final DateTime latest;
   final ValueChanged<DateTime> onPick;
   final Set<DateTime> marked;
+
+  /// The days of a month to dot, asked again for each month paged to
+  /// (review 50 7); [marked] when not given.
+  final Set<DateTime> Function(int year, int month)? marksOf;
 
   /// Given, 今天, 昨天 and 前天 are cards above the calendar, each with
   /// its date and day of the week.
@@ -46,6 +51,8 @@ class _DayChoicesState extends State<DayChoices> {
   @override
   Widget build(BuildContext context) {
     final first = _month;
+    final marked =
+        widget.marksOf?.call(first.year, first.month) ?? widget.marked;
     final latest = widget.latest;
     final atEnd =
         monthIndex(first.year, first.month) >=
@@ -100,13 +107,13 @@ class _DayChoicesState extends State<DayChoices> {
           year: first.year,
           month: first.month,
           blank: 48,
-          day: (d) => _day(DateTime.utc(first.year, first.month, d)),
+          day: (d) => _day(DateTime.utc(first.year, first.month, d), marked),
         ),
       ],
     );
   }
 
-  Widget _day(DateTime day) {
+  Widget _day(DateTime day, Set<DateTime> marked) {
     final future = day.isAfter(widget.latest);
     final picked = day == widget.selected;
     // Only the chosen day is filled; a day with entries has a dot.
@@ -115,7 +122,7 @@ class _DayChoicesState extends State<DayChoices> {
         : future
         ? AppColors.hint
         : AppColors.ink;
-    final dotted = !picked && widget.marked.contains(day);
+    final dotted = !picked && marked.contains(day);
     return InkResponse(
       onTap: future ? null : () => widget.onPick(day),
       radius: 24,

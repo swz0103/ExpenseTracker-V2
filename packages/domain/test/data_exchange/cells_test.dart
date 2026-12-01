@@ -41,6 +41,32 @@ void main() {
       expect(cell.write(300, 'TWD'), '300');
       expect(cell.write(null, 'TWD'), '');
     });
+    test('review 53 6: an accountant\'s negative, (1,200) or 1,200-', () {
+      expect(cell.read('(1,200)', 'TWD').minorOrNull, -1200);
+      expect(cell.read('1,200-', 'TWD').minorOrNull, -1200);
+      // 12.50 dollars is 1250 cents.
+      expect(cell.read('(12.50)', 'USD').minorOrNull, -1250);
+      expect(cell.read('(-5)', 'TWD'), isA<AmountRefused>());
+      expect(cell.read('5--', 'TWD'), isA<AmountRefused>());
+    });
+
+    test('IMP-02: a coded amount names its currency first, read past it', () {
+      expect(cell.write(1250, 'USD', coded: true), 'USD 12.50');
+      expect(cell.write(300, 'JPY', coded: true), 'JPY 300');
+      expect(cell.write(null, 'USD', coded: true), '');
+      expect(AmountCell.codeOf('USD 12.50'), 'USD');
+      expect(AmountCell.codeOf(' JPY  300'), 'JPY');
+      // Not a code the app offers, no space after it, or none at all.
+      expect(AmountCell.codeOf('XYZ 12.50'), isNull);
+      expect(AmountCell.codeOf('USD12.50'), isNull);
+      expect(AmountCell.codeOf('12.50'), isNull);
+      // 12.50 dollars is 1250 cents.
+      expect(cell.read('USD 12.50', 'USD').minorOrNull, 1250);
+      expect(cell.read('JPY 300', 'JPY').minorOrNull, 300);
+      expect(cell.read('USD -12.50', 'USD').minorOrNull, -1250);
+      // An unknown code is not read past.
+      expect(cell.read('XYZ 12.50', 'USD'), isA<AmountRefused>());
+    });
   });
 
   test('counts: empty for 0, commas read, words refused', () {

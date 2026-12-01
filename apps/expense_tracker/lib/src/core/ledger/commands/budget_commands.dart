@@ -24,17 +24,39 @@ final class BudgetCommands {
     final old = _budgets.forCategory(category);
     final issues = budgetIssues(limit: limit, warning: warning ?? old.warning);
     if (issues.isNotEmpty) throw RecordRefused(issues);
+    final month = DateTime.utc(_context.today.year, _context.today.month);
     final budget = Budget(
       category,
       limit,
       warning: warning ?? old.warning,
       carry: carry ?? old.carry,
-      since:
-          old.since ?? DateTime.utc(_context.today.year, _context.today.month),
+      since: old.since ?? month,
+      earlier: _earlierLimits(old, limit, month),
     );
     _budgets.put(budget);
     _context.changed(const {Topic.budgets});
     _context.keep(WriteBatch(budgets: [budget]));
+  }
+
+  /// [old]'s earlier limits once its limit is [limit] from [month] on
+  /// (D128): the months before keep the limit they had, this month and
+  /// those after take the new one. A limit set this month, or of a budget
+  /// that did not count before it, leaves no step of its own.
+  static List<BudgetStep> _earlierLimits(
+    Budget old,
+    int limit,
+    DateTime month,
+  ) {
+    final kept = [
+      for (final step in old.earlier)
+        if (!step.until.isAfter(month)) step,
+    ];
+    if (old.limit == limit || old.limit == 0) return kept;
+    final since = old.since;
+    if (since != null && !since.isBefore(month)) return kept;
+    final from = kept.isEmpty ? null : kept.last.until;
+    if (from != null && !from.isBefore(month)) return kept;
+    return [...kept, BudgetStep(month, old.limit)];
   }
 
   /// Takes away the budget on [category]; the [Undo] puts it back where
