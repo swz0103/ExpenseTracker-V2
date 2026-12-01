@@ -1,3 +1,6 @@
+// Exception to file length: the one model of the account editor, every
+// kind's fields and what each asks of the others (a loan's terms, its
+// plan and its 開始日 among them), read as one form.
 // Exception to models take what they use: the account form is the page's
 // state; it reads balances and writes accounts and entries (ADR-0013).
 

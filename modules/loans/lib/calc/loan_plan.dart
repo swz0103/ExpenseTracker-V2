@@ -1,7 +1,7 @@
 import 'dart:math' show max, min;
 
-import 'package:core/time/month_arithmetic.dart' show monthIndex;
-import 'package:core/time/utc_days.dart' show dayOf;
+import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
+import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 
 /// How a loan is paid back: the same each month (本息平均攤還), the same
 /// share of the loan each month (本金平均攤還), or only the interest.
@@ -188,8 +188,8 @@ typedef LoanCount = ({int made, bool lumpSum});
 /// 0: [first]'s day of the month, or the month's last day when it has
 /// fewer.
 DateTime _due(DateTime first, int i) {
-  final month = DateTime.utc(first.year, first.month + i);
-  final last = DateTime.utc(month.year, month.month + 1, 0).day;
+  final month = monthStart(first, i);
+  final last = daysInMonth(month.year, month.month);
   return DateTime.utc(month.year, month.month, min(first.day, last));
 }
 
