@@ -45,9 +45,14 @@ extension RefundFields on ComposeForm {
     final market = ledger.marketData;
     if (toCurrency == homeCode) return _rateLine(market.rateOn(currency, date));
     final selling = market.rateOn(toCurrency, date, side: BoardSide.selling);
-    return selling != null
+    final into = selling != null
         ? _rateLine(selling, selling: true)
         : _rateLine(market.rateOn(toCurrency, date));
+    if (currency == homeCode || into == null) return into;
+    // Foreign to foreign: both rates it is worked out at, each with its
+    // own day or estimate (review 67 #2).
+    final from = _rateLine(market.rateOn(currency, date));
+    return from == null ? into : '$currency $from · $toCurrency $into';
   }
 
   /// The words for a rate [found] for the entry's day: a board kept for
@@ -57,6 +62,20 @@ extension RefundFields on ComposeForm {
     final today = ledger.today;
     return switch (found) {
       null => null,
+      // A rate kept from a board that no longer quotes it, standing in
+      // for the day: its own day named, an estimate (review 67 #1).
+      (
+        :final figure,
+        :final of?,
+        found: FoundOn.today || FoundOn.todayEarlierTooOld,
+      )
+          when of != BusinessDate.of(today) =>
+        estimatedAtKeptRate(
+          figure,
+          of.asUtcMidnight,
+          today: today,
+          selling: selling,
+        ),
       (:final figure, found: FoundOn.today, of: _) =>
         date.isBefore(today)
             ? estimatedAtTodaysRate(figure, selling: selling)

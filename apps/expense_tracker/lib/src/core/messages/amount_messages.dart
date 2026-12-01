@@ -54,6 +54,18 @@ const boardTooOldWords = '最近的牌價早於當日 $doubtfulMoveKeptDays 天�
 String estimatedPastOldBoard(double rate, {bool selling = false}) =>
     '$boardTooOldWords；${estimatedAtTodaysRate(rate, selling: selling)}';
 
+/// Under a foreign amount's worth in NT\$: a [rate] the boards since
+/// [day] no longer quote, kept from that day's (PKG-02), standing in for
+/// the entry's day: named by its day, and an estimate (review 67 #1).
+String estimatedAtKeptRate(
+  double rate,
+  DateTime day, {
+  required DateTime today,
+  bool selling = false,
+}) =>
+    '以臺銀 ${formatDay(day, today: today)} ${_side(selling)} '
+    '${exchangeRate(rate)} 估算（之後的牌價沒有此幣別），請改成當日金額';
+
 /// Under a foreign amount's worth in NT$ today: the [rate] it is worked
 /// out at, written by [exchangeRate].
 String todaysRate(double rate, {bool selling = false}) =>

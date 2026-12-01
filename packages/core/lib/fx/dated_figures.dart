@@ -52,6 +52,15 @@ final class DatedFigures {
       key: {for (final (i, day) in value.days.indexed) day: value.figures[i]},
   };
 
+  /// The latest day any figure is kept for: the last board's day, for
+  /// the board's rates; null when none is kept.
+  late final BusinessDate? latestDay = _byKey.values.fold<BusinessDate?>(
+    null,
+    (latest, series) => latest == null || series.days.last.compareTo(latest) > 0
+        ? series.days.last
+        : latest,
+  );
+
   /// The latest day a figure of [key] is kept for; null when none is.
   BusinessDate? latestOf(String key) => _byKey[key]?.days.last;
 
