@@ -81,6 +81,28 @@ extension Lending on ComposeForm {
     }
     lent = [for (final m in others) (m.to!, m.amount)];
     amount = members.fold(0, (sum, m) => sum + m.amount);
+    // The form holds the whole group, so its NT\$ worth is the whole's:
+    // one's own share's, which saving scales down to that share again
+    // (review 64, 1); kept as it was, each save halved it.
+    final mine = own.isEmpty ? null : own.first;
+    final worth = mine?.home;
+    if (mine != null && mine.amount > 0 && worth != null) {
+      // To the nearest NT\$, halves up.
+      final twice = BigInt.from(worth) * BigInt.from(amount) * BigInt.two;
+      final share = BigInt.from(mine.amount);
+      home = ((twice + share) ~/ (share * BigInt.two)).toInt();
+    }
+  }
+
+  /// Receives into [id] instead (review 64, 2): paying back, what the
+  /// person pays stays what it was in their currency, and is worked out
+  /// again in the new account's.
+  void receiveInto(String id) {
+    final owed = lendingBack ? paidBack : null;
+    account = id;
+    home = null;
+    received = null;
+    if (owed != null && owed > 0) _payBack(owed);
   }
 
   /// The ids of the entries the form was opened from: one, or all those
