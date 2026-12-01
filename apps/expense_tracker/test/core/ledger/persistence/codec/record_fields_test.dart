@@ -72,13 +72,6 @@ void main() {
           principal: 1,
           place: 1,
           color: 1,
-          loan: LoanTerms(
-            rate: 1,
-            months: 1,
-            repay: LoanRepay.even,
-            payFrom: 'b',
-            start: day,
-          ),
           closes: {day: day},
           brokerDiscount: 2800,
           history: [
@@ -88,6 +81,13 @@ void main() {
               dueDay: 10,
             ),
           ],
+        ),
+        LoanTerms(
+          rate: 1,
+          months: 1,
+          repay: LoanRepay.even,
+          payFrom: 'b',
+          start: day,
         ),
       ),
     );

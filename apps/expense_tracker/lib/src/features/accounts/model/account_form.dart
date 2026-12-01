@@ -38,14 +38,18 @@ final class AccountForm {
       currency = old?.currency ?? homeCode,
       principal = '${old?.principal ?? ''}',
       color = old?.color,
-      rate = rateText(old?.loan?.rate),
-      months = '${old?.loan?.months ?? ''}',
-      repay = old?.loan?.repay ?? LoanRepay.even,
-      payFrom = old?.loan?.payFrom,
+      rate = rateText(_termsOf(ledger, old)?.rate),
+      months = '${_termsOf(ledger, old)?.months ?? ''}',
+      repay = _termsOf(ledger, old)?.repay ?? LoanRepay.even,
+      payFrom = _termsOf(ledger, old)?.payFrom,
       start = old == null ? null : ledger.balanceService.loanStart(old),
       discount = discountTyped(old?.brokerDiscount);
 
   final Ledger ledger;
+
+  /// The terms [old]'s loan keeps (D142); null for a new account.
+  static LoanTerms? _termsOf(Ledger ledger, Account? old) =>
+      old == null ? null : ledger.loanOf(old.id);
 
   /// The balance as it was when the form opened: left so, saving neither
   /// adjusts it nor sets it.
@@ -140,7 +144,9 @@ final class AccountForm {
   DateTime? get _keptStart {
     final chosen = start;
     if (chosen == null) return null;
-    if (old?.loan?.start == null && chosen == firstPaid) return null;
+    if (_termsOf(ledger, old)?.start == null && chosen == firstPaid) {
+      return null;
+    }
     return chosen;
   }
 
@@ -462,7 +468,6 @@ final class AccountForm {
         currency: foreignAllowed ? currency : homeCode,
         principal: typedPrincipal,
         color: color,
-        loan: loanTerms,
         place: kind == AccountKind.loan || kind == AccountKind.receivable
             ? null
             : _nextPlace,
@@ -486,7 +491,6 @@ final class AccountForm {
       history: before.history,
       principal: typedPrincipal,
       color: color,
-      loan: loanTerms,
       place: before.place,
       brokerDiscount: typedDiscount,
     );
@@ -497,7 +501,7 @@ final class AccountForm {
     if (problem != null) return false;
     final account = build();
     if (old == null) {
-      ledger.accountCommands.addAccount(account);
+      ledger.accountCommands.addAccount(account, loan: loanTerms);
       final into = fundInto;
       final owed = typedBalance;
       if (_funded && into != null && owed != null && owed < 0) {
@@ -517,12 +521,17 @@ final class AccountForm {
     final adjustment = _adjustment(account, id: ledger.newId());
     if (adjustment != null) {
       // One change: the account and the gap, or neither.
-      ledger.entryCommands.save([
-        adjustment,
-      ], updating: ledger.accountCommands.checked(account));
+      ledger.entryCommands.save(
+        [adjustment],
+        updating: ledger.accountCommands.checked(
+          account,
+          loan: (to: loanTerms),
+        ),
+        updatingLoan: (to: loanTerms),
+      );
       return true;
     }
-    ledger.accountCommands.updateAccount(account);
+    ledger.accountCommands.updateAccount(account, loan: (to: loanTerms));
     // A changed opening moves the balance with it (D134), as the
     // balance left as it opened does not set it back.
     if (typedOpening != null || !_balanceTyped) return true;

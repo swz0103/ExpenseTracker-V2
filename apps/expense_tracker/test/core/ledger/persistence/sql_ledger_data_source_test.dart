@@ -85,6 +85,38 @@ void main() {
     expect(workerUs, lessThanOrEqualTo(us));
   });
 
+  test('a loan\'s terms (D142, kept by account id) come back with it, '
+      'through a rename and an undo of a removal', () async {
+    final ledger = await reopen();
+    const terms = LoanTerms(
+      rate: 215,
+      months: 240,
+      repay: LoanRepay.principal,
+      payFrom: 'bank',
+    );
+    ledger.accountCommands.addAccount(
+      const Account('house', '房貸', AccountKind.loan, 0),
+      loan: terms,
+    );
+    ledger.accountCommands.updateAccount(
+      ledger.account('house').copyWith(name: '新房貸'),
+    );
+    final back = ledger.accountCommands.removeAccount('house');
+    back?.call();
+    final again = await reopen(ledger);
+    expect(again.account('house').name, '新房貸');
+    final kept = again.loanOf('house');
+    expect(
+      (kept?.rate, kept?.months, kept?.repay, kept?.payFrom),
+      (215, 240, LoanRepay.principal, 'bank'),
+    );
+    again.accountCommands.updateAccount(
+      again.account('house'),
+      loan: (to: null),
+    );
+    expect((await reopen(again)).loanOf('house'), isNull);
+  });
+
   test('a new ledger starts with categories and two accounts', () async {
     final ledger = await reopen();
     expect(ledger.categories.all, hasLength(9));

@@ -72,7 +72,7 @@ void main() {
       (loan.name, loan.kind, loan.principal, loan.dueDay),
       ('學貸', AccountKind.loan, 300000, 10),
     );
-    final terms = loan.loan!;
+    final terms = ledger.loanOf(loan.id)!;
     expect(
       (terms.months, terms.repay, terms.payFrom),
       (60, LoanRepay.principal, 'bank'),
@@ -93,7 +93,10 @@ void main() {
     await type(tester, '100000');
     await go(tester, ['期數', '2 年', '只繳息', '儲存']);
     final loan = added(count);
-    expect((loan.loan!.months, loan.loan!.repay), (24, LoanRepay.interest));
+    expect(
+      (ledger.loanOf(loan.id)!.months, ledger.loanOf(loan.id)!.repay),
+      (24, LoanRepay.interest),
+    );
     expect(ledger.balanceService.balance(loan.id), -100000);
   });
 
@@ -126,6 +129,6 @@ void main() {
     await type(tester, '12345');
     await go(tester, ['從哪扣款', '不指定', '儲存']);
     expect(ledger.balanceService.balance(loan.id), -12345);
-    expect(ledger.account(loan.id).loan?.payFrom, isNull);
+    expect(ledger.loanOf(loan.id)?.payFrom, isNull);
   });
 }

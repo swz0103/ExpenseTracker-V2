@@ -108,22 +108,23 @@ void main() {
       principal: 2000000,
       place: 3,
       color: 0xFF5B8DB0,
-      loan: LoanTerms(
-        rate: 215,
-        months: 240,
-        repay: LoanRepay.principal,
-        payFrom: 'bank',
-      ),
     );
-    final kept = accountFromJson(accountToJson(loan));
+    const terms = LoanTerms(
+      rate: 215,
+      months: 240,
+      repay: LoanRepay.principal,
+      payFrom: 'bank',
+    );
+    final kept = accountFromJson(accountToJson(loan, terms));
+    final keptTerms = loanTermsFromJson(accountToJson(loan, terms));
     expect((kept.principal, kept.place), (2000000, 3));
     expect(
       (
         kept.color,
-        kept.loan?.rate,
-        kept.loan?.months,
-        kept.loan?.repay,
-        kept.loan?.payFrom,
+        keptTerms?.rate,
+        keptTerms?.months,
+        keptTerms?.repay,
+        keptTerms?.payFrom,
       ),
       (0xFF5B8DB0, 215, 240, LoanRepay.principal, 'bank'),
     );
@@ -427,18 +428,15 @@ void main() {
 
   test('a loan keeps the day of its first payment, and one kept before had '
       'none (D131)', () {
-    final loan = Account(
-      'car',
-      '車貸',
-      AccountKind.loan,
-      -120000,
-      loan: LoanTerms(rate: 0, months: 12, start: DateTime.utc(2026, 2, 15)),
+    final loan = Account('car', '車貸', AccountKind.loan, -120000);
+    final json = accountToJson(
+      loan,
+      LoanTerms(rate: 0, months: 12, start: DateTime.utc(2026, 2, 15)),
     );
-    final json = accountToJson(loan);
     expect(json['loanStart'], '2026-02-15');
-    expect(accountFromJson(json).loan?.start, DateTime.utc(2026, 2, 15));
+    expect(loanTermsFromJson(json)?.start, DateTime.utc(2026, 2, 15));
     final older = {...json}..remove('loanStart');
-    expect(accountFromJson(older).loan?.start, isNull);
-    expect(accountFromJson(older).loan?.months, 12);
+    expect(loanTermsFromJson(older)?.start, isNull);
+    expect(loanTermsFromJson(older)?.months, 12);
   });
 }

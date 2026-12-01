@@ -82,7 +82,7 @@ void main() {
 /// The accounts the CSV needs more than a name for, made before it is
 /// read so its lines land on them.
 void _setUp(Ledger ledger) {
-  Account made(
+  (Account, LoanTerms?) made(
     String name,
     AccountKind kind, {
     int opening = 0,
@@ -92,17 +92,19 @@ void _setUp(Ledger ledger) {
     String currency = homeCode,
     int? principal,
     LoanTerms? loan,
-  }) => Account(
-    ledger.newId(),
-    name,
-    kind,
-    opening,
-    closingDay: closingDay,
-    dueDay: dueDay,
-    limit: limit,
-    currency: currency,
-    principal: principal,
-    loan: loan,
+  }) => (
+    Account(
+      ledger.newId(),
+      name,
+      kind,
+      opening,
+      closingDay: closingDay,
+      dueDay: dueDay,
+      limit: limit,
+      currency: currency,
+      principal: principal,
+    ),
+    loan,
   );
   for (final account in [
     made('國泰信用卡', AccountKind.card, closingDay: 5, dueDay: 20, limit: 150000),
@@ -119,7 +121,7 @@ void _setUp(Ledger ledger) {
       loan: const LoanTerms(rate: 260, months: 84, repay: LoanRepay.even),
     ),
   ]) {
-    ledger.accountCommands.addAccount(account);
+    ledger.accountCommands.addAccount(account.$1, loan: account.$2);
   }
 }
 

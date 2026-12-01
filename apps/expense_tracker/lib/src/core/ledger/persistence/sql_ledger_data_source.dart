@@ -372,6 +372,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       today: today,
       clock: _today,
       accounts: book.accounts,
+      loans: book.loans,
       categories: book.categories,
       entries: book.entries,
       entryPlaces: book.entryPlaces,
@@ -806,7 +807,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     }
 
     for (final a in batch.accounts) {
-      keep(Collection.account, a.id, accountToJson(a));
+      keep(Collection.account, a.id, accountToJson(a, batch.loans[a.id]));
       yield null;
     }
     for (final c in batch.categories) {
