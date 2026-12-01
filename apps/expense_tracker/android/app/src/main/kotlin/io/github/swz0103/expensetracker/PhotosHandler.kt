@@ -3,11 +3,10 @@ package io.github.swz0103.expensetracker
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
-import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import androidx.exifinterface.media.ExifInterface
 import androidx.fragment.app.FragmentActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -95,20 +94,20 @@ class PhotosHandler(private val activity: FragmentActivity) : ChannelHandler {
                 val decoded = activity.contentResolver.openInputStream(source)?.use {
                     BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
                 } ?: throw IllegalStateException("The photo cannot be read.")
-                // Cameras save sideways and note the turn in the EXIF tags.
-                val turn = if (Build.VERSION.SDK_INT < 24) {
-                    0f
-                } else {
-                    activity.contentResolver.openInputStream(source)?.use {
-                        ReceiptPhoto.turnFor(
-                            ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1),
-                        )
-                    } ?: 0f
-                }
+                // Cameras save sideways, and front cameras mirrored, and
+                // note it in the EXIF tags (androidx reads them alike on
+                // every Android version).
+                val orientation = activity.contentResolver.openInputStream(source)?.use {
+                    ExifInterface(it).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL,
+                    )
+                } ?: ExifInterface.ORIENTATION_NORMAL
                 val scale = ReceiptPhoto.scaleFor(decoded.width, decoded.height)
                 val matrix = Matrix().apply {
                     postScale(scale, scale)
-                    postRotate(turn)
+                    postRotate(ReceiptPhoto.turnFor(orientation))
+                    if (ReceiptPhoto.mirroredFor(orientation)) postScale(-1f, 1f)
                 }
                 val photo = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
                 val ready = into
@@ -120,6 +119,9 @@ class PhotosHandler(private val activity: FragmentActivity) : ChannelHandler {
             // Any failure, running out of memory on a huge photo included,
             // ends the request, so takePhoto is not left busy.
             failed = { e ->
+                // The photo as the camera wrote it, not sealed: not left
+                // in the cache (review 56).
+                if (source == Uri.fromFile(cameraFile)) cameraFile.delete()
                 val result = pendingPhoto
                 pendingPhoto = null
                 result?.error("photo", e.message, OffMain.kindOf(e))
