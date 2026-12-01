@@ -1,4 +1,5 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';
@@ -312,4 +313,56 @@ void main() {
       expect(l.entries.byId('back')!.date, day(2027, 11, 8));
     });
   });
+
+  test('review 77, 1: 復原 of a deleted loan after a refused write and a '
+      'reload brings its terms back', () async {
+    Ledger book(LedgerDataSource? source, {bool withLoan = true}) => Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      loans: withLoan
+          ? {'car': const LoanTerms(rate: 200, months: 120)}
+          : const {},
+      accounts: [
+        const Account('bank', '銀行', AccountKind.bank, 5000),
+        if (withLoan) const Account('car', '車貸', AccountKind.loan, -1000),
+      ],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: source,
+    );
+    // The disk once the loan is dropped; the second write is refused.
+    final source = _RefusesSecond(() async => book(null, withLoan: false));
+    final ledger = book(source);
+    final undo = ledger.accountCommands.removeAccount('car')!;
+    ledger.accountCommands.setArchived('bank', archived: true);
+    await ledger.settled;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await ledger.settled;
+    expect(source.refused, 1);
+    expect(ledger.loanOf('car'), isNull);
+    undo();
+    expect(ledger.accounts.contains('car'), isTrue);
+    expect(ledger.loanOf('car')?.rate, 200);
+    expect(ledger.loanOf('car')?.months, 120);
+  });
+}
+
+final class _RefusesSecond implements LedgerDataSource {
+  _RefusesSecond(this._load);
+  final Future<Ledger> Function() _load;
+  var _n = 0;
+  var refused = 0;
+
+  @override
+  Future<Ledger> load() => _load();
+
+  @override
+  Future<void> keep(WriteBatch batch) async {
+    if (++_n == 2) {
+      refused++;
+      throw const DataSourceException('disk full (injected)');
+    }
+  }
 }

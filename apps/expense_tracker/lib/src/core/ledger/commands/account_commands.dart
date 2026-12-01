@@ -250,9 +250,14 @@ final class AccountCommands {
     final found = _accounts.removeAt(id);
     if (found == null) return null;
     final (index, removed) = found;
+    // A reload in between drops the terms of an account no longer kept:
+    // the undo brings them back from here (review 77, 1).
+    final terms = _accounts.loanOf(id);
     _context.changed(Topic.all);
     _context.keep(WriteBatch(dropped: [(Collection.account, removed.id)]));
     return () {
+      if (_accounts.contains(removed.id)) return;
+      _accounts.setLoan(removed.id, terms);
       if (!_accounts.putAt(index, removed)) return;
       _context.changed(Topic.all);
       _context.keep(WriteBatch(accounts: [removed], putBack: true));
