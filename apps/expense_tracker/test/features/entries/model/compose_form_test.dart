@@ -2,6 +2,7 @@ import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/trading.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
@@ -895,6 +896,173 @@ void main() {
       // US$100 at 9/1's 30: 3,000.
       expect(form.receivedValue, 3000);
     });
+
+    test('paid partly for a US\$ person from a US\$ account, one\'s own '
+        'share is worth its share at home (review 43 #6)', () {
+      final ledger = foreign()
+        ..accountCommands.addAccount(
+          const Account(
+            'amy',
+            'Amy',
+            AccountKind.receivable,
+            0,
+            currency: 'USD',
+          ),
+        );
+      // 代墊 tapped first, the US\$ account picked after.
+      final form = ComposeForm(ledger, type: EntryType.expense)
+        ..category = '飲食'
+        ..setAmount(10000)
+        ..lendTo(['amy'])
+        ..account = 'usd';
+      final made = form.buildAll();
+      final own = made.firstWhere((e) => e.type == EntryType.expense);
+      // US$50.00 of US$100.00 at 32: NT$1,600, not the whole NT$3,200.
+      expect((own.amount, own.home), (5000, 1600));
+    });
+
+    group('review 42 #2: a US\$ person paying back', () {
+      Ledger owing() {
+        final ledger = foreign();
+        ledger.accountCommands.addAccount(
+          const Account(
+            'amy',
+            'Amy',
+            AccountKind.receivable,
+            0,
+            currency: 'USD',
+          ),
+        );
+        // Paid US$125.00 for Amy from the US$ account.
+        ledger.entryCommands.add(
+          Entry(
+            id: 'dinner',
+            date: day,
+            type: EntryType.transfer,
+            amount: 12500,
+            account: 'usd',
+            to: 'amy',
+          ),
+        );
+        return ledger;
+      }
+
+      ComposeForm paidInto(Ledger ledger, String account) =>
+          ComposeForm(ledger, type: EntryType.income)
+            ..lend(back: true)
+            ..account = account
+            ..to = 'amy'
+            ..payAll();
+
+      test('into a NT\$ account: the box takes NT\$ at the day\'s rate, and '
+          'the entry runs US\$125.00 from her to NT\$4,000', () {
+        final ledger = owing();
+        final form = paidInto(ledger, 'bank');
+        // US$125.00 x 32 = NT$4,000.
+        expect(form.amount, 4000);
+        expect(form.paidBack, 12500);
+        final e = form.build();
+        expect(
+          (e.account, e.amount, e.to, e.received),
+          ('amy', 12500, 'bank', 4000),
+        );
+        ledger.entryCommands.add(e);
+        expect(ledger.problem.value, isNull);
+        expect(ledger.balanceService.balance('amy'), 0);
+
+        // Opened again, it reads the same: NT$4,000 in the box.
+        final again = ComposeForm(ledger, type: EntryType.income, editing: e);
+        expect((again.amount, again.paidBack), (4000, 12500));
+        final same = again.build();
+        expect((same.amount, same.received), (12500, 4000));
+      });
+
+      test('into a US\$ account: the same US\$125.00, nothing converted', () {
+        final form = paidInto(owing(), 'usd');
+        expect(form.amount, 12500);
+        final e = form.build();
+        expect(
+          (e.account, e.amount, e.to, e.received),
+          ('amy', 12500, 'usd', null),
+        );
+      });
+
+      test('a sum left owed is left out in her currency', () {
+        final form = paidInto(owing(), 'bank')..togglePaying('dinner');
+        expect((form.amount, form.paidBack), (0, 0));
+        form.togglePaying('dinner');
+        expect((form.amount, form.paidBack), (4000, 12500));
+      });
+    });
+  });
+
+  group('review 43 #2: a 代墊 group saved unchanged keeps every member as '
+      'it was', () {
+    final members = [
+      Entry(
+        id: 'own',
+        date: day,
+        type: EntryType.expense,
+        amount: 500,
+        account: 'bank',
+        category: '飲食',
+        group: 'g',
+        merchant: '小館',
+        recurring: 'lunch',
+        tags: const ['同事'],
+      ),
+      Entry(
+        id: 't',
+        date: day,
+        type: EntryType.transfer,
+        amount: 500,
+        account: 'bank',
+        to: 'ann',
+        category: transferCategory,
+        group: 'g',
+      ),
+    ];
+    Ledger grouped() => Ledger(
+      today: day,
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('ann', '阿安', AccountKind.receivable, 0),
+      ],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: members,
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      receipts: const {'own': 'r.jpg'},
+      dataSource: _Nowhere(),
+    );
+
+    for (final opened in ['t', 'own']) {
+      test('opened from $opened', () {
+        final ledger = grouped();
+        final form = ComposeForm(
+          ledger,
+          type: EntryType.transfer,
+          editing: ledger.entries.byId(opened),
+        );
+        final made = form.buildAll();
+        // Saved as the composer saves it.
+        ledger.entryCommands.save(
+          made,
+          replacing: form.openedIds,
+          receipt: form.receipt,
+          receiptOn: made.first.id,
+        );
+        for (final m in members) {
+          expect(
+            entryToJson(ledger.entries.byId(m.id)!),
+            entryToJson(m),
+            reason: m.id,
+          );
+        }
+        expect(ledger.receipts.of('own'), 'r.jpg');
+      });
+    }
   });
 
   // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40 and its

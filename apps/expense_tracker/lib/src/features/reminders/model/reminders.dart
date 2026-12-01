@@ -77,6 +77,7 @@ final class ReminderBook implements Listenable {
     required this.entries,
     required this.budgets,
     required this.budgetService,
+    required this.categories,
     this._amountsHidden,
   });
 
@@ -90,6 +91,9 @@ final class ReminderBook implements Listenable {
   final EntryReader entries;
   final BudgetReader budgets;
   final BudgetService budgetService;
+
+  /// The categories, for the id a budget is known by (`budgetIdOf`).
+  final CategoryReader categories;
 
   final bool Function()? _amountsHidden;
 
@@ -138,9 +142,7 @@ final class ReminderBook implements Listenable {
       final unposted = recurringService.unpostedDates(r, from: first, to: last);
       if (unposted.isEmpty) continue;
       final currency = account(r.account).currency;
-      final amount = currency == homeCode
-          ? groupDigits(r.amount)
-          : '$currency ${plainIn(r.amount, currency)}';
+      final amount = amountIn(r.amount, currency);
       for (final d in unposted) {
         found.add(
           Reminder(

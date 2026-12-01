@@ -29,6 +29,13 @@ extension Lending on ComposeForm {
       back = true;
       account = other;
       to = entry.account;
+      // Kept with the person's side as the amount (in their currency)
+      // and what arrived as received; the form has the box in the
+      // receiving account's currency (review 42 #2).
+      if (entry.received case final arrived?) {
+        received = entry.amount;
+        amount = arrived;
+      }
       // The sums it was ticked against, as kept; what was owed from the
       // start as its row's id.
       paying = {
@@ -61,6 +68,13 @@ extension Lending on ComposeForm {
     }
     keptGroup = entry.group;
     keptOwnId = own.isEmpty ? null : own.first.id;
+    // What the form does not show of one's own spending stays with it,
+    // whichever member the group was opened from (review 43 #2): its
+    // receipt photo, saved on it, and the recurring item it books.
+    if (own.isNotEmpty) {
+      receipt = ledger.receipts.of(own.first.id);
+      keptOwnRecurring = own.first.recurring;
+    }
     keptIds.addAll([for (final m in members) m.id]);
     for (final m in others) {
       keptLentIds[m.to!] = m.id;
@@ -138,8 +152,24 @@ extension Lending on ComposeForm {
     final sums = owedSums;
     paying = {for (final (e, _) in sums) e.id};
     final owed = sums.fold(0, (sum, o) => sum + o.$2);
-    if (owed > 0) setAmount(owed);
+    if (owed > 0) _payBack(owed);
   }
+
+  /// [owed], in the person's currency, as what is paid back: the amount
+  /// box is in the receiving account's currency, so a person kept in
+  /// another is worked out at the day's rate (D58) and their side kept
+  /// exactly as [received] (review 42 #2). Without a rate the box stays
+  /// as it was, for the amount to be typed.
+  void _payBack(int owed) {
+    if (!crossing) return setAmount(owed);
+    final there = ledger.marketData.convertOn(owed, toCurrency, currency, date);
+    if (there != null) setAmount(there);
+    received = owed;
+  }
+
+  /// What is being paid back, in the person's currency: the amount, or
+  /// what it comes to in their currency when the account keeps another.
+  int get paidBack => crossing ? receivedValue ?? 0 : amount;
 
   /// One sum ticked or not among what is being paid back; the amount
   /// follows: all they owe but the sums not ticked, which stay owed.
@@ -150,7 +180,7 @@ extension Lending on ComposeForm {
       0,
       (sum, o) => paying.contains(o.$1.id) ? sum + o.$2 : sum,
     );
-    setAmount(left);
+    _payBack(left);
   }
 
   /// The sums ticked as paid back, oldest first, which a payback keeps

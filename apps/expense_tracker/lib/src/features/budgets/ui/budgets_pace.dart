@@ -39,7 +39,6 @@ class BudgetPaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String money(int v) => ledger.orDots(groupDigits(v));
     switch (ledger.budgetService.pace(spent, total, year, month)) {
       case PastPace(:final days, :final perDay, :final saved):
         return CardGrid(gap: 10, [
@@ -47,14 +46,14 @@ class BudgetPaceCard extends StatelessWidget {
             glyph: Glyph.cash,
             color: AppColors.positive,
             label: '平均每天花',
-            value: money(perDay),
+            value: ledger.money(perDay),
             sub: '$month 月 ${countOf(days, CountUnit.days)}',
           ),
           _Figure(
             glyph: Glyph.calendar,
             color: AppColors.accent,
             label: '跟預算比',
-            value: '${saved >= 0 ? '省' : '超'} ${money(saved.abs())}',
+            value: '${saved >= 0 ? '省' : '超'} ${ledger.money(saved.abs())}',
             valueColor: saved >= 0 ? AppColors.accent : AppColors.negative,
             sub: '用了 ${wholePercent(spent, total)}',
           ),
@@ -67,20 +66,20 @@ class BudgetPaceCard extends StatelessWidget {
             glyph: Glyph.cash,
             color: AppColors.positive,
             label: '每天可以花',
-            value: money(pace.perDay),
+            value: ledger.money(pace.perDay),
             sub: '剩 ${countOf(pace.daysLeft, CountUnit.days)}',
           ),
           _Figure(
             glyph: Glyph.calendar,
             color: over ? AppColors.negative : AppColors.accent,
             label: '月底預估',
-            value: heading == null ? '—' : money(heading),
+            value: heading == null ? '—' : ledger.money(heading),
             valueColor: over ? AppColors.negative : null,
             sub: heading == null
                 ? '第 ${BudgetService.forecastFrom} 天起估算'
                 : over
-                ? '會超 ${money(heading - total)}'
-                : '約剩 ${money(total - heading)}',
+                ? '會超 ${ledger.money(heading - total)}'
+                : '約剩 ${ledger.money(total - heading)}',
           ),
         ]);
     }
@@ -229,8 +228,8 @@ class BudgetLimit extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               status is BudgetOver
-                  ? ledger.orDots(groupDigits(figure))
-                  : '${StatusWords.left} ${ledger.orDots(groupDigits(figure))}',
+                  ? ledger.money(figure)
+                  : '${StatusWords.left} ${ledger.money(figure)}',
               style: const TextStyle(
                 fontSize: TextSize.heading,
                 fontWeight: FontWeight.w800,
@@ -239,8 +238,8 @@ class BudgetLimit extends StatelessWidget {
             ),
           ),
           Text(
-            '${ledger.orDots(groupDigits(used))} / '
-            '${ledger.orDots(groupDigits(limit))}',
+            '${ledger.money(used)} / '
+            '${ledger.money(limit)}',
             style: mutedSmall,
           ),
         ],

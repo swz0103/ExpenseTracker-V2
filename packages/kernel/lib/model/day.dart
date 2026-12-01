@@ -11,6 +11,10 @@ extension type const Day._(int ymd) implements Object {
   /// A day kept as its number, read back from where it was stored.
   const Day.stored(int ymd) : this._(ymd);
 
+  /// The first day of the month [monthKey] names (year × 100 + month,
+  /// as [Day.monthKey] gives it).
+  const Day.ofMonthKey(int monthKey) : this._(monthKey * 100 + 1);
+
   /// Before every record of every book: where what an account or a
   /// holding held from the start is dated, since the records keep no day
   /// for it.

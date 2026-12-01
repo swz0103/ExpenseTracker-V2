@@ -93,4 +93,30 @@ void main() {
       ],
     );
   });
+
+  test('a US\$ payment is written in US\$, grouped like every amount', () {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 4, 3),
+      accounts: const [
+        Account('usd', '美元', AccountKind.bank, 500000, currency: 'USD'),
+      ],
+      categories: [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [
+        Recurring(
+          id: 'rent',
+          name: '房租',
+          // US\$1,234.50.
+          amount: 123450,
+          day: 5,
+          account: 'usd',
+          category: '居家生活',
+        ),
+      ],
+    );
+    final found = reminderBookOf(ledger).reminders();
+    expect(found.first.title, '扣款：房租 USD 1,234.50');
+  });
 }

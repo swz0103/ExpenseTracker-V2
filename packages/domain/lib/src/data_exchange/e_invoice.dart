@@ -91,6 +91,17 @@ EInvoiceFile readInvoiceFile(String text, {BusinessDate? latest}) =>
     ? readEInvoices(text)
     : readInvoiceLines(text, latest: latest);
 
+/// [readInvoiceFile], or null for a file it cannot read at all (a
+/// consumption CSV whose quotes are broken): an expected failure of a
+/// file the person picked, told by the import, not thrown.
+EInvoiceFile? readableInvoiceFile(String text, {BusinessDate? latest}) {
+  try {
+    return readInvoiceFile(text, latest: latest);
+  } on FormatException {
+    return null;
+  }
+}
+
 /// The invoices of a carrier's M lines (載具名稱|載具號碼|日期|統編|店名|
 /// 發票號碼|總金額|狀態), each with the items of its D lines
 /// (D|發票號碼|金額|品名), oldest first. Each M line is read on its own:

@@ -247,10 +247,12 @@ class AmountHero extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: Space.s2),
           child: Text(
             unit,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: TextSize.title,
               fontWeight: FontWeight.w700,
-              color: AppColors.faint,
+              // Says what money the figure is in, so it reads at 4.5:1
+              // (hint) once there is one; faint only beside the empty 0.
+              color: empty ? AppColors.faint : AppColors.hint,
             ),
           ),
         ),
@@ -425,7 +427,7 @@ class ChoiceStripItem extends StatelessWidget {
                 icon,
                 size: 22,
                 color: solid
-                    ? Colors.white
+                    ? wordsOn(color)
                     : picked
                     ? color
                     : AppColors.muted,

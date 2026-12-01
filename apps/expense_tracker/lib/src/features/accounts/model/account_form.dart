@@ -562,7 +562,7 @@ final class AccountForm {
     final sign = (kind.isDebt ? -change : change) < 0 ? '−' : '+';
     return FlowWords.reconcileAhead(
       reconcileNote,
-      '$sign${groupDigits(entry.amount)}',
+      '$sign${amountIn(entry.amount, currency)}',
     );
   }
 

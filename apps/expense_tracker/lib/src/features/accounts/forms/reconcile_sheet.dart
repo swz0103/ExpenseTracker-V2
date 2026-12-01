@@ -49,20 +49,22 @@ Future<void> reconcileAccount(
         '（${entry.category}）？',
     '記下',
     body: FlowWords.reconcileGap(
-      groupDigits(book),
-      groupDigits(counted),
-      groupDigits(entry.amount),
+      amountIn(book, account.currency),
+      amountIn(counted, account.currency),
+      amountIn(entry.amount, account.currency),
     ),
   );
   if (!ok || !context.mounted) return;
   if (!refusalShown(context, () => ledger.entryCommands.add(entry))) return;
-  final note = '已記下對帳調整 ${spent ? '−' : '+'}${groupDigits(entry.amount)}';
+  final note =
+      '已記下對帳調整 ${spent ? '−' : '+'}${amountIn(entry.amount, account.currency)}';
   showNote(
     context,
     note,
     spoken: readOut(
       note,
       entry.amount,
+      currency: account.currency,
       sense: spent ? AmountSense.spending : AmountSense.income,
     ),
   );

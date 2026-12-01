@@ -114,4 +114,42 @@ void main() {
       contains('const val FOLDER_CONTEXT = "${PreferenceFiles.folderContext}"'),
     );
   });
+
+  group('review 54 #2: a backup is late for the rhythm chosen', () {
+    final last = DateTime(2026, 11, 1, 21);
+    DateTime after(int days) => last.add(Duration(days: days));
+
+    test('weekly to the phone folder alone: never late on days 4 to 9', () {
+      final every = BackupRules.rhythm(
+        drive: false,
+        phone: true,
+        phoneDaily: false,
+      )!;
+      expect(every, BackupRules.weekly);
+      for (var day = 4; day <= 9; day++) {
+        expect(BackupRules.stale(last, after(day), every: every), isFalse);
+      }
+      // 7 days and the 2-day grace gone by: day 10.
+      expect(BackupRules.stale(last, after(10), every: every), isTrue);
+    });
+
+    test('daily, or with Drive linked: late after three days', () {
+      for (final every in [
+        BackupRules.rhythm(drive: false, phone: true, phoneDaily: true)!,
+        BackupRules.rhythm(drive: true, phone: true, phoneDaily: false)!,
+        BackupRules.rhythm(drive: true, phone: false, phoneDaily: false)!,
+      ]) {
+        expect(every, BackupRules.daily);
+        expect(BackupRules.stale(last, after(3), every: every), isFalse);
+        expect(BackupRules.stale(last, after(4), every: every), isTrue);
+      }
+    });
+
+    test('no rhythm with no automatic backup', () {
+      expect(
+        BackupRules.rhythm(drive: false, phone: false, phoneDaily: true),
+        isNull,
+      );
+    });
+  });
 }
