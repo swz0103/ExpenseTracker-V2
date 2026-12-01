@@ -1,6 +1,7 @@
 import 'package:core/money/amount_parser.dart' show parseAmount;
 import 'package:flutter/material.dart';
 
+import 'package:design/display/date.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
@@ -11,6 +12,7 @@ import 'package:ledger_loans/model/words.dart' show repayName;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/calculator.dart';
+import '../../../core/messages/validation_messages.dart';
 import '../../../core/widgets/pickers.dart';
 
 import 'package:design/shape.dart';
@@ -42,6 +44,13 @@ extension LoanFields on AccountEditorState {
       ),
       const SizedBox(height: Space.s3),
       _loanCard(old, color),
+      const SizedBox(height: Space.s1),
+      Text(
+        accountForm.startProblem ?? LoanFormWords.startHint,
+        style: accountForm.startProblem == null
+            ? mutedBody
+            : mutedBody.copyWith(color: AppColors.danger),
+      ),
       const SizedBox(height: Space.s2),
       LoanEstimate(
         ledger: widget.ledger,
@@ -98,6 +107,11 @@ extension LoanFields on AccountEditorState {
             : '$v 期',
       ),
       onDay: () => pickDay(false),
+      start: switch (accountForm.start) {
+        final day? => formatYMd(day),
+        null => LoanFormWords.startUnset,
+      },
+      onStart: pickStart,
     );
   }
 

@@ -99,3 +99,19 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   NegativeBudgetLimit() => '預算額度不能是負數',
   WarningOutOfRange() => '提醒比例要在 1% 到 100% 之間',
 };
+
+/// The words of a loan's 開始日 on its form (D135).
+abstract final class LoanFormWords {
+  /// The block's label and its picker's title.
+  static const start = '開始日';
+
+  /// The block while no day is chosen: the first payment starts it.
+  static const startUnset = '第一筆還款';
+
+  /// Under the loan's card: what the day changes.
+  static const startHint = '開始日是第一期的還款日；每月約、還款預填的本金利息與總利息都從這天算';
+
+  /// A day after the first payment into the loan: that payment would be
+  /// counted as one made early, and every period after it shifts.
+  static const startAfterFirstPaid = '開始日不能晚於第一筆還款日，否則第一筆會被當成提前還款、之後每期都錯開一個月';
+}
