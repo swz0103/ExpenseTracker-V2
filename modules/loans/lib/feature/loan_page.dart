@@ -127,11 +127,32 @@ class LoanPage extends StatelessWidget {
                     )
                   : null)
           case final plan?)
-        repay == LoanRepay.principal
-            ? LoansWords.thisMonth(repayName(repay), _shown.money(plan.first))
-            : LoansWords.monthly(repayName(repay), _shown.money(plan.first)),
+        _shortened(
+          loan,
+          owed,
+          repay == LoanRepay.principal
+              ? LoansWords.thisMonth(repayName(repay), _shown.money(plan.first))
+              : LoansWords.monthly(repayName(repay), _shown.money(plan.first)),
+        ),
     ];
   }
+
+  /// [line], said to be worked out on a shortened term once a lump sum
+  /// put the loan ahead of its calendar (縮短年限, D143).
+  String _shortened(BookAccount loan, int owed, String line) =>
+      loanPrepaid(
+        owed: owed,
+        rate: loan.rate,
+        months: loan.months,
+        repay: repayOf(loan.repay),
+        start: loan.start,
+        today: _book.today,
+        paid: loan.paid,
+        since: loan.changedOn,
+        borrowed: loan.principal,
+      )
+      ? LoansWords.shortened(line)
+      : line;
 
   /// 記一筆還款: opens the composer on a payment into [loan], its interest
   /// and principal as the schedule has them this month (D131).

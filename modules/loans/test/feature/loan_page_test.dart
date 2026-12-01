@@ -208,4 +208,42 @@ void main() {
     expect((draft.account, draft.to), ('bank', 'house'));
     expect(draft.amount + draft.fee, 11312);
   });
+
+  testWidgets('D143: after a lump sum, 每月約 says it is on a shortened '
+      'term', (tester) async {
+    FakeBook paidIn(List<({DateTime day, int amount})> paid, int owed) =>
+        FakeBook(
+          accounts: [
+            BookAccount(
+              id: 'car',
+              name: '車貸',
+              kind: AccountKind.loan,
+              currency: 'TWD',
+              principal: 120000,
+              rate: 0,
+              months: 12,
+              repay: 'even',
+              start: DateTime.utc(2026, 9, 4),
+              paid: paid,
+            ),
+          ],
+          balances: {'car': -owed},
+        );
+    final lump = paidIn([
+      (day: DateTime.utc(2026, 9, 4), amount: 10000),
+      (day: DateTime.utc(2026, 9, 20), amount: 50000),
+    ], 60000);
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: lump.page(), debts: lump, loanId: 'car')),
+    );
+    // 60,000 over the 6 months left once 6 are paid: 10,000.
+    expect(find.text('本息平均 · 每月約 10,000（依縮短年限計）'), findsOneWidget);
+    final regular = paidIn([
+      (day: DateTime.utc(2026, 9, 4), amount: 10000),
+    ], 110000);
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: regular.page(), debts: regular, loanId: 'car')),
+    );
+    expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
+  });
 }
