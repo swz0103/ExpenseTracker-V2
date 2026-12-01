@@ -11,6 +11,7 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/import_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'import_export.dart';
+import 'import_lines.dart';
 
 /// A cell of the line being read, by its column ([ExchangeHeader.cell]).
 typedef ImportCell = String Function(ExchangeColumn column);
@@ -95,7 +96,7 @@ final class ImportReader {
     final known = _names[name];
     if (known != null) return known;
     final code = currency ?? homeCode;
-    final named = lineKindOf(name);
+    final named = accountKindNamed(name);
     final kind = code != homeCode && named.isDebt ? AccountKind.bank : named;
     final card = kind == AccountKind.card;
     final made = Account(
@@ -118,18 +119,6 @@ final class ImportReader {
     final kept = _account(id).currency;
     if (currency == null || currency == kept) return null;
     return importCurrencyWords(_account(id).name, kept: kept, read: currency);
-  }
-
-  /// The kind of account [name] says ([importAccountKindWords]).
-  static AccountKind lineKindOf(String name) {
-    for (final (words, kind) in importAccountKindWords) {
-      if (words.any(name.contains)) return kind;
-      // A name ending in 卡 is a card, once no wallet's word is in it.
-      if (kind == AccountKind.wallet && name.endsWith(importCardEnding)) {
-        return AccountKind.card;
-      }
-    }
-    return AccountKind.bank;
   }
 
   /// The category named [name] for income or spending, added when the
@@ -237,18 +226,7 @@ final class ImportReader {
       from.currency,
     );
     if (unreadable != null) return unreadable;
-    // A negative amount on a line that names spending or income turns it
-    // round (review 53 5), as a bank writes a reversal: spending taken
-    // back is a refund of a purchase it can find, else income; income
-    // taken back is spending.
-    final back = (value ?? 0) < 0;
-    final kind = switch (named) {
-      LineKind.expense when back => LineKind.refund,
-      LineKind.income when back => LineKind.expense,
-      final named? => named,
-      null when value == null || value == 0 => null,
-      null => back ? LineKind.expense : LineKind.income,
-    };
+    final kind = lineKindRead(named, value);
     final stock = kind == LineKind.stock || kind == LineKind.split;
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
@@ -319,8 +297,8 @@ final class ImportReader {
     if (failure != null) return validationMessage(failure);
     // One entry of the book stands for one line of the file (review 4
     // F10): two lunches of 120 the same day, one kept, bring in the other.
-    final same = _sameAs(made);
-    final held = _alreadyIn(book, made);
+    final same = sameEntryKey(made);
+    final held = sameEntriesIn(book.entries, made);
     final matched = _matched[same] ?? 0;
     if (matched < held) {
       _matched[same] = matched + 1;
@@ -617,19 +595,4 @@ final class ImportReader {
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
     );
   }
-}
-
-/// What makes two entries the same for an import's duplicate check.
-(DateTime, EntryType, int, String, String, String?, String?, int) _sameAs(
-  Entry e,
-) => (e.date, e.type, e.amount, e.account, e.note, e.to, e.holding, e.shares);
-
-/// How many entries of the book are the same as [entry] ([_sameAs]).
-int _alreadyIn(ImportBook book, Entry entry) {
-  final key = _sameAs(entry);
-  // Exception to as-of-today: a duplicate check looks at every entry written.
-  return book.entries
-      .inMonth(entry.date.year, entry.date.month)
-      .where((e) => _sameAs(e) == key)
-      .length;
 }

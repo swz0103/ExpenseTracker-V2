@@ -299,3 +299,37 @@ List<Holding> holdingsOf(Market market) => [
       change: 0,
     ),
 ];
+
+/// The rates of [kept] whose currency the board just fetched left out
+/// ([quoted] and [quotedSelling] being those on it), put into [rates] and [sell] as they were
+/// kept (PKG-02): its accounts are still valued. Each with the day of the
+/// board it is of, for the stored row's `days`.
+Map<String, String> carryLeftOut(
+  Market kept,
+  Map<String, double> quoted,
+  Map<String, double> quotedSelling,
+  Map<String, double> rates,
+  Map<String, double> sell,
+) {
+  final days = <String, String>{};
+  for (final code in {...kept.rates.keys, ...kept.sellRates.keys}) {
+    if (quoted.containsKey(code) || quotedSelling.containsKey(code)) continue;
+    final on = kept.rateDays[code] ?? kept.ratesOn;
+    if (on == null) continue;
+    if (kept.rates[code] case final rate?) rates[code] = rate;
+    if (kept.sellRates[code] case final rate?) sell[code] = rate;
+    days[code] = '${BusinessDate.of(on)}';
+  }
+  return days;
+}
+
+/// The dated rates and closes of [market] (`datedMarket`, D58).
+MarketHistory datedOfMarket(Market market) => datedMarket(
+  history: market.history,
+  rates: market.rates,
+  sellRates: market.sellRates,
+  ratesOn: market.ratesOn,
+  rateDays: market.rateDays,
+  prices: market.prices,
+  days: market.days,
+);
