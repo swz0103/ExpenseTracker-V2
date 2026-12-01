@@ -227,7 +227,10 @@ class _OptionCell<T> extends StatelessWidget {
                 style: TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: picked ? FontWeight.w700 : FontWeight.w500,
-                  color: picked ? (edge ?? AppColors.ink) : AppColors.ink,
+                  // The ring and its tint mark the pick; the words stay
+                  // in ink, which reads on the tint (review 76, 8: a
+                  // category's own colour on its 12% tint fell to 4.1:1).
+                  color: AppColors.ink,
                 ),
               ),
             ],
