@@ -24,6 +24,7 @@ import 'package:design/words/words.dart';
 import 'package:design/words/done_messages.dart';
 
 import 'account_editor.dart';
+import 'opening_field.dart';
 import 'loan_fields.dart';
 import 'account_editor_edit_card.dart';
 import 'account_kind_group.dart';
@@ -226,32 +227,6 @@ class AccountEditorState extends State<AccountEditor> {
     if (picked == null || !mounted) return;
     setState(() => accountForm.start = picked);
   }
-
-  /// 期初餘額 (D134): the opening, apart from 目前餘額, with what changing
-  /// it does, and why it may need to when older records are in the book.
-  Widget _openingGroup() => FormGroup(
-    title: accountForm.kind.isDebt
-        ? OpeningWords.debtTitle
-        : OpeningWords.title,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AccountField(
-          controller: openingField,
-          hint: OpeningWords.title,
-          number: true,
-          error: accountForm.openingProblem,
-        ),
-        const SizedBox(height: Space.s1),
-        Text(
-          accountForm.backdatedAhead
-              ? OpeningWords.backdated
-              : OpeningWords.detail,
-          style: mutedSmall,
-        ),
-      ],
-    ),
-  );
 
   /// The six marks shown for the kind, with the account's own in the
   /// last place when it is not one of them.
@@ -553,7 +528,7 @@ class AccountEditorState extends State<AccountEditor> {
         balanceNote: accountForm.adjustmentAhead,
         onColor: _pickColor,
       ),
-      if (accountForm.opensApart) _openingGroup(),
+      if (accountForm.opensApart) openingGroup(),
       kindGroup(),
       _iconGroup(color),
       if (old == null && accountForm.foreignAllowed) _currencyGroup(),

@@ -7,7 +7,7 @@ import 'package:expense_tracker/src/features/entries/model/compose_form_transfer
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
 
-import '../core/ledger/journal/posted_book.dart';
+import '../../core/ledger/journal/posted_book.dart';
 
 final class _Nowhere implements LedgerDataSource {
   @override

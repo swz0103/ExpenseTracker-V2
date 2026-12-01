@@ -256,6 +256,7 @@ final class AccountForm {
     final own = ledger.balanceService.entriesOf(before.id);
     if (own.isEmpty) return false;
     final first = own.last.date;
+    // Exception to as-of-today: a record of any day may be older than the account's first.
     return ledger.entries.all.any((e) => e.date.isBefore(first));
   }
 

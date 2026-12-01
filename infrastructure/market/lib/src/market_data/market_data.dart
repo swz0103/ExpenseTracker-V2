@@ -171,9 +171,9 @@ final class MarketDataGateway {
   /// every few seconds, and then refuses its other reports too.
   static const defaultMonthReportGap = Duration(seconds: 2);
 
-  /// How long a reply is waited for before the request counts as failed
-  /// (review 63, 4): one hung reply does not hold its host's month
-  /// reports, which wait their turn behind it.
+  /// How long a month report's reply is waited for before the request
+  /// counts as failed (review 63, 4): one hung reply does not hold its
+  /// host's month reports, which wait their turn behind it.
   static const defaultRequestDeadline = Duration(seconds: 30);
 
   /// TWSE's answer to a month with no trade of the stock: the one
@@ -479,11 +479,12 @@ final class MarketDataGateway {
   /// host at a time, the next sent [monthReportGap] after the reply to
   /// the one before is in (review 61 5); any other goes at once. Returns
   /// what ends the turn, to call once the reply is in, or failed.
+  /// Whether [uri] asks for a month report, which waits its turn.
+  static bool _isMonthReport(Uri uri) =>
+      uri.host == twseHistoryHost || uri.path == tpexHistoryUri('', 1, 1).path;
+
   Future<void Function()> _monthTurn(Uri uri) async {
-    final monthReport =
-        uri.host == twseHistoryHost ||
-        uri.path == tpexHistoryUri('', 1, 1).path;
-    if (!monthReport) return () {};
+    if (!_isMonthReport(uri)) return () {};
     final before = _monthTurns[uri.host] ?? Future<void>.value();
     final replied = Completer<void>();
     _monthTurns[uri.host] = replied.future.then((_) => _pause(monthReportGap));
@@ -496,7 +497,10 @@ final class MarketDataGateway {
       final replied = await _monthTurn(uri);
       final MarketResponse response;
       try {
-        response = await _transport.get(uri).timeout(requestDeadline);
+        final asked = _transport.get(uri);
+        response = await (_isMonthReport(uri)
+            ? asked.timeout(requestDeadline)
+            : asked);
       } finally {
         replied();
       }

@@ -1,3 +1,5 @@
+// Exception to file length: the one record of the phone's choices, each
+// kept, read back and told by topic in the same few places.
 import 'dart:io';
 
 import 'package:core/foundation_values.dart' show NameSalt, PublicId;

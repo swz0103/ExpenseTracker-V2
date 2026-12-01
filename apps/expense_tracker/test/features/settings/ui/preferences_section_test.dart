@@ -36,7 +36,8 @@ void main() {
     expect(find.text('整股 20 元 · 零股 1 元'), findsOneWidget);
     // Its card opens the choices: two rows, 2.8折 the middle of the
     // second.
-    await tester.tap(find.widgetWithText(SettingCard, '券商手續費折扣'));
+    // The fifth card, before 券商最低手續費.
+    await tester.tap(find.byType(SettingCard).at(4));
     await tester.pumpAndSettle();
     expect(find.text('2.8 折'), findsOneWidget);
     // Every choice offered, in its rows (review 16).
