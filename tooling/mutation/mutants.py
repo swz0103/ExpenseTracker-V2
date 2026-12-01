@@ -393,11 +393,11 @@ M('report',RSV,'|| e.merchant.isEmpty) continue;',') continue;')
 M('report',RSV,'rows.sort((a, b) => b.$3.compareTo(a.$3));','rows.sort((a, b) => a.$3.compareTo(b.$3));')
 M('report',RSV,'rows.sort((a, b) => b.$2.compareTo(a.$2));','rows.sort((a, b) => a.$2.compareTo(b.$2));')
 M('report',RSV,'if (e.spending == 0) continue;','if (e.spending != 0) continue;')
-M('report',RSV,'var back = -_accounts.resolve(person).opening;','var back = _accounts.resolve(person).opening;')
-M('report',RSV,'back -= change;','back += change;')  # 13
+M('report',RSV,'var credit = -_accounts.resolve(person).opening;','var credit = _accounts.resolve(person).opening;')
+M('report',RSV,'credit += paid;','credit -= paid;')  # 13
 M('report',RSV,'if (countsOn(e.date, _today())) e,','e,')  # 14 owedBy as of today
-M('report',RSV,'if (amount > taken) owed.add','if (amount >= taken) owed.add')  # 15
-M('report',RSV,'return owed.reversed.toList();','return owed.toList();')
+M('report',RSV,'if (left[e.id]! > 0) (e, left[e.id]!),','if (left[e.id]! >= 0) (e, left[e.id]!),')  # 15
+M('report',RSV,'for (final e in lent.reversed)','for (final e in lent)')
 M('report',RSV,'.fold(0, (total, e) => total + e.earning);','.fold(0, (total, e) => total + e.spending);')
 M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
 M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
