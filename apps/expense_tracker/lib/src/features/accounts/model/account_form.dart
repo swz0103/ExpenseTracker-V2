@@ -454,7 +454,7 @@ final class AccountForm {
     final sign = entry.type == EntryType.expense ? '−' : '+';
     return FlowWords.reconcileAhead(
       reconcileNote,
-      '$sign${groupDigits(entry.amount)}',
+      '$sign${amountIn(entry.amount, currency)}',
     );
   }
 
