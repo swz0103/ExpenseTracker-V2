@@ -122,13 +122,17 @@ class _ImportPageState extends State<_ImportPage> {
     final FileText? read;
     try {
       read = await readFile();
-    } on PickedFileTooLarge catch (error) {
-      // Not copied in, so not read: said, not logged (review 60).
-      if (mounted) showNote(context, importFileTooLargeWords(error.maxBytes));
-      return;
     } on Object catch (error) {
       ErrorLog.instance.record('讀取匯入檔', error);
-      if (mounted) showNote(context, importUnreadableFileWords);
+      if (mounted) {
+        showNote(
+          context,
+          // Over the import's cap: not copied in, so not read (review 60).
+          error is PickedFileTooLarge
+              ? importFileTooLargeWords(error.maxBytes)
+              : importUnreadableFileWords,
+        );
+      }
       return;
     }
     if (read == null || !mounted) return;
