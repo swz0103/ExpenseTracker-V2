@@ -145,7 +145,7 @@ class IconChoiceSquare extends StatelessWidget {
       child: GlyphIcon(
         icon,
         size: size * 0.5,
-        color: selected ? AppColors.onSolid : AppColors.muted,
+        color: selected ? wordsOn(color) : AppColors.muted,
         tinted: !selected,
       ),
     );

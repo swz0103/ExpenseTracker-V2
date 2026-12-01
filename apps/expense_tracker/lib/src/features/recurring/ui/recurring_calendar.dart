@@ -99,6 +99,7 @@ class RecurringCalendar extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
+                // Exception to words on a fill: white mixed in, not words.
                 colors: [Color.lerp(color, AppColors.onSolid, 0.15)!, color],
               ),
             );
@@ -126,7 +127,7 @@ class RecurringCalendar extends StatelessWidget {
         : (Glyph.other, AppColors.muted);
     final isChosen = d == chosen;
     final fill = _fillOf(color, single: single, busy: items.isNotEmpty);
-    final onColor = single && !Shade.dark ? AppColors.onSolid : AppColors.ink;
+    final onColor = single && !Shade.dark ? wordsOn(color) : AppColors.ink;
     final number = _number(
       d,
       today: isToday,
@@ -222,7 +223,7 @@ class RecurringCalendar extends StatelessWidget {
       return GlyphIcon(
         glyph,
         size: 16,
-        color: Shade.dark ? color : AppColors.onSolid,
+        color: Shade.dark ? color : wordsOn(color),
         tinted: false,
       );
     }

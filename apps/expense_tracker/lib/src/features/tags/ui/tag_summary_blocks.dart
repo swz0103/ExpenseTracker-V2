@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../model/tag_summary.dart';
@@ -95,12 +94,12 @@ class _RecentBadge extends StatelessWidget {
         color: color,
         borderRadius: BorderRadius.circular(Radii.small),
       ),
-      child: const Text(
+      child: Text(
         '最近',
         style: TextStyle(
           fontSize: TextSize.caption,
           fontWeight: FontWeight.w800,
-          color: AppColors.onSolid,
+          color: wordsOn(color),
         ),
       ),
     );
