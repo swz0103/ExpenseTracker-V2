@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
 import '../../../core/design_system/glyphs.dart';
 import '../../../core/design_system/theme.dart';
 import '../../../core/ledger/ledger.dart';
@@ -48,9 +47,7 @@ class _HoldingChoicesState extends State<HoldingChoices> {
           HoldingCard(
             code: h.code,
             name: shortHoldingName(h),
-            held: h.shares > 0
-                ? '${ledger.orDots(groupDigits(h.shares))} 股'
-                : '已賣完',
+            held: h.shares > 0 ? '${ledger.shares(h.shares)} 股' : '已賣完',
             picked: h.code == widget.selected,
             onTap: () => widget.onPick(h.code),
           ),

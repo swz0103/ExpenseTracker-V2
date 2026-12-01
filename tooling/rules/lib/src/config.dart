@@ -96,6 +96,13 @@ const numberFormatOwners = [
   '$appLib/design_system/display/',
 ];
 
+/// Where a figure may be grouped with `groupDigits` (rule B10): the
+/// amount display and the ledger's shown amounts.
+const groupDigitsOwners = [
+  '$appLib/design_system/display/',
+  '$appLib/src/core/widgets/shown_amounts.dart',
+];
+
 /// Owners of "now" (rule B3): the time folder and the composition roots.
 const clockOwners = [
   '$appLib/src/core/time/',

@@ -11,6 +11,10 @@ extension ShownAmounts on Ledger {
   /// [groupDigits], or dots while amounts are hidden.
   String money(int value) => orDots(groupDigits(value));
 
+  /// A number of shares, grouped (`21,000`), or dots while amounts are
+  /// hidden: a count, not money, so it has no currency.
+  String shares(int count) => orDots(groupDigits(count));
+
   /// [signed], or dots while amounts are hidden.
   String moneySigned(int value) => orDots(signed(value));
 

@@ -33,7 +33,7 @@ List<Widget> highlightsSection(Ledger ledger, Report report) {
         color: AppColors.negative,
         label: '花最多的一天',
         value: most <= 0 ? '—' : '週${weekdayNames[days.indexOf(most)]}',
-        sub: most <= 0 ? '' : '這段時間共 ${ledger.orDots(groupDigits(most))}',
+        sub: most <= 0 ? '' : '這段時間共 ${ledger.money(most)}',
       ),
       ReportBlock(
         glyph: Glyph.store,
@@ -43,7 +43,7 @@ List<Widget> highlightsSection(Ledger ledger, Report report) {
         sub: merchant == null
             ? ''
             : '${countOf(merchant.$2, CountUnit.times)} · 每次約 '
-                  '${ledger.orDots(groupDigits(divideRounded(merchant.$3, merchant.$2)))}',
+                  '${ledger.money(divideRounded(merchant.$3, merchant.$2))}',
       ),
     ]),
   ];
@@ -59,7 +59,7 @@ List<Widget> merchantsSection(Ledger ledger, Report report) {
     TitleRow(
       '常去商家',
       trailing: Text(
-        '這 ${rows.length} 家 · 合計 ${ledger.orDots(groupDigits(total))}',
+        '這 ${rows.length} 家 · 合計 ${ledger.money(total)}',
         style: mutedSmall,
       ),
     ),
@@ -131,14 +131,14 @@ Widget _merchantRow(Ledger ledger, int i, String name, int count, int amount) =>
                 ),
                 Text(
                   '${countOf(count, CountUnit.times)} · 每次約 '
-                  '${ledger.orDots(groupDigits(divideRounded(amount, count)))}',
+                  '${ledger.money(divideRounded(amount, count))}',
                   style: mutedCaption,
                 ),
               ],
             ),
           ),
           Text(
-            ledger.orDots(groupDigits(amount)),
+            ledger.money(amount),
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ],
@@ -268,7 +268,7 @@ List<Widget> tagsSection(Ledger ledger, Report report) {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  ledger.orDots(groupDigits(amount)),
+                  ledger.money(amount),
                   style: const TextStyle(
                     fontSize: TextSize.heading,
                     fontWeight: FontWeight.w800,

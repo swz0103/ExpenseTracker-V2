@@ -295,11 +295,11 @@ class _Pair extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: ledger.orDots(groupDigits(now)),
+                      text: ledger.money(now),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     TextSpan(
-                      text: ' ／$thenLabel ${ledger.orDots(groupDigits(then))}',
+                      text: ' ／$thenLabel ${ledger.money(then)}',
                       style: mutedSmall,
                     ),
                   ],

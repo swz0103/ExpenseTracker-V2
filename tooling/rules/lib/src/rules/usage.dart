@@ -314,3 +314,35 @@ final class TextLiterals extends FileRule {
     return visitor.found;
   }
 }
+
+/// B10: an amount is written for people by the display layer, through
+/// `ShownAmounts` (`money`, `moneyIn`, `shares`), which knows whether
+/// amounts are hidden and in what currency; a `groupDigits(` call
+/// anywhere else writes a figure by hand and says no currency (review 54
+/// #1, the shape of review 41 #2).
+final class GroupDigitsByHand extends FileRule {
+  const GroupDigitsByHand();
+
+  @override
+  String get id => 'B10-group-digits';
+
+  @override
+  String get purpose =>
+      'the app groups a figure with groupDigits outside the display layer';
+
+  @override
+  bool appliesTo(SourceFile file) =>
+      file.isUnder(appLib) && !file.isUnderAny(groupDigitsOwners);
+
+  @override
+  List<Violation> checkFile(SourceFile file) => [
+    for (final call in callsIn(file))
+      if (call.target == null && call.name == 'groupDigits')
+        Violation(
+          id,
+          file.path,
+          file.lineOfNode(call.node),
+          'a figure grouped by hand: use money, moneyIn or shares',
+        ),
+  ];
+}

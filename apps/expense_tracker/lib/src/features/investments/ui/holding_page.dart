@@ -201,7 +201,7 @@ class HoldingDividendCard extends StatelessWidget {
                 ),
               ),
               Text(
-                ledger.orDots(groupDigits(total)),
+                ledger.money(total),
                 style: const TextStyle(
                   fontSize: TextSize.large,
                   fontWeight: FontWeight.w800,
@@ -222,7 +222,7 @@ class HoldingDividendCard extends StatelessWidget {
                 // Exception to amounts with their currency: a guess, not
                 // an entry, and the dividend card is in NT\$ throughout
                 // (its total and 已實現 too).
-                '約 ${ledger.orDots(groupDigits(coming.amount))}',
+                '約 ${ledger.money(coming.amount)}',
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
             ],
@@ -323,8 +323,8 @@ class _TradeBoard extends StatelessWidget {
           color: _buyColor,
           title: '期初持有',
           when: '',
-          detail: '${ledger.orDots(groupDigits(l.shares))} 股',
-          amount: '成本 ${ledger.orDots(groupDigits(l.cost))}',
+          detail: '${ledger.shares(l.shares)} 股',
+          amount: '成本 ${ledger.money(l.cost)}',
           amountColor: AppColors.ink,
         ),
     ];
@@ -496,9 +496,9 @@ class _SoldOut extends StatelessWidget {
             ),
           ),
           Text(
-            '賣出 ${ledger.orDots(groupDigits(sold))} · '
-            '買進 ${ledger.orDots(groupDigits(paid))}'
-            '${dividends == 0 ? '' : ' · 股息 ${ledger.orDots(groupDigits(dividends))}'}',
+            '賣出 ${ledger.money(sold)} · '
+            '買進 ${ledger.money(paid)}'
+            '${dividends == 0 ? '' : ' · 股息 ${ledger.money(dividends)}'}',
             style: mutedSmall,
           ),
         ],

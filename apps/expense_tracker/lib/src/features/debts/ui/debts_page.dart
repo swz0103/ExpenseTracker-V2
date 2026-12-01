@@ -181,7 +181,7 @@ class _BothWays extends StatelessWidget {
             Expanded(
               child: half(
                 '別人欠你',
-                ledger.orDots(groupDigits(lent)),
+                ledger.money(lent),
                 countOf(people, CountUnit.people),
                 lent > 0 ? AppColors.positive : AppColors.ink,
               ),
@@ -190,7 +190,7 @@ class _BothWays extends StatelessWidget {
             Expanded(
               child: half(
                 '你還欠',
-                ledger.orDots(groupDigits(borrowed)),
+                ledger.money(borrowed),
                 '${countOf(loans, CountUnit.entries)}貸款',
                 AppColors.ink,
               ),

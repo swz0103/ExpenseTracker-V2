@@ -86,7 +86,7 @@ class DebtLoanCard extends StatelessWidget {
       // it; the ring's share last.
       label: [
         loan.name,
-        if (principal != null) '原借 ${ledger.orDots(groupDigits(principal))}',
+        if (principal != null) '原借 ${ledger.money(principal)}',
         '尚欠 $owed',
         if (share != null) '已還 ${ratioWholePercent(share)}',
       ].join('，'),
@@ -119,7 +119,7 @@ class DebtLoanCard extends StatelessWidget {
                 ),
                 if (principal != null)
                   OneLine(
-                    '原借 ${ledger.orDots(groupDigits(principal))}',
+                    '原借 ${ledger.money(principal)}',
                     style: TextStyle(fontSize: TextSize.small, color: ink),
                   ),
               ],
