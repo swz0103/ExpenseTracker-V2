@@ -372,7 +372,7 @@ M('balance',BS,'return low == 0 ? 0 : totals[low - 1];','return low == 0 ? 0 : t
 M('balance',BS,'return total + running.until(end);','return running.until(end);')
 M('balance',BS,'if (!countsOn(day, today)) continue;','')  # 23 flowOf as of today
 M('balance',BS,'if (!countsOn(at, day)) {','if (at.isAfter(day.add(const Duration(days: 1)))) {')  # 24 tomorrow counted
-M('balance',BS,'invested += timesPrice(_holdings.sharesOn(h.code, day), h.price);','invested += timesPrice(_holdings.sharesOn(h.code, _today()), h.price);')  # 25
+M('balance',BS,'timesPrice(_holdings.sharesOn(h.code, day), h.price);','timesPrice(_holdings.sharesOn(h.code, _today()), h.price);')  # 25
 M('balance',BS,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','final to = _firstAtOrAfter(last.microsecondsSinceEpoch);')
 M('balance',BS,"('flow', account, month.year, month.month, today),","('flow', account, month.year, month.month),")
 M('balance',BS,"        weeks,\n        _today(),\n      ), () => _weeklyChanges","        weeks,\n      ), () => _weeklyChanges")
@@ -404,18 +404,18 @@ M('report',RSV,'final month = monthStart(_today(), -back);','final month = month
 M('report',RSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
 M('report',RSV,'(sum, e) => sum + e.dividendNet','(sum, e) => sum + e.settlement')
 M('report',RSV,'if (e.type == type) {','if (e.type != type) {')  # 22
-M('report',RSV,'for (final e in countedOn(_entries.all, _today())) {\n      for (final tag in e.tags) {','for (final e in _entries.all) {\n      for (final tag in e.tags) {')  # 23 tagStats as of today
+M('report',RSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
 M('report',RSV,'countedOn(_entries.inMonth(year, month), _today());','_entries.inMonth(year, month);')
 M('report',RSV,'if (e.type != EntryType.expense','if (e.type == EntryType.expense')
 M('report',RSV,'totals[name] = (totals[name] ?? 0) + value;','totals[name] = (totals[name] ?? 0) - value;')
 M('report',RSV,'DateTime get firstDay => _entries.firstDate ?? _today();','DateTime get firstDay => _today();')
 M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e in entries) {')  # totalsOf
 M('report',RSV,'int spentOn(DateTime day) => countedOn(\n    _entries.onDay(day),\n    _today(),\n  ).fold','int spentOn(DateTime day) => _entries.onDay(day).fold')
-M('report',RSV,']..sort((a, b) => b.$2.compareTo(a.$2));',']..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
+M('report',RSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
 M('report',RSV,'..sort((a, b) => b.$2.compareTo(a.$2)),','..sort((a, b) => a.$2.compareTo(b.$2)),')  # merchantStats order
 M('report',RSV,"_cache.remember(('owedBy', person, _today()), () {","_cache.remember(('owedBy', person), () {")
 M('report',RSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
-M('report',RSV,'return [...used, ...known.difference(used.toSet())];','return [...used];')
+M('report',RSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
 M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.merchant] = (counts[e.merchant] ?? 0) + 2;')
 
 # ---------------- budget ----------------
@@ -434,7 +434,7 @@ M('budget',BU,'(left > 0 ? left : 0)','left')
 M('budget',BU,'final last = monthStart(DateTime.utc(year, month), -1);','final last = monthStart(DateTime.utc(year, month), -2);')  # 12
 M('budget',BU,'budget.limit - spentAgainst(budget, last.year, last.month)','budget.limit + spentAgainst(budget, last.year, last.month)')
 M('budget',BU,'total += spendingUnder(e, budget.category, _parentOf);','total -= spendingUnder(e, budget.category, _parentOf);')  # 14
-M('budget',BU,'if (budget.category == allSpending) return','if (budget.category != allSpending) return')
+M('budget',BU,'if (budget.category == allSpending) return _reports','if (budget.category != allSpending) return _reports')
 M('budget',BU,'if (e.tags.contains(tag)) total += e.spending;','if (!e.tags.contains(tag)) total += e.spending;')
 M('budget',BU,'for (final e in countedOn(_entries.inMonth(year, month), _today())) {\n      if (e.tags','for (final e in _entries.inMonth(year, month)) {\n      if (e.tags')
 M('budget',BU,'for (final e in countedOn(_entries.inMonth(year, month), _today())) {\n      total += spendingUnder','for (final e in _entries.inMonth(year, month)) {\n      total += spendingUnder')  # 18
@@ -504,9 +504,9 @@ M('recurring',RE,'if (!item.active) return null;\n    final next','final next')
 M('recurring',RE,'when !d.isAfter(_today())) r,','when d.isBefore(_today())) r,')
 M('recurring',RE,'when d.isAfter(_today())) (r, d),','when !d.isBefore(_today())) (r, d),')
 M('recurring',RE,']..sort((a, b) => a.$2.compareTo(b.$2));',']..sort((a, b) => b.$2.compareTo(a.$2));')
-M('recurring',RE,'final date = pending.isAfter(_today()) ? _today() : pending;','final date = pending;')
+M('recurring',RE,'return pending.isAfter(_today()) ? _today() : pending;','return pending;')
 M('recurring',RE,'type: item.income ? EntryType.income : EntryType.expense,','type: item.income ? EntryType.expense : EntryType.income,')
-M('recurring',RE,'home: currency == homeCode || date != _today()','home: currency == homeCode')
+M('recurring',RE,'final found when found.isTodays && date != _today() => null,','final found when false => null,')
 M('recurring',RE,'final pending = day ?? pendingDate(item) ?? _today();','final pending = pendingDate(item) ?? _today();')
 M('recurring',RE,"('settled', item, _today()),","('settled', item),")
 
