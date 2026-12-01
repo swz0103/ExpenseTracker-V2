@@ -203,6 +203,46 @@ void main() {
       expect(book.balances.balance('p'), 10000);
     });
 
+    test('a payback beyond what is owed waits for the next sum paid for '
+        'them', () {
+      final book = Book(
+        accounts: const [
+          Account('bank', '銀行', AccountKind.bank, 100000),
+          Account('p', '小明', AccountKind.receivable, 0),
+        ],
+        entries: [
+          Entry(
+            id: 'l1',
+            date: DateTime.utc(2026, 10, 1),
+            type: EntryType.transfer,
+            amount: 100,
+            account: 'bank',
+            to: 'p',
+          ),
+          entry(
+            'x',
+            amount: 150,
+            account: 'p',
+            date: DateTime.utc(2026, 10, 2),
+          ),
+          Entry(
+            id: 'l2',
+            date: DateTime.utc(2026, 10, 3),
+            type: EntryType.transfer,
+            amount: 80,
+            account: 'bank',
+            to: 'p',
+          ),
+        ],
+      );
+      // 150 back: 100 clears l1, 50 is ahead and takes 50 off l2: 30.
+      expect(
+        [for (final (e, left) in book.reports.owedBy('p')) (e.id, left)],
+        [('l2', 30)],
+      );
+      expect(book.balances.balance('p'), 30);
+    });
+
     test('review 58, 1: what was owed from the start and not paid back is '
         'its own last row, and the list adds up to the balance', () {
       final book = Book(
