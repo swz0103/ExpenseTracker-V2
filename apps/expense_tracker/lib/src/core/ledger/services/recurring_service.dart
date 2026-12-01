@@ -314,6 +314,12 @@ final class RecurringService {
     return settled(item)[e.id];
   }
 
+  /// Whether [item] has a rate to count it in NT$ by: one kept in NT$,
+  /// or in a currency with today's rate (review 67 5).
+  bool rated(Recurring item) =>
+      _market.toHome(item.amount, _accounts.resolve(item.account).currency) !=
+      null;
+
   /// [item]'s amount in whole NT$ at today's rate; 0 without one.
   int worth(Recurring item) =>
       _market.toHome(item.amount, _accounts.resolve(item.account).currency) ??
