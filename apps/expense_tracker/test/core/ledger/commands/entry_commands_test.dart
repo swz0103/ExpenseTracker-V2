@@ -792,24 +792,57 @@ void main() {
       expect(l.balanceService.balance('bank2'), 100000 - 100 + 80);
     });
 
-    test('a purchase moved to an account of another currency takes its '
-        'refund along, worth its share at home', () {
+    test('a purchase with refunds is not moved to an account of another '
+        'currency (D133)', () {
       final l = refunded(paid: 'bank', split: false);
       final p = l.entries.byId('p')!;
-      l.entryCommands.replace(
-        Entry(
-          id: 'p',
-          date: p.date,
-          type: p.type,
-          amount: 100,
-          account: 'usd',
-          category: p.category,
-          home: 3200,
+      final r = l.entries.byId('r')!;
+      expect(
+        () => l.entryCommands.replace(
+          Entry(
+            id: 'p',
+            date: p.date,
+            type: p.type,
+            amount: 100,
+            account: 'usd',
+            category: p.category,
+            home: 3200,
+          ),
+        ),
+        throwsA(
+          isA<RecordRefused>().having((e) => e.issues, 'issues', [
+            isA<RefundedOtherCurrency>(),
+          ]),
         ),
       );
+      // Nothing changed: the refund still gives back NT\$80 to 銀行.
+      expect(l.entries.byId('p'), same(p));
+      expect(l.entries.byId('r'), same(r));
+    });
+
+    test('a purchase with refunds is not dated after them (review 61 4)', () {
+      final l = refunded(paid: 'bank', split: false);
+      final p = l.entries.byId('p')!;
       final r = l.entries.byId('r')!;
-      // 3200 × 80 / 100 = 2560.
-      expect((r.account, r.home), ('usd', 2560));
+      expect(
+        () => l.entryCommands.replace(
+          Entry(
+            id: 'p',
+            date: r.date.add(const Duration(days: 2)),
+            type: p.type,
+            amount: p.amount,
+            account: p.account,
+            category: p.category,
+            tags: p.tags,
+          ),
+        ),
+        throwsA(
+          isA<RecordRefused>().having((e) => e.issues, 'issues', [
+            isA<RefundedBeforeSpending>(),
+          ]),
+        ),
+      );
+      expect(l.entries.byId('p'), same(p));
     });
 
     test('改分類 carries the category to the refunds', () {
