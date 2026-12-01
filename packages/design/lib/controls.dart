@@ -64,7 +64,7 @@ class Segments extends StatelessWidget {
                         fontWeight: i == selected
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: i == selected ? selectedColor : AppColors.accent,
+                        color: i == selected ? selectedColor : AppColors.muted,
                       ),
                     ),
                   ),

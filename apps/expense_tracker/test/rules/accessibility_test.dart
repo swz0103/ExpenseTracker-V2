@@ -79,8 +79,10 @@ void main() {
 /// a ratchet, only to shrink. As found when DS-1 widened the check
 /// (2026-12-01); DS-2 cleared the date pickers and the time wheel by
 /// taking their weekday, out-of-month and unchosen words to `hint`
-/// (review 65 #6). Left: the trade tabs, the more-icons captions,
-/// 篩選's dash, 新增帳戶's currency chip and a picked category chip.
+/// (review 65 #6), and the unchosen words of Segments to `muted`, which
+/// clears the dark trade tabs. Left: the light investment form, the
+/// more-icons captions and 新增帳戶's chip (the account form FEAT-1 is
+/// rewriting), 篩選's dash and a picked category chip.
 const lowContrast = <String>{
   'light, 篩選',
   'light, 新增帳戶',
@@ -88,9 +90,7 @@ const lowContrast = <String>{
   'light, 記一筆 投資',
   'light, review: 記一筆 買進',
   'dark, 帳戶 更多圖示',
-  'dark, 記一筆 投資',
   'dark, 記一筆 全部分類',
-  'dark, review: 記一筆 買進',
 };
 
 /// Names a screen reader reads with the same words twice: a card's own
