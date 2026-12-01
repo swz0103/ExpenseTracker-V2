@@ -110,6 +110,44 @@ final class _Mixed extends SyncJob implements PriceHistory {
   }
 }
 
+/// Month averages from [first]'s month at first (D137), then every day
+/// from [first] once [more] completes (review 77, 3).
+final class _AveragesThenDays extends SyncJob implements PriceHistory {
+  _AveragesThenDays(this.first, this.today) : super('收盤價');
+
+  final DateTime first;
+  final DateTime today;
+  final more = Completer<void>();
+
+  @override
+  Future<void> refresh({bool force = false}) async {}
+
+  @override
+  Future<PriceLine> history(
+    String code,
+    DateTime from, {
+    void Function(PriceLine closes)? onPartial,
+  }) async {
+    final months = [
+      for (
+        var m = DateTime.utc(first.year, first.month);
+        !m.isAfter(today);
+        m = DateTime.utc(m.year, m.month + 1)
+      )
+        m,
+    ];
+    onPartial?.call(
+      PriceLine([for (final m in months) (m, 500.0)], averages: months.toSet()),
+    );
+    await more.future;
+    final day = DateTime.utc(first.year, first.month, first.day);
+    return PriceLine([
+      for (var d = day; !d.isAfter(today); d = d.add(const Duration(days: 1)))
+        (d, 600.0),
+    ]);
+  }
+}
+
 void main() {
   late Ledger ledger;
   setUp(() => ledger = demoLedger());
@@ -299,5 +337,27 @@ void main() {
         expect(prices.asked.last, from);
       });
     }
+  });
+
+  testWidgets('review 77, 3 and 4: a buy picked on a month\'s average is '
+      'grouped again on its own day once the days are read', (tester) async {
+    final buy = firstBuy();
+    final prices = _AveragesThenDays(buy.date, ledger.today);
+    await open(tester, market: prices);
+    final box = tester.getRect(find.bySemanticsLabel('走勢圖'));
+    for (var y = 0.0; y < 190; y += 10) {
+      await tester.tapAt(box.topLeft + Offset(1, y));
+      await tester.pump();
+      if (find.textContaining('買 ').evaluate().isNotEmpty) break;
+    }
+    expect(find.textContaining('買 '), findsOneWidget);
+    prices.more.complete();
+    await tester.pumpAndSettle();
+    // Only the buys of its own day stay picked, read by their full date.
+    expect(
+      find.textContaining('${buy.date.year}/${buy.date.month}/${buy.date.day}'),
+      findsWidgets,
+    );
+    expect(find.textContaining('買 ${buy.shares} 股'), findsOneWidget);
   });
 }
