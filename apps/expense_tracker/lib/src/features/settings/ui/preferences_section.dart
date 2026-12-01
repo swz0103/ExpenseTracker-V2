@@ -6,6 +6,7 @@ import 'package:design/design_system.dart';
 
 import '../../overview/forms/overview_editor.dart';
 import '../../overview/forms/widget_face.dart';
+import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/platform/preferences.dart';
 import '../../../core/platform/preference_choices.dart';
@@ -18,9 +19,27 @@ import 'package:design/spacing.dart';
 /// 標準), what the home-screen widget shows, the overview's blocks, and
 /// the broker's discount a trade's fee is suggested at.
 class AppearanceSection extends StatelessWidget {
-  const AppearanceSection({super.key, required this.preferences});
+  const AppearanceSection({
+    super.key,
+    required this.preferences,
+    required this.ledger,
+  });
 
   final Preferences preferences;
+
+  /// The book, which keeps the broker's terms (D146).
+  final Ledger ledger;
+
+  BrokerSettings get _broker => ledger.settings.broker;
+
+  void _setBroker({int? discount, int? minimumFee, int? oddLotFee}) =>
+      ledger.settingsCommands.setBroker(
+        _broker.copyWith(
+          discount: discount,
+          minimumFee: minimumFee,
+          oddLotFee: oddLotFee,
+        ),
+      );
 
   // What search finds here (N8): each topic marks its card.
   static const topics = [
@@ -111,16 +130,16 @@ class AppearanceSection extends StatelessWidget {
       title: BrokerDiscountText.title,
       detail: BrokerDiscountText.detail,
       body: (context) => ListenableBuilder(
-        listenable: preferences.watch(const {PreferenceTopic.trading}),
+        listenable: ledger.watch(const {}),
         builder: (context, _) => Column(
           children: [
             for (final (i, row) in BrokerDiscountText.rows.indexed) ...[
               if (i > 0) const SizedBox(height: Space.s2),
               Segments(
                 labels: [for (final d in row) discountName(d)],
-                selected: row.indexOf(preferences.brokerDiscount),
+                selected: row.indexOf(_broker.discount),
                 selectedColor: SettingsColors.brokerDiscount,
-                onChanged: (k) => preferences.update(brokerDiscount: row[k]),
+                onChanged: (k) => _setBroker(discount: row[k]),
               ),
             ],
           ],
@@ -139,9 +158,9 @@ class AppearanceSection extends StatelessWidget {
       title: BrokerMinimumText.title,
       detail: BrokerMinimumText.detail,
       body: (context) => ListenableBuilder(
-        listenable: preferences.watch(const {PreferenceTopic.trading}),
+        listenable: ledger.watch(const {}),
         builder: (context, _) {
-          final now = preferences.brokerMinimums;
+          final now = _broker.minimums;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -150,13 +169,13 @@ class AppearanceSection extends StatelessWidget {
                   BrokerMinimumText.boardLot,
                   BrokerMinimumText.boardLots,
                   now.boardLot,
-                  (int f) => preferences.update(minimumFee: f),
+                  (int f) => _setBroker(minimumFee: f),
                 ),
                 (
                   BrokerMinimumText.oddLot,
                   BrokerMinimumText.oddLots,
                   now.oddLot,
-                  (int f) => preferences.update(oddLotMinimumFee: f),
+                  (int f) => _setBroker(oddLotFee: f),
                 ),
               ].indexed) ...[
                 if (i > 0) const SizedBox(height: Space.s2),
@@ -222,7 +241,7 @@ class AppearanceSection extends StatelessWidget {
         glyph: Glyph.percent,
         color: SettingsColors.brokerDiscount,
         title: BrokerDiscountText.title,
-        detail: discountName(preferences.brokerDiscount),
+        detail: discountName(_broker.discount),
         onTap: () => _pickDiscount(context),
       ),
       SettingCard(
@@ -230,7 +249,7 @@ class AppearanceSection extends StatelessWidget {
         glyph: Glyph.percent,
         color: SettingsColors.brokerDiscount,
         title: BrokerMinimumText.title,
-        detail: BrokerMinimumText.summary(preferences.brokerMinimums),
+        detail: BrokerMinimumText.summary(_broker.minimums),
         onTap: () => _pickMinimums(context),
       ),
     ]);

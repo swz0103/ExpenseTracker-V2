@@ -83,7 +83,6 @@ class SettingsPage extends StatelessWidget {
           PreferenceTopic.phoneBackup,
           PreferenceTopic.driveBackup,
           PreferenceTopic.homeWidget,
-          PreferenceTopic.trading,
         }),
         ?services.drive,
         ?services.phone,
@@ -301,7 +300,8 @@ class SettingsPage extends StatelessWidget {
         ),
       ],
       SettingsDestination.appearance => [
-        if (preferences != null) AppearanceSection(preferences: preferences),
+        if (preferences != null)
+          AppearanceSection(preferences: preferences, ledger: ledger),
       ],
       SettingsDestination.about => [
         AboutSection(ledger: ledger, services: services),

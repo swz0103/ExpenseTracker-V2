@@ -1,5 +1,3 @@
-import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -14,7 +12,6 @@ import 'package:design/words/words.dart';
 
 import '../features/entries/forms/composer.dart';
 import '../core/ledger/ledger.dart';
-import '../core/ledger/trading.dart' show defaultBrokerDiscount;
 import '../core/widgets/entry_tile.dart' show deleteEntries;
 import '../core/widgets/problem_note.dart';
 import '../core/platform/quick_action.dart';
@@ -129,6 +126,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     widget.ledger.problem.addListener(_report);
+    _bringBrokerIntoBook();
     widget.services.quick?.addListener(_quickAction);
     // An action the app was opened with waits for the first frame; so
     // does answering every stock's holdings, a step between frames, which
@@ -140,6 +138,17 @@ class _AppShellState extends State<AppShell> {
   }
 
   final _betweenFrames = BetweenFrames();
+
+  /// Brings the broker's terms an earlier version kept on this phone into
+  /// the book, once (D146): from then on the book is their one source,
+  /// and the phone forgets them.
+  void _bringBrokerIntoBook() {
+    final preferences = widget.services.preferences;
+    final phone = preferences?.legacyBroker;
+    if (phone == null) return;
+    widget.ledger.settingsCommands.adoptFromPhone(phone);
+    preferences!.forgetLegacyBroker();
+  }
 
   @override
   void dispose() {
@@ -198,11 +207,8 @@ class _AppShellState extends State<AppShell> {
       refundOf: refundOf,
       photos: widget.services.receipts,
       scan: widget.services.scanQr,
-      brokerDiscount:
-          widget.services.preferences?.brokerDiscount ?? defaultBrokerDiscount,
-      brokerMinimums:
-          widget.services.preferences?.brokerMinimums ??
-          BrokerMinimums.standard,
+      brokerDiscount: ledger.settings.broker.discount,
+      brokerMinimums: ledger.settings.broker.minimums,
     );
     if (result == null || !mounted) return;
     final (outcome, saved) = result;

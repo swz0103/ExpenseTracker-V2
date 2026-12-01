@@ -106,6 +106,8 @@ const recordFields = <String, Set<String>>{
     'firstDue',
   },
   'trash': {'on', 'entry', 'letGo', 'spentOn'},
+  // The book's settings (D146), book_settings_json.dart.
+  'setting': {'discount', 'minimumFee', 'oddLotMinimumFee'},
 };
 
 /// The row's own fields, kept by the data source beside each record.
