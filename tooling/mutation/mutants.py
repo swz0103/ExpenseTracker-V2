@@ -426,13 +426,13 @@ M('budget',BU,'if (passed >= days || passed == 0) return spent;','if (passed > d
 M('budget',BU,'if (passed >= days || passed == 0) return spent;','if (passed >= days) return spent;')
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * days ~/ passed;')  # 05
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * passed ~/ days + _roundsUp(own * days, passed);')  # 06
-M('budget',BU,'if (!budget.carry || budget.limit == 0) return budget.limit;','if (!budget.carry) return budget.limit;')
-M('budget',BU,'if (!budget.carry || budget.limit == 0) return budget.limit;','if (budget.carry || budget.limit == 0) return budget.limit;')
+M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (!budget.carry) return limit;')
+M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (budget.carry || limit == 0) return limit;')
 M('budget',BU,'last.isBefore(since)','!last.isAfter(since)')
 M('budget',BU,'last.isBefore(since)','last.isAfter(since)')
-M('budget',BU,'left.clamp(0, budget.limit)','left')
+M('budget',BU,'left.clamp(0, before)','left')
 M('budget',BU,'final last = monthStart(DateTime.utc(year, month), -1);','final last = monthStart(DateTime.utc(year, month), -2);')  # 12
-M('budget',BU,'budget.limit - spentAgainst(budget, last.year, last.month)','budget.limit + spentAgainst(budget, last.year, last.month)')
+M('budget',BU,'before - spentAgainst(budget, last.year, last.month)','before + spentAgainst(budget, last.year, last.month)')
 M('budget',BU,'total += spendingUnder(e, budget.category, _parentOf);','total -= spendingUnder(e, budget.category, _parentOf);')  # 14
 M('budget',BU,'if (budget.category == allSpending) return _reports','if (budget.category != allSpending) return _reports')
 M('budget',BU,'if (e.tags.contains(tag)) total += e.spending;','if (!e.tags.contains(tag)) total += e.spending;')
@@ -479,14 +479,14 @@ M('statement',SS,'for (final e in countedOn(_entries.ofAccount(card.id), _today(
 # ---------------- recurring ----------------
 # Rewritten after review 11 (settled days, nearest day): a fresh set.
 RE = SVC + 'recurring_service.dart'
-M('recurring',RE,'var from = booked == null || booked.isEmpty ? _today() : booked.first.date;','var from = booked == null || booked.isEmpty ? _today() : booked.last.date;')
+M('recurring',RE,'(booked == null || booked.isEmpty ? _today() : booked.first.date);','(booked == null || booked.isEmpty ? _today() : booked.last.date);')
 M('recurring',RE,'if (back != null && back.isBefore(from)) from = back;','if (back != null && back.isAfter(from)) from = back;')
 M('recurring',RE,'final latest = booked.last.date.isAfter(_today())\n        ? booked.last.date\n        : _today();','final latest = _today();')
 M('recurring',RE,'for (final m in monthStarts(first, monthStart(latest, 1)))','for (final m in monthStarts(first, latest))')
 M('recurring',RE,'final last = e.date.isAfter(_today()) ? e.date : _today();','final last = e.date;')
 M('recurring',RE,'if (!d.isAfter(last) ||','if (d.isBefore(last) ||')
 M('recurring',RE,'(d.year == e.date.year && d.month == e.date.month))\n            d,','(d.year == e.date.year))\n            d,')
-M('recurring',RE,'return d.year == date.year && d.month == date.month ? 1 : 2;','return d.year == date.year && d.month == date.month ? 2 : 1;')
+M('recurring',RE,'return d.year == date.year && d.month == date.month ? 2 : 3;','return d.year == date.year && d.month == date.month ? 3 : 2;')
 M('recurring',RE,'if (rd < rb) best = d;','if (rd > rb) best = d;')
 M('recurring',RE,'if (gap < 0 || (gap == 0 && d.isBefore(b))) best = d;','if (gap < 0 || (gap == 0 && d.isAfter(b))) best = d;')
 M('recurring',RE,'? d.compareTo(b)','? b.compareTo(d)')
@@ -495,9 +495,9 @@ M('recurring',RE,'final end = monthEnd(_today().year, _today().month);','final e
 M('recurring',RE,'return days.isEmpty ? null : days.first;','return days.isEmpty ? null : days.last;')
 M('recurring',RE,'if (!item.active) return const [];','')
 M('recurring',RE,'monthStarts(from.isBefore(open) ? open : from, to)','monthStarts(from, to)')
-M('recurring',RE,'if (!d.isBefore(from) && !d.isAfter(to) && !booked.contains(d)) {','if (d.isAfter(from) && !d.isAfter(to) && !booked.contains(d)) {')
-M('recurring',RE,'if (!d.isBefore(from) && !d.isAfter(to) && !booked.contains(d)) {','if (!d.isBefore(from) && d.isBefore(to) && !booked.contains(d)) {')
-M('recurring',RE,'if (!d.isBefore(from) && !d.isAfter(to) && !booked.contains(d)) {','if (!d.isBefore(from) && !d.isAfter(to)) {')
+M('recurring',RE,'if (!d.isBefore(from) &&\n            !d.isAfter(to) &&','if (d.isAfter(from) &&\n            !d.isAfter(to) &&')
+M('recurring',RE,'            !d.isAfter(to) &&\n            !booked.contains(d) &&','            d.isBefore(to) &&\n            !booked.contains(d) &&')
+M('recurring',RE,'            !booked.contains(d) &&\n            enteredByHand(item, d) == null) {','            enteredByHand(item, d) == null) {')
 M('recurring',RE,'final next = monthStart(_today(), 1);','final next = monthStart(_today(), 2);')
 M('recurring',RE,'if (!item.skipped.contains(d)) return d;','return d;')
 M('recurring',RE,'if (!item.active) return null;\n    final next','final next')
@@ -550,9 +550,9 @@ M('cardsummary',CSM,'int get daysGone => today.difference(end).inDays;','int get
 M('cardsummary',CSM,'    }\n    return nextClose;\n  }','    }\n    return end;\n  }')  # 15
 M('cardsummary',CSM,'if (value == nextClose) return key;','if (value != nextClose) return key;')
 M('cardsummary',CSM,'Entry? get payment => owed == 0\n      ? null','Entry? get payment => owed < 0\n      ? null')
-M('cardsummary',CSM,'for (var month = 1; month <= today.month; month++) {','for (var month = 1; month < today.month; month++) {')
+M('cardsummary',CSM,'if (!e.date.isBefore(year)) thisYear += part;','if (e.date.isAfter(year)) thisYear += part;')
 M('cardsummary',CSM,'if (e.mark == mark) return e.amount;','if (e.mark == mark) return -e.amount;')  # 19
-M('cardsummary',CSM,'if (e.date.isAfter(end)) total += _markedPart(e, mark);','if (!e.date.isBefore(end)) total += _markedPart(e, mark);')  # 20
+M('cardsummary',CSM,'if (e.date.isAfter(end)) sinceClose += part;','if (!e.date.isBefore(end)) sinceClose += part;')  # 20
 M('cardsummary',CSM,'late final int debt = -_balances.balance(card.id);','late final int debt = _balances.balance(card.id);')
 M('cardsummary',CSM,'int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay;','int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay + 1;')
 M('cardsummary',CSM,'int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay;','int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay + 1;')
@@ -560,8 +560,8 @@ M('cardsummary',CSM,'reward ? otherIncomeCategory : feeCategory','reward ? feeCa
 M('cardsummary',CSM,'late final int pending = plans.fold(0, (sum, e) => sum + unbilledOf(e));','late final int pending = plans.fold(0, (sum, e) => sum - unbilledOf(e));')
 M('cardsummary',CSM,'if (e.account != card.id) return 0;','')
 M('cardsummary',CSM,'_entries.byId(of)?.mark == mark) return -e.amount;','_entries.byId(of)?.mark == mark) return e.amount;')
-M('cardsummary',CSM,'for (final e in countedOn(_entries.inMonth(year, month), today)) {','for (final e in _entries.inMonth(year, month)) {')
-M('cardsummary',CSM,'for (final e in countedOn(_entries.all, today)) {','for (final e in _entries.all) {')
+M('cardsummary',CSM,'for (final e in countedOn(_entries.ofAccount(card.id), today)) {','for (final e in _entries.ofAccount(card.id)) {')
+M('cardsummary',CSM,'if (e.date.isBefore(year) && !e.date.isAfter(end)) continue;','if (e.date.isBefore(year) && e.date.isAfter(end)) continue;')
 
 # ---------------- amount.dart ----------------
 AM = 'packages/design/lib/display/amount.dart'
