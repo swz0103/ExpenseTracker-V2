@@ -10,6 +10,7 @@ import '../../../core/widgets/pickers.dart';
 import '../../../core/widgets/problem_note.dart';
 import '../../../core/design_system/glyphs.dart';
 import '../../../core/formatting/words.dart';
+import '../../../core/platform/picked_file.dart';
 import '../../../core/design_system/theme.dart';
 import '../../../core/design_system/design_system.dart';
 import '../model/import_export.dart';
@@ -121,6 +122,10 @@ class _ImportPageState extends State<_ImportPage> {
     final FileText? read;
     try {
       read = await readFile();
+    } on PickedFileTooLarge catch (error) {
+      // Not copied in, so not read: said, not logged (review 60).
+      if (mounted) showNote(context, importFileTooLargeWords(error.maxBytes));
+      return;
     } on Object catch (error) {
       ErrorLog.instance.record('讀取匯入檔', error);
       if (mounted) showNote(context, importUnreadableFileWords);

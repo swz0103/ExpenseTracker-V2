@@ -220,7 +220,7 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
             startup: startup,
             sources: Platform.isAndroid
                 ? RestoreSources(
-                    pickFile: androidPickFile,
+                    pickFile: androidPickBackup,
                     drive: androidDrive,
                     cacheDirectory: androidCacheDirectory,
                     deliveredRevision: _deliveredRevision,
