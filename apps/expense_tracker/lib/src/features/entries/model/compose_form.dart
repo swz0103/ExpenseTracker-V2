@@ -162,6 +162,14 @@ final class ComposeForm {
   String? keptGroup;
   var fee = 0;
 
+  /// For a repayment into a loan: the period it pays (D144), as the
+  /// draft proposed it or the person changed it; null when not said.
+  int? loanPeriod;
+
+  /// For a repayment that prepays a loan: what the person chose it does
+  /// (D145); null until chosen.
+  LoanPrepay? prepay;
+
   /// What a foreign amount is worth in NT$, and what a transfer between
   /// currencies delivers, as typed; null works them out at today's rate.
   int? home;
@@ -223,6 +231,7 @@ final class ComposeForm {
         entry.note.isNotEmpty;
     parts = entry.parts.isEmpty ? null : [...entry.parts];
     fee = entry.type == EntryType.transfer ? entry.fee : 0;
+    loanPeriod = entry.loanPeriod;
     home = entry.home;
     received = entry.received;
     premium = entry.type == EntryType.dividend ? entry.tax : null;
@@ -451,6 +460,7 @@ final class ComposeForm {
       replacing: editing,
     );
     if (found != null) return validationMessage(found);
+    if (prepaid != null && prepay == null) return LoanFormWords.prepayAsk;
     return _refundsProblem(build());
   }
 
@@ -585,6 +595,7 @@ final class ComposeForm {
           : const [],
       fee: kind == EntryType.transfer ? (takesFee ? fee : 0) : tradeFee,
       feeAs: kind == EntryType.transfer && takesFee && fee > 0 ? feeAs : null,
+      loanPeriod: repaysLoan ? loanPeriod : null,
       tax: kind == EntryType.dividend ? (reducing ? 0 : withheld) : tradeTax,
       refundOf: refunded?.id ?? editing?.refundOf,
       installments: onCard ? installments : 0,
