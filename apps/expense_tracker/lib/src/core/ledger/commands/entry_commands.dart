@@ -1,3 +1,7 @@
+// Exception to file length: the one owner of every write of the book's
+// entries; the trash, the edits across many and the shared bookkeeping
+// are already their own files (TrashCommands, EntryBulkEdits,
+// EntryBookkeeping).
 import 'package:ledger_entries/rules.dart'
     show EntryDeleted, SaleExceedsHolding;
 
