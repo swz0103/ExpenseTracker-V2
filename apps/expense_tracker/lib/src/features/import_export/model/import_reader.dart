@@ -628,9 +628,9 @@ final class ImportReader {
 ) => (e.date, e.type, e.amount, e.account, e.note, e.to, e.holding, e.shares);
 
 /// How many entries of the book are the same as [entry] ([_sameAs]).
-// Exception to as-of-today: a duplicate check looks at every entry written.
 int _alreadyIn(ImportBook book, Entry entry) {
   final key = _sameAs(entry);
+  // Exception to as-of-today: a duplicate check looks at every entry written.
   return book.entries
       .inMonth(entry.date.year, entry.date.month)
       .where((e) => _sameAs(e) == key)
