@@ -235,9 +235,15 @@ void main() {
     final buy = firstBuy();
     // The first buy's month keeps its average, the line's first point.
     expect(line.first.$1, DateTime.utc(buy.date.year, buy.date.month));
-    // So the change since the first buy starts from it.
+    // So the change since the first buy starts from it, and says so: a
+    // rough change from that month's average (review 74 #1).
     final moved = ((line.last.$2 - 500) * 100 / 500).toStringAsFixed(1);
-    expect(find.text('+$moved%'), findsOneWidget);
+    expect(find.text('≈+$moved%'), findsOneWidget);
+    expect(
+      find.text('自 ${buy.date.year}/${buy.date.month} 月均價'),
+      findsOneWidget,
+    );
+    expect(find.text('從第一次買到現在'), findsNothing);
     // The middle tick is the day halfway in time, not the middle point.
     final span = line.last.$1.difference(line.first.$1).inDays;
     final middle = line.first.$1.add(Duration(days: span ~/ 2));

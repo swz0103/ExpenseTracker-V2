@@ -61,7 +61,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
 
   /// The day under the finger, kept by date while the line fills.
   DateTime? _touched;
-  Entry? _buy;
+
+  /// The buys under the finger: one, or several on one month's average.
+  List<Entry>? _buy;
   var _loading = false;
 
   static const _ranges = ChartWords.ranges;
@@ -129,9 +131,11 @@ class _PriceChartState extends State<HoldingPriceChart> {
   String _price(double p) => stockPrice(p);
 
   /// The point [buy]'s dot sits on: its day's close or, while its month's
-  /// days are not read, that month's average; none on a day not drawn.
+  /// days are not read, that month's average; none on a day not drawn,
+  /// nor for a buy before the span (review 74 #3).
   DateTime? _dotOf(Entry buy, Set<DateTime> days) {
     final day = dayOf(buy.date);
+    if (day.isBefore(_from)) return null;
     if (days.contains(day)) return day;
     final month = monthStart(day);
     return _averages.contains(month) && days.contains(month) ? month : null;
@@ -142,14 +146,19 @@ class _PriceChartState extends State<HoldingPriceChart> {
   Widget _plot(
     List<(DateTime, double)> closes,
     double price,
-    Entry? buy,
+    List<Entry>? buy,
     int? touched,
   ) => LayoutBuilder(
     builder: (context, box) {
       final axis = _Axis(closes, box.maxWidth - _gutter);
       final scale = _Scale.of(closes, widget.average, _height);
       final days = {for (final c in closes) c.$1};
-      final buys = {for (final e in widget.buys) ?_dotOf(e, days): e};
+      // Several buys in one month still read as an average share one
+      // point, and are read together (review 74 #2).
+      final buys = <DateTime, List<Entry>>{};
+      for (final e in widget.buys) {
+        if (_dotOf(e, days) case final at?) (buys[at] ??= []).add(e);
+      }
       // Red when the span closed higher than it began, green when lower.
       final tone = AppColors.ofMarket(closes.last.$2 - closes.first.$2);
       void touch(Offset at) {
@@ -162,7 +171,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
           }
         }
         // A buy within a finger's reach is read as that buy.
-        Entry? near;
+        List<Entry>? near;
         var nearest = 24.0;
         for (final (day, close) in closes) {
           final hit = buys[day];
@@ -194,7 +203,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
               average: widget.average,
               price: price,
               buys: buys.keys.toSet(),
-              chosen: buy == null ? null : _dotOf(buy, days),
+              chosen: buy == null ? null : _dotOf(buy.first, days),
               touched: touched,
               line: markOf(tone),
               fill: tintOf(markOf(tone), 0.25),
@@ -209,11 +218,12 @@ class _PriceChartState extends State<HoldingPriceChart> {
   );
 
   /// How far the price moved from [from] to [to], in per cent, red up and
-  /// green down, after [prefix].
-  Widget _change(double from, double to, String prefix) {
+  /// green down, after [prefix]; marked rough when [rough].
+  Widget _change(double from, double to, String prefix, {bool rough = false}) {
     final up = to >= from;
     return Text(
-      '$prefix${ratioPercent((to - from) / from)}',
+      '$prefix${rough ? ChartWords.roughly : ''}'
+      '${ratioPercent((to - from) / from)}',
       style: TextStyle(
         fontWeight: FontWeight.w800,
         color: up ? AppColors.rise : AppColors.fall,
@@ -224,15 +234,21 @@ class _PriceChartState extends State<HoldingPriceChart> {
   /// The line above the chart: the touched buy, the touched day's close,
   /// or the span shown, then how far the price moved over it.
   Widget _reading(
-    Entry? buy,
+    List<Entry>? buys,
     (DateTime, double)? shown,
     double price,
-    double? first,
-    double? last,
+    (DateTime, double)? first,
+    (DateTime, double)? last,
   ) {
-    final buyPrice = buy == null || buy.shares == 0
-        ? null
-        : buy.amount / buy.shares;
+    final buy = buys?.first;
+    final shares = buys?.fold(0, (sum, e) => sum + e.shares) ?? 0;
+    final paid = buys?.fold(0, (sum, e) => sum + e.amount) ?? 0;
+    final buyPrice = buy == null || shares == 0 ? null : paid / shares;
+    final many = buys != null && buys.length > 1;
+    // A span starting, or ending, on a month's average moved roughly that
+    // much, counted from the average (review 74 #1).
+    final fromAverage = first != null && _averages.contains(first.$1);
+    final rough = fromAverage || (last != null && _averages.contains(last.$1));
     return Row(
       children: [
         if (buy != null) ...[
@@ -250,9 +266,11 @@ class _PriceChartState extends State<HoldingPriceChart> {
           child: buy != null
               ? Text.rich(
                   TextSpan(
-                    text:
-                        '${formatYMd(buy.date)} '
-                        '${ChartWords.bought(groupDigits(buy.shares))}',
+                    text: many
+                        ? '${formatYM(buy.date)} '
+                              '${ChartWords.boughtMany(buys.length, groupDigits(shares))}'
+                        : '${formatYMd(buy.date)} '
+                              '${ChartWords.bought(groupDigits(shares))}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                     children: [
                       if (buyPrice != null)
@@ -265,7 +283,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
                 )
               : Text(
                   shown == null
-                      ? (_range == 3
+                      ? (fromAverage
+                            ? ChartWords.sinceMonthAverage(formatYM(first.$1))
+                            : _range == 3
                             ? ChartWords.sinceFirstBuy
                             : ChartWords.thisSpan)
                       : _averages.contains(shown.$1)
@@ -279,9 +299,13 @@ class _PriceChartState extends State<HoldingPriceChart> {
                 ),
         ),
         if (buyPrice != null && buyPrice > 0)
-          _change(buyPrice, price, ChartWords.thisLot)
-        else if (first != null && last != null && first > 0)
-          _change(first, last, ''),
+          _change(
+            buyPrice,
+            price,
+            many ? ChartWords.theseLots : ChartWords.thisLot,
+          )
+        else if (first != null && last != null && first.$2 > 0)
+          _change(first.$2, last.$2, '', rough: rough),
       ],
     );
   }
@@ -297,9 +321,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
     final shown = closes == null || touched == null || touched >= closes.length
         ? null
         : closes[touched];
-    final first = closes == null || closes.isEmpty ? null : closes.first.$2;
-    final last = closes == null || closes.isEmpty ? null : closes.last.$2;
-    final price = widget.price ?? last ?? 0;
+    final first = closes == null || closes.isEmpty ? null : closes.first;
+    final last = closes == null || closes.isEmpty ? null : closes.last;
+    final price = widget.price ?? last?.$2 ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
