@@ -49,9 +49,11 @@ final class AccountCommands {
   final RecurringRepository _recurring;
   final BalanceService _balances;
 
-  void addAccount(Account account) {
-    _check(account);
+  /// Adds [account], with its [loan]'s terms when it is a loan.
+  void addAccount(Account account, {LoanTerms? loan}) {
+    _check(account, loan);
     _accounts.add(account);
+    _accounts.setLoan(account.id, loan);
     _context.changed(const {Topic.accounts});
     _context.keep(WriteBatch(accounts: [account]));
   }
@@ -59,10 +61,16 @@ final class AccountCommands {
   /// Puts [account] in place of the one with the same id. A person who
   /// still owes money, or is owed it, is not archived ([ArchivedOwing]);
   /// an account anything names keeps its kind ([KindChangeInUse], D125).
-  void updateAccount(Account account) {
-    if (_accounts.byId(account.id) == null) return addAccount(account);
-    account = checked(account);
+  ///
+  /// With [loan], the account's loan terms become `loan.to` (none when
+  /// null); without it, the terms kept stay as they are, as for a rename.
+  void updateAccount(Account account, {({LoanTerms? to})? loan}) {
+    if (_accounts.byId(account.id) == null) {
+      return addAccount(account, loan: loan?.to);
+    }
+    account = checked(account, loan: loan);
     _accounts.replace(account);
+    if (loan != null) _accounts.setLoan(account.id, loan.to);
     _context.changed(const {Topic.accounts});
     _context.keep(WriteBatch(accounts: [account]));
   }
@@ -71,9 +79,10 @@ final class AccountCommands {
   /// id, written nowhere: refused with a [RecordRefused] as it refuses
   /// one. For a change kept together with an entry
   /// (`EntryCommands.save`'s `updating`).
-  Account checked(Account account) {
+  /// [loan] as for [updateAccount]: the terms checked with it.
+  Account checked(Account account, {({LoanTerms? to})? loan}) {
     final before = _accounts.byId(account.id)!;
-    _check(account);
+    _check(account, loan == null ? _accounts.loanOf(account.id) : loan.to);
     if (account.kind != before.kind && isUsed(account.id)) {
       throw RecordRefused(const [KindChangeInUse()]);
     }
@@ -199,15 +208,15 @@ final class AccountCommands {
     balance: _balances.finalBalance(account.id),
   );
 
-  /// Refuses [account] with a [RecordRefused] when the write rules find
-  /// it wrong.
-  static void _check(Account account) {
+  /// Refuses [account], with its [loan]'s terms, with a [RecordRefused]
+  /// when the write rules find it wrong.
+  static void _check(Account account, LoanTerms? loan) {
     final List<RecordIssue> issues = accountIssues(
       name: account.name,
       closingDay: account.closingDay,
       dueDay: account.dueDay,
       limit: account.limit,
-      loanRate: account.loan?.rate,
+      loanRate: loan?.rate,
     );
     if (issues.isNotEmpty) throw RecordRefused(issues);
   }

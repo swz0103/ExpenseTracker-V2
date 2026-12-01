@@ -31,6 +31,7 @@ const draftShelf = 'draft';
 final class DecodedBook {
   DecodedBook._({
     required this.accounts,
+    required this.loans,
     required this.categories,
     required this.entries,
     required this.budgets,
@@ -50,6 +51,10 @@ final class DecodedBook {
   });
 
   final List<Account> accounts;
+
+  /// The loans' terms, read from beside their accounts' fields, by
+  /// account id (D142).
+  final Map<String, LoanTerms> loans;
   final List<Category> categories;
   final List<Entry> entries;
   final List<Budget> budgets;
@@ -295,8 +300,13 @@ DecodedBook decodeBook(
     entries = [for (final i in kept) entries[i]];
     entryPlaces = [for (final i in kept) entryPlaces[i]];
   }
+  final accountRows = read(
+    Collection.account,
+    (json) => (accountFromJson(json), loanTermsFromJson(json)),
+  );
   return DecodedBook._(
-    accounts: read(Collection.account, accountFromJson),
+    accounts: [for (final (a, _) in accountRows) a],
+    loans: {for (final (a, terms) in accountRows) a.id: ?terms},
     categories: categories,
     entries: entries,
     entryPlaces: entryPlaces,

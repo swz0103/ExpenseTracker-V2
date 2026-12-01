@@ -479,7 +479,7 @@ void main() {
       final form = loan(ledger, '-1.5', old: kept);
       expect(form.problem, '利率不能是負數');
       expect(form.save(), isFalse);
-      expect(ledger.accounts.all.last.loan?.rate, 200);
+      expect(ledger.loanOf(ledger.accounts.all.last.id)?.rate, 200);
     });
 
     test('-0 is no interest, and is kept', () {
@@ -520,7 +520,7 @@ void main() {
       expect(edit.problem, '利率不能超過 100%，請確認是否打錯');
       expect(edit.save(), isFalse);
       // 2% is 200 hundredths of a percent.
-      expect(ledger.accounts.all.last.loan?.rate, 200);
+      expect(ledger.loanOf(ledger.accounts.all.last.id)?.rate, 200);
     });
 
     test('review 33: a rate too small to keep is said, not kept as no '
@@ -545,7 +545,7 @@ void main() {
         expect(form.typedRate, 215, reason: typed);
       }
       expect(loan(ledger, '2.15%').save(), isTrue);
-      expect(ledger.accounts.all.last.loan?.rate, 215);
+      expect(ledger.loanOf(ledger.accounts.all.last.id)?.rate, 215);
     });
 
     test('100% itself, and a rate left empty, are kept', () {
@@ -582,11 +582,11 @@ void main() {
     expect(ledger.balanceService.balance(loan.id), -1000000);
     expect(
       (
-        loan.loan?.rate,
-        loan.loan?.months,
-        loan.loan?.repay,
+        ledger.loanOf(loan.id)?.rate,
+        ledger.loanOf(loan.id)?.months,
+        ledger.loanOf(loan.id)?.repay,
         loan.dueDay,
-        loan.loan?.payFrom,
+        ledger.loanOf(loan.id)?.payFrom,
       ),
       (200, 240, LoanRepay.even, 10, 'bank'),
     );
@@ -653,20 +653,22 @@ void main() {
       'owes over the months left, a new rate applying to that', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 4),
+      loans: {
+        'car': LoanTerms(
+          rate: 250,
+          months: 120,
+          repay: LoanRepay.even,
+          start: DateTime.utc(2021, 10, 4),
+        ),
+      },
       accounts: [
         const Account('bank', '銀行', AccountKind.bank, 5000),
-        Account(
+        const Account(
           'car',
           '車貸',
           AccountKind.loan,
           -600000,
           principal: 1200000,
-          loan: LoanTerms(
-            rate: 250,
-            months: 120,
-            repay: LoanRepay.even,
-            start: DateTime.utc(2021, 10, 4),
-          ),
         ),
       ],
       categories: [],
@@ -691,16 +693,12 @@ void main() {
     // 1/5, which starts it while no day is kept.
     Ledger loanBook() => Ledger(
       today: DateTime.utc(2026, 1, 20),
+      loans: const {
+        'car': LoanTerms(rate: 0, months: 12, repay: LoanRepay.principal),
+      },
       accounts: const [
         Account('bank', '銀行', AccountKind.bank, 500000),
-        Account(
-          'car',
-          '車貸',
-          AccountKind.loan,
-          -120000,
-          principal: 120000,
-          loan: LoanTerms(rate: 0, months: 12, repay: LoanRepay.principal),
-        ),
+        Account('car', '車貸', AccountKind.loan, -120000, principal: 120000),
       ],
       categories: [],
       entries: [
@@ -725,7 +723,7 @@ void main() {
       expect(form.firstPaid, DateTime.utc(2026, 1, 5));
       // 110,000 over the 11 months left.
       expect(form.plan?.first, 10000);
-      expect(form.build().loan?.start, isNull);
+      expect(form.loanTerms?.start, isNull);
       expect(form.startProblem, isNull);
     });
 
@@ -738,7 +736,7 @@ void main() {
       expect(form.problem, isNull);
       expect(form.save(), isTrue);
       final car = ledger.account('car');
-      expect(car.loan?.start, DateTime.utc(2025, 12, 5));
+      expect(ledger.loanOf(car.id)?.start, DateTime.utc(2025, 12, 5));
       expect(ledger.balanceService.loanStart(car), DateTime.utc(2025, 12, 5));
       // The opening is untouched: the start is a term, not a balance.
       expect(ledger.balanceService.balance('car'), -110000);
