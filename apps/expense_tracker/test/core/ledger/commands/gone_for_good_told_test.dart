@@ -4,7 +4,6 @@
 library;
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/ledger/commands/command_exceptions.dart';
 import 'package:expense_tracker/src/core/messages/problem_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
