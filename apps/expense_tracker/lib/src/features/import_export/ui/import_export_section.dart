@@ -204,8 +204,9 @@ class _ExportSheetState extends State<_ExportSheet> {
     final backupManager = widget.backupManager;
     final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
-    void note(String words) =>
-        messenger?.showSnackBar(SnackBar(content: Text(words)));
+    void note(String words) {
+      if (messenger != null) showNoteOn(messenger, words);
+    }
     if (backupManager == null) {
       await Clipboard.setData(ClipboardData(text: text));
       note('已複製$what');
