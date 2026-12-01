@@ -76,15 +76,19 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' \
             'dev:flutter_driver:{"sdk":"flutter"}'
-      # Gradle's downloads and build cache, as android.yml keeps them (the
-      # same key); v6.1.0.
+      # Gradle's downloads and build cache under a key of its own: an exact
+      # hit is never saved again, so with android.yml's key one workflow's
+      # downloads (the profile build, androidTest's libraries; or the
+      # release build's) would never be kept (review 60). Seeded from
+      # android.yml's when it has none; v6.1.0.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
+          key: gradle-emulator-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
           restore-keys: |
+            gradle-emulator-${{ runner.os }}-
             gradle-${{ runner.os }}-
       # The emulator, made and booted once and kept with a snapshot, as the
       # runner action documents: later runs boot from it rather than make
