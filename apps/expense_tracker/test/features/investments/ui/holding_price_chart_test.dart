@@ -4,6 +4,8 @@
 /// closes it says so.
 library;
 
+import 'dart:async';
+
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -39,6 +41,34 @@ final class _Prices extends SyncJob implements PriceHistory {
       for (var i = 0; i < 700; i++)
         (DateTime.utc(start.year, start.month, start.day + i), 500.0 + i),
     ]);
+  }
+}
+
+/// A line that fills in: the days since August at once, then, once
+/// [more] completes, the days since June as well.
+final class _Filling extends SyncJob implements PriceHistory {
+  _Filling(this.today) : super('收盤價');
+
+  final DateTime today;
+  final more = Completer<void>();
+
+  PriceLine since(DateTime from) => PriceLine([
+    for (var d = from; !d.isAfter(today); d = d.add(const Duration(days: 1)))
+      (d, 500.0 + d.difference(DateTime.utc(2026)).inDays),
+  ]);
+
+  @override
+  Future<void> refresh({bool force = false}) async {}
+
+  @override
+  Future<PriceLine> history(
+    String code,
+    DateTime from, {
+    void Function(PriceLine closes)? onPartial,
+  }) async {
+    onPartial?.call(since(DateTime.utc(2026, 8)));
+    await more.future;
+    return since(DateTime.utc(2026, 6));
   }
 }
 
@@ -227,6 +257,22 @@ void main() {
       if (find.textContaining('買 ').evaluate().isNotEmpty) break;
     }
     expect(find.textContaining('買 ${buy.shares} 股'), findsOneWidget);
+  });
+
+  testWidgets('review 72 #4: the line filling in keeps the close under the '
+      'finger', (tester) async {
+    final prices = _Filling(ledger.today);
+    await open(tester, market: prices);
+    final chart = find.bySemanticsLabel('走勢圖');
+    final box = tester.getRect(chart);
+    await tester.tapAt(box.topLeft + Offset(box.width * 0.6, 20));
+    await tester.pump();
+    final read = find.textContaining(RegExp(r'收盤 \d'));
+    expect(read, findsOneWidget);
+    final before = (read.evaluate().single.widget as Text).data;
+    prices.more.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(before!), findsOneWidget);
   });
 
   group('R26: a span picked on a day later months lack starts on their '
