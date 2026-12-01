@@ -288,8 +288,17 @@ final class TrashCommands {
   /// photos, as one change: such as the deleted entries still naming an
   /// account about to be removed (D78). How many.
   int discardTrashed(Iterable<Trashed> trashed) {
-    final gone = [for (final t in trashed) t.entry.id];
-    if (gone.isEmpty) return 0;
+    final purchases = {for (final t in trashed) t.entry.id};
+    if (purchases.isEmpty) return 0;
+    // A purchase's refunds in the trash go with it (D127): left, they
+    // could never be put back (review 68 #2).
+    final gone = [
+      ...purchases,
+      for (final t in _trash.all)
+        if (t.entry.refundOf case final of?
+            when purchases.contains(of) && !purchases.contains(t.entry.id))
+          t.entry.id,
+    ];
     _trash.removeEntries({...gone});
     for (final id in gone) {
       _receipts.set(id, null);
