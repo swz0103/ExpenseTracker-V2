@@ -174,7 +174,7 @@ int monthsGone(DateTime start, DateTime today) {
 /// amount transferred into the loan.
 typedef LoanPayment = ({DateTime day, int amount});
 
-/// What a loan still owes ([owed], today) and on what terms, for
+/// What a loan still owes (`owed`, today) and on what terms, for
 /// [paymentsMade] to work out the principal each period asks.
 typedef LoanOwing = ({int owed, int? rate, int months, LoanRepay repay});
 
