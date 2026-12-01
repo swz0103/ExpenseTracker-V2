@@ -32,6 +32,11 @@ final class RecurringCommands {
   final EntryCommands _entryCommands;
   final EntryValidator _validator;
 
+  /// The hand entries whose link [bookDue] was refused this session
+  /// (review 70, 4): not tried, nor reported, again until the book is
+  /// opened anew.
+  final _refusedLinks = <String>{};
+
   /// Takes [day] out of [item]'s skipped days, so it is booked again: 恢復
   /// on the calendar.
   void unskip(Recurring item, DateTime day) {
@@ -120,33 +125,41 @@ final class RecurringCommands {
   ///
   /// First each day of an active item found entered by hand up to today
   /// ([RecurringService.enteredByHand]) is linked to the item, so the
-  /// entry books it from then on: an amount corrected later, or the
-  /// entry deleted, does not open the day again (review 66 3).
+  /// entry books it from then on: an amount corrected later does not
+  /// open the day again (review 66 3). Each link is saved by itself
+  /// (review 70, 4): one refused is reported once a session and left
+  /// out, the rest kept. The day is noted as linked by itself
+  /// ([Recurring.byHand]): deleting the entry opens it again.
   AutoBooking bookDue() {
-    final linked = <Entry>[
-      for (final item in _recurring.all)
-        if (item.active)
-          for (final e in _recurringService.enteredByHandUpTo(
-            item,
-            _context.today,
-          ))
-            e.withLinks(
-              group: e.group,
-              recurring: item.id,
-              mark: e.mark,
-              dayTrade: e.dayTrade,
-            ),
-    ];
-    if (linked.isNotEmpty) {
-      try {
-        // Saved as a form keeps them, so an item never booked before
-        // takes its first month from them (review 50 2).
-        _entryCommands.save(linked, replacing: [for (final e in linked) e.id]);
-      } on RecordRefused catch (refused) {
-        // Said to the person through problem; the entries are left as
-        // they were, still matched by hand while they stay the same.
-        _context.report(refused);
+    for (final item in _recurring.all.toList()) {
+      if (!item.active) continue;
+      final days = <DateTime>{};
+      for (final e in _recurringService.enteredByHandUpTo(
+        item,
+        _context.today,
+      )) {
+        if (_refusedLinks.contains(e.id)) continue;
+        final link = e.withLinks(
+          group: e.group,
+          recurring: item.id,
+          mark: e.mark,
+          dayTrade: e.dayTrade,
+        );
+        try {
+          // Saved as a form keeps it, so an item never booked before
+          // takes its first month from it (review 50 2).
+          _entryCommands.save([link], replacing: [e.id]);
+          days.add(_recurringService.dueDayOf(link) ?? e.date);
+        } on RecordRefused catch (refused) {
+          // Said to the person through problem, once; the entry is left
+          // as it was, still matched by hand while it stays the same.
+          _refusedLinks.add(e.id);
+          _context.report(refused);
+        }
       }
+      if (days.isEmpty) continue;
+      final now = _recurring.byId(item.id)!;
+      saveRecurring(now.copyWith(byHand: {...now.byHand, ...days}));
     }
     final booked = <Entry>[];
     final held = <HeldBooking>[];

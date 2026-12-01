@@ -1,5 +1,6 @@
 // Review 66 2 and 3: a day of a recurring item entered by hand.
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -198,12 +199,84 @@ void main() {
       );
     });
 
-    test('deleting it lets the day go, as for any booking', () {
-      final ledger = book([item('netflix', auto: true)], start());
+    // Review 70, 4: the link was bookDue's, not the person's choice.
+    test('deleting it opens the day again, not lets it go', () {
+      // Booked since October, as book step 7 keeps it.
+      final ledger = book([
+        item('netflix', auto: true).copyWith(firstDue: DateTime.utc(2026, 10)),
+      ], start());
       ledger.recurringCommands.bookDue();
+      expect(ledger.recurring.all.single.byHand, {nov5});
       ledger.entryCommands.remove('h');
+      expect(ledger.recurring.all.single.skipped, isNot(contains(nov5)));
+      expect(ledger.recurring.all.single.byHand, isEmpty);
+      // An auto item books its day by itself again.
+      expect(ledger.recurringCommands.bookDue().booked, 1);
+      // A booking it made itself, deleted, lets the day go as before.
+      final booking = ledger.entries.all.singleWhere((e) => e.date == nov5);
+      ledger.entryCommands.remove(booking.id);
       expect(ledger.recurringCommands.bookDue().booked, 0);
       expect(ledger.recurring.all.single.skipped, contains(nov5));
+    });
+
+    test('deleted with others, it opens the day again too', () {
+      final ledger = book([
+        item('netflix').copyWith(firstDue: DateTime.utc(2026, 10)),
+      ], start());
+      ledger.recurringCommands.bookDue();
+      ledger.entryCommands.removeAll(['h']);
+      final s = ledger.recurringService;
+      expect(
+        s.unpostedDates(ledger.recurring.all.single, from: nov5, to: nov5),
+        [nov5],
+      );
+    });
+
+    test('the day linked is kept with the item', () {
+      final ledger = book([item('netflix')], start());
+      ledger.recurringCommands.bookDue();
+      final kept = ledger.recurring.all.single;
+      expect(recurringFromJson(recurringToJson(kept)).byHand, {nov5});
+    });
+
+    test('links are saved one by one; a refused one is told once', () {
+      // A legacy entry of no amount, which no write takes now, beside a
+      // day of another item that links as usual.
+      final zero = Recurring(
+        id: 'zero',
+        name: 'zero',
+        amount: 0,
+        day: 5,
+        account: 'bank',
+        category: '居家',
+        start: DateTime.utc(2026, 1, 1),
+      );
+      final ledger = book(
+        [item('netflix'), zero],
+        [
+          hand('h', nov5),
+          Entry(
+            id: 'h0',
+            date: nov5,
+            type: EntryType.expense,
+            amount: 0,
+            account: 'bank',
+            category: '居家',
+          ),
+        ],
+      );
+      var told = 0;
+      ledger.problem.addListener(() {
+        if (ledger.problem.value != null) told++;
+      });
+      ledger.recurringCommands.bookDue();
+      expect(ledger.entries.byId('h')!.recurring, 'netflix');
+      expect(ledger.entries.byId('h0')!.recurring, isNull);
+      expect(told, 1);
+      ledger.problem.value = null;
+      ledger.recurringCommands.bookDue();
+      ledger.recurringCommands.bookDue();
+      expect(told, 1);
     });
   });
 }
