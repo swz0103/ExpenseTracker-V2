@@ -87,8 +87,11 @@ class _ImportPageState extends State<_ImportPage> {
   SpendingSigns? _signs;
 
   /// The places in what was read of the lines unticked, left out of the
-  /// import.
+  /// import. The lines the person decides on (D147) start here.
   final _left = <int>{};
+
+  /// The lines decided on (D147), by entry id, booked as spending.
+  final _otherWay = <String>{};
 
   Color get _color => widget.invoices ? _invoiceColor : _csvColor;
 
@@ -128,6 +131,10 @@ class _ImportPageState extends State<_ImportPage> {
     if (!mounted || reading != _reading) return;
     setState(() {
       if (!keepLeft) _left.clear();
+      _otherWay.clear();
+      for (final (i, e) in found.entries.indexed) {
+        if (found.doubtful.containsKey(e.id)) _left.add(i);
+      }
       _found = found;
     });
   }
@@ -194,7 +201,8 @@ class _ImportPageState extends State<_ImportPage> {
 
   /// What is ticked of what was read.
   Import? get _chosen {
-    final found = _found;
+    // Each line the person decides on read the way chosen (D147).
+    final found = _found?.readOtherWay(_otherWay);
     if (found == null) return null;
     return found.only({
       for (var i = 0; i < found.entries.length; i++)
@@ -221,6 +229,12 @@ class _ImportPageState extends State<_ImportPage> {
 
   void _toggle(int index) => setState(() {
     if (!_left.remove(index)) _left.add(index);
+  });
+
+  /// Books the line of [id] the other way, and ticks it (D147).
+  void _flipLine(String id, int index) => setState(() {
+    if (!_otherWay.remove(id)) _otherWay.add(id);
+    _left.remove(index);
   });
 
   void _skipped(Import found) => showSkippedLines(context, found, _color);
@@ -305,8 +319,9 @@ class _ImportPageState extends State<_ImportPage> {
   /// each entry under its day, the latest first.
   Widget _preview(Import found) {
     final chosen = _chosen!;
+    final shown = found.readOtherWay(_otherWay);
     final days = groupByDay(
-      found.entries.indexed,
+      shown.entries.indexed,
       (indexed) => indexed.$2.date,
     ).entries.toList()..sort((a, b) => b.key.compareTo(a.key));
     final added = [
@@ -341,7 +356,7 @@ class _ImportPageState extends State<_ImportPage> {
         _accountChoice(),
         if (added.isNotEmpty) ...[
           const SizedBox(height: Space.s2),
-          _added(added),
+          AddedNames(added, tint: _invoiceColor),
         ],
         for (final MapEntry(key: day, value: group) in days) ...[
           Padding(
@@ -360,7 +375,13 @@ class _ImportPageState extends State<_ImportPage> {
               ),
             ),
           ),
-          QuoteBoard([for (final (i, e) in group) _row(e, i)]),
+          QuoteBoard([
+            for (final (i, e) in group)
+              if (found.doubtful[e.id] case final doubt?)
+                _doubtfulRow(e, i, doubt.reason)
+              else
+                _row(e, i),
+          ]),
         ],
       ],
     );
@@ -457,40 +478,25 @@ class _ImportPageState extends State<_ImportPage> {
     );
   }
 
-  /// The accounts and categories the import adds, each on a chip.
-  Widget _added(List<String> names) {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final name in names)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.s3,
-              vertical: Space.s2,
-            ),
-            decoration: BoxDecoration(
-              color: tintOf(_invoiceColor, 0.3),
-              borderRadius: BorderRadius.circular(Radii.largeIncreased),
-            ),
-            child: Text(
-              '＋ $name',
-              style: const TextStyle(
-                fontSize: TextSize.small,
-                fontWeight: FontWeight.w700,
-                color: AppColors.goldText,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  /// A line the person decides on (D147): it says why, and a tick books
+  /// it as shown: income at first, spending once changed below it.
+  Widget _doubtfulRow(Entry e, int i, String reason) => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      _row(e, i, reason: reason),
+      SmallLink(
+        importReadAsWords(spending: e.type == EntryType.income),
+        () => _flipLine(e.id, i),
+      ),
+    ],
+  );
 
-  Widget _row(Entry e, int i) {
+  Widget _row(Entry e, int i, {String? reason}) {
     final ledger = widget.ledger;
     final ticked = !_left.contains(i);
     // Its category, and whether its worth at home is an estimate (D123).
     final detail = [
+      ?reason,
       if (e.category.isNotEmpty) e.category,
       if (_found?.estimated[e.id] case final found?)
         importEstimatedWords(found, oldBoard: boardTooOldWords),
