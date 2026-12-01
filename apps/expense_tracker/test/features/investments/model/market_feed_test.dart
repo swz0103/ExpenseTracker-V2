@@ -138,6 +138,59 @@ final class _FiveYears implements MarketTransport {
   }
 }
 
+/// [inner] for a stock listed in 2024: before it, neither exchange has
+/// any report of it.
+final class _Listed2024 implements MarketTransport {
+  final inner = _FiveYears();
+
+  List<Uri> get asked => inner.asked;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    final date = uri.queryParameters['date'];
+    if (date != null &&
+        uri.host == MarketDataGateway.twseHistoryHost &&
+        int.parse(date.substring(0, 4)) < 2024) {
+      inner.asked.add(uri);
+      return MarketResponse(200, jsonEncode({'stat': '很抱歉，沒有符合條件的資料!'}));
+    }
+    if (date != null && uri.host == 'www.tpex.org.tw') {
+      inner.asked.add(uri);
+      return MarketResponse(
+        200,
+        jsonEncode({
+          'stat': 'ok',
+          'tables': [
+            {
+              'fields': ['日期', '收盤'],
+              'data': [],
+            },
+          ],
+        }),
+      );
+    }
+    return inner.get(uri);
+  }
+}
+
+/// [inner], with every TWSE year report refused.
+final class _YearRefused implements MarketTransport {
+  _YearRefused(this.inner);
+
+  final _FiveYears inner;
+  var refused = 0;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    if (uri.path.contains('FMSRFK')) {
+      refused++;
+      inner.asked.add(uri);
+      return const MarketResponse(500, '');
+    }
+    return inner.get(uri);
+  }
+}
+
 /// [inner], refusing every month or year report after the first [after].
 final class _Refusing implements MarketTransport {
   _Refusing(this.inner, this.after);
@@ -416,6 +469,7 @@ void main() {
             otc: false,
             months: {'2026-08': <(DateTime, double)>[]},
             figures: const {},
+            noTrade: const {},
           ),
         });
         final (_, feed) = await open(exchanges, kept: true);
@@ -520,6 +574,45 @@ void main() {
       expect(again.asked, hasLength(1));
     });
 
+    test('R72-1: a refused year report stops the run (review 52 #4)', () async {
+      final exchanges = _FiveYears();
+      final refusing = _YearRefused(exchanges);
+      final (_, chart) = await open(refusing, kept: true, pause: (_) async {});
+      await chart.history('2330', DateTime.utc(2021, 10));
+      // The three newest months by day, then the one year report refused.
+      expect(refusing.refused, 1);
+      expect(exchanges.asked, hasLength(3 + 1));
+    });
+
+    test('R72-3: a year with no trade is not asked again next run', () async {
+      // Listed in 2024: 2021 to 2023 have no year report and no month's.
+      final exchanges = _Listed2024();
+      List<String?> years() => [
+        for (final u in exchanges.asked)
+          if (u.path.contains('FMSRFK')) u.queryParameters['date'],
+      ];
+      // Three months by day and six year reports, then refusals.
+      final (_, chart) = await open(
+        _Refusing(exchanges, 9),
+        kept: true,
+        pause: (_) async {},
+      );
+      await chart.history('2330', DateTime.utc(2021, 10));
+      expect(years(), hasLength(6));
+      exchanges.asked.clear();
+      final (_, again) = await open(
+        _Refusing(exchanges, 9),
+        kept: true,
+        pause: (_) async {},
+      );
+      await again.history('2330', DateTime.utc(2021, 10));
+      expect(years(), isEmpty);
+      expect(
+        (await keptMonths())['2330']!.noTrade,
+        containsAll(['2021-10', '2022-06', '2023-12']),
+      );
+    });
+
     test('D137: a month\'s figure is drawn, never a close: kept when the '
         'days are refused, and none reaches net worth', () async {
       // Three months by day and three year reports, then refusals.
@@ -534,9 +627,16 @@ void main() {
       ];
       expect(figures, hasLength(30));
       expect(figures.first, (DateTime.utc(2024, 1), 1.5));
+      // Each named as a month's average, so the chart reads it as 均價
+      // (review 72 #1); no day is.
+      expect(closes.averages, {for (final f in figures) f.$1});
       // Kept: every finished month the three year reports gave, 2024-01
-      // to 2026-08.
-      expect((await keptMonths())['2330']!.figures, hasLength(32));
+      // to 2026-08, but for July and August, whose days are kept and
+      // replace their figures (review 72 #5).
+      final kept = (await keptMonths())['2330']!;
+      expect(kept.figures, hasLength(30));
+      expect(kept.figures.keys, isNot(contains('2026-07')));
+      expect(kept.months.keys, containsAll(['2026-07', '2026-08']));
       expect(
         ledger.marketData.history.closes.exactly(
           '2330',
