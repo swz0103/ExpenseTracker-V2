@@ -2,7 +2,7 @@ import 'package:domain/data_exchange.dart' show LineKind;
 import 'package:ledger_entries/model.dart';
 
 import '../model/words.dart';
-import 'invoices.dart' show MonthEntries;
+import 'month_entries.dart';
 
 /// The kind of account [name] says, as an imported file names it
 /// ([importAccountKindWords], review 53 7).

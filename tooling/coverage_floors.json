@@ -3,6 +3,7 @@
   "packages/domain": 90,
   "packages/kernel": 97,
   "packages/ledger/entries": 96,
+  "packages/ledger/accounts": 100,
   "modules/loans": 99,
   "modules/import_export": 99,
   "modules/reports": 97,

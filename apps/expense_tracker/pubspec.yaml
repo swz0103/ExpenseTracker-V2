@@ -21,6 +21,8 @@ dependencies:
     path: ../../packages/domain
   kernel:
     path: ../../packages/kernel
+  ledger_accounts:
+    path: ../../packages/ledger/accounts
   ledger_entries:
     path: ../../packages/ledger/entries
   ledger_import_export:

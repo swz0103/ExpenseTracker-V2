@@ -48,6 +48,11 @@ final class _Twse implements MarketTransport {
   }
 }
 
+/// A request that never got an answer.
+final class SocketLikeFailure implements Exception {
+  const SocketLikeFailure();
+}
+
 void main() {
   test('a year report reads each month\'s weighted average price', () {
     final figures = yearReportFigures(_year(112, 12));
@@ -103,6 +108,28 @@ void main() {
     expect((await gateway.yearFigures('2330', 2023)).state, MarketState.failed);
     twse.answer = (_) => _year(112, 12);
     expect((await gateway.yearFigures('2330', 2023)).value, hasLength(12));
+  });
+
+  test('a copy kept from before, standing in for a failed request, is '
+      'stale, so its missing months are not taken for no trade (review 74 '
+      '#4)', () async {
+    final twse = _Twse()..answer = (_) => _year(112, 10);
+    var now = DateTime.utc(2026, 12, 1, 4);
+    final gateway = MarketDataGateway(
+      transport: twse,
+      monthReportGap: Duration.zero,
+      retryAfter: Duration.zero,
+      clock: () => now,
+    );
+    expect(
+      (await gateway.yearFigures('2330', 2023)).state,
+      MarketState.available,
+    );
+    now = now.add(const Duration(days: 40));
+    twse.answer = (_) => throw const SocketLikeFailure();
+    final later = await gateway.yearFigures('2330', 2023);
+    expect(later.state, MarketState.stale);
+    expect(later.value, hasLength(10));
   });
 
   test('a hung year report fails at its deadline', () async {

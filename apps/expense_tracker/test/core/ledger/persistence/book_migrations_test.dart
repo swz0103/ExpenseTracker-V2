@@ -979,9 +979,9 @@ void main() {
     });
     final ledger = await load();
     expect(rowsOf(store!, 'account')['car']!['loanStart'], '2026-02-15');
-    expect(ledger.account('car').loan?.start, DateTime.utc(2026, 2, 15));
+    expect(ledger.loanOf('car')?.start, DateTime.utc(2026, 2, 15));
     expect(rowsOf(store!, 'account')['new']!.containsKey('loanStart'), isFalse);
-    expect(ledger.account('new').loan?.start, isNull);
+    expect(ledger.loanOf('new')?.start, isNull);
   });
 
   // Review 49 1: a book at version 2 (or 4) whose purchase is split 飲食
