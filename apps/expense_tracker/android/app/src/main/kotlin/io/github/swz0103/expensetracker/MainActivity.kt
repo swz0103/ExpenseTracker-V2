@@ -3,6 +3,7 @@ package io.github.swz0103.expensetracker
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -138,10 +139,14 @@ class MainActivity : FlutterFragmentActivity() {
          * Opens the app, and the composer when [quick] names one (`expense`,
          * `income`); [code] keeps each one's PendingIntent apart.
          */
-        fun opening(context: Context, quick: String, code: Int): PendingIntent {
+        fun opening(context: Context, quick: String, code: Int, data: String? = null): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             if (quick.isNotEmpty()) intent.putExtra(EXTRA_QUICK, quick)
+            // Only tells this PendingIntent from another under the same
+            // [code] ([ReminderAlarms.alertUri]); the app takes no links
+            // (flutter_deeplinking_enabled is off in the manifest).
+            if (data != null) intent.data = Uri.parse(data)
             return PendingIntent.getActivity(
                 context,
                 code,

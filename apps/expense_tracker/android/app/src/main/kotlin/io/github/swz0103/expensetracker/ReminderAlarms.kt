@@ -11,8 +11,42 @@ package io.github.swz0103.expensetracker
  * Request codes: alert `i`'s alarm is `i`, the test notification's
  * [TEST_CODE], taps `1000 + i`, 「確認入帳」 `2000 + i`, the twins
  * `[TWIN_BASE] + i`; [MOST_ALERTS] keeps them apart.
+ *
+ * A request code is a slot, and slots are reused: alert `i` today is
+ * another alert than alert `i` yesterday, while yesterday's notification
+ * may still be showing. Android tells PendingIntents apart by request code
+ * and [android.content.Intent.filterEquals], not by extras, so the tap and
+ * 「確認入帳」 of a notification also carry [alertUri], made from the alert
+ * itself: a later alert in the same slot gets PendingIntents of its own
+ * rather than rewriting the extras of the older notification's (review 56).
  */
 object ReminderAlarms {
+    /** The scheme of [alertUri]. */
+    const val ALERT_SCHEME = "expensetracker"
+
+    /** What a notification's tap opens, in [alertUri]. */
+    const val TAP = "tap"
+
+    /** What a notification's 「確認入帳」 does, in [alertUri]. */
+    const val CONFIRM = "confirm"
+
+    /**
+     * The data of the PendingIntent that does [action] ([TAP], [CONFIRM])
+     * for one alert, `expensetracker://alert/<action>/<key>`: [key] names
+     * the alert (its id, tag, item and day), so two alerts never share it.
+     */
+    fun alertUri(action: String, key: String): String =
+        "$ALERT_SCHEME://alert/$action/" + java.net.URLEncoder.encode(key, "UTF-8")
+
+    /**
+     * The key of an alert in [alertUri]: each of its names, after its
+     * length, as `<length>:<name>`, so alerts that differ in any one of
+     * them differ in it, whatever the names hold (review 60: doubling `|`
+     * made ("a|", "b") and ("a", "|b") one key).
+     */
+    fun alertKey(id: String, tag: String, recurring: String, day: String): String =
+        listOf(id, tag, recurring, day).joinToString("") { "${it.length}:$it" }
+
     /** The most alarms Android lets one app hold at once (Android 12 and
      *  later refuse more). */
     const val ANDROID_LIMIT = 500
