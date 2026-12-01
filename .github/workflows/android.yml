@@ -432,7 +432,8 @@ jobs:
       - name: Publish the version's release
         # One release a version, v<version>, made once with its APK
         # (ExpenseTracker-<version>.apk), update.json and the test ledger,
-        # and marked the latest: the app reads update.json from
+        # and marked the latest when its build is newer than the latest
+        # release's: the app reads update.json from
         # releases/latest and downloads the APK the version names. Every
         # PR that ships raises the version (ADR-0011), so a version already
         # released is a re-run and is left as it is.
@@ -465,5 +466,28 @@ jobs:
             "$RUNNER_TEMP/$apk" \
             "$RUNNER_TEMP/apk/update.json" \
             "$RUNNER_TEMP/apk/test-ledger.etbk"
-          gh release edit "$tag" --repo "$repo" --draft=false --latest \
+          # The latest only when this build is newer than the latest
+          # release's (review 56): two sign approvals can come in either
+          # order, and an older version marked the latest would roll the
+          # update feed back. With no release yet, or none whose update.json
+          # names a build, this one is the latest.
+          build="$(jq -r .build "$RUNNER_TEMP/apk/update.json")"
+          if ! [[ "$build" =~ ^[0-9]+$ ]]; then
+            echo "::error::Not a build number: '$build'."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/latest"
+          latest=0
+          if gh release download --repo "$repo" --pattern update.json \
+              --dir "$RUNNER_TEMP/latest" --clobber 2> /dev/null; then
+            found="$(jq -r '.build // 0' "$RUNNER_TEMP/latest/update.json" 2> /dev/null || echo 0)"
+            if [[ "$found" =~ ^[0-9]+$ ]]; then latest="$found"; fi
+          fi
+          if (( build > latest )); then
+            mark=--latest
+          else
+            mark=--latest=false
+            echo "Build $build is not newer than the latest release's build $latest: $tag is published but not marked the latest."
+          fi
+          gh release edit "$tag" --repo "$repo" --draft=false "$mark" \
             --notes "$notes"
