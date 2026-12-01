@@ -1,4 +1,4 @@
-import '../../models/category.dart';
+import 'package:ledger_accounts/model/category.dart';
 
 /// Which category an id stands for. Records are kept under a category's id,
 /// which never changes, and shown under its name, which can: so a category

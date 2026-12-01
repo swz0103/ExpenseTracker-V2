@@ -1,5 +1,5 @@
 name: ledger_accounts
-description: "What an account is: the record the app keeps for each account, shared with the modules (D142). A loan's terms are not on it; the loans module keeps them by account id."
+description: "What an account is: the record the app keeps for each account, shared with the modules (D142), and the category entries are kept under, with a new book's starter categories. A loan's terms are not on an account; the loans module keeps them by account id."
 version: 0.1.0
 publish_to: none
 environment:

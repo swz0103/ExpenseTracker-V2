@@ -712,7 +712,7 @@ items:
     what: 新帳本的預設分類（名稱、圖示、顏色）
     layer: ledger
     owner:
-      - apps/expense_tracker/lib/src/core/ledger/models/category.dart
+      - packages/ledger/accounts/lib/model/category.dart
     target: packages/ledger/entries/lib/model/
     status: owned
     guard:
