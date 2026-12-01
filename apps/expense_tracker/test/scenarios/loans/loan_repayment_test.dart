@@ -2,6 +2,8 @@ import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/features/debts/model/debts.dart';
+import 'package:expense_tracker/src/features/entries/forms/composer.dart'
+    show giveFeeCategory;
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
