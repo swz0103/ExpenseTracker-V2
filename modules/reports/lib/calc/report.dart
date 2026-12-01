@@ -2,13 +2,42 @@ import 'dart:math';
 
 import 'package:core/percent/percent.dart' show divideRounded;
 
-import '../../../core/ledger/ledger.dart';
+import 'package:ledger_entries/model.dart';
+import 'package:ledger_entries/rules.dart'
+    show byTopCategory, isUnder, spendingUnder;
+
+import 'period_tally.dart';
 import 'report_period.dart';
 
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/time/utc_days.dart';
 
 // The figures of one period, worked out once for every tab.
+
+/// What a report reads of the book, and nothing else: the sums the app's
+/// report service keeps a month at a time, net worth on a day, a month's
+/// entries and a category's parent. The app implements it over its
+/// ledger; the module never sees the ledger.
+abstract interface class ReportSource {
+  /// What the days from [from] to [to], both counted, came to: those
+  /// that count today summed, the 預定 ones listed apart (D25).
+  PeriodTally tallyBetween(DateTime from, DateTime to);
+
+  /// Income and spending from [from] to [to], as of today.
+  (int, int) totalsBetween(DateTime from, DateTime to);
+
+  /// Spending by category from [from] to [to], as of today.
+  Map<String, int> spendingBetween(DateTime from, DateTime to);
+
+  /// Net worth at the end of [day].
+  int netWorthAt(DateTime day);
+
+  /// The entries of a month, 預定 ones included.
+  List<Entry> inMonth(int year, int month);
+
+  /// The parent of the category [name]; null for a top category.
+  String? parentOf(String name);
+}
 
 /// What came in and went out in one stretch of a report, a week or a
 /// month; one still ahead has [ahead] set and no figures.
@@ -54,13 +83,10 @@ final class Report {
 
   factory Report.of(
     ReportPeriod period, {
-    required EntryReader entries,
-    required ReportService reports,
-    required BalanceService balances,
-    required CategoryReader categories,
+    required ReportSource source,
     required DateTime today,
   }) {
-    String? parentOf(String name) => categories.byName(name).parent;
+    final parentOf = source.parentOf;
     final from = period.from;
     final to = period.to;
     final until = to.isAfter(today) ? today : to;
@@ -68,17 +94,17 @@ final class Report {
     // Only what counts today: a 預定 entry is shown apart (D25). Each
     // sum from the month tallies the report service keeps (review 45 3):
     // a year after a save works out again the month it touched only.
-    final tally = reports.tallyBetween(from, to);
+    final tally = source.tallyBetween(from, to);
     final expense = tally.expense;
     // The same days a year before (none is 預定).
-    final before = reports.tallyBetween(yearBefore(from), yearBefore(until));
+    final before = source.tallyBetween(yearBefore(from), yearBefore(until));
     final lastExpense = before.expense;
     final buckets = [
       for (final (label, a, b) in stretches)
         if (a.isAfter(today))
           StretchSum(label, 0, 0, ahead: true)
         else
-          switch (reports.tallyBetween(a, b)) {
+          switch (source.tallyBetween(a, b)) {
             final t => StretchSum(label, t.income, t.expense),
           },
     ];
@@ -129,13 +155,13 @@ final class Report {
           : passed.isEmpty
           ? 0
           : expense,
-      worthBefore: balances.netWorthAt(from.subtract(const Duration(days: 1))),
-      worthNow: balances.netWorthAt(until),
+      worthBefore: source.netWorthAt(from.subtract(const Duration(days: 1))),
+      worthNow: source.netWorthAt(until),
       worth: [
         for (final (_, a, b) in stretches)
           a.isAfter(today)
               ? null
-              : balances.netWorthAt(b.isAfter(today) ? today : b),
+              : source.netWorthAt(b.isAfter(today) ? today : b),
       ],
       spending: spending,
       lastSpending: lastSpending,
@@ -241,7 +267,7 @@ final class Report {
 
   /// The entries from [from] to [to], read from those months only.
   static List<Entry> entriesBetween(
-    EntryReader entries,
+    ReportSource entries,
     DateTime from,
     DateTime to,
   ) => [
@@ -257,12 +283,11 @@ final class Report {
   /// and how much of them was.
   static (List<Entry>, int) spentUnder(
     String name,
-    EntryReader entries,
+    ReportSource entries,
     ReportPeriod period,
     DateTime today,
-    CategoryReader categories,
   ) {
-    String? parentOf(String n) => categories.byName(n).parent;
+    final parentOf = entries.parentOf;
     final under = [
       for (final e in countedOn(
         entriesBetween(entries, period.from, period.to),

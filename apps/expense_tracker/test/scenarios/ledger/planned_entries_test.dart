@@ -10,12 +10,14 @@ import 'package:domain/credit_cards.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/widgets/entry_tile.dart';
 import 'package:expense_tracker/src/features/entries/model/entry_details.dart';
-import 'package:expense_tracker/src/features/reports/model/report.dart';
-import 'package:expense_tracker/src/features/reports/model/report_period.dart';
+import 'package:ledger_reports/calc/report.dart';
+import 'package:ledger_reports/calc/report_period.dart';
 import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
+
+import 'package:expense_tracker/src/features/reports/ledger_reports.dart';
 
 void main() {
   late DateTime today;
@@ -79,10 +81,7 @@ void main() {
 
   Report november() => Report.of(
     ReportPeriod.of(ReportSpan.month, ledger.today),
-    entries: ledger.entries,
-    reports: ledger.reportService,
-    balances: ledger.balanceService,
-    categories: ledger.categories,
+    source: LedgerReports(ledger),
     today: ledger.today,
   );
 

@@ -11,8 +11,9 @@ import 'package:core/foundation_values.dart';
 import 'package:core/fx/dated_figures.dart';
 import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/reports/model/report.dart';
-import 'package:expense_tracker/src/features/reports/model/report_period.dart';
+import 'package:ledger_reports/calc/report.dart';
+import 'package:ledger_reports/calc/report_period.dart';
+import 'package:expense_tracker/src/features/reports/ledger_reports.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 
@@ -383,14 +384,7 @@ Future<Map<String, String>> check(List<Op> ops) async {
       DateTime.utc(2026, m),
       DateTime.utc(2026, m),
     );
-    final rep = Report.of(
-      p,
-      entries: l.entries,
-      reports: l.reportService,
-      balances: b,
-      categories: l.categories,
-      today: today,
-    );
+    final rep = Report.of(p, source: LedgerReports(l), today: today);
     final home =
         l.reportService.income(2026, m) - l.reportService.expense(2026, m);
     if (rep.income - rep.expense != home) {

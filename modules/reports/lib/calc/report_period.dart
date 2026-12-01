@@ -5,6 +5,8 @@ import 'package:core/time/utc_days.dart';
 
 import 'package:design/display/date.dart';
 
+import '../model/words.dart';
+
 /// How long a report runs.
 enum ReportSpan { month, quarter, year, custom }
 
@@ -73,9 +75,12 @@ final class ReportPeriod {
   String get title {
     final y = start.year;
     return switch (span) {
-      ReportSpan.month => '$y 年 ${start.month} 月',
-      ReportSpan.quarter => '$y 年 第 ${(start.month - 1) ~/ 3 + 1} 季',
-      ReportSpan.year => '$y 年',
+      ReportSpan.month => ReportWords.monthTitle(y, start.month),
+      ReportSpan.quarter => ReportWords.quarterTitle(
+        y,
+        (start.month - 1) ~/ 3 + 1,
+      ),
+      ReportSpan.year => ReportWords.yearTitle(y),
       ReportSpan.custom => '$y/${start.month} – ${formatYM(end)}',
     };
   }
@@ -88,7 +93,7 @@ final class ReportPeriod {
       return [
         for (var day = 1; day <= last; day += 7)
           (
-            '$day 日',
+            ReportWords.weekFrom(day),
             DateTime.utc(start.year, start.month, day),
             DateTime.utc(start.year, start.month, min(day + 6, last)),
           ),
@@ -99,7 +104,7 @@ final class ReportPeriod {
         (
           span == ReportSpan.year
               ? '${i + 1}'
-              : '${monthStart(start, i).month}月',
+              : ReportWords.monthShort(monthStart(start, i).month),
           monthStart(start, i),
           lastDay(monthStart(start, i)),
         ),

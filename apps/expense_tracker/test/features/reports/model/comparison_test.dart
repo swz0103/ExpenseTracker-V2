@@ -1,8 +1,9 @@
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
-import 'package:expense_tracker/src/features/reports/model/comparison.dart';
+import 'package:ledger_reports/calc/comparison.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker/src/features/reports/ledger_reports.dart';
 
 /// Keeps nothing.
 final class _Nowhere implements LedgerDataSource {
@@ -69,14 +70,12 @@ void main() {
 
   test('two stretches side by side, the largest difference first', () {
     final october = sumsBetween(
-      ledger.reportService,
-      ledger.categories,
+      LedgerReports(ledger),
       DateTime.utc(2026, 10),
       DateTime.utc(2026, 10, 20),
     );
     final september = sumsBetween(
-      ledger.reportService,
-      ledger.categories,
+      LedgerReports(ledger),
       DateTime.utc(2026, 9),
       DateTime.utc(2026, 9, 30),
     );
@@ -112,14 +111,12 @@ void main() {
       dataSource: _Nowhere(),
     );
     final now = sumsBetween(
-      family.reportService,
-      family.categories,
+      LedgerReports(family),
       DateTime.utc(2026, 11),
       DateTime.utc(2026, 11, 25),
     );
     final before = sumsBetween(
-      family.reportService,
-      family.categories,
+      LedgerReports(family),
       DateTime.utc(2025, 11),
       DateTime.utc(2025, 11, 25),
     );

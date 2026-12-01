@@ -14,8 +14,10 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
 import 'compare_section.dart';
-import '../model/report.dart';
-import '../model/report_period.dart';
+
+import 'package:ledger_reports/calc/report.dart';
+import 'package:ledger_reports/calc/report_period.dart';
+
 import 'report_blocks.dart';
 import 'report_habits.dart';
 import '../../../core/widgets/shown_amounts.dart';

@@ -1,10 +1,12 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/reports/model/report.dart';
-import 'package:expense_tracker/src/features/reports/model/report_period.dart';
+import 'package:ledger_reports/calc/report.dart';
+import 'package:ledger_reports/calc/report_period.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';
+
+import 'package:expense_tracker/src/features/reports/ledger_reports.dart';
 
 void main() {
   final ledger = demoLedger();
@@ -17,18 +19,12 @@ void main() {
       if (e.date.year == 2026 && e.date.month == 9) e,
   ];
 
-  Report report() => Report.of(
-    period,
-    entries: ledger.entries,
-    reports: ledger.reportService,
-    balances: ledger.balanceService,
-    categories: ledger.categories,
-    today: ledger.today,
-  );
+  Report report() =>
+      Report.of(period, source: LedgerReports(ledger), today: ledger.today);
 
   test('the period holds its own entries only', () {
     final between = Report.entriesBetween(
-      ledger.entries,
+      LedgerReports(ledger),
       period.from,
       period.to,
     );
@@ -50,10 +46,9 @@ void main() {
         .category;
     final (under, total) = Report.spentUnder(
       name,
-      ledger.entries,
+      LedgerReports(ledger),
       period,
       ledger.today,
-      ledger.categories,
     );
     final expected = [
       for (final e in inSeptember)
@@ -89,14 +84,8 @@ void main() {
         entryOf('o', DateTime.utc(2026, 10, 5), EntryType.expense, 500, 'bank'),
       ],
     );
-    Report of(ReportPeriod p) => Report.of(
-      p,
-      entries: book.entries,
-      reports: book.reportService,
-      balances: book.balanceService,
-      categories: book.categories,
-      today: book.today,
-    );
+    Report of(ReportPeriod p) =>
+        Report.of(p, source: LedgerReports(book), today: book.today);
 
     test('counts whole months only, rounded half away from zero', () {
       // August and September are over: (1,000 + 2,001) / 2 = 1,500.5,
@@ -144,10 +133,7 @@ void main() {
           DateTime.utc(year, month),
           DateTime.utc(year, month),
         ),
-        entries: book.entries,
-        reports: book.reportService,
-        balances: book.balanceService,
-        categories: book.categories,
+        source: LedgerReports(book),
         today: book.today,
       );
     }
@@ -182,10 +168,9 @@ void main() {
   test('a category nothing was spent under has nothing', () {
     final (under, total) = Report.spentUnder(
       '沒有這類',
-      ledger.entries,
+      LedgerReports(ledger),
       period,
       ledger.today,
-      ledger.categories,
     );
     expect(under, isEmpty);
     expect(total, 0);
@@ -244,23 +229,15 @@ void main() {
 
     test('the report counts a category with its subcategories', () {
       final l = family();
-      final r = Report.of(
-        september,
-        entries: l.entries,
-        reports: l.reportService,
-        balances: l.balanceService,
-        categories: l.categories,
-        today: l.today,
-      );
+      final r = Report.of(september, source: LedgerReports(l), today: l.today);
       // 飲食 100 + 早餐 50 + 20 = 170; 交通 60; 其他 30.
       expect(r.spending, {'飲食': 170, '交通': 60, '其他': 30});
       expect(r.names, ['飲食', '交通', '其他']);
       final (under, total) = Report.spentUnder(
         '飲食',
-        l.entries,
+        LedgerReports(l),
         september,
         l.today,
-        l.categories,
       );
       expect([for (final e in under) e.id], ['c', 'b', 'a']);
       expect(total, 170);
@@ -269,14 +246,7 @@ void main() {
     test('the smallest together are a block of their own, never the '
         'category called 其他 (D53)', () {
       final l = family();
-      final r = Report.of(
-        september,
-        entries: l.entries,
-        reports: l.reportService,
-        balances: l.balanceService,
-        categories: l.categories,
-        today: l.today,
-      );
+      final r = Report.of(september, source: LedgerReports(l), today: l.today);
       final blocks = r.blocks(1);
       expect(blocks.first, isA<CategoryShare>());
       final rest = blocks.last as RestShare;
@@ -331,10 +301,7 @@ void main() {
     );
     final r = Report.of(
       ReportPeriod.of(ReportSpan.month, DateTime.utc(2026, 11, 25)),
-      entries: book.entries,
-      reports: book.reportService,
-      balances: book.balanceService,
-      categories: book.categories,
+      source: LedgerReports(book),
       today: book.today,
     );
 

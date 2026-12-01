@@ -10,8 +10,10 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../model/comparison.dart';
-import '../model/report_period.dart';
+
+import 'package:ledger_reports/calc/comparison.dart';
+import 'package:ledger_reports/calc/report_period.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
@@ -20,6 +22,8 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import 'package:core/time/utc_days.dart';
+
+import '../ledger_reports.dart';
 
 /// What the period is set against.
 enum _Against {
@@ -167,18 +171,8 @@ class _CompareSectionState extends State<CompareSection> {
     final ledger = widget.ledger;
     final first = _first;
     final second = _second;
-    final a = sumsBetween(
-      ledger.reportService,
-      ledger.categories,
-      first.$1,
-      first.$2,
-    );
-    final b = sumsBetween(
-      ledger.reportService,
-      ledger.categories,
-      second.$1,
-      second.$2,
-    );
+    final a = sumsBetween(LedgerReports(ledger), first.$1, first.$2);
+    final b = sumsBetween(LedgerReports(ledger), second.$1, second.$2);
     final rows = compare(a, b);
     final largest = [
       a.income,

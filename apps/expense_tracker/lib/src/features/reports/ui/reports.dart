@@ -5,8 +5,10 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/navigation/nav.dart';
-import '../model/report.dart';
-import '../model/report_period.dart';
+
+import 'package:ledger_reports/calc/report.dart';
+import 'package:ledger_reports/calc/report_period.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/messages/planned_messages.dart';
 import 'reports_page_state.dart';
@@ -18,6 +20,7 @@ import '../../../core/charts/treemap.dart';
 import 'package:design/display/amount.dart';
 
 import 'report_blocks.dart';
+import '../ledger_reports.dart';
 
 /// 財務報表: any stretch of time, not only a month. A month, quarter, year
 /// or chosen range: what was left, how income and spending went stretch
@@ -39,14 +42,8 @@ class ReportsPage extends StatefulWidget {
 Category _restBlock() => Category('其他', 'other', AppColors.faint.toARGB32());
 
 /// The report of [period] from the parts of [ledger] it reads.
-Report reportOf(Ledger ledger, ReportPeriod period) => Report.of(
-  period,
-  entries: ledger.entries,
-  reports: ledger.reportService,
-  balances: ledger.balanceService,
-  categories: ledger.categories,
-  today: ledger.today,
-);
+Report reportOf(Ledger ledger, ReportPeriod period) =>
+    Report.of(period, source: LedgerReports(ledger), today: ledger.today);
 
 /// The period's 預定 entries, apart from its sums: how many and what they
 /// will spend once their days come (D25); null when it has none.
@@ -65,13 +62,7 @@ Widget? reportPlannedRow(Ledger ledger, Report report) => report.planned.isEmpty
   Ledger ledger,
   String name,
   ReportPeriod period,
-) => Report.spentUnder(
-  name,
-  ledger.entries,
-  period,
-  ledger.today,
-  ledger.categories,
-);
+) => Report.spentUnder(name, LedgerReports(ledger), period, ledger.today);
 
 /// The categories of [report] as blocks sized by what they spent, [box]
 /// wide. As many of the largest as get a block big enough to read, the

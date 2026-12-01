@@ -17,7 +17,8 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../model/report.dart';
+import 'package:ledger_reports/calc/report.dart';
+
 import 'report_blocks.dart';
 
 // 習慣: where the money goes most, on which days, and under which tags.
