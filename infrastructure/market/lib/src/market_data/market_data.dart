@@ -120,12 +120,17 @@ abstract interface class MarketTransport {
 /// over 2 MiB.
 const marketResponseLimit = 8 * 1024 * 1024;
 
-/// A stock or ETF as its exchange lists it: the code, on `TWSE` or `TPEX`.
+/// The exchanges whose closes are read: TWSE (listed) and TPEx (over the
+/// counter).
+enum Exchange { twse, tpex }
+
+/// A stock or ETF as its exchange lists it: the code, on [Exchange.twse]
+/// or [Exchange.tpex].
 final class Listing {
-  const Listing(this.symbol, {this.market = 'TWSE'});
+  const Listing(this.symbol, {this.market = Exchange.twse});
 
   final String symbol;
-  final String market;
+  final Exchange market;
 }
 
 /// Daily closing prices (TWSE, TPEx) and Bank of Taiwan board rates: one
@@ -224,11 +229,15 @@ final class MarketDataGateway {
   /// dated after today is refused as failed (D95).
   Future<MarketResult<StockClose>> stockClose(Listing instrument) async {
     final (uri, codeKey, priceKey, nameKey) = switch (instrument.market) {
-      'TWSE' => (twseUri, 'Code', 'ClosingPrice', 'Name'),
-      'TPEX' => (tpexUri, 'SecuritiesCompanyCode', 'Close', 'CompanyName'),
-      _ => (null, '', '', ''),
+      Exchange.twse => (twseUri, 'Code', 'ClosingPrice', 'Name'),
+      Exchange.tpex => (
+        tpexUri,
+        'SecuritiesCompanyCode',
+        'Close',
+        'CompanyName',
+      ),
     };
-    if (uri == null || !_symbol.hasMatch(instrument.symbol)) {
+    if (!_symbol.hasMatch(instrument.symbol)) {
       return const MarketResult(
         MarketState.unsupported,
         reason: 'Only TWSE and TPEx stocks and ETFs in NT\$',
@@ -601,7 +610,7 @@ const Map<String, Object?> _duplicate = {};
 
 Future<Object?> _decodeHere(String body) async => jsonDecode(body);
 
-final _twd = Currency.of('TWD');
+final _twd = Currency.of(Currency.ntd);
 
 /// Ordinary and preferred shares (2881A); ETFs including bond, leveraged
 /// and inverse ones (00679B, 00631L, 00632R).
