@@ -66,7 +66,7 @@ jobs:
       # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
       - uses: ./.github/actions/sqlite3-prebuilt
         with:
-          targets: android-arm,android-arm64,android-x64
+          targets: android-arm,android-arm64,android-x64,linux-x64
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
