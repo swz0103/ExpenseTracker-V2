@@ -21,7 +21,7 @@ class MonthGrid extends StatelessWidget {
     required this.month,
     required this.day,
     this.sixWeeks = true,
-    this.weekdayStyle = mutedSmall,
+    this.weekdayStyle = weekdayWords,
     this.top = false,
     this.blank = 0,
     this.gap = Space.s1,
@@ -86,3 +86,12 @@ class MonthGrid extends StatelessWidget {
     );
   }
 }
+
+/// The days of the week over a month: muted, and heavy enough that the
+/// thin strokes of 二, 三 and 四 draw solid at 13 dp and read at 4.5:1
+/// (review 65 #6).
+const weekdayWords = TextStyle(
+  fontSize: TextSize.small,
+  fontWeight: FontWeight.w700,
+  color: AppColors.hint,
+);

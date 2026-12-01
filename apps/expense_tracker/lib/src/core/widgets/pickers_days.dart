@@ -113,7 +113,7 @@ class _DayChoicesState extends State<DayChoices> {
     final ink = picked
         ? chosenInk(widget.color)
         : future
-        ? AppColors.faint
+        ? AppColors.hint
         : AppColors.ink;
     final dotted = !picked && widget.marked.contains(day);
     return InkResponse(
@@ -153,7 +153,7 @@ class _DayChoicesState extends State<DayChoices> {
                     height: 4,
                     margin: const EdgeInsets.only(top: Space.half),
                     decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: 0.6),
+                      color: deepOf(widget.color),
                       shape: BoxShape.circle,
                     ),
                   ),
