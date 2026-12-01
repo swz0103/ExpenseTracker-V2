@@ -71,8 +71,8 @@ void main() {
     expect(words.length, greaterThan('1 筆已從「最近刪除」永久刪除，無法復原。'.length));
   });
 
-  test('R68-2b: emptying a purchase from the trash takes its refunds '
-      'there with it, and the undo tells only what is gone', () {
+  test('R68-2b: gone for good is told with the refund kept in the trash '
+      'for want of its purchase', () {
     final l = _book();
     final removed = l.entryCommands.removeAll(['a', 'b', 'buy']);
     // D127: the refund went with its purchase.
@@ -82,12 +82,14 @@ void main() {
         for (final t in l.trash.all)
           if (t.entry.id == 'b' || t.entry.id == 'buy') t,
       ]),
-      3,
+      2,
     );
-    expect(_trashIds(l), ['a']);
     expect(l.entryCommands.restoreAll(removed), isFalse);
     expect(l.entries.byId('a'), isNotNull);
-    expect(_trashIds(l), isEmpty);
-    expect(l.problem.value, isA<GoneForGood>());
+    // The refund stays in the trash (D127, review 25); both are told.
+    expect(_trashIds(l), ['ref']);
+    final told = l.problem.value;
+    expect(told, isA<GoneForGood>());
+    expect((told as GoneForGood).also, isA<StayedInTrash>());
   });
 }
