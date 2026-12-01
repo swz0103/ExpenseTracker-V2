@@ -58,7 +58,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
 
   /// The days of [_closes] that are a month's average, not a close.
   Set<DateTime> _averages = const {};
-  int? _touched;
+
+  /// The day under the finger, kept by date while the line fills.
+  DateTime? _touched;
   Entry? _buy;
   var _loading = false;
 
@@ -90,7 +92,12 @@ class _PriceChartState extends State<HoldingPriceChart> {
   Future<void> _load() async {
     final feed = widget.nav.prices;
     if (feed == null) return;
-    setState(() => _loading = true);
+    // A new span clears what the finger read.
+    setState(() {
+      _loading = true;
+      _touched = null;
+      _buy = null;
+    });
     final from = _from;
     final asked = ++_asked;
     // The line is drawn as it fills, what is kept first (D137); a range
@@ -107,8 +114,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
             if (!c.$1.isBefore(all.averages.contains(c.$1) ? month : from)) c,
         ];
         _averages = all.averages;
-        _touched = null;
-        _buy = null;
+        // The line filling in keeps what the finger reads: the same day
+        // while it is still drawn, and the same buy (review 72 #4).
+        if (!_closes!.any((c) => c.$1 == _touched)) _touched = null;
       });
     }
 
@@ -167,7 +175,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
         }
         setState(() {
           _buy = near;
-          _touched = near == null ? i : null;
+          _touched = near == null ? closes[i].$1 : null;
         });
       }
 
@@ -281,7 +289,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
   @override
   Widget build(BuildContext context) {
     final closes = _closes;
-    final touched = _touched;
+    final touched = switch (closes?.indexWhere((c) => c.$1 == _touched)) {
+      final int i when i >= 0 => i,
+      _ => null,
+    };
     final buy = _buy;
     final shown = closes == null || touched == null || touched >= closes.length
         ? null
