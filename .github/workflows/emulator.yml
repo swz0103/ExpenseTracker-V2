@@ -90,16 +90,33 @@ jobs:
           restore-keys: |
             gradle-emulator-${{ runner.os }}-
             gradle-${{ runner.os }}-
+      # The revisions of the system image and the emulator the runner
+      # action installs (the newest), for the snapshot's key: a snapshot
+      # made by another one may not load, and the emulator would then
+      # cold-boot on every run with nothing saying so (review 60).
+      - name: Emulator revisions
+        id: revisions
+        run: |
+          list="$("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2> /dev/null || true)"
+          revision() {
+            awk -F'|' -v name="$1" '{ gsub(/ /, "", $1); gsub(/ /, "", $2) } $1 == name { print $2; exit }' <<< "$list"
+          }
+          image="$(revision 'system-images;android-34;google_apis;x86_64')"
+          emulator="$(revision emulator)"
+          echo "System image ${image:-unknown}, emulator ${emulator:-unknown}."
+          echo "key=${image:-unknown}-${emulator:-unknown}" >> "$GITHUB_OUTPUT"
       # The emulator, made and booted once and kept with a snapshot, as the
       # runner action documents: later runs boot from it rather than make
-      # and cold-boot a new one. The key names what the emulator is; v6.1.0.
+      # and cold-boot a new one. The key names what the emulator is, the
+      # runner action that makes it and, by hand, the snapshot's own
+      # version (v1): bump it to make the snapshot again; v6.1.0.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         id: avd
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-api34-google_apis-x86_64-4096M
+          key: avd-api34-google_apis-x86_64-4096M-${{ steps.revisions.outputs.key }}-runner-a421e438-v1
       - name: Make the emulator and its snapshot
         if: steps.avd.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -113,6 +130,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "The emulator's snapshot is made, to be kept."
+      # From here to the bench's first line is the boot: a snapshot's is
+      # well under a minute, a cold boot's several.
+      - name: Start the boot clock
+        run: echo "BOOT_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -128,6 +149,7 @@ jobs:
           # The bench, then the Android side's own tests on the phone itself:
           # the Keystore, notifications and photos (android/app/src/androidTest).
           script: |
+            echo "::notice::The emulator booted in $(( $(date +%s) - BOOT_START )) s (snapshot kept: ${{ steps.avd.outputs.cache-hit == 'true' }})."
             flutter drive --profile --flavor sideload --driver=test_driver/integration_test.dart --target=integration_test/bench_test.dart --no-dds
             cd android && ./gradlew --no-daemon --console=plain :app:connectedSideloadDebugAndroidTest
       - name: Timings
