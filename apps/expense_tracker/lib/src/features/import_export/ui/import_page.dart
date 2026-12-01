@@ -333,10 +333,8 @@ class _ImportPageState extends State<_ImportPage> {
           found,
           chosen.totals((id) => widget.ledger.account(id).currency),
         ),
-        if (found.signsWords case final signs?) ...[
-          const SizedBox(height: Space.s2),
-          Text(signs, style: mutedSmall),
-        ],
+        // A caption under the card: how the file's 支出 were read (D139).
+        if (found.signsWords case final s?) Text(s, style: mutedSmall),
         const SizedBox(height: Space.s2),
         _accountChoice(),
         if (added.isNotEmpty) ...[
