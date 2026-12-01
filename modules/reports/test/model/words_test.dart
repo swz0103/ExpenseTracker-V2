@@ -14,5 +14,6 @@ void main() {
     expect(ReportWords.planned(2, '300'), '預定 2 筆 · 支出 300，到日期才計入');
     expect(ReportWords.changeOnLastYear(5), '較去年同期多 5%');
     expect(ReportWords.changeOnLastYear(-12), '較去年同期少 12%');
+    expect(ReportWords.changeOnLastYear(0), '與去年同期持平');
   });
 }

@@ -94,6 +94,13 @@ String importCurrencyWords(
 /// with that much left.
 const importNoOriginalWords = '找不到可以退款的原支出';
 
+/// How the import preview says a file writes its 支出 amounts (D139):
+/// most of them positive, a negative one being spending taken back.
+const plainSpendingWords = '支出寫正數：負的支出當作退回，同商家才算退款，否則記收入';
+
+/// ... most of them negative, as many bank exports write every outflow.
+const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記支出，正的支出當作退回';
+
 /// A refund whose 退款對象 ([id]) is spending its account cannot take
 /// back, [why] being the write rule that says so.
 String importRefundTargetWords(String id, String why) =>

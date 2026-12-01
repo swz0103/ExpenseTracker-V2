@@ -86,3 +86,7 @@ String skippedDayWords(DateTime day) =>
 
 /// Over 暫停's list: what a paused item leaves out.
 const pausedHint = '暫停的項目不會出現在月曆上，也不算進每月固定支出';
+
+/// Under the recurring page's sums: how many running items are kept in a
+/// currency with no rate yet, so the sums leave them out (review 67 5).
+String unratedItemsWords(int count) => '$count 項沒有匯率，未計入';

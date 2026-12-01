@@ -50,6 +50,18 @@ void main() {
       expect(cell.read('5--', 'TWD'), isA<AmountRefused>());
     });
 
+    test('review 66 7: NT\$ inside or outside the brackets', () {
+      for (final text in [
+        'NT\$(1,200)',
+        '(NT\$1,200)',
+        r'($1,200)',
+        '(NT\$ 1,200)',
+      ]) {
+        expect(cell.read(text, 'TWD').minorOrNull, -1200, reason: text);
+      }
+      expect(cell.read('(NT\$)', 'TWD'), isA<AmountRefused>());
+    });
+
     test('IMP-02: a coded amount names its currency first, read past it', () {
       expect(cell.write(1250, 'USD', coded: true), 'USD 12.50');
       expect(cell.write(300, 'JPY', coded: true), 'JPY 300');

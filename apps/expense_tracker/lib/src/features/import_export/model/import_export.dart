@@ -14,7 +14,10 @@ import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/import_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 import '../../entries/model/invoices.dart';
+import 'import_lines.dart' show SpendingSigns;
 import 'import_reader.dart';
+
+export 'import_lines.dart' show SpendingSigns;
 
 /// The parts of the book an import reads: what is there already, to
 /// leave out what it holds and to add what it lacks, and new ids
@@ -83,9 +86,21 @@ final class Import {
     this.categories = const [],
     this.problems = const [],
     this.estimated = const {},
+    this.signs = SpendingSigns.none,
   });
 
   final List<Entry> entries;
+
+  /// How the file writes its 支出 amounts (D139), as the preview says
+  /// ([plainSpendingWords], [signedSpendingWords]).
+  final SpendingSigns signs;
+
+  /// What the preview says of [signs]; null for a file with no 支出.
+  String? get signsWords => switch (signs) {
+    SpendingSigns.none => null,
+    SpendingSigns.plain => plainSpendingWords,
+    SpendingSigns.signed => signedSpendingWords,
+  };
   final int skipped;
   final List<Account> accounts;
   final List<Category> categories;
@@ -154,6 +169,7 @@ final class Import {
       ],
       problems: problems,
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
+      signs: signs,
     );
   }
 }
@@ -404,7 +420,30 @@ Iterable<Import?> _importing(
     yield Import(const [], rows.length, problems: [importHeaderWords]);
     return;
   }
-  final reader = ImportReader(book, fallback);
+  // The file's way with the sign of 支出, from all its lines first (D139).
+  var spending = 0;
+  var negative = 0;
+  for (final (line: _, cells: row) in rows.skip(1)) {
+    String cell(ExchangeColumn column) => head.cell(row, column);
+    if (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind)) case KindNamed(
+      kind: LineKind.expense,
+    )) {
+      final text = cell(ExchangeColumn.amount);
+      final (value, _) = readCellAmount(
+        cell,
+        ExchangeColumn.amount,
+        AmountCell.codeOf(text) ?? homeCode,
+      );
+      if (value == null || value == 0) continue;
+      spending++;
+      if (value < 0) negative++;
+    }
+  }
+  final reader = ImportReader(
+    book,
+    fallback,
+    signs: SpendingSigns.of(negative, spending),
+  );
   for (final (:line, cells: row) in rows.skip(1)) {
     final problem = reader.read((column) => head.cell(row, column), line: line);
     if (problem != null) reader.skip(line, problem);

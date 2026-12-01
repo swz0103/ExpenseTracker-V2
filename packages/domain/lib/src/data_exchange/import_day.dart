@@ -44,14 +44,24 @@ final class DayRefused extends ImportDay {
 /// Gregorian (2026-03-05, 2026/3/5, 2026.3.5, 20260305), one of three is
 /// the Republic of China's (115/3/5, 1150305), 年月日 written out
 /// (2026年3月5日, 115年3月5日), a time of day after it read past
-/// (`2026/03/05 14:22`, `2026-03-05T14:22:01`, review 53 6), one of one
+/// (`2026/03/05 14:22`, `2026-03-05T14:22:01Z`, review 53 6 and 66 6),
+/// one of one
 /// or two is
 /// refused as [DayProblem.shortYear], a day before
 /// [earliestImportYear] as [DayProblem.tooEarly], and one after [latest],
 /// the last day an entry written today may be dated, as
 /// [DayProblem.tooLate].
 ImportDay readImportDay(String text, {BusinessDate? latest}) {
-  final value = text.trim().replaceFirst(_time, '');
+  var value = text.trim();
+  if (_time.firstMatch(value) case final t?) {
+    // A time that is no time of day (25:99) is not read past (review 66
+    // 6); the zone or offset after one is, the day kept as written.
+    final (h, m, sec) = (int.parse(t[1]!), int.parse(t[2]!), t[3]);
+    if (h > 23 || m > 59 || (sec != null && int.parse(sec) > 59)) {
+      return const DayRefused(DayProblem.unreadable);
+    }
+    value = value.substring(0, t.start);
+  }
   final String year;
   final String month;
   final String day;
@@ -90,5 +100,10 @@ final _separated = RegExp(
   r'^(\d{1,4})(?:[-/.]|年)(\d{1,2})(?:[-/.]|月)(\d{1,2})日?$',
 );
 
-/// A time of day after the date: ` 14:22`, ` 14:22:01` or `T14:22`.
-final _time = RegExp(r'(?:\s+|T)\d{1,2}:\d{2}(?::\d{2})?$');
+/// A time of day after the date: ` 14:22`, ` 14:22:01` or `T14:22`,
+/// with milliseconds and a zone (`Z`) or offset (`+08:00`) after it, as
+/// ISO 8601 writes them: `T14:22:01.250+08:00`.
+final _time = RegExp(
+  r'(?:\s+|T)(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?'
+  r'(?:\s*(?:Z|[+-]\d{2}:?\d{2}))?$',
+);

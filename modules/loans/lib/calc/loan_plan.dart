@@ -169,24 +169,49 @@ int monthsGone(DateTime start, DateTime today) {
 }
 
 /// How many of a loan's payments, the first due on [start] and one each
-/// month on its day after, are behind by [today] (review 62, 1): the
-/// payment days before [today], and one more when a payment into the
-/// loan, the latest being [lastPaid], is booked after the last of them
-/// and by [today] — this period's, paid on its day or early. What is
-/// owed already counts every payment booked, so the months left are
-/// counted the same way. A payment not yet booked after its day passed
-/// counts as made: the schedule moves on with the calendar.
-int paymentsMade(DateTime start, DateTime today, {DateTime? lastPaid}) {
+/// month on its day after, are behind by [today] (review 62, 1; review
+/// 69, 1), from the days of the payments into the loan booked ([paid],
+/// in any order; one dated after [today] does not count yet). Every
+/// payment day before the latest one passed counts as made: the
+/// schedule moves on with the calendar. The latest one passed counts
+/// once a payment is booked for it: by its day, or after it (late,
+/// the first payment since). A payment booked after it, beyond that
+/// one, is this period's, paid on its day or early, and counts too.
+/// What is owed already counts every payment booked, so the months left
+/// are counted the same way, and an overdue payment is drafted as its
+/// own month's. With no payment booked at all, every payment day passed
+/// counts as made.
+int paymentsMade(
+  DateTime start,
+  DateTime today, {
+  Iterable<DateTime> paid = const [],
+}) {
   final day = dayOf(today);
   final first = dayOf(start);
   final before = day.isAfter(first)
       ? monthsGone(first, day) + (day.day == first.day ? 0 : 1)
       : 0;
-  if (lastPaid == null) return before;
-  final paid = dayOf(lastPaid);
-  if (paid.isAfter(day)) return before;
-  if (before > 0 && !paid.isAfter(_dueDay(first, before - 1))) return before;
-  return before + 1;
+  final booked = [
+    for (final d in paid)
+      if (!dayOf(d).isAfter(day)) dayOf(d),
+  ];
+  // A book that keeps none of the loan's payments (its 期初欠款 and
+  // 開始日 typed in) follows the calendar.
+  if (booked.isEmpty) return before;
+  // Payments booked after the latest payment day passed, up to today.
+  final last = before > 0 ? _dueDay(first, before - 1) : null;
+  var since = booked.where((d) => last == null || d.isAfter(last)).length;
+  if (last == null) return since > 0 ? 1 : 0;
+  // The latest payment day passed: paid in its own window, or late.
+  final opened = before > 1 ? _dueDay(first, before - 2) : null;
+  var lastMet = booked.any(
+    (d) => !d.isAfter(last) && (opened == null || d.isAfter(opened)),
+  );
+  if (!lastMet && since > 0) {
+    lastMet = true;
+    since--;
+  }
+  return before - 1 + (lastMet ? 1 : 0) + (since > 0 ? 1 : 0);
 }
 
 /// The [index]th payment day of a loan first paid on [first]: its day of
@@ -203,8 +228,8 @@ DateTime _dueDay(DateTime first, int index) {
 
 /// The plan of what is still [owed] on a loan of [months] first paid on
 /// [start], at [rate] and paid back by [repay], over the months left by
-/// [today] ([paymentsMade], the latest payment booked being [lastPaid];
-/// D131, review 53, 2): a payment, early repayment or rate change shows
+/// [today] ([paymentsMade], from the days of the payments booked,
+/// [paid]; D131, review 53, 2): a payment, early repayment or rate change shows
 /// in it, as the bank works it out. Null without a start, or once the
 /// term is over.
 LoanPlan? currentLoanPlan({
@@ -214,13 +239,13 @@ LoanPlan? currentLoanPlan({
   required LoanRepay repay,
   required DateTime? start,
   required DateTime today,
-  DateTime? lastPaid,
+  Iterable<DateTime> paid = const [],
 }) {
   if (start == null || months == null) return null;
   return loanPlan(
     amount: owed,
     rate: rate,
-    months: months - paymentsMade(start, today, lastPaid: lastPaid),
+    months: months - paymentsMade(start, today, paid: paid),
     repay: repay,
   );
 }
@@ -228,8 +253,8 @@ LoanPlan? currentLoanPlan({
 /// This month's payment of a loan, split into its interest and its
 /// principal (D131): the first period of what is still [owed] over the
 /// months left by [today] ([paymentsMade] from the first payment on
-/// [start], the latest booked being [lastPaid]; the whole term before
-/// it). Null while a term is missing, or once it is over.
+/// [start], from the days of the payments booked, [paid]; the whole
+/// term before it). Null while a term is missing, or once it is over.
 LoanPeriod? currentLoanPeriod({
   required int? owed,
   required int? rate,
@@ -237,12 +262,12 @@ LoanPeriod? currentLoanPeriod({
   required LoanRepay repay,
   required DateTime? start,
   required DateTime today,
-  DateTime? lastPaid,
+  Iterable<DateTime> paid = const [],
 }) {
   if (months == null) return null;
   final left = start == null
       ? months
-      : months - paymentsMade(start, today, lastPaid: lastPaid);
+      : months - paymentsMade(start, today, paid: paid);
   return loanSchedule(
     amount: owed,
     rate: rate,

@@ -36,9 +36,11 @@ abstract final class ReportWords {
       '預定 $count 筆 · 支出 $spending，到日期才計入';
 
   /// A category's spending against last year's same stretch, read aloud
-  /// (review 47 3): 較去年同期多 5%, or 少.
-  static String changeOnLastYear(int change) =>
-      '較去年同期${change >= 0 ? '多' : '少'} ${change.abs()}%';
+  /// (review 47 3): 較去年同期多 5%, or 少; 與去年同期持平 for no change
+  /// (review 67 6).
+  static String changeOnLastYear(int change) => change == 0
+      ? '與去年同期持平'
+      : '較去年同期${change > 0 ? '多' : '少'} ${change.abs()}%';
 
   // 財務報表's page.
   static const title = '財務報表';

@@ -35,29 +35,36 @@ Category interestCategoryRecord([String name = interestCategory]) =>
 /// category is called that (bank interest earned), these (review 62, 3).
 const interestCategoryNames = [interestCategory, '貸款利息', '利息支出'];
 
-/// The spending category a loan repayment's interest goes under in a
-/// book whose categories [named] finds by name (null for none), and
-/// whose entries are [newestFirst] (D131, review 62, 3 and 4): the one
-/// the latest interest went under, which a rename takes along; else the
-/// first of [interestCategoryNames] kept as spending, or free, given
-/// back as `add`, to be made with the save. Null `name` when every one is
-/// an income category: the fee stays 手續費.
+/// The spending category a repayment of [loan]'s interest goes under in
+/// a book whose categories [named] finds by name (null for none), and
+/// whose entries are [newestFirst] (D131, review 62, 3 and 4; review 69,
+/// 2): the one the latest interest paid into [loan] went under, which a
+/// rename takes along; else the one the latest interest of any loan
+/// went under; else the first of [interestCategoryNames] kept as
+/// spending, or free, given back as `add`, to be made with the save.
+/// A payment dated after [today] (預定) does not decide it, nor does an
+/// archived or income category. Null `name` when every name is taken:
+/// the fee stays 手續費.
 ({String? name, Category? add}) loanInterestCategory(
   Category? Function(String name) named,
-  Iterable<Entry> newestFirst,
-) {
+  Iterable<Entry> newestFirst, {
+  required String loan,
+  required DateTime today,
+}) {
+  String? anyLoan;
   for (final e in newestFirst) {
     final kept = e.feeAs;
-    if (kept == null) continue;
-    if (named(kept) case final c? when !c.income) {
-      return (name: kept, add: null);
+    if (kept == null || e.date.isAfter(today)) continue;
+    if (named(kept) case final c? when !c.income && !c.archived) {
+      if (e.to == loan) return (name: kept, add: null);
+      anyLoan ??= kept;
     }
-    break;
   }
+  if (anyLoan != null) return (name: anyLoan, add: null);
   for (final name in interestCategoryNames) {
     final found = named(name);
     if (found == null) return (name: name, add: interestCategoryRecord(name));
-    if (!found.income) return (name: name, add: null);
+    if (!found.income && !found.archived) return (name: name, add: null);
   }
   return (name: null, add: null);
 }
@@ -144,21 +151,29 @@ final class Category {
   );
 }
 
-/// [loanInterestCategory] for an import: the categories [byName] finds
-/// (one with no id is none) or [adding] already holds, the entries
-/// [entries] oldest first; a category to make is added to [adding].
+/// [loanInterestCategory] of [loan] for an import: the categories
+/// [byName] finds (one with no id is none) or [adding] already holds,
+/// the entries [entries] oldest first; a category to make is added to
+/// [adding].
 String? loanInterestAmong(
   Category Function(String name) byName,
   List<Entry> entries,
-  List<Category> adding,
-) {
-  final (:name, :add) = loanInterestCategory((name) {
-    for (final c in adding) {
-      if (c.name == name) return c;
-    }
-    final found = byName(name);
-    return found.id.isEmpty ? null : found;
-  }, entries.reversed);
+  List<Category> adding, {
+  required String loan,
+  required DateTime today,
+}) {
+  final (:name, :add) = loanInterestCategory(
+    (name) {
+      for (final c in adding) {
+        if (c.name == name) return c;
+      }
+      final found = byName(name);
+      return found.id.isEmpty ? null : found;
+    },
+    entries.reversed,
+    loan: loan,
+    today: today,
+  );
   if (add != null) adding.add(add);
   return name;
 }

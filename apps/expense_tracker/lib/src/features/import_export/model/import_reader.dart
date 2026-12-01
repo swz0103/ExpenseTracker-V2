@@ -19,7 +19,7 @@ import 'import_lines.dart';
 typedef ImportCell = String Function(ExchangeColumn column);
 
 final class ImportReader {
-  ImportReader(this.book, this.fallback)
+  ImportReader(this.book, this.fallback, {this.signs = SpendingSigns.none})
     : _names = {for (final a in book.accounts.all) plainText(a.name): a.id},
       _categoryByName = {
         for (final c in book.categories.all.reversed) plainText(c.name): c,
@@ -27,6 +27,10 @@ final class ImportReader {
 
   final ImportBook book;
   final String fallback;
+
+  /// How the file writes its 支出 amounts, found from all its lines
+  /// before the first is read (D139).
+  final SpendingSigns signs;
   final Map<String, String> _names;
   final _accounts = <Account>[];
   final _categories = <Category>[];
@@ -39,8 +43,7 @@ final class ImportReader {
   /// The lines read, with the line each came from.
   final _found = <(int, Entry)>[];
 
-  /// The entries read by the 編號 the file gives them, for a refund later
-  /// in the file to name.
+  /// The entries read by their 編號 in the file, for a later refund.
   final _byFileId = <String, Entry>{};
 
   /// The entries read by the id each takes, for the spending a refund
@@ -170,8 +173,7 @@ final class ImportReader {
         : written;
   }
 
-  /// Reads the [line] of the file; why it cannot be kept, or null when
-  /// it was.
+  /// Reads the [line] of the file; why it cannot be kept, or null.
   String? read(ImportCell cell, {required int line}) {
     _line = line;
     final latest = latestEntryDay(book.today);
@@ -228,7 +230,11 @@ final class ImportReader {
       from.currency,
     );
     if (unreadable != null) return unreadable;
-    final kind = lineKindRead(named, value);
+    final kind = lineKindRead(
+      named,
+      value,
+      signed: signs == SpendingSigns.signed,
+    );
     final stock = kind == LineKind.stock || kind == LineKind.split;
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
@@ -243,6 +249,8 @@ final class ImportReader {
         note,
         income: kind == LineKind.income,
       ),
+      // Spending taken back: a refund only of the same shop's purchase,
+      // never of the latest unrelated one (D139); else income.
       LineKind.refund when named == LineKind.expense => switch (_refund(
         cell,
         day,
@@ -250,6 +258,7 @@ final class ImportReader {
         from,
         amount,
         note,
+        sameShop: true,
       )) {
         importNoOriginalWords => _cashFlow(
           cell,
@@ -371,7 +380,8 @@ final class ImportReader {
   /// A refund of the spending its 退款對象 names, when the book or the
   /// file has it with that much left to give back; else of the latest
   /// spending on [account] up to [day] with that much left, the same
-  /// shop's first. On a foreign account its worth at home is the 台幣金額
+  /// shop's first; only the same shop's when [sameShop], for spending
+  /// taken back with no 退款對象 (D139). On a foreign account its worth at home is the 台幣金額
   /// written, when it is within what of the purchase's worth is left,
   /// else its share of the purchase's worth (D62), else the amount at
   /// the rate of its day (D58).
@@ -381,8 +391,9 @@ final class ImportReader {
     String account,
     Account from,
     int amount,
-    String note,
-  ) {
+    String note, {
+    bool sameShop = false,
+  }) {
     bool spending(Entry e) =>
         e.type == EntryType.expense && !e.isRefund && !e.date.isAfter(day);
     bool refundable(Entry e) => spending(e) && _left(e) >= amount;
@@ -404,11 +415,14 @@ final class ImportReader {
         for (final e in [...book.entries.all, for (final (_, f) in _found) f])
           if (e.account == account && refundable(e)) e,
       ]..sort((a, b) => b.date.compareTo(a.date));
-      if (candidates.isEmpty) return importNoOriginalWords;
-      original = candidates.firstWhere(
-        (e) => shop.isNotEmpty && e.merchant == shop,
-        orElse: () => candidates.first,
-      );
+      final same = [
+        for (final e in candidates)
+          if (shop.isNotEmpty && e.merchant == shop) e,
+      ];
+      if (same.isEmpty && (sameShop || candidates.isEmpty)) {
+        return importNoOriginalWords;
+      }
+      original = same.isEmpty ? candidates.first : same.first;
     }
     // As the composer writes it: the purchase's split and tags (D65).
     final earlier = [
@@ -486,6 +500,8 @@ final class ImportReader {
             // Exception to as-of-today: the latest interest of any day.
             book.entries.all,
             _categories,
+            loan: target.id,
+            today: book.today,
           )
         : null;
     return TransferDrafts.between(
@@ -606,6 +622,7 @@ final class ImportReader {
       ],
       problems: _problems,
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
+      signs: signs,
     );
   }
 }

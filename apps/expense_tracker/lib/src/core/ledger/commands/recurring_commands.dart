@@ -117,7 +117,37 @@ final class RecurringCommands {
   /// through [bookDays]; and a day it cannot book by itself, such as one
   /// in another currency with no rate for that day (R5) or into an
   /// account since closed, waits, listed with why.
+  ///
+  /// First each day of an active item found entered by hand up to today
+  /// ([RecurringService.enteredByHand]) is linked to the item, so the
+  /// entry books it from then on: an amount corrected later, or the
+  /// entry deleted, does not open the day again (review 66 3).
   AutoBooking bookDue() {
+    final linked = <Entry>[
+      for (final item in _recurring.all)
+        if (item.active)
+          for (final e in _recurringService.enteredByHandUpTo(
+            item,
+            _context.today,
+          ))
+            e.withLinks(
+              group: e.group,
+              recurring: item.id,
+              mark: e.mark,
+              dayTrade: e.dayTrade,
+            ),
+    ];
+    if (linked.isNotEmpty) {
+      try {
+        // Saved as a form keeps them, so an item never booked before
+        // takes its first month from them (review 50 2).
+        _entryCommands.save(linked, replacing: [for (final e in linked) e.id]);
+      } on RecordRefused catch (refused) {
+        // Said to the person through problem; the entries are left as
+        // they were, still matched by hand while they stay the same.
+        _context.report(refused);
+      }
+    }
     final booked = <Entry>[];
     final held = <HeldBooking>[];
     for (final item in _recurring.all) {
