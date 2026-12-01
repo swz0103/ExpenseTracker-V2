@@ -13,6 +13,8 @@ const platformFree = [
   'packages/ledger/entries/lib',
   'modules/loans/lib/calc',
   'modules/loans/lib/model',
+  'modules/reports/lib/calc',
+  'modules/reports/lib/model',
   'packages/ledger/postings/lib',
   'packages/ledger/trade_costs/lib',
 ];
