@@ -321,6 +321,7 @@ final class EntryCommands {
     if (_entries.refundsOf(id).isNotEmpty) {
       return removeAll([id]).where((e) => e.id == id).firstOrNull;
     }
+    _book.forget([id]);
     // Its period, worked out while it still counts.
     final (skipping, letGo) = _book.skipping([_entries[index]]);
     final removed = _entries.removeAt(index);
@@ -386,6 +387,7 @@ final class EntryCommands {
       ),
     );
     if (skipping.isNotEmpty) _told.changed(const {Topic.recurring});
+    _book.forget([for (final (_, e) in removed) e.id]);
     return _book.takenTogether([for (final (_, e) in removed) e]);
   }
 
@@ -428,6 +430,7 @@ final class EntryCommands {
     }
     final back = _book.unskipping(removed, _book.letGoOf(ids));
     _trash.removeEntries(ids);
+    _book.forget(ids);
     _recurring.replaceExisting(back);
     _context.keep(
       WriteBatch(

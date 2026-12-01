@@ -909,6 +909,54 @@ void main() {
   // Review 57, seed 57041: spend 2,468, refund 1,974, the purchase
   // edited to 1,579, the refund deleted and its delete undone.
   group('review 57: an undo puts back what its delete took away', () {
+    Ledger twoSpent() => Ledger(
+      today: DateTime.utc(2026, 12, 1),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 10000)],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      entries: [
+        for (final (id, amount) in [('a', 100), ('b', 200)])
+          Entry(
+            id: id,
+            date: DateTime.utc(2026, 11, 30),
+            type: EntryType.expense,
+            amount: amount,
+            account: 'bank',
+            category: '飲食',
+          ),
+      ],
+    );
+
+    test('a later single delete undoes only itself, not an old unit '
+        '(review 61 1)', () {
+      final l = twoSpent();
+      l.entryCommands.removeAll(['a', 'b']);
+      final ta = l.trash.all.firstWhere((t) => t.entry.id == 'a');
+      expect(l.entryCommands.restoreTrashed(ta), isTrue);
+      final gone = l.entryCommands.remove('a')!;
+      expect(l.entryCommands.restore(gone), isTrue);
+      expect(l.entries.byId('a'), isNotNull);
+      expect(l.entries.byId('b'), isNull, reason: 'b was left deleted');
+      expect(l.balanceService.balance('bank'), 10000 - 100);
+    });
+
+    test('a unit whose member went for good brings back only the one '
+        '(review 61 1)', () {
+      final l = twoSpent();
+      final gone = l.entryCommands.removeAll(['a', 'b']);
+      l.entryCommands.discardTrashed(
+        l.trash.all.where((t) => t.entry.id == 'b'),
+      );
+      expect(
+        l.entryCommands.restore(gone.firstWhere((e) => e.id == 'a')),
+        isTrue,
+      );
+      expect(l.entries.byId('a'), isNotNull);
+      expect(l.entries.byId('b'), isNull);
+    });
+
     Ledger spent() {
       final l = book20(refund: 1974);
       l.entryCommands.replace(
