@@ -1,3 +1,4 @@
+import 'package:core/time/utc_days.dart' show monthStart;
 import 'package:ledger_entries/rules.dart' show isUnder;
 
 import '../cache/topic.dart';
@@ -283,7 +284,7 @@ List<BudgetStep> _summedSteps(Budget a, Budget b) {
   }.where((d) => first == null || d.isAfter(first)).toList()..sort();
   final steps = <BudgetStep>[];
   for (final until in bounds) {
-    final m = DateTime.utc(until.year, until.month - 1);
+    final m = monthStart(until, -1);
     steps.add(BudgetStep(until, of(a, m) + of(b, m)));
   }
   final last = a.limit + b.limit;
