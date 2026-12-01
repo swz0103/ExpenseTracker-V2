@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/features/import_export/model/import_export.d
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+import 'package:expense_tracker/src/features/import_export/model/import_book.dart'
     show importBookOf;
 
 /// Keeps nothing: only remembers the batches it was handed.

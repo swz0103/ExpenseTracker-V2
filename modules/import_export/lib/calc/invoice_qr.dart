@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:core/foundation_values.dart' show rocYearOffset;
 
-import '../../../core/messages/invoice_messages.dart';
+import '../model/words.dart';
 import 'invoices.dart';
 
 /// One item on a paper e-invoice: its name, how many, and the unit price.

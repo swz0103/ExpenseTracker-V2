@@ -5,7 +5,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/widgets/entry_tile.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+import 'package:expense_tracker/src/features/import_export/model/import_book.dart'
     show importBookOf;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

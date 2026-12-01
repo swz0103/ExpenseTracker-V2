@@ -1,7 +1,8 @@
 import 'package:domain/data_exchange.dart' show LineKind;
+import 'package:ledger_entries/model.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/import_messages.dart';
+import '../model/words.dart';
+import 'invoices.dart' show MonthEntries;
 
 /// The kind of account [name] says, as an imported file names it
 /// ([importAccountKindWords], review 53 7).
@@ -75,13 +76,14 @@ enum SpendingSigns {
 Object sameEntryKey(Entry e) =>
     (e.date, e.type, e.amount, e.account, e.note, e.to, e.holding, e.shares);
 
-/// How many entries of [entries] are the same as [entry] ([sameEntryKey]):
-/// each stands for one line of a file (review 4 F10).
-int sameEntriesIn(EntryReader entries, Entry entry) {
+/// How many entries of [entry]'s month ([inMonth]) are the same as
+/// [entry] ([sameEntryKey]): each stands for one line of a file (review 4
+/// F10).
+int sameEntriesIn(MonthEntries inMonth, Entry entry) {
   final key = sameEntryKey(entry);
   // Exception to as-of-today: a duplicate check looks at every entry written.
-  return entries
-      .inMonth(entry.date.year, entry.date.month)
-      .where((e) => sameEntryKey(e) == key)
-      .length;
+  return inMonth(
+    entry.date.year,
+    entry.date.month,
+  ).where((e) => sameEntryKey(e) == key).length;
 }
