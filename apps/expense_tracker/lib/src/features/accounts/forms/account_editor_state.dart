@@ -69,6 +69,9 @@ class AccountEditorState extends State<AccountEditor> {
   late final TextEditingController balanceField = TextEditingController(
     text: accountForm.balance,
   )..addListener(() => setState(() => accountForm.balance = balanceField.text));
+  late final TextEditingController openingField = TextEditingController(
+    text: accountForm.opening,
+  )..addListener(() => setState(() => accountForm.opening = openingField.text));
   late final TextEditingController limitField = TextEditingController(
     text: accountForm.limit,
   )..addListener(() => setState(() => accountForm.limit = limitField.text));
@@ -95,6 +98,7 @@ class AccountEditorState extends State<AccountEditor> {
   void dispose() {
     nameField.dispose();
     balanceField.dispose();
+    openingField.dispose();
     principalField.dispose();
     limitField.dispose();
     discountField.dispose();
@@ -222,6 +226,32 @@ class AccountEditorState extends State<AccountEditor> {
     if (picked == null || !mounted) return;
     setState(() => accountForm.start = picked);
   }
+
+  /// 期初餘額 (D134): the opening, apart from 目前餘額, with what changing
+  /// it does, and why it may need to when older records are in the book.
+  Widget _openingGroup() => FormGroup(
+    title: accountForm.kind.isDebt
+        ? OpeningWords.debtTitle
+        : OpeningWords.title,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AccountField(
+          controller: openingField,
+          hint: OpeningWords.title,
+          number: true,
+          error: accountForm.openingProblem,
+        ),
+        const SizedBox(height: Space.s1),
+        Text(
+          accountForm.backdatedAhead
+              ? OpeningWords.backdated
+              : OpeningWords.detail,
+          style: mutedSmall,
+        ),
+      ],
+    ),
+  );
 
   /// The six marks shown for the kind, with the account's own in the
   /// last place when it is not one of them.
@@ -523,6 +553,7 @@ class AccountEditorState extends State<AccountEditor> {
         balanceNote: accountForm.adjustmentAhead,
         onColor: _pickColor,
       ),
+      if (accountForm.opensApart) _openingGroup(),
       kindGroup(),
       _iconGroup(color),
       if (old == null && accountForm.foreignAllowed) _currencyGroup(),

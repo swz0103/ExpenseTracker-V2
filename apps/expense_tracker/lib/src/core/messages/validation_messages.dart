@@ -115,3 +115,25 @@ abstract final class LoanFormWords {
   /// counted as one made early, and every period after it shifts.
   static const startAfterFirstPaid = '開始日不能晚於第一筆還款日，否則第一筆會被當成提前還款、之後每期都錯開一個月';
 }
+
+/// The words of an account's 期初餘額 on its form (D134).
+abstract final class OpeningWords {
+  /// The field's title on an account of money.
+  static const title = '期初餘額';
+
+  /// The field's title on a card or loan: what was owed at the start.
+  static const debtTitle = '期初欠款';
+
+  /// Under the field: what changing it does, apart from 目前餘額.
+  static const detail = '記第一筆之前就有的金額；改這裡會讓目前餘額跟著變，不會新增對帳調整';
+
+  /// Under the field when the book has records older than the account's
+  /// first: one written back to then changes 目前餘額 unless the opening
+  /// is changed with it.
+  static const backdated =
+      '帳本裡有比這個帳戶第一筆更早的紀錄：補記更早的紀錄會改變目前餘額，若目前餘額本來就對，請同時調整期初餘額';
+
+  /// Both changed at once: each is worked out from the other, so one at
+  /// a time.
+  static const bothChanged = '期初餘額和目前餘額請分開修改，一次改一個';
+}
