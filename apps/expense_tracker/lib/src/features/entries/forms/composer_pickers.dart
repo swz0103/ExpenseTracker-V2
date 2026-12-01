@@ -71,7 +71,7 @@ extension ComposerPickers on ComposerState {
 
   /// An open account; for a refund, one in the purchase's currency.
   Future<String?> chooseAccount(String title, String selected) {
-    final refunded = form.refunded;
+    final refunded = form.refundedPurchase;
     final currency = refunded == null
         ? null
         : composerLedger.account(refunded.account).currency;

@@ -403,14 +403,6 @@ items:
     target: packages/ledger/recurring/lib/calc/
     status: scattered
     plan: "recurring_schedule.dart's due periods move into recurring_service (then packages/ledger/recurring); the editor asks it."
-  # Review 53 7: the days a card made new closes and is due on.
-  - id: card-default-days
-    what: 新信用卡的預設結帳日與繳款日
-    layer: domain
-    owner:
-      - packages/domain/lib/src/credit_cards/card_rules.dart
-    target: packages/domain/lib/src/credit_cards/
-    status: owned
   - id: duplicate-detection
     what: 重複判斷（匯入、發票、定期對手動）
     layer: ledger

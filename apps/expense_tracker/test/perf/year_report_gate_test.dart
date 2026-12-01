@@ -70,7 +70,10 @@ void main() {
     await after(ReportSpan.month);
     final year = await leastOf(gateTries, () => after(ReportSpan.year));
     final month = await leastOf(gateTries, () => after(ReportSpan.month));
-    if (bench) print('year $year µs, month $month µs');
+    if (bench) {
+      // ignore: avoid_print
+      print('year $year µs, month $month µs');
+    }
     expect(year, lessThan(month * 4), reason: 'year $year µs, month $month µs');
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

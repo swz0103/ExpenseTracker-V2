@@ -107,7 +107,7 @@ EInvoiceFile readInvoiceLines(String text, {BusinessDate? latest}) {
       (items[cells[1]] ??= []).add(cells[3]);
     }
   }
-  final twd = Currency.of('TWD');
+  final twd = Currency.of(Currency.ntd);
   final invoices = <EInvoice>[];
   final refused = <RefusedInvoice>[];
   final numbers = <String>{};
@@ -218,7 +218,7 @@ EInvoiceFile readEInvoices(String text) {
       invoice.items.add(item);
     }
   }
-  final twd = Currency.of('TWD');
+  final twd = Currency.of(Currency.ntd);
   final million = BigInt.from(1000000);
   final refused = <RefusedInvoice>[];
   final result = <EInvoice>[];

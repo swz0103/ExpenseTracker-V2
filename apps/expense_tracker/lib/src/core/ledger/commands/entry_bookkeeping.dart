@@ -1,4 +1,5 @@
-import 'package:ledger_entries/rules.dart' show RecordIssue, SaleExceedsHolding;
+import 'package:ledger_entries/rules.dart'
+    show RecordIssue, RefundsCarried, RefundsRefused, SaleExceedsHolding;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
@@ -7,6 +8,7 @@ import '../repositories/entry_repository.dart';
 import '../repositories/holding_repository.dart';
 import '../repositories/recurring_repository.dart';
 import '../repositories/trash_repository.dart';
+import '../services/entry_query_service.dart';
 import '../services/entry_validator.dart';
 import '../services/recurring_service.dart';
 import 'command_context.dart';
@@ -27,6 +29,7 @@ final class EntryBookkeeping {
     required this._trash,
     required this._recurringService,
     required this._validator,
+    required this._entryQueries,
   });
 
   final CommandContext _context;
@@ -37,6 +40,7 @@ final class EntryBookkeeping {
   final TrashRepository _trash;
   final RecurringService _recurringService;
   final EntryValidator _validator;
+  final EntryQueryService _entryQueries;
 
   /// [entries] as the book keeps them: a transfer with no category under
   /// [transferCategory], by the one rule the book is read with
@@ -48,6 +52,57 @@ final class EntryBookkeeping {
         e.withCategory(name)
       else
         e,
+  ];
+
+  /// [entries] with the refunds of each spending among them that the
+  /// change carries along (D126, `EntryQueryService.refundsAfter`): its
+  /// category, split, tags, account and worth at home; and the ids of
+  /// those refunds. Every edit of an entry comes through here, from the
+  /// form or across many. A change that takes away what the refunds gave
+  /// back is refused with a [RecordRefused], nothing changed.
+  (List<Entry>, Set<String>) withRefunds(List<Entry> entries) {
+    final ids = {for (final e in entries) e.id};
+    final carried = <Entry>[];
+    for (final e in entries) {
+      switch (_entryQueries.refundsAfter(e, except: ids)) {
+        case RefundsRefused(:final issue):
+          throw RecordRefused([issue]);
+        case RefundsCarried(:final changed):
+          carried.addAll(changed);
+      }
+    }
+    if (carried.isEmpty) return (entries, const {});
+    return ([...entries, ...carried], {for (final r in carried) r.id});
+  }
+
+  /// [ids] and the refunds of each of them in the book: what goes to the
+  /// trash together (D127).
+  Set<String> withRefundIds(Iterable<String> ids) => {
+    ...ids,
+    for (final id in ids)
+      for (final r in _entries.refundsOf(id)) r.id,
+  };
+
+  /// What each deletion of more than one entry took away together, by
+  /// the id of each, for its undo to put back that and nothing else
+  /// (review 57 2).
+  final _units = <String, List<Entry>>{};
+
+  /// Notes [removed] as taken away together; returns it.
+  List<Entry> takenTogether(List<Entry> removed) {
+    if (removed.length > 1) {
+      for (final e in removed) {
+        _units[e.id] = removed;
+      }
+    }
+    return removed;
+  }
+
+  /// What was taken away together with the entry [id], it included, as
+  /// still in the trash; just it when it went alone.
+  List<Entry> takenWith(String id) => [
+    for (final e in _units[id] ?? const <Entry>[])
+      if (_trash.holds(e.id)) e,
   ];
 
   /// Spending or income that is not a refund: what a batch may change.
@@ -124,8 +179,10 @@ final class EntryBookkeeping {
   /// ledger holds when [replacing] names it, with the accounts [opening]
   /// brings, [settling] the account they settle before it is archived
   /// (`EntryCommands.addSettlement`), [back] when they come back from the trash or an
-  /// undo on the days the book held them on. Shares are checked by
-  /// replaying the trades afterwards.
+  /// undo on the days the book held them on. A refund among them whose
+  /// spending is among them too is checked against that spending as
+  /// written (D126). Shares are checked by replaying the trades
+  /// afterwards.
   void check(
     Iterable<Entry> entries, {
     Iterable<String> replacing = const [],
@@ -134,16 +191,39 @@ final class EntryBookkeeping {
     bool back = false,
   }) {
     final replaced = {...replacing};
-    final errors = [
-      for (final e in entries)
-        ...?refusals(
-          e,
-          replacing: replaced.contains(e.id) ? _entries.byId(e.id) : null,
-          opening: opening,
-          settling: settling,
-          back: back,
-        ),
-    ];
+    final written = {for (final e in entries) e.id: e};
+    // A refund written with its spending is checked against the spending
+    // as it is written, with what its other refunds give back by then.
+    ({Entry original, int left})? refunding(Entry e, Entry? was) {
+      final original = written[e.refundOf];
+      if (original == null) return null;
+      var given = 0;
+      for (final r in _entries.refundsOf(original.id)) {
+        if (!written.containsKey(r.id)) given += r.amount;
+      }
+      for (final r in written.values) {
+        if (r.refundOf == original.id && r.id != e.id) given += r.amount;
+      }
+      // The rules add back what the refund replaced gave of the same.
+      final own = was?.refundOf == e.refundOf ? was!.amount : 0;
+      return (original: original, left: original.amount - given - own);
+    }
+
+    final errors = <RecordIssue>[];
+    for (final e in entries) {
+      final was = replaced.contains(e.id) ? _entries.byId(e.id) : null;
+      errors.addAll(
+        refusals(
+              e,
+              replacing: was,
+              opening: opening,
+              settling: settling,
+              back: back,
+              refunding: refunding(e, was),
+            ) ??
+            const [],
+      );
+    }
     if (errors.isNotEmpty) throw RecordRefused(errors);
   }
 
@@ -154,6 +234,7 @@ final class EntryBookkeeping {
     Iterable<Account> opening = const [],
     String? settling,
     bool back = false,
+    ({Entry original, int left})? refunding,
   }) {
     final errors = [
       for (final issue in _validator.issues(
@@ -161,6 +242,7 @@ final class EntryBookkeeping {
         replacing: replacing,
         holdings: false,
         opening: opening,
+        refunding: refunding,
         settling: settling,
         back: back,
       ))

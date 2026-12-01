@@ -45,7 +45,7 @@ final class Recurring {
   /// settled, kept when that booking was written (review 50 2): its days
   /// are asked for from that month on, wherever its bookings are dated
   /// since. Null for an item never booked, or one of a book kept before
-  /// (brought up by book step 5).
+  /// (brought up by book step 6).
   final DateTime? firstDue;
 
   /// Booked by itself on its day, when the ledger is next opened, rather

@@ -146,20 +146,35 @@ final class BudgetService {
     return false;
   }
 
+  /// All spending of [year]/[month], what the whole budget allows it and
+  /// its warning share; null when it allows nothing (none set): what
+  /// `wholeStatus` decides on (review 48 #6).
+  ({int spent, int allowed, int warning})? wholeBudget(int year, int month) {
+    final whole = _budgets.forCategory(allSpending);
+    final allowed = allowance(whole, year, month);
+    if (allowed <= 0) return null;
+    return (
+      spent: _reports.expense(year, month),
+      allowed: allowed,
+      warning: whole.warning,
+    );
+  }
+
   /// [budget]'s limit for [year]/[month], the one it had then (D128):
   /// with [Budget.carry], plus what was left of the month before's limit,
   /// when it counted then. Only the month before: a leftover does not
-  /// pile up.
+  /// pile up. What is left is at most that limit: a month whose refunds
+  /// of older purchases came to more than it spent (D65) leaves its whole
+  /// limit, not more (review 48 #5).
   int allowance(Budget budget, int year, int month) {
     final limit = budget.limitIn(year, month);
     if (!budget.carry || limit == 0) return limit;
     final last = monthStart(DateTime.utc(year, month), -1);
     final since = budget.since;
     if (since != null && last.isBefore(since)) return limit;
-    final left =
-        budget.limitIn(last.year, last.month) -
-        spentAgainst(budget, last.year, last.month);
-    return limit + (left > 0 ? left : 0);
+    final before = budget.limitIn(last.year, last.month);
+    final left = before - spentAgainst(budget, last.year, last.month);
+    return limit + left.clamp(0, before);
   }
 }
 

@@ -23,6 +23,7 @@ class AccountEditCard extends StatelessWidget {
     required this.balance,
     required this.balanceLabel,
     required this.onColor,
+    this.balanceError,
   });
 
   final Color color;
@@ -32,6 +33,9 @@ class AccountEditCard extends StatelessWidget {
   final TextEditingController balance;
   final String balanceLabel;
   final VoidCallback onColor;
+
+  /// What is wrong with the balance typed, shown under it.
+  final String? balanceError;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +125,12 @@ class AccountEditCard extends StatelessWidget {
               fontSize: TextSize.large,
               fontWeight: FontWeight.w700,
             ),
-            decoration: _plain.copyWith(hintText: '0', hintStyle: hintText),
+            decoration: _plain.copyWith(
+              hintText: '0',
+              hintStyle: hintText,
+              errorText: balanceError,
+              errorMaxLines: 2,
+            ),
           ),
         ),
         const SizedBox(width: Space.s2),

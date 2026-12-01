@@ -5,6 +5,7 @@ import 'package:core/percent/percent.dart' show divideRounded;
 import '../../../core/ledger/ledger.dart';
 import 'report_period.dart';
 
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/time/utc_days.dart';
 
 // The figures of one period, worked out once for every tab.
@@ -40,6 +41,7 @@ final class Report {
     required this.spending,
     required this.lastSpending,
     required this.names,
+    required this.refunded,
     required this.largest,
     required this.merchants,
     required this.tags,
@@ -85,8 +87,10 @@ final class Report {
         if (!b.ahead) i,
     ];
     final peak = _peakOf(buckets, passed);
-    // The average counts whole stretches only: the month (or week) still
-    // running would pull it down as if it were a whole one.
+    // A longer period's average counts whole months only: the month still
+    // running would pull it down as if it were a whole one. A month's is
+    // per seven days of the days counted, as a month's weeks are not all
+    // seven days long (review 48 #2).
     final whole = [
       for (final (i, (_, _, end)) in stretches.indexed)
         if (end.isBefore(today)) buckets[i].expense,
@@ -97,8 +101,17 @@ final class Report {
     // so a block opens on the entries it sums.
     final spending = byTopCategory(tally.spending, parentOf);
     final lastSpending = byTopCategory(before.spending, parentOf);
-    final names = spending.keys.toList()
-      ..sort((a, b) => spending[b]!.compareTo(spending[a]!));
+    // A category the period's refunds of earlier purchases took below
+    // nothing (D65) gets no block: it is listed apart, and the blocks'
+    // shares are of what the blocks themselves spent.
+    final names = [
+      for (final MapEntry(:key, :value) in spending.entries)
+        if (value > 0) key,
+    ]..sort((a, b) => spending[b]!.compareTo(spending[a]!));
+    final refunded = [
+      for (final MapEntry(:key, :value) in spending.entries)
+        if (value < 0) key,
+    ]..sort((a, b) => spending[a]!.compareTo(spending[b]!));
 
     return Report._(
       today: today,
@@ -109,7 +122,9 @@ final class Report {
       lastExpense: lastExpense,
       buckets: buckets,
       peak: peak,
-      perStretch: whole.isNotEmpty
+      perStretch: period.span == ReportSpan.month
+          ? _perWeek(expense, from, until)
+          : whole.isNotEmpty
           ? divideRounded(whole.fold(0, (sum, x) => sum + x), whole.length)
           : passed.isEmpty
           ? 0
@@ -125,6 +140,7 @@ final class Report {
       spending: spending,
       lastSpending: lastSpending,
       names: names,
+      refunded: refunded,
       largest: names.fold(
         1,
         (m, n) => max(m, max(spending[n] ?? 0, lastSpending[n] ?? 0)),
@@ -152,9 +168,11 @@ final class Report {
   /// The stretch that spent the most, of those begun.
   final int? peak;
 
-  /// Spending per stretch over the stretches already over, rounded half
-  /// away from zero; while none is over, what the one under way has
-  /// spent so far.
+  /// For a month, spending per seven days over the days counted: every
+  /// day of a past month, those up to today of this one (review 48 #2).
+  /// For a longer period, spending per month over the months already
+  /// over; while none is over, what the one under way has spent so far.
+  /// Rounded half away from zero.
   final int perStretch;
   final int worthBefore;
   final int worthNow;
@@ -166,8 +184,18 @@ final class Report {
   final Map<String, int> spending;
   final Map<String, int> lastSpending;
 
-  /// The categories spent on, largest first.
+  /// The categories spent on (more than their refunds), largest first:
+  /// those the blocks show.
   final List<String> names;
+
+  /// The categories whose refunds of earlier purchases came to more than
+  /// the period spent on them (D65), most refunded first: no block, but
+  /// listed under the blocks.
+  final List<String> refunded;
+
+  /// What the blocks spent together ([names]): what their shares are of,
+  /// so they add up to 100% whatever was refunded.
+  int get spentOnBlocks => names.fold(0, (sum, n) => sum + spending[n]!);
 
   /// The scale of the category bars.
   final int largest;
@@ -202,6 +230,13 @@ final class Report {
         CategoryShare(n, spending[n] ?? 0, lastSpending[n]),
       if (restAmount > 0) RestShare(restAmount, rest),
     ];
+  }
+
+  /// [expense] per seven days over the days from [from] to [until]; none
+  /// when the period has not begun.
+  static int _perWeek(int expense, DateTime from, DateTime until) {
+    final days = BusinessDate.of(from).daysUntil(BusinessDate.of(until)) + 1;
+    return days <= 0 ? 0 : divideRounded(expense * DateTime.daysPerWeek, days);
   }
 
   /// The entries from [from] to [to], read from those months only.

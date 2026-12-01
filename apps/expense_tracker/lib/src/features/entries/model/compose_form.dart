@@ -6,18 +6,18 @@ import 'package:core/money/price.dart' show timesPrice;
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'compose_form_refund.dart';
-import 'invoices.dart';
-import 'invoice_qr.dart';
 import '../../../core/ledger/trading.dart';
 import '../../../core/formatting/words.dart';
 export 'compose_form_refund.dart' show RefundFields;
 export 'compose_form_extras.dart' show ExtraFields;
 export 'compose_form_lending.dart' show Lending;
 export 'compose_form_split.dart' show Splitting;
+export 'compose_form_start.dart' show StartFields;
 export 'compose_form_trade.dart' show SaveWarning, ShareChange, TradeFields;
 export 'compose_form_transfer.dart' show TransferFields;
 import 'compose_form_lending.dart';
 import 'compose_form_split.dart';
+import 'compose_form_start.dart';
 import 'compose_form_trade.dart';
 
 /// The kinds of record the composer makes. 代墊 has no tab of its own:
@@ -96,7 +96,23 @@ final class ComposeForm {
   late EntryType trade;
   late int amount;
   late DateTime date;
-  late String account;
+
+  /// The account paying or receiving. Spending split in NT\$ moved to an
+  /// account in another currency ends its split, under its first part's
+  /// category: a foreign amount is kept whole (review 43 5), and a split
+  /// still shown would be saved as none.
+  String get account => _account;
+  set account(String id) {
+    _account = id;
+    final split = parts;
+    final code = ledger.accounts.byId(id)?.currency;
+    if (split != null && code != null && code != homeCode) {
+      if (split.isNotEmpty) category = split.first.$1;
+      parts = null;
+    }
+  }
+
+  late String _account;
   late String to;
   late String category;
   String? holding;
@@ -311,49 +327,6 @@ final class ComposeForm {
     account = entry.account;
   }
 
-  /// Fills a new expense from a scanned paper e-invoice: its day and total,
-  /// its items and number in the note, tagged 發票, and a category guessed
-  /// from the items; the merchant is left to pick, which brings its usual
-  /// category and account.
-  void fillInvoice(InvoiceQr invoice) {
-    date = invoice.date;
-    note = invoice.note;
-    if (!tags.contains(Words.invoice)) tags = [...tags, Words.invoice];
-    mark = EntryMark.invoice;
-    more = true;
-    category = guessCategory(
-      ledger.entryQueryService,
-      ledger.categories,
-      merchant,
-      [for (final item in invoice.items) item.name].join(' '),
-    );
-    // An invoice is in NT$: on an account in another currency, the first
-    // open one in NT$ pays it.
-    if (currency != homeCode) {
-      for (final a in ledger.accounts.open) {
-        if (a.currency == homeCode) {
-          account = a.id;
-          break;
-        }
-      }
-    }
-    setAmount(invoice.total);
-  }
-
-  /// Starts a new expense from [entry], one of `EntryQueryService.usual`: its
-  /// category, merchant, account and amount, on today.
-  void startFrom(Entry entry) {
-    category = entry.category;
-    merchant = entry.merchant;
-    if (entry.merchant.isNotEmpty) more = true;
-    final open = {for (final a in ledger.accounts.open) a.id};
-    if (open.contains(entry.account)) account = entry.account;
-    // The amount only in its own unit.
-    if (ledger.account(entry.account).currency == currency) {
-      setAmount(entry.amount);
-    }
-  }
-
   /// The accounts that keep what someone owes, one per person.
   List<Account> get people => [
     for (final a in ledger.accounts.open)
@@ -364,20 +337,11 @@ final class ComposeForm {
   List<String> categoryChoices() =>
       ledger.reportService.categoriesByUse(income: tab == ComposeMode.income);
 
-  /// Brings back a form put aside ([entry], its photo), on open accounts.
-  void restore(Entry entry, String? photo) {
-    refunded = ledger.entryQueryService.originalOf(entry) ?? refunded;
-    load(entry);
-    findLending(entry);
-    if (entry.isInvestment) trade = entry.type;
-    receipt = photo;
-    final accounts = ledger.accounts.open;
-    final open = {for (final a in accounts) a.id};
-    if (!open.contains(account) && accounts.isNotEmpty) {
-      account = accounts.first.id;
-    }
-    if (!open.contains(to)) to = account;
-  }
+  /// What a form put aside named that the book no longer keeps open: a
+  /// category since merged away or removed, a person since archived or
+  /// removed. While the form still names one, [problem] says so rather
+  /// than save under it (review 44 3).
+  final gone = <String>{};
 
   /// Moves to the tab [next] with fresh fields, keeping a receipt photo
   /// already chosen: the photo is of what was bought or paid, whichever
@@ -469,14 +433,24 @@ final class ComposeForm {
   /// write rules, which the save asks again, on the entry as it stands
   /// (a split of one part included, though it is kept as no split).
   String? get problem {
+    if (goneProblem case final said?) return said;
     if (mode == ComposeMode.lend && to.isEmpty) return lendToWhomWords;
     if (lending) return _lendingProblem;
     final found = ledger.entryValidator.validate(
       build(wholeSplit: true),
       replacing: editing,
     );
-    return found == null ? null : validationMessage(found);
+    if (found != null) return validationMessage(found);
+    return _refundsProblem(build());
   }
+
+  /// Why the refunds of the spending being changed cannot follow [e]
+  /// (D126), as the save asks again; null when they can.
+  String? _refundsProblem(Entry e) =>
+      switch (ledger.entryQueryService.refundsAfter(e)) {
+        RefundsRefused(:final issue) => validationMessage(issue),
+        RefundsCarried() => null,
+      };
 
   /// What [warning] and [saleCost] were last worked out for, and what
   /// they came to (compose_form_trade.dart).
@@ -495,6 +469,7 @@ final class ComposeForm {
       final was = ledger.entries.byId(e.id);
       final found = ledger.entryValidator.validate(e, replacing: was);
       if (found != null) return validationMessage(found);
+      if (_refundsProblem(e) case final said?) return said;
     }
     return null;
   }

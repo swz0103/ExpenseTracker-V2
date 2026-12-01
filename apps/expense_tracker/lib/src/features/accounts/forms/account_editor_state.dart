@@ -11,7 +11,6 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
 import '../model/account_form.dart';
 import '../ui/account_card.dart' show cardKindLabel;
-import '../ui/accounts.dart' show walletKinds;
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/design_system/shape.dart';
 import '../../../core/design_system/spacing.dart';
@@ -21,6 +20,7 @@ import '../../../core/messages/trash_messages.dart';
 import 'account_editor.dart';
 import 'loan_fields.dart';
 import 'account_editor_edit_card.dart';
+import 'account_kind_group.dart';
 
 class AccountEditorState extends State<AccountEditor> {
   late final oldAccount = widget.account;
@@ -63,9 +63,9 @@ class AccountEditorState extends State<AccountEditor> {
   late final TextEditingController balanceField = TextEditingController(
     text: accountForm.balance,
   )..addListener(() => setState(() => accountForm.balance = balanceField.text));
-  late final TextEditingController _limit = TextEditingController(
+  late final TextEditingController limitField = TextEditingController(
     text: accountForm.limit,
-  )..addListener(() => setState(() => accountForm.limit = _limit.text));
+  )..addListener(() => setState(() => accountForm.limit = limitField.text));
 
   late final TextEditingController discountField =
       TextEditingController(text: accountForm.discount)..addListener(
@@ -90,7 +90,7 @@ class AccountEditorState extends State<AccountEditor> {
     nameField.dispose();
     balanceField.dispose();
     principalField.dispose();
-    _limit.dispose();
+    limitField.dispose();
     discountField.dispose();
     rateField.dispose();
     monthsField.dispose();
@@ -199,16 +199,6 @@ class AccountEditorState extends State<AccountEditor> {
         accountForm.due = picked;
       }
     });
-  }
-
-  /// The kinds the form offers: those of 我的帳戶, and the account's own
-  /// when it is of another.
-  List<AccountKind> get _kinds {
-    final old = oldAccount;
-    return [
-      ...walletKinds,
-      if (old != null && !walletKinds.contains(old.kind)) old.kind,
-    ];
   }
 
   /// The six marks shown for the kind, with the account's own in the
@@ -434,32 +424,6 @@ class AccountEditorState extends State<AccountEditor> {
     );
   }
 
-  /// 類型: the kinds of 我的帳戶 as pills.
-  Widget _kindGroup() {
-    return FormGroup(
-      title: '類型',
-      child: Row(
-        children: [
-          for (final (i, kind) in _kinds.indexed) ...[
-            if (i > 0) const SizedBox(width: Space.s2),
-            Expanded(
-              child: ChoicePill(
-                label: switch (kind) {
-                  AccountKind.bank => '銀行',
-                  AccountKind.wallet => '支付',
-                  _ => groupName(kind),
-                },
-                selected: kind == accountForm.kind,
-                background: AppColors.white,
-                onTap: () => setState(() => accountForm.kind = kind),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   /// 幣別: the usual currencies, and 更多 for every one.
   Widget _currencyGroup() {
     return FormGroup(
@@ -533,9 +497,10 @@ class AccountEditorState extends State<AccountEditor> {
         name: nameField,
         balance: balanceField,
         balanceLabel: accountForm.kind.isDebt ? '目前欠款' : '目前餘額',
+        balanceError: accountForm.balanceProblem,
         onColor: _pickColor,
       ),
-      _kindGroup(),
+      kindGroup(),
       _iconGroup(color),
       if (old == null && accountForm.foreignAllowed) _currencyGroup(),
       if (accountForm.kind == AccountKind.card) _cardDays(),
@@ -543,7 +508,7 @@ class AccountEditorState extends State<AccountEditor> {
         FormGroup(
           title: '信用額度',
           child: AccountField(
-            controller: _limit,
+            controller: limitField,
             hint: '額度',
             number: true,
             error: accountForm.limitProblem,

@@ -25,7 +25,8 @@ final class Budget {
   /// The share used, in percent, at which the budget warns.
   final int warning;
 
-  /// Whether what was left of last month's limit is added to this month's.
+  /// Whether what was left of last month's limit is added to this month's:
+  /// at most the whole limit, whatever last month's refunds came to.
   final bool carry;
 
   /// The first day of the first month the budget counts; null when not
