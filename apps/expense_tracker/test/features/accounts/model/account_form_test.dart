@@ -1,5 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -683,5 +684,73 @@ void main() {
     // 600,000 * 0.25% * 1.0025^60 / (1.0025^60 - 1) = 10,781.2 -> 10,781;
     // not 11,587, the original 1,200,000 over 120 again.
     expect(form.plan?.first, 10781);
+  });
+
+  group('D135: a loan\'s 開始日', () {
+    // 120,000 at 0% over 12 months, 本金平均攤還; one payment booked on
+    // 1/5, which starts it while no day is kept.
+    Ledger loanBook() => Ledger(
+      today: DateTime.utc(2026, 1, 20),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 500000),
+        Account(
+          'car',
+          '車貸',
+          AccountKind.loan,
+          -120000,
+          principal: 120000,
+          loan: LoanTerms(rate: 0, months: 12, repay: LoanRepay.principal),
+        ),
+      ],
+      categories: [],
+      entries: [
+        TransferDrafts.between(
+          id: 'pay1',
+          date: DateTime.utc(2026, 1, 5),
+          amount: 10000,
+          from: 'bank',
+          to: 'car',
+        ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    test('starts at the first payment, and keeps none unchanged', () {
+      final ledger = loanBook();
+      final form = AccountForm(ledger, old: ledger.account('car'));
+      expect(form.start, DateTime.utc(2026, 1, 5));
+      expect(form.firstPaid, DateTime.utc(2026, 1, 5));
+      // 110,000 over the 11 months left.
+      expect(form.plan?.first, 10000);
+      expect(form.build().loan?.start, isNull);
+      expect(form.startProblem, isNull);
+    });
+
+    test('an earlier day moves 每月約, the total and the repayment draft', () {
+      final ledger = loanBook();
+      final form = AccountForm(ledger, old: ledger.account('car'))
+        ..start = DateTime.utc(2025, 12, 5);
+      // December's payment was due too: 110,000 over the 10 months left.
+      expect(form.plan?.first, 11000);
+      expect(form.problem, isNull);
+      expect(form.save(), isTrue);
+      final car = ledger.account('car');
+      expect(car.loan?.start, DateTime.utc(2025, 12, 5));
+      expect(ledger.balanceService.loanStart(car), DateTime.utc(2025, 12, 5));
+      // The opening is untouched: the start is a term, not a balance.
+      expect(ledger.balanceService.balance('car'), -110000);
+    });
+
+    test('a day after the first payment is refused and said why', () {
+      final ledger = loanBook();
+      final form = AccountForm(ledger, old: ledger.account('car'))
+        ..start = DateTime.utc(2026, 1, 6);
+      expect(form.startProblem, LoanFormWords.startAfterFirstPaid);
+      expect(form.problem, LoanFormWords.startAfterFirstPaid);
+      expect(form.save(), isFalse);
+    });
   });
 }

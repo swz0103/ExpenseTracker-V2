@@ -39,6 +39,7 @@ final class AccountForm {
       months = '${old?.loan?.months ?? ''}',
       repay = old?.loan?.repay ?? LoanRepay.even,
       payFrom = old?.loan?.payFrom,
+      start = old == null ? null : ledger.balanceService.loanStart(old),
       discount = discountTyped(old?.brokerDiscount);
 
   final Ledger ledger;
@@ -61,6 +62,7 @@ final class AccountForm {
     months,
     repay,
     payFrom,
+    start,
     discount,
     fundInto,
   ];
@@ -98,6 +100,34 @@ final class AccountForm {
   String months;
   LoanRepay repay;
   String? payFrom;
+
+  /// A loan's 開始日, the day of its first payment, as chosen (D135):
+  /// as its terms keep it, else the first payment into it; null for a
+  /// new loan until chosen, which then starts at its first payment.
+  DateTime? start;
+
+  /// The first payment into the loan being changed; null for a new one
+  /// or one with none yet. [start] is no later than it.
+  DateTime? get firstPaid =>
+      old == null ? null : ledger.balanceService.loanFirstPaid(old!.id);
+
+  /// What is wrong with [start]: after the first payment into the loan,
+  /// whose schedule would then count that payment as made early.
+  String? get startProblem {
+    final chosen = start;
+    final first = firstPaid;
+    if (!loan || chosen == null || first == null) return null;
+    return chosen.isAfter(first) ? LoanFormWords.startAfterFirstPaid : null;
+  }
+
+  /// [start] as kept on the terms: null while it is the first payment and
+  /// the terms kept none, so it moves with that payment as before.
+  DateTime? get _keptStart {
+    final chosen = start;
+    if (chosen == null) return null;
+    if (old?.loan?.start == null && chosen == firstPaid) return null;
+    return chosen;
+  }
 
   /// The account's own broker discount as typed (0.6, 2.8 折); empty
   /// takes the phone-wide one.
@@ -148,7 +178,7 @@ final class AccountForm {
           months: typedMonths,
           repay: repay,
           payFrom: payFrom,
-          start: old?.loan?.start,
+          start: _keptStart,
         )
       : null;
 
@@ -156,15 +186,16 @@ final class AccountForm {
   LoanPlan? get plan => switch (old) {
     // A loan being changed: on what it still owes over the months left
     // (review 53, 2), the new rate applying to that.
-    final old? when ledger.balanceService.loanStart(old) != null =>
-      currentLoanPlan(
-        owed: -ledger.balanceService.balance(old.id),
-        rate: typedRate,
-        months: typedMonths,
-        repay: repay,
-        start: ledger.balanceService.loanStart(old),
-        today: ledger.today,
-      ),
+    // From the 開始日 as chosen (D135).
+    final old? when start != null => currentLoanPlan(
+      owed: -ledger.balanceService.balance(old.id),
+      rate: typedRate,
+      months: typedMonths,
+      repay: repay,
+      start: start,
+      today: ledger.today,
+      lastPaid: ledger.balanceService.loanLastPaid(old.id),
+    ),
     _ => loanPlan(
       amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
       rate: typedRate,
@@ -258,7 +289,11 @@ final class AccountForm {
       if (kind != _kindAgreed || !kindOffered(kind)) return kindNotAgreedWords;
     }
     return found.isEmpty
-        ? balanceProblem ?? rateProblem ?? limitProblem ?? discountProblem
+        ? balanceProblem ??
+              rateProblem ??
+              startProblem ??
+              limitProblem ??
+              discountProblem
         : validationMessage(found.first);
   }
 
