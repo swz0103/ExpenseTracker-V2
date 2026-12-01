@@ -54,7 +54,11 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// drawn where a month's days are not yet read, never a close (D137).
   final _figures = <String, Map<String, double>>{};
 
-  /// [kept] read into [_months] and [_otc], once.
+  /// Each code's months, by `yyyy-mm`, its year report answered with no
+  /// trade: that report is not asked for them again (review 72 #3).
+  final _noTrade = <String, Set<String>>{};
+
+  /// [kept] read into [_months], [_figures], [_noTrade] and [_otc], once.
   Future<void>? _loaded;
 
   Future<void> _load() async {
@@ -62,6 +66,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     for (final MapEntry(:key, :value) in codes.entries) {
       _months.putIfAbsent(key, () => {...value.months});
       _figures.putIfAbsent(key, () => {...value.figures});
+      _noTrade.putIfAbsent(key, () => {...value.noTrade});
       if (value.otc) _otc.add(key);
     }
   }
@@ -157,6 +162,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     await (_loaded ??= _load());
     final kept = _months[code] ??= {};
     final figures = _figures[code] ??= {};
+    final noTrade = _noTrade[code] ??= {};
     final last = monthStart(_today());
     final months = monthStarts(from, last).toList();
     final newest = months.reversed.toList();
@@ -211,10 +217,14 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       if (!(going = await daily(month))) break;
     }
     // The older years, a request each, where a month has neither its
-    // days nor its figure; TWSE's alone has a year report.
+    // days nor its figure, nor was found with no trade; TWSE's alone has a
+    // year report.
+    final older = newest.skip(dailyMonths).map(keyOf).toSet();
     final years = <int>{
       for (final month in newest.skip(dailyMonths))
-        if (kept[keyOf(month)] == null && figures[keyOf(month)] == null)
+        if (kept[keyOf(month)] == null &&
+            figures[keyOf(month)] == null &&
+            !noTrade.contains(keyOf(month)))
           month.year,
     };
     for (final year in going && !_otc.contains(code) ? years : const <int>{}) {
@@ -235,6 +245,15 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       for (final figure in value ?? const <MonthFigure>[]) {
         if (parseDecimal(figure.decimalPrice) case final price?) {
           figures[YearMonth(figure.year, figure.month).toString()] = price;
+          changed = true;
+        }
+      }
+      // The year's older months it gave no figure for had no trade, such
+      // as those before the stock was listed: kept, so they are not asked
+      // again next run.
+      for (var m = 1; m <= 12; m++) {
+        final key = YearMonth(year, m).toString();
+        if (older.contains(key) && figures[key] == null && noTrade.add(key)) {
           changed = true;
         }
       }
@@ -294,6 +313,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
         otc: _otc.contains(key),
         months: value,
         figures: _figures[key] ?? const {},
+        noTrade: _noTrade[key] ?? const {},
       ),
   });
 
