@@ -133,6 +133,11 @@ final class MarketDataRepository implements MarketDataReader {
       BoardSide.buying => _history.buying,
       BoardSide.selling => _history.selling,
     };
+    // A rate the last board no longer quotes is kept from the board it
+    // was last on (PKG-02), and written on that board's day: today's
+    // figure is of that day, not today's (review 67 #1).
+    final kept = dated.latestOf(currency);
+    final board = dated.latestDay;
     return dated.on(
       currency,
       _asked(dated, currency, day),
@@ -140,6 +145,9 @@ final class MarketDataRepository implements MarketDataReader {
         BoardSide.buying => _rates[currency],
         BoardSide.selling => _sellRates[currency],
       },
+      todayOf: kept != null && board != null && kept.compareTo(board) < 0
+          ? kept
+          : null,
       earlierWithinDays: doubtfulMoveKeptDays,
     );
   }
