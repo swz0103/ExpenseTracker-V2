@@ -84,8 +84,10 @@ final class EntryBookkeeping {
   };
 
   /// What each deletion of more than one entry took away together, by
-  /// the id of each, for its undo to put back that and nothing else
-  /// (review 57 2).
+  /// the id of each, for the undo of [EntryCommands.remove] to put back
+  /// that and nothing else (review 57 2). The toast of a delete carries
+  /// its own list instead (`deleteEntries`, `restoreAll`). A unit is void
+  /// once any member leaves the trash or goes again (review 61 1).
   final _units = <String, List<Entry>>{};
 
   /// Notes [removed] as taken away together; returns it.
@@ -98,12 +100,26 @@ final class EntryBookkeeping {
     return removed;
   }
 
-  /// What was taken away together with the entry [id], it included, as
-  /// still in the trash; just it when it went alone.
-  List<Entry> takenWith(String id) => [
-    for (final e in _units[id] ?? const <Entry>[])
-      if (_trash.holds(e.id)) e,
-  ];
+  /// Forgets every unit a member of [ids] belongs to: deleted again, or
+  /// out of the trash.
+  void forget(Iterable<String> ids) {
+    for (final id in ids) {
+      for (final e in _units.remove(id) ?? const <Entry>[]) {
+        _units.remove(e.id);
+      }
+    }
+  }
+
+  /// What was taken away together with the entry [id], it included,
+  /// while every one of it is still in the trash; none when it went alone
+  /// or any of it has left the trash since.
+  List<Entry> takenWith(String id) {
+    final unit = _units[id];
+    if (unit == null) return const [];
+    if (unit.every((e) => _trash.holds(e.id))) return unit;
+    forget([id]);
+    return const [];
+  }
 
   /// Spending or income that is not a refund: what a batch may change.
   static bool plain(Entry e) =>
