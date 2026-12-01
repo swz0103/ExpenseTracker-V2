@@ -2,7 +2,12 @@
 // new book keeps (and renames as it likes), not words the screens say.
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:ledger_entries/model.dart'
-    show dividendCategory, feeCategory, interestCategory, otherIncomeCategory;
+    show
+        Entry,
+        dividendCategory,
+        feeCategory,
+        interestCategory,
+        otherIncomeCategory;
 
 /// The categories a new book starts with, with their marks and colours,
 /// each with an id of its own: the one list, which the demo book is
@@ -20,9 +25,42 @@ List<Category> starterCategories() => [
 ];
 
 /// The category a loan repayment's interest is spending under (D131),
-/// as a book that has none yet is given it the first time one is saved.
-Category interestCategoryRecord() =>
-    Category(interestCategory, 'coins', 0xFF9A7B4F);
+/// called [name], as a book that has none yet is given it the first time
+/// one is saved.
+Category interestCategoryRecord([String name = interestCategory]) =>
+    Category(name, 'coins', 0xFF9A7B4F);
+
+/// The names a loan's interest is given as spending, in turn, when the
+/// book has no spending category for it yet: 利息, or when an income
+/// category is called that (bank interest earned), these (review 62, 3).
+const interestCategoryNames = [interestCategory, '貸款利息', '利息支出'];
+
+/// The spending category a loan repayment's interest goes under in a
+/// book whose categories [named] finds by name (null for none), and
+/// whose entries are [newestFirst] (D131, review 62, 3 and 4): the one
+/// the latest interest went under, which a rename takes along; else the
+/// first of [interestCategoryNames] kept as spending, or free, given
+/// back as `add`, to be made with the save. Null `name` when every one is
+/// an income category: the fee stays 手續費.
+({String? name, Category? add}) loanInterestCategory(
+  Category? Function(String name) named,
+  Iterable<Entry> newestFirst,
+) {
+  for (final e in newestFirst) {
+    final kept = e.feeAs;
+    if (kept == null) continue;
+    if (named(kept) case final c? when !c.income) {
+      return (name: kept, add: null);
+    }
+    break;
+  }
+  for (final name in interestCategoryNames) {
+    final found = named(name);
+    if (found == null) return (name: name, add: interestCategoryRecord(name));
+    if (!found.income) return (name: name, add: null);
+  }
+  return (name: null, add: null);
+}
 
 final class Category {
   /// A new category has an [id] of its own unless it is given one, as when

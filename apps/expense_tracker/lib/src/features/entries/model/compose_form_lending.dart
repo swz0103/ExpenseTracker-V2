@@ -29,8 +29,14 @@ extension Lending on ComposeForm {
       back = true;
       account = other;
       to = entry.account;
-      // The sums it was ticked against, as kept.
-      paying = {...entry.settles};
+      // The sums it was ticked against, as kept; what was owed from the
+      // start as its row's id.
+      paying = {
+        for (final id in entry.settles)
+          TransferDrafts.namesOpening(id)
+              ? TransferDrafts.openingOwedId(to)
+              : id,
+      };
     }
   }
 
@@ -129,8 +135,9 @@ extension Lending on ComposeForm {
   /// ticked and the amount all they owe.
   void payAll() {
     if (to.isEmpty) return;
-    paying = {for (final (e, _) in ledger.reportService.owedBy(to)) e.id};
-    final owed = ledger.balanceService.balance(to);
+    final sums = owedSums;
+    paying = {for (final (e, _) in sums) e.id};
+    final owed = sums.fold(0, (sum, o) => sum + o.$2);
     if (owed > 0) setAmount(owed);
   }
 
@@ -139,11 +146,11 @@ extension Lending on ComposeForm {
   void togglePaying(String id) {
     paying = {...paying};
     if (!paying.remove(id)) paying.add(id);
-    final kept = ledger.reportService
-        .owedBy(to)
-        .fold(0, (sum, o) => paying.contains(o.$1.id) ? sum : sum + o.$2);
-    final left = ledger.balanceService.balance(to) - kept;
-    setAmount(left < 0 ? 0 : left);
+    final left = owedSums.fold(
+      0,
+      (sum, o) => paying.contains(o.$1.id) ? sum + o.$2 : sum,
+    );
+    setAmount(left);
   }
 
   /// The sums ticked as paid back, oldest first, which a payback keeps
@@ -151,7 +158,7 @@ extension Lending on ComposeForm {
   List<String> get settlesTicked => lendingBack
       ? [
           for (final (e, _) in owedSums.reversed)
-            if (paying.contains(e.id)) e.id,
+            if (paying.contains(e.id)) TransferDrafts.settledAs(e),
         ]
       : const [];
 
@@ -159,9 +166,11 @@ extension Lending on ComposeForm {
   int get owedNow => to.isEmpty ? 0 : ledger.balanceService.balance(to);
 
   /// The sums the person in [to] still owes, each with what is left of
-  /// it.
-  List<(Entry, int)> get owedSums =>
-      to.isEmpty ? const [] : ledger.reportService.owedBy(to);
+  /// it, as the book stands without what is being changed (review 62,
+  /// 2): the sums a payback paid off are listed again when it is opened.
+  List<(Entry, int)> get owedSums => to.isEmpty
+      ? const []
+      : ledger.reportService.owedBy(to, without: openedIds);
 
   /// What a sum owed was for: its note, or the merchant or note of the
   /// spending it was paid in; 代墊 without any.

@@ -252,7 +252,9 @@ final class EntryCommands {
   /// they are part of the same change), with the receipt photo [receipt]
   /// on [receiptOn], all in one batch; with [updating] in place of the
   /// account of its id, as `AccountCommands.checked` made it, when the
-  /// entries go with a change of it (D130).
+  /// entries go with a change of it (D130); and the categories [adding]
+  /// whose names are free, as a loan repayment's first 利息 (review 62,
+  /// 8), only once the entries are kept.
   void save(
     List<Entry> entries, {
     Iterable<String> replacing = const [],
@@ -260,6 +262,7 @@ final class EntryCommands {
     String? receiptOn,
     String? settling,
     Account? updating,
+    List<Category> adding = const [],
   }) {
     final was = {...replacing};
     // An entry deleted while its form was open is not brought back as a
@@ -307,6 +310,14 @@ final class EntryCommands {
       _accounts.replace(updating);
       _told.changed(const {Topic.accounts});
     }
+    final named = [
+      for (final c in adding)
+        if (_categories.isNameFree(c.name)) CategoryRepository.trimmed(c),
+    ];
+    if (named.isNotEmpty) {
+      _categories.addAll(named);
+      _told.changed(const {Topic.categories});
+    }
     final photos = <String, String?>{};
     // The refunds carried along keep their own photos.
     for (final id in {...was, ...ids}.difference(carried)) {
@@ -317,6 +328,7 @@ final class EntryCommands {
     _context.keep(
       WriteBatch(
         accounts: [?updating],
+        categories: named,
         entries: entries,
         receipts: photos,
         dropped: [for (final id in gone) (Collection.entry, id)],
