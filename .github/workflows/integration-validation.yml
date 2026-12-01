@@ -108,6 +108,11 @@ jobs:
         # The rules as one runnable check (tooling/rules); its own tests ran
         # above with the package.
         run: dart run tooling/rules/bin/check.dart
+      - name: The mutation runner and its anchors
+        # No mutant runs here: each mutant's text must occur exactly once in
+        # the code as it is, so a change that moves it fails now, not in the
+        # nightly mutation run (review 56).
+        run: python3 tooling/mutation/test_mutate.py
       - name: Coverage floors
         # Line coverage the tests above wrote (coverage/lcov.info of each
         # package) must not fall below tooling/coverage_floors.json.
