@@ -130,6 +130,7 @@ void main() {
       merchant: 'm',
       auto: true,
       skipped: {day},
+      byHand: {day},
       openFrom: day,
       firstDue: day,
     );
