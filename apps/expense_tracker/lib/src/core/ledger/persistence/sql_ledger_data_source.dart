@@ -22,14 +22,13 @@ import 'package:core/fx/dated_figures.dart'
     show DatedFigures, FoundOn, MarketHistory;
 import 'package:market/market_data.dart';
 import 'package:storage/storage.dart';
-import 'package:kernel/kernel.dart' show Contributions, ModuleHost;
 
 import 'book_migrations.dart';
 import 'book_opening.dart';
 import 'market_rows.dart';
 import 'damage_report.dart';
 import 'journal_keeper.dart';
-import '../journal/valuation.dart' show valueAsTheApp;
+import '../journal/module_registry.dart';
 import 'journal_rebuild.dart';
 import 'ledger_data_source.dart';
 import '../journal/replay.dart' show KeptEntry, ReplayReport;
@@ -111,12 +110,13 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     this._writeApartFrom = writeApartFrom,
     this.beforeUpgrade,
     this.keepsJournal = false,
-    this._modules = valueAsTheApp,
+    this._modules,
   }) : _gateway = market;
 
   /// The modules' contributions the journal's reader takes in
-  /// ([JournalKeeper]); the app's composition root gives them.
-  final void Function(Contributions contributions, ModuleHost host) _modules;
+  /// ([JournalKeeper]), installed once by the app's composition root and
+  /// shared with the screens; only the app's own valuer when not given.
+  final ModuleRegistry? _modules;
 
   /// Whether the journal of postings is kept beside the records and
   /// checked against them (journal_keeper.dart): as the app opens its
