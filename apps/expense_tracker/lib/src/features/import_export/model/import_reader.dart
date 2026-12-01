@@ -468,6 +468,7 @@ final class ImportReader {
       }
       final found = book.categories.byName(name);
       return found.id.isEmpty ? null : found;
+      // Exception to as-of-today: the latest interest of any day names its category.
     }, book.entries.all.reversed);
     if (add != null) _categories.add(add);
     return name;

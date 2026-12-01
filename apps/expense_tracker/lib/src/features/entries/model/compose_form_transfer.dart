@@ -57,6 +57,7 @@ extension TransferFields on ComposeForm {
     loanInterestCategory((name) {
       final found = ledger.categories.byName(name);
       return found.id.isEmpty ? null : found;
+      // Exception to as-of-today: the latest interest of any day names its category.
     }, ledger.entries.all.reversed);
 
 /// The categories [made]'s fees go under that [ledger] has none of yet:

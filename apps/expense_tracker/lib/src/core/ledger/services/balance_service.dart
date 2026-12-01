@@ -165,6 +165,7 @@ final class BalanceService {
   /// before any (review 62, 1).
   DateTime? loanLastPaid(String loan) {
     final today = _today();
+    // Exception to as-of-today: one dated ahead is passed over below.
     for (final e in _entries.ofAccount(loan).reversed) {
       if (e.to == loan && !e.date.isAfter(today)) return e.date;
     }

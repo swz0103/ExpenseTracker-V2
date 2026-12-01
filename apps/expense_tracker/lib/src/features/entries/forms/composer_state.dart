@@ -10,7 +10,7 @@ import 'package:design/words/words.dart';
 import '../../../core/ledger/ledger.dart';
 import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
-import '../model/compose_form_transfer.dart' show feeCategoriesOf;
+import '../model/compose_form_transfer.dart';
 import '../../../core/messages/problem_messages.dart';
 import '../model/receipt_photos.dart';
 import 'compose_widgets.dart';
@@ -305,8 +305,7 @@ class ComposerState extends State<Composer>
       setState(() => shownProblem = problem);
       return;
     }
-    // Paid partly for others, more than one entry, written as one, with
-    // the receipt photo, in place of what was opened.
+    // Written as one, with the photo, in place of what was opened.
     final made = form.buildAll();
     final entry = made.first;
     try {
@@ -361,8 +360,7 @@ class ComposerState extends State<Composer>
         entry != null &&
         entry.type == EntryType.expense &&
         composerLedger.entryQueryService.refundable(entry) > 0;
-    // An entry looked at shows its own card in place of the form, until
-    // 編輯.
+    // An entry looked at shows its own card, not the form, until 編輯.
     final looked = viewing && entry != null && refunded == null;
     return Column(
       mainAxisSize: MainAxisSize.min,

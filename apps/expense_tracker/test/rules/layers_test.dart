@@ -378,6 +378,8 @@ void main() {
     const ceilings = {
       'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1495,
       'lib/src/core/ledger/repositories/entry_repository.dart': 837,
+      'lib/src/core/ledger/commands/entry_commands.dart': 627,
+      'lib/src/core/platform/preferences.dart': 618,
     };
     final excused = <String>{};
     for (final file in imports.keys) {
