@@ -10,6 +10,7 @@ import 'package:design/words/words.dart';
 import '../../../core/ledger/ledger.dart';
 import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
+import '../model/compose_form_transfer.dart' show feeCategoriesOf;
 import '../../../core/messages/problem_messages.dart';
 import '../model/receipt_photos.dart';
 import 'compose_widgets.dart';
@@ -307,11 +308,11 @@ class ComposerState extends State<Composer>
     // the receipt photo, in place of what was opened.
     final made = form.buildAll();
     final entry = made.first;
-    giveFeeCategory(composerLedger, made);
     try {
       composerLedger.entryCommands.save(
         made,
         replacing: form.openedIds,
+        adding: feeCategoriesOf(composerLedger, made),
         receipt: form.receipt,
         receiptOn: entry.id,
       );

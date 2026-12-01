@@ -443,6 +443,11 @@ final class ImportReader {
     final fee = charged ?? 0;
     if (target.kind == AccountKind.card && fee > 0) return '繳卡費不能有手續費';
     if (fee > 0 && from.foreign) return '外幣帳戶轉出不能記手續費';
+    // A payment into a loan pays interest, as the composer books it, so
+    // an export read back keeps it there (review 62, 7).
+    final interest = fee > 0 && target.kind == AccountKind.loan
+        ? _interestCategory()
+        : null;
     return TransferDrafts.between(
       id: _id,
       date: day,
@@ -451,8 +456,24 @@ final class ImportReader {
       note: note,
       to: to,
       fee: fee,
+      feeAs: interest,
       received: received,
     );
+  }
+
+  /// The spending category of a loan's interest ([loanInterestCategory]),
+  /// made with the import when neither the book nor the lines read so far
+  /// have it.
+  String? _interestCategory() {
+    final (:name, :add) = loanInterestCategory((name) {
+      for (final c in _categories) {
+        if (c.name == name) return c;
+      }
+      final found = book.categories.byName(name);
+      return found.id.isEmpty ? null : found;
+    }, book.entries.all.reversed);
+    if (add != null) _categories.add(add);
+    return name;
   }
 
   Object _investment(
@@ -542,6 +563,7 @@ final class ImportReader {
       used.add(e.account);
       if (e.to case final to?) used.add(to);
       cats.add(e.category);
+      if (e.feeAs case final feeAs?) cats.add(feeAs);
       for (final (name, _) in e.parts) {
         cats.add(name);
       }
