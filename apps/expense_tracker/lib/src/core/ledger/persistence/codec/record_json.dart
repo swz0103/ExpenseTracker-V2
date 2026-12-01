@@ -334,47 +334,53 @@ Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
   if (r.auto) 'auto': true,
   if (r.skipped.isNotEmpty)
     'skipped': [for (final d in r.skipped.toList()..sort()) _day(d)],
+  if (r.byHand.isNotEmpty)
+    'byHand': [for (final d in r.byHand.toList()..sort()) _day(d)],
   if (r.openFrom case final from?) 'openFrom': _day(from),
   if (r.firstDue case final first?) 'firstDue': _day(first),
 };
 
-Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
-    _read(
-      () => Recurring(
-        id: _need(json, 'id'),
-        name: _need(json, 'name'),
-        amount: _int(json['amount']),
-        day: _int(json['day']),
-        account: _need(json, 'account'),
-        category: _refName(json, 'category', refs)!,
-        active: json['active'] != false,
-        unit: RepeatUnit.values.byName(_text(json, 'unit') ?? 'month'),
-        every: _maybe(json['every']) ?? 1,
-        start: switch (json['start']) {
-          final String day => _date(day),
-          _ => null,
-        },
-        end: switch (json['end']) {
-          final String day => _date(day),
-          _ => null,
-        },
-        income: json['income'] == true,
-        merchant: _text(json, 'merchant') ?? '',
-        auto: json['auto'] == true,
-        skipped: {
-          for (final day in _list(json, 'skipped') ?? const [])
-            _date(_words(day)),
-        },
-        openFrom: switch (json['openFrom']) {
-          final String day => _date(day),
-          _ => null,
-        },
-        firstDue: switch (json['firstDue']) {
-          final String day => _date(day),
-          _ => null,
-        },
-      ),
-    );
+Recurring recurringFromJson(
+  Map<String, Object?> json, [
+  CategoryRefs? refs,
+]) => _read(
+  () => Recurring(
+    id: _need(json, 'id'),
+    name: _need(json, 'name'),
+    amount: _int(json['amount']),
+    day: _int(json['day']),
+    account: _need(json, 'account'),
+    category: _refName(json, 'category', refs)!,
+    active: json['active'] != false,
+    unit: RepeatUnit.values.byName(_text(json, 'unit') ?? 'month'),
+    every: _maybe(json['every']) ?? 1,
+    start: switch (json['start']) {
+      final String day => _date(day),
+      _ => null,
+    },
+    end: switch (json['end']) {
+      final String day => _date(day),
+      _ => null,
+    },
+    income: json['income'] == true,
+    merchant: _text(json, 'merchant') ?? '',
+    auto: json['auto'] == true,
+    skipped: {
+      for (final day in _list(json, 'skipped') ?? const []) _date(_words(day)),
+    },
+    byHand: {
+      for (final day in _list(json, 'byHand') ?? const []) _date(_words(day)),
+    },
+    openFrom: switch (json['openFrom']) {
+      final String day => _date(day),
+      _ => null,
+    },
+    firstDue: switch (json['firstDue']) {
+      final String day => _date(day),
+      _ => null,
+    },
+  ),
+);
 
 Map<String, Object?> trashedToJson(Trashed t, [CategoryRefs? refs]) => {
   'on': _day(t.on),

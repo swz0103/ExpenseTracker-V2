@@ -131,7 +131,8 @@ void main() {
         '日期,類型,金額,帳戶,商家\n'
         '2026-10-01,支出,1000,銀行,家樂福\n'
         '2026-10-02,支出,-300,銀行,捷運\n'
-        '2026-10-03,支出,-120,銀行,咖啡\n',
+        '2026-10-03,支出,-120,銀行,咖啡\n'
+        '2026-10-04,支出,-80,銀行,書店\n',
         fallback: 'cash',
       );
       expect(result.signs, SpendingSigns.signed);
@@ -145,7 +146,80 @@ void main() {
         (EntryType.income, 1000, false),
         (EntryType.expense, 300, false),
         (EntryType.expense, 120, false),
+        (EntryType.expense, 80, false),
       ]);
+    });
+
+    // Review 70, 2: signed only on evidence, at least
+    // signedSpendingAtLeast negative and more than half.
+    const header = '日期,類型,金額,帳戶,分類,商家\n';
+    test('R70-2a: one purchase and two returns typed negative: plain', () {
+      final result = importCsv(
+        importBookOf(emptyBook()),
+        '$header'
+        '2026-10-01,支出,1000,銀行,飲食日常,全聯\n'
+        '2026-10-02,支出,-200,銀行,飲食日常,全聯\n'
+        '2026-10-03,支出,-300,銀行,飲食日常,全聯\n',
+        fallback: 'cash',
+      );
+      expect(result.signs, SpendingSigns.plain);
+      expect(
+        [for (final e in result.entries) (e.type, e.amount, e.refundOf)],
+        [
+          (EntryType.expense, 1000, null),
+          (EntryType.income, 200, result.entries[0].id),
+          (EntryType.income, 300, result.entries[0].id),
+        ],
+      );
+    });
+    test('R70-2b: a one-line file of a refund typed negative: plain', () {
+      final result = importCsv(
+        importBookOf(emptyBook()),
+        '$header'
+        '2026-10-02,支出,-200,銀行,飲食日常,全聯\n',
+        fallback: 'cash',
+      );
+      expect(result.signs, SpendingSigns.plain);
+      expect(result.entries.single.type, EntryType.income);
+    });
+    test('a tie reads as plain; three of five negative read as signed', () {
+      expect(SpendingSigns.of(0, 0), SpendingSigns.none);
+      expect(SpendingSigns.of(1, 2), SpendingSigns.plain);
+      expect(
+        SpendingSigns.of(signedSpendingAtLeast - 1, 2),
+        SpendingSigns.plain,
+      );
+      expect(SpendingSigns.of(3, 6), SpendingSigns.plain);
+      expect(SpendingSigns.of(3, 5), SpendingSigns.signed);
+      expect(SpendingSigns.plain.flipped, SpendingSigns.signed);
+      expect(SpendingSigns.signed.flipped, SpendingSigns.plain);
+      expect(SpendingSigns.none.flipped, SpendingSigns.none);
+    });
+    test('the reading chosen in the preview reads the file again', () {
+      final result = importCsv(
+        importBookOf(emptyBook()),
+        '$header'
+        '2026-10-01,支出,1000,銀行,飲食日常,全聯\n'
+        '2026-10-02,支出,-200,銀行,飲食日常,捷運\n',
+        fallback: 'cash',
+        signs: SpendingSigns.signed,
+      );
+      expect(result.signs, SpendingSigns.signed);
+      expect(
+        [for (final e in result.entries) (e.type, e.amount)],
+        [(EntryType.income, 1000), (EntryType.expense, 200)],
+      );
+      // A file with no 支出 has no reading to choose.
+      expect(
+        importCsv(
+          importBookOf(emptyBook()),
+          '$header'
+          '2026-10-01,收入,1000,銀行,薪資,公司\n',
+          fallback: 'cash',
+          signs: SpendingSigns.signed,
+        ).signs,
+        SpendingSigns.none,
+      );
     });
 
     test("a positive 支出 refunds the same shop's purchase only", () {

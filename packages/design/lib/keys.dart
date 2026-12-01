@@ -32,6 +32,10 @@ abstract final class Keys {
   static Key recurringSkip(String id, DateTime day) =>
       ValueKey(('recurring-skip', id, day));
 
+  /// The import preview's caption that reads the file's 支出 the other
+  /// way, signed or plain (review 70, 2).
+  static const importFlipSigns = ValueKey('import:flip-signs');
+
   /// The yes of a question asked before something is done, such as 刪除.
   static const confirm = ValueKey('dialog:confirm');
 

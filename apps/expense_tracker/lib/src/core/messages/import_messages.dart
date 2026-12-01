@@ -101,6 +101,20 @@ const plainSpendingWords = '支出寫正數：負的支出當作退回，同商�
 /// ... most of them negative, as many bank exports write every outflow.
 const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記支出，正的支出當作退回';
 
+/// The title of the panel listing the [count] lines an import left out.
+String importSkippedTitle(int count) => '略過 $count 行';
+
+/// ... under it: what becomes of them.
+const importSkippedDetail = '這些不會匯入';
+
+/// ... the lines left out with no reason named.
+const importSkippedOtherWords = '其他的看不懂或是空白行';
+
+/// The preview's offer to read the file's 支出 the other way (review
+/// 70, 2): [signed] when the tap would read them as signed.
+String flipSpendingWords({required bool signed}) =>
+    '改讀成${signed ? '帶正負號' : '不帶正負號'}';
+
 /// A refund whose 退款對象 ([id]) is spending its account cannot take
 /// back, [why] being the write rule that says so.
 String importRefundTargetWords(String id, String why) =>

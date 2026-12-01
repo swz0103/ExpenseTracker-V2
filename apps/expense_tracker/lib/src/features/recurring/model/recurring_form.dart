@@ -256,6 +256,7 @@ final class RecurringForm {
     merchant: old?.merchant ?? '',
     auto: auto,
     skipped: old?.skipped ?? const {},
+    byHand: old?.byHand ?? const {},
     openFrom: old?.openFrom,
     firstDue: old?.firstDue,
   );
