@@ -161,15 +161,17 @@ final class BalanceService {
     return null;
   }
 
-  /// The days of the payments into [loan] booked by today, oldest first:
-  /// what the months left of its term are counted from (review 62, 1;
-  /// review 69, 1).
-  List<DateTime> loanPaid(String loan) {
+  /// The payments into [loan] booked by today, each its day and what it
+  /// paid in, in the loan's currency: what the months left of its term are
+  /// counted from (review 62, 1; review 69, 1; review 73, 1).
+  List<({DateTime day, int amount})> loanPaid(String loan) {
     final today = _today();
     return [
       // Exception to as-of-today: one dated ahead is passed over here.
+      // The amount is the principal paid back (review 73, 1).
       for (final e in _entries.ofAccount(loan))
-        if (e.to == loan && !e.date.isAfter(today)) e.date,
+        if (e.to == loan && !e.date.isAfter(today))
+          (day: e.date, amount: e.received ?? e.amount),
     ];
   }
 
