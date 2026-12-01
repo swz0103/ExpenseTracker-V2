@@ -14,12 +14,14 @@ flowchart TB
   shell["packages/shell<br/>畫面的擴充點"]
   design["packages/design<br/>設計系統：顏色、字級、元件、金額與日期的寫法、共用用詞"]
   loans["modules/loans<br/>貸款與代墊模組"]
+  reports["modules/reports<br/>報表模組"]
   postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & postings & core & shell & design & loans
+  app --> vault & market & domain & postings & core & shell & design & loans & reports
   design --> shell & core
   loans --> kernel & shell & design
+  reports --> kernel & shell & design
   shell --> kernel
   vault --> storage
   storage --> kernel
