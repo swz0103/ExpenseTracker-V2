@@ -14,7 +14,9 @@ const draftTabs = ['expense', 'income', 'transfer'];
 Map<String, List<String>> bookRecords(Ledger l) {
   List<String> sorted(Iterable<String> rows) => rows.toList()..sort();
   return {
-    'accounts': sorted(l.accounts.all.map((a) => jsonEncode(accountToJson(a)))),
+    'accounts': sorted(
+      l.accounts.all.map((a) => jsonEncode(accountToJson(a, l.loanOf(a.id)))),
+    ),
     'categories': sorted(
       l.categories.all.map((c) => jsonEncode(categoryToJson(c))),
     ),
