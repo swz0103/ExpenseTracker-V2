@@ -4,6 +4,7 @@ import 'package:core/foundation_values.dart' show NameSalt, PublicId;
 import 'package:flutter/foundation.dart';
 import 'package:ledger_trade_costs/calc/broker_discount.dart'
     show BrokerDiscountRange;
+import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
 import '../formatting/json_fields.dart';
@@ -43,7 +44,7 @@ enum PreferenceTopic {
   /// [Preferences.autoLock].
   lock,
 
-  /// [Preferences.brokerDiscount].
+  /// [Preferences.brokerDiscount], [Preferences.brokerMinimums].
   trading,
 
   /// [Preferences.started], the first-start tour.
@@ -152,6 +153,14 @@ final class Preferences {
     _brokerDiscount = _discountIn(
       json.whole('brokerDiscount') ?? defaultBrokerDiscount,
     );
+    _brokerMinimums = BrokerMinimums(
+      boardLot: BrokerMinimums.clamp(
+        json.whole('minimumFee') ?? BrokerMinimums.standard.boardLot,
+      ),
+      oddLot: BrokerMinimums.clamp(
+        json.whole('oddLotMinimumFee') ?? BrokerMinimums.standard.oddLot,
+      ),
+    );
     _autoLock = AutoLock.values.firstWhere(
       (a) => a.name == json.text('autoLock'),
       orElse: () => AutoLock.standard,
@@ -233,7 +242,7 @@ final class Preferences {
     PreferenceTopic.updates => [_updateChecks],
     PreferenceTopic.overview => [_overview == null, ...?_overview],
     PreferenceTopic.lock => [_autoLock],
-    PreferenceTopic.trading => [_brokerDiscount],
+    PreferenceTopic.trading => [_brokerDiscount, _brokerMinimums],
     PreferenceTopic.start => [_started],
   };
 
@@ -354,6 +363,11 @@ final class Preferences {
   /// setting of it; 6折 until changed.
   int get brokerDiscount => _brokerDiscount;
   var _brokerDiscount = defaultBrokerDiscount;
+
+  /// The least fees the broker charges a trade suggested (D136): NT$20 a
+  /// board lot and NT$1 an odd lot until changed.
+  BrokerMinimums get brokerMinimums => _brokerMinimums;
+  var _brokerMinimums = BrokerMinimums.standard;
 
   /// [basisPoints] held to a discount a fee can have: from 0.01% of the
   /// fee to all of it.
@@ -493,6 +507,8 @@ final class Preferences {
     bool? updateChecks,
     bool? budgetAlerts,
     int? brokerDiscount,
+    int? minimumFee,
+    int? oddLotMinimumFee,
     AutoLock? autoLock,
   }) => _change(() {
     _appearance = appearance ?? _appearance;
@@ -513,6 +529,10 @@ final class Preferences {
     _updateChecks = updateChecks ?? _updateChecks;
     _budgetAlerts = budgetAlerts ?? _budgetAlerts;
     _brokerDiscount = _discountIn(brokerDiscount ?? _brokerDiscount);
+    _brokerMinimums = BrokerMinimums(
+      boardLot: BrokerMinimums.clamp(minimumFee ?? _brokerMinimums.boardLot),
+      oddLot: BrokerMinimums.clamp(oddLotMinimumFee ?? _brokerMinimums.oddLot),
+    );
     _autoLock = autoLock ?? _autoLock;
   });
 
@@ -558,6 +578,8 @@ final class Preferences {
         'updateLaterUntil': _updateLaterUntil?.toUtc().toIso8601String(),
         'updateSkipped': _updateSkipped,
         'brokerDiscount': _brokerDiscount,
+        'minimumFee': _brokerMinimums.boardLot,
+        'oddLotMinimumFee': _brokerMinimums.oddLot,
         'autoLock': _autoLock.name,
       },
       private: _privateFields,

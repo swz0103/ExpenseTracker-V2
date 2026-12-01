@@ -30,11 +30,17 @@ BusinessDate _day(DateTime date) =>
 
 /// The broker's fee on a trade of [amount] for [shares]: 0.1425% at the
 /// [discount] (basis points of the full fee, 6折 unless set), at least
-/// NT$20 for a board lot and NT$1 for an odd lot.
-int brokerFee(int amount, int shares, {int discount = defaultBrokerDiscount}) {
+/// the broker's [minimums] (D136: NT$20 a board lot, NT$1 an odd lot
+/// unless set).
+int brokerFee(
+  int amount,
+  int shares, {
+  int discount = defaultBrokerDiscount,
+  BrokerMinimums minimums = BrokerMinimums.standard,
+}) {
   if (amount <= 0 || shares <= 0) return 0;
   final quantity = ShareQuantity.parse('$shares');
-  final charges = TaiwanTradeCharges(discountBasisPoints: discount);
+  final charges = minimums.charges(discount);
   return charges.fee(_ntd(amount), quantity).minorUnits.toInt();
 }
 
