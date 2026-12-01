@@ -56,6 +56,10 @@ abstract final class LoansWords {
 
   /// 本金平均攤還: each month's payment is smaller, so this month's.
   static String thisMonth(String repay, String amount) => '$repay · 本月 $amount';
+
+  /// After a lump sum (D143): the month's payment is worked out as the
+  /// bank does when it shortens the term, keeping the payment.
+  static String shortened(String line) => '$line（依縮短年限計）';
   static const reconcile = '對帳';
   static const payments = '還款紀錄';
   static const pay = '記一筆還款';

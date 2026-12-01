@@ -17,6 +17,10 @@ void main() {
     expect(LoansWords.notCollected('2 筆', '3 天'), '2 筆還沒收回 · 最久 3 天');
     expect(LoansWords.monthly('本息平均', '10,000'), '本息平均 · 每月約 10,000');
     expect(LoansWords.thisMonth('本金平均', '11,250'), '本金平均 · 本月 11,250');
+    expect(
+      LoansWords.shortened('本息平均 · 每月約 5,053'),
+      '本息平均 · 每月約 5,053（依縮短年限計）',
+    );
     expect(LoansWords.owingBody('Amy'), '要記一筆結清，再封存「Amy」嗎？');
     expect(LoansWords.deleteAsk('Amy'), '刪除「Amy」？');
     expect(
