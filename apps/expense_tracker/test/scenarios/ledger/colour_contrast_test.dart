@@ -1,6 +1,7 @@
 import 'package:design/components.dart';
 import 'package:design/theme.dart';
 import 'package:design/settings_colors.dart';
+import 'package:expense_tracker/src/core/charts/treemap.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,6 +78,26 @@ void main() {
       }
       // Faint on paper in the light theme reads at about 2.0:1.
       expect(contrastOf(AppColors.faint, AppColors.paper), lessThan(4.5));
+    });
+  }
+
+  // The 分類 treemap paints its words on the canvas, where
+  // textContrastGuideline cannot see them.
+  for (final dark in [false, true]) {
+    test('treemap words read at 4.5:1, ${dark ? 'dark' : 'light'}', () {
+      Shade.dark = dark;
+      final faults = [
+        for (final (i, c) in AppColors.categoryColors.indexed)
+          for (final faded in [false, true])
+            if (contrastOf(
+                  treemapWords(faded: faded),
+                  treemapFill(c, faded: faded),
+                ) <
+                4.5)
+              'category $i${faded ? ' faded' : ''}: '
+                  '${contrastOf(treemapWords(faded: faded), treemapFill(c, faded: faded)).toStringAsFixed(2)}',
+      ];
+      expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
 }
