@@ -1,7 +1,6 @@
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
 import '../../../../design_system/display/status.dart';
 import '../../../core/design_system/glyphs.dart';
 import '../../../core/design_system/theme.dart';
@@ -394,13 +393,13 @@ class _Main extends StatelessWidget {
               children: [
                 const TextSpan(text: '已用 '),
                 TextSpan(
-                  text: ledger.orDots(groupDigits(spent)),
+                  text: ledger.money(spent),
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 TextSpan(
                   text:
-                      ' / 總預算 ${ledger.orDots(groupDigits(total))}'
-                      '${carried > 0 ? '（含上月剩 ${ledger.orDots(groupDigits(carried))}）' : ''}'
+                      ' / 總預算 ${ledger.money(total)}'
+                      '${carried > 0 ? '（含上月剩 ${ledger.money(carried)}）' : ''}'
                       '${current ? '' : ' · 已結束'}',
                 ),
               ],
@@ -413,10 +412,7 @@ class _Main extends StatelessWidget {
           if (current)
             _dayMarks(passed, days)
           else if (whole.carry && left > 0)
-            Text(
-              '剩下的 ${ledger.orDots(groupDigits(left))} 已加到 $next 月',
-              style: mutedSmall,
-            ),
+            Text('剩下的 ${ledger.money(left)} 已加到 $next 月', style: mutedSmall),
         ],
       ),
     );
@@ -445,7 +441,7 @@ class _Main extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  ledger.orDots(groupDigits(budgetFigure(status))),
+                  ledger.money(budgetFigure(status)),
                   style: TextStyle(
                     fontSize: TextSize.big,
                     fontWeight: FontWeight.w800,
@@ -533,7 +529,7 @@ class _NoBudget extends StatelessWidget {
                   ),
                 ),
                 OneLine(
-                  ledger.orDots(groupDigits(spent)),
+                  ledger.money(spent),
                   style: const TextStyle(
                     fontSize: TextSize.figure,
                     fontWeight: FontWeight.w800,

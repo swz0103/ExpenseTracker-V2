@@ -102,7 +102,7 @@ class RecurringManage extends StatelessWidget {
                   // past the edge.
                   Expanded(
                     child: Text(
-                      '${items.length} 項 · 本月合計 ${ledger.orDots(groupDigits(monthly))}',
+                      '${items.length} 項 · 本月合計 ${ledger.money(monthly)}',
                       textAlign: TextAlign.end,
                       style: mutedSmall,
                     ),
@@ -186,8 +186,8 @@ class RecurringSubscriptions extends StatelessWidget {
               item: item,
               onTap: () => onEdit(item: item),
               lines: [
-                '一年 ${ledger.orDots(groupDigits(yearly))}',
-                '每月 ${ledger.orDots(groupDigits(divideRounded(yearly, 12)))} · '
+                '一年 ${ledger.money(yearly)}',
+                '每月 ${ledger.money(divideRounded(yearly, 12))} · '
                     '佔 ${wholePercent(yearly, total)}',
               ],
             ),
@@ -206,13 +206,13 @@ class RecurringSubscriptions extends StatelessWidget {
       style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w700),
     ),
     Text(
-      ledger.orDots(groupDigits(total)),
+      ledger.money(total),
       style: const TextStyle(
         fontSize: TextSize.hero,
         fontWeight: FontWeight.w800,
       ),
     ),
-    Text('平均每月 ${ledger.orDots(groupDigits(total ~/ 12))}', style: mutedSmall),
+    Text('平均每月 ${ledger.money(total ~/ 12)}', style: mutedSmall),
     const SizedBox(height: Space.s4),
     ClipRRect(
       borderRadius: BorderRadius.circular(Radii.small),

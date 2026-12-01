@@ -108,10 +108,10 @@ Widget holdingBento(Ledger ledger, String code, Holding held, bool quoted) {
         _Bento(
           color: AppColors.faint,
           label: '現在值',
-          value: ledger.orDots(groupDigits(held.value)),
+          value: ledger.money(held.value),
           lines: [
-            '${ledger.orDots(groupDigits(held.shares))} 股 · '
-                '成本 ${ledger.orDots(groupDigits(held.cost))}',
+            '${ledger.shares(held.shares)} 股 · '
+                '成本 ${ledger.money(held.cost)}',
             if (quoted) '今天 ${ledger.orDots(signed(held.change))}',
           ],
           amounts: [null, null, if (quoted) held.change],

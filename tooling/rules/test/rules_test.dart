@@ -13,9 +13,9 @@ List<Violation> run(Rule rule, Map<String, String> sources) =>
     rule.check(Project(sources));
 
 void main() {
-  test('the registry has the twelve rules with unique ids', () {
+  test('the registry has the thirteen rules with unique ids', () {
     final ids = [for (final r in allRules) r.id];
-    expect(ids.toSet(), hasLength(12));
+    expect(ids.toSet(), hasLength(13));
     expect(
       ids,
       containsAll([
@@ -28,6 +28,7 @@ void main() {
         'B5-owned-values',
         'B7-status-words',
         'B9-text-literals',
+        'B10-group-digits',
         'D2-no-part',
         'E1-catch-handled',
         'C1-tests-exist',
