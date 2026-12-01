@@ -31,9 +31,12 @@ void main() {
     );
     expect(find.text('券商手續費折扣'), findsOneWidget);
     expect(find.text('6 折'), findsOneWidget);
-    // The last card opens the choices: two rows, 2.8折 the middle of the
+    // D136: the broker's least fees beside it, as they stand.
+    expect(find.text('券商最低手續費'), findsOneWidget);
+    expect(find.text('整股 20 元 · 零股 1 元'), findsOneWidget);
+    // Its card opens the choices: two rows, 2.8折 the middle of the
     // second.
-    await tester.tap(find.byType(SettingCard).last);
+    await tester.tap(find.widgetWithText(SettingCard, '券商手續費折扣'));
     await tester.pumpAndSettle();
     expect(find.text('2.8 折'), findsOneWidget);
     // Every choice offered, in its rows (review 16).

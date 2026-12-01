@@ -38,6 +38,7 @@ class ComposerState extends State<Composer>
     draft: widget.draft,
     refunded: widget.refundOf,
     brokerDiscount: widget.brokerDiscount,
+    brokerMinimums: widget.brokerMinimums,
   );
 
   @override

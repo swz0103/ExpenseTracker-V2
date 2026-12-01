@@ -1,3 +1,5 @@
+import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -43,6 +45,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   ReceiptPhotos? photos,
   ScanQr? scan,
   int brokerDiscount = defaultBrokerDiscount,
+  BrokerMinimums brokerMinimums = BrokerMinimums.standard,
 }) async {
   if (!await ensureAccount(context, ledger) || !context.mounted) return null;
   return showSheet<(ComposeOutcome, Entry)>(
@@ -56,6 +59,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
       photos: photos,
       scan: scan,
       brokerDiscount: brokerDiscount,
+      brokerMinimums: brokerMinimums,
     ),
     capHeight: true,
   );
@@ -78,6 +82,7 @@ class Composer extends StatefulWidget {
     this.photos,
     this.scan,
     this.brokerDiscount = defaultBrokerDiscount,
+    this.brokerMinimums = BrokerMinimums.standard,
     this.categoryEditor = showCategoryEditor,
   });
 
@@ -104,6 +109,9 @@ class Composer extends StatefulWidget {
   /// of the full fee: the preference 券商手續費折扣, for an account
   /// without its own.
   final int brokerDiscount;
+
+  /// The broker's least fees a trade's fee is suggested at (D136).
+  final BrokerMinimums brokerMinimums;
 
   /// Opens the form of a new category picked from the form: the
   /// categories' editor, which the form's state reaches through here.

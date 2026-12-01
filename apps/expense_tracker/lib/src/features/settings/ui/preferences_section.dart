@@ -29,6 +29,7 @@ class AppearanceSection extends StatelessWidget {
     AppearanceTopics.homeWidget,
     AppearanceTopics.blocks,
     AppearanceTopics.discount,
+    AppearanceTopics.minimumFee,
   ];
 
   /// Light, dark, or as the phone is, each as a small picture of a page.
@@ -128,6 +129,53 @@ class AppearanceSection extends StatelessWidget {
     );
   }
 
+  /// The broker's least fees (D136): a row for a board lot, one for an
+  /// odd lot.
+  void _pickMinimums(BuildContext context) {
+    showCenterPanel(
+      context,
+      glyph: Glyph.percent,
+      color: SettingsColors.brokerDiscount,
+      title: BrokerMinimumText.title,
+      detail: BrokerMinimumText.detail,
+      body: (context) => ListenableBuilder(
+        listenable: preferences.watch(const {PreferenceTopic.trading}),
+        builder: (context, _) {
+          final now = preferences.brokerMinimums;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, (label, fees, chosen, pick)) in [
+                (
+                  BrokerMinimumText.boardLot,
+                  BrokerMinimumText.boardLots,
+                  now.boardLot,
+                  (int f) => preferences.update(minimumFee: f),
+                ),
+                (
+                  BrokerMinimumText.oddLot,
+                  BrokerMinimumText.oddLots,
+                  now.oddLot,
+                  (int f) => preferences.update(oddLotMinimumFee: f),
+                ),
+              ].indexed) ...[
+                if (i > 0) const SizedBox(height: Space.s2),
+                Text(label, style: mutedSmall),
+                const SizedBox(height: Space.s1),
+                Segments(
+                  labels: [for (final f in fees) BrokerMinimumText.fee(f)],
+                  selected: fees.indexOf(chosen),
+                  selectedColor: SettingsColors.brokerDiscount,
+                  onChanged: (k) => pick(fees[k]),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return CardGrid([
@@ -176,6 +224,14 @@ class AppearanceSection extends StatelessWidget {
         title: BrokerDiscountText.title,
         detail: discountName(preferences.brokerDiscount),
         onTap: () => _pickDiscount(context),
+      ),
+      SettingCard(
+        topic: AppearanceTopics.minimumFee,
+        glyph: Glyph.percent,
+        color: SettingsColors.brokerDiscount,
+        title: BrokerMinimumText.title,
+        detail: BrokerMinimumText.summary(preferences.brokerMinimums),
+        onTap: () => _pickMinimums(context),
       ),
     ]);
   }

@@ -18,6 +18,45 @@ const defaultMinimumFee = 20;
 /// The least fee on an odd lot (fewer than 1000 shares), in NT$: NT$1.
 const defaultOddLotMinimumFee = 1;
 
+/// The highest least fee a broker is set to charge, in NT$: past it a
+/// figure typed is taken for a mistake.
+const highestMinimumFee = 1000;
+
+/// The least fees a broker charges (D136): on a board lot ([boardLot])
+/// and on an odd lot ([oddLot]), in whole NT$; NT$20 and NT$1 unless
+/// set. The one value the fee is worked out from and the settings keep.
+final class BrokerMinimums {
+  const BrokerMinimums({
+    this.boardLot = defaultMinimumFee,
+    this.oddLot = defaultOddLotMinimumFee,
+  });
+
+  /// The minimums every broker charged before they were settings.
+  static const standard = BrokerMinimums();
+
+  final int boardLot;
+  final int oddLot;
+
+  /// [fee] held to a least fee kept: nothing to [highestMinimumFee].
+  static int clamp(int fee) => fee.clamp(0, highestMinimumFee).toInt();
+
+  /// The charges worked out at these minimums and [discountBasisPoints].
+  TaiwanTradeCharges charges(int discountBasisPoints) => TaiwanTradeCharges(
+    discountBasisPoints: discountBasisPoints,
+    minimumFee: boardLot,
+    oddLotMinimumFee: oddLot,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is BrokerMinimums &&
+      other.boardLot == boardLot &&
+      other.oddLot == oddLot;
+
+  @override
+  int get hashCode => Object.hash(boardLot, oddLot);
+}
+
 /// Suggested Taiwan brokerage fee and securities transaction tax for a
 /// trade; the user can still type what the broker actually charged.
 /// Amounts are in whole New Taiwan dollars and rounded down, as brokers do.

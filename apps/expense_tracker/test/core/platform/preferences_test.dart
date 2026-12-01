@@ -1,3 +1,6 @@
+import 'package:ledger_trade_costs/calc/charges.dart'
+    show BrokerMinimums, highestMinimumFee;
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -145,6 +148,24 @@ void main() {
     expect(again.dueAlerts, isFalse);
     expect(again.dailyNudge, isTrue);
     expect(again.nudgeHour, 22);
+  });
+
+  test("D136: the broker's least fees are NT\$20 and NT\$1 until set, "
+      'kept, and held to what a fee can be', () async {
+    expect((await open()).brokerMinimums, BrokerMinimums.standard);
+    await change((p) => p.update(minimumFee: 10, oddLotMinimumFee: 0));
+    expect(
+      (await open()).brokerMinimums,
+      const BrokerMinimums(boardLot: 10, oddLot: 0),
+    );
+    final preferences = await open()
+      ..update(minimumFee: -5);
+    expect(preferences.brokerMinimums.boardLot, 0);
+    preferences.update(oddLotMinimumFee: highestMinimumFee + 1);
+    expect(preferences.brokerMinimums.oddLot, highestMinimumFee);
+    await preferences.saved;
+    file.writeAsStringSync('{"appearance": "dark"}');
+    expect((await open()).brokerMinimums, BrokerMinimums.standard);
   });
 
   test(
