@@ -408,7 +408,7 @@ items:
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/features/import_export/model/import_reader.dart
-      - apps/expense_tracker/lib/src/features/entries/model/invoices.dart
+      - modules/import_export/lib/calc/invoices.dart
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
     target: packages/ledger/csv_exchange/lib/rules/ + packages/ledger/e_invoice/lib/rules/ + packages/ledger/recurring/lib/rules/
     status: scattered
