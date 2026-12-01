@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -331,7 +333,7 @@ void main() {
       (l, t) {
         final seed = t.amount;
         final text = csvOf(seed);
-        final found = importCsv(LedgerImports(l), text, fallback: 'bank');
+        final found = importCsv(importBookOf(l), text, fallback: 'bank');
         if (found.entries.isEmpty) return null;
         final s0 = stats(l);
         final before = Map.of(s0);
@@ -366,7 +368,7 @@ void main() {
       other.accounts.resolve,
       other.entries.all,
     ).replaceAll('現金', '新現金').replaceAll('娛樂', '新分類');
-    final found = importCsv(LedgerImports(l), text, fallback: 'bank');
+    final found = importCsv(importBookOf(l), text, fallback: 'bank');
     final newAccounts = found.accounts.map((a) => a.id).toList();
     addImport(l.entryCommands, found);
     final ids = [for (final e in found.entries) e.id];

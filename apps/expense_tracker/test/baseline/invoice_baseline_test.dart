@@ -3,7 +3,8 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/data_exchange.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +25,7 @@ Ledger book() => ledgerOf(
 );
 
 Import invoices(Ledger ledger, String text, {String account = 'bank'}) =>
-    importInvoices(LedgerImports(ledger), text, account: account);
+    importInvoices(importBookOf(ledger), text, account: account);
 
 void main() {
   group('the ministry CSV, read by the domain package', () {

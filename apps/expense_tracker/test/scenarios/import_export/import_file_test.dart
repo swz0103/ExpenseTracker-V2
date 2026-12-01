@@ -8,6 +8,8 @@ import 'package:ledger_import_export/model/words.dart'
     show importEstimatedWords;
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +20,7 @@ void main() {
   test('a file with words after a closing quote is left out, naming the '
       'line', () {
     final result = importCsv(
-      LedgerImports(demoLedger()),
+      importBookOf(demoLedger()),
       '日期,金額\n2026-10-01,120\n2026-10-02,"12"3\n',
       fallback: 'cash',
     );
@@ -29,7 +31,7 @@ void main() {
   test('IMP-04: an amount that could be misread is that line\'s error, '
       'never a guess or an exception', () {
     final result = importCsv(
-      LedgerImports(demoLedger()),
+      importBookOf(demoLedger()),
       '日期,類型,金額\n'
       '2026-10-01,支出,.5\n'
       '2026-10-02,支出,99999999999999999999\n'
@@ -54,7 +56,7 @@ void main() {
   test('IMP-02: an amount naming its currency makes the account in it; an '
       'account kept in another refuses the line', () {
     final result = importCsv(
-      LedgerImports(emptyBook()),
+      importBookOf(emptyBook()),
       '日期,類型,金額,帳戶,轉入帳戶,轉入金額,台幣金額\n'
       '2026-10-01,支出,USD 12.50,美金帳戶,,,400\n'
       '2026-10-02,支出,JPY 300,日圓信用卡,,,60\n'
@@ -84,7 +86,7 @@ void main() {
   test('review 53 4: the preview\'s total adds income and takes away '
       'spending, per currency; transfers are left out', () {
     final result = importCsv(
-      LedgerImports(emptyBook()),
+      importBookOf(emptyBook()),
       '日期,類型,金額,帳戶,轉入帳戶,台幣金額\n'
       '2026-10-01,收入,50000,銀行,,\n'
       '2026-10-02,支出,1000,銀行,,\n'
@@ -100,7 +102,7 @@ void main() {
   test('review 53 5, D139: a negative amount on a 支出 line is a refund of '
       "the same shop's purchase, else income; on a 收入 line, spending", () {
     final result = importCsv(
-      LedgerImports(emptyBook()),
+      importBookOf(emptyBook()),
       '日期,類型,金額,帳戶,分類,商家\n'
       '2026-10-01,支出,1000,銀行,飲食日常,全聯\n'
       '2026-10-01,支出,500,銀行,交通,捷運\n'
@@ -128,7 +130,7 @@ void main() {
   group('D139 (review 66 1): a file that writes its spending negative', () {
     test('books each negative 支出 as spending (R66-1)', () {
       final result = importCsv(
-        LedgerImports(emptyBook()),
+        importBookOf(emptyBook()),
         '日期,類型,金額,帳戶,商家\n'
         '2026-10-01,支出,1000,銀行,家樂福\n'
         '2026-10-02,支出,-300,銀行,捷運\n'
@@ -156,7 +158,7 @@ void main() {
     const header = '日期,類型,金額,帳戶,分類,商家\n';
     test('R70-2a: one purchase and two returns typed negative: plain', () {
       final result = importCsv(
-        LedgerImports(emptyBook()),
+        importBookOf(emptyBook()),
         '$header'
         '2026-10-01,支出,1000,銀行,飲食日常,全聯\n'
         '2026-10-02,支出,-200,銀行,飲食日常,全聯\n'
@@ -175,7 +177,7 @@ void main() {
     });
     test('R70-2b: a one-line file of a refund typed negative: plain', () {
       final result = importCsv(
-        LedgerImports(emptyBook()),
+        importBookOf(emptyBook()),
         '$header'
         '2026-10-02,支出,-200,銀行,飲食日常,全聯\n',
         fallback: 'cash',
@@ -198,7 +200,7 @@ void main() {
     });
     test('the reading chosen in the preview reads the file again', () {
       final result = importCsv(
-        LedgerImports(emptyBook()),
+        importBookOf(emptyBook()),
         '$header'
         '2026-10-01,支出,1000,銀行,飲食日常,全聯\n'
         '2026-10-02,支出,-200,銀行,飲食日常,捷運\n',
@@ -213,7 +215,7 @@ void main() {
       // A file with no 支出 has no reading to choose.
       expect(
         importCsv(
-          LedgerImports(emptyBook()),
+          importBookOf(emptyBook()),
           '$header'
           '2026-10-01,收入,1000,銀行,薪資,公司\n',
           fallback: 'cash',
@@ -225,7 +227,7 @@ void main() {
 
     test("a positive 支出 refunds the same shop's purchase only", () {
       final result = importCsv(
-        LedgerImports(emptyBook()),
+        importBookOf(emptyBook()),
         '日期,類型,金額,帳戶,商家\n'
         '2026-10-01,支出,-1000,銀行,家樂福\n'
         '2026-10-02,支出,-300,銀行,捷運\n'
@@ -254,7 +256,7 @@ void main() {
 
     test('a half-and-half file keeps the plain way; none for no 支出', () {
       final half = importCsv(
-        LedgerImports(emptyBook()),
+        importBookOf(emptyBook()),
         '日期,類型,金額,帳戶\n'
         '2026-10-01,支出,100,銀行\n'
         '2026-10-02,支出,-100,銀行\n',
@@ -262,7 +264,7 @@ void main() {
       );
       expect(half.signs, SpendingSigns.plain);
       final none = importCsv(
-        LedgerImports(emptyBook()),
+        importBookOf(emptyBook()),
         '日期,類型,金額,帳戶\n2026-10-01,收入,100,銀行\n',
         fallback: 'cash',
       );
@@ -273,7 +275,7 @@ void main() {
   test('review 53 7: a debit card is a bank account, LINE Pay信用卡 a card '
       'with the default days', () {
     final result = importCsv(
-      LedgerImports(emptyBook()),
+      importBookOf(emptyBook()),
       '日期,類型,金額,帳戶\n'
       '2026-10-01,支出,100,玉山簽帳金融卡\n'
       '2026-10-01,支出,100,郵局金融卡\n'
@@ -305,16 +307,16 @@ void main() {
         '2026-10-01,支出,120,銀行,午餐\n'
         '2026-10-01,支出,120,銀行,午餐\n'
         '2026-10-01,支出,120,銀行,午餐\n';
-    final first = importCsv(LedgerImports(ledger), text, fallback: 'cash');
+    final first = importCsv(importBookOf(ledger), text, fallback: 'cash');
     expect(first.entries, hasLength(3));
     // Keep one of the three, as if the other two were never imported.
     addImport(ledger.entryCommands, first.only({0}));
-    final again = importCsv(LedgerImports(ledger), text, fallback: 'cash');
+    final again = importCsv(importBookOf(ledger), text, fallback: 'cash');
     expect(again.entries, hasLength(2));
     expect(again.problems, ['第 2 行：帳本裡已經有這一筆']);
     addImport(ledger.entryCommands, again);
     expect(
-      importCsv(LedgerImports(ledger), text, fallback: 'cash').entries,
+      importCsv(importBookOf(ledger), text, fallback: 'cash').entries,
       isEmpty,
     );
   });
@@ -323,7 +325,7 @@ void main() {
       'what a transfer brings in and the NT\$ worth, each said by its '
       'column (review 16: CSV per column)', () {
     final result = importCsv(
-      LedgerImports(emptyBook()),
+      importBookOf(emptyBook()),
       '日期,類型,金額,帳戶,轉入帳戶,代號,股數,手續費,稅,轉入金額,台幣金額\n'
       '2026-10-01,轉帳,500,銀行,現金,,,.5,,,\n'
       '2026-10-02,轉帳,3200,銀行,美元戶,,,,,1 200,\n'
@@ -347,7 +349,7 @@ void main() {
   test('IMP-04: an e-invoice line with an odd total is left out, not '
       'thrown on', () {
     final result = importInvoices(
-      LedgerImports(demoLedger()),
+      importBookOf(demoLedger()),
       'M|手機條碼|/ABC123|20261003|12345678|甲店|AB00000001|.5|開立\n'
       'M|手機條碼|/ABC123|20261003|12345678|乙店|AB00000002|120|開立\n',
       account: 'cash',
@@ -360,11 +362,11 @@ void main() {
     final ledger = demoLedger();
     final month = ledger.entries.inMonth(2026, 9);
     final csv = toCsv(ledger.accounts.resolve, month);
-    final again = importCsv(LedgerImports(ledger), csv, fallback: 'cash');
+    final again = importCsv(importBookOf(ledger), csv, fallback: 'cash');
     expect(again.entries, isEmpty);
     expect(again.accounts, isEmpty);
     final fresh = importCsv(
-      LedgerImports(ledger),
+      importBookOf(ledger),
       '日期,類型,金額,帳戶,分類,商家,標籤,備註\n'
       '2026-10-01,支出,120,隨身現金,飲食日常,早餐店,家用,蛋餅\n'
       '2026-10-01,收入,500,不存在的帳戶,不存在,,,紅包\n'
@@ -409,7 +411,7 @@ void main() {
         '2026-09-07,退款,100,新信用卡,,,好市多,,退貨\n'
         '2026-09-08,賣出,1,日常銀行,,,,,,00713,999999\n'
         '2026-09-09,魔法,1,日常銀行\n';
-    final found = importCsv(LedgerImports(ledger), text, fallback: 'bank');
+    final found = importCsv(importBookOf(ledger), text, fallback: 'bank');
     expect(found.entries.map((e) => e.type), [
       EntryType.expense,
       EntryType.transfer,
@@ -441,7 +443,7 @@ void main() {
     addImport(ledger.entryCommands, found);
     expect(ledger.holding('00713')!.shares, 550);
     final again = importCsv(
-      LedgerImports(ledger),
+      importBookOf(ledger),
       toCsv(ledger.accounts.resolve, found.entries),
       fallback: 'bank',
     );
@@ -457,7 +459,7 @@ void main() {
         'D|AB00000001|69|吐司\n'
         'M|手機條碼|/ABC123|20261004|87654321|中油加油站|AB00000002|900|開立\n'
         'M|手機條碼|/ABC123|20261004|87654321|某店|AB00000003|50|作廢\n';
-    final found = importInvoices(LedgerImports(ledger), text, account: 'card');
+    final found = importInvoices(importBookOf(ledger), text, account: 'card');
     expect(found.entries, hasLength(2));
     expect(found.skipped, 1);
     final first = found.entries.first;
@@ -467,7 +469,7 @@ void main() {
     expect(found.entries.last.category, '交通通勤');
     ledger.entryCommands.addAll(found.entries);
     expect(
-      importInvoices(LedgerImports(ledger), text, account: 'card').entries,
+      importInvoices(importBookOf(ledger), text, account: 'card').entries,
       isEmpty,
     );
   });
@@ -478,7 +480,7 @@ void main() {
         const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
       );
     const text = 'M|手機條碼|/ABC123|20261003|12345678|全聯福利中心|AB00000001|268|開立\n';
-    final found = importInvoices(LedgerImports(ledger), text, account: 'usd');
+    final found = importInvoices(importBookOf(ledger), text, account: 'usd');
     expect(found.entries, isEmpty);
     expect(found.skipped, 1);
     expect(found.problems, isNotEmpty);
@@ -491,18 +493,18 @@ void main() {
         '20261003,CD00000001,全聯福利中心,開立,鮮奶,199\n'
         '20261003,CD00000001,全聯福利中心,開立,吐司,69\n'
         '20261004,CD00000002,某店,作廢,飲料,50\n';
-    final found = importInvoices(LedgerImports(ledger), text, account: 'card');
+    final found = importInvoices(importBookOf(ledger), text, account: 'card');
     expect(found.entries, hasLength(1));
     final first = found.entries.single;
     expect((first.amount, first.merchant), (268, '全聯福利中心'));
     expect(first.note, '鮮奶 等 2 項 發票 CD00000001');
     ledger.entryCommands.addAll(found.entries);
     expect(
-      importInvoices(LedgerImports(ledger), text, account: 'card').entries,
+      importInvoices(importBookOf(ledger), text, account: 'card').entries,
       isEmpty,
     );
     expect(
-      importInvoices(LedgerImports(ledger), '發票號碼\n壞', account: 'card').skipped,
+      importInvoices(importBookOf(ledger), '發票號碼\n壞', account: 'card').skipped,
       1,
     );
   });
@@ -513,7 +515,7 @@ void main() {
         const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
       );
     final found = importCsv(
-      LedgerImports(ledger),
+      importBookOf(ledger),
       '日期,類型,金額,帳戶,分類\n2026-10-01,支出,12.5,美元,飲食日常\n',
       fallback: 'bank',
     );
@@ -544,7 +546,7 @@ void main() {
       ),
     );
     final found = importCsv(
-      LedgerImports(ledger),
+      importBookOf(ledger),
       '日期,類型,金額,帳戶,分類\n'
       '2026-10-01,支出,10,美元,飲食\n'
       '2026-10-02,支出,10,美元,飲食\n'
@@ -642,7 +644,7 @@ void main() {
 
   group('R12: outside files read strictly', () {
     Import csv(String text) =>
-        importCsv(LedgerImports(demoLedger()), text, fallback: 'cash');
+        importCsv(importBookOf(demoLedger()), text, fallback: 'cash');
 
     test('a quote never closed leaves the whole file out (F5)', () {
       final found = csv('日期,金額,備註\n2026-10-01,5,"沒有收尾\n2026-10-02,6,午餐\n');
@@ -680,7 +682,7 @@ void main() {
 
     test('an M line dated 0261003 (ROC 26, 1937) is refused (F4)', () {
       final found = importInvoices(
-        LedgerImports(demoLedger()),
+        importBookOf(demoLedger()),
         'M|x|y|0261003|1|甲店|AB00000009|10|開立\n',
         account: 'cash',
       );
@@ -690,7 +692,7 @@ void main() {
 
     test('invoice AB1 is not taken for AB12 already read', () {
       final found = importInvoices(
-        LedgerImports(demoLedger()),
+        importBookOf(demoLedger()),
         'M|x|y|20261003|1|乙|AB12|20|開立\n'
         'M|x|y|20261003|1|甲|AB1|10|開立\n'
         'M|x|y|20261003|1|甲|AB1|10|開立\n',
@@ -703,7 +705,7 @@ void main() {
     test('the ministry file: a void row voids, rows that disagree are '
         'left out, named (F6)', () {
       final found = importInvoices(
-        LedgerImports(demoLedger()),
+        importBookOf(demoLedger()),
         '發票日期,發票號碼,賣方名稱,發票狀態,消費明細_品名,消費明細_金額\n'
         '20261003,AB00000001,甲店,開立,鮮奶,10\n'
         '20261003,AB00000001,甲店,作廢,吐司,20\n'
@@ -723,17 +725,13 @@ void main() {
   test('apart and at once read the same', () async {
     const small = '日期,類型,金額,帳戶,分類\n2026-10-01,支出,5,現金,飲食\nbad,支出,5,現金,x\n';
     final apart = await importCsvApart(
-      LedgerImports(demoLedger()),
+      importBookOf(demoLedger()),
       small,
       fallback: 'cash',
       apart: readApart,
       due: sliceDue(),
     );
-    final once = importCsv(
-      LedgerImports(demoLedger()),
-      small,
-      fallback: 'cash',
-    );
+    final once = importCsv(importBookOf(demoLedger()), small, fallback: 'cash');
     expect(apart.entries.map((e) => (e.date, e.amount, e.category)), [
       (DateTime.utc(2026, 10, 1), 5, '飲食'),
     ]);
@@ -743,7 +741,7 @@ void main() {
     expect(apart.problems, ['第 3 行：日期看不懂']);
     expect(once.problems, apart.problems);
     final open = await importCsvApart(
-      LedgerImports(demoLedger()),
+      importBookOf(demoLedger()),
       '日期,金額\n2026-10-01,"5\n',
       fallback: 'cash',
       apart: readApart,
@@ -764,13 +762,13 @@ void main() {
     final csv = text.toString();
     expect(csv.length, greaterThanOrEqualTo(100000));
     final apart = await importCsvApart(
-      LedgerImports(demoLedger()),
+      importBookOf(demoLedger()),
       csv,
       fallback: 'cash',
       apart: readApart,
       due: sliceDue(),
     );
-    final once = importCsv(LedgerImports(demoLedger()), csv, fallback: 'cash');
+    final once = importCsv(importBookOf(demoLedger()), csv, fallback: 'cash');
     expect(apart.entries, hasLength(4000));
     expect(apart.problems, isEmpty);
     expect(

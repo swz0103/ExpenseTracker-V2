@@ -116,9 +116,9 @@ class _ImportPageState extends State<_ImportPage> {
     final ledger = widget.ledger;
     final reading = ++_reading;
     final found = widget.invoices
-        ? importInvoices(LedgerImports(ledger), _text, account: _account)
+        ? importInvoices(importBookOf(ledger), _text, account: _account)
         : await importCsvApart(
-            LedgerImports(ledger),
+            importBookOf(ledger),
             _text,
             fallback: _account,
             signs: _signs,
@@ -576,3 +576,18 @@ class _BigChoice extends StatelessWidget {
     ),
   );
 }
+
+/// What an import reads of [ledger]: its readers, services and rules,
+/// and the entries lately deleted.
+LedgerImports importBookOf(Ledger ledger) => LedgerImports(
+  accountReader: ledger.accounts,
+  categoryReader: ledger.categories,
+  entryReader: ledger.entries,
+  queries: ledger.entryQueryService,
+  validator: ledger.entryValidator,
+  marketData: ledger.marketData,
+  recurring: ledger.recurring,
+  trashed: [for (final t in ledger.trash.all) t.entry],
+  today: ledger.today,
+  newId: ledger.newId,
+);

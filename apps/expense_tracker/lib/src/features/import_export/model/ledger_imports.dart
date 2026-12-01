@@ -10,79 +10,97 @@ import '../../../core/ledger/services/entry_validator.dart' show TradeRun;
 import '../../../core/messages/amount_messages.dart' show amountProblemMessage;
 import '../../../core/messages/validation_messages.dart';
 
-/// What an import reads of [ledger] ([ImportBook]), from the ledger's own
-/// readers and rules: one source for each answer. The trash is walked
-/// once, as the reads are made.
+/// What an import reads of a book ([ImportBook]), from the ledger's own
+/// readers, services and rules: one source for each answer. Given the
+/// parts it reads (docs/adr/0013-models-take-what-they-use.md); the
+/// entries lately deleted (`trashed`) are walked once, as it is made.
 final class LedgerImports implements ImportBook {
-  LedgerImports(this.ledger) {
-    for (final t in ledger.trash.all) {
-      _trashed.add(t.entry.id);
-      if (t.entry.group case final group?) _trashedGroups.add(group);
+  LedgerImports({
+    required this.accountReader,
+    required this.categoryReader,
+    required this.entryReader,
+    required this.queries,
+    required this.validator,
+    required this.marketData,
+    required this.recurring,
+    required Iterable<Entry> trashed,
+    required this.today,
+    required this._newId,
+  }) {
+    for (final e in trashed) {
+      _trashed.add(e.id);
+      if (e.group case final group?) _trashedGroups.add(group);
     }
   }
 
-  final Ledger ledger;
+  final AccountReader accountReader;
+  final CategoryReader categoryReader;
+  final EntryReader entryReader;
+  final EntryQueryService queries;
+  final EntryValidator validator;
+  final MarketDataReader marketData;
+  final RecurringReader recurring;
+  final String Function() _newId;
   final _trashed = <String>{};
   final _trashedGroups = <String>{};
 
   @override
-  late final DateTime today = ledger.today;
+  final DateTime today;
 
   @override
-  String newId() => ledger.newId();
+  String newId() => _newId();
 
   @override
-  List<Account> get accounts => ledger.accounts.all;
+  List<Account> get accounts => accountReader.all;
 
   @override
-  Account account(String id) => ledger.accounts.resolve(id);
+  Account account(String id) => accountReader.resolve(id);
 
   @override
-  bool holdsAccount(String id) => ledger.accounts.contains(id);
+  bool holdsAccount(String id) => accountReader.contains(id);
 
   @override
-  List<Category> get categories => ledger.categories.all;
+  List<Category> get categories => categoryReader.all;
 
   @override
-  Category categoryNamed(String name) => ledger.categories.byName(name);
+  Category categoryNamed(String name) => categoryReader.byName(name);
 
   @override
-  bool isCategoryNameFree(String name) => ledger.categories.isNameFree(name);
+  bool isCategoryNameFree(String name) => categoryReader.isNameFree(name);
 
   @override
   List<Category> categoriesFor({required bool income}) =>
-      ledger.categories.forEntries(income: income);
+      categoryReader.forEntries(income: income);
 
   @override
-  Entry? entry(String id) => ledger.entries.byId(id);
+  Entry? entry(String id) => entryReader.byId(id);
 
   @override
   List<Entry> get entries =>
       // Exception to as-of-today: an import looks for any day's entry.
-      ledger.entries.all;
+      entryReader.all;
 
   @override
   List<Entry> inGroup(String group) =>
       // Exception to as-of-today: a group of any day is one not to join.
-      ledger.entries.inGroup(group);
+      entryReader.inGroup(group);
 
   @override
   List<Entry> inMonth(int year, int month) =>
       // Exception to as-of-today: a line the book holds, 預定 or not.
-      ledger.entries.inMonth(year, month);
+      entryReader.inMonth(year, month);
 
   @override
-  List<Entry> refundsOf(String id) => ledger.entries.refundsOf(id);
+  List<Entry> refundsOf(String id) => entryReader.refundsOf(id);
 
   @override
-  int refundable(Entry original) =>
-      ledger.entryQueryService.refundable(original);
+  int refundable(Entry original) => queries.refundable(original);
 
   @override
-  Entry? lastAt(String shop) => ledger.entryQueryService.lastAt(shop);
+  Entry? lastAt(String shop) => queries.lastAt(shop);
 
   @override
-  String? categoryAt(String shop) => ledger.entryQueryService.categoryAt(shop);
+  String? categoryAt(String shop) => queries.categoryAt(shop);
 
   @override
   RecordIssue? validate(
@@ -90,7 +108,7 @@ final class LedgerImports implements ImportBook {
     required bool holdings,
     Iterable<Account> opening = const [],
     ({Entry original, int left})? refunding,
-  }) => ledger.entryValidator.validate(
+  }) => validator.validate(
     entry,
     holdings: holdings,
     opening: opening,
@@ -98,18 +116,18 @@ final class LedgerImports implements ImportBook {
   );
 
   @override
-  TradeCheck tradeRun() => _Trades(ledger.entryValidator.tradeRun());
+  TradeCheck tradeRun() => _Trades(validator.tradeRun());
 
   @override
   FoundOn? rateFoundOn(String currency, DateTime day) =>
-      ledger.marketData.rateOn(currency, day)?.found;
+      marketData.rateOn(currency, day)?.found;
 
   @override
   int? toHomeOn(int amount, String currency, DateTime day) =>
-      ledger.marketData.toHomeOn(amount, currency, day);
+      marketData.toHomeOn(amount, currency, day);
 
   @override
-  bool holdsRecurring(String id) => ledger.recurring.byId(id) != null;
+  bool holdsRecurring(String id) => recurring.byId(id) != null;
 
   @override
   bool inTrash(String id) => _trashed.contains(id);

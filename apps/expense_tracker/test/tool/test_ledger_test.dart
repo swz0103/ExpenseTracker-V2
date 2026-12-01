@@ -4,6 +4,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
@@ -47,7 +49,7 @@ void main() {
     final ledger = await SqlLedgerDataSource(vault.store).load();
     _setUp(ledger);
     final text = await csv.readAsString();
-    final found = importCsv(LedgerImports(ledger), text, fallback: '');
+    final found = importCsv(importBookOf(ledger), text, fallback: '');
     expect(found.skipped, 0, reason: found.problems.join('\n'));
     final lines = text.trim().split('\n').length - 1;
     expect(found.entries, hasLength(lines));
