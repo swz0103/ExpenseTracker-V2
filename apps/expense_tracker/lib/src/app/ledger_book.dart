@@ -15,7 +15,7 @@ final class LedgerBook implements BookView, BookEdits {
 
   final Ledger ledger;
 
-  static BookAccount _view(Account a) => BookAccount(
+  BookAccount _view(Account a) => BookAccount(
     id: a.id,
     name: a.name,
     kind: a.kind,
@@ -24,6 +24,9 @@ final class LedgerBook implements BookView, BookEdits {
     rate: a.loan?.rate,
     months: a.loan?.months,
     repay: a.loan?.repay?.name,
+    start: a.kind == AccountKind.loan
+        ? ledger.balanceService.loanStart(a)
+        : null,
   );
 
   static Topic _topic(BookTopic topic) => switch (topic) {

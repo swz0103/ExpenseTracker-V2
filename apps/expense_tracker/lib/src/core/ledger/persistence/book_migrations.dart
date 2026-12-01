@@ -40,6 +40,7 @@ const List<BookStep> bookSteps = [
   _namesToIds,
   _refundsMirrorPurchases,
   _marksFromTags,
+  _loanStarts,
 ];
 
 /// The version this app brings every book it opens up to.
@@ -362,4 +363,38 @@ String budgetKeyAfter(
   final id = json['categoryId'];
   if (id is! String || id == row.id) return row.id;
   return store.row(row.shelf, id) == null ? id : row.id;
+}
+
+/// Step 5 (D131, review 53, 2): a loan with terms keeps the day of its
+/// first payment, the first transfer into it, so its months gone are
+/// counted from it; one paid nothing yet is left without, and takes the
+/// day of its first payment when it comes (`BalanceService.loanStart`).
+void _loanStarts(EncryptedDatabase store, RowWriter w) {
+  final loans = <String, String>{};
+  final accounts = Collection.account.name;
+  for (final row in store.rows(shelf: accounts)) {
+    final json = readableRecord(row.body);
+    if (json == null || json['loanStart'] != null) continue;
+    if (json case {'id': final String id, 'kind': 'loan', 'months': int _}) {
+      loans[id] = row.id;
+    }
+  }
+  if (loans.isEmpty) return;
+  final first = <String, String>{};
+  for (final row in store.rows(shelf: Collection.entry.name)) {
+    final json = readableRecord(row.body);
+    if (json case {'to': final String to, 'date': final String day}
+        when loans.containsKey(to)) {
+      final kept = first[to];
+      if (kept == null || day.compareTo(kept) < 0) first[to] = day;
+    }
+  }
+  for (final row in store.rows(shelf: accounts)) {
+    final json = readableRecord(row.body);
+    final id = json?['id'];
+    if (json == null || id is! String || !loans.containsKey(id)) continue;
+    if (first[id] case final day?) {
+      w.put(accounts, row.id, jsonEncode({...json, 'loanStart': day}));
+    }
+  }
 }

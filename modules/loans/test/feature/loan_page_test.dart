@@ -133,4 +133,50 @@ void main() {
     await tester.pump();
     expect(b.asked, ['back']);
   });
+
+  testWidgets('with its first payment known, the month\'s payment is on what '
+      'is still owed over the months left (review 53, 2)', (tester) async {
+    final b = FakeBook(
+      accounts: const [
+        BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+          principal: 1200000,
+          rate: 250,
+          months: 120,
+          repay: 'principal',
+        ),
+      ],
+      balances: {'car': -600000},
+    );
+    final started = FakeBook(
+      accounts: [
+        BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+          principal: 1200000,
+          rate: 250,
+          months: 120,
+          repay: 'principal',
+          // Today is 4 October 2026: 60 months gone, 60 left.
+          start: DateTime.utc(2021, 10, 4),
+        ),
+      ],
+      balances: {'car': -600000},
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    // Without a start, the loan as taken out: 10,000 + 2,500 in month 1.
+    expect(find.text('本金平均 · 本月 12,500'), findsOneWidget);
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: started.page(), debts: started, loanId: 'car')),
+    );
+    // 600,000 / 60 = 10,000, + 600,000 * 2.5% / 12 = 1,250.
+    expect(find.text('本金平均 · 本月 11,250'), findsOneWidget);
+  });
 }

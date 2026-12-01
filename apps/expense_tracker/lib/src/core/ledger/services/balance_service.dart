@@ -140,6 +140,17 @@ final class BalanceService {
       // Exception to as-of-today: the account's list shows 預定 entries marked.
       List.unmodifiable(_entries.ofAccount(account).reversed);
 
+  /// The day of [loan]'s first payment (D131): as its terms keep it, else
+  /// the day of the first payment into it; null without either.
+  DateTime? loanStart(Account loan) {
+    if (loan.loan?.start case final start?) return start;
+    // Exception to as-of-today: a payment dated ahead still starts it.
+    for (final e in _entries.ofAccount(loan.id)) {
+      if (e.to == loan.id) return e.date;
+    }
+    return null;
+  }
+
   /// What came into [account] and what left it in [month] (the month of
   /// that day), each as a positive amount in its currency, as of today:
   /// the changes of its balance on the days of the month, so a purchase

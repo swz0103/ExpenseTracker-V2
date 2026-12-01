@@ -20,7 +20,7 @@ enum BookTopic { entries, accounts, categories, market }
 /// the amount taken out ([principal]) and its terms, each null when not
 /// given: the yearly [rate] in hundredths of a percent, the [months] it
 /// runs and how it is paid back ([repay], the name the loans module
-/// gives the way).
+/// gives the way), and the day of its first payment ([start]).
 final class BookAccount {
   const BookAccount({
     required this.id,
@@ -31,6 +31,7 @@ final class BookAccount {
     this.rate,
     this.months,
     this.repay,
+    this.start,
   });
 
   final String id;
@@ -41,6 +42,7 @@ final class BookAccount {
   final int? rate;
   final int? months;
   final String? repay;
+  final DateTime? start;
 }
 
 /// What a module's page reads of the book.
