@@ -227,11 +227,11 @@ class _RecurringPageState extends State<RecurringPage> {
     return CardGrid(columns: 3, gap: 8, [
       RecurringFigureCell(
         label: current ? '還沒扣' : '$month 月要扣',
-        value: ledger.orDots(groupDigits(toCome)),
+        value: ledger.money(toCome),
       ),
       RecurringFigureCell(
         label: '固定支出/年 ›',
-        value: ledger.orDots(groupDigits(yearly)),
+        value: ledger.money(yearly),
         onTap: () => widget.nav.open(
           AppRoutes.recurringView(RecurringView.subscriptions),
         ),

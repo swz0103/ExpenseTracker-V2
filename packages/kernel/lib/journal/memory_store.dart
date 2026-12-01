@@ -154,7 +154,7 @@ final class MemoryPostingStore implements PostingStore {
     void add((AccountId, CurrencyCode) key, AccountSum sum) =>
         total[key] = addSums(total[key] ?? noSum, sum);
     for (final MapEntry(key: month, value: sums) in _months.entries) {
-      final first = month * 100 + 1;
+      final first = Day.ofMonthKey(month).ymd;
       final last = Day.stored(first).lastOfMonth.ymd;
       if (last < lo || first > hi) continue;
       if (first >= lo && last <= hi) {

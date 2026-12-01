@@ -3,6 +3,8 @@
 
 import 'package:core/money/price.dart' show timesPrice;
 
+import 'package:design/display/amount.dart' show groupDigits;
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'compose_form_refund.dart';
@@ -144,6 +146,9 @@ final class ComposeForm {
   /// person's.
   final keptIds = <String>{};
   String? keptOwnId;
+
+  /// The recurring item one's own spending books, kept (review 43 #2).
+  String? keptOwnRecurring;
   final keptLentIds = <String, String>{};
 
   /// Paid wholly for the one person in [lent] (opened from 幫忙付): their
@@ -467,7 +472,7 @@ final class ComposeForm {
       return validationMessage(const MissingAmount(trade: false));
     }
     if (lent!.any((p) => p.$2 <= 0)) return lentNotPositiveWords;
-    if (own < 0) return lentOverTotalWords(own);
+    if (own < 0) return lentOverTotalWords(groupDigits(-own));
     for (final e in buildAll()) {
       final was = ledger.entries.byId(e.id);
       final found = ledger.entryValidator.validate(e, replacing: was);
@@ -522,7 +527,7 @@ final class ComposeForm {
   /// more, and saving it lets its day go (review 50 5); one whose item is
   /// gone keeps the link as it was.
   String? _bookingOf(EntryType kind) {
-    final id = editing?.recurring ?? draft?.recurring;
+    final id = keptOwnRecurring ?? editing?.recurring ?? draft?.recurring;
     if (id == null) return null;
     final item = ledger.recurring.byId(id);
     if (item == null) return id;
@@ -537,11 +542,14 @@ final class ComposeForm {
     final refund = refundBeingWritten;
     final split = refund == null ? splitParts : refund.parts;
     final (tradeFee, tradeTax) = charges;
+    // Paid back across currencies: their side, then the box (review 42 #2).
+    final backAcross = lendingBack && crossing;
+    final across = crossing ? receivedValue : null;
     return Entry(
       id: editing?.id ?? ledger.newId(),
       date: date,
       type: kind,
-      amount: amount,
+      amount: backAcross ? across ?? amount : amount,
       // Paid back: from the person's account into the chosen one.
       account: lendingBack ? to : account,
       category: switch (kind) {
@@ -582,7 +590,7 @@ final class ComposeForm {
       dayTrade: kind == EntryType.sell && dayTrade,
       split: stock && splitShares && !reducing,
       home: foreign ? homeValue : null,
-      received: crossing ? receivedValue : null,
+      received: backAcross ? (across == null ? null : amount) : across,
       mark: kind == EntryType.expense || kind == EntryType.income ? mark : null,
       settles: settlesTicked,
     );

@@ -1,6 +1,9 @@
 /// What the pages say where a way on or out is offered (D85): a list with
 /// nothing on it, the tour.
 abstract final class FlowWords {
+  /// A setting found by search whose card this phone does not show.
+  static const notOnThisPhone = '這支手機沒有這個設定';
+
   /// 收支紀錄 with nothing written yet (no search, no filter).
   static const noEntriesYet = '還沒有紀錄';
 
@@ -31,6 +34,12 @@ abstract final class FlowWords {
   /// one counted and the gap the entry closes.
   static String reconcileGap(String book, String counted, String gap) =>
       '帳上 $book，實際 $counted，差 $gap';
+
+  /// Under the balance typed for an account with records, when saving
+  /// writes the gap as a [note] dated today (D130): [signed] is the gap
+  /// with its sign.
+  static String reconcileAhead(String note, String signed) =>
+      '會在今天新增一筆$note $signed';
 
   /// Ends the tour at any stop.
   static const skipTour = '略過';

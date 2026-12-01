@@ -27,15 +27,17 @@ final class LendFields {
   List<Widget> build() {
     final person = _f.to.isEmpty ? null : _f.ledger.account(_f.to);
     final owed = _f.owedNow;
+    // What they owe is in their own currency (review 42 #2).
+    String theirs(int v) => _f.ledger.orDots(amountIn(v, _f.toCurrency));
     final name = person?.name ?? '新增對象';
     final String sub;
     if (person == null) {
       sub = '';
     } else if (_f.back) {
-      final left = owed - _f.amount;
-      sub = left <= 0 ? '· 還完不欠' : '· 還完欠 ${_f.ledger.money(left)}';
+      final left = owed - _f.paidBack;
+      sub = left <= 0 ? '· 還完不欠' : '· 還完欠 ${theirs(left)}';
     } else {
-      sub = owed == 0 ? '· 目前沒有欠' : '· 目前欠 ${_f.ledger.money(owed)}';
+      sub = owed == 0 ? '· 目前沒有欠' : '· 目前欠 ${theirs(owed)}';
     }
     return [
       _a.hero(
@@ -104,6 +106,7 @@ final class LendFields {
           titleOf: _f.owedTitle,
           paying: _f.paying,
           color: _a.color,
+          currency: _f.toCurrency,
           onToggle: (id) => _a.update(() => _f.togglePaying(id)),
         );
 }

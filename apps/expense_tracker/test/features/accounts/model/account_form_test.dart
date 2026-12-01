@@ -12,7 +12,82 @@ final class _Nowhere implements LedgerDataSource {
   Future<Ledger> load() => throw UnimplementedError();
 }
 
+/// Keeps nothing, noting each batch it is handed.
+final class _Noting implements LedgerDataSource {
+  final batches = <WriteBatch>[];
+
+  @override
+  Future<void> keep(WriteBatch batch) async => batches.add(batch);
+
+  @override
+  Future<Ledger> load() => throw UnimplementedError();
+}
+
 void main() {
+  group('review 61 3: D130 asks the book, not the recurring items', () {
+    Ledger fresh({List<Entry> entries = const [], LedgerDataSource? kept}) =>
+        Ledger(
+          today: DateTime.utc(2026, 12, 1),
+          accounts: const [Account('bank', '新戶', AccountKind.bank, 0)],
+          categories: [],
+          entries: entries,
+          holdings: const [],
+          budgets: const [],
+          recurring: [
+            Recurring(
+              id: 'rent',
+              name: '房租',
+              amount: 15000,
+              day: 25,
+              account: 'bank',
+              category: '居家',
+              start: DateTime.utc(2026, 12, 1),
+            ),
+          ],
+          dataSource: kept ?? _Nowhere(),
+        );
+
+    test('an account named only by a recurring item moves its opening', () {
+      final l = fresh();
+      final form = AccountForm(l, old: l.account('bank'))..balance = '50000';
+      expect(form.adjustmentAhead, isNull);
+      expect(form.save(), isTrue);
+      expect(l.entries.all, isEmpty, reason: 'no 其他收入 written');
+      expect(l.account('bank').opening, 50000);
+      expect(l.balanceService.balance('bank'), 50000);
+    });
+
+    test('one with records says the adjustment and keeps it with the '
+        'account, as one change', () async {
+      final kept = _Noting();
+      final l = fresh(
+        kept: kept,
+        entries: [
+          Entry(
+            id: 'e',
+            date: DateTime.utc(2026, 11, 30),
+            type: EntryType.expense,
+            amount: 1000,
+            account: 'bank',
+            category: '居家',
+          ),
+        ],
+      );
+      final form = AccountForm(l, old: l.account('bank'))
+        ..name = '新戶二'
+        ..balance = '500';
+      expect(form.adjustmentAhead, '會在今天新增一筆對帳調整 +1,500');
+      expect(form.save(), isTrue);
+      expect(l.account('bank').opening, 0);
+      expect(l.account('bank').name, '新戶二');
+      expect(l.balanceService.balance('bank'), 500);
+      await pumpEventQueue();
+      final batch = kept.batches.first;
+      expect(batch.accounts.single.name, '新戶二');
+      expect(batch.entries.single.amount, 1500);
+    });
+  });
+
   Ledger book() => Ledger(
     today: DateTime.utc(2026, 10, 4),
     accounts: const [

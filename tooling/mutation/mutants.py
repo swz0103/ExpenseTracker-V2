@@ -530,6 +530,7 @@ M('cardcycle',CY,'if (kept != null && identical(kept.$1, this)) return kept.$2;'
 M('cardcycle',CY,'if (day.isAfter(at)) left += share;','if (!day.isBefore(at)) left += share;')
 M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      if (r.date.isAfter(at)) continue;','left += share;\n    }\n    for (final r in refunds) {')
 M('cardcycle',CY,'_day(end.add(const Duration(days: 1)))','_day(end)')
+M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 19, review 61
 
 # ---------------- card summary ----------------
 CSM = APP + 'lib/src/features/accounts/model/card_summary.dart'

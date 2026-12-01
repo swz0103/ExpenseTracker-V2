@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
+import '../../../core/widgets/entry_tile.dart';
 import '../../../core/widgets/icons.dart';
 
 import 'package:design/theme.dart';
@@ -14,7 +15,6 @@ import 'package:design/words/done_messages.dart';
 
 import '../../../core/navigation/nav.dart';
 import '../model/tag_summary.dart';
-import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -211,7 +211,7 @@ class TagPage extends StatelessWidget {
                     ),
                     title: e.title,
                     detail: '${e.category} · ${formatMd(e.date)}',
-                    trailing: RowFigure(ledger.orDots(groupDigits(e.amount))),
+                    trailing: EntryFigure(ledger, e),
                     onTap: () => nav.showEntry(e),
                   ),
               ]),

@@ -166,7 +166,7 @@ class ReportHero extends StatelessWidget {
     runSpacing: 2,
     children: [
       Text(
-        ledger.orDots(groupDigits(kept)),
+        ledger.money(kept),
         style: TextStyle(
           fontSize: TextSize.big,
           fontWeight: FontWeight.w800,
@@ -178,7 +178,7 @@ class ReportHero extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '收入 ${ledger.orDots(groupDigits(income))}',
+            '收入 ${ledger.money(income)}',
             style: const TextStyle(
               fontSize: TextSize.title,
               fontWeight: FontWeight.w800,
@@ -186,10 +186,7 @@ class ReportHero extends StatelessWidget {
             ),
           ),
           if (dividends > 0)
-            Text(
-              '含股息 ${ledger.orDots(groupDigits(dividends))}',
-              style: mutedSmall,
-            ),
+            Text('含股息 ${ledger.money(dividends)}', style: mutedSmall),
         ],
       ),
     ],
@@ -208,7 +205,7 @@ class ReportHero extends StatelessWidget {
           const LegendKey(AppColors.negative, Words.expense),
           const SizedBox(width: Space.s2),
           Text(
-            ledger.orDots(groupDigits(expense)),
+            ledger.money(expense),
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           if (change != null) ...[
@@ -432,7 +429,7 @@ class CategoryBlock extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          ledger.orDots(groupDigits(amount)),
+                          ledger.money(amount),
                           style: TextStyle(
                             fontSize: large ? TextSize.large : TextSize.title,
                             fontWeight: FontWeight.w800,

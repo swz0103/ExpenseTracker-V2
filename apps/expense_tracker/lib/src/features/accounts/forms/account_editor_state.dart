@@ -503,6 +503,7 @@ class AccountEditorState extends State<AccountEditor> {
         balance: balanceField,
         balanceLabel: accountForm.kind.isDebt ? '目前欠款' : '目前餘額',
         balanceError: accountForm.balanceProblem,
+        balanceNote: accountForm.adjustmentAhead,
         onColor: _pickColor,
       ),
       kindGroup(),

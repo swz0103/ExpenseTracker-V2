@@ -618,4 +618,70 @@ void main() {
     // 1,000 billed on 9/20; 2,000 still to bill until the refund's day.
     expect(card.unbilledOf(card.plans.single), 2000);
   });
+
+  // Review 61: a card closing on the 20th, 12,000 in 6 instalments from
+  // 9/10, looked at the day before, on and after the 11/20 closing. On
+  // the closing day the period billed tonight already counts (review 48
+  // 3), so 第 n 期, 下期 and 剩 agree: next × periods left = left.
+  group('review 61: nextBilled and periodsBilled around a closing day', () {
+    CardSummary on(int d, {List<Entry> more = const []}) {
+      final l = Ledger(
+        today: DateTime.utc(2026, 11, d),
+        accounts: const [
+          Account('bank', '銀行', AccountKind.bank, 100000),
+          Account('card', '卡', AccountKind.card, 0, closingDay: 20, dueDay: 5),
+        ],
+        categories: [],
+        entries: [_spend('p', 10, 12000, installments: 6), ...more],
+        holdings: const [],
+        budgets: const [],
+        recurring: const [],
+      );
+      return CardSummary.of(
+        l.account('card'),
+        statements: l.statementService,
+        balances: l.balanceService,
+        entries: l.entries,
+        accounts: l.accounts,
+        today: l.today,
+      );
+    }
+
+    for (final (d, billed, left) in [
+      (19, 2, 8000),
+      (20, 3, 6000),
+      (21, 3, 6000),
+    ]) {
+      test('11/$d', () {
+        final c = on(d);
+        final e = c.plans.single;
+        expect(
+          (c.periodsBilled(e), c.nextBilled(e), c.unbilledOf(e)),
+          (billed, 2000, left),
+        );
+      });
+    }
+
+    test('a refund dated on the closing day', () {
+      final c = on(
+        20,
+        more: [
+          Entry(
+            id: 'r',
+            date: DateTime.utc(2026, 11, 20),
+            type: EntryType.income,
+            amount: 3000,
+            account: 'card',
+            category: '購物休閒',
+            refundOf: 'p',
+          ),
+        ],
+      );
+      final e = c.plans.single;
+      expect(
+        (c.periodsBilled(e), c.nextBilled(e), c.unbilledOf(e)),
+        (3, 1000, 3000),
+      );
+    });
+  });
 }

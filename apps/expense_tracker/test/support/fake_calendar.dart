@@ -33,6 +33,9 @@ final class FakeCalendars implements CalendarPort {
   /// Every change made, in order.
   final applied = <(int, CalendarChanges)>[];
 
+  /// How many times the app's events were read.
+  var reads = 0;
+
   /// The events [calendar] holds, soonest first.
   List<CalendarEvent> written(int calendar) =>
       [...?_held[calendar]]..sort((a, b) => a.start.compareTo(b.start));
@@ -53,6 +56,7 @@ final class FakeCalendars implements CalendarPort {
 
   @override
   Future<List<CalendarEvent>> events(int calendar, DateTime from) async {
+    reads++;
     _check();
     final start = DateTime(from.year, from.month, from.day);
     return [

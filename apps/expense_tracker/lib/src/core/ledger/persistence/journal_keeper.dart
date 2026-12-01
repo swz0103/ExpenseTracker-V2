@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:kernel/kernel.dart';
 import 'package:ledger_postings/model/intents.dart';
 import 'package:ledger_postings/model/vocabulary.dart';
@@ -471,11 +472,10 @@ final class JournalKeeper {
     for (final e in batch.entries) {
       accounts.add(e.account);
       if (e.to case final to?) accounts.add(to);
-      months.add(e.date.year * 100 + e.date.month);
+      months.add(Day.of(BusinessDate.of(e.date)).monthKey);
       if (e.holding case final code?) codes.add(code);
     }
-    // A record taken away: its accounts, month and stock are not known
-    // here any more, so all of them are compared.
+    // A record taken away is not known here any more: all are compared.
     final dropped = batch.dropped.any(
       (d) => d.$1 == Collection.entry || d.$1 == Collection.account,
     );

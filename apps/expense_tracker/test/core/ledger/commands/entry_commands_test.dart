@@ -792,24 +792,57 @@ void main() {
       expect(l.balanceService.balance('bank2'), 100000 - 100 + 80);
     });
 
-    test('a purchase moved to an account of another currency takes its '
-        'refund along, worth its share at home', () {
+    test('a purchase with refunds is not moved to an account of another '
+        'currency (D133)', () {
       final l = refunded(paid: 'bank', split: false);
       final p = l.entries.byId('p')!;
-      l.entryCommands.replace(
-        Entry(
-          id: 'p',
-          date: p.date,
-          type: p.type,
-          amount: 100,
-          account: 'usd',
-          category: p.category,
-          home: 3200,
+      final r = l.entries.byId('r')!;
+      expect(
+        () => l.entryCommands.replace(
+          Entry(
+            id: 'p',
+            date: p.date,
+            type: p.type,
+            amount: 100,
+            account: 'usd',
+            category: p.category,
+            home: 3200,
+          ),
+        ),
+        throwsA(
+          isA<RecordRefused>().having((e) => e.issues, 'issues', [
+            isA<RefundedOtherCurrency>(),
+          ]),
         ),
       );
+      // Nothing changed: the refund still gives back NT\$80 to 銀行.
+      expect(l.entries.byId('p'), same(p));
+      expect(l.entries.byId('r'), same(r));
+    });
+
+    test('a purchase with refunds is not dated after them (review 61 4)', () {
+      final l = refunded(paid: 'bank', split: false);
+      final p = l.entries.byId('p')!;
       final r = l.entries.byId('r')!;
-      // 3200 × 80 / 100 = 2560.
-      expect((r.account, r.home), ('usd', 2560));
+      expect(
+        () => l.entryCommands.replace(
+          Entry(
+            id: 'p',
+            date: r.date.add(const Duration(days: 2)),
+            type: p.type,
+            amount: p.amount,
+            account: p.account,
+            category: p.category,
+            tags: p.tags,
+          ),
+        ),
+        throwsA(
+          isA<RecordRefused>().having((e) => e.issues, 'issues', [
+            isA<RefundedBeforeSpending>(),
+          ]),
+        ),
+      );
+      expect(l.entries.byId('p'), same(p));
     });
 
     test('改分類 carries the category to the refunds', () {
@@ -876,6 +909,54 @@ void main() {
   // Review 57, seed 57041: spend 2,468, refund 1,974, the purchase
   // edited to 1,579, the refund deleted and its delete undone.
   group('review 57: an undo puts back what its delete took away', () {
+    Ledger twoSpent() => Ledger(
+      today: DateTime.utc(2026, 12, 1),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 10000)],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      entries: [
+        for (final (id, amount) in [('a', 100), ('b', 200)])
+          Entry(
+            id: id,
+            date: DateTime.utc(2026, 11, 30),
+            type: EntryType.expense,
+            amount: amount,
+            account: 'bank',
+            category: '飲食',
+          ),
+      ],
+    );
+
+    test('a later single delete undoes only itself, not an old unit '
+        '(review 61 1)', () {
+      final l = twoSpent();
+      l.entryCommands.removeAll(['a', 'b']);
+      final ta = l.trash.all.firstWhere((t) => t.entry.id == 'a');
+      expect(l.entryCommands.restoreTrashed(ta), isTrue);
+      final gone = l.entryCommands.remove('a')!;
+      expect(l.entryCommands.restore(gone), isTrue);
+      expect(l.entries.byId('a'), isNotNull);
+      expect(l.entries.byId('b'), isNull, reason: 'b was left deleted');
+      expect(l.balanceService.balance('bank'), 10000 - 100);
+    });
+
+    test('a unit whose member went for good brings back only the one '
+        '(review 61 1)', () {
+      final l = twoSpent();
+      final gone = l.entryCommands.removeAll(['a', 'b']);
+      l.entryCommands.discardTrashed(
+        l.trash.all.where((t) => t.entry.id == 'b'),
+      );
+      expect(
+        l.entryCommands.restore(gone.firstWhere((e) => e.id == 'a')),
+        isTrue,
+      );
+      expect(l.entries.byId('a'), isNotNull);
+      expect(l.entries.byId('b'), isNull);
+    });
+
     Ledger spent() {
       final l = book20(refund: 1974);
       l.entryCommands.replace(

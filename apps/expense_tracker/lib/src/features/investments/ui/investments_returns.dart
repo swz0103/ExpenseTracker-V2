@@ -139,7 +139,7 @@ class _ReturnsState extends State<InvestReturns> {
           spacing: 14,
           children: [
             Text(
-              '- - - 每月平均 ${ledger.orDots(groupDigits(average.round()))}',
+              '- - - 每月平均 ${ledger.money(average.round())}',
               style: mutedSmall,
             ),
             if (first >= 0)
@@ -203,7 +203,7 @@ class _ReturnsHeading extends StatelessWidget {
           children: [
             const Text('合計約', style: mutedSmall),
             Text(
-              ledger.orDots(groupDigits(outlook.total)),
+              ledger.money(outlook.total),
               style: TextStyle(
                 fontSize: TextSize.large,
                 fontWeight: FontWeight.w800,
@@ -242,13 +242,13 @@ class _MonthChips extends StatelessWidget {
     children: [
       _Chip(
         '${outlook.months[month].month} 月 · 約 '
-        '${ledger.orDots(groupDigits(outlook.sums[month]))}',
+        '${ledger.money(outlook.sums[month])}',
         bold: true,
       ),
       for (final code in outlook.order)
         if (outlook.byMonth[month][code] case final v?)
           _Chip(
-            '${outlook.names[code]}  ${ledger.orDots(groupDigits(v))}',
+            '${outlook.names[code]}  ${ledger.money(v)}',
             color: colour[code],
           ),
     ],
