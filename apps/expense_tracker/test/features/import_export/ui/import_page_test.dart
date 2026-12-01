@@ -2,6 +2,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/services.dart';
+import 'package:expense_tracker/src/core/messages/import_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
@@ -70,5 +71,25 @@ void main() {
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
     // No board kept on or before 2020-01-02: today's rate stands in.
     expect(find.text('飲食日常 · 新台幣金額以今日匯率估算'), findsOneWidget);
+  });
+
+  testWidgets('D139: the preview says how the file writes its 支出', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, Object?>{'text': '日期,類型,金額,帳戶\n2026-10-01,支出,-300,銀行\n'}
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await show(tester, 360, 1, book: demoLedger());
+    await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
+    expect(find.text(signedSpendingWords), findsOneWidget);
   });
 }

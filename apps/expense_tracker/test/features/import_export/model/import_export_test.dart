@@ -96,27 +96,103 @@ void main() {
     expect(result.totals((_) => 'TWD'), {'TWD': 49000, 'USD': -1250});
   });
 
-  test('review 53 5: a negative amount on a 支出 line is a refund of a '
-      'purchase it finds, else income; on a 收入 line, spending', () {
+  test('review 53 5, D139: a negative amount on a 支出 line is a refund of '
+      "the same shop's purchase, else income; on a 收入 line, spending", () {
     final result = importCsv(
       importBookOf(emptyBook()),
-      '日期,類型,金額,帳戶,分類\n'
-      '2026-10-01,支出,1000,銀行,飲食日常\n'
-      '2026-10-02,支出,-200,銀行,飲食日常\n'
-      '2026-10-03,收入,-300,銀行,\n'
-      '2026-10-04,支出,-50,現金,\n',
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-01,支出,1000,銀行,飲食日常,全聯\n'
+      '2026-10-01,支出,500,銀行,交通,捷運\n'
+      '2026-10-02,支出,-200,銀行,飲食日常,全聯\n'
+      '2026-10-03,收入,-300,銀行,,\n'
+      '2026-10-04,支出,-50,銀行,,咖啡\n',
       fallback: 'cash',
     );
     expect(result.problems, isEmpty);
+    expect(result.signs, SpendingSigns.plain);
     expect(
       [for (final e in result.entries) (e.type, e.amount, e.refundOf != null)],
       [
         (EntryType.expense, 1000, false),
+        (EntryType.expense, 500, false),
         (EntryType.income, 200, true),
         (EntryType.expense, 300, false),
+        // No 咖啡 purchase: income, not a refund of 全聯 or 捷運.
         (EntryType.income, 50, false),
       ],
     );
+    expect(result.entries[2].refundOf, result.entries[0].id);
+  });
+
+  group('D139 (review 66 1): a file that writes its spending negative', () {
+    test('books each negative 支出 as spending (R66-1)', () {
+      final result = importCsv(
+        importBookOf(emptyBook()),
+        '日期,類型,金額,帳戶,商家\n'
+        '2026-10-01,支出,1000,銀行,家樂福\n'
+        '2026-10-02,支出,-300,銀行,捷運\n'
+        '2026-10-03,支出,-120,銀行,咖啡\n',
+        fallback: 'cash',
+      );
+      expect(result.signs, SpendingSigns.signed);
+      final kinds = [
+        for (final e in result.entries) (e.type, e.amount, e.refundOf != null),
+      ];
+      // Never a refund of the unrelated 家樂福 purchase. The one positive
+      // 支出 of a signed file is money back with no purchase to take back:
+      // income, as the preview says.
+      expect(kinds, [
+        (EntryType.income, 1000, false),
+        (EntryType.expense, 300, false),
+        (EntryType.expense, 120, false),
+      ]);
+    });
+
+    test("a positive 支出 refunds the same shop's purchase only", () {
+      final result = importCsv(
+        importBookOf(emptyBook()),
+        '日期,類型,金額,帳戶,商家\n'
+        '2026-10-01,支出,-1000,銀行,家樂福\n'
+        '2026-10-02,支出,-300,銀行,捷運\n'
+        '2026-10-03,支出,200,銀行,家樂福\n'
+        '2026-10-04,支出,-120,銀行,咖啡\n'
+        '2026-10-05,支出,80,銀行,書店\n'
+        '2026-10-06,收入,5000,銀行,公司\n',
+        fallback: 'cash',
+      );
+      expect(result.problems, isEmpty);
+      expect(result.signs, SpendingSigns.signed);
+      expect(
+        [for (final e in result.entries) (e.type, e.amount, e.refundOf)],
+        [
+          (EntryType.expense, 1000, null),
+          (EntryType.expense, 300, null),
+          (EntryType.income, 200, result.entries[0].id),
+          (EntryType.expense, 120, null),
+          (EntryType.income, 80, null),
+          (EntryType.income, 5000, null),
+        ],
+      );
+      // Spent 1,420, 200 of it given back, 80 and 5,000 come in.
+      expect(result.totals((_) => 'TWD'), {'TWD': -1420 + 200 + 80 + 5000});
+    });
+
+    test('a half-and-half file keeps the plain way; none for no 支出', () {
+      final half = importCsv(
+        importBookOf(emptyBook()),
+        '日期,類型,金額,帳戶\n'
+        '2026-10-01,支出,100,銀行\n'
+        '2026-10-02,支出,-100,銀行\n',
+        fallback: 'cash',
+      );
+      expect(half.signs, SpendingSigns.plain);
+      final none = importCsv(
+        importBookOf(emptyBook()),
+        '日期,類型,金額,帳戶\n2026-10-01,收入,100,銀行\n',
+        fallback: 'cash',
+      );
+      expect(none.signs, SpendingSigns.none);
+    });
   });
 
   test('review 53 7: a debit card is a bank account, LINE Pay信用卡 a card '
