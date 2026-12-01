@@ -80,20 +80,11 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  /// 財務報表 with this month's savings rate, 投資與股息 with the gain.
+  /// 投資與股息 with the gain; the reports module's 財務報表 (with this
+  /// month's savings rate) before it.
   Widget _reports(BuildContext context) {
-    final today = ledger.today;
-    final income = ledger.reportService.income(today.year, today.month);
-    final expense = ledger.reportService.expense(today.year, today.month);
     return _ToolRow(
       _tools(context, MoreGroup.reports, [
-        ToolButton(
-          glyph: Glyph.reports,
-          color: ToolColors.reports,
-          label: '財務報表',
-          detail: '結餘率 ${wholePercent(income - expense, income)}',
-          onTap: () => nav.open(AppRoutes.reports),
-        ),
         ToolButton(
           glyph: Glyph.pie,
           color: ToolColors.investments,

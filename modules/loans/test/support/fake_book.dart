@@ -145,6 +145,9 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   @override
   void showEntry(Entry entry) => asked.add('show ${entry.id}');
 
+  @override
+  Future<bool> Function(String name, List<int> bytes)? get saveFile => null;
+
   // The people and loans, worked out as the app does, from the balances.
   @override
   List<String> peopleOwing() => [

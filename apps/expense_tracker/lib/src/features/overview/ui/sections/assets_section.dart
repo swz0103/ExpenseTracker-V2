@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
 
-import '../../../../core/charts/treemap.dart';
+import 'package:design/charts/treemap.dart';
+
 import '../../../../core/widgets/icons.dart';
 
 import 'package:design/theme.dart';

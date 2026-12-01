@@ -4,55 +4,51 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 
-import '../../../core/charts/period_charts.dart';
+import 'period_charts.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/entry_tile.dart';
+import 'report_book.dart';
 import 'compare_section.dart';
 
-import 'package:ledger_reports/calc/report.dart';
-import 'package:ledger_reports/calc/report_period.dart';
+import '../calc/report.dart';
+import '../calc/report_period.dart';
 
 import 'report_blocks.dart';
 import 'report_habits.dart';
-import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/diagnostics/error_log.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../../../core/messages/problem_messages.dart';
-import '../../../core/messages/report_messages.dart';
+import '../model/words.dart';
 import 'reports.dart';
 
 class ReportsPageState extends State<ReportsPage> {
-  late var _period = ReportPeriod.of(ReportSpan.year, widget.ledger.today);
+  late var _period = ReportPeriod.of(ReportSpan.year, widget.book.today);
   int? _stretch;
 
   /// The tab shown: 收支, 分類, 比較 or 習慣.
   var _tab = 0;
 
   static const _tabs = [
-    (Glyph.reports, '收支', Palette.blue),
+    (Glyph.reports, ReportWords.flowTab, Palette.blue),
     (Glyph.grid, Words.category, Palette.rose),
-    (Glyph.swap, '比較', Palette.indigo),
-    (Glyph.calendar, '習慣', Palette.orange),
+    (Glyph.swap, ReportWords.compareTab, Palette.indigo),
+    (Glyph.calendar, ReportWords.habitsTab, Palette.orange),
   ];
 
-  /// The sums for a period, kept until the ledger's data changes (its
-  /// [Ledger.revision] moves on) or the day turns: picking a stretch or a
+  /// The sums for a period, kept until the book's data changes (its
+  /// [ReportBook.revision] moves on) or the day turns: picking a stretch or a
   /// category, or hiding the amounts, does not add everything up anew.
   Report? _report;
-  (Ledger, ReportPeriod, int, DateTime)? _reportFor;
+  (ReportBook, ReportPeriod, int, DateTime)? _reportFor;
 
-  DateTime get _today => widget.ledger.today;
+  DateTime get _today => widget.book.today;
 
   /// The part of the page 存成圖片 saves.
   final _picture = GlobalKey();
@@ -72,23 +68,28 @@ class ReportsPageState extends State<ReportsPage> {
       image.dispose();
       if (data == null) return;
       final saved = await save(
-        '記帳本-報表-${period.title.replaceAll(RegExp(r'[ /]'), '')}.png',
+        ReportWords.pictureName(period.title.replaceAll(RegExp(r'[ /]'), '')),
         data.buffer.asUint8List(),
       );
-      if (saved && mounted) showNote(context, '已存成圖片');
+      if (saved && mounted) showNote(context, ReportWords.pictureSaved);
     } on Object catch (error) {
-      ErrorLog.instance.record('存成圖片', error);
-      if (mounted) showNote(context, problemNote('沒有存成圖片', error));
+      widget.book.looks.record(ReportWords.savePicture, error);
+      if (mounted) {
+        showNote(
+          context,
+          widget.book.looks.problemNote(ReportWords.pictureNotSaved, error),
+        );
+      }
     }
   }
 
   Report get _current {
-    final ledger = widget.ledger;
-    final key = (ledger, _period, ledger.revision, ledger.today);
+    final book = widget.book;
+    final key = (book, _period, book.revision, book.today);
     final kept = _report;
     if (kept != null && _reportFor == key) return kept;
     _reportFor = key;
-    return _report = reportOf(ledger, _period);
+    return _report = reportOf(book, _period);
   }
 
   /// Moves to [period]; the stretch and category picked in the last one
@@ -106,7 +107,7 @@ class ReportsPageState extends State<ReportsPage> {
   void _step(int by) => _show(_period.step(by));
 
   Future<void> _pickRange() async {
-    final first = widget.ledger.reportService.firstDay;
+    final first = widget.book.firstDay;
     final from = _period.from;
     final to = _period.to;
     final start = from.isBefore(first) ? first : from;
@@ -118,7 +119,7 @@ class ReportsPageState extends State<ReportsPage> {
       initial: start.isAfter(end)
           ? null
           : DateTimeRange(start: start, end: end),
-      title: '報表期間',
+      title: ReportWords.periodPicker,
     );
     if (picked == null || !mounted) return;
     _show(ReportPeriod.range(picked.start, picked.end));
@@ -126,16 +127,11 @@ class ReportsPageState extends State<ReportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     return ListenableBuilder(
       // Sums of the entries, by account and category, with holdings valued at
       // market prices.
-      listenable: ledger.watch(const {
-        Topic.entries,
-        Topic.accounts,
-        Topic.categories,
-        Topic.market,
-      }),
+      listenable: book.watch(),
       builder: (context, _) {
         final report = _current;
         final period = _period;
@@ -147,7 +143,7 @@ class ReportsPageState extends State<ReportsPage> {
           header: _header(period),
           children: [
             Segments(
-              labels: const ['月', '季', '年', '自訂'],
+              labels: ReportWords.spans,
               selected: period.span.index,
               onChanged: (i) {
                 if (i == ReportSpan.custom.index) {
@@ -159,18 +155,16 @@ class ReportsPageState extends State<ReportsPage> {
             ),
             StepSwitch(
               label: period.title,
-              previousLabel: '上一期',
-              nextLabel: '下一期',
+              previousLabel: ReportWords.previous,
+              nextLabel: ReportWords.next,
               style: const TextStyle(
                 fontSize: TextSize.title,
                 fontWeight: FontWeight.w700,
               ),
-              onPrevious: from.isAfter(ledger.reportService.firstDay)
-                  ? () => _step(-1)
-                  : null,
+              onPrevious: from.isAfter(book.firstDay) ? () => _step(-1) : null,
               onNext: period.next.isAfter(today) ? null : () => _step(1),
               onLabelTap: _pickRange,
-              labelHint: '選擇期間',
+              labelHint: ReportWords.choosePeriod,
             ),
             // What 存成圖片 saves: the period's sums, on the page's own
             // background.
@@ -179,7 +173,7 @@ class ReportsPageState extends State<ReportsPage> {
               child: ColoredBox(
                 color: AppColors.paper,
                 child: ReportHero(
-                  ledger: ledger,
+                  book: book,
                   income: report.income,
                   expense: report.expense,
                   dividends: report.dividends,
@@ -204,12 +198,12 @@ class ReportsPageState extends State<ReportsPage> {
 
   /// 財務報表's header, with 存成圖片 where the phone can save files.
   Widget _header(ReportPeriod period) => CenterHeader(
-    '財務報表',
+    ReportWords.title,
     onBack: widget.nav.back,
     actions: [
       ?switch (widget.nav.saveFile) {
         final save? => IconButton(
-          tooltip: '存成圖片',
+          tooltip: ReportWords.savePicture,
           onPressed: () => _savePicture(save, period),
           icon: const GlyphIcon(Glyph.download, size: 20),
         ),
@@ -220,7 +214,7 @@ class ReportsPageState extends State<ReportsPage> {
 
   /// The tab chosen under the hero: 收支, 分類, 比較 or 習慣.
   Widget _tabBody(Report report, ReportPeriod period) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     final buckets = _bars(report);
     final byMonth = period.span != ReportSpan.month;
     final biggest = report.names.isEmpty ? null : report.names.first;
@@ -230,7 +224,7 @@ class ReportsPageState extends State<ReportsPage> {
         : buckets[selected];
     return switch (_tab) {
       0 => Sections([
-        ?reportPlannedRow(ledger, report),
+        ?reportPlannedRow(book, report),
         for (final w in _flow(
           report,
           buckets,
@@ -244,32 +238,32 @@ class ReportsPageState extends State<ReportsPage> {
       1 => Sections([
         if (biggest != null)
           TitleRow(
-            ReportText.biggest(
+            ReportWords.biggest(
               biggest,
               wholePercent(report.spending[biggest]!, report.spentOnBlocks),
             ),
-            trailing: const Text('點分類看紀錄', style: mutedSmall),
+            trailing: const Text(ReportWords.tapCategory, style: mutedSmall),
           ),
         section(null, _mix(report)),
         if (biggest == null && report.refunded.isEmpty)
           const EmptyState(
             glyph: Glyph.grid,
             color: AppColors.faint,
-            message: '這段時間沒有紀錄',
+            message: ReportWords.nothingInPeriod,
           ),
       ], gap: 0),
-      2 => CompareSection(ledger: ledger, period: period),
+      2 => CompareSection(book: book, period: period),
       _ => Sections([
         if (period.span == ReportSpan.year) section(null, _summary(report)),
-        section(null, highlightsSection(widget.ledger, report)),
+        section(null, highlightsSection(widget.book, report)),
         section(null, weekdaysSection(report)),
-        section(null, merchantsSection(widget.ledger, report)),
-        section(null, tagsSection(widget.ledger, report)),
+        section(null, merchantsSection(widget.book, report)),
+        section(null, tagsSection(widget.book, report)),
         if (report.count == 0)
           const EmptyState(
             glyph: Glyph.calendar,
             color: AppColors.faint,
-            message: '這段時間沒有紀錄',
+            message: ReportWords.nothingInPeriod,
           ),
       ]),
     };
@@ -286,22 +280,24 @@ class ReportsPageState extends State<ReportsPage> {
     PeriodBucket? readout,
     int? selected,
   ) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     return [
       CardGrid(gap: 10, [
         ReportBlock(
           glyph: Glyph.calendar,
           color: _tabs[0].$3,
-          label: byMonth ? '平均每月支出' : '平均每週支出',
-          value: ledger.money(report.perStretch),
+          label: byMonth
+              ? ReportWords.monthlyAverage
+              : ReportWords.weeklyAverage,
+          value: book.money(report.perStretch),
           sub: _versus(report.expense, report.lastExpense),
         ),
         ReportBlock(
           glyph: Glyph.payout,
           color: _tabs[3].$3,
-          label: '支出最高',
+          label: ReportWords.highest,
           value: peak == null ? '—' : _stretchName(buckets[peak]),
-          sub: peak == null ? '' : ledger.money(buckets[peak].expense),
+          sub: peak == null ? '' : book.money(buckets[peak].expense),
         ),
       ]),
       const SizedBox(height: Space.s3),
@@ -317,7 +313,7 @@ class ReportsPageState extends State<ReportsPage> {
     PeriodBucket? readout,
     int? selected,
   ) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
@@ -342,8 +338,10 @@ class ReportsPageState extends State<ReportsPage> {
           ),
           const SizedBox(height: Space.s2),
           ReportReadout(
-            ledger: ledger,
-            label: readout == null ? '整段期間' : _stretchName(readout),
+            book: book,
+            label: readout == null
+                ? ReportWords.wholePeriod
+                : _stretchName(readout),
             income: readout?.income ?? report.income,
             expense: readout?.expense ?? report.expense,
             worth: readout == null || selected == null
@@ -362,7 +360,7 @@ class ReportsPageState extends State<ReportsPage> {
     children: [
       Expanded(
         child: OneLine(
-          '收支與淨資產',
+          ReportWords.flowAndWorth,
           style: TextStyle(
             fontSize: TextSize.title,
             fontWeight: FontWeight.w800,
@@ -380,21 +378,23 @@ class ReportsPageState extends State<ReportsPage> {
   /// The period's net worth at its start and end and the change, and
   /// what past stock values are priced at (D58).
   List<Widget> _worthChange(Report report) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     final change = report.worthNow - report.worthBefore;
     return [
       Row(
         children: [
           Expanded(
             child: Text(
-              '淨資產 期初 ${ledger.money(report.worthBefore)}'
-              ' → 期末 ${ledger.money(report.worthNow)}',
+              ReportWords.worthFromTo(
+                book.money(report.worthBefore),
+                book.money(report.worthNow),
+              ),
               style: mutedSmall,
             ),
           ),
           Text(
-            ledger.orDots(signed(change)),
-            semanticsLabel: ledger.spoken(change),
+            book.orDots(signed(change)),
+            semanticsLabel: book.spoken(change),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               color: AppColors.ofChange(change),
@@ -402,10 +402,10 @@ class ReportsPageState extends State<ReportsPage> {
           ),
         ],
       ),
-      if (ledger.holdings.all.isNotEmpty)
+      if (book.hasHoldings)
         const Padding(
           padding: EdgeInsets.only(top: Space.s1),
-          child: Text('過去的股票市值以當天或之前最近的收盤價計算，無紀錄時用今日股價', style: mutedSmall),
+          child: Text(ReportWords.pastPrices, style: mutedSmall),
         ),
     ];
   }
@@ -417,17 +417,17 @@ class ReportsPageState extends State<ReportsPage> {
   ];
 
   String _stretchName(PeriodBucket b) =>
-      _period.span == ReportSpan.year ? '${b.label} 月' : b.label;
+      _period.span == ReportSpan.year ? ReportWords.monthOf(b.label) : b.label;
 
   /// 「較去年同期 +12.0%」, or nothing to compare with.
   String _versus(int now, int then) {
-    if (then == 0) return '去年同期沒有紀錄';
-    return '較去年同期 ${percentOf(now - then, then)}';
+    if (then == 0) return ReportWords.nothingLastYear;
+    return ReportWords.onLastYear(percentOf(now - then, then));
   }
 
   /// 年度總結: the year in a few lines.
   List<Widget> _summary(Report report) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     final income = report.income;
     final kept = income - report.expense;
     final biggest = report.biggestSpend;
@@ -435,28 +435,43 @@ class ReportsPageState extends State<ReportsPage> {
     final merchant = report.merchants.isEmpty ? null : report.merchants.first;
     final lines = <(String, String)>[
       (
-        '存下',
+        ReportWords.kept,
         income <= 0
-            ? ledger.moneySigned(kept)
-            : '${ledger.moneySigned(kept)}（收入的 ${wholePercent(kept, income)}）',
+            ? book.moneySigned(kept)
+            : ReportWords.keptOfIncome(
+                book.moneySigned(kept),
+                wholePercent(kept, income),
+              ),
       ),
       (
-        '記帳',
-        '${countOf(report.days, CountUnit.days)}、${countOf(report.count, CountUnit.entries)}',
+        ReportWords.recorded,
+        ReportWords.daysAndEntries(
+          countOf(report.days, CountUnit.days),
+          countOf(report.count, CountUnit.entries),
+        ),
       ),
       if (busiest != null)
-        ('花最多的月份', '${busiest.label} 月 ${ledger.money(busiest.expense)}'),
+        (
+          ReportWords.busiestMonth,
+          ReportWords.monthSpent(busiest.label, book.money(busiest.expense)),
+        ),
       if (biggest != null)
         (
-          '最大一筆支出',
+          ReportWords.biggestSpend,
           '${formatMd(biggest.date)} ${biggest.title} '
-              '${ledger.money(biggest.spending)}',
+              '${book.money(biggest.spending)}',
         ),
       if (merchant != null)
-        ('最常去', '${merchant.$1}（${countOf(merchant.$2, CountUnit.times)}）'),
+        (
+          ReportWords.mostVisited,
+          ReportWords.merchantVisits(
+            merchant.$1,
+            countOf(merchant.$2, CountUnit.times),
+          ),
+        ),
     ];
     return [
-      const TitleRow('年度總結'),
+      const TitleRow(ReportWords.yearSummary),
       GroupBox(
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s4,
@@ -494,21 +509,21 @@ class ReportsPageState extends State<ReportsPage> {
   /// 分類: every category ranked by what was spent, against the same time
   /// a year before; each opens its entries.
   List<Widget> _mix(Report report) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     return [
       if (report.names.isNotEmpty) ...[
         LayoutBuilder(
           builder: (context, box) => reportTreemap(
             context,
             box,
-            ledger,
+            book,
             report,
             onCategory: _showCategory,
           ),
         ),
         const Padding(
           padding: EdgeInsets.only(top: Space.s2, left: Space.s1),
-          child: Text('▲▼ 是跟去年同期比', style: mutedSmall),
+          child: Text(ReportWords.arrowsMean, style: mutedSmall),
         ),
       ],
       // Refunds of earlier purchases that took a category below nothing:
@@ -520,9 +535,9 @@ class ReportsPageState extends State<ReportsPage> {
             key: Keys.reportRefunded(name),
             onTap: () => _showCategory(name),
             child: Text(
-              ReportText.refunded(
+              ReportWords.refunded(
                 name,
-                ledger.orDots(signed(report.spending[name]!)),
+                book.orDots(signed(report.spending[name]!)),
               ),
               style: mutedSmall,
             ),
@@ -533,8 +548,8 @@ class ReportsPageState extends State<ReportsPage> {
 
   /// The period's entries spent under [name], in a sheet; each opens.
   Future<void> _showCategory(String name) {
-    final ledger = widget.ledger;
-    final (entries, total) = reportSpentUnder(ledger, name, _period);
+    final book = widget.book;
+    final (entries, total) = reportSpentUnder(book, name, _period);
     return showSheet<void>(
       context,
       (context) => ConstrainedBox(
@@ -554,7 +569,7 @@ class ReportsPageState extends State<ReportsPage> {
               ),
             ),
             Text(
-              '${_period.title} · ${countOf(entries.length, CountUnit.entries)} · ${ledger.money(total)}',
+              '${_period.title} · ${countOf(entries.length, CountUnit.entries)} · ${book.money(total)}',
               textAlign: TextAlign.center,
               style: mutedSmall,
             ),
@@ -565,9 +580,9 @@ class ReportsPageState extends State<ReportsPage> {
               child: Column(
                 children: [
                   for (final e in entries)
-                    EntryRow(
-                      ledger: ledger,
-                      entry: e,
+                    book.looks.entryRow(
+                      book.view,
+                      e,
                       onOpen: (entry) {
                         Navigator.of(context).pop();
                         widget.nav.showEntry(entry);

@@ -6,8 +6,8 @@ import 'dart:io';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_reports/calc/report_period.dart';
-import 'package:expense_tracker/src/features/reports/ui/reports.dart'
-    show reportOf;
+import 'package:expense_tracker/src/features/reports/ledger_reports.dart';
+import 'package:ledger_reports/feature/reports.dart' show reportOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
@@ -58,10 +58,10 @@ void main() {
     );
     Future<int> after(ReportSpan span) async {
       final period = ReportPeriod.of(span, ledger.today);
-      reportOf(ledger, period);
+      reportOf(LedgerReports(ledger), period);
       save();
       final watch = Stopwatch()..start();
-      reportOf(ledger, period);
+      reportOf(LedgerReports(ledger), period);
       return watch.elapsedMicroseconds;
     }
 

@@ -1,10 +1,9 @@
-import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/reports/ui/report_blocks.dart'
-    show CategoryBlock;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_reports/feature/report_blocks.dart' show CategoryBlock;
+import 'package:ledger_reports/model/report_reads.dart';
 
-import '../../../support/seeded_book.dart' show emptyBook;
+import '../support/fake_reads.dart';
 
 /// Review 47 3: a category block is read with what was spent and how it
 /// compares with last year, not only its share.
@@ -16,8 +15,8 @@ void main() {
           width: 160,
           height: 120,
           child: CategoryBlock(
-            ledger: emptyBook(),
-            category: Category('飲食', 'food', 0xFF5C9A83),
+            book: bookOf(FakeReads(const [], today: DateTime.utc(2026))),
+            category: const ReportCategory('飲食', 'food', 0xFF5C9A83),
             amount: 8800,
             share: 40,
             change: change,

@@ -1,7 +1,6 @@
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/reports/ui/report_blocks.dart'
-    show CategoryBlock;
+import 'package:ledger_reports/feature/report_blocks.dart' show CategoryBlock;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';

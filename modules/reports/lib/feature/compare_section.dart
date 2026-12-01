@@ -4,17 +4,14 @@ import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
 
-import '../../../core/widgets/icons.dart';
-
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
+import '../model/report_reads.dart';
+import 'report_book.dart';
 
-import 'package:ledger_reports/calc/comparison.dart';
-import 'package:ledger_reports/calc/report_period.dart';
-
-import '../../../core/widgets/shown_amounts.dart';
+import '../calc/comparison.dart';
+import '../calc/report_period.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -23,13 +20,13 @@ import 'package:design/words/words.dart';
 
 import 'package:core/time/utc_days.dart';
 
-import '../ledger_reports.dart';
+import '../model/words.dart';
 
 /// What the period is set against.
 enum _Against {
-  previous('上一期'),
-  lastYear('去年同期'),
-  custom('自訂');
+  previous(ReportWords.previous),
+  lastYear(ReportWords.lastYear),
+  custom(ReportWords.custom);
 
   const _Against(this.label);
 
@@ -42,9 +39,9 @@ enum _Against {
 /// the categories that moved the most, more to the right and less to
 /// the left of a middle line.
 class CompareSection extends StatefulWidget {
-  const CompareSection({super.key, required this.ledger, required this.period});
+  const CompareSection({super.key, required this.book, required this.period});
 
-  final Ledger ledger;
+  final ReportBook book;
   final ReportPeriod period;
 
   @override
@@ -56,7 +53,7 @@ class _CompareSectionState extends State<CompareSection> {
   DateTimeRange? _custom;
 
   DateTime get _today {
-    final t = widget.ledger.today;
+    final t = widget.book.today;
     return dayOf(t);
   }
 
@@ -89,11 +86,9 @@ class _CompareSectionState extends State<CompareSection> {
       setState(() => _against = against);
       return;
     }
-    final ledger = widget.ledger;
+    final book = widget.book;
     final today = _today;
-    final first = ledger.reportService.firstDay.isAfter(today)
-        ? today
-        : ledger.reportService.firstDay;
+    final first = book.firstDay.isAfter(today) ? today : book.firstDay;
     final (from, to) = _second;
     final picked = await pickDateRange(
       context,
@@ -102,7 +97,7 @@ class _CompareSectionState extends State<CompareSection> {
       initial: from.isBefore(first) || to.isAfter(today)
           ? null
           : DateTimeRange(start: from, end: to),
-      title: '要比較的期間',
+      title: ReportWords.compareRange,
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -168,11 +163,11 @@ class _CompareSectionState extends State<CompareSection> {
 
   @override
   Widget build(BuildContext context) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     final first = _first;
     final second = _second;
-    final a = sumsBetween(LedgerReports(ledger), first.$1, first.$2);
-    final b = sumsBetween(LedgerReports(ledger), second.$1, second.$2);
+    final a = sumsBetween(book, first.$1, first.$2);
+    final b = sumsBetween(book, second.$1, second.$2);
     final rows = compare(a, b);
     final largest = [
       a.income,
@@ -186,8 +181,9 @@ class _CompareSectionState extends State<CompareSection> {
       for (final row in rows.skip(3))
         if (row.$2 != row.$3) row,
     ].take(5).toList();
-    String then(String label) =>
-        _against == _Against.custom ? '自訂' : label.replaceAll('同期', '');
+    String then(String label) => _against == _Against.custom
+        ? ReportWords.custom
+        : label.replaceAll(ReportWords.sameStretch, '');
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
@@ -206,7 +202,7 @@ class _CompareSectionState extends State<CompareSection> {
           const SizedBox(height: Space.s2),
           for (final (name, now, before) in rows.take(3))
             _Pair(
-              ledger: ledger,
+              book: book,
               name: name,
               now: now,
               then: before,
@@ -221,7 +217,7 @@ class _CompareSectionState extends State<CompareSection> {
           if (moved.isNotEmpty) ...[
             const SizedBox(height: Space.s4),
             const Text(
-              '變化最多的分類',
+              ReportWords.mostChanged,
               style: TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: FontWeight.w800,
@@ -234,8 +230,8 @@ class _CompareSectionState extends State<CompareSection> {
               children: [
                 for (final (name, now, before) in moved)
                   _MovedChip(
-                    ledger: ledger,
-                    category: ledger.category(name),
+                    book: book,
+                    category: book.category(name),
                     change: now - before,
                   ),
               ],
@@ -251,7 +247,7 @@ class _CompareSectionState extends State<CompareSection> {
 /// period's bar in its colour over the other's, paler.
 class _Pair extends StatelessWidget {
   const _Pair({
-    required this.ledger,
+    required this.book,
     required this.name,
     required this.now,
     required this.then,
@@ -260,7 +256,7 @@ class _Pair extends StatelessWidget {
     required this.color,
   });
 
-  final Ledger ledger;
+  final ReportBook book;
   final String name;
   final int now;
   final int then;
@@ -303,11 +299,11 @@ class _Pair extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: ledger.money(now),
+                      text: book.money(now),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     TextSpan(
-                      text: ' ／$thenLabel ${ledger.money(then)}',
+                      text: ' ／$thenLabel ${book.money(then)}',
                       style: mutedSmall,
                     ),
                   ],
@@ -329,13 +325,13 @@ class _Pair extends StatelessWidget {
 /// and the change, red for more spent and green for less.
 class _MovedChip extends StatelessWidget {
   const _MovedChip({
-    required this.ledger,
+    required this.book,
     required this.category,
     required this.change,
   });
 
-  final Ledger ledger;
-  final Category category;
+  final ReportBook book;
+  final ReportCategory category;
   final int change;
 
   @override
@@ -355,7 +351,7 @@ class _MovedChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SquareIcon(iconFor(category.icon), color, size: 28),
+          SquareIcon(book.glyphOf(category), color, size: 28),
           const SizedBox(width: Space.s2),
           Flexible(
             child: Text(
@@ -368,8 +364,8 @@ class _MovedChip extends StatelessWidget {
           ),
           const SizedBox(width: Space.s2),
           Text(
-            ledger.orDots(signed(change)),
-            semanticsLabel: ledger.spoken(change),
+            book.orDots(signed(change)),
+            semanticsLabel: book.spoken(change),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               color: change > 0 ? AppColors.negative : AppColors.positive,
