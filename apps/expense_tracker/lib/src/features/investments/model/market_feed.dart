@@ -145,13 +145,13 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// month and year reports are per stock; the day lists the prices come
   /// from are one for all.
   @override
-  Future<List<(DateTime, double)>> history(
+  Future<PriceLine> history(
     String code,
     DateTime from, {
-    void Function(List<(DateTime, double)> closes)? onPartial,
+    void Function(PriceLine closes)? onPartial,
   }) async {
     final gateway = _journal.gateway;
-    if (gateway == null) return const [];
+    if (gateway == null) return PriceLine.none;
     await (_loaded ??= _load());
     final kept = _months[code] ??= {};
     final figures = _figures[code] ??= {};
@@ -161,14 +161,21 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     // This run's months of days, this month's among them.
     final read = <String, List<(DateTime, double)>>{};
     String keyOf(DateTime month) => YearMonth.of(month).toString();
-    List<(DateTime, double)> line() => [
-      for (final month in months)
-        if (read[keyOf(month)] ?? (month == last ? null : kept[keyOf(month)])
-            case final days?)
-          ...days
-        else if (figures[keyOf(month)] case final figure?)
-          (month, figure),
-    ];
+    PriceLine line() {
+      final points = <(DateTime, double)>[];
+      final averages = <DateTime>{};
+      for (final month in months) {
+        final key = keyOf(month);
+        if (read[key] ?? (month == last ? null : kept[key]) case final days?) {
+          points.addAll(days);
+        } else if (figures[key] case final figure?) {
+          points.add((month, figure));
+          averages.add(month);
+        }
+      }
+      return PriceLine(points, averages: averages);
+    }
+
     var changed = false;
 
     /// Reads [month] day by day, kept or fetched; false when it could

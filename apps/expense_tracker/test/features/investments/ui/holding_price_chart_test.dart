@@ -28,17 +28,55 @@ final class _Prices extends SyncJob implements PriceHistory {
   Future<void> refresh({bool force = false}) async {}
 
   @override
-  Future<List<(DateTime, double)>> history(
+  Future<PriceLine> history(
     String code,
     DateTime from, {
-    void Function(List<(DateTime, double)> closes)? onPartial,
+    void Function(PriceLine closes)? onPartial,
   }) async {
     asked.add(from);
-    if (empty) return const [];
-    return [
+    if (empty) return PriceLine.none;
+    return PriceLine([
       for (var i = 0; i < 700; i++)
         (DateTime.utc(start.year, start.month, start.day + i), 500.0 + i),
+    ]);
+  }
+}
+
+/// What the feed draws while the older days are not yet read (D137): a
+/// month's average (500) at each older month's start, then the last three
+/// months day by day, 600 up.
+final class _Mixed extends SyncJob implements PriceHistory {
+  _Mixed(this.today) : super('收盤價');
+
+  final DateTime today;
+
+  /// The line last given.
+  PriceLine line = PriceLine.none;
+
+  @override
+  Future<void> refresh({bool force = false}) async {}
+
+  @override
+  Future<PriceLine> history(
+    String code,
+    DateTime from, {
+    void Function(PriceLine closes)? onPartial,
+  }) async {
+    final daily = DateTime.utc(today.year, today.month - 2);
+    final months = [
+      for (
+        var m = DateTime.utc(from.year, from.month);
+        m.isBefore(daily);
+        m = DateTime.utc(m.year, m.month + 1)
+      )
+        m,
     ];
+    return line = PriceLine([
+      for (final m in months) (m, 500.0),
+      for (var d = daily; !d.isAfter(today); d = d.add(const Duration(days: 1)))
+        if (d.weekday <= DateTime.friday)
+          (d, 600.0 + d.difference(daily).inDays),
+    ], averages: months.toSet());
   }
 }
 
@@ -157,6 +195,38 @@ void main() {
   testWidgets('without the exchanges there is no line', (tester) async {
     await open(tester);
     expect(find.text('連上證交所、櫃買中心後才有走勢'), findsOneWidget);
+  });
+
+  testWidgets('R72-2: month averages are placed by date, read as 均價, keep '
+      'the buys in them and the month the span starts in', (tester) async {
+    final prices = _Mixed(ledger.today);
+    await open(tester, market: prices);
+    final line = prices.line;
+    final buy = firstBuy();
+    // The first buy's month keeps its average, the line's first point.
+    expect(line.first.$1, DateTime.utc(buy.date.year, buy.date.month));
+    // So the change since the first buy starts from it.
+    final moved = ((line.last.$2 - 500) * 100 / 500).toStringAsFixed(1);
+    expect(find.text('+$moved%'), findsOneWidget);
+    // The middle tick is the day halfway in time, not the middle point.
+    final span = line.last.$1.difference(line.first.$1).inDays;
+    final middle = line.first.$1.add(Duration(days: span ~/ 2));
+    expect(find.text('${middle.year}/${middle.month}'), findsOneWidget);
+    // A finger 5% across, by time well into the averages, reads one.
+    final chart = find.bySemanticsLabel('走勢圖');
+    final box = tester.getRect(chart);
+    await tester.tapAt(box.topLeft + Offset(box.width * 0.05, 100));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('月均價 500'), findsOneWidget);
+    expect(find.textContaining('收盤 500'), findsNothing);
+    // The first buy, in an averaged month, has its dot on that month's
+    // point, at the left edge, and a finger on it reads that buy.
+    for (var y = 0.0; y < 190; y += 10) {
+      await tester.tapAt(box.topLeft + Offset(1, y));
+      await tester.pumpAndSettle();
+      if (find.textContaining('買 ').evaluate().isNotEmpty) break;
+    }
+    expect(find.textContaining('買 ${buy.shares} 股'), findsOneWidget);
   });
 
   group('R26: a span picked on a day later months lack starts on their '

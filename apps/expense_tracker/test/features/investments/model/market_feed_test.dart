@@ -534,6 +534,9 @@ void main() {
       ];
       expect(figures, hasLength(30));
       expect(figures.first, (DateTime.utc(2024, 1), 1.5));
+      // Each named as a month's average, so the chart reads it as 均價
+      // (review 72 #1); no day is.
+      expect(closes.averages, {for (final f in figures) f.$1});
       // Kept: every finished month the three year reports gave, 2024-01
       // to 2026-08.
       expect((await keptMonths())['2330']!.figures, hasLength(32));
