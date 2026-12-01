@@ -89,6 +89,83 @@ void main() {
     });
   });
 
+  group('review 70 3: the shop compared as a search compares it', () {
+    test('R70-3: an item naming 「Netflix」 takes a hand entry 「netflix 」', () {
+      final ledger = book(
+        [item('n', auto: true, merchant: 'Netflix')],
+        [
+          hand(
+            'b10',
+            DateTime.utc(2026, 10, 5),
+            merchant: 'Netflix',
+            recurring: 'n',
+          ),
+          hand('h', nov5, merchant: 'netflix '),
+        ],
+      );
+      expect(ledger.recurringCommands.bookDue().booked, 0);
+      expect(
+        [
+          for (final e in ledger.entries.all)
+            if (e.date == nov5) e.id,
+        ],
+        ['h'],
+      );
+    });
+
+    test('an entry naming no shop stands for an item naming one, last', () {
+      final named = item('b', merchant: 'Spotify');
+      final s = book([named], [hand('h', nov5)]).recurringService;
+      expect(s.enteredByHand(named, nov5)?.id, 'h');
+      // With an item naming no shop due the same day, that one takes it
+      // first, and an entry of another shop still goes to it, not to the
+      // item naming Spotify.
+      final loose = item('a');
+      final both = book([loose, named], [hand('h', nov5)]).recurringService;
+      expect(both.enteredByHand(loose, nov5)?.id, 'h');
+      expect(both.enteredByHand(named, nov5), isNull);
+      final other = book(
+        [loose, named],
+        [hand('h1', nov5, merchant: '其他'), hand('h2', nov5)],
+      ).recurringService;
+      expect(other.enteredByHand(loose, nov5)?.id, 'h1');
+      expect(other.enteredByHand(named, nov5)?.id, 'h2');
+    });
+
+    test('upgrade: months written by hand under the old rule still count', () {
+      // A non-auto item naming its shop, months written by hand with no
+      // shop or another spelling before the shop was compared: none is
+      // listed as waiting, and bookDue links them all, booking nothing.
+      final named = item('n', merchant: 'Netflix');
+      final ledger = book(
+        [named],
+        [
+          hand('h8', DateTime.utc(2026, 8, 5)),
+          hand('h9', DateTime.utc(2026, 9, 5), merchant: 'NETFLIX'),
+          hand('h10', DateTime.utc(2026, 10, 5), merchant: ' Net flix'),
+          hand('h11', nov5, merchant: 'netflix'),
+          hand('b7', DateTime.utc(2026, 7, 5), recurring: 'n'),
+        ],
+      );
+      expect(
+        ledger.recurringService.unpostedDates(
+          named,
+          from: DateTime.utc(2026, 8),
+          to: nov5,
+        ),
+        isEmpty,
+      );
+      expect(ledger.recurringCommands.bookDue().booked, 0);
+      expect(
+        [
+          for (final id in ['h8', 'h9', 'h10', 'h11'])
+            ledger.entries.byId(id)!.recurring,
+        ],
+        ['n', 'n', 'n', 'n'],
+      );
+    });
+  });
+
   group('review 66 3: a day found entered by hand stays booked', () {
     List<Entry> start() => [
       hand('b10', DateTime.utc(2026, 10, 5), recurring: 'netflix'),
