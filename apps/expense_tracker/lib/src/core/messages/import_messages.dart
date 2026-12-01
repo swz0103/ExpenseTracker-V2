@@ -152,8 +152,10 @@ const importAccountKindWords = <(List<String>, AccountKind)>[
   (['現金', '零錢'], AccountKind.cash),
   (['金融卡', '簽帳卡'], AccountKind.bank),
   (['信用卡'], AccountKind.card),
+  // Exception to shared words: the words a name is told by, as written.
   (['悠遊', '一卡通', 'Pay', 'pay', '錢包', '支付'], AccountKind.wallet),
   (['貸款', '房貸', '車貸', '信貸'], AccountKind.loan),
+  // Exception to shared words: the words a name is told by, as written.
   (['代墊', '應收', '借出'], AccountKind.receivable),
 ];
 
