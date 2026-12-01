@@ -10,7 +10,9 @@ List<LoanPayment> tenK(List<DateTime> days) => [
 ];
 
 /// [paymentsMade] of such a loan first paid on [start], what it owes by
-/// [today] being 120,000 less what [paid] (10,000 each when days) paid.
+/// [today] being 120,000 less what [paid] (10,000 each when days) paid,
+/// of 120,000 taken out (review 76, 1: what tells an early first
+/// payment from a late one).
 int made(DateTime start, DateTime today, List<Object> paid) {
   final payments = [
     for (final p in paid)
@@ -29,6 +31,7 @@ int made(DateTime start, DateTime today, List<Object> paid) {
       months: 12,
       repay: LoanRepay.principal,
     ),
+    borrowed: 120000,
   );
 }
 
@@ -699,6 +702,7 @@ void main() {
           start: start,
           today: d(4, 1),
           paid: paid,
+          borrowed: 1000000,
         )!.first,
         right.first,
       );
@@ -711,6 +715,7 @@ void main() {
           start: start,
           today: d(4, 1),
           paid: paid,
+          borrowed: 1000000,
         )!.payment,
         right.first,
       );
