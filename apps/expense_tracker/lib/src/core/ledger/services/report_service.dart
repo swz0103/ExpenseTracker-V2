@@ -6,6 +6,7 @@ import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
 import 'balance_service.dart';
 import 'month_tallies.dart';
+import 'period_tally.dart';
 
 import 'package:core/time/utc_days.dart';
 
@@ -87,6 +88,42 @@ final class ReportService {
         if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;
       }
     }
+  }
+
+  /// What a report sums of the days from [from] to [to], both counted
+  /// (review 45 3): each whole month's tally kept with the month's list
+  /// of entries (a save makes a new list of the months it touches only,
+  /// so only those are worked out again), a month cut by [from] or [to]
+  /// tallied as it is asked.
+  PeriodTally tallyBetween(DateTime from, DateTime to) {
+    final today = _today();
+    return PeriodTally.sum([
+      for (final m in monthStarts(from, to))
+        if (!m.isBefore(from) && !monthStart(m, 1).isAfter(to.add(_day)))
+          _monthTally(m.year, m.month, today)
+        else
+          PeriodTally.of([
+            // Exception to as-of-today: the tally keeps the 預定 apart.
+            for (final e in _entries.inMonth(m.year, m.month))
+              if (!e.date.isBefore(from) && !e.date.isAfter(to)) e,
+          ], today),
+    ]);
+  }
+
+  static const _day = Duration(days: 1);
+
+  /// Each month's tally, with the day it was worked out for, kept with
+  /// the month's list of entries.
+  static final _monthTallies = Expando<(DateTime, PeriodTally)>('tally');
+
+  PeriodTally _monthTally(int year, int month, DateTime today) {
+    // Exception to as-of-today: the tally keeps the 預定 apart.
+    final list = _entries.inMonth(year, month);
+    final kept = _monthTallies[list];
+    if (kept != null && kept.$1 == today) return kept.$2;
+    final made = PeriodTally.of(list, today);
+    _monthTallies[list] = (today, made);
+    return made;
   }
 
   /// Income, dividends included, and spending from [from] to [to].
