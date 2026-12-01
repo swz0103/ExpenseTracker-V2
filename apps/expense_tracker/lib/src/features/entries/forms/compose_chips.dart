@@ -378,7 +378,7 @@ class OwedCard extends StatelessWidget {
 }
 
 /// The round mark in an [OwedCard]'s corner: white, or filled in
-/// [color] with a ✓ when [picked].
+/// [color] with a ✓ in [wordsOn] it when [picked].
 class _TickMark extends StatelessWidget {
   const _TickMark({required this.picked, required this.color});
 
@@ -395,12 +395,12 @@ class _TickMark extends StatelessWidget {
       shape: BoxShape.circle,
     ),
     child: picked
-        ? const Text(
+        ? Text(
             '✓',
             style: TextStyle(
               fontSize: TextSize.caption,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: wordsOn(color),
             ),
           )
         : null,
@@ -511,9 +511,13 @@ class OwedCardRow extends StatelessWidget {
     required this.paying,
     required this.color,
     required this.onToggle,
+    required this.currency,
   });
 
   final List<(Entry, int)> sums;
+
+  /// The person's currency, what each sum left is kept in.
+  final String currency;
   final String Function(Entry sum) titleOf;
   final Set<String> paying;
   final Color color;
@@ -535,7 +539,7 @@ class OwedCardRow extends StatelessWidget {
                 when: e.group == null
                     ? formatMd(e.date)
                     : '${formatMd(e.date)} 一起付的',
-                amount: groupDigits(left),
+                amount: amountIn(left, currency),
                 picked: paying.contains(e.id),
                 color: color,
                 onTap: () => onToggle(e.id),

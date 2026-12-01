@@ -43,9 +43,18 @@ final class _Port implements UpdatePort {
     progress(3);
   }
 
+  /// Completed by the next install asked for, once [nextInstall] waits.
+  Completer<void>? _installed;
+
+  /// Done when the panel next asks to install: what the test waits on in
+  /// place of a fixed time, which a busy host can outrun.
+  Future<void> nextInstall() => (_installed = Completer<void>()).future;
+
   @override
   Future<UpdateInstall> install(File apk, String sha256) async {
     installs++;
+    _installed?.complete();
+    _installed = null;
     return outcome;
   }
 }
@@ -100,16 +109,18 @@ void main() {
     showUpdatePanel(page, update).ignore();
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
+      final installing = port.nextInstall();
       await tester.tap(find.byKey(Keys.install));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await installing;
     });
     await tester.pumpAndSettle();
     expect(find.textContaining('請允許'), findsOneWidget);
 
     port.outcome = UpdateInstall.started;
     await tester.runAsync(() async {
+      final installing = port.nextInstall();
       await tester.tap(find.byKey(Keys.install));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await installing;
     });
     await tester.pumpAndSettle();
     expect(find.text('新版 0.9.6'), findsNothing);

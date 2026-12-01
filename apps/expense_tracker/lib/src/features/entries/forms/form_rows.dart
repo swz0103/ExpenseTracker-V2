@@ -56,7 +56,7 @@ final class UsualFields {
         UsualChip(
           icon: iconFor(category.icon),
           name: e.merchant.isEmpty ? e.category : e.merchant,
-          amount: groupDigits(e.amount),
+          amount: amountIn(e.amount, _f.ledger.account(e.account).currency),
           onTap: () => _a.update(() => _f.startFrom(e)),
         ),
     ]);
@@ -75,7 +75,7 @@ final class UsualFields {
           name:
               '${_f.ledger.account(e.account).name}→'
               '${_f.ledger.account(e.to ?? e.account).name}',
-          amount: groupDigits(e.amount),
+          amount: amountIn(e.amount, _f.ledger.account(e.account).currency),
           onTap: () => _a.update(() => _f.startTransferFrom(e)),
         ),
     ]);

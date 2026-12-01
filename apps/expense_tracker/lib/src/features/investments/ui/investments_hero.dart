@@ -79,7 +79,7 @@ class InvestHero extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                ledger.orDots(groupDigits(value)),
+                ledger.money(value),
                 style: const TextStyle(
                   fontSize: TextSize.big,
                   fontWeight: FontWeight.w800,
@@ -224,7 +224,7 @@ class HoldingRow extends StatelessWidget {
       title: held.name.isEmpty ? held.code : held.name,
       detail:
           '${held.name.isEmpty ? '' : '${held.code} · '}'
-          '${ledger.orDots(groupDigits(held.shares))} 股 · 損益 '
+          '${ledger.shares(held.shares)} 股 · 損益 '
           '${ledger.orDots(signed(gain))}',
       detailAmount: gain,
       hidden: ledger.amounts.hidden,

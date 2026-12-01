@@ -21,6 +21,7 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import 'holding_bento.dart';
+import 'holding_price_chart.dart';
 
 /// One holding: its market value and profit, today's move and the
 /// dividends it paid, the lots still held against what they are worth
@@ -75,7 +76,8 @@ class HoldingPage extends StatelessWidget {
             _PriceCard(ledger: ledger, held: held, quoted: quoted),
             const SizedBox(height: Space.s3),
             HoldingPriceChart(
-              ledger: ledger,
+              today: ledger.today,
+              price: ledger.holding(code)?.price,
               nav: nav,
               code: code,
               average: average.toDouble(),
@@ -204,7 +206,7 @@ class HoldingDividendCard extends StatelessWidget {
                 ),
               ),
               Text(
-                ledger.orDots(groupDigits(total)),
+                ledger.money(total),
                 style: const TextStyle(
                   fontSize: TextSize.large,
                   fontWeight: FontWeight.w800,
@@ -222,7 +224,10 @@ class HoldingDividendCard extends StatelessWidget {
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
               Text(
-                '約 ${ledger.orDots(groupDigits(coming.amount))}',
+                // Exception to amounts with their currency: a guess, not
+                // an entry, and the dividend card is in NT\$ throughout
+                // (its total and 已實現 too).
+                '約 ${ledger.money(coming.amount)}',
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
             ],
@@ -323,8 +328,8 @@ class _TradeBoard extends StatelessWidget {
           color: _buyColor,
           title: '期初持有',
           when: '',
-          detail: '${ledger.orDots(groupDigits(l.shares))} 股',
-          amount: '成本 ${ledger.orDots(groupDigits(l.cost))}',
+          detail: '${ledger.shares(l.shares)} 股',
+          amount: '成本 ${ledger.money(l.cost)}',
           amountColor: AppColors.ink,
         ),
     ];
@@ -487,7 +492,7 @@ class _SoldOut extends StatelessWidget {
           ),
           Text(
             '已實現 ${ledger.orDots(signed(settled))}'
-            '${dividends == 0 ? '' : ' · 股息 ${ledger.orDots(groupDigits(dividends))}'}',
+            '${dividends == 0 ? '' : ' · 股息 ${ledger.money(dividends)}'}',
             style: mutedSmall,
           ),
         ],

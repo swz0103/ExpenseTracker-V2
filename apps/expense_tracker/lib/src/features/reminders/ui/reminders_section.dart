@@ -476,5 +476,6 @@ ReminderBook reminderBookOf(Ledger ledger) => ReminderBook(
   entries: ledger.entries,
   budgets: ledger.budgets,
   budgetService: ledger.budgetService,
+  categories: ledger.categories,
   amountsHidden: () => ledger.amounts.hidden,
 );

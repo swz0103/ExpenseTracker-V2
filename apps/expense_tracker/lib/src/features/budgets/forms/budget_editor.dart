@@ -265,7 +265,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             children: [
               const TextSpan(text: '這個月已用 '),
               TextSpan(
-                text: widget.ledger.orDots(groupDigits(used)),
+                text: widget.ledger.money(used),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ],

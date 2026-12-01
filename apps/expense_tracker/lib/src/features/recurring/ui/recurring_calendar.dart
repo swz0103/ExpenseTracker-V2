@@ -343,7 +343,7 @@ class _DayItemsState extends State<RecurringDayItems> {
         : overdue
         ? when
         : items.length > 1
-        ? '$when · 合計 ${ledger.orDots(groupDigits(total))}'
+        ? '$when · 合計 ${ledger.money(total)}'
         : when;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

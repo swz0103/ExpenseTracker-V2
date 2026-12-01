@@ -146,8 +146,26 @@ Set<String> wantedTags(ReminderBook book, Preferences preferences) => {
 String budgetTag(String category, NameSalt salt) =>
     'budget:${NameId.of(category, salt)}';
 
-/// A budget past its warning share, or used up, this month.
-typedef BudgetCrossing = ({String key, String tag, String title, String text});
+/// A budget past its warning share, or used up, this month. `key` names
+/// the month, the budget by what it is kept under ([budgetIdOf]) and the
+/// level; `named` is the key as it was written before review 41, by the
+/// budget's name, still read so a notice posted then is not posted again.
+typedef BudgetCrossing = ({
+  String key,
+  String named,
+  String tag,
+  String title,
+  String text,
+});
+
+/// What [b] is known by for good: its category's id, which a rename keeps
+/// (review 41 #5); all spending and a `#` tag budget by their names, as
+/// the book keeps them.
+String budgetIdOf(ReminderBook book, Budget b) {
+  if (b.category == allSpending || b.tag != null) return b.category;
+  final id = book.categories.byName(b.category).id;
+  return id.isEmpty ? b.category : id;
+}
 
 /// The budgets past their warning share (or used up) this month, each as
 /// the notification to post once: its key names the month, budget and
@@ -170,10 +188,12 @@ List<BudgetCrossing> budgetCrossings(
     final name = b.category == allSpending ? '本月總預算' : '「${b.category}」預算';
     // The tag Android keeps names the budget by an id, never its name.
     final tag = budgetTag(b.category, preferences.noticeSalt);
+    final id = budgetIdOf(book, b);
     final BudgetCrossing crossing;
     if (spent > allowed) {
       crossing = (
-        key: '$month|${b.category}|over',
+        key: '$month|$id|over',
+        named: '$month|${b.category}|over',
         tag: tag,
         title: '$name已${StatusWords.over}',
         text: book.amountsHidden
@@ -182,7 +202,8 @@ List<BudgetCrossing> budgetCrossings(
       );
     } else if (spent * 100 >= b.warning * allowed) {
       crossing = (
-        key: '$month|${b.category}|${b.warning}',
+        key: '$month|$id|${b.warning}',
+        named: '$month|${b.category}|${b.warning}',
         tag: tag,
         title: '$name已用 $share%',
         text: book.amountsHidden ? '' : '還剩 ${groupDigits(allowed - spent)}',
@@ -360,7 +381,9 @@ final class Notifier {
   }
 
   /// Posts the budget notices of [budgetCrossings] not posted before, and
-  /// forgets those of earlier months.
+  /// forgets those of earlier months. Each is written down as soon as it
+  /// is posted, so a post that fails part way never posts an earlier one
+  /// again (review 41 #5).
   Future<void> postBudgets(ReminderBook book) async {
     final today = book.today;
     final month = '${today.year}-${today.month}|';
@@ -370,7 +393,7 @@ final class Notifier {
     };
     final fresh = [
       for (final c in budgetCrossings(book, preferences))
-        if (!posted.contains(c.key)) c,
+        if (!posted.contains(c.key) && !posted.contains(c.named)) c,
     ];
     if (fresh.isEmpty && posted.length == preferences.budgetAlerted.length) {
       return;
@@ -387,8 +410,8 @@ final class Notifier {
         ),
         700 + (c.tag.hashCode & 0x3f),
       );
-      posted.add(c.key);
+      preferences.budgetAlertedSet(posted..add(c.key));
     }
-    preferences.budgetAlertedSet(posted);
+    if (fresh.isEmpty) preferences.budgetAlertedSet(posted);
   }
 }

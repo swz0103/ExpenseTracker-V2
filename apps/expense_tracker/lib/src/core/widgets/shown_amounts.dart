@@ -15,6 +15,9 @@ extension ShownAmounts on Ledger {
   /// [Shown.money] on this ledger.
   String money(int value) => _shown.money(value);
 
+  /// [Shown.shares] on this ledger.
+  String shares(int count) => _shown.shares(count);
+
   /// [Shown.moneySigned] on this ledger.
   String moneySigned(int value) => _shown.moneySigned(value);
 

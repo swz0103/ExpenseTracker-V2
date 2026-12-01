@@ -12,9 +12,9 @@ import 'package:design/words/words.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/import_messages.dart';
+import '../../../core/messages/validation_messages.dart';
 import '../../entries/model/invoices.dart';
 import 'import_reader.dart';
-export 'import_reader.dart' show importInvoices;
 
 /// The parts of the book an import reads: what is there already, to
 /// leave out what it holds and to add what it lacks, and new ids
@@ -416,5 +416,95 @@ Entry invoiceEntry(
     merchant: shop,
     tags: const [Words.invoice],
     mark: EntryMark.invoice,
+  );
+}
+
+/// Spending from a Ministry of Finance e-invoice file, read by the one
+/// reader of them ([readInvoiceFile]): the 消費明細 CSV, with a 發票號碼
+/// column, or a carrier's M and D lines. Each invoice becomes spending on
+/// [account] at the shop, noted with its invoice number; void ones and
+/// invoices already in the book are left out, and so is one the reader
+/// refuses, named. What is left out is listed in the order of the file.
+Import importInvoices(ImportBook book, String text, {required String account}) {
+  final found = _invoices(book, text, account: account);
+  // Each is checked as one typed in would be: an invoice is in NT$, so a
+  // foreign-currency account, for one, is refused rather than recorded at
+  // the wrong value.
+  if (book.account(account).currency != homeCode) {
+    return Import(
+      const [],
+      found.skipped + found.entries.length,
+      problems: const [invoiceForeignAccountWords],
+    );
+  }
+  final kept = <Entry>[];
+  final problems = [...found.problems];
+  var skipped = found.skipped;
+  for (final entry in found.entries) {
+    final failure = book.entryValidator.validate(entry, holdings: false);
+    final problem = failure == null ? null : validationMessage(failure);
+    if (problem == null) {
+      kept.add(entry);
+    } else {
+      skipped++;
+      problems.add('${entry.merchant}：$problem');
+    }
+  }
+  return Import(kept, skipped, problems: problems);
+}
+
+/// The invoices of [text] as spending on [account], those the reader
+/// refuses or the book has already left out, with why, by their lines.
+/// A CSV row the reader cannot read leaves the whole file out.
+Import _invoices(ImportBook book, String text, {required String account}) {
+  final file = readableInvoiceFile(
+    text,
+    latest: BusinessDate.of(latestEntryDay(book.today)),
+  );
+  // Said to the person as a problem of the file.
+  if (file == null) {
+    return const Import([], 1, problems: [invoiceUnreadableWords]);
+  }
+  final entries = <Entry>[];
+  final left = <(int, String)>[
+    for (final (:number, :seller, :line, :why) in file.refused)
+      (line, '${number.isEmpty ? seller : number}：${invoiceRefusalWords(why)}'),
+  ];
+  for (final invoice in file.invoices) {
+    final BusinessDate(:year, :month, :day) = invoice.date;
+    final date = DateTime.utc(year, month, day);
+    final number = invoice.number;
+    final value = invoice.amount.minorUnits.toInt();
+    // The file holds each number once (readInvoiceFile).
+    if (value <= 0 ||
+        book.holdsInvoice(date, number, shop: invoice.seller, amount: value)) {
+      final why = value <= 0 ? importAmountWords : importAlreadyWords;
+      left.add((
+        invoice.line,
+        '${number.isEmpty ? invoice.seller : number}：$why',
+      ));
+      continue;
+    }
+    entries.add(
+      invoiceEntry(
+        book,
+        account,
+        date,
+        invoice.seller,
+        number,
+        invoice.items,
+        value,
+      ),
+    );
+  }
+  final byLine = [...left.indexed]
+    ..sort((a, b) {
+      final at = a.$2.$1.compareTo(b.$2.$1);
+      return at != 0 ? at : a.$1.compareTo(b.$1);
+    });
+  return Import(
+    entries,
+    left.length,
+    problems: [for (final (_, (_, why)) in byLine) why],
   );
 }

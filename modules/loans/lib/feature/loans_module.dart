@@ -1,5 +1,5 @@
 import 'package:design/design_system.dart';
-import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/widgets.dart';
@@ -105,7 +105,9 @@ abstract final class LoansModule {
                 label: LoansWords.title,
                 detail: lent == 0
                     ? LoansWords.nothingOwed
-                    : LoansWords.owedOnMore(groupDigits(lent)),
+                    : LoansWords.owedOnMore(
+                        Shown(more.book.amountsHidden).money(lent),
+                      ),
                 onTap: () => more.open(LoansPages.debts),
               );
             },
