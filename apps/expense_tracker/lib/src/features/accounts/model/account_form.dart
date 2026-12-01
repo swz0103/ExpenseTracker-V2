@@ -209,7 +209,7 @@ final class AccountForm {
       repay: repay,
       start: start,
       today: ledger.today,
-      lastPaid: ledger.balanceService.loanLastPaid(old.id),
+      paid: ledger.balanceService.loanPaid(old.id),
     ),
     _ => loanPlan(
       amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
@@ -249,15 +249,17 @@ final class AccountForm {
 
   /// Whether the book has records dated before [old]'s first one (D134):
   /// one more written back to then changes 目前餘額, which the opening
-  /// can be changed to keep.
+  /// can be changed to keep. Against the book's first day, which it
+  /// keeps: read on each rebuild of the form, it does not look through
+  /// the book (review 69, 3).
   bool get backdatedAhead {
     final before = old;
     if (before == null) return false;
-    final own = ledger.balanceService.entriesOf(before.id);
-    if (own.isEmpty) return false;
-    final first = own.last.date;
     // Exception to as-of-today: a record of any day may be older than the account's first.
-    return ledger.entries.all.any((e) => e.date.isBefore(first));
+    final own = ledger.entries.ofAccount(before.id);
+    final bookFirst = ledger.entries.firstDate;
+    if (own.isEmpty || bookFirst == null) return false;
+    return bookFirst.isBefore(own.first.date);
   }
 
   /// Whether the balance was typed over since the form opened.

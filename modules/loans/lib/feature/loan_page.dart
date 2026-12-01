@@ -114,7 +114,7 @@ class LoanPage extends StatelessWidget {
                 repay: repay,
                 start: loan.start,
                 today: _book.today,
-                lastPaid: loan.lastPaid,
+                paid: loan.paid,
               ) ??
               (loan.start == null
                   ? loanPlan(
@@ -148,7 +148,7 @@ class LoanPage extends StatelessWidget {
           repay: repayOf(loan.repay),
           start: loan.start,
           today: _book.today,
-          lastPaid: loan.lastPaid,
+          paid: loan.paid,
         )) {
           // The month's interest and principal from the schedule, to
           // confirm or change (D131).

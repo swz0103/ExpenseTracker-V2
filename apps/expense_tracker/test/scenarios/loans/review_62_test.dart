@@ -54,7 +54,7 @@ void saveForm(Ledger l, ComposeForm form) {
   l.entryCommands.save(
     made,
     replacing: form.openedIds,
-    adding: feeCategoriesOf(l, made),
+    adding: feeCategoriesOf(l.categories, l.entries, made, today: l.today),
   );
 }
 

@@ -353,7 +353,7 @@ void main() {
   // 120,000 at 0% over 12 months, 本金平均攤還, first paid on 1/5.
   group('months left after this period\'s payment (review 62, 1)', () {
     final start = DateTime.utc(2026, 1, 5);
-    LoanPeriod? at(int owed, DateTime today, DateTime? lastPaid) =>
+    LoanPeriod? at(int owed, DateTime today, List<DateTime> paid) =>
         currentLoanPeriod(
           owed: owed,
           rate: 0,
@@ -361,31 +361,29 @@ void main() {
           repay: LoanRepay.principal,
           start: start,
           today: today,
-          lastPaid: lastPaid,
+          paid: paid,
         );
     test('on the due day, before paying the 2nd: 10,000', () {
-      expect(at(110000, DateTime.utc(2026, 2, 5), start)!.principal, 10000);
+      expect(at(110000, DateTime.utc(2026, 2, 5), [start])!.principal, 10000);
     });
     test('on the due day, once the 2nd is paid: the 3rd, 10,000', () {
       expect(
-        at(
-          100000,
+        at(100000, DateTime.utc(2026, 2, 5), [
+          start,
           DateTime.utc(2026, 2, 5),
-          DateTime.utc(2026, 2, 5),
-        )!.principal,
+        ])!.principal,
         10000,
       );
     });
     test('paying the 2nd three days early: 10,000', () {
-      expect(at(110000, DateTime.utc(2026, 2, 2), start)!.principal, 10000);
+      expect(at(110000, DateTime.utc(2026, 2, 2), [start])!.principal, 10000);
     });
     test('the 2nd paid early, then the 3rd: 10,000', () {
       expect(
-        at(
-          100000,
-          DateTime.utc(2026, 2, 3),
+        at(100000, DateTime.utc(2026, 2, 3), [
+          start,
           DateTime.utc(2026, 2, 2),
-        )!.principal,
+        ])!.principal,
         10000,
       );
     });
@@ -398,22 +396,22 @@ void main() {
           repay: LoanRepay.principal,
           start: start,
           today: DateTime.utc(2026, 1, 20),
-          lastPaid: start,
+          paid: [start],
         )!.first,
         10000,
       );
     });
     test('before the first payment: the whole term', () {
-      expect(at(120000, DateTime.utc(2026, 1, 3), null)!.principal, 10000);
+      expect(at(120000, DateTime.utc(2026, 1, 3), [])!.principal, 10000);
       expect(paymentsMade(start, DateTime.utc(2026, 1, 5)), 0);
-      expect(paymentsMade(start, DateTime.utc(2026, 1, 5), lastPaid: start), 1);
+      expect(paymentsMade(start, DateTime.utc(2026, 1, 5), paid: [start]), 1);
     });
     test('a payment dated ahead does not count yet', () {
       expect(
         paymentsMade(
           start,
           DateTime.utc(2026, 2, 2),
-          lastPaid: DateTime.utc(2026, 2, 5),
+          paid: [start, DateTime.utc(2026, 2, 5)],
         ),
         1,
       );
@@ -421,15 +419,70 @@ void main() {
     test('a day past the month\'s end is its last day', () {
       final end = DateTime.utc(2026, 1, 31);
       // February has no 31st: 2/28 is its day, so on it one is made.
-      expect(paymentsMade(end, DateTime.utc(2026, 2, 28), lastPaid: end), 1);
+      expect(paymentsMade(end, DateTime.utc(2026, 2, 28), paid: [end]), 1);
       expect(
         paymentsMade(
           end,
           DateTime.utc(2026, 3, 1),
-          lastPaid: DateTime.utc(2026, 2, 28),
+          paid: [end, DateTime.utc(2026, 2, 28)],
         ),
         2,
       );
+    });
+  });
+
+  // Review 69, 1: a payment booked after its day is that period's, not
+  // the next one's as well. 120,000 at 0% over 12 months, 平均攤還,
+  // first paid on 1/10; the bank's principal is 10,000 each month.
+  group('a payment booked late (review 69, 1)', () {
+    DateTime d(int m, int day) => DateTime.utc(2026, m, day);
+    LoanPeriod? at(int owed, DateTime today, List<DateTime> paid) =>
+        currentLoanPeriod(
+          owed: owed,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.even,
+          start: d(1, 10),
+          today: today,
+          paid: paid,
+        );
+    test('R69-1a: the 2/10 payment booked on 2/20 counts once', () {
+      expect(paymentsMade(d(1, 10), d(2, 25), paid: [d(1, 10), d(2, 20)]), 2);
+    });
+    test('R69-1b: and still once the day before the next is due', () {
+      expect(paymentsMade(d(1, 10), d(3, 9), paid: [d(1, 10), d(2, 20)]), 2);
+    });
+    test('R69-1c: the next month, from what is owed, is 10,000', () {
+      expect(at(100000, d(2, 25), [d(1, 10), d(2, 20)])!.principal, 10000);
+      expect(
+        currentLoanPlan(
+          owed: 100000,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.even,
+          start: d(1, 10),
+          today: d(2, 25),
+          paid: [d(1, 10), d(2, 20)],
+        )!.first,
+        10000,
+      );
+    });
+    test('R69-1d: overdue and unpaid, the draft is that month\'s 10,000', () {
+      expect(paymentsMade(d(1, 10), d(2, 25), paid: [d(1, 10)]), 1);
+      expect(at(110000, d(2, 25), [d(1, 10)])!.principal, 10000);
+    });
+    test('a late payment, then the next paid early, counts both', () {
+      expect(
+        paymentsMade(d(1, 10), d(3, 5), paid: [d(1, 10), d(2, 20), d(3, 4)]),
+        3,
+      );
+      expect(
+        at(90000, d(3, 5), [d(1, 10), d(2, 20), d(3, 4)])!.principal,
+        10000,
+      );
+    });
+    test('a month left unpaid before the latest is past: the calendar', () {
+      expect(paymentsMade(d(1, 10), d(4, 1), paid: [d(1, 10), d(3, 1)]), 3);
     });
   });
 }
