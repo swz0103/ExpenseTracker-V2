@@ -38,7 +38,6 @@ import '../core/messages/key_messages.dart';
 import '../core/diagnostics/error_steps.dart';
 
 import 'package:design/dialogs.dart';
-import 'package:design/feedback.dart';
 
 import '../core/platform/app_lifecycle.dart';
 import '../core/platform/away_clock.dart';
