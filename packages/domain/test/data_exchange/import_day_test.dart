@@ -38,6 +38,29 @@ void main() {
     expect(problem('2026年2月30日 10:00'), DayProblem.unreadable);
   });
 
+  test('review 66 6: an ISO tail is read past, the day kept as written; '
+      'a time that is no time of day is refused', () {
+    for (final text in [
+      '2026-03-05T14:22:01Z',
+      '2026-03-05T14:22:01.250Z',
+      '2026-03-05T23:59:59+08:00',
+      '2026-03-05T00:30:00-0500',
+      '2026-03-05 14:22 +08:00',
+      '2026/03/05 23:59',
+    ]) {
+      expect(read(text), BusinessDate(2026, 3, 5), reason: text);
+    }
+    for (final text in [
+      '2026/03/05 25:99',
+      '2026/03/05 24:00',
+      '2026-03-05T14:60',
+      '2026-03-05T14:22:61Z',
+      '2026-03-05T',
+    ]) {
+      expect(problem(text), DayProblem.unreadable, reason: text);
+    }
+  });
+
   test('a three-digit year is the Republic of China\'s', () {
     // 115 + 1911 = 2026.
     expect(read('115/3/5'), BusinessDate(2026, 3, 5));
