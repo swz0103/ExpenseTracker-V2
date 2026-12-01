@@ -45,6 +45,7 @@ final class RecurringCommands {
     saveRecurring(
       item.copyWith(
         skipped: {...item.skipped}..remove(day),
+        byHand: {...item.byHand}..remove(day),
         // Asked for again, even with no booking left from before it.
         openFrom: from == null || day.isBefore(from) ? day : from,
       ),
@@ -65,7 +66,12 @@ final class RecurringCommands {
         if (item.fallsOn(d) && !item.skipped.contains(d)) d,
     };
     if (more.isEmpty) return;
-    saveRecurring(item.copyWith(skipped: {...item.skipped, ...more}));
+    saveRecurring(
+      item.copyWith(
+        skipped: {...item.skipped, ...more},
+        byHand: item.byHand.difference(more.toSet()),
+      ),
+    );
   }
 
   /// Turns the paused [item] back on (恢復 on the paused list): each day
@@ -81,7 +87,12 @@ final class RecurringCommands {
       from: DateTime.utc(1),
       to: yesterday,
     );
-    saveRecurring(on.copyWith(skipped: {...item.skipped, ...missed}));
+    saveRecurring(
+      on.copyWith(
+        skipped: {...item.skipped, ...missed},
+        byHand: on.byHand.difference(missed.toSet()),
+      ),
+    );
   }
 
   /// Why booking [item] on [day] (its pending day unless given) would be
@@ -194,6 +205,15 @@ final class RecurringCommands {
       );
     }
     if (booked.isNotEmpty) _entryCommands.addAll(booked);
+    // A day the item books itself is not one a hand entry books (review
+    // 73 #3c).
+    for (final e in booked) {
+      final item = _recurring.byId(e.recurring!);
+      final day = _recurringService.dueDayOf(e);
+      if (item != null && day != null && item.byHand.contains(day)) {
+        saveRecurring(item.copyWith(byHand: {...item.byHand}..remove(day)));
+      }
+    }
     return AutoBooking(booked.length, held);
   }
 
