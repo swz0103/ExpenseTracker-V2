@@ -32,6 +32,12 @@ abstract final class FlowWords {
   static String reconcileGap(String book, String counted, String gap) =>
       '帳上 $book，實際 $counted，差 $gap';
 
+  /// Under the balance typed for an account with records, when saving
+  /// writes the gap as a [note] dated today (D130): [signed] is the gap
+  /// with its sign.
+  static String reconcileAhead(String note, String signed) =>
+      '會在今天新增一筆$note $signed';
+
   /// Ends the tour at any stop.
   static const skipTour = '略過';
 

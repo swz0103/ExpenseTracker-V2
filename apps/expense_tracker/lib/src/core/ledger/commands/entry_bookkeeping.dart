@@ -84,7 +84,7 @@ final class EntryBookkeeping {
   };
 
   /// What each deletion of more than one entry took away together, by
-  /// the id of each, for the undo of [EntryCommands.remove] to put back
+  /// the id of each, for the undo of `EntryCommands.remove` to put back
   /// that and nothing else (review 57 2). The toast of a delete carries
   /// its own list instead (`deleteEntries`, `restoreAll`). A unit is void
   /// once any member leaves the trash or goes again (review 61 1).
