@@ -39,12 +39,3 @@ extension TransferFields on ComposeForm {
     received = null;
   }
 }
-
-/// Gives [ledger] the category [made]'s fees are spending under when it
-/// has none: a loan repayment's 利息 (D131), the first time one is saved.
-void giveFeeCategory(Ledger ledger, List<Entry> made) {
-  if (made.any((e) => e.feeAs == interestCategory) &&
-      ledger.categories.byName(interestCategory).id.isEmpty) {
-    ledger.categoryCommands.addCategory(interestCategoryRecord());
-  }
-}

@@ -19,7 +19,7 @@ export 'compose_form_extras.dart' show ExtraFields;
 export 'compose_form_lending.dart' show Lending;
 export 'compose_form_split.dart' show Splitting;
 export 'compose_form_trade.dart' show SaveWarning, ShareChange, TradeFields;
-export 'compose_form_transfer.dart' show TransferFields, giveFeeCategory;
+export 'compose_form_transfer.dart' show TransferFields;
 import 'compose_form_lending.dart';
 import 'compose_form_split.dart';
 import 'compose_form_trade.dart';
