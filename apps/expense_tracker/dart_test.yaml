@@ -11,3 +11,6 @@ tags:
   # a quick loop may leave them out with `--exclude-tags timing,io`; CI
   # and a plain `--exclude-tags timing` run them.
   io:
+  # Random books checked against fixed seeds (review 57): about 7 s; a
+  # quick loop may leave them out with --exclude-tags fuzz. CI runs them.
+  fuzz:

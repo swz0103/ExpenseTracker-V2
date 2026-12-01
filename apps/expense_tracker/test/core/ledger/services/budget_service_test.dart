@@ -1,4 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
+import 'package:expense_tracker/src/core/ledger/rules/budget_rules.dart';
+import 'package:expense_tracker/src/core/ledger/rules/whole_budget.dart';
 import 'package:expense_tracker/src/core/ledger/services/budget_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -248,6 +250,45 @@ void main() {
       );
       // 交通 spent -200 in September: a budget of 0 stays 0.
       expect(book.budgets.allowance(Budget('交通', 0, carry: true), 2026, 10), 0);
+    });
+
+    test('a month of refunds only carries no more than the limit '
+        '(review 48 #5)', () {
+      // 飲食 3,000 on 8/20, 2,000 of it refunded on 9/3, nothing else:
+      // September spent −2,000.
+      final book = Book(
+        entries: [
+          entry('o', amount: 3000, date: DateTime.utc(2026, 8, 20)),
+          entry(
+            'r',
+            type: EntryType.income,
+            amount: 2000,
+            refundOf: 'o',
+            date: DateTime.utc(2026, 9, 3),
+          ),
+        ],
+      );
+      final food = Budget('飲食', 5000, carry: true);
+      expect(book.budgets.spentAgainst(food, 2026, 9), -2000);
+      // 5,000 + at most 5,000 left = 10,000 (not 5,000 + 7,000 = 12,000).
+      expect(book.budgets.allowance(food, 2026, 10), 10000);
+    });
+
+    test('the whole budget\'s status, the one every screen reads '
+        '(review 48 #6)', () {
+      final none = Book(entries: [entry('a', amount: 900)]);
+      expect(none.budgets.wholeStatus(2026, 10), isNull);
+      final book = Book(
+        entries: [entry('a', amount: 900)],
+        budgets: [Budget(allSpending, 1000)],
+      );
+      // 900 of 1,000: 90%, past the 80% warning.
+      expect(book.budgets.wholeStatus(2026, 10), isA<BudgetNear>());
+      final zero = Book(
+        entries: [entry('a', amount: 900)],
+        budgets: [Budget(allSpending, 0)],
+      );
+      expect(zero.budgets.wholeStatus(2026, 10), isNull);
     });
 
     test('a budget set from last month carries its leftover', () {

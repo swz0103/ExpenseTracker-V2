@@ -18,7 +18,7 @@ import 'write_batch.dart';
 /// The version of the posting rules. Postings an older version posted are
 /// posted afresh when the book opens: raise it when a rule changes what a
 /// record posts.
-const journalRules = 3;
+const journalRules = 4;
 
 // Exception to the motion scale: a slice of work, not a movement.
 /// How long the journal's work in the background runs before it lets the
@@ -541,6 +541,7 @@ final class JournalKeeper {
         balances: ledger.balanceService,
         reports: ledger.reportService,
         statements: ledger.statementService,
+        categories: ledger.categories,
       ),
       reader: reader,
       scope: scope,

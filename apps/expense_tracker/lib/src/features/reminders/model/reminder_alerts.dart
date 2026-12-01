@@ -195,7 +195,9 @@ List<BudgetCrossing> budgetCrossings(
         named: '$month|${b.category}|over',
         tag: tag,
         title: '$name已${StatusWords.over}',
-        text: '已用 ${groupDigits(spent)}，超出 ${groupDigits(spent - allowed)}',
+        text: book.amountsHidden
+            ? ''
+            : '已用 ${groupDigits(spent)}，超出 ${groupDigits(spent - allowed)}',
       );
     } else if (spent * 100 >= b.warning * allowed) {
       crossing = (
@@ -203,7 +205,7 @@ List<BudgetCrossing> budgetCrossings(
         named: '$month|${b.category}|${b.warning}',
         tag: tag,
         title: '$name已用 $share%',
-        text: '還剩 ${groupDigits(allowed - spent)}',
+        text: book.amountsHidden ? '' : '還剩 ${groupDigits(allowed - spent)}',
       );
     } else {
       continue;
@@ -235,7 +237,9 @@ List<Alert> alertsFor(
 ) {
   final alerts = <Alert>[];
   if (preferences.dueAlerts) {
-    for (final r in _dueReminders(book)) {
+    for (final due in _dueReminders(book)) {
+      // With amounts hidden, none on the phone's shade either.
+      final r = book.amountsHidden ? due.withoutAmount : due;
       DateTime at(int daysBefore) => DateTime(
         r.day.year,
         r.day.month,

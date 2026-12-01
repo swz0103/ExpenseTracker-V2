@@ -13,7 +13,7 @@ import 'price_months.dart';
 import 'package:core/time/utc_days.dart';
 
 /// Closing prices and exchange rates for a ledger, fetched at most every
-/// 20 minutes: when the ledger opens, when the app comes back, and at
+/// [MarketDataGateway.refreshGap]: when the ledger opens, when the app comes back, and at
 /// once when a stock without a close is bought. A stock the exchanges do
 /// not quote is named rather than left to look like it has a value.
 final class MarketFeed extends SyncJob implements PriceHistory {
@@ -27,7 +27,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     required this._today,
     super.clock,
     this.kept,
-  }) : super('收盤價與匯率', gap: const Duration(minutes: 20)) {
+  }) : super('收盤價與匯率', gap: MarketDataGateway.refreshGap) {
     _changes.addListener(_changed);
   }
 
@@ -88,6 +88,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     if (quotes || rates) _publish();
     return marketProblem(
       missed: _journal.unquoted,
+      offline: _journal.exchangesUnreachable,
       doubted: [..._journal.doubtfulCloses, ..._journal.doubtfulRates],
     );
   });
@@ -109,8 +110,12 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// [code]'s daily closes from [from] to today, oldest first: each month
   /// from TWSE's report, or TPEx's for a stock traded over the counter.
   /// Months before this one are kept ([kept]) once read; this month is
-  /// asked again (the gateway keeps it for 20 minutes). Months that
-  /// cannot be read are left out. The past days among them the dated
+  /// asked again (the gateway keeps it for 20 minutes). The months are
+  /// asked newest first, one exchange request at a time (the gateway
+  /// paces them); at the first that cannot be read the run stops, and it
+  /// and those older are left out, to be asked next time. A month is kept
+  /// empty only when both exchanges said they have no trade of it; one
+  /// kept empty is asked again once a run. The past days among them the dated
   /// table lacks are kept in it (`keepPastCloses`, N3), so a past day's
   /// net worth has its close without waiting for daily fetches.
   ///
@@ -124,22 +129,32 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     await (_loaded ??= _load());
     final kept = _months[code] ??= {};
     final today = _today();
-    final closes = <(DateTime, double)>[];
+    final read = <List<(DateTime, double)>>[];
     final last = monthStart(today);
     var changed = false;
-    for (final month in monthStarts(from, last)) {
+    // Newest first, so the range on screen fills before the old months;
+    // the run stops at the first month that cannot be read, rather than
+    // asking the exchange for the rest while it refuses (review 52 #4).
+    for (final month in monthStarts(from, last).toList().reversed) {
       final key = YearMonth.of(month).toString();
       final current = month == last;
       var days = current ? null : kept[key];
+      // An empty month kept is asked again once a run: an older version
+      // kept a busy reply as one (review 52 #3).
+      if (days != null && days.isEmpty && _rechecked.add('$code $key')) {
+        days = null;
+      }
       if (days == null) {
         days = await _fetchMonth(gateway, code, month.year, month.month);
-        if (days != null && !current) {
+        if (days == null) break;
+        if (!current) {
           kept[key] = days;
           changed = true;
         }
       }
-      closes.addAll(days ?? const []);
+      read.add(days);
     }
+    final closes = [for (final days in read.reversed) ...days];
     if (changed) await _write();
     if (await _journal.keepPastCloses(
       code,
@@ -168,11 +183,18 @@ final class MarketFeed extends SyncJob implements PriceHistory {
               (c.date.asUtcMidnight, price),
         ];
       }
-      if (result.state == MarketState.failed) return null;
+      // Only an exchange's own "no such data" lets the other be asked; a
+      // failure, or an old copy standing in for one, is no answer.
+      if (result.state != MarketState.missing) return null;
     }
-    // Neither exchange traded it that month: an empty month, kept.
+    // Both exchanges said they have no trade of it that month: an empty
+    // month, kept.
     return const [];
   }
+
+  /// The empty months kept that this run has asked again, by code and
+  /// month.
+  final _rechecked = <String>{};
 
   /// Keeps every code's finished months, sealed.
   Future<void> _write() async => kept?.write({
