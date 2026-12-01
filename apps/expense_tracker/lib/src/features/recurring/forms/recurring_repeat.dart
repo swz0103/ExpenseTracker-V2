@@ -79,15 +79,23 @@ class _RepeatSheetState extends State<RepeatSheet> {
   ]);
 
   /// The days of the week, from Sunday, to choose which a weekly item
-  /// falls on.
-  Widget _weekdays() => _fit(7, [
-    for (final (i, name) in weekdayNames.indexed)
-      _cell(
-        name,
-        weekdayIndex(_f.start) == i,
-        () => _f.setWeekday(weekdayAt(i)),
-      ),
-  ]);
+  /// falls on: always seven across, a week split over two rows reading
+  /// like a calendar (review 68 #3). Each cell is [Space.target] high and
+  /// as wide as a seventh of the row, about 37 dp on a 320 dp phone.
+  Widget _weekdays() => Row(
+    children: [
+      for (final (i, name) in weekdayNames.indexed) ...[
+        if (i > 0) const SizedBox(width: Space.s1),
+        Expanded(
+          child: _cell(
+            name,
+            weekdayIndex(_f.start) == i,
+            () => _f.setWeekday(weekdayAt(i)),
+          ),
+        ),
+      ],
+    ],
+  );
 
   /// 哪個月 and 哪一天: the month and the day a yearly item falls on.
   Widget _dayOfYear() => Column(
@@ -156,64 +164,82 @@ class _RepeatSheetState extends State<RepeatSheet> {
       (RepeatUnit.year, '每年'),
     ];
     final next = nextTimes(_f.build(), _f.start);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Center(
-            child: Text(
-              '多久一次',
-              style: TextStyle(
-                fontSize: TextSize.heading,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+    // 完成 stays under the scrolling part, in reach on a short phone
+    // (review 68 #3).
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(child: _choices(units, next)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.s4,
+            Space.s3,
+            Space.s4,
+            Space.s4,
           ),
-          const SizedBox(height: Space.s3),
-          Row(
-            children: [
-              for (final (i, (unit, label)) in units.indexed) ...[
-                if (i > 0) const SizedBox(width: Space.s2),
-                Expanded(
-                  child: _cell(label, _f.unit == unit, () => _f.unit = unit),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: Space.s4),
-          switch (_f.unit) {
-            RepeatUnit.month => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('每個月的哪一天', style: mutedSmall),
-                const SizedBox(height: Space.s2),
-                _days(),
-              ],
-            ),
-            RepeatUnit.week => _weekdays(),
-            RepeatUnit.year => _dayOfYear(),
-            RepeatUnit.day => const SizedBox(),
-          },
-          const SizedBox(height: Space.s4),
-          _every(),
-          const SizedBox(height: Space.s2),
-          Text(
-            '接下來：${next.map((d) => formatMd(d)).join('、')}',
-            textAlign: TextAlign.center,
-            style: mutedSmall,
-          ),
-          const SizedBox(height: Space.s3),
-          PanelButton(
+          child: PanelButton(
             Words.done,
             color: AppColors.accent,
             onTap: () => Navigator.of(context).pop(),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+
+  Widget _choices(List<(RepeatUnit, String)> units, List<DateTime> next) =>
+      SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(
+              child: Text(
+                '多久一次',
+                style: TextStyle(
+                  fontSize: TextSize.heading,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.s3),
+            Row(
+              children: [
+                for (final (i, (unit, label)) in units.indexed) ...[
+                  if (i > 0) const SizedBox(width: Space.s2),
+                  Expanded(
+                    child: _cell(label, _f.unit == unit, () => _f.unit = unit),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: Space.s4),
+            switch (_f.unit) {
+              RepeatUnit.month => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('每個月的哪一天', style: mutedSmall),
+                  const SizedBox(height: Space.s2),
+                  _days(),
+                ],
+              ),
+              RepeatUnit.week => _weekdays(),
+              RepeatUnit.year => _dayOfYear(),
+              RepeatUnit.day => const SizedBox(),
+            },
+            const SizedBox(height: Space.s4),
+            _every(),
+            const SizedBox(height: Space.s2),
+            Text(
+              '接下來：${next.map((d) => formatMd(d)).join('、')}',
+              textAlign: TextAlign.center,
+              style: mutedSmall,
+            ),
+          ],
+        ),
+      );
 }
 
 /// 其他設定: when it starts and ends, whether it books itself when due,

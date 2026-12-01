@@ -143,4 +143,33 @@ void main() {
     await go(tester, ['知道了']);
     expect(find.text(importSkippedTitle(1)), findsNothing);
   });
+
+  testWidgets('a flip of the reading keeps the lines left out (review 73 '
+      '#5)', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, Object?>{
+              'text':
+                  '日期,類型,金額,帳戶,備註\n'
+                  '2026-10-01,支出,-300,銀行,早餐\n'
+                  '2026-10-02,支出,-80,銀行,午餐\n',
+            }
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await show(tester, 360, 1, book: demoLedger());
+    await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
+    expect(find.text('匯入 2 筆'), findsOneWidget);
+    await go(tester, ['早餐']);
+    expect(find.text('匯入 1 筆'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.importFlipSigns));
+    await tester.pumpAndSettle();
+    expect(find.text('匯入 1 筆'), findsOneWidget);
+  });
 }

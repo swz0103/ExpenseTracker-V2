@@ -1,6 +1,8 @@
+import 'package:core/time/utc_days.dart' show dayOf;
 import 'package:ledger_entries/rules.dart'
     show
         RecordIssue,
+        RefundBeforeSpending,
         RefundedPurchaseGone,
         RefundsCarried,
         RefundsRefused,
@@ -171,12 +173,18 @@ final class EntryBookkeeping {
       if (day == null) continue;
       // dueDayOf found the item, so it is held.
       final item = changed[e.recurring] ?? _recurring.byId(e.recurring!)!;
+      // The day it stood for is kept either way (review 73 #3b): putting
+      // the entry back then touches that day and no other.
+      days[e.id] = day;
       if (reopen && item.byHand.contains(day)) {
         changed[item.id] = item.copyWith(byHand: {...item.byHand}..remove(day));
         continue;
       }
-      changed[item.id] = item.copyWith(skipped: {...item.skipped, day});
-      days[e.id] = day;
+      // Let go: no longer a day the hand entry books (review 73 #3c).
+      changed[item.id] = item.copyWith(
+        skipped: {...item.skipped, day},
+        byHand: {...item.byHand}..remove(day),
+      );
     }
     return (changed.values.toList(), days);
   }
@@ -235,7 +243,10 @@ final class EntryBookkeeping {
               if (d.year == e.date.year && d.month == e.date.month) d,
           ]);
       if (day == null || !item.skipped.contains(day)) continue;
-      changed[id] = item.copyWith(skipped: {...item.skipped}..remove(day));
+      changed[id] = item.copyWith(
+        skipped: {...item.skipped}..remove(day),
+        byHand: {...item.byHand}..remove(day),
+      );
     }
     return changed.values.toList();
   }
@@ -247,14 +258,15 @@ final class EntryBookkeeping {
   /// (`EntryCommands.addSettlement`), [back] when they come back from the trash or an
   /// undo on the days the book held them on. A refund among them whose
   /// spending is among them too is checked against that spending as
-  /// written (D126). Shares are checked by replaying the trades
-  /// afterwards.
+  /// written (D126). A refund of [backDated] keeps a day before its
+  /// spending's. Shares are checked by replaying the trades afterwards.
   void check(
     Iterable<Entry> entries, {
     Iterable<String> replacing = const [],
     Iterable<Account> opening = const [],
     String? settling,
     bool back = false,
+    Set<String> backDated = const {},
   }) {
     final replaced = {...replacing};
     final written = {for (final e in entries) e.id: e};
@@ -285,6 +297,7 @@ final class EntryBookkeeping {
               opening: opening,
               settling: settling,
               back: back,
+              backDated: backDated.contains(e.id),
               refunding: refunding(e, was),
             ) ??
             const [],
@@ -300,6 +313,7 @@ final class EntryBookkeeping {
     Iterable<Account> opening = const [],
     String? settling,
     bool back = false,
+    bool backDated = false,
     ({Entry original, int left})? refunding,
   }) {
     final errors = [
@@ -311,17 +325,78 @@ final class EntryBookkeeping {
         refunding: refunding,
         settling: settling,
         back: back,
+        backDated: backDated,
       ))
         if (issue.isError) issue,
     ];
     return errors.isEmpty ? null : errors;
   }
 
+  /// [e], just deleted on [today], as the trash keeps it: in its place
+  /// written, with the day it let go, and for a refund its spending's day
+  /// ([Trashed.spentOn], review 68 #1), the spending found in the book or
+  /// [among] those deleted with it.
+  Trashed trashed(
+    Entry e,
+    DateTime today,
+    DateTime? letGo, [
+    Iterable<Entry> among = const [],
+  ]) => Trashed(
+    e,
+    today,
+    order: _entries.orderOf(e.id),
+    letGo: letGo,
+    spentOn: switch (e.refundOf) {
+      final id? =>
+        (_entries.byId(id) ?? among.where((o) => o.id == id).firstOrNull)?.date,
+      null => null,
+    },
+  );
+
+  /// [back] as it may come back: an entry linked to a recurring item
+  /// whose day another entry has booked since comes back unlinked, the
+  /// hand entry it was, so the day is not booked twice (review 73 #3a).
+  List<Entry> unlinkedWhereBooked(List<Entry> back) => [
+    for (final e in back) _bookedElsewhere(e) ? _unlinked(e) : e,
+  ];
+
+  bool _bookedElsewhere(Entry e) {
+    if (e.recurring == null) return false;
+    // Out of the book, the day it stood for is the one its deletion kept.
+    final day = letGoOf({e.id})[e.id] ?? dayOf(e.date);
+    // Exception to as-of-today: a booking dated ahead books its day too.
+    return _entries.all.any(
+      (o) =>
+          o.id != e.id &&
+          o.recurring == e.recurring &&
+          _recurringService.dueDayOf(o) == day,
+    );
+  }
+
+  static Entry _unlinked(Entry e) =>
+      e.withLinks(group: e.group, mark: e.mark, dayTrade: e.dayTrade);
+
   /// [check] for [back], coming back from the trash or an undo, telling a
   /// refusal through [CommandContext.report]; false when refused.
+  /// A refund comes back on a day before its spending's only when it was
+  /// already so when deleted, or deleted before that was kept (review 68
+  /// #1): one the spending moved past while it was in the trash is
+  /// refused with [RefundBeforeSpending].
   bool tryCheck(List<Entry> back) {
+    final spentOn = {
+      for (final t in _trash.all)
+        if (t.entry.refundOf != null) t.entry.id: t.spentOn,
+    };
+    final backDated = {
+      for (final e in back)
+        if (e.refundOf != null)
+          if (spentOn[e.id] case final was)
+            if (was == null || dayOf(e.date).isBefore(dayOf(was))) e.id,
+    };
+    // Not linked again to a day booked since (review 73 #3a).
+    back.setAll(0, unlinkedWhereBooked(back));
     try {
-      check(back, back: true);
+      check(back, back: true, backDated: backDated);
       return true;
     } on RecordRefused catch (refused) {
       // Said to the person through problem.

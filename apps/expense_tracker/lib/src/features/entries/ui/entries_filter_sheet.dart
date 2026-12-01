@@ -351,7 +351,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: Space.s2),
-                child: Text('–', style: mutedText),
+                child: ExcludeSemantics(child: Text('–', style: mutedText)),
               ),
               Expanded(
                 child: _AmountField(_most, '最多', error: _problem(_most)),

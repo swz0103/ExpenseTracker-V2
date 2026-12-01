@@ -129,8 +129,10 @@ void main() {
     expect(kept().end, isNull);
   });
 
-  // Review 55 #6: the sheet's day, weekday and month cells are 48 dp wide
-  // and high even on the narrowest phone, where they take more rows.
+  // Review 55 #6: the sheet's day and month cells are 48 dp wide and high
+  // even on the narrowest phone, where they take more rows. The weekdays
+  // stay seven across (review 68 #3): 48 dp high, and at least 24 dp wide
+  // (WCAG 2.5.8) where seven do not fit at 48.
   for (final name in ['定期交易 重複', '定期交易 重複 每週']) {
     for (final width in [320.0, 360.0, 400.0]) {
       testWidgets('${width.toInt()} dp, $name: every cell is 48 dp', (
@@ -149,7 +151,12 @@ void main() {
         expect(cells, findsWidgets);
         for (final cell in cells.evaluate()) {
           final size = tester.getSize(find.byWidget(cell.widget));
-          expect(size.width, greaterThanOrEqualTo(48), reason: '$size');
+          final weekday = name.endsWith('每週');
+          expect(
+            size.width,
+            greaterThanOrEqualTo(weekday ? 24 : 48),
+            reason: '$size',
+          );
           expect(size.height, greaterThanOrEqualTo(48), reason: '$size');
         }
       });

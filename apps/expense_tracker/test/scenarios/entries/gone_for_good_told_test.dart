@@ -1,6 +1,6 @@
 /// Review 68 #2: an undo that finds some entries emptied from the trash
 /// tells that together with whatever else kept others out; a purchase
-/// emptied from the trash takes its refunds there with it (D127).
+/// emptied from the trash takes its refunds there with it (D141).
 library;
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -71,8 +71,8 @@ void main() {
     expect(words.length, greaterThan('1 筆已從「最近刪除」永久刪除，無法復原。'.length));
   });
 
-  test('R68-2b: gone for good is told with the refund kept in the trash '
-      'for want of its purchase', () {
+  test('R68-2b: a refund emptied with its purchase is told as gone for '
+      'good with it (D141)', () {
     final l = _book();
     final removed = l.entryCommands.removeAll(['a', 'b', 'buy']);
     // D127: the refund went with its purchase.
@@ -82,14 +82,15 @@ void main() {
         for (final t in l.trash.all)
           if (t.entry.id == 'b' || t.entry.id == 'buy') t,
       ]),
-      2,
+      3,
     );
+    // The refund went for good with its purchase (D141).
+    expect(_trashIds(l), ['a']);
     expect(l.entryCommands.restoreAll(removed), isFalse);
     expect(l.entries.byId('a'), isNotNull);
-    // The refund stays in the trash (D127, review 25); both are told.
-    expect(_trashIds(l), ['ref']);
+    expect(_trashIds(l), isEmpty);
     final told = l.problem.value;
     expect(told, isA<GoneForGood>());
-    expect((told as GoneForGood).also, isA<StayedInTrash>());
+    expect((told as GoneForGood).count, 3);
   });
 }

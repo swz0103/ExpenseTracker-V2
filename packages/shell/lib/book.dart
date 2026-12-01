@@ -45,7 +45,7 @@ final class BookAccount {
   final int? months;
   final String? repay;
   final DateTime? start;
-  final List<DateTime> paid;
+  final List<({DateTime day, int amount})> paid;
 }
 
 /// What a module's page reads of the book.

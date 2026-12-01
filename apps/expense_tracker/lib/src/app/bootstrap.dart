@@ -570,6 +570,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
         ledger: ledger,
         tour: _fresh,
         services: PlatformServices(
+          modules: _services.modules,
           backupManager: _services.backupManager,
           calendar: _services.calendar,
           privacy: widget.privacy,

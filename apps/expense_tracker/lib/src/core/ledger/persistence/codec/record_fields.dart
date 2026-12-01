@@ -104,7 +104,7 @@ const recordFields = <String, Set<String>>{
     'openFrom',
     'firstDue',
   },
-  'trash': {'on', 'entry', 'letGo'},
+  'trash': {'on', 'entry', 'letGo', 'spentOn'},
 };
 
 /// The row's own fields, kept by the data source beside each record.
