@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:market/market_data.dart';
 import 'package:test/test.dart';
 
@@ -113,4 +115,32 @@ void main() {
       );
     },
   );
+
+  test(
+    'a hung reply fails at its deadline and frees the host (review 63, 4)',
+    () async {
+      final hung = _Hung();
+      final gateway = MarketDataGateway(
+        transport: hung,
+        monthReportGap: Duration.zero,
+        requestDeadline: const Duration(milliseconds: 50),
+      );
+      final first = await gateway.monthCloses('2330', 2026, 9);
+      expect(first.state, MarketState.failed);
+      // The next month on the same host is asked, not left waiting.
+      await gateway.monthCloses('2330', 2026, 8);
+      expect(hung.asked, 2);
+    },
+  );
+}
+
+/// Never answers.
+final class _Hung implements MarketTransport {
+  var asked = 0;
+
+  @override
+  Future<MarketResponse> get(Uri uri) {
+    asked++;
+    return Completer<MarketResponse>().future;
+  }
 }

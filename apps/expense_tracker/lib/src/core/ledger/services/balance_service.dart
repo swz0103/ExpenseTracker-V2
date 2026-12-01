@@ -149,11 +149,25 @@ final class BalanceService {
 
   /// The day of [loan]'s first payment (D131): as its terms keep it, else
   /// the day of the first payment into it; null without either.
-  DateTime? loanStart(Account loan) {
-    if (loan.loan?.start case final start?) return start;
+  DateTime? loanStart(Account loan) =>
+      loan.loan?.start ?? loanFirstPaid(loan.id);
+
+  /// The day of the first payment into [loan]; null before any.
+  DateTime? loanFirstPaid(String loan) {
     // Exception to as-of-today: a payment dated ahead still starts it.
-    for (final e in _entries.ofAccount(loan.id)) {
-      if (e.to == loan.id) return e.date;
+    for (final e in _entries.ofAccount(loan)) {
+      if (e.to == loan) return e.date;
+    }
+    return null;
+  }
+
+  /// The day of the latest payment into [loan] booked by today; null
+  /// before any (review 62, 1).
+  DateTime? loanLastPaid(String loan) {
+    final today = _today();
+    // Exception to as-of-today: one dated ahead is passed over below.
+    for (final e in _entries.ofAccount(loan).reversed) {
+      if (e.to == loan && !e.date.isAfter(today)) return e.date;
     }
     return null;
   }

@@ -347,4 +347,89 @@ void main() {
       isNull,
     );
   });
+
+  // Review 62, 1: the months left count the payments booked, so this
+  // period's payment, made on its day or early, is not counted twice.
+  // 120,000 at 0% over 12 months, 本金平均攤還, first paid on 1/5.
+  group('months left after this period\'s payment (review 62, 1)', () {
+    final start = DateTime.utc(2026, 1, 5);
+    LoanPeriod? at(int owed, DateTime today, DateTime? lastPaid) =>
+        currentLoanPeriod(
+          owed: owed,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.principal,
+          start: start,
+          today: today,
+          lastPaid: lastPaid,
+        );
+    test('on the due day, before paying the 2nd: 10,000', () {
+      expect(at(110000, DateTime.utc(2026, 2, 5), start)!.principal, 10000);
+    });
+    test('on the due day, once the 2nd is paid: the 3rd, 10,000', () {
+      expect(
+        at(
+          100000,
+          DateTime.utc(2026, 2, 5),
+          DateTime.utc(2026, 2, 5),
+        )!.principal,
+        10000,
+      );
+    });
+    test('paying the 2nd three days early: 10,000', () {
+      expect(at(110000, DateTime.utc(2026, 2, 2), start)!.principal, 10000);
+    });
+    test('the 2nd paid early, then the 3rd: 10,000', () {
+      expect(
+        at(
+          100000,
+          DateTime.utc(2026, 2, 3),
+          DateTime.utc(2026, 2, 2),
+        )!.principal,
+        10000,
+      );
+    });
+    test('after paying the 1st, 每月約 for the rest of January: 10,000', () {
+      expect(
+        currentLoanPlan(
+          owed: 110000,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.principal,
+          start: start,
+          today: DateTime.utc(2026, 1, 20),
+          lastPaid: start,
+        )!.first,
+        10000,
+      );
+    });
+    test('before the first payment: the whole term', () {
+      expect(at(120000, DateTime.utc(2026, 1, 3), null)!.principal, 10000);
+      expect(paymentsMade(start, DateTime.utc(2026, 1, 5)), 0);
+      expect(paymentsMade(start, DateTime.utc(2026, 1, 5), lastPaid: start), 1);
+    });
+    test('a payment dated ahead does not count yet', () {
+      expect(
+        paymentsMade(
+          start,
+          DateTime.utc(2026, 2, 2),
+          lastPaid: DateTime.utc(2026, 2, 5),
+        ),
+        1,
+      );
+    });
+    test('a day past the month\'s end is its last day', () {
+      final end = DateTime.utc(2026, 1, 31);
+      // February has no 31st: 2/28 is its day, so on it one is made.
+      expect(paymentsMade(end, DateTime.utc(2026, 2, 28), lastPaid: end), 1);
+      expect(
+        paymentsMade(
+          end,
+          DateTime.utc(2026, 3, 1),
+          lastPaid: DateTime.utc(2026, 2, 28),
+        ),
+        2,
+      );
+    });
+  });
 }
