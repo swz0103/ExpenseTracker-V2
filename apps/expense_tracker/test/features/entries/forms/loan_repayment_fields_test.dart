@@ -1,0 +1,155 @@
+/// Checks a loan repayment on the composer: the period it pays, proposed
+/// by the draft and changed here (D144), and the question a prepayment
+/// asks, whose answer changes the loan's terms with the save (D145).
+library;
+
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
+import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final class _Nowhere implements LedgerDataSource {
+  @override
+  Future<void> keep(WriteBatch batch) async {}
+  @override
+  Future<Ledger> load() => throw UnimplementedError();
+}
+
+void main() {
+  final today = DateTime.utc(2026, 10, 4);
+  // 120,000 at no interest over 12 months, 7 paid by the person's count.
+  Ledger book() => Ledger(
+    today: today,
+    loans: {
+      'car': LoanTerms(
+        rate: 0,
+        months: 12,
+        repay: LoanRepay.even,
+        start: DateTime.utc(2026, 3, 4),
+        anchor: (periods: 7, asOf: today),
+      ),
+    },
+    accounts: const [
+      Account('bank', '銀行', AccountKind.bank, 500000),
+      Account('car', '車貸', AccountKind.loan, -50000, principal: 120000),
+    ],
+    categories: starterCategories(),
+    entries: const [],
+    holdings: const [],
+    budgets: const [],
+    recurring: const [],
+    dataSource: _Nowhere(),
+  );
+
+  Future<void> open(WidgetTester tester, Ledger ledger, Entry draft) async {
+    tester.view.physicalSize = const Size(420, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => openComposer(
+                context,
+                ledger,
+                type: EntryType.transfer,
+                draft: draft,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> type(WidgetTester tester, String digits) async {
+    for (final key in ['C', ...digits.split(''), Words.done]) {
+      await tester.tap(find.byKey(Keys.calc(key)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> save(WidgetTester tester) async {
+    await tester.tap(find.byKey(Keys.save));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('D144: the draft\'s period is shown, changed and kept', (
+    tester,
+  ) async {
+    final ledger = book();
+    final progress = ledger.balanceService.loanProgress(ledger.account('car'));
+    expect(progress.nextPeriod, 8);
+    await open(
+      tester,
+      ledger,
+      ledger.transferDrafts.repay(
+        'car',
+        principal: 10000,
+        interest: 0,
+        period: progress.nextPeriod,
+      ),
+    );
+    expect(find.text('第 8 期'), findsOneWidget);
+    expect(find.text('提前還款'), findsNothing);
+    await tester.tap(find.text('第 8 期'));
+    await tester.pumpAndSettle();
+    await type(tester, '9');
+    expect(find.text('第 9 期'), findsOneWidget);
+    await save(tester);
+    final paid = ledger.entries.all.single;
+    expect((paid.to, paid.amount, paid.loanPeriod), ('car', 10000, 9));
+    // The count follows what was said, and the next draft proposes on.
+    final after = ledger.balanceService.loanProgress(ledger.account('car'));
+    expect((after.periodsPaid, after.nextPeriod), (9, 10));
+  });
+
+  testWidgets('D145: a prepayment asks shorten or lower, and the answer '
+      'changes the loan\'s terms', (tester) async {
+    for (final (kind, months, payment) in [
+      ('縮短年限', 10, 10000),
+      ('降低月付金', 12, 5000),
+    ]) {
+      final ledger = book();
+      await open(
+        tester,
+        ledger,
+        ledger.transferDrafts.repay(
+          'car',
+          principal: 30000,
+          interest: 0,
+          period: 8,
+        ),
+      );
+      expect(find.text('提前還款'), findsOneWidget);
+      await save(tester);
+      // Not saved until answered.
+      expect(find.text('提前還款：請選縮短年限或降低月付金'), findsOneWidget);
+      expect(ledger.entries.all, isEmpty);
+      await tester.tap(find.text(kind));
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(ledger.entries.all.single.loanPeriod, 8);
+      final terms = ledger.loanOf('car')!;
+      expect(terms.months, months, reason: kind);
+      expect(terms.prepay?.on, today);
+      expect(terms.anchor?.periods, 7);
+      // 20,000 left after period 8: shortened, 2 months at 10,000;
+      // lowered, the 4 months left at 5,000.
+      final plan = ledger.balanceService
+          .loanProgress(ledger.account('car'))
+          .plan!;
+      expect(plan.first, payment, reason: kind);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+}

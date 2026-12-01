@@ -308,10 +308,14 @@ class ComposerState extends State<Composer>
     // Written as one, with the photo, in place of what was opened.
     final made = form.buildAll();
     final entry = made.first;
+    // A prepayment's choice changes the loan's terms with it (D145).
+    final terms = form.prepaidTerms;
     try {
       composerLedger.entryCommands.save(
         made,
         replacing: form.openedIds,
+        updating: terms == null ? null : composerLedger.account(form.to),
+        updatingLoan: terms == null ? null : (to: terms),
         adding: feeCategoriesFor(form, made),
         receipt: form.receipt,
         receiptOn: entry.id,
