@@ -225,6 +225,7 @@ final class AccountForm {
       start: start,
       today: ledger.today,
       paid: ledger.balanceService.loanPaid(old.id),
+      whole: ledger.balanceService.loanPaidWhole(old.id),
       since: _changedOn,
       borrowed: typedPrincipal,
     ),

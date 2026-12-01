@@ -115,6 +115,7 @@ class LoanPage extends StatelessWidget {
                 start: loan.start,
                 today: _book.today,
                 paid: loan.paid,
+                whole: loan.paidWhole,
                 since: loan.changedOn,
                 borrowed: principal,
               ) ??
@@ -148,6 +149,7 @@ class LoanPage extends StatelessWidget {
         start: loan.start,
         today: _book.today,
         paid: loan.paid,
+        whole: loan.paidWhole,
         since: loan.changedOn,
         borrowed: loan.principal,
       )
@@ -172,6 +174,7 @@ class LoanPage extends StatelessWidget {
           start: loan.start,
           today: _book.today,
           paid: loan.paid,
+          whole: loan.paidWhole,
           since: loan.changedOn,
           borrowed: loan.principal,
         )) {

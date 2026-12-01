@@ -100,4 +100,43 @@ void main() {
     );
     expect(parity, isA<InParity>());
   });
+
+  test('review 76, 4: a payment with its interest apart is counted by its '
+      'principal, one booked whole by the schedule\'s principal', () {
+    Entry pay(String id, DateTime day, int amount, {int? interest}) => Entry(
+      id: id,
+      date: day,
+      type: EntryType.transfer,
+      amount: amount,
+      account: 'bank',
+      to: 'house',
+      fee: interest ?? 0,
+      feeAs: interest == null ? null : interestCategory,
+    );
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('house', '房貸', AccountKind.loan, -1200000),
+      ],
+      categories: starterCategories(),
+      entries: [
+        pay('a', DateTime.utc(2026, 8, 4), 8812, interest: 2500),
+        pay('b', DateTime.utc(2026, 9, 4), 11312),
+        pay('c', DateTime.utc(2026, 12, 4), 11312),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final balances = ledger.balanceService;
+    expect(balances.loanPaid('house'), [
+      (day: DateTime.utc(2026, 8, 4), amount: 8812),
+    ]);
+    // One dated ahead is not paid yet.
+    expect(balances.loanPaidWhole('house'), [
+      (day: DateTime.utc(2026, 9, 4), amount: 11312),
+    ]);
+  });
 }

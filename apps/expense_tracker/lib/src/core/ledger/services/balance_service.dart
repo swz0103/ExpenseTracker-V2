@@ -161,16 +161,32 @@ final class BalanceService {
     return null;
   }
 
-  /// The payments into [loan] booked by today, each its day and what it
-  /// paid in, in the loan's currency: what the months left of its term are
-  /// counted from (review 62, 1; review 69, 1; review 73, 1).
-  List<({DateTime day, int amount})> loanPaid(String loan) {
+  /// The payments into [loan] booked by today with their interest apart
+  /// (D131: the transfer's fee, spent under a category), each its day and the principal it
+  /// paid back, in the loan's currency: what the months left of its term
+  /// are counted from (review 62, 1; review 69, 1; review 73, 1).
+  List<({DateTime day, int amount})> loanPaid(String loan) =>
+      _loanPaid(loan, split: true);
+
+  /// The payments into [loan] booked by today with no interest apart, as
+  /// before D131 (review 76, 4): each its day and what it paid in, the
+  /// interest perhaps inside, which the count estimates from the loan's
+  /// schedule.
+  List<({DateTime day, int amount})> loanPaidWhole(String loan) =>
+      _loanPaid(loan, split: false);
+
+  List<({DateTime day, int amount})> _loanPaid(
+    String loan, {
+    required bool split,
+  }) {
     final today = _today();
     return [
       // Exception to as-of-today: one dated ahead is passed over here.
       // The amount is the principal paid back (review 73, 1).
       for (final e in _entries.ofAccount(loan))
-        if (e.to == loan && !e.date.isAfter(today))
+        if (e.to == loan &&
+            !e.date.isAfter(today) &&
+            (e.feeAs != null) == split)
           (day: e.date, amount: e.received ?? e.amount),
     ];
   }
