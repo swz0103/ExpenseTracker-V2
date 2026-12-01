@@ -74,4 +74,29 @@ void main() {
       );
     });
   });
+
+  test('review 50 6: no digit past the scale is taken, so nothing typed is '
+      'rounded away; the scale is the currency\'s', () {
+    final usd = AmountKeys('', scale: 2);
+    for (final k in ['1', '.', '0', '0', '5', '+', '2', '.', '5', '0', '0']) {
+      usd.press(k);
+    }
+    // 1.005 stops at 1.00; 2.500 at 2.50.
+    expect(usd.expression, '1.00+2.50');
+    // 1.00 + 2.50 = 3.50, 350 cents.
+    expect((usd.amount as AmountOk).minor, 350);
+    expect(usd.result, 3.5);
+    // A currency kept to three decimals types three: 1.005 is 1005.
+    final three = AmountKeys('', scale: 3);
+    for (final k in ['1', '.', '0', '0', '5', '9']) {
+      three.press(k);
+    }
+    expect(three.expression, '1.005');
+    expect((three.amount as AmountOk).minor, 1005);
+    // Yen: whole, no point at all.
+    final yen = AmountKeys('', scale: 0)
+      ..press('1')
+      ..press('.');
+    expect(yen.expression, '1');
+  });
 }

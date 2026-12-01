@@ -13,7 +13,8 @@ double? evaluate(String expression) => evaluateSum(expression)?.toDouble();
 /// operations, worked out as they are typed. Shared by the calculator
 /// sheet and the keys in 記一筆.
 final class AmountKeys {
-  AmountKeys(this.expression, {this.decimal = false});
+  AmountKeys(this.expression, {this.decimal = false, int? scale})
+    : scale = scale ?? (decimal ? 2 : 0);
 
   /// What was typed, such as `120+35`.
   String expression;
@@ -31,8 +32,10 @@ final class AmountKeys {
   /// What the expression comes to so far; null while it cannot be read.
   double? get value => evaluate(expression);
 
-  /// The decimals the amount is kept to.
-  int get scale => decimal ? 2 : 0;
+  /// The decimals the amount is kept to: the currency's
+  /// (`Currency.scaleOf`, review 50 6), else two with [decimal]. A digit
+  /// past them is not taken, so nothing typed is rounded away unseen.
+  final int scale;
 
   /// The amount to keep, in minor units of [scale] (whole NT$, or
   /// cents with [decimal]), or why there is none: a sum left open, such
@@ -52,7 +55,7 @@ final class AmountKeys {
       AmountRefused(problem: AmountProblem.tooLarge) => maxMinorUnits(scale),
       AmountRefused() => 0,
     };
-    return decimal ? minor / 100 : minor;
+    return scale == 0 ? minor : minor / BigInt.from(10).pow(scale).toInt();
   }
 
   /// Takes one key: a digit, `00`, `000`, `.`, an operation, `C` to clear
@@ -75,9 +78,15 @@ final class AmountKeys {
       case '.':
         // One point to a number, and only where decimals are kept.
         final number = expression.split(_operators).last;
-        if (!decimal || number.contains('.')) return;
+        if (scale == 0 || number.contains('.')) return;
         expression += number.isEmpty ? '0.' : '.';
       default:
+        // No more decimals than the amount is kept to (review 50 6).
+        final number = expression.split(_operators).last;
+        final point = number.indexOf('.');
+        if (point >= 0 && number.length - point - 1 + key.length > scale) {
+          return;
+        }
         if (expression.length < 18) expression += key;
     }
   }

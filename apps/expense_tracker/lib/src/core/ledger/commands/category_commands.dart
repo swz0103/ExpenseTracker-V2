@@ -183,6 +183,8 @@ final class CategoryCommands {
               warning: kept.warning,
               carry: kept.carry,
               since: _earlier(kept.since, budget.since),
+              // Within it, the kept budget's limits stand as they were.
+              earlier: within ? kept.earlier : const [],
             );
       _budgets.put(merged);
       unit.registerDirty(merged);

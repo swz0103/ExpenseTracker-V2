@@ -20,11 +20,12 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../model/subscriptions.dart';
+import '../model/recurring_totals.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
 import 'recurring_calendar.dart';
+import 'recurring_rows.dart' show RecurringFigureCell;
 import 'recurring_lists.dart';
 
 /// The colour of 定期交易, as on 更多.
@@ -220,15 +221,9 @@ class _RecurringPageState extends State<RecurringPage> {
       for (final r in ledger.recurring.all)
         if (!r.active) r,
     ];
-    var toCome = 0;
-    for (final list in plan.values) {
-      for (final d in list) {
-        if (!d.settled && !d.item.income) {
-          toCome += ledger.recurringService.worth(d.item);
-        }
-      }
-    }
-    final yearly = yearlyCostsOf(ledger).fold(0, (sum, r) => sum + r.$2);
+    final totals = recurringTotalsOf(ledger);
+    final toCome = totals.toCome(plan);
+    final yearly = totals.yearly;
     return CardGrid(columns: 3, gap: 8, [
       RecurringFigureCell(
         label: current ? '還沒扣' : '$month 月要扣',
@@ -324,5 +319,8 @@ Map<int, List<Due>> monthPlanOf(Ledger ledger, int year, int month) =>
     monthPlan(ledger.recurring, ledger.recurringService, year, month);
 
 /// What each active spending item of [ledger] costs over a year.
-List<(Recurring, int)> yearlyCostsOf(Ledger ledger) =>
-    yearlyCosts(ledger.recurring, ledger.recurringService, today: ledger.today);
+RecurringTotals recurringTotalsOf(Ledger ledger) => RecurringTotals(
+  ledger.recurring,
+  ledger.recurringService,
+  today: ledger.today,
+);

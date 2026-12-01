@@ -73,6 +73,7 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   RefundToOtherAccount() => '信用卡消費的退款要退回同一張卡',
   RefundOtherCurrency() => '退款要退回和原支出同一種幣別的帳戶',
   EntryDeleted() => '這筆已刪除，可到「最近刪除」救回',
+  RefundedPurchaseGone() => '這筆消費有退款，不能整筆改掉；請先刪除它的退款',
   RefundExceedsRemaining(:final left) => '超過可退金額 ${groupDigits(left)}',
   RefundedBeyondAmount() => '這筆已有退款，金額不能少於已退的金額',
   RefundedBeyondPart(:final category) => '這筆已有退款，「$category」的金額不能少於已退的金額',
@@ -100,3 +101,12 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   NegativeBudgetLimit() => '預算額度不能是負數',
   WarningOutOfRange() => '提醒比例要在 1% 到 100% 之間',
 };
+
+/// 代墊 chosen with no one to lend to yet (review 50 6).
+const lendToWhomWords = '請選擇代墊對象';
+
+/// A share lent of nothing, or less.
+const lentNotPositiveWords = '代墊的金額要大於 0';
+
+/// Shares lent past the whole amount, by [over], written.
+String lentOverTotalWords(String over) => '代墊的金額超過總額（多 $over）';

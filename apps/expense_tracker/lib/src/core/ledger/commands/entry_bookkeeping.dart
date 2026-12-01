@@ -1,5 +1,10 @@
 import 'package:ledger_entries/rules.dart'
-    show RecordIssue, RefundsCarried, RefundsRefused, SaleExceedsHolding;
+    show
+        RecordIssue,
+        RefundedPurchaseGone,
+        RefundsCarried,
+        RefundsRefused,
+        SaleExceedsHolding;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
@@ -126,6 +131,29 @@ final class EntryBookkeeping {
       (e.type == EntryType.expense || e.type == EntryType.income) &&
       !e.isRefund;
 
+  /// What a form's save, putting [entries] in place of those of [was],
+  /// lets go, worked out before it: the recurring items whose day an
+  /// entry taken away ([gone]), or no longer booking its item, stood for,
+  /// as a deletion lets it go (review 50 1, 5). A purchase refunds still
+  /// name is not taken away: [RefundedPurchaseGone] is thrown.
+  List<Recurring> unbooked(
+    List<Entry> entries, {
+    required Set<String> was,
+    required Set<String> gone,
+  }) {
+    if (gone.any(
+      (id) => _entries.refundsOf(id).any((r) => !gone.contains(r.id)),
+    )) {
+      throw RecordRefused(const [RefundedPurchaseGone()]);
+    }
+    final kept = {for (final e in entries) e.id: e};
+    return skipping([
+      for (final id in was)
+        if (_entries.byId(id) case final old? when old.recurring != null)
+          if (gone.contains(id) || kept[id]?.recurring != old.recurring) old,
+    ]).$1;
+  }
+
   /// The recurring items [removed] booked, each with the day it lets go:
   /// a booking deleted is a period skipped, not one to book again; and
   /// the day each entry of [removed] stood for, by its id.
@@ -141,6 +169,35 @@ final class EntryBookkeeping {
       days[e.id] = day;
     }
     return (changed.values.toList(), days);
+  }
+
+  /// Keeps [skipping] ([unbooked]) and the first bookings of [written]
+  /// ([firstBookings]) with their items, and returns every item changed,
+  /// for the write.
+  List<Recurring> keepRecurring(List<Recurring> skipping, List<Entry> written) {
+    _recurring.replaceExisting(skipping);
+    final first = firstBookings(written);
+    _recurring.replaceExisting(first);
+    return {
+      for (final r in [...skipping, ...first]) r.id: r,
+    }.values.toList();
+  }
+
+  /// The recurring items [written], just kept, give their first booking:
+  /// each with [Recurring.firstDue], the month of the day it settles
+  /// (review 50 2), so moving that booking later does not move the
+  /// item's first month. Items given it before are left.
+  List<Recurring> firstBookings(List<Entry> written) {
+    final changed = <String, Recurring>{};
+    for (final e in written) {
+      final id = e.recurring;
+      if (id == null || changed.containsKey(id)) continue;
+      final item = _recurring.byId(id);
+      if (item == null || item.firstDue != null) continue;
+      final day = _recurringService.dueDayOf(e) ?? e.date;
+      changed[id] = item.copyWith(firstDue: DateTime.utc(day.year, day.month));
+    }
+    return changed.values.toList();
   }
 
   /// The day each trashed entry of [ids] let go when it was deleted.

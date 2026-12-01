@@ -50,6 +50,124 @@ void main() {
     ]);
   });
 
+  test('IMP-02: an amount naming its currency makes the account in it; an '
+      'account kept in another refuses the line', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶,轉入帳戶,轉入金額,台幣金額\n'
+      '2026-10-01,支出,USD 12.50,美金帳戶,,,400\n'
+      '2026-10-02,支出,JPY 300,日圓信用卡,,,60\n'
+      '2026-10-03,轉帳,1000,台幣戶,歐元戶,EUR 30.00,\n'
+      '2026-10-04,支出,JPY 5,美元戶,,,1\n'
+      '2026-10-05,支出,7.25,美金帳戶,,,200\n',
+      fallback: 'cash',
+    );
+    final made = {for (final a in result.accounts) a.name: a};
+    expect(made['美金帳戶']!.currency, 'USD');
+    expect(made['歐元戶']!.currency, 'EUR');
+    expect(made['台幣戶']!.currency, 'TWD');
+    // A card is kept in NT\$ only: named in yen it is a bank account.
+    expect(
+      (made['日圓信用卡']!.currency, made['日圓信用卡']!.kind),
+      ('JPY', AccountKind.bank),
+    );
+    // 12.50 dollars is 1250 cents; 30 euros 3000; a line naming no
+    // currency reads in the account's own, 7.25 dollars 725 cents.
+    expect(
+      [for (final e in result.entries) (e.amount, e.received)],
+      [(1250, null), (300, null), (1000, 3000), (725, null)],
+    );
+    expect(result.problems, ['第 5 行：帳戶「美元戶」是美元，這一行的金額是日圓']);
+  });
+
+  test('review 53 4: the preview\'s total adds income and takes away '
+      'spending, per currency; transfers are left out', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶,轉入帳戶,台幣金額\n'
+      '2026-10-01,收入,50000,銀行,,\n'
+      '2026-10-02,支出,1000,銀行,,\n'
+      '2026-10-03,轉帳,3000,銀行,現金,\n'
+      '2026-10-04,支出,USD 12.50,美金帳戶,,400\n',
+      fallback: 'cash',
+    );
+    expect(result.problems, isEmpty);
+    // 50,000 - 1,000 = 49,000; US$12.50 spent is -1,250 cents.
+    expect(result.totals((_) => 'TWD'), {'TWD': 49000, 'USD': -1250});
+  });
+
+  test('review 53 5: a negative amount on a 支出 line is a refund of a '
+      'purchase it finds, else income; on a 收入 line, spending', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶,分類\n'
+      '2026-10-01,支出,1000,銀行,飲食日常\n'
+      '2026-10-02,支出,-200,銀行,飲食日常\n'
+      '2026-10-03,收入,-300,銀行,\n'
+      '2026-10-04,支出,-50,現金,\n',
+      fallback: 'cash',
+    );
+    expect(result.problems, isEmpty);
+    expect(
+      [for (final e in result.entries) (e.type, e.amount, e.refundOf != null)],
+      [
+        (EntryType.expense, 1000, false),
+        (EntryType.income, 200, true),
+        (EntryType.expense, 300, false),
+        (EntryType.income, 50, false),
+      ],
+    );
+  });
+
+  test('review 53 7: a debit card is a bank account, LINE Pay信用卡 a card '
+      'with the default days', () {
+    final result = importCsv(
+      importBookOf(emptyBook()),
+      '日期,類型,金額,帳戶\n'
+      '2026-10-01,支出,100,玉山簽帳金融卡\n'
+      '2026-10-01,支出,100,郵局金融卡\n'
+      '2026-10-01,支出,100,LINE Pay信用卡\n'
+      '2026-10-01,支出,100,LINE Pay\n'
+      '2026-10-01,支出,100,國泰世華卡\n',
+      fallback: 'cash',
+    );
+    expect(
+      [
+        for (final a in result.accounts)
+          (a.name, a.kind, a.closingDay, a.dueDay),
+      ],
+      [
+        ('玉山簽帳金融卡', AccountKind.bank, null, null),
+        ('郵局金融卡', AccountKind.bank, null, null),
+        ('LINE Pay信用卡', AccountKind.card, 1, 15),
+        ('LINE Pay', AccountKind.wallet, null, null),
+        ('國泰世華卡', AccountKind.card, 1, 15),
+      ],
+    );
+  });
+
+  test('review 4 F10: each entry of the book stands for one line of the '
+      'file; identical lines beyond it are brought in', () {
+    final ledger = emptyBook();
+    const text =
+        '日期,類型,金額,帳戶,備註\n'
+        '2026-10-01,支出,120,銀行,午餐\n'
+        '2026-10-01,支出,120,銀行,午餐\n'
+        '2026-10-01,支出,120,銀行,午餐\n';
+    final first = importCsv(importBookOf(ledger), text, fallback: 'cash');
+    expect(first.entries, hasLength(3));
+    // Keep one of the three, as if the other two were never imported.
+    addImport(ledger.entryCommands, first.only({0}));
+    final again = importCsv(importBookOf(ledger), text, fallback: 'cash');
+    expect(again.entries, hasLength(2));
+    expect(again.problems, ['第 2 行：帳本裡已經有這一筆']);
+    addImport(ledger.entryCommands, again);
+    expect(
+      importCsv(importBookOf(ledger), text, fallback: 'cash').entries,
+      isEmpty,
+    );
+  });
+
   test('every amount column is read as strictly as 金額: a fee, a tax, '
       'what a transfer brings in and the NT\$ worth, each said by its '
       'column (review 16: CSV per column)', () {
@@ -251,7 +369,7 @@ void main() {
     final entry = found.entries.single;
     expect((entry.account, entry.amount), ('usd', 1250));
     expect(entry.home, (12.5 * 32.1).round());
-    expect(toCsv(ledger.accounts, [entry]), contains(',12.50,美元,'));
+    expect(toCsv(ledger.accounts, [entry]), contains(',USD 12.50,美元,'));
   });
 
   test('R5/D123: a row worth at home at today\'s rate says it is an '
