@@ -7,6 +7,28 @@ import '../../../support/fuzz/search_fuzz.dart';
 void main() {
   searchFuzz();
 
+  test('P3 (review 50 4): a search reads the entries and what is typed '
+      'alike: 臺 as 台, full-width as ASCII, no spaces', () {
+    final book = Book(
+      entries: [
+        entry('a', amount: 120).withNote('臺北 午餐'),
+        entry('b', amount: 80).withNote('Ｇoogle Play'),
+      ],
+    );
+    List<String> found(String words) => [
+      for (final e in book.queries.search(words)) e.id,
+    ];
+    for (final words in ['臺北', '台北', '臺北午餐', '台北 午餐']) {
+      expect(found(words), ['a'], reason: words);
+    }
+    for (final words in ['google', 'ｇｏｏｇｌｅ', 'GOOGLEPLAY']) {
+      expect(found(words), ['b'], reason: words);
+    }
+    // An amount typed with a full-width keyboard.
+    expect(found('１２０'), ['a']);
+    expect(found('120'), ['a']);
+  });
+
   test('a group is led by its spending, the rest stand behind it', () {
     final paid = entry('paid', amount: 600, group: 'g');
     final forAmy = entry(
@@ -248,4 +270,17 @@ void main() {
     expect(book.queries.tradesInBookOrder('2330'), same(kept));
     expect(book.queries.tradesInBookOrder('0050').map((e) => e.id), ['x']);
   });
+}
+
+extension on Entry {
+  /// This entry with [note].
+  Entry withNote(String note) => Entry(
+    id: id,
+    date: date,
+    type: type,
+    amount: amount,
+    account: account,
+    category: category,
+    note: note,
+  );
 }

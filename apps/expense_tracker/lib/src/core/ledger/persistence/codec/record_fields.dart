@@ -74,7 +74,15 @@ const recordFields = <String, Set<String>>{
     'feeAs',
     'feeAsId',
   },
-  'budget': {'category', 'categoryId', 'limit', 'warning', 'carry', 'since'},
+  'budget': {
+    'category',
+    'categoryId',
+    'limit',
+    'warning',
+    'carry',
+    'since',
+    'earlier',
+  },
   'recurring': {
     'id',
     'name',
@@ -93,6 +101,7 @@ const recordFields = <String, Set<String>>{
     'auto',
     'skipped',
     'openFrom',
+    'firstDue',
   },
   'trash': {'on', 'entry', 'letGo'},
 };

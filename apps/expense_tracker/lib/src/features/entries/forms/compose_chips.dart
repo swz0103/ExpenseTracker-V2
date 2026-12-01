@@ -318,57 +318,53 @@ class OwedCard extends StatelessWidget {
       selected: picked,
       label: '$title，$when，$amount',
       onTap: onTap,
-      child: Material(
-        color: picked ? color.withValues(alpha: 0.12) : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: picked ? BorderSide(color: color, width: 1.5) : BorderSide.none,
-        ),
+      child: TintedChip(
+        color: color,
+        picked: picked,
+        radius: Radii.large,
+        width: 150,
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: SizedBox(
-            width: 150,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.s3,
-                Space.s2,
-                Space.s2,
-                Space.s2,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: TextSize.body,
-                            fontWeight: FontWeight.w700,
-                          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.s3,
+              Space.s2,
+              Space.s2,
+              Space.s2,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: TextSize.body,
+                          fontWeight: FontWeight.w700,
                         ),
-                        Text(when, maxLines: 1, style: mutedTiny),
-                        const SizedBox(height: Space.half),
-                        Text(
-                          amount,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: TextSize.title,
-                            fontWeight: FontWeight.w700,
-                            color: picked ? color : AppColors.ink,
-                          ),
+                      ),
+                      Text(when, maxLines: 1, style: mutedTiny),
+                      const SizedBox(height: Space.half),
+                      Text(
+                        amount,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: TextSize.title,
+                          fontWeight: FontWeight.w700,
+                          color: TintedChip.inkOf(color, picked: picked),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  _TickMark(picked: picked, color: color),
-                ],
-              ),
+                ),
+                _TickMark(picked: picked, color: color),
+              ],
             ),
           ),
         ),
@@ -428,22 +424,19 @@ class WordChip extends StatelessWidget {
     return TapArea(
       onTap: onTap,
       selected: picked,
-      child: Container(
+      child: TintedChip(
+        color: color,
+        picked: picked,
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s3,
           vertical: Space.s2,
-        ),
-        decoration: BoxDecoration(
-          color: picked ? color.withValues(alpha: 0.12) : AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.medium),
-          border: picked ? Border.all(color: color, width: 1.5) : null,
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: TextSize.small,
             fontWeight: FontWeight.w700,
-            color: picked ? color : AppColors.ink,
+            color: TintedChip.inkOf(color, picked: picked),
           ),
         ),
       ),

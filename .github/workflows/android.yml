@@ -27,6 +27,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android.yml'
+      - '.github/actions/sqlite3-prebuilt/**'
+      - 'tooling/sqlite3_prebuilt/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'packages/**'
@@ -84,6 +86,10 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
       - name: Build the APK
         working-directory: apps/expense_tracker
         run: |
@@ -244,6 +250,10 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
       - name: Build the App Bundle
         working-directory: apps/expense_tracker
         run: |

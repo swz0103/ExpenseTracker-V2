@@ -4,12 +4,14 @@ import 'package:core/constants/category_colors.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/typed_text.dart' show plainText;
+import 'package:domain/credit_cards.dart' show CardSchedule;
 import 'package:domain/data_exchange.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/import_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'import_export.dart';
+import 'import_lines.dart';
 
 /// A cell of the line being read, by its column ([ExchangeHeader.cell]).
 typedef ImportCell = String Function(ExchangeColumn column);
@@ -46,6 +48,10 @@ final class ImportReader {
   /// Refunds already given against spending in this file, by its id.
   final _refunded = <String, int>{};
 
+  /// How many lines of the file were left out as the same as an entry of
+  /// the book, by what makes them the same.
+  final _matched = <Object, int>{};
+
   /// The group each 群組 written in the file is kept under in the book.
   final _groupOf = <String, String>{};
   final _problems = <String>[];
@@ -81,35 +87,38 @@ final class ImportReader {
     return book.account(id);
   }
 
-  /// The account named [name], added when the book has none.
-  String _accountNamed(String name) {
+  /// The account named [name], added when the book has none: kept in
+  /// [currency], the one the line's amount names (IMP-02), else in NT\$.
+  /// A card or a loan is kept in NT\$ only, so one named in another
+  /// currency is made a bank account.
+  String _accountNamed(String name, {String? currency}) {
     if (name.isEmpty) return fallback;
     final known = _names[name];
     if (known != null) return known;
-    final kind = lineKindOf(name);
+    final code = currency ?? homeCode;
+    final named = accountKindNamed(name);
+    final kind = code != homeCode && named.isDebt ? AccountKind.bank : named;
     final card = kind == AccountKind.card;
     final made = Account(
       book.newId(),
       name,
       kind,
       0,
-      closingDay: card ? 1 : null,
-      dueDay: card ? 15 : null,
+      currency: code,
+      closingDay: card ? CardSchedule.defaultClosingDay : null,
+      dueDay: card ? CardSchedule.defaultDueDay : null,
     );
     _accounts.add(made);
     return _names[name] = made.id;
   }
 
-  static AccountKind lineKindOf(String name) {
-    bool has(List<String> words) => words.any(name.contains);
-    if (has(['現金', '零錢'])) return AccountKind.cash;
-    if (has(['悠遊', '一卡通', 'Pay', 'pay', '錢包', '支付'])) {
-      return AccountKind.wallet;
-    }
-    if (has(['信用卡']) || name.endsWith('卡')) return AccountKind.card;
-    if (has(['貸款', '房貸', '車貸', '信貸'])) return AccountKind.loan;
-    if (has(['代墊', '應收', '借出'])) return AccountKind.receivable;
-    return AccountKind.bank;
+  /// Why the account [id] cannot take an amount the line says is in
+  /// [currency]: it is kept in another; null when it can, or the line
+  /// names no currency (its amount is then in the account's own).
+  String? _currencyRefused(String id, String? currency) {
+    final kept = _account(id).currency;
+    if (currency == null || currency == kept) return null;
+    return importCurrencyWords(_account(id).name, kept: kept, read: currency);
   }
 
   /// The category named [name] for income or spending, added when the
@@ -204,7 +213,12 @@ final class ImportReader {
     final (id, taken) = _idOf(fileId);
     if (taken != null) return taken;
     _id = id!;
-    final account = _accountNamed(cell(ExchangeColumn.account));
+    final currency = AmountCell.codeOf(cell(ExchangeColumn.amount));
+    final account = _accountNamed(
+      cell(ExchangeColumn.account),
+      currency: currency,
+    );
+    if (_currencyRefused(account, currency) case final why?) return why;
     final from = _account(account);
     final (value, unreadable) = readCellAmount(
       cell,
@@ -212,13 +226,7 @@ final class ImportReader {
       from.currency,
     );
     if (unreadable != null) return unreadable;
-    final kind =
-        named ??
-        (value == null || value == 0
-            ? null
-            : value < 0
-            ? LineKind.expense
-            : LineKind.income);
+    final kind = lineKindRead(named, value);
     final stock = kind == LineKind.stock || kind == LineKind.split;
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
@@ -233,6 +241,25 @@ final class ImportReader {
         note,
         income: kind == LineKind.income,
       ),
+      LineKind.refund when named == LineKind.expense => switch (_refund(
+        cell,
+        day,
+        account,
+        from,
+        amount,
+        note,
+      )) {
+        importNoOriginalWords => _cashFlow(
+          cell,
+          day,
+          account,
+          from,
+          amount,
+          note,
+          income: true,
+        ),
+        final made => made,
+      },
       LineKind.refund => _refund(cell, day, account, from, amount, note),
       LineKind.transfer => _transfer(cell, day, account, from, amount, note),
       _ => _investment(cell, kind, day, account, from, amount, note),
@@ -268,7 +295,15 @@ final class ImportReader {
     }
     if (failure is RefundExceedsRemaining) return importNoOriginalWords;
     if (failure != null) return validationMessage(failure);
-    if (_already(book, made)) return '帳本裡已經有這一筆';
+    // One entry of the book stands for one line of the file (review 4
+    // F10): two lunches of 120 the same day, one kept, bring in the other.
+    final same = sameEntryKey(made);
+    final held = sameEntriesIn(book.entries, made);
+    final matched = _matched[same] ?? 0;
+    if (matched < held) {
+      _matched[same] = matched + 1;
+      return '帳本裡已經有這一筆';
+    }
     if (made.isRefund) {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
     }
@@ -319,7 +354,7 @@ final class ImportReader {
       category: category,
       parts: parts,
       note: note,
-      merchant: income ? '' : cell(ExchangeColumn.merchant),
+      merchant: cell(ExchangeColumn.merchant),
       tags: ExchangeColumn.tags.cell.read(cell(ExchangeColumn.tags)),
       installments: card && !income
           ? ExchangeColumn.installments.cell.read(
@@ -429,7 +464,9 @@ final class ImportReader {
   ) {
     final into = cell(ExchangeColumn.into);
     if (into.isEmpty) return '轉帳要填轉入帳戶';
-    final to = _accountNamed(into);
+    final arrived = AmountCell.codeOf(cell(ExchangeColumn.received));
+    final to = _accountNamed(into, currency: arrived);
+    if (_currencyRefused(to, arrived) case final why?) return why;
     final target = _account(to);
     if (from.kind == AccountKind.card) return '信用卡不能轉出，請記成支出';
     final (charged, feeProblem) = readCellAmount(cell, ExchangeColumn.fee);
@@ -582,18 +619,3 @@ final class ImportReader {
     );
   }
 }
-
-// Exception to as-of-today: a duplicate check looks at every entry written.
-bool _already(ImportBook book, Entry entry) => book.entries
-    .inMonth(entry.date.year, entry.date.month)
-    .any(
-      (e) =>
-          e.date == entry.date &&
-          e.type == entry.type &&
-          e.amount == entry.amount &&
-          e.account == entry.account &&
-          e.note == entry.note &&
-          e.to == entry.to &&
-          e.holding == entry.holding &&
-          e.shares == entry.shares,
-    );

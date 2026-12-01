@@ -24,6 +24,7 @@ final class Recurring {
     this.auto = false,
     this.skipped = const {},
     this.openFrom,
+    this.firstDue,
   });
 
   final String id;
@@ -39,6 +40,13 @@ final class Recurring {
   /// for again even when no booking is left from before (D66); null when
   /// none was.
   final DateTime? openFrom;
+
+  /// The first day of the month of the first day its first booking
+  /// settled, kept when that booking was written (review 50 2): its days
+  /// are asked for from that month on, wherever its bookings are dated
+  /// since. Null for an item never booked, or one of a book kept before
+  /// (brought up by book step 7).
+  final DateTime? firstDue;
 
   /// Booked by itself on its day, when the ledger is next opened, rather
   /// than confirmed each time.
@@ -79,6 +87,7 @@ final class Recurring {
     Set<DateTime>? skipped,
     String? merchant,
     DateTime? openFrom,
+    DateTime? firstDue,
   }) => Recurring(
     id: id,
     name: name ?? this.name,
@@ -96,6 +105,7 @@ final class Recurring {
     auto: auto ?? this.auto,
     skipped: skipped ?? this.skipped,
     openFrom: openFrom ?? this.openFrom,
+    firstDue: firstDue ?? this.firstDue,
   );
 
   /// The days of [year]/[month] it falls due and was not let go.

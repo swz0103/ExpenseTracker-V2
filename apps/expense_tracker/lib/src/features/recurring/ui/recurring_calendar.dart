@@ -13,6 +13,7 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
 import '../../../core/widgets/problem_note.dart';
 import '../model/recurring_schedule.dart';
+import '../model/recurring_totals.dart';
 import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
@@ -22,6 +23,8 @@ import 'package:design/month_grid.dart';
 import 'package:design/motion.dart';
 import 'package:design/words/words.dart';
 
+import '../../../core/messages/recurring_messages.dart'
+    show skipDayWords, skippedDayWords;
 import 'recurring_rows.dart';
 
 /// The grey of a day with several items, or with all of them booked.
@@ -99,6 +102,7 @@ class RecurringCalendar extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
+                // Exception to words on a fill: white mixed in, not words.
                 colors: [Color.lerp(color, AppColors.onSolid, 0.15)!, color],
               ),
             );
@@ -126,7 +130,7 @@ class RecurringCalendar extends StatelessWidget {
         : (Glyph.other, AppColors.muted);
     final isChosen = d == chosen;
     final fill = _fillOf(color, single: single, busy: items.isNotEmpty);
-    final onColor = single && !Shade.dark ? AppColors.onSolid : AppColors.ink;
+    final onColor = single && !Shade.dark ? wordsOn(color) : AppColors.ink;
     final number = _number(
       d,
       today: isToday,
@@ -222,7 +226,7 @@ class RecurringCalendar extends StatelessWidget {
       return GlyphIcon(
         glyph,
         size: 16,
-        color: Shade.dark ? color : AppColors.onSolid,
+        color: Shade.dark ? color : wordsOn(color),
         tinted: false,
       );
     }
@@ -327,10 +331,11 @@ class _DayItemsState extends State<RecurringDayItems> {
     final away = day.difference(todayDay).inDays;
     final allSettled = items.isNotEmpty && items.every((x) => x.settled);
     final overdue = items.any((x) => !x.settled) && away < 0;
-    final total = items.fold(
-      0,
-      (sum, x) => sum + ledger.recurringService.worth(x.item),
-    );
+    final total = RecurringTotals(
+      ledger.recurring,
+      ledger.recurringService,
+      today: ledger.today,
+    ).onDay(items);
     final when = away == 0
         ? Words.today
         : away > 0
@@ -433,13 +438,15 @@ class _DayItemsState extends State<RecurringDayItems> {
     ),
   );
 
-  /// The small button at a row's end: 入帳 or 恢復.
+  /// A small button at a row's end: 入帳, 略過 or 恢復.
   Widget _rowButton(
     String label,
     Color fill,
     VoidCallback onPressed, {
     Color? ink,
+    Key? key,
   }) => FilledButton(
+    key: key,
     onPressed: onPressed,
     style: solidButton(
       fill,
@@ -486,6 +493,44 @@ class _DayItemsState extends State<RecurringDayItems> {
             : AppColors.ink,
       ),
     );
+    final row = Row(
+      children: [
+        !x.settled
+            ? SquareIcon(glyph, color, size: 40)
+            : Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(Radii.medium),
+                ),
+                alignment: Alignment.center,
+                child: GlyphIcon(glyph, size: 20, color: AppColors.muted),
+              ),
+        const SizedBox(width: Space.s3),
+        Expanded(child: _itemWords(item.name, line, color, due: due)),
+        const SizedBox(width: Space.s2),
+        amount,
+        if (due) ...[
+          const SizedBox(width: Space.s2),
+          _rowButton('入帳', markColor, () => widget.onBook(item, x.day)),
+        ] else if (skipped) ...[
+          const SizedBox(width: Space.s2),
+          _rowButton(
+            Words.unarchive,
+            AppColors.white,
+            ink: AppColors.accent,
+            () => refusalShown(
+              context,
+              () => ledger.recurringCommands.unskip(item, x.day),
+            ),
+          ),
+        ] else if (booked != null) ...[
+          const SizedBox(width: Space.s2),
+          const GlyphIcon(Glyph.check, size: 20, color: AppColors.muted),
+        ],
+      ],
+    );
     return ColorCard(
       controlsInside: true,
       color: color,
@@ -494,95 +539,30 @@ class _DayItemsState extends State<RecurringDayItems> {
       onTap: () => booked == null ? widget.onEdit(item) : widget.onOpen(booked),
       label: '${item.name}，${line.replaceAll(' · ', '，')}',
       padding: const EdgeInsets.all(Space.s2),
-      child: Row(
-        children: [
-          !x.settled
-              ? SquareIcon(glyph, color, size: 40)
-              : Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(Radii.medium),
-                  ),
-                  alignment: Alignment.center,
-                  child: GlyphIcon(glyph, size: 20, color: AppColors.muted),
+      child: due
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                row,
+                // 略過 on a line of its own, under 入帳: a narrow phone keeps
+                // the name and the amount whole (review 47 1).
+                const SizedBox(height: Space.s1),
+                _rowButton(
+                  skipDayWords,
+                  AppColors.white,
+                  ink: AppColors.accent,
+                  key: Keys.recurringSkip(item.id, x.day),
+                  () {
+                    final said = refusalShown(
+                      context,
+                      () => ledger.recurringCommands.skip(item, x.day),
+                    );
+                    if (said) showNote(context, skippedDayWords(x.day));
+                  },
                 ),
-          const SizedBox(width: Space.s3),
-          Expanded(child: _itemWords(item.name, line, color, due: due)),
-          const SizedBox(width: Space.s2),
-          amount,
-          if (due) ...[
-            const SizedBox(width: Space.s2),
-            _rowButton('入帳', markColor, () => widget.onBook(item, x.day)),
-          ] else if (skipped) ...[
-            const SizedBox(width: Space.s2),
-            _rowButton(
-              Words.unarchive,
-              AppColors.white,
-              ink: AppColors.accent,
-              () => refusalShown(
-                context,
-                () => ledger.recurringCommands.unskip(item, x.day),
-              ),
-            ),
-          ] else if (booked != null) ...[
-            const SizedBox(width: Space.s2),
-            const GlyphIcon(Glyph.check, size: 20, color: AppColors.muted),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// A small grey cell along the bottom: a label over a figure.
-class RecurringFigureCell extends StatelessWidget {
-  const RecurringFigureCell({
-    super.key,
-    required this.label,
-    required this.value,
-    this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColorCard(
-      color: AppColors.faint,
-      amount: 0.22,
-      radius: Radii.large,
-      onTap: onTap,
-      label: '$label $value',
-      padding: const EdgeInsets.fromLTRB(
-        Space.s3,
-        Space.s2,
-        Space.s2,
-        Space.s2,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OneLine(
-            label,
-            style: const TextStyle(
-              fontSize: TextSize.caption,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: Space.half),
-          OneLine(
-            value,
-            style: const TextStyle(
-              fontSize: TextSize.body,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
+              ],
+            )
+          : row,
     );
   }
 }

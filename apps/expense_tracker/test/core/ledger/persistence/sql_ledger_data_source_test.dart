@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart'
+    show markCurrent;
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
@@ -100,6 +102,8 @@ void main() {
     final demo = demoLedger();
     final opened = EncryptedDatabase.open(file, key);
     store = opened;
+    // A book this version keeps: no book step is due at the opening.
+    opened.write(markCurrent);
     await SqlLedgerDataSource(opened).keep(
       WriteBatch(
         accounts: demo.accounts.all,

@@ -185,6 +185,13 @@ final class EntryDeleted extends RecordIssue {
   const EntryDeleted();
 }
 
+/// A purchase that refunds still name, taken out of the book by a form
+/// that wrote it as something else (wholly 代墊, say): the refunds would
+/// be left naming nothing (review 50 1).
+final class RefundedPurchaseGone extends RecordIssue {
+  const RefundedPurchaseGone();
+}
+
 /// A refund of more than is left to refund.
 final class RefundExceedsRemaining extends RecordIssue {
   const RefundExceedsRemaining(this.left);
@@ -218,6 +225,12 @@ final class RefundedOtherCurrency extends RecordIssue {
 /// A spending with refunds dated after one of them (review 61 4).
 final class RefundedBeforeSpending extends RecordIssue {
   const RefundedBeforeSpending();
+}
+
+/// A refund dated before the spending it gives back (review 63 #1), the
+/// mirror of [RefundedBeforeSpending].
+final class RefundBeforeSpending extends RecordIssue {
+  const RefundBeforeSpending();
 }
 
 /// A part of a split of nothing, or less.

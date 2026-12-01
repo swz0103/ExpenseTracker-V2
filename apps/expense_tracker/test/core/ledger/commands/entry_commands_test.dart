@@ -199,6 +199,18 @@ void main() {
       expect(live(ledger), ['buy', 'ref', 'g1', 'g2', 'a']);
     });
 
+    test('one put back from the trash already: the undo brings back the '
+        'rest (review 63 #3)', () {
+      final ledger = book20();
+      final removed = ledger.entryCommands.removeAll(['a', 'buy']);
+      final a = ledger.trash.all.firstWhere((t) => t.entry.id == 'a');
+      expect(ledger.entryCommands.restoreTrashed(a), isTrue);
+      expect(ledger.entryCommands.restoreAll(removed), isTrue);
+      expect(trashed(ledger), isEmpty);
+      expect(live(ledger), containsAll(['a', 'buy', 'ref']));
+      expect(ledger.problem.value, isNull);
+    });
+
     test('a purchase stays with its refund', () {
       // The refund is on 舊, closed; the purchase on 銀行, open.
       final ledger = book20(refundOn: 'old');

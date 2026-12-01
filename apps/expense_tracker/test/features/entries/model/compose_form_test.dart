@@ -1065,6 +1065,74 @@ void main() {
     }
   });
 
+  test('P2 (review 50 3): NT\$ into US\$ is suggested at the selling rate, '
+      'and the rate is said', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      ],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      rates: const {'USD': 32.0},
+      sellRates: const {'USD': 32.5},
+    );
+    final out = ComposeForm(l, type: EntryType.transfer)
+      ..account = 'bank'
+      ..to = 'usd';
+    out.setAmount(32500);
+    // 32,500 / 32.5 = US$1,000.00, 100,000 cents.
+    expect(out.receivedValue, 100000);
+    expect(out.receivedRateLine, '臺銀即期賣出 32.5');
+    final back = ComposeForm(l, type: EntryType.transfer)
+      ..account = 'usd'
+      ..to = 'bank';
+    back.setAmount(100000);
+    // US$1,000 at the buying 32.0: NT$32,000.
+    expect(back.receivedValue, 32000);
+    expect(back.receivedRateLine, '臺銀即期買入 32');
+    // Typed, nothing is said of a rate.
+    out.received = 99000;
+    expect(out.receivedRateLine, isNull);
+  });
+
+  test('review 45 4: a day of a month kept as one figure names the month\'s '
+      'end, not its first day', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [
+        Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      ],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      rates: const {'USD': 32.0},
+      history: MarketHistory(
+        buying: DatedFigures({
+          'USD': {
+            BusinessDate(2025, 6, 1): 30.0,
+            BusinessDate(2025, 7, 1): 31.0,
+          },
+        }),
+        foldedMonths: {BusinessDate(2025, 6, 1)},
+      ),
+      dataSource: _Nowhere(),
+    );
+    ComposeForm on(DateTime date) => ComposeForm(l, type: EntryType.expense)
+      ..account = 'usd'
+      ..date = date
+      ..setAmount(10000);
+    expect(on(DateTime.utc(2025, 6, 4)).homeRateLine, '臺銀 2025/6 月底即期買入 30');
+    // July 1 is a day's own board, not folded: its day is named.
+    expect(on(DateTime.utc(2025, 7, 4)).homeRateLine, contains('2025/7/1'));
+  });
+
   // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40 and its
   // refund of 80 split 48 / 32, opened in the composer.
   group('D126: a purchase with refunds, changed in the form', () {

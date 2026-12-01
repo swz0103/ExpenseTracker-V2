@@ -4,7 +4,7 @@
 import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
 import 'package:core/money/price.dart' show timesPrice;
 
-import 'package:design/display/amount.dart';
+import 'package:design/display/amount.dart' show groupDigits;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
@@ -447,7 +447,7 @@ final class ComposeForm {
   /// (a split of one part included, though it is kept as no split).
   String? get problem {
     if (goneProblem case final said?) return said;
-    if (mode == ComposeMode.lend && to.isEmpty) return '請選擇代墊對象';
+    if (mode == ComposeMode.lend && to.isEmpty) return lendToWhomWords;
     if (lending) return _lendingProblem;
     final found = ledger.entryValidator.validate(
       build(wholeSplit: true),
@@ -473,9 +473,11 @@ final class ComposeForm {
   int? keptSaleCost;
 
   String? get _lendingProblem {
-    if (amount <= 0) return '請輸入金額';
-    if (lent!.any((p) => p.$2 <= 0)) return '代墊的金額要大於 0';
-    if (own < 0) return '代墊的金額超過總額（多 ${groupDigits(-own)}）';
+    if (amount <= 0) {
+      return validationMessage(const MissingAmount(trade: false));
+    }
+    if (lent!.any((p) => p.$2 <= 0)) return lentNotPositiveWords;
+    if (own < 0) return lentOverTotalWords(groupDigits(-own));
     for (final e in buildAll()) {
       final was = ledger.entries.byId(e.id);
       final found = ledger.entryValidator.validate(e, replacing: was);
@@ -524,6 +526,21 @@ final class ComposeForm {
   }
 
   /// The entry as the form now stands. A split of one part is kept as
+  /// The recurring item the entry books: the opened entry's or the
+  /// draft's, while it is still of the item's kind (spending or income).
+  /// Made a transfer, a trade or the other kind, it books the item no
+  /// more, and saving it lets its day go (review 50 5); one whose item is
+  /// gone keeps the link as it was.
+  String? _bookingOf(EntryType kind) {
+    final id = keptOwnRecurring ?? editing?.recurring ?? draft?.recurring;
+    if (id == null) return null;
+    final item = ledger.recurring.byId(id);
+    if (item == null) return id;
+    return kind == (item.income ? EntryType.income : EntryType.expense)
+        ? id
+        : null;
+  }
+
   /// none, unless [wholeSplit], for its part to be checked.
   Entry build({bool wholeSplit = false}) {
     final kind = type;
@@ -559,7 +576,7 @@ final class ComposeForm {
           : reducing
           ? -shares
           : shares,
-      recurring: keptOwnRecurring ?? editing?.recurring ?? draft?.recurring,
+      recurring: _bookingOf(kind),
       merchant: kind == EntryType.expense ? merchant : '',
       tags: refund != null
           ? refund.tags
