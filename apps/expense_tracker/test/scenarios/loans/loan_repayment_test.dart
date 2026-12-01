@@ -63,10 +63,17 @@ void main() {
     // A book with no 利息 yet is given it once, on the first repayment.
     expect(ledger.categories.byName('利息').id, isEmpty);
     final pay = ledger.transferDrafts.repay('house', principal: 1, interest: 1);
-    final first = feeCategoriesOf(ledger, [pay]);
+    final first = feeCategoriesOf(ledger.categories, ledger.entries, [
+      pay,
+    ], today: ledger.today);
     expect([for (final c in first) c.name], ['利息']);
     ledger.categoryCommands.addCategory(first.single);
-    expect(feeCategoriesOf(ledger, [pay]), isEmpty);
+    expect(
+      feeCategoriesOf(ledger.categories, ledger.entries, [
+        pay,
+      ], today: ledger.today),
+      isEmpty,
+    );
     expect(ledger.categories.all.where((c) => c.name == '利息'), hasLength(1));
     ledger.entryCommands.add(
       ledger.transferDrafts

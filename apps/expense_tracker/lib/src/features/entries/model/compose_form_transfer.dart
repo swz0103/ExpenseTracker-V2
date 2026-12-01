@@ -18,8 +18,23 @@ extension TransferFields on ComposeForm {
       return old.feeAs;
     }
     return ledger.account(to).kind == AccountKind.loan
-        ? loanInterestOf(ledger).name
+        ? _loanInterest.name
         : null;
+  }
+
+  /// [loanInterestOf] the loan paid into, worked out once for it.
+  ({String? name, Category? add}) get _loanInterest {
+    if (_interestOf[this] case (final loan, final pick) when loan == to) {
+      return pick;
+    }
+    final pick = loanInterestOf(
+      ledger.categories,
+      ledger.entries,
+      loan: to,
+      today: ledger.today,
+    );
+    _interestOf[this] = (to, pick);
+    return pick;
   }
 
   /// What the fee is called: 利息 on a payment into a loan, else 手續費.
@@ -50,20 +65,59 @@ extension TransferFields on ComposeForm {
   }
 }
 
-/// The spending category of a loan's interest in [ledger]
-/// ([loanInterestCategory]): its name, and the category to make with the
-/// save when the book has none yet.
-({String? name, Category? add}) loanInterestOf(Ledger ledger) =>
-    loanInterestCategory((name) {
-      final found = ledger.categories.byName(name);
-      return found.id.isEmpty ? null : found;
-      // Exception to as-of-today: the latest interest of any day names its category.
-    }, ledger.entries.all.reversed);
+/// The spending category of [loan]'s interest in a book of [categories]
+/// and [entries] by [today] ([loanInterestCategory]): its name, and the
+/// category to make with the save when the book has none yet.
+({String? name, Category? add}) loanInterestOf(
+  CategoryReader categories,
+  EntryReader entries, {
+  required String loan,
+  required DateTime today,
+}) => loanInterestCategory(
+  (name) {
+    final found = categories.byName(name);
+    return found.id.isEmpty ? null : found;
+  },
+  // Exception to as-of-today: one dated ahead is passed over in it.
+  entries.all.reversed,
+  loan: loan,
+  today: today,
+);
 
-/// The categories [made]'s fees go under that [ledger] has none of yet:
-/// a loan repayment's interest the first time one is saved (D131), made
-/// in the same save (review 62, 8).
-List<Category> feeCategoriesOf(Ledger ledger, List<Entry> made) {
-  final add = loanInterestOf(ledger).add;
-  return add != null && made.any((e) => e.feeAs == add.name) ? [add] : const [];
+/// The interest pick of a form, by the loan it was worked out for: the
+/// book does not change while the form is open, so a rebuild does not
+/// look through it again.
+final _interestOf = Expando<(String, ({String? name, Category? add}))>();
+
+/// The categories [made]'s fees go under that a book of [categories] and
+/// [entries] by [today] has none of yet: a loan repayment's interest the
+/// first time one is saved (D131), made in the same save (review 62, 8).
+/// Looked up again here, once, should one have been added since.
+List<Category> feeCategoriesOf(
+  CategoryReader categories,
+  EntryReader entries,
+  List<Entry> made, {
+  required DateTime today,
+}) {
+  for (final e in made) {
+    final (loan, kept) = (e.to, e.feeAs);
+    if (loan == null || kept == null) continue;
+    final add = loanInterestOf(
+      categories,
+      entries,
+      loan: loan,
+      today: today,
+    ).add;
+    if (add != null && add.name == kept) return [add];
+  }
+  return const [];
 }
+
+/// [feeCategoriesOf] in the book of [form], as its save writes [made].
+List<Category> feeCategoriesFor(ComposeForm form, List<Entry> made) =>
+    feeCategoriesOf(
+      form.ledger.categories,
+      form.ledger.entries,
+      made,
+      today: form.ledger.today,
+    );

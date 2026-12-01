@@ -124,7 +124,7 @@ abstract final class OpeningWords {
   static const title = '期初餘額';
 
   /// The field's title on a card or loan: what was owed at the start.
-  static const debtTitle = '期初欠款';
+  static const debtTitle = Words.owedFromStart;
 
   /// Under the field: what changing it does, apart from 目前餘額.
   static const detail = '記第一筆之前就有的金額；改這裡會讓目前餘額跟著變，不會新增對帳調整';
