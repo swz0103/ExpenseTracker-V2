@@ -68,6 +68,17 @@ class RemindersDeviceTest {
     }
 
     @Test
+    fun anotherNoticeOfTheAppStaysWhenThePlanIsHandedOver() {
+        // Review 56 finding 2: as the sideload build posts 「新版本」.
+        Reminders.show(context, 900, "新版本", "", "", tag = "updates", channel = CHANNEL)
+        Reminders.show(context, 4246, "繳卡費", "", "", tag = "due:test-gone", channel = CHANNEL)
+        Reminders.replace(context, emptyList(), wanted = emptySet())
+        val tags = manager.settledTags { "updates" in it && "due:test-gone" !in it }
+        assertTrue("updates" in tags)
+        assertTrue("due:test-gone" !in tags)
+    }
+
+    @Test
     fun aDueItemIsConfirmedAndShownLockedInTheAppsWords() {
         // NAT-1: the app hands its words over with the plan; they are kept
         // for the alarms going off while it is closed.

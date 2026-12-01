@@ -28,6 +28,20 @@ class RemindersTest {
         assertEquals(0L, Reminders.wallClock(2026, 3, 5, 7, 15, utc) % 60_000)
     }
 
+    // Review 56 finding 2: a plan handed over takes away only reminders.
+    @Test
+    fun onlyRemindersNoLongerWantedAreTakenAway() {
+        val wanted = setOf("due:kept")
+        assertEquals(true, Reminders.clears("due:paid", wanted))
+        assertEquals(true, Reminders.clears("nudge", wanted))
+        assertEquals(true, Reminders.clears("budget:food", wanted))
+        assertEquals(false, Reminders.clears("due:kept", wanted))
+        // The sideload build's 「新版本」, the test notification, untagged.
+        assertEquals(false, Reminders.clears("updates", emptySet()))
+        assertEquals(false, Reminders.clears("test", emptySet()))
+        assertEquals(false, Reminders.clears(null, emptySet()))
+    }
+
     // Review 56 finding 1: the tap and 「確認入帳」 are keyed to the alert,
     // not to its slot, so a later alert in the same slot cannot rewrite them.
     @Test
