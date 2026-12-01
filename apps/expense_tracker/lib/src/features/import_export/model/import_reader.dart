@@ -8,12 +8,13 @@ import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/typed_text.dart' show plainText;
 import 'package:domain/credit_cards.dart' show CardSchedule;
 import 'package:domain/data_exchange.dart';
+import 'package:ledger_import_export/calc/exchange_cells.dart';
+import 'package:ledger_import_export/calc/import_lines.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/import_messages.dart';
 import '../../../core/messages/validation_messages.dart';
-import 'import_export.dart';
-import 'import_lines.dart';
+import 'import_book.dart';
 
 /// A cell of the line being read, by its column ([ExchangeHeader.cell]).
 typedef ImportCell = String Function(ExchangeColumn column);
@@ -36,8 +37,7 @@ final class ImportReader {
   final _categories = <Category>[];
 
   /// Every category of the book and of this file, by name, the book's
-  /// first where two share one: found at once, not looked for line by
-  /// line through them all.
+  /// first where two share one: found at once, not line by line.
   final Map<String, Category> _categoryByName;
 
   /// The lines read, with the line each came from.
@@ -309,7 +309,7 @@ final class ImportReader {
     // One entry of the book stands for one line of the file (review 4
     // F10): two lunches of 120 the same day, one kept, bring in the other.
     final same = sameEntryKey(made);
-    final held = sameEntriesIn(book.entries, made);
+    final held = sameEntriesIn(book.entries.inMonth, made);
     final matched = _matched[same] ?? 0;
     if (matched < held) {
       _matched[same] = matched + 1;

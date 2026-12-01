@@ -9,7 +9,7 @@ library;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+import 'package:expense_tracker/src/features/import_export/model/import_book.dart'
     show importBookOf;
 import 'package:flutter_test/flutter_test.dart';
 

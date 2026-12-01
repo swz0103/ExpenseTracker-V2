@@ -9,7 +9,7 @@ import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+import 'package:expense_tracker/src/features/import_export/model/import_book.dart'
     show importBookOf;
 
 /// The test backup people restore to try the app with real-looking data:

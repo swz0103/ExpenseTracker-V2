@@ -1,11 +1,11 @@
 import 'package:design/words/words.dart';
+import 'package:ledger_import_export/calc/invoice_qr.dart';
+import 'package:ledger_import_export/calc/invoices.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart'
     show categoryGoneWords, personGoneWords;
 import 'compose_form.dart';
-import 'invoice_qr.dart';
-import 'invoices.dart';
 
 // How a form starts other than empty: from a paper e-invoice, from a
 // usual entry, or from a form put aside, checked against the book as it
@@ -23,8 +23,8 @@ extension StartFields on ComposeForm {
     mark = EntryMark.invoice;
     more = true;
     category = guessCategory(
-      ledger.entryQueryService,
-      ledger.categories,
+      ledger.entryQueryService.categoryAt(merchant),
+      () => ledger.categories.forEntries(income: false).map((c) => c.name),
       merchant,
       [for (final item in invoice.items) item.name].join(' '),
     );

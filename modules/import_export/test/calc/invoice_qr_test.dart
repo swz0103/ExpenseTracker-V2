@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:expense_tracker/src/features/entries/model/invoice_qr.dart';
+import 'package:ledger_import_export/calc/invoice_qr.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

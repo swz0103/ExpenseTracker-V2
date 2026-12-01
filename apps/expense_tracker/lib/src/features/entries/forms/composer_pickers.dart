@@ -13,11 +13,13 @@ import '../../../core/widgets/pickers.dart';
 import '../../../core/widgets/pickers_days.dart';
 import '../model/compose_form.dart';
 import '../../../core/messages/installment_messages.dart';
-import '../../../core/messages/invoice_messages.dart';
 import '../../../core/messages/scan_messages.dart';
 import '../../../core/platform/scan.dart';
-import '../model/invoices.dart';
-import '../model/invoice_qr.dart';
+
+import 'package:ledger_import_export/calc/invoice_qr.dart';
+import 'package:ledger_import_export/calc/invoices.dart';
+import 'package:ledger_import_export/model/words.dart' show InvoiceMessages;
+
 import 'compose_widgets.dart';
 import 'holding_choices.dart';
 
@@ -213,7 +215,11 @@ extension ComposerPickers on ComposerState {
       sayNote(InvoiceMessages.notLeft);
       return;
     }
-    if (invoiceRecorded(composerLedger.entries, invoice.date, invoice.number)) {
+    if (invoiceRecorded(
+      composerLedger.entries.inMonth,
+      invoice.date,
+      invoice.number,
+    )) {
       sayNote(InvoiceMessages.recorded(invoice.number));
       return;
     }
