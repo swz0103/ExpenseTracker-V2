@@ -418,25 +418,10 @@ final class EntryCommands {
   }
 
   bool _restoreAll(List<Entry> taken) {
-    // What the trash holds now, not the snapshot taken at the delete: an
-    // entry put back, edited and deleted again comes back as last kept
-    // (review 65 #2). One emptied from the trash since is gone for good,
-    // and told (review 65 #3).
-    final all = <Entry>[];
-    var gone = 0;
-    for (final e in taken) {
-      if (_entries.byId(e.id) != null) continue;
-      final kept = _trash.entryOf(e.id);
-      if (kept == null) {
-        gone++;
-      } else {
-        all.add(kept);
-      }
-    }
-    if (all.isEmpty) {
-      if (gone > 0) _told.report(GoneForGood(gone));
-      return gone == 0;
-    }
+    // The trash's copies, and any emptied from it since, told (review 65).
+    final (back: all, :gone) = _trash.backOf(taken, _entries.byId);
+    if (gone > 0) _told.report(GoneForGood(gone));
+    if (all.isEmpty) return gone == 0;
     final held = _heldBack(all);
     final removed = [
       for (final e in all)
@@ -470,11 +455,7 @@ final class EntryCommands {
       ),
     );
     if (back.isNotEmpty) _told.changed(const {Topic.recurring});
-    if (held.isNotEmpty) {
-      _told.report(StayedInTrash(held.length));
-    } else if (gone > 0) {
-      _told.report(GoneForGood(gone));
-    }
+    if (held.isNotEmpty) _told.report(StayedInTrash(held.length));
     return held.isEmpty && gone == 0;
   }
 
