@@ -9,6 +9,9 @@ void main() {
     expect((d.year, d.month, d.day), (2026, 2, 7));
     expect(d.date, BusinessDate(2026, 2, 7));
     expect(d.monthKey, 202602);
+    // The month back from its key: its first day.
+    expect(Day.ofMonthKey(d.monthKey).ymd, 20260201);
+    expect(Day.ofMonthKey(d.monthKey), d.firstOfMonth);
     expect(Day.stored(20260207), d);
   });
 

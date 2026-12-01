@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/money/amount_parser.dart';
 import 'package:flutter/material.dart';
 
@@ -222,15 +223,13 @@ class _FilterSheetState extends State<_FilterSheet> {
     final today = _today;
     for (final span in [_Span.week, _Span.thirty]) {
       final start = today.subtract(Duration(days: span.days! - 1));
-      if (_sameDay(range.end, today) && _sameDay(range.start, start)) {
+      if (BusinessDate.of(range.end) == BusinessDate.of(today) &&
+          BusinessDate.of(range.start) == BusinessDate.of(start)) {
         return span;
       }
     }
     return _Span.custom;
   }
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
 
   void _pickSpan(int index) {
     final span = _Span.values[index];
