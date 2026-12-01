@@ -1,3 +1,4 @@
+import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,5 +34,21 @@ void main() {
       find.bySemanticsLabel(RegExp('^車貸，原借 400,000，尚欠 300,000，已還 25%')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('review 58, 1: the demo friend owing 3,200 from the start '
+      'is not 沒有欠款, and what they owe adds up', (tester) async {
+    final ledger = demoLedger();
+    final owed = ledger.reportService.owedBy('lent');
+    expect(
+      owed.fold(0, (sum, o) => sum + o.$2),
+      ledger.balanceService.balance('lent'),
+    );
+    expect(owed.last.$1.id, 'opening:lent');
+    await show(tester, 360, 1, height: 800, book: ledger);
+    await go(tester, ['更多', '代墊與借貸']);
+    final label = find.bySemanticsLabel(RegExp('^代墊朋友，欠你'));
+    expect(label, findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^代墊朋友.*沒有欠款')), findsNothing);
   });
 }

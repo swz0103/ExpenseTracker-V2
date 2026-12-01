@@ -331,7 +331,10 @@ void main() {
     tester,
   ) async {
     await open(tester, start: demoLedger());
-    expect(find.text('沒有待收回的'), findsOneWidget);
+    // The 3,200 owed from the start is still owed (review 58, 1).
+    expect(find.text('沒有待收回的'), findsNothing);
+    expect(find.textContaining('1 筆還沒收回'), findsOneWidget);
+    expect(find.text('期初欠款'), findsOneWidget);
     await go(tester, ['~更多選項', '刪除']);
     expect(find.byKey(Keys.confirm), findsNothing);
     expect(ledger.accounts.contains('lent'), isFalse);
