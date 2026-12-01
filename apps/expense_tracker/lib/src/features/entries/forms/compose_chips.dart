@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
+
 import '../../../core/ledger/ledger.dart';
 
 import 'package:design/glyphs.dart';
@@ -322,7 +324,7 @@ class OwedCard extends StatelessWidget {
         color: color,
         picked: picked,
         radius: Radii.large,
-        width: 150,
+        width: Controls.card,
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,

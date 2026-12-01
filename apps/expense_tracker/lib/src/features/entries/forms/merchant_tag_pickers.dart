@@ -181,7 +181,7 @@ class _TagPickerState extends State<TagPicker> {
           onPressed: () => widget.onDone(_picked),
           style: solidButton(
             AppColors.accent,
-            minimumSize: Size.fromHeight(44),
+            minimumSize: Size.fromHeight(Space.target),
           ),
           child: const Text(Words.done),
         ),

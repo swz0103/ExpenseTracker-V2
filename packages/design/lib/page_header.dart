@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'sizes.dart';
 import 'glyphs.dart';
 import 'components/one_line.dart';
 import 'theme.dart';
@@ -23,7 +24,7 @@ class PageHeader extends StatelessWidget {
     // Clear room under the status bar before the title; taller when the
     // phone's text is larger.
     return Container(
-      constraints: const BoxConstraints(minHeight: 60),
+      constraints: const BoxConstraints(minHeight: Controls.tall),
       margin: const EdgeInsets.only(top: Space.s2),
       child: Row(
         children: [

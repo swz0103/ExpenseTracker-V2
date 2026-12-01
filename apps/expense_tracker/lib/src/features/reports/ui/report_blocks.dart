@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
@@ -307,7 +308,7 @@ class ReportBlock extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(glyph, color, size: 32),
+              SquareIcon(glyph, color, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Expanded(
                 child: OneLine(

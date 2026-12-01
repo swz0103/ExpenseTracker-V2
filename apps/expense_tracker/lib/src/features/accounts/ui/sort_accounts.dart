@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/haptics.dart';
 
 import '../../../core/widgets/icons.dart';
@@ -78,7 +79,7 @@ class SortAccountsPageState extends State<SortAccountsPage> {
       },
       // 48 dp to tap, with the padding.
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 24),
+        constraints: const BoxConstraints(minHeight: Space.s6),
         child: const Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -119,7 +120,7 @@ class SortAccountsPageState extends State<SortAccountsPage> {
           ),
           child: Row(
             children: [
-              SquareIcon(accountIcon(a), color, size: 30),
+              SquareIcon(accountIcon(a), color, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Expanded(
                 child: Text(

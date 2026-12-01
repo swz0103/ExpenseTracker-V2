@@ -1,5 +1,6 @@
 import 'package:design/words/words.dart';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
@@ -217,7 +218,7 @@ class _OptionCell<T> extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              RoundIcon(option.icon, option.color, size: 40),
+              RoundIcon(option.icon, option.color, size: IconTile.row),
               const SizedBox(height: Space.s2),
               Text(
                 option.label,
@@ -400,7 +401,7 @@ class _AccountChoice extends StatelessWidget {
         borderRadius: radius,
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: Controls.tall),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: Space.s2,

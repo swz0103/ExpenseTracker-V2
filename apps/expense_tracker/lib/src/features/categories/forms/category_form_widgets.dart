@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
@@ -91,7 +92,7 @@ class SubcategoryTile extends StatelessWidget {
                     color: AppColors.ink,
                   ),
                 )
-              : SquareIcon(glyph, color, size: 36),
+              : SquareIcon(glyph, color, size: IconTile.row),
           const SizedBox(height: Space.s2),
           Text(
             label,

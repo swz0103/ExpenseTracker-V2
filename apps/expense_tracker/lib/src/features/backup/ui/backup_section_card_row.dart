@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/findable.dart';
 
 import 'package:shell/setting_topic.dart';
@@ -164,7 +165,7 @@ class BackupCard extends StatelessWidget {
               label: title,
               child: Row(
                 children: [
-                  SquareIcon(glyph, color, size: 40),
+                  SquareIcon(glyph, color, size: IconTile.row),
                   const SizedBox(width: Space.s4),
                   Expanded(
                     child: Text(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sizes.dart';
 import '../controls.dart';
 import '../glyphs.dart';
 import '../theme.dart';
@@ -60,7 +61,7 @@ class CenterPanel extends StatelessWidget {
           children: [
             Row(
               children: [
-                SquareIcon(glyph, color, size: 56),
+                SquareIcon(glyph, color, size: IconTile.hero),
                 const SizedBox(width: Space.s4),
                 Expanded(
                   child: Column(
@@ -198,7 +199,7 @@ class PanelButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.large),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(minHeight: Controls.tall),
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(

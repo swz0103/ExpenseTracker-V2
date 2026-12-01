@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sizes.dart';
 import '../controls.dart';
 import '../glyphs.dart';
 import '../haptics.dart';
@@ -92,7 +93,7 @@ class FigureCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(icon, color, size: 30),
+              SquareIcon(icon, color, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Expanded(
                 child: OneLine(
@@ -181,7 +182,7 @@ class HeroFigure extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(icon, AppColors.accent, size: 30),
+              SquareIcon(icon, AppColors.accent, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Flexible(child: OneLine(label, style: accentLabel)),
               ?beside,

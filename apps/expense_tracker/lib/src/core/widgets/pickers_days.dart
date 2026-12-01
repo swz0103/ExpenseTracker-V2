@@ -124,7 +124,10 @@ class _DayChoicesState extends State<DayChoices> {
         child: Center(
           // At least 40 across, and taller with the phone's largest text.
           child: Container(
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            constraints: const BoxConstraints(
+              minWidth: Space.s10,
+              minHeight: Space.s10,
+            ),
             decoration: BoxDecoration(
               color: picked ? chosenFill(widget.color) : null,
               shape: BoxShape.circle,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'sizes.dart';
 import 'keys.dart';
 import 'components/colours.dart';
 import 'components/panels.dart';
@@ -152,7 +153,7 @@ class DialogChoice extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.large),
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
+          constraints: const BoxConstraints(minHeight: Controls.row),
           child: Center(
             child: Text(
               label,

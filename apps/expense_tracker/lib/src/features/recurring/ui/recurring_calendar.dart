@@ -1,4 +1,5 @@
 import 'package:core/time/utc_days.dart';
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -383,7 +384,10 @@ class _DayItemsState extends State<RecurringDayItems> {
               const Spacer(),
               TextButton(
                 onPressed: widget.onAdd,
-                style: wordButton(AppColors.accent, minimumSize: Size(0, 48)),
+                style: wordButton(
+                  AppColors.accent,
+                  minimumSize: Size(0, Space.target),
+                ),
                 child: const Text(
                   '＋ 新增',
                   style: TextStyle(fontWeight: FontWeight.w800),
@@ -445,7 +449,7 @@ class _DayItemsState extends State<RecurringDayItems> {
     style: solidButton(
       fill,
       ink: ink,
-      minimumSize: Size(0, 44),
+      minimumSize: Size(0, Space.target),
       radius: Radii.medium,
       padding: const EdgeInsets.symmetric(horizontal: Space.s4),
     ),
@@ -498,7 +502,7 @@ class _DayItemsState extends State<RecurringDayItems> {
       child: Row(
         children: [
           !x.settled
-              ? SquareIcon(glyph, color, size: 40)
+              ? SquareIcon(glyph, color, size: IconTile.row)
               : Container(
                   width: 40,
                   height: 40,

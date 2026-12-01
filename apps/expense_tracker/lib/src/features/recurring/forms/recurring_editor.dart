@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:design/sizes.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:design/display/amount.dart';
@@ -287,7 +288,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
     final ink = deepOf(color);
     return Row(
       children: [
-        SquareIcon(iconFor(category.icon), color, size: 48),
+        SquareIcon(iconFor(category.icon), color, size: IconTile.large),
         const SizedBox(width: Space.s3),
         Expanded(
           child: TextField(

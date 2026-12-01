@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -164,7 +165,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     };
     return Row(
       children: [
-        SquareIcon(glyph, color, size: 52),
+        SquareIcon(glyph, color, size: IconTile.hero),
         const SizedBox(width: Space.s4),
         Expanded(
           child: Column(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../sizes.dart';
+
 import 'package:flutter/rendering.dart';
 
 import '../glyphs.dart';
@@ -59,7 +62,7 @@ class CenterHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 60),
+      constraints: const BoxConstraints(minHeight: Controls.tall),
       margin: const EdgeInsets.only(top: Space.s2),
       child: _HeaderRow(
         children: [
