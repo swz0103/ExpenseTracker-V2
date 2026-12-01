@@ -25,6 +25,7 @@ runs:
       env:
         PROJECTS: ${{ inputs.projects }}
         PUB: ${{ inputs.pub }}
+        TARGETS: ${{ inputs.targets }}
       run: |
         set -euo pipefail
         args=()
@@ -35,13 +36,15 @@ runs:
         done <<< "$PROJECTS"
         version=$(python3 -I tooling/sqlite3_prebuilt/prefetch.py --print-version "${args[@]}")
         echo "version=$version" >> "$GITHUB_OUTPUT"
+        # A cache key may not hold commas.
+        echo "targets=${TARGETS//,/-}" >> "$GITHUB_OUTPUT"
         printf '%s\n' "${args[@]}" > "$RUNNER_TEMP/sqlite3-prebuilt-args"
     # Only files whose sha256 matched are ever written to this directory.
     # v6.1.0
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ~/.cache/sqlite3-prebuilt
-        key: sqlite3-prebuilt-${{ steps.sqlite3.outputs.version }}-${{ inputs.targets }}
+        key: sqlite3-prebuilt-${{ steps.sqlite3.outputs.version }}-${{ steps.sqlite3.outputs.targets }}
     - name: Fetch, verify and pre-warm
       shell: bash
       env:
