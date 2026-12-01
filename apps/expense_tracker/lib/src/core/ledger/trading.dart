@@ -21,7 +21,7 @@ bool quotable(String code) => isTaiwanSymbol(code);
 /// Suggested charges for the composer, from the ledger's own Taiwan rules
 /// (`TaiwanTradeCharges`, `TaiwanRates`), so what it suggests is what the
 /// ledger would work out. The person can still type what was charged.
-final _twd = Currency.of('TWD');
+final _twd = Currency.of(Currency.ntd);
 
 Money _ntd(int amount) => Money(_twd, BigInt.from(amount));
 

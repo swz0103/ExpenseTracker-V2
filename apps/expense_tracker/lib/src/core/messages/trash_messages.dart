@@ -6,9 +6,13 @@ import '../ledger/ledger.dart';
 
 import 'package:design/display/amount.dart';
 
+/// Why a refund whose purchase is gone for good is not put back (D127).
+const originalGoneNote = '這筆退款的原消費已永久刪除，無法再放回';
+
 /// What to ask before putting an entry back that [hold] stands in the way
-/// of (D78): the title, the yes and the words under it.
-(String, String, String) restoreQuestion(RestoreHold hold) => switch (hold) {
+/// of (D78): the title, the yes and the words under it; null when it is
+/// not asked but refused ([OriginalGone], said with [originalGoneNote]).
+(String, String, String)? restoreQuestion(RestoreHold hold) => switch (hold) {
   ClosedAccounts(:final accounts) => (
     '「${accounts.map((a) => a.name).join('」「')}」已封存',
     '解除封存並放回',
@@ -19,7 +23,7 @@ import 'package:design/display/amount.dart';
     '一起放回',
     '這筆退款的原消費「${original.entry.title}」也已刪除，要一起放回嗎？',
   ),
-  OriginalGone() => ('原消費已永久刪除', '仍要放回', '這筆退款的原消費已不在帳本，放回後不會沖回任何消費'),
+  OriginalGone() => null,
 };
 
 /// Why an undo left [count] deleted entries in the trash (D78): what they

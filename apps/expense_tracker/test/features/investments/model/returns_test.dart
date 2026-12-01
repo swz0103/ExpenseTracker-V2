@@ -110,6 +110,108 @@ void main() {
     expect(returnsOf(ledger).nextDividend('2330'), isNull);
   });
 
+  group('a split or a reduction after a dividend (review 52 #2)', () {
+    final now = DateTime.utc(2026, 11, 25);
+    Entry reshape(String id, int amount, int shares, {bool split = false}) =>
+        Entry(
+          id: id,
+          date: DateTime.utc(2026, 6, 18),
+          type: EntryType.dividend,
+          amount: amount,
+          account: 'bank',
+          category: '投資',
+          holding: '0056',
+          shares: shares,
+          split: split,
+        );
+    final bought = trade(
+      'b',
+      DateTime.utc(2025, 10, 1),
+      EntryType.buy,
+      200000,
+      shares: 1000,
+    );
+    // NT$2,000 on 1,000 shares: NT$2 a share.
+    final paid = trade(
+      'd',
+      DateTime.utc(2026, 1, 20),
+      EntryType.dividend,
+      2000,
+    );
+
+    test('a 1-for-2 split leaves the guess as it was', () {
+      final ledger = book(today: now, [
+        bought,
+        paid,
+        reshape('s', 0, 1000, split: true),
+      ]);
+      expect(ledger.holding('0056')!.shares, 2000);
+      // NT$1 a share after the split on 2,000 shares: 2,000 (it said
+      // 4,000).
+      final guesses = returnsOf(ledger).expectedDividends();
+      expect(
+        [for (final g in guesses) (g.month, g.amount)],
+        [(DateTime.utc(2027), 2000)],
+      );
+      expect(returnsOf(ledger).nextDividend('0056')?.amount, 2000);
+    });
+
+    test('a 50% reduction leaves it as it was too', () {
+      final ledger = book(today: now, [bought, paid, reshape('r', 5000, -500)]);
+      // 500 shares, each paid what two were: 2,000 (it said 1,000).
+      expect(
+        [for (final g in returnsOf(ledger).expectedDividends()) g.amount],
+        [2000],
+      );
+    });
+  });
+
+  test('no yearly return once a starting position is sold, as while it is '
+      'held (review 52 #1)', () {
+    Ledger started(List<Entry> entries) => Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 10000000)],
+      categories: [],
+      entries: entries,
+      holdings: const [
+        Holding(
+          '0056',
+          '0056',
+          shares: 1000,
+          price: 100,
+          cost: 100000,
+          change: 0,
+        ),
+      ],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final buy = trade(
+      'b',
+      DateTime.utc(2026, 1, 10),
+      EntryType.buy,
+      100000,
+      shares: 1000,
+    );
+    final held = started([buy]);
+    expect(returnsOf(held).rate(code: '0056'), isNull);
+    // FIFO takes the starting lot: it said +482% a year at a flat price.
+    final sold = started([
+      buy,
+      trade(
+        's',
+        DateTime.utc(2026, 3, 1),
+        EntryType.sell,
+        100000,
+        shares: 1000,
+      ),
+    ]);
+    expect(sold.holdings.lotsOf('0056').any((l) => l.isOpening), isFalse);
+    expect(returnsOf(sold).rate(code: '0056'), isNull);
+    expect(returnsOf(sold).rate(), isNull);
+  });
+
   test('R26: on 29 February the last year and two years start after the '
       '28th, not after 1 March', () {
     final ledger = book(today: DateTime.utc(2028, 2, 29), [

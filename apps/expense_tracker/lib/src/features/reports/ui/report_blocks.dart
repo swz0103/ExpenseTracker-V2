@@ -71,7 +71,7 @@ class ReportReadout extends StatelessWidget {
                 _figure('支', expense, AppColors.negative),
                 _figure('餘', left, AppColors.ofBalance(left)),
                 if (worth case final w?)
-                  _figure('淨資產', w, AppColors.investment),
+                  _figure(Words.netWorth, w, AppColors.investment),
               ],
             ),
           ),

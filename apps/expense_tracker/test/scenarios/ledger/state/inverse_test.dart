@@ -137,9 +137,14 @@ void main() {
   test('D2 delete -> trash restore restores', () {
     final r = inverse('D2 delete->trash restore', (l, t) {
       final s0 = state(l);
+      // A purchase goes with its refunds, and comes back with them (D127).
+      final going = 1 + l.entries.refundsOf(t.id).length;
       if (l.entryCommands.remove(t.id) == null) return null;
-      if (l.trash.all.length != 1) return 'trash has ${l.trash.all.length}';
-      if (!l.entryCommands.restoreTrashed(l.trash.all.first)) {
+      if (l.trash.all.length != going) {
+        return 'trash has ${l.trash.all.length}, expected $going';
+      }
+      final own = l.trash.all.firstWhere((x) => x.entry.id == t.id);
+      if (!l.entryCommands.restoreTrashed(own)) {
         return 'trash restore refused: ${l.problem.value}';
       }
       return diff(s0, state(l));

@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
@@ -291,7 +293,7 @@ class AccountChoices extends StatelessWidget {
         if (currency == null || a.currency == currency) a,
     ];
     final groups = [
-      ('銀行', {AccountKind.bank}),
+      (Words.bankKind, {AccountKind.bank}),
       ('現金', {AccountKind.cash}),
       ('卡片與電子支付', {AccountKind.card, AccountKind.wallet}),
       ('其他', {AccountKind.loan, AccountKind.receivable}),

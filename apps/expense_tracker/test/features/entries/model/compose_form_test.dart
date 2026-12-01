@@ -880,4 +880,119 @@ void main() {
       expect(form.receivedValue, 3000);
     });
   });
+
+  // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40 and its
+  // refund of 80 split 48 / 32, opened in the composer.
+  group('D126: a purchase with refunds, changed in the form', () {
+    Ledger refunded() => Ledger(
+      today: day,
+      accounts: const [
+        Account('bank2', '銀行二', AccountKind.bank, 100000),
+        Account('card', '卡', AccountKind.card, 0, closingDay: 5, dueDay: 20),
+      ],
+      categories: [
+        Category('飲食', 'food', 0xFF5C9A83),
+        Category('交通', 'home', 0xFF5B8DB0),
+      ],
+      entries: [
+        Entry(
+          id: 'p',
+          date: day,
+          type: EntryType.expense,
+          amount: 100,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+        ),
+        Entry(
+          id: 'r',
+          date: day,
+          type: EntryType.income,
+          amount: 80,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 48), ('交通', 32)],
+          refundOf: 'p',
+        ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    ComposeForm opened(Ledger l) =>
+        ComposeForm(l, type: EntryType.expense, editing: l.entries.byId('p'));
+
+    Map<String, int> october(Ledger l) => l.reportService.spendingBetween(
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 10, 31),
+    );
+
+    void save(ComposeForm f) =>
+        f.ledger.entryCommands.save(f.buildAll(), replacing: f.openedIds);
+
+    test('an amount below the refund is said before saving', () {
+      final f = opened(refunded())
+        ..parts = null
+        ..setAmount(50);
+      expect(f.problem, '這筆已有退款，金額不能少於已退的金額');
+    });
+
+    test('a split part below its refund is said before saving', () {
+      final f = opened(refunded())..parts = [('飲食', 20), ('交通', 80)];
+      expect(f.problem, '這筆已有退款，「飲食」的金額不能少於已退的金額');
+    });
+
+    test('the category changed: the refund follows, nothing below zero', () {
+      final l = refunded();
+      final f = opened(l)
+        ..parts = null
+        ..category = '交通';
+      expect(f.problem, isNull);
+      save(f);
+      final r = l.entries.byId('r')!;
+      expect((r.category, r.parts), ('交通', const <(String, int)>[]));
+      // 100 − 80 under 交通.
+      expect(october(l), {'交通': 20});
+    });
+
+    test('the account changed: the refund goes back there too', () {
+      final l = refunded();
+      final f = opened(l)..account = 'bank2';
+      expect(f.problem, isNull);
+      save(f);
+      expect(l.entries.byId('r')!.account, 'bank2');
+      expect(l.balanceService.balance('card'), 0);
+    });
+  });
+
+  test('R43 5: a split ends, under its first part, on a foreign account', () {
+    final l = Ledger(
+      today: day,
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+      ],
+      categories: [
+        Category('飲食', 'food', 0xFF5C9A83),
+        Category('交通', 'home', 0xFF5B8DB0),
+      ],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final form = ComposeForm(l, type: EntryType.expense)
+      ..setAmount(1000)
+      ..category = '交通'
+      ..parts = [('飲食', 600), ('交通', 400)];
+    form.account = 'bank';
+    expect(form.parts, [('飲食', 600), ('交通', 400)]);
+    form.account = 'usd';
+    expect(form.parts, isNull);
+    final built = form.build();
+    expect((built.category, built.parts), ('飲食', const <(String, int)>[]));
+  });
 }

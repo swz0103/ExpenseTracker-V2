@@ -18,8 +18,25 @@ abstract final class Words {
   static const interest = '利息';
   static const lend = '代墊';
 
+  /// A card's cashback and its annual fee: the tag and the note an entry
+  /// of either carries; what it is, is its mark (D52).
+  static const reward = '回饋';
+  static const annualFee = '年費';
+
+  // What the book is worth (D63): what is held, what is owed, and the two
+  // together.
+  static const netWorth = '淨資產';
+  static const assets = '資產';
+  static const debts = '負債';
+
   // What a book holds.
   static const account = '帳戶';
+
+  /// An account's kind, as its form names the choice, and the two kinds
+  /// its pills name short.
+  static const accountKind = '類型';
+  static const bankKind = '銀行';
+  static const walletKind = '支付';
   static const category = '分類';
   static const tag = '標籤';
   static const merchant = '商家';

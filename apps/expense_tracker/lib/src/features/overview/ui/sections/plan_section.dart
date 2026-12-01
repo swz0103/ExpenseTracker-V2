@@ -64,14 +64,7 @@ class PlanSection extends StatelessWidget {
     final current = today.year == year && today.month == m;
     // 本月 only when the month shown is this month.
     final shown = monthWord(year, m, today: today);
-    final whole = ledger.budgets.forCategory(allSpending);
-    final status = limit == 0
-        ? null
-        : budgetStatus(
-            spent: spent,
-            limit: limit,
-            warningPercent: whole.warning,
-          );
+    final status = ledger.budgetService.wholeStatus(year, m);
     final used = limit <= 0 ? 0 : percent(spent, limit);
     return ColorCard(
       color: ToolColors.budgets,

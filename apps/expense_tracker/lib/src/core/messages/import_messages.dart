@@ -17,6 +17,17 @@ import 'package:design/words/words.dart';
 
 import 'amount_messages.dart' show boardTooOldWords;
 
+/// How an import tells a line already in the book, as the import form
+/// explains it.
+const duplicateRules =
+    'CSV：編號已在帳本裡；或同一天、同類型、同金額、同帳戶、同備註（轉帳再看轉入帳戶，'
+    '股票再看代號與股數）都相同，就當作已經記過。'
+    '電子發票：備註裡已有同一個發票號碼；或同一天、同商家、同金額、'
+    '標了「${Words.invoice}」標籤的紀錄。檔案裡重複的發票也只算一次。';
+
+/// Why a whole file is left out: a quote on [line] cannot be read.
+String unreadableFileWords(int line) => '第 $line 行的引號看不懂，整個檔案沒有匯入';
+
 /// Why a day of an imported file is not taken (D93).
 String dayProblemWords(DayProblem problem) => switch (problem) {
   DayProblem.unreadable => '日期看不懂',

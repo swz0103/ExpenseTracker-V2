@@ -22,3 +22,7 @@ String installmentPlan(
       ? '${countOf(count, CountUnit.periods)} · 每期 ${money(rest)}'
       : '${countOf(count, CountUnit.periods)} · 首期 ${money(first)}，其後每期 ${money(rest)}';
 }
+
+/// A card's instalment row: what the next statement bills of a purchase,
+/// as [amount] writes it, refunds taken off (review 48 #3).
+String nextInstalment(String amount) => '下期 $amount';

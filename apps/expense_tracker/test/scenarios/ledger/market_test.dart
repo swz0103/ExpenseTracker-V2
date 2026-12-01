@@ -176,6 +176,7 @@ void main() {
 
     late EncryptedDatabase store;
     late FixedClock sourceClock;
+    late _Pages pages;
 
     Future<SqlLedgerDataSource> source() async {
       final directory = Directory.systemTemp.createTempSync('market-');
@@ -192,7 +193,7 @@ void main() {
         open.store,
         clock: sourceClock,
         market: MarketDataGateway(
-          transport: _Pages(() => daily, () => spot),
+          transport: pages = _Pages(() => daily, () => spot),
           clock: () => now,
         ),
       );
@@ -455,6 +456,52 @@ void main() {
       expect(await data.refreshRates(), isTrue);
       expect(data.doubtfulRates, isEmpty);
       expect(data.market().rates['USD'], closeTo(3.18, 1e-9));
+    });
+
+    test('a stock not traded today keeps its close and is not said to have '
+        'none (review 52 #5)', () async {
+      final data = await source();
+      expect(await data.refreshQuotes(['2330']), isTrue);
+      // The next day's list leaves 2330 out; TPEx has no 2330 either.
+      daily = '[{"Date":"1150930","Code":"0050","ClosingPrice":"62.75"}]';
+      now = now.add(const Duration(hours: 1));
+      await data.refreshQuotes(['2330']);
+      expect(data.unquoted, isEmpty);
+      expect(data.exchangesUnreachable, isFalse);
+      expect(tsmc(data), 1234.5);
+    });
+
+    test('offline, the closes kept stand and it says so once, not 抓不到 '
+        'for each (review 52 #5)', () async {
+      final first = await source();
+      expect(await first.refreshQuotes(['2330', '0050']), isTrue);
+      // Opened again with no connection: nothing fetched this run.
+      pages.down = true;
+      final data = SqlLedgerDataSource(
+        store,
+        clock: sourceClock,
+        market: MarketDataGateway(transport: pages, clock: () => now),
+      );
+      expect(await data.refreshQuotes(['2330', '0050']), isFalse);
+      expect(data.unquoted, isEmpty);
+      expect(data.exchangesUnreachable, isTrue);
+      expect(tsmc(data), 1234.5);
+    });
+
+    test('on a phone west of Taipei, today\'s Taipei close is taken '
+        '(review 52 #6)', () async {
+      await source();
+      // 07:00 UTC: 15:00 on 9/30 in Taipei, 23:00 on 9/29 in Los Angeles.
+      now = DateTime.utc(2026, 9, 30, 7);
+      daily = closes('1150930', '1,240.00');
+      final abroad = SqlLedgerDataSource(
+        store,
+        clock: FixedClock(UtcInstant(now), offset: const Duration(hours: -8)),
+        market: MarketDataGateway(transport: pages, clock: () => now),
+      );
+      expect(await abroad.refreshQuotes(['2330']), isTrue);
+      expect(abroad.unquoted, isEmpty);
+      expect(abroad.market().quotedOn, DateTime.utc(2026, 9, 30));
     });
 
     test('a close dated after today is not taken (F7)', () async {
@@ -729,11 +776,19 @@ final class _Pages implements MarketTransport {
   final String Function() daily;
   final String Function() spot;
 
+  /// While set, nothing answers: the phone is offline.
+  var down = false;
+
   @override
   Future<MarketResponse> get(Uri uri) async {
+    if (down) throw const SocketException('offline');
     if (uri == MarketDataGateway.twseUri) return MarketResponse(200, daily());
     if (uri == MarketDataGateway.bankRatesUri) {
       return MarketResponse(200, spot());
+    }
+    // TPEx lists none of the stocks asked.
+    if (uri == MarketDataGateway.tpexUri) {
+      return const MarketResponse(200, '[]');
     }
     return const MarketResponse(404, '');
   }

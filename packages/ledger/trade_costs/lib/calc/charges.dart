@@ -11,6 +11,13 @@ const fullFeePerMillion = 1425;
 
 const _million = 1000000;
 
+/// The least fee a broker charges on a board lot, in NT$: the one source
+/// of NT$20 (review 52 #7).
+const defaultMinimumFee = 20;
+
+/// The least fee on an odd lot (fewer than 1000 shares), in NT$: NT$1.
+const defaultOddLotMinimumFee = 1;
+
 /// Suggested Taiwan brokerage fee and securities transaction tax for a
 /// trade; the user can still type what the broker actually charged.
 /// Amounts are in whole New Taiwan dollars and rounded down, as brokers do.
@@ -20,8 +27,8 @@ final class TaiwanTradeCharges {
   /// than 1000 shares) at least [oddLotMinimumFee].
   TaiwanTradeCharges({
     this.discountBasisPoints = 10000,
-    int minimumFee = 20,
-    int oddLotMinimumFee = 1,
+    int minimumFee = defaultMinimumFee,
+    int oddLotMinimumFee = defaultOddLotMinimumFee,
   }) : minimumFee = Money(_twd, BigInt.from(minimumFee)),
        oddLotMinimumFee = Money(_twd, BigInt.from(oddLotMinimumFee)) {
     if (!BrokerDiscountRange.holds(discountBasisPoints) ||
@@ -108,4 +115,4 @@ Money supplementaryPremium(Money gross, {required BusinessDate paidOn}) {
   );
 }
 
-final _twd = Currency.of('TWD');
+final _twd = Currency.of(Currency.ntd);

@@ -892,7 +892,7 @@ void main() {
     expect(trashed['mark'], 'invoice');
   });
 
-  test('step 5: a loan keeps the day of its first payment (D131, review '
+  test('step 6: a loan keeps the day of its first payment (D131, review '
       '53, 2); one paid nothing yet is left without', () async {
     final s = open();
     Map<String, Object?> loan(String id) => {
@@ -930,5 +930,149 @@ void main() {
     expect(ledger.account('car').loan?.start, DateTime.utc(2026, 2, 15));
     expect(rowsOf(store!, 'account')['new']!.containsKey('loanStart'), isFalse);
     expect(ledger.account('new').loan?.start, isNull);
+  });
+
+  // Review 49 1: a book at version 2 (or 4) whose purchase is split 飲食
+  // 60 / 交通 40, refunded 50 the old way, under 飲食 with no split, one
+  // of them in the trash.
+  group('step 5: refunds in the trash are given their share too', () {
+    Map<String, Object?> row(Map<String, Object?> json) => {
+      ...json,
+      'date': '2026-10-01',
+      'account': 'a1',
+      '_v': 2,
+    };
+    final purchase = row({
+      'id': 'p',
+      'type': 'expense',
+      'amount': 100,
+      'categoryId': 'c-food',
+      'parts': [
+        {'categoryId': 'c-food', 'amount': 60},
+        {'categoryId': 'c-car', 'amount': 40},
+      ],
+    });
+    final refund = row({
+      'id': 'r1',
+      'type': 'income',
+      'amount': 50,
+      'categoryId': 'c-food',
+      'refundOf': 'p',
+    });
+    String trashed(Map<String, Object?> entry) =>
+        jsonEncode({'on': '2026-10-02', 'entry': entry, '_v': 2});
+
+    void base(RowWriter w, {int version = 2, String currency = 'TWD'}) {
+      w.put(
+        'account',
+        'a1',
+        jsonEncode({
+          'id': 'a1',
+          'name': '現金',
+          'kind': 'bank',
+          'opening': 0,
+          'currency': currency,
+        }),
+      );
+      for (final (id, name) in [('c-food', '飲食'), ('c-car', '交通')]) {
+        w.put(
+          'category',
+          id,
+          jsonEncode({'id': id, 'name': name, 'icon': 'food', 'color': 1}),
+        );
+      }
+      w.setMeta(EncryptedDatabase.bookVersionKey, version);
+    }
+
+    Map<String, int> october(Ledger l) => l.reportService.spendingBetween(
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 10, 31),
+    );
+
+    for (final version in [2, 4]) {
+      test('A (from version $version): the refund in the trash, its '
+          'purchase in the book', () async {
+        open().write((w) {
+          base(w, version: version);
+          w.put('entry', 'p', jsonEncode(purchase));
+          w.put('trash', 'r1', trashed(refund));
+        });
+        final ledger = await load();
+        final t = ledger.trash.all.single;
+        // 50 of 60 / 40: 30 / 20.
+        expect(t.entry.parts, [('飲食', 30), ('交通', 20)]);
+        expect(ledger.entryCommands.restoreTrashed(t), isTrue);
+        // 60 − 30 and 40 − 20.
+        expect(october(ledger), {'飲食': 30, '交通': 20});
+      });
+    }
+
+    test('B: the purchase in the trash, the refund in the book', () async {
+      open().write((w) {
+        base(w);
+        w.put('trash', 'p', trashed(purchase));
+        w.put('entry', 'r1', jsonEncode(refund));
+      });
+      final ledger = await load();
+      expect(ledger.entries.byId('r1')!.parts, [('飲食', 30), ('交通', 20)]);
+      expect(
+        ledger.entryCommands.restoreTrashed(ledger.trash.all.single),
+        isTrue,
+      );
+      expect(october(ledger), {'飲食': 30, '交通': 20});
+    });
+
+    test('C: a US\$ refund in the trash kept without a worth at home comes '
+        'back with its share', () async {
+      open().write((w) {
+        base(w, currency: 'USD');
+        w.put(
+          'entry',
+          'p',
+          jsonEncode(
+            row({
+              'id': 'p',
+              'type': 'expense',
+              'amount': 1000,
+              'categoryId': 'c-food',
+              'home': 320,
+            }),
+          ),
+        );
+        w.put(
+          'trash',
+          'r1',
+          trashed(
+            row({
+              'id': 'r1',
+              'type': 'income',
+              'amount': 500,
+              'categoryId': 'c-food',
+              'refundOf': 'p',
+            }),
+          ),
+        );
+      });
+      final ledger = await load();
+      final t = ledger.trash.all.single;
+      expect(ledger.entryCommands.restoreTrashed(t), isTrue);
+      // 320 × 500 / 1000.
+      expect(ledger.entries.byId('r1')!.home, 160);
+    });
+
+    test('a refund of the old shape in a book already at this version is '
+        'given its share as it comes back', () async {
+      open().write((w) {
+        base(w, version: bookVersion);
+        w.put('entry', 'p', jsonEncode(purchase));
+        w.put('trash', 'r1', trashed(refund));
+      });
+      final ledger = await load();
+      final t = ledger.trash.all.single;
+      expect(t.entry.parts, isEmpty);
+      expect(ledger.entryCommands.restoreTrashed(t), isTrue);
+      expect(ledger.entries.byId('r1')!.parts, [('飲食', 30), ('交通', 20)]);
+      expect(october(ledger), {'飲食': 30, '交通': 20});
+    });
   });
 }

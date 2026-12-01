@@ -1,3 +1,4 @@
+import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/reports/ui/report_blocks.dart'
     show CategoryBlock;
@@ -81,5 +82,56 @@ void main() {
       (w) => w is CategoryBlock && w.category.name == '飲食',
     );
     expect(tester.widget<CategoryBlock>(food).onTap, isNotNull);
+  });
+
+  testWidgets('a category its refunds took below nothing gets no block; it '
+      'is listed under the blocks, whose shares add up (review 48 #1)', (
+    tester,
+  ) async {
+    final ledger = emptyBook();
+    for (final entry in [
+      Entry(
+        id: 'old',
+        date: DateTime.utc(2025, 12, 20),
+        type: EntryType.expense,
+        amount: 5000,
+        account: 'bank',
+        category: '飲食',
+      ),
+      Entry(
+        id: 'back',
+        date: DateTime.utc(2026, 10, 3),
+        type: EntryType.income,
+        amount: 1000,
+        account: 'bank',
+        category: '飲食',
+        refundOf: 'old',
+      ),
+      Entry(
+        id: 'bus',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 3000,
+        account: 'bank',
+        category: '交通',
+      ),
+    ]) {
+      ledger.entryCommands.add(entry);
+    }
+    await show(tester, 360, 1, height: 1200, book: ledger);
+    await go(tester, ['更多', '財務報表', '分類']);
+    // 2026: 交通 3,000, 飲食 −1,000 (a refund of a 2025 purchase). The
+    // one block is 3,000 of the 3,000 the blocks spent: 100%, not
+    // 3,000 / 2,000 = 150%.
+    expect(find.text('最大分類 交通 100%'), findsOneWidget);
+    expect(find.textContaining('150%'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CategoryBlock && w.category.name == '飲食',
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(Keys.reportRefunded('飲食')), findsOneWidget);
+    expect(find.text('飲食 退款 −1,000'), findsOneWidget);
   });
 }

@@ -1,5 +1,7 @@
+import 'package:core/foundation_values.dart' show Currency;
+
 /// The code of the currency the books are kept in: NT$.
-const homeCode = 'TWD';
+const homeCode = Currency.ntd;
 
 /// What an account is: where money is held, or owed.
 enum AccountKind {

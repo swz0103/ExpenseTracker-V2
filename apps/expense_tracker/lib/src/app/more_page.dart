@@ -117,20 +117,8 @@ class MorePage extends StatelessWidget {
     final today = ledger.today;
     final due = ledger.recurringService.due;
     final items = [...due, ...ledger.recurringService.upcoming];
-    final expense = ledger.reportService.expense(today.year, today.month);
-    final limit = ledger.budgetService.allowance(
-      ledger.budgets.forCategory(allSpending),
-      today.year,
-      today.month,
-    );
     final next = items.isEmpty ? null : items.first;
-    final status = limit == 0
-        ? null
-        : budgetStatus(
-            spent: expense,
-            limit: limit,
-            warningPercent: ledger.budgets.forCategory(allSpending).warning,
-          );
+    final status = ledger.budgetService.wholeStatus(today.year, today.month);
     return _ToolRow(
       _tools(context, MoreGroup.plans, [
         ToolButton(

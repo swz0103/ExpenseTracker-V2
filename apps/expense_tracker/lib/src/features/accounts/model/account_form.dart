@@ -3,6 +3,7 @@
 
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
+import 'package:domain/credit_cards.dart' show CardSchedule;
 
 import 'package:design/display/amount.dart';
 
@@ -15,6 +16,7 @@ import 'package:ledger_loans/model/rate.dart';
 import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
 import '../../../core/messages/trade_messages.dart';
+import 'reconcile.dart' show countedBalance, reconcile;
 
 /// What the account form holds while it is filled in, and what saving
 /// it does to the ledger: a new account, or the changes to [old] with
@@ -26,8 +28,8 @@ final class AccountForm {
       limit = '${old?.limit ?? ''}',
       kind = old?.kind ?? AccountKind.bank,
       icon = old?.icon,
-      closing = old?.closingDay ?? 1,
-      due = old?.dueDay ?? 15,
+      closing = old?.closingDay ?? CardSchedule.defaultClosingDay,
+      due = old?.dueDay ?? CardSchedule.defaultDueDay,
       counted = old?.inNetWorth ?? true,
       currency = old?.currency ?? homeCode,
       principal = '${old?.principal ?? ''}',
@@ -182,6 +184,46 @@ final class AccountForm {
     return plainIn(account.kind.isDebt ? -balance : balance, account.currency);
   }
 
+  /// Whether the account's kind can no longer change: entries, deleted
+  /// ones that may come back or recurring items name it, kept by the
+  /// rules of its kind (D125).
+  bool get kindLocked {
+    final before = old;
+    return before != null && ledger.accountCommands.isUsed(before.id);
+  }
+
+  /// Whether [next] is offered: a card or loan is kept in NT\$ only, so
+  /// an account kept in another currency is never turned into one.
+  bool kindOffered(AccountKind next) {
+    final before = old;
+    return before == null || !next.isDebt || before.currency == homeCode;
+  }
+
+  /// Whether picking [next] asks first: an account already kept, with
+  /// nothing naming it, starts its balance and rules over (D125).
+  bool asksBeforeKind(AccountKind next) =>
+      old != null && next != kind && !kindLocked && kindOffered(next);
+
+  /// The kind agreed to through [changeKind], for an account already
+  /// kept: a kind set any other way is not saved (D125).
+  AccountKind? _kindAgreed;
+
+  /// The kind picked. An account already kept starts over as the new
+  /// kind (D125): no balance, no credit limit, the usual billing days,
+  /// and in NT\$ when the kind is kept in NT\$ only. One with records
+  /// keeps its kind ([kindLocked]).
+  void changeKind(AccountKind next) {
+    if (next == kind || kindLocked || !kindOffered(next)) return;
+    kind = next;
+    if (old == null) return;
+    _kindAgreed = next;
+    balance = '0';
+    limit = '';
+    closing = 1;
+    due = 15;
+    if (!foreignAllowed) currency = homeCode;
+  }
+
   /// Cards and loans are kept in NT$.
   bool get foreignAllowed => !kind.isDebt;
 
@@ -192,7 +234,8 @@ final class AccountForm {
   /// Why the account cannot be saved yet; null when it can: the ledger's
   /// write rules, which the save asks again (a loan's rate below nothing,
   /// D116, or above 100%, D118, among them), then the rate, credit limit
-  /// and discount as typed.
+  /// and discount as typed. A kind changed on an account already kept
+  /// only as [changeKind] changes it (D125).
   String? get problem {
     final account = build();
     final found = accountIssues(
@@ -207,8 +250,14 @@ final class AccountForm {
         _ => null,
       },
     );
+    final before = old;
+    if (found.isEmpty && before != null && kind != before.kind) {
+      if (kindLocked) return kindChangeInUseWords;
+      // Not asked first, so its balance was never started over.
+      if (kind != _kindAgreed || !kindOffered(kind)) return kindNotAgreedWords;
+    }
     return found.isEmpty
-        ? rateProblem ?? limitProblem ?? discountProblem
+        ? balanceProblem ?? rateProblem ?? limitProblem ?? discountProblem
         : validationMessage(found.first);
   }
 
@@ -238,6 +287,16 @@ final class AccountForm {
   AmountResult get _limitTyped =>
       parseAmount(limit, scale: Currency.scaleOf(homeCode));
 
+  /// What is wrong with the balance as typed: 1000.5 on an NT\$ account,
+  /// 8萬 or 1.234,5 is not a balance, and is said so rather than kept as
+  /// none (review 43 3). Null when it is fine or left empty.
+  String? get balanceProblem => typedProblem(
+    parseAmount(balance, scale: Currency.scaleOf(_balanceCurrency)),
+  );
+
+  /// The currency the balance is typed in: cards and loans in NT\$.
+  String get _balanceCurrency => foreignAllowed ? currency : homeCode;
+
   /// [text] in minor units of [code], exactly as typed; null when it is
   /// empty or not an amount.
   static int? _amountOf(String text, String code) =>
@@ -247,7 +306,7 @@ final class AccountForm {
   /// keeps the balance of an account being changed.
   int? get typedBalance {
     final typed =
-        _amountOf(balance, foreignAllowed ? currency : homeCode) ??
+        _amountOf(balance, _balanceCurrency) ??
         (loan && old == null ? typedPrincipal : null);
     if (typed == null) return null;
     return kind.isDebt ? -typed : typed;
@@ -315,7 +374,8 @@ final class AccountForm {
       limit: terms.limit,
       archived: before.archived,
       inNetWorth: counted,
-      currency: before.currency,
+      // An account starting over as a card or loan (D125) is in NT\$.
+      currency: foreignAllowed ? before.currency : homeCode,
       closes: before.closes,
       history: before.history,
       principal: typedPrincipal,
@@ -351,7 +411,25 @@ final class AccountForm {
     ledger.accountCommands.updateAccount(account);
     final typed = typedBalance;
     if (typed != null && typed != ledger.balanceService.balance(account.id)) {
-      ledger.accountCommands.setBalance(account.id, typed);
+      // An account with records keeps its past: the difference is an
+      // adjustment dated today, as 對帳 writes it, so no statement closed
+      // and no month gone by moves (D130, review 51 1). One with none, or
+      // in another currency (no adjustment without a rate), moves its
+      // opening.
+      final adjustment = ledger.accountCommands.isUsed(account.id)
+          ? reconcile(
+              ledger.balanceService,
+              account,
+              countedBalance(account, typed),
+              id: ledger.newId(),
+              today: ledger.today,
+            )
+          : null;
+      if (adjustment != null) {
+        ledger.entryCommands.add(adjustment);
+      } else {
+        ledger.accountCommands.setBalance(account.id, typed);
+      }
     }
     return true;
   }

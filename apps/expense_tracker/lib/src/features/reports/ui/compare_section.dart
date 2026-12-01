@@ -167,8 +167,18 @@ class _CompareSectionState extends State<CompareSection> {
     final ledger = widget.ledger;
     final first = _first;
     final second = _second;
-    final a = sumsBetween(ledger.reportService, first.$1, first.$2);
-    final b = sumsBetween(ledger.reportService, second.$1, second.$2);
+    final a = sumsBetween(
+      ledger.reportService,
+      ledger.categories,
+      first.$1,
+      first.$2,
+    );
+    final b = sumsBetween(
+      ledger.reportService,
+      ledger.categories,
+      second.$1,
+      second.$2,
+    );
     final rows = compare(a, b);
     final largest = [
       a.income,

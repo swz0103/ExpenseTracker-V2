@@ -55,7 +55,7 @@ class HoldingPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
             header: CenterHeader(code, onBack: nav.back),
             children: [
-              _SoldOut(ledger: ledger, trades: trades),
+              _SoldOut(ledger: ledger, code: code),
               _TradeBoard(
                 ledger: ledger,
                 nav: nav,
@@ -441,32 +441,22 @@ class _TradeRow extends StatelessWidget {
   }
 }
 
-/// A stock no longer held: 已賣光, what the sales brought in all and the
+/// A stock no longer held: 已賣光, what it made in all ([Holding.made],
+/// as the investments hero counts it: an opening position's cost and a
+/// reduction's cash included), and under it the realised part and the
 /// dividends it paid.
 class _SoldOut extends StatelessWidget {
-  const _SoldOut({required this.ledger, required this.trades});
+  const _SoldOut({required this.ledger, required this.code});
 
   final Ledger ledger;
-  final List<Entry> trades;
+  final String code;
 
   @override
   Widget build(BuildContext context) {
-    var sold = 0;
-    var paid = 0;
-    var dividends = 0;
-    for (final e in trades) {
-      switch (e.type) {
-        case EntryType.sell:
-          sold += e.settlement;
-        case EntryType.buy:
-          paid -= e.settlement;
-        case EntryType.dividend:
-          dividends += e.dividendNet;
-        default:
-          break;
-      }
-    }
-    final made = sold + dividends - paid;
+    final held = ledger.holdings.everByCode(code);
+    final settled = held?.realized ?? 0;
+    final dividends = held?.dividends ?? 0;
+    final made = held?.made ?? 0;
     return HeroCard(
       margin: const EdgeInsets.only(bottom: Space.s3),
       padding: const EdgeInsets.fromLTRB(
@@ -496,8 +486,7 @@ class _SoldOut extends StatelessWidget {
             ),
           ),
           Text(
-            '賣出 ${ledger.orDots(groupDigits(sold))} · '
-            '買進 ${ledger.orDots(groupDigits(paid))}'
+            '已實現 ${ledger.orDots(signed(settled))}'
             '${dividends == 0 ? '' : ' · 股息 ${ledger.orDots(groupDigits(dividends))}'}',
             style: mutedSmall,
           ),

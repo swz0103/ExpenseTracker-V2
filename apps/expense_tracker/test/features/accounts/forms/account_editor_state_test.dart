@@ -258,4 +258,43 @@ void main() {
     await go(tester, ['儲存']);
     expect(ledger.balanceService.balance('cash'), 2500);
   });
+
+  testWidgets('R43 3: a balance that is no amount is said under it and the '
+      'balance stays', (tester) async {
+    final before = ledger.balanceService.balance('cash');
+    await open(tester, account: ledger.account('cash'));
+    await tester.enterText(find.byType(TextField).at(1), '1000.5');
+    await tester.pumpAndSettle();
+    // Under the field as typed, and above 儲存 once pressed.
+    expect(find.text('小數位數比這個幣別多'), findsOneWidget);
+    await go(tester, ['儲存']);
+    expect(find.text('小數位數比這個幣別多'), findsNWidgets(2));
+    expect(ledger.balanceService.balance('cash'), before);
+  });
+
+  testWidgets('D125: an account with records keeps its kind, and says why', (
+    tester,
+  ) async {
+    await open(tester, account: ledger.account('cash'));
+    expect(find.text('已有紀錄的帳戶不能改類型'), findsOneWidget);
+    // The other kinds are shown but cannot be pressed.
+    expect(
+      tester.widget<ChoicePill>(find.widgetWithText(ChoicePill, '信用卡')).onTap,
+      isNull,
+    );
+    await go(tester, ['儲存']);
+    expect(ledger.account('cash').kind, AccountKind.cash);
+  });
+
+  testWidgets('D125: an account nothing names starts over as the kind picked, '
+      'asked first', (tester) async {
+    ledger.accountCommands.addAccount(
+      const Account('new', '新帳戶', AccountKind.bank, 700),
+    );
+    await open(tester, account: ledger.account('new'));
+    expect(find.text('已有紀錄的帳戶不能改類型'), findsNothing);
+    await go(tester, ['信用卡', '改類型', '儲存']);
+    expect(ledger.account('new').kind, AccountKind.card);
+    expect(ledger.balanceService.balance('new'), 0);
+  });
 }
