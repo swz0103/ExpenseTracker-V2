@@ -380,6 +380,8 @@ void main() {
       'lib/src/core/ledger/repositories/entry_repository.dart': 837,
       // Excused with no ceiling at 615 lines; review 63 #3's undo fix.
       'lib/src/core/ledger/commands/entry_commands.dart': 618,
+      // Review 66 1: the per-file sign of 支出.
+      'lib/src/features/import_export/model/import_reader.dart': 618,
     };
     final excused = <String>{};
     for (final file in imports.keys) {
