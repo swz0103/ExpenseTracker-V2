@@ -1,4 +1,5 @@
-import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -407,7 +408,7 @@ void main() {
     final from = book(entries: [buy, sell, lunch]);
     final csv = toCsv(from.accounts.resolve, from.entries.all);
     final into = book();
-    final found = importCsv(LedgerImports(into), csv, fallback: 'bank');
+    final found = importCsv(importBookOf(into), csv, fallback: 'bank');
     expect(found.problems, isEmpty);
     final back = {for (final e in found.entries) e.type: e};
     expect(back[EntryType.sell]!.average, isTrue);

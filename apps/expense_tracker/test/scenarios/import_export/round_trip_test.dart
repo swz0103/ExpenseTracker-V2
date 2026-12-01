@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +27,7 @@ void main() {
       final entries = _RandomBook(r).entries();
       final csv = toCsv(_book().accounts.resolve, entries);
       final target = _book();
-      final found = importCsv(LedgerImports(target), csv, fallback: 'bank');
+      final found = importCsv(importBookOf(target), csv, fallback: 'bank');
       expect(found.problems, isEmpty, reason: 'book $i\n$csv');
       expect(found.accounts, isEmpty);
       expect(found.categories, isEmpty);
@@ -52,7 +54,7 @@ void main() {
         accounts: const [Account('other', '別的帳戶', AccountKind.bank, 0)],
         recurring: source.recurring.all,
       );
-      final found = importCsv(LedgerImports(target), csv, fallback: 'other');
+      final found = importCsv(importBookOf(target), csv, fallback: 'other');
       expect(found.problems, isEmpty, reason: 'book $i\n$csv');
       addImport(target.entryCommands, found);
       // An account by its name and currency, the same in both books.
@@ -100,7 +102,7 @@ void main() {
       final trashed = {for (final t in target.trash.all) t.entry.id};
       final why = 'book $i${forged ? ' (forged)' : ''}\n$csv';
 
-      final found = importCsv(LedgerImports(target), csv, fallback: 'bank');
+      final found = importCsv(importBookOf(target), csv, fallback: 'bank');
       expect(found.accounts, isEmpty, reason: why);
       expect(found.categories, isEmpty, reason: why);
       addImport(target.entryCommands, found);
@@ -151,7 +153,7 @@ void main() {
         expect(given[of]!, lessThanOrEqualTo(original.amount), reason: why);
       }
       // Read again, the file adds nothing more.
-      final again = importCsv(LedgerImports(target), csv, fallback: 'bank');
+      final again = importCsv(importBookOf(target), csv, fallback: 'bank');
       expect(again.entries, isEmpty, reason: why);
     }
   });

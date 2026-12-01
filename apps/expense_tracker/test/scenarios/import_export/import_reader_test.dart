@@ -9,6 +9,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_shape.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
+    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -73,7 +75,7 @@ void main() {
         _ => junk(r, 60),
       };
       final ledger = demoLedger();
-      final found = importCsv(LedgerImports(ledger), text, fallback: 'bank');
+      final found = importCsv(importBookOf(ledger), text, fallback: 'bank');
       final accounts = {
         for (final a in ledger.accounts.all) a.id,
         for (final a in found.accounts) a.id,
@@ -107,7 +109,7 @@ void main() {
         expect(found.problems, hasLength(found.skipped), reason: 'case $i');
       }
       addImport(ledger.entryCommands, found);
-      final again = importCsv(LedgerImports(ledger), text, fallback: 'bank');
+      final again = importCsv(importBookOf(ledger), text, fallback: 'bank');
       if (found.entries.isNotEmpty) {
         expect(
           again.entries.length,
@@ -123,7 +125,7 @@ void main() {
     final before = ledger.accounts.all.length;
     final cash = ledger.accounts.all.firstWhere((a) => a.name == '隨身現金');
     final found = importCsv(
-      LedgerImports(ledger),
+      importBookOf(ledger),
       '日期,類型,金額,帳戶,分類,商家,備註\n'
       '2026-10-01,支出,5,隨身現金​,飲食日常​,全聯\u0000,午\u0000餐‏\n',
       fallback: 'bank',
@@ -142,7 +144,7 @@ void main() {
       'before archiving, is refused saying it is not brought back so '
       '(review 38 1)', () {
     final found = importCsv(
-      LedgerImports(demoLedger()),
+      importBookOf(demoLedger()),
       // Exception to glossary: the file format's columns.
       '日期,類型,金額,帳戶,轉入帳戶,編號\n'
       '2027-11-08,轉帳,5000,隨身現金,銀行,back\n'
@@ -169,7 +171,7 @@ void main() {
       ledger.accountCommands.addAccount(
         Account('usd', '美元戶', AccountKind.bank, 1000000, currency: currency),
       );
-      return importCsv(LedgerImports(ledger), head + rows, fallback: 'bank');
+      return importCsv(importBookOf(ledger), head + rows, fallback: 'bank');
     }
 
     test('its worth at home is the 台幣金額 written', () {
@@ -230,7 +232,7 @@ void main() {
       ),
     );
     final found = importCsv(
-      LedgerImports(ledger),
+      importBookOf(ledger),
       '日期,類型,金額,帳戶,商家\n'
       '2026-09-03,支出,100,美元戶,Shop\n'
       '2026-08-03,支出,100,美元戶,Shop\n',
@@ -262,7 +264,7 @@ void main() {
     const head = '日期,類型,金額,帳戶,分類,編號,退款對象,台幣金額\n';
     const bought = '2026-10-01,支出,1000,銀行,飲食,s1,,\n';
     Import read(Ledger ledger, String rows) =>
-        importCsv(LedgerImports(ledger), head + rows, fallback: 'bank');
+        importCsv(importBookOf(ledger), head + rows, fallback: 'bank');
 
     test('of the file, in another currency, is refused naming 退款對象', () {
       // US$5 (500 cents) against a NT$1,000 purchase: not weighed as
@@ -366,7 +368,7 @@ void main() {
     // Exception to glossary: the file format's columns.
     const head = '日期,類型,金額,帳戶,分類,備註,群組\n';
     Import read(Ledger ledger, String rows) =>
-        importCsv(LedgerImports(ledger), head + rows, fallback: 'bank');
+        importCsv(importBookOf(ledger), head + rows, fallback: 'bank');
 
     test('one the book has is never joined', () {
       final ledger = book([old('old1', 'G'), old('old2', 'G')]);
