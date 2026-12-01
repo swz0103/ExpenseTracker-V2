@@ -1,0 +1,91 @@
+// Review 66 2 and 3: a day of a recurring item entered by hand.
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const accounts = [Account('bank', '銀行', AccountKind.bank, 500000)];
+  final cats = [
+    Category('娛樂', 'fun', 0xFF5B8DB0),
+    Category('居家', 'home', 0xFF5B8DB0),
+  ];
+  final nov5 = DateTime.utc(2026, 11, 5);
+
+  Recurring item(String id, {bool auto = false, String merchant = ''}) =>
+      Recurring(
+        id: id,
+        name: id,
+        amount: 390,
+        day: 5,
+        account: 'bank',
+        category: '娛樂',
+        auto: auto,
+        merchant: merchant,
+        start: DateTime.utc(2026, 1, 1),
+      );
+
+  Entry hand(
+    String id,
+    DateTime d, {
+    int amount = 390,
+    String merchant = '',
+    String? recurring,
+  }) => Entry(
+    id: id,
+    date: d,
+    type: EntryType.expense,
+    amount: amount,
+    account: 'bank',
+    category: '娛樂',
+    merchant: merchant,
+    recurring: recurring,
+  );
+
+  Ledger book(List<Recurring> r, List<Entry> e) => Ledger(
+    today: DateTime.utc(2026, 11, 20),
+    accounts: accounts,
+    categories: cats,
+    entries: e,
+    holdings: const [],
+    budgets: const [],
+    recurring: r,
+  );
+
+  group('review 66 2: one hand entry stands for one item-day', () {
+    test('R66-2: of two items alike, the first by id takes it', () {
+      final a = item('netflix');
+      final b = item('spotify');
+      final s = book([a, b], [hand('h', nov5)]).recurringService;
+      expect(s.unpostedDates(a, from: nov5, to: nov5), isEmpty);
+      expect(s.unpostedDates(b, from: nov5, to: nov5), [nov5]);
+      expect(s.enteredByHand(a, nov5)?.id, 'h');
+      expect(s.enteredByHand(b, nov5), isNull);
+    });
+
+    test('two hand entries stand for both', () {
+      final a = item('netflix');
+      final b = item('spotify');
+      final s = book(
+        [a, b],
+        [hand('h1', nov5), hand('h2', nov5)],
+      ).recurringService;
+      expect(s.enteredByHand(a, nov5)?.id, 'h1');
+      expect(s.enteredByHand(b, nov5)?.id, 'h2');
+    });
+
+    test("an item naming a shop takes only that shop's entry, first", () {
+      final a = item('a');
+      final b = item('b', merchant: 'Spotify');
+      final s = book(
+        [a, b],
+        [
+          hand('h1', nov5, merchant: 'Spotify'),
+          hand('h2', nov5, merchant: '其他'),
+        ],
+      ).recurringService;
+      expect(s.enteredByHand(b, nov5)?.id, 'h1');
+      expect(s.enteredByHand(a, nov5)?.id, 'h2');
+      final only = book([b], [hand('h', nov5, merchant: '其他')]);
+      expect(only.recurringService.enteredByHand(b, nov5), isNull);
+    });
+  });
+}
