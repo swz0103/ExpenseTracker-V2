@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:vault/ledger_backup.dart'
+    show BackupException, BackupProblem, LedgerBackup;
+
 import '../../core/platform/errands.dart';
 import 'platform_channel.dart';
 
@@ -42,8 +46,27 @@ Future<void> androidSecureScreen(bool on) =>
 Future<bool> androidHidesRecents() async =>
     await platformChannel.invokeMethod<bool>('hidesRecents') ?? false;
 
+/// The most bytes of a chosen file copied for the app to read: the
+/// largest backup it takes. A larger one is refused before it fills the
+/// phone (review 56).
+const pickFileMaxBytes = LedgerBackup.maxBackupBytes;
+
 /// Lets the person choose a file and returns a copy the app can read, or
-/// null when they cancel.
-Future<String?> androidPickFile() =>
+/// null when they cancel. A file over [pickFileMaxBytes] is not copied:
+/// [BackupException] with [BackupProblem.tooLarge], which
+/// `describeUnlockFailure` words.
+Future<String?> androidPickFile() async {
+  try {
     // The file chooser is a trip out of the app.
-    Errands.run(() => platformChannel.invokeMethod<String>('pickFile'));
+    return await Errands.run(
+      () => platformChannel.invokeMethod<String>('pickFile', {
+        'maxBytes': pickFileMaxBytes,
+      }),
+    );
+  } on PlatformException catch (e) {
+    if (e.code == 'too-large') {
+      throw const BackupException(BackupProblem.tooLarge);
+    }
+    rethrow;
+  }
+}
