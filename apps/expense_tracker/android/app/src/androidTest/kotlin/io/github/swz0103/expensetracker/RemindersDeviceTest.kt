@@ -2,13 +2,17 @@ package io.github.swz0103.expensetracker
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -119,6 +123,43 @@ class RemindersDeviceTest {
         Reminders.replace(context, listOf(alert(CHANNEL)))
         assertTrue("due:test-missed" in manager.settledTags { "due:test-missed" in it })
         Reminders.replace(context, emptyList())
+    }
+
+    @Test
+    fun twoAlertsThatSwapSlotsKeepTheirOwnButtons() {
+        // Review 56 finding 1: A posted in slot 1; the plan moves on and B
+        // takes slot 1 while A still shows. B must not rewrite A's
+        // 「確認入帳」 or tap, which Android tells apart by request code
+        // and intent data, not by extras.
+        Reminders.show(
+            context, 1, "扣款：A", "", "",
+            tag = "due:test-a", recurring = "test-a", day = "2026-11-24", channel = CHANNEL, key = "due:test-a@1",
+        )
+        val a = manager.settled { all -> all.any { it.tag == "due:test-a" } }.single { it.tag == "due:test-a" }
+        Reminders.show(
+            context, 1, "扣款：B", "", "",
+            tag = "due:test-b", recurring = "test-b", day = "2026-11-25", channel = CHANNEL, key = "due:test-b@2",
+        )
+        val shown = manager.settled { all -> all.count { it.tag?.startsWith("due:test-") == true } == 2 }
+        val b = shown.single { it.tag == "due:test-b" }
+        val aNow = shown.single { it.tag == "due:test-a" }
+        val aAction = aNow.notification.actions.single().actionIntent
+        assertNotEquals(aAction, b.notification.actions.single().actionIntent)
+        assertNotEquals(aNow.notification.contentIntent, b.notification.contentIntent)
+        // A's button is still the one made for A, as it was before B came.
+        assertEquals(a.notification.actions.single().actionIntent, aAction)
+        val forA = Intent(context, ConfirmReceiver::class.java).setData(
+            Uri.parse(
+                ReminderAlarms.alertUri(
+                    ReminderAlarms.CONFIRM,
+                    ReminderAlarms.alertKey("due:test-a@1", "due:test-a", "test-a", "2026-11-24"),
+                ),
+            ),
+        )
+        val found = PendingIntent.getBroadcast(
+            context, 2001, forA, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )
+        assertEquals(aAction, found)
     }
 
     private companion object {
