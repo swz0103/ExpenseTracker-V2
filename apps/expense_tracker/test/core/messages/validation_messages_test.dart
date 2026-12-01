@@ -43,6 +43,8 @@ void main() {
     const EntryDeleted(): '這筆已刪除，可到「最近刪除」救回',
     const RefundedPurchaseGone(): '這筆消費有退款，不能整筆改掉；請先刪除它的退款',
     const RefundExceedsRemaining(1200): '超過可退金額 1,200',
+    const RefundedBeyondAmount(80): '這筆已有退款，金額不能少於已退的金額',
+    const RefundedBeyondPart('飲食'): '這筆已有退款，「飲食」的金額不能少於已退的金額',
     const SplitPartNotPositive(): '拆分的每一項金額都要大於 0',
     const SplitTotalMismatch(1250): '拆分的金額要等於總額（差 1,250）',
     const InstallmentsOffCard(): '只有信用卡消費可以分期',
@@ -60,6 +62,7 @@ void main() {
     const LoanRateTooHigh(10000): '利率不能超過 100%，請確認是否打錯',
     const CloseMoveRefused(): '結帳日只能前後調整 7 天內，而且要在繳款日之前',
     const ArchivedOwing(): '還有沒結清的款項，結清後才能封存',
+    const KindChangeInUse(): '已有紀錄的帳戶不能改類型',
     const NegativeBudgetLimit(): '預算額度不能是負數',
     const WarningOutOfRange(): '提醒比例要在 1% 到 100% 之間',
   };

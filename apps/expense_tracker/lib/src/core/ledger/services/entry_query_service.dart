@@ -1,6 +1,8 @@
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_format.dart' as amount_format show figures;
 import 'package:core/money/typed_text.dart' show halfWidth, searchKey;
+import 'package:ledger_entries/rules.dart'
+    show RefundCarry, RefundsCarried, carryRefunds;
 
 import '../cache/query_cache.dart';
 import '../cache/topic.dart';
@@ -265,6 +267,24 @@ final class EntryQueryService {
     final String id => _entries.byId(id),
     null => null,
   };
+
+  /// What keeping [spending] in place of the entry of its id makes of
+  /// the refunds the book keeps of it, those of [except] left out (they
+  /// are being written too): carried along, or refused (D126,
+  /// [carryRefunds]). Nothing to carry for a new entry or anything but
+  /// spending.
+  RefundCarry refundsAfter(Entry spending, {Set<String> except = const {}}) {
+    final was = _entries.byId(spending.id);
+    if (was == null ||
+        was.type != EntryType.expense ||
+        spending.type != EntryType.expense) {
+      return const RefundsCarried([]);
+    }
+    return carryRefunds(was, spending, [
+      for (final r in _entries.refundsOf(spending.id))
+        if (!except.contains(r.id)) r,
+    ], toCard: _accounts.byId(spending.account)?.kind == AccountKind.card);
+  }
 
   /// How much of [original] has been refunded.
   int refunded(Entry original) => original.amount - refundable(original);

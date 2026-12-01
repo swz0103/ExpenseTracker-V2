@@ -32,4 +32,10 @@ void main() {
     );
     expect(invoiceRefusalWords(InvoiceRefusal.tooEarly), '日期早於 1950 年');
   });
+
+  test('a file whose quote cannot be read, and how duplicates are told '
+      '(review 48 #7: out of the model)', () {
+    expect(unreadableFileWords(12), '第 12 行的引號看不懂，整個檔案沒有匯入');
+    expect(duplicateRules, contains('標了「發票」標籤的紀錄'));
+  });
 }

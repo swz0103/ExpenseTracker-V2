@@ -2,8 +2,8 @@ import '../../../core/ledger/ledger.dart';
 
 /// The category spending that the book missed goes under when an account
 /// is reconciled, and the one money found goes under.
-const reconcileSpending = '其他支出';
-const reconcileIncome = '其他收入';
+const reconcileSpending = feeCategory;
+const reconcileIncome = otherIncomeCategory;
 
 /// The note an adjustment carries, so it is told apart in the lists.
 const reconcileNote = '對帳調整';

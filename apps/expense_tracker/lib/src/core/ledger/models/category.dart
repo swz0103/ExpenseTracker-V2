@@ -1,7 +1,8 @@
 // Exception to ledger words: the starter categories' names are data a
 // new book keeps (and renames as it likes), not words the screens say.
 import 'package:core/foundation_values.dart' show PublicId;
-import 'package:ledger_entries/model.dart' show dividendCategory, feeCategory;
+import 'package:ledger_entries/model.dart'
+    show dividendCategory, feeCategory, otherIncomeCategory;
 
 /// The categories a new book starts with, with their marks and colours,
 /// each with an id of its own: the one list, which the demo book is
@@ -15,7 +16,7 @@ List<Category> starterCategories() => [
   Category(feeCategory, 'other', 0xFFB07A8C),
   Category('薪資收入', 'salary', 0xFF2F7A65, income: true),
   Category(dividendCategory, 'dividend', 0xFF5A6FA8, income: true),
-  Category('其他收入', 'income', 0xFF4E8A9A, income: true),
+  Category(otherIncomeCategory, 'income', 0xFF4E8A9A, income: true),
 ];
 
 final class Category {

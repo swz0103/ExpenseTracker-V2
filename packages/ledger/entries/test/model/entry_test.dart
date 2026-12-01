@@ -156,4 +156,23 @@ void main() {
     expect(dividend(-1000).settlement, 5000);
     expect(dividend(0).settlement, 4900);
   });
+
+  test('withWorth sets the worth at home and what arrives, nothing else', () {
+    final e = Entry(
+      id: 'x',
+      date: _day,
+      type: EntryType.expense,
+      amount: 100,
+      account: 'usd',
+      category: '飲食',
+      note: 'n',
+      home: 3200,
+    );
+    final kept = e.withWorth(home: null, received: 7);
+    expect((kept.home, kept.received), (null, 7));
+    expect(
+      (kept.id, kept.amount, kept.account, kept.category, kept.note),
+      ('x', 100, 'usd', '飲食', 'n'),
+    );
+  });
 }

@@ -40,6 +40,7 @@ const List<BookStep> bookSteps = [
   _namesToIds,
   _refundsMirrorPurchases,
   _marksFromTags,
+  _trashedRefundsMirrorPurchases,
   _firstDueMonths,
 ];
 
@@ -164,9 +165,57 @@ void _namesToIds(EncryptedDatabase store, RowWriter w) {
 /// import give it (r13 F2): a split given without one would count its
 /// foreign parts as NT$. A refund whose purchase is not kept, or cannot
 /// be read, stays as it was.
-void _refundsMirrorPurchases(EncryptedDatabase store, RowWriter w) {
-  final shelf = Collection.entry.name;
-  final rows = store.rows(shelf: shelf);
+void _refundsMirrorPurchases(EncryptedDatabase store, RowWriter w) =>
+    _mirrorRefunds(store, w, trash: false);
+
+/// Version 4 to 5: [_refundsMirrorPurchases] for the trash too (review 49
+/// 1), which that step left as it was: a refund in the trash, and a
+/// refund whose purchase is in the trash, given their share as one in the
+/// book was. Purchases are found in the book and the trash; the refunds
+/// of a purchase are shared in the book's order, those in the trash after.
+/// A refund the earlier step gave its share already is left as it is.
+void _trashedRefundsMirrorPurchases(EncryptedDatabase store, RowWriter w) =>
+    _mirrorRefunds(store, w, trash: true);
+
+/// An entry kept on a shelf: in the book, or inside a row of the trash.
+typedef _Kept = ({
+  String shelf,
+  String row,
+  Map<String, Object?> entry,
+
+  /// The row's body with [entry] in place of the one it holds.
+  String Function(Map<String, Object?> entry) body,
+});
+
+/// The entries of [store]'s book, then, with [trash], those of its trash.
+List<_Kept> _keptEntries(EncryptedDatabase store, {required bool trash}) {
+  final entries = Collection.entry.name;
+  final bin = Collection.trash.name;
+  return [
+    for (final row in store.rows(shelf: entries))
+      if (readableRecord(row.body) case final json?)
+        (shelf: entries, row: row.id, entry: json, body: jsonEncode),
+    if (trash)
+      for (final row in store.rows(shelf: bin))
+        if (readableRecord(row.body)
+            case final json? && {'entry': final Map<String, Object?> entry})
+          (
+            shelf: bin,
+            row: row.id,
+            entry: entry,
+            body: (next) => jsonEncode({...json, 'entry': next}),
+          ),
+  ];
+}
+
+/// The rule of [_refundsMirrorPurchases], over the book alone or, with
+/// [trash], over the book and its trash.
+void _mirrorRefunds(
+  EncryptedDatabase store,
+  RowWriter w, {
+  required bool trash,
+}) {
+  final kept = _keptEntries(store, trash: trash);
   final foreign = <String>{
     for (final row in store.rows(shelf: Collection.account.name))
       if (readableRecord(row.body)
@@ -175,15 +224,14 @@ void _refundsMirrorPurchases(EncryptedDatabase store, RowWriter w) {
         id,
   };
   final byId = <String, Map<String, Object?>>{};
-  for (final row in rows) {
-    final json = readableRecord(row.body);
-    if (json case {'id': final String id}) byId[id] = json;
+  for (final k in kept) {
+    if (k.entry case {'id': final String id}) byId[id] = k.entry;
   }
   // What each purchase's refunds gave back so far, as the rule reads them.
   final earlier = <String, List<Entry>>{};
-  for (final row in rows) {
-    final json = readableRecord(row.body);
-    if (json == null || json['type'] != EntryType.income.name) continue;
+  for (final k in kept) {
+    final json = k.entry;
+    if (json['type'] != EntryType.income.name) continue;
     final of = json['refundOf'];
     if (of is! String) continue;
     final original = byId[of];
@@ -192,8 +240,8 @@ void _refundsMirrorPurchases(EncryptedDatabase store, RowWriter w) {
     if (original['type'] != EntryType.expense.name) continue;
     final purchase = _keyed(original);
     if (purchase == null) continue;
-    final kept = earlier.putIfAbsent(of, () => []);
-    final share = refundShare(purchase, amount, earlier: kept);
+    final given = earlier.putIfAbsent(of, () => []);
+    final share = refundShare(purchase, amount, earlier: given);
     final ownParts = json['parts'];
     final ownTags = json['tags'];
     final next = {...json};
@@ -220,8 +268,8 @@ void _refundsMirrorPurchases(EncryptedDatabase store, RowWriter w) {
       changed = true;
     }
     // The refund as it now stands, for the next refund of the purchase.
-    if (_keyed(next) case final mine?) kept.add(mine);
-    if (changed) w.put(shelf, row.id, jsonEncode(next));
+    if (_keyed(next) case final mine?) given.add(mine);
+    if (changed) w.put(k.shelf, k.row, k.body(next));
   }
 }
 
@@ -281,7 +329,10 @@ void _marksFromTags(EncryptedDatabase store, RowWriter w) {
 
 /// The tags earlier versions identified these entries by, read once to
 /// give them their mark.
+// Exception to shared words: the tags as earlier versions wrote them, read
+// as they were whatever the screens say now.
 const _rewardTag = '回饋';
+// Exception to shared words: as above.
 const _annualFeeTag = '年費';
 // Exception to shared words: the tag as earlier versions wrote it, read
 // as it was whatever the screens say now.
@@ -365,7 +416,7 @@ String budgetKeyAfter(
   return store.row(row.shelf, id) == null ? id : row.id;
 }
 
-/// Version 4 to 5: each recurring item is given the month it was first
+/// Version 5 to 6: each recurring item is given the month it was first
 /// due in (`Recurring.firstDue`, review 50 2), as the app read it until
 /// then: that of its earliest booking, in the book or the trash. An item
 /// never booked, or given one already, is left.

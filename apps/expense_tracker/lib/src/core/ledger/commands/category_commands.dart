@@ -45,15 +45,18 @@ final class CategoryCommands {
     _context.keep(WriteBatch(categories: moved));
   }
 
-  void addCategory(Category category) {
+  /// Adds [category]; false, told as [NameTaken], when its name is taken
+  /// or one the book keeps for itself.
+  bool addCategory(Category category) {
     if (!_categories.isNameFree(category.name)) {
       _context.problem.value = const NameTaken();
-      return;
+      return false;
     }
     category = CategoryRepository.trimmed(category);
     _categories.add(category);
     _context.changed(const {Topic.categories});
     _context.keep(WriteBatch(categories: [category]));
+    return true;
   }
 
   void _renameCategory(String from, String to) {

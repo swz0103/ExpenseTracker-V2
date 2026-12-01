@@ -115,17 +115,72 @@ void main() {
     expect(card.nearLimit, isFalse);
   });
 
-  test('a period that carries the remainder shows what it bills', () {
-    // 10,001 in three: 3,335 first, then 3,333 each. Once shown as
-    // 3,333 a period whichever it was.
-    final first = _summary(entries: [_spend('tv', 1, 10001, installments: 3)]);
-    expect(first.periodsBilled(first.plans.single), 1);
-    expect(first.periodAmount(first.plans.single), 3335);
-    final second = _summary(
-      entries: [_spend('tv', 1, 10001, month: 8, installments: 3)],
+  test('the next period shows what it bills, the remainder in the first', () {
+    // 10,001 in three: 3,335 first, then 3,333 each. Bought 10/1, after
+    // the 9/20 close: none billed, the 10/20 close bills 3,335.
+    final first = _summary(
+      entries: [_spend('tv', 1, 10001, month: 10, installments: 3)],
     );
-    expect(second.periodsBilled(second.plans.single), 2);
-    expect(second.periodAmount(second.plans.single), 3333);
+    expect(first.periodsBilled(first.plans.single), 0);
+    expect(first.nextBilled(first.plans.single), 3335);
+    // Bought 9/1: billed 3,335 on 9/20, the 10/20 close bills 3,333.
+    final second = _summary(entries: [_spend('tv', 1, 10001, installments: 3)]);
+    expect(second.periodsBilled(second.plans.single), 1);
+    expect(second.nextBilled(second.plans.single), 3333);
+  });
+
+  group('after a partial refund, and on a closing day (review 48 #3)', () {
+    // 12,000 in six from 9/10 on a card closing on the 20th: 2,000 billed
+    // on each of 9/20, 10/20, 11/20, 12/20, 1/20, 2/20.
+    final plan = _spend('p', 10, 12000, installments: 6);
+
+    test('the next period is what the book will bill, refunds off', () {
+      // On 11/25 three are billed; 3,000 refunded on 11/22 cancels 3,000
+      // of the 6,000 left: 1,000 at each of the three closes to come.
+      final card = _summary(
+        entries: [
+          plan,
+          Entry(
+            id: 'r',
+            date: DateTime.utc(2026, 11, 22),
+            type: EntryType.income,
+            amount: 3000,
+            account: 'card',
+            category: '購物休閒',
+            refundOf: 'p',
+          ),
+        ],
+        today: DateTime.utc(2026, 11, 25),
+      );
+      final e = card.plans.single;
+      expect(card.periodsBilled(e), 3);
+      expect(card.unbilledOf(e), 3000);
+      expect(card.nextBilled(e), 1000);
+      // The periods to come add up to what is left: 3 × 1,000.
+      expect(card.nextBilled(e) * (6 - card.periodsBilled(e)), 3000);
+    });
+
+    test('第 n 期 and 剩 are read at the same moment', () {
+      for (final (day, periods, left) in [
+        // 11/19: two billed (9/20, 10/20), 8,000 left.
+        (19, 2, 8000),
+        // 11/20, the close: billed today, so three and 6,000 (it said
+        // 第 2 期 · 剩 6,000).
+        (20, 3, 6000),
+        (21, 3, 6000),
+      ]) {
+        final card = _summary(
+          entries: [plan],
+          today: DateTime.utc(2026, 11, day),
+        );
+        final e = card.plans.single;
+        expect(
+          (card.periodsBilled(e), card.unbilledOf(e)),
+          (periods, left),
+          reason: '11/$day',
+        );
+      }
+    });
   });
 
   test('without a limit nothing about it is shown', () {

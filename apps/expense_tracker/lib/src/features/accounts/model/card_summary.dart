@@ -1,8 +1,9 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, BusinessDayAnswer;
 import 'package:core/percent/percent.dart' show percent;
-import 'package:domain/credit_cards.dart' show CardBillStatus;
+import 'package:domain/credit_cards.dart' show CardBillStatus, CardSchedule;
 
+import '../../../core/formatting/words.dart';
 import '../../../core/ledger/ledger.dart';
 
 /// What a card's page shows, worked out from the book: the last statement
@@ -55,17 +56,14 @@ final class CardSummary {
   /// Purchases still being paid in instalments.
   late final List<Entry> plans = _statements.instalmentsOn(card);
 
-  /// How many instalments of [e] have been billed.
-  int periodsBilled(Entry e) =>
-      _statements.billedPeriods(e, _statements.closedBy);
+  /// How many instalments of [e] have been billed by the end of today:
+  /// the same moment [unbilledOf] is read at, so on a closing day 第 n 期
+  /// and 剩 agree (review 48 #3).
+  int periodsBilled(Entry e) => _statements.billedPeriods(e, today);
 
-  /// What 第 n 期 of [e] comes to, n being [periodsBilled] (the first
-  /// before any is billed): the first period carries what does not divide
-  /// evenly.
-  int periodAmount(Entry e) {
-    final amounts = installmentAmounts(e.amount, e.installments);
-    return amounts[(periodsBilled(e) - 1).clamp(0, amounts.length - 1)];
-  }
+  /// What the next statement bills of [e], refunds by today having
+  /// cancelled what they did: the periods to come add up to [unbilledOf].
+  int nextBilled(Entry e) => _balances.nextBilled(e);
 
   /// What is left to be billed of [e] after today, as [debt] is read at
   /// the end of today: an instalment billed today is owed, not still to
@@ -102,10 +100,14 @@ final class CardSummary {
     return percent(debt + pending, l);
   }
 
-  /// Whether 80% or more of the limit is taken.
+  /// The share of the limit taken, in percent, from which a card is near
+  /// its limit: as a budget's `warning`, one named number.
+  static const nearLimitPercent = 80;
+
+  /// Whether [nearLimitPercent] or more of the limit is taken.
   bool get nearLimit {
     final l = limit;
-    return l != null && l > 0 && (debt + pending) * 100 >= l * 80;
+    return l != null && l > 0 && (debt + pending) * 100 >= l * nearLimitPercent;
   }
 
   /// The days of the cycle under way, from the last close to [nextClose],
@@ -133,8 +135,8 @@ final class CardSummary {
   }
 
   /// The billing days, as set or as the ledger takes them unset.
-  int get closingDay => card.closingDay ?? 1;
-  int get dueDay => card.dueDay ?? 15;
+  int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay;
+  int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay;
 
   /// What entries on the card marked [mark] (D52: by their mark, never a
   /// tag's words) came to this year, of those that count [today]
@@ -202,9 +204,9 @@ final class CardSummary {
       type: type,
       amount: 0,
       account: card.id,
-      category: reward ? '其他收入' : feeCategory,
-      note: '${card.name}${reward ? '回饋' : '年費'}',
-      tags: [reward ? '回饋' : '年費'],
+      category: reward ? otherIncomeCategory : feeCategory,
+      note: '${card.name}${reward ? Words.reward : Words.annualFee}',
+      tags: [reward ? Words.reward : Words.annualFee],
       mark: reward ? EntryMark.reward : EntryMark.annualFee,
     );
   }

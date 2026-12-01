@@ -82,7 +82,9 @@ Widget reportTreemap(
   required ValueChanged<String> onCategory,
 }) {
   final names = report.names;
-  final expense = report.expense;
+  // The shares are of what the blocks spent, refunds below nothing
+  // left aside (review 48 #1).
+  final expense = report.spentOnBlocks;
   final scale = textGrowth(context);
   final width = box.maxWidth;
   // What a block needs: its name with the share over its amount.

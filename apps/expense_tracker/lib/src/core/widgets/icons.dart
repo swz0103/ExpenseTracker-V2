@@ -179,7 +179,7 @@ const accountIconGroups = [
   (
     '銀行與存款',
     [
-      ('bank', '銀行'),
+      ('bank', Words.bankKind),
       ('passbook', '存摺'),
       ('vault', '金庫'),
       ('hourglass', '定存'),

@@ -150,6 +150,10 @@ abstract final class Keys {
   /// The button of a page with nothing on it (EmptyState), by page.
   static Key emptyAction(String page) => ValueKey('empty:$page');
 
+  /// A report's line under the category blocks for a category its refunds
+  /// took below nothing, by category; it opens that category's entries.
+  static Key reportRefunded(String name) => ValueKey('report-refunded:$name');
+
   /// The tour's 略過.
   static const skipTour = ValueKey('tour:skip');
 

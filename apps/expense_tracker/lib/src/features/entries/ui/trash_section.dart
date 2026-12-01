@@ -34,15 +34,22 @@ class TrashSection extends StatelessWidget {
   static const topics = [TrashTopics.trash];
 
   /// Puts [trashed] back, first asking what stands in its way (D78): an
-  /// account closed since, or a refund's purchase deleted too.
+  /// account closed since, or a refund's purchase deleted too; a refund
+  /// whose purchase is gone for good is not put back (D127).
   Future<void> _restore(BuildContext context, Trashed trashed) async {
     // Every question is worked out first and asked in turn; nothing is
     // changed until all are agreed.
     final holds = ledger.entryCommands.holdsOf(trashed);
     var reopen = false;
     var withOriginal = false;
+    if (holds.any((h) => h is OriginalGone)) {
+      showNote(context, originalGoneNote);
+      return;
+    }
     for (final hold in holds) {
-      final (title, action, body) = restoreQuestion(hold);
+      final question = restoreQuestion(hold);
+      if (question == null) continue;
+      final (title, action, body) = question;
       final ok = await confirm(context, title, action, body: body);
       if (!ok || !context.mounted) return;
       reopen = reopen || hold is ClosedAccounts;

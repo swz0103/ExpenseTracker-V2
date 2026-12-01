@@ -7,7 +7,7 @@ import 'package:core/constants/category_colors.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/typed_text.dart' show plainText;
-import 'package:domain/credit_cards.dart' show defaultClosingDay, defaultDueDay;
+import 'package:domain/credit_cards.dart' show CardSchedule;
 import 'package:domain/data_exchange.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -107,8 +107,8 @@ final class ImportReader {
       kind,
       0,
       currency: code,
-      closingDay: card ? defaultClosingDay : null,
-      dueDay: card ? defaultDueDay : null,
+      closingDay: card ? CardSchedule.defaultClosingDay : null,
+      dueDay: card ? CardSchedule.defaultDueDay : null,
     );
     _accounts.add(made);
     return _names[name] = made.id;
@@ -138,7 +138,7 @@ final class ImportReader {
   /// The category named [name] for income or spending, added when the
   /// book has none; a name the other side uses goes to 其他.
   String _categoryNamed(String name, {required bool income}) {
-    final other = income ? '其他收入' : feeCategory;
+    final other = income ? otherIncomeCategory : feeCategory;
     if (name.isEmpty) return other;
     if (_categoryByName[name] case final c?) {
       return c.income == income ? c.name : other;

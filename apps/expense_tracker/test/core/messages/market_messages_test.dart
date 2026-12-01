@@ -14,6 +14,13 @@ void main() {
     );
   });
 
+  test('out of reach, said once: the closes kept stand (review 52 #5)', () {
+    expect(
+      marketProblem(missed: const [], doubted: const [], offline: true),
+      '連不上交易所，先沿用前次的收盤價',
+    );
+  });
+
   test('figures doubted are named, the ones before kept (D95)', () {
     expect(
       marketProblem(missed: const [], doubted: const ['2330', 'USD']),

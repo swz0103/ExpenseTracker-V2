@@ -250,6 +250,12 @@ final class TrackedHoldingReader implements HoldingReader {
   }
 
   @override
+  bool startedWith(String code) {
+    _cache.noteReads(_topics);
+    return _inner.startedWith(code);
+  }
+
+  @override
   List<Lot> lotsOf(String code) {
     _cache.noteReads(_topics);
     return _inner.lotsOf(code);
