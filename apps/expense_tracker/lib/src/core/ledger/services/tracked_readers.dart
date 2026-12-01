@@ -170,6 +170,12 @@ final class TrackedAccountReader implements AccountReader {
   }
 
   @override
+  LoanTerms? loanOf(String id) {
+    _cache.noteReads(_topics);
+    return _inner.loanOf(id);
+  }
+
+  @override
   Account resolve(String id) {
     _cache.noteReads(_topics);
     return _inner.resolve(id);

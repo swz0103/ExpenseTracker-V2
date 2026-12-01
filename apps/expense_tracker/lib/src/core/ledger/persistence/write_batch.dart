@@ -19,7 +19,31 @@ final class WriteBatch {
     this.dropped = const [],
     this.drafts = const {},
     this.putBack = false,
+    this.loans = const {},
   });
+
+  /// The terms of the loans among [accounts], by account id: written with
+  /// the account they belong to (D142). The ledger fills them in as it
+  /// queues a batch ([withLoans]).
+  final Map<String, LoanTerms> loans;
+
+  /// This batch with [loanOf]'s terms for each of its [accounts].
+  WriteBatch withLoans(LoanTerms? Function(String id) loanOf) =>
+      accounts.isEmpty
+      ? this
+      : WriteBatch(
+          accounts: accounts,
+          categories: categories,
+          entries: entries,
+          budgets: budgets,
+          recurring: recurring,
+          trash: trash,
+          receipts: receipts,
+          dropped: dropped,
+          drafts: drafts,
+          putBack: putBack,
+          loans: {for (final a in accounts) a.id: ?loanOf(a.id)},
+        );
 
   /// Whether the change is an undo putting back what one just before took
   /// away (D82): each record it keeps that was taken away this run goes

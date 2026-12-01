@@ -1,8 +1,5 @@
 import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:ledger_entries/model.dart' show AccountKind, homeCode;
-import 'package:ledger_loans/calc/loan_plan.dart' show LoanRepay;
-
-export 'package:ledger_loans/calc/loan_plan.dart' show LoanRepay;
 
 final class Account {
   const Account(
@@ -22,7 +19,6 @@ final class Account {
     this.principal,
     this.place,
     this.color,
-    this.loan,
     this.brokerDiscount,
   });
 
@@ -30,9 +26,6 @@ final class Account {
 
   /// The colour picked for the account, as ARGB; null takes its [kind]'s.
   final int? color;
-
-  /// A loan's terms; null for any other account, or a loan without them.
-  final LoanTerms? loan;
 
   /// The broker's discount on the fee of a trade paid from or into this
   /// account, in basis points of the full fee (6000 for 6折), within
@@ -118,41 +111,6 @@ final class Account {
     principal: principal ?? this.principal,
     place: place ?? this.place,
     color: color ?? this.color,
-    loan: loan,
     brokerDiscount: brokerDiscount ?? this.brokerDiscount,
   );
-}
-
-/// What a loan costs and how it is paid: its yearly interest in
-/// hundredths of a percent (215 is 2.15%), how many months it runs, how
-/// it is paid back, the account it is paid from and the day of its first
-/// payment ([start], D131: the months gone are counted from it) and the
-/// day its rate, months or way of paying back last changed ([changedOn],
-/// review 76, 2: the payments before it count by the calendar, those
-/// after by amounts at the terms now); each null when not given.
-final class LoanTerms {
-  const LoanTerms({
-    this.rate,
-    this.months,
-    this.repay,
-    this.payFrom,
-    this.start,
-    this.changedOn,
-  });
-
-  final int? rate;
-  final int? months;
-  final LoanRepay? repay;
-  final String? payFrom;
-  final DateTime? start;
-  final DateTime? changedOn;
-
-  /// Whether nothing is given, so the account keeps no terms.
-  bool get isEmpty =>
-      rate == null &&
-      months == null &&
-      repay == null &&
-      payFrom == null &&
-      start == null &&
-      changedOn == null;
 }
