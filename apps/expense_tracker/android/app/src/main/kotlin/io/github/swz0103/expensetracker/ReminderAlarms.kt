@@ -38,10 +38,14 @@ object ReminderAlarms {
     fun alertUri(action: String, key: String): String =
         "$ALERT_SCHEME://alert/$action/" + java.net.URLEncoder.encode(key, "UTF-8")
 
-    /** The key of an alert in [alertUri]: each of its names, so alerts that
-     *  differ in any one of them differ in it. */
+    /**
+     * The key of an alert in [alertUri]: each of its names, after its
+     * length, as `<length>:<name>`, so alerts that differ in any one of
+     * them differ in it, whatever the names hold (review 60: doubling `|`
+     * made ("a|", "b") and ("a", "|b") one key).
+     */
     fun alertKey(id: String, tag: String, recurring: String, day: String): String =
-        listOf(id, tag, recurring, day).joinToString("|") { it.replace("|", "||") }
+        listOf(id, tag, recurring, day).joinToString("") { "${it.length}:$it" }
 
     /** The most alarms Android lets one app hold at once (Android 12 and
      *  later refuse more). */
