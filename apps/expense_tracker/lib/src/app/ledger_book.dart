@@ -27,6 +27,7 @@ final class LedgerBook implements BookView, BookEdits {
     start: a.kind == AccountKind.loan
         ? ledger.balanceService.loanStart(a)
         : null,
+    changedOn: a.loan?.changedOn,
     paid: a.kind == AccountKind.loan
         ? ledger.balanceService.loanPaid(a.id)
         : const [],

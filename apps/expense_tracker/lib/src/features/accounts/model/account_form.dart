@@ -194,14 +194,29 @@ final class AccountForm {
           repay: repay,
           payFrom: payFrom,
           start: _keptStart,
+          changedOn: _changedOn,
         )
       : null;
+
+  /// The day the loan's terms last changed (review 76, 2): today when
+  /// its rate, months or way of paying back differ from those kept, else
+  /// as kept; null for a new loan, whose terms hold from its start.
+  DateTime? get _changedOn {
+    final kept = old?.loan;
+    if (old == null) return null;
+    final changed =
+        kept?.rate != typedRate ||
+        kept?.months != typedMonths ||
+        (kept?.repay ?? LoanRepay.even) != repay;
+    return changed ? ledger.today : kept?.changedOn;
+  }
 
   /// What the loan as typed costs; null while something is missing.
   LoanPlan? get plan => switch (old) {
     // A loan being changed: on what it still owes over the months left
     // (review 53, 2), the new rate applying to that.
-    // From the 開始日 as chosen (D135).
+    // From the 開始日 as chosen (D135), and from the day the terms change
+    // as saving would keep it, as the loan's page counts (review 76, 2).
     final old? when start != null => currentLoanPlan(
       owed: -ledger.balanceService.balance(old.id),
       rate: typedRate,
@@ -210,6 +225,8 @@ final class AccountForm {
       start: start,
       today: ledger.today,
       paid: ledger.balanceService.loanPaid(old.id),
+      since: _changedOn,
+      borrowed: typedPrincipal,
     ),
     _ => loanPlan(
       amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),

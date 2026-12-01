@@ -28,6 +28,7 @@ const recordFields = <String, Set<String>>{
     'repay',
     'payFrom',
     'loanStart',
+    'loanChangedOn',
     'brokerDiscount',
     'closes',
     'history',

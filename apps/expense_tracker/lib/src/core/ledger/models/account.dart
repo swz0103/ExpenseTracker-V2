@@ -126,8 +126,10 @@ final class Account {
 /// What a loan costs and how it is paid: its yearly interest in
 /// hundredths of a percent (215 is 2.15%), how many months it runs, how
 /// it is paid back, the account it is paid from and the day of its first
-/// payment ([start], D131: the months gone are counted from it); each
-/// null when not given.
+/// payment ([start], D131: the months gone are counted from it) and the
+/// day its rate, months or way of paying back last changed ([changedOn],
+/// review 76, 2: the payments before it count by the calendar, those
+/// after by amounts at the terms now); each null when not given.
 final class LoanTerms {
   const LoanTerms({
     this.rate,
@@ -135,6 +137,7 @@ final class LoanTerms {
     this.repay,
     this.payFrom,
     this.start,
+    this.changedOn,
   });
 
   final int? rate;
@@ -142,6 +145,7 @@ final class LoanTerms {
   final LoanRepay? repay;
   final String? payFrom;
   final DateTime? start;
+  final DateTime? changedOn;
 
   /// Whether nothing is given, so the account keeps no terms.
   bool get isEmpty =>
@@ -149,5 +153,6 @@ final class LoanTerms {
       months == null &&
       repay == null &&
       payFrom == null &&
-      start == null;
+      start == null &&
+      changedOn == null;
 }

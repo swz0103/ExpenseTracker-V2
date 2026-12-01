@@ -441,4 +441,28 @@ void main() {
     expect(accountFromJson(older).loan?.start, isNull);
     expect(accountFromJson(older).loan?.months, 12);
   });
+
+  test('a loan keeps the day its terms last changed, and one kept before '
+      'had none (review 76, 2)', () {
+    final loan = Account(
+      'car',
+      '車貸',
+      AccountKind.loan,
+      -120000,
+      loan: LoanTerms(rate: 200, changedOn: DateTime.utc(2026, 6, 1)),
+    );
+    final json = accountToJson(loan);
+    expect(json['loanChangedOn'], '2026-06-01');
+    expect(accountFromJson(json).loan?.changedOn, DateTime.utc(2026, 6, 1));
+    final older = {...json}..remove('loanChangedOn');
+    expect(accountFromJson(older).loan?.changedOn, isNull);
+    expect(accountFromJson(older).loan?.rate, 200);
+    // Only the day kept is still a loan's terms.
+    expect(
+      accountFromJson({...json}..removeWhere((k, _) => k == 'rate'))
+          .loan
+          ?.changedOn,
+      DateTime.utc(2026, 6, 1),
+    );
+  });
 }

@@ -78,6 +78,7 @@ void main() {
             repay: LoanRepay.even,
             payFrom: 'b',
             start: day,
+            changedOn: day,
           ),
           closes: {day: day},
           brokerDiscount: 2800,
@@ -146,6 +147,32 @@ void main() {
     expect(written, {
       for (final MapEntry(:key, :value) in recordFields.entries) key: value,
     });
+  });
+
+  test('an app from before review 76 keeps the day a loan\'s terms '
+      'changed when it writes the account again', () {
+    final json = accountToJson(
+      Account(
+        'car',
+        '車貸',
+        AccountKind.loan,
+        -120000,
+        loan: LoanTerms(rate: 200, changedOn: day),
+      ),
+    );
+    expect(unknownFields('account', json), isNull);
+    // What such an app reads, by the fields it knew: it passes over the
+    // day and keeps it as a later version's, to write back as it was.
+    final older = {...recordFields['account']!}..remove('loanChangedOn');
+    expect(
+      {
+        for (final key in json.keys)
+          if (!older.contains(key)) key: json[key],
+      },
+      {'loanChangedOn': '2026-10-04'},
+    );
+    // Written back with it, this version reads the day again.
+    expect(accountFromJson(json).loan?.changedOn, day);
   });
 
   test('only what this version does not read is kept', () {
