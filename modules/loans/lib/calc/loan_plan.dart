@@ -1,4 +1,5 @@
-import 'package:core/time/month_arithmetic.dart' show monthIndex;
+import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
+import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 
 /// How a loan is paid back: the same each month (本息平均攤還), the same
 /// share of the loan each month (本金平均攤還), or only the interest.
@@ -176,13 +177,13 @@ int monthsGone(DateTime start, DateTime today) {
 /// counted the same way. A payment not yet booked after its day passed
 /// counts as made: the schedule moves on with the calendar.
 int paymentsMade(DateTime start, DateTime today, {DateTime? lastPaid}) {
-  final day = DateTime.utc(today.year, today.month, today.day);
-  final first = DateTime.utc(start.year, start.month, start.day);
+  final day = dayOf(today);
+  final first = dayOf(start);
   final before = day.isAfter(first)
       ? monthsGone(first, day) + (day.day == first.day ? 0 : 1)
       : 0;
   if (lastPaid == null) return before;
-  final paid = DateTime.utc(lastPaid.year, lastPaid.month, lastPaid.day);
+  final paid = dayOf(lastPaid);
   if (paid.isAfter(day)) return before;
   if (before > 0 && !paid.isAfter(_dueDay(first, before - 1))) return before;
   return before + 1;
@@ -191,8 +192,8 @@ int paymentsMade(DateTime start, DateTime today, {DateTime? lastPaid}) {
 /// The [index]th payment day of a loan first paid on [first]: its day of
 /// the month, or the month's last day when the month is shorter.
 DateTime _dueDay(DateTime first, int index) {
-  final month = DateTime.utc(first.year, first.month + index);
-  final last = DateTime.utc(month.year, month.month + 1, 0).day;
+  final month = monthStart(first, index);
+  final last = daysInMonth(month.year, month.month);
   return DateTime.utc(
     month.year,
     month.month,
