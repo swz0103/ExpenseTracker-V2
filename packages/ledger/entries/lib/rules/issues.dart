@@ -216,6 +216,17 @@ final class RefundedBeyondPart extends RecordIssue {
   final String category;
 }
 
+/// A spending with refunds moved to an account of another currency
+/// (D133): what the refunds gave back is in the old one.
+final class RefundedOtherCurrency extends RecordIssue {
+  const RefundedOtherCurrency();
+}
+
+/// A spending with refunds dated after one of them (review 61 4).
+final class RefundedBeforeSpending extends RecordIssue {
+  const RefundedBeforeSpending();
+}
+
 /// A part of a split of nothing, or less.
 final class SplitPartNotPositive extends RecordIssue {
   const SplitPartNotPositive();

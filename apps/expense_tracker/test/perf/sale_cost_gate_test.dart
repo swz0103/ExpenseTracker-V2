@@ -18,8 +18,13 @@ import '../support/held.dart';
 /// On a book of 100,000 entries, 3,000 of them trades of twenty stocks,
 /// a change of the shares (worked out again, from the stock's trades) and
 /// a read with nothing changed (kept) are gated as shares of the old
-/// whole-book replay, each the least of [gateTries] runs, so they hold on
-/// any machine. With `BENCH=1` the times are printed.
+/// whole-book replay, each the least of [gateTries] tries within a run,
+/// so they hold on any machine. Each share is then the median of the runs
+/// the host did not stall, as the other share gates are judged
+/// (held.dart, `mediansOf`): one run of a busy host (0.31 measured once
+/// under load, review 41) no longer decides it, and too few clean runs is
+/// INCONCLUSIVE, a failure under CI. With `BENCH=1` the times are
+/// printed.
 void main() {
   final today = DateTime.utc(2026, 10, 4);
   final bench = Platform.environment['BENCH'] != null;
@@ -98,44 +103,41 @@ void main() {
       for (final e in countedOn(ledger.entries.all, ledger.today))
         if (e.id != sale.id && !e.date.isAfter(sale.date)) e,
     ];
-    final whole = await leastOf(gateTries, () async {
-      final watch = Stopwatch()..start();
-      ledger.holdings.saleCostWith(before, sale.holding!, 500);
-      return watch.elapsedMicroseconds;
-    });
-
     var shares = 400;
-    final changed = await leastOf(gateTries, () async {
-      form.setShares(shares += 10);
-      final watch = Stopwatch()..start();
-      form.saleCost;
-      return watch.elapsedMicroseconds;
-    });
-    expect(form.saleCost, isNotNull);
-    final kept = await leastOf(gateTries, () async {
-      final watch = Stopwatch()..start();
-      form.saleCost;
-      return watch.elapsedMicroseconds;
-    });
-    if (bench) {
-      // ignore: avoid_print
-      print('whole $whole µs; changed $changed µs; kept $kept µs');
-    }
-    expect(
-      changed / whole,
-      lessThanOrEqualTo(_changedMost),
-      reason:
-          'a change of the shares took $changed µs, the whole book '
-          '$whole µs: every stock was replayed',
+    final result = await mediansOf(
+      run: () async {
+        final held = await timeHeld(() async {
+          final whole = await leastOf(gateTries, () async {
+            final watch = Stopwatch()..start();
+            ledger.holdings.saleCostWith(before, sale.holding!, 500);
+            return watch.elapsedMicroseconds;
+          });
+          final changed = await leastOf(gateTries, () async {
+            form.setShares(shares += 10);
+            final watch = Stopwatch()..start();
+            form.saleCost;
+            return watch.elapsedMicroseconds;
+          });
+          expect(form.saleCost, isNotNull);
+          final kept = await leastOf(gateTries, () async {
+            final watch = Stopwatch()..start();
+            form.saleCost;
+            return watch.elapsedMicroseconds;
+          });
+          if (bench) {
+            // ignore: avoid_print
+            print('whole $whole µs; changed $changed µs; kept $kept µs');
+          }
+          return {'changed share': changed / whole, 'kept share': kept / whole};
+        });
+        return Held(held.result, held.heldUs, held.load);
+      },
+      limits: const {'changed share': _changedMost, 'kept share': _keptMost},
     );
-    expect(
-      kept / whole,
-      lessThanOrEqualTo(_keptMost),
-      reason:
-          'a read with nothing changed took $kept µs, the whole book '
-          '$whole µs: the cost was not kept',
-    );
-  }, timeout: const Timeout(Duration(minutes: 3)));
+    // Over a limit: a change of the shares replayed every stock, or a
+    // read with nothing changed did not keep the cost.
+    expectShare(result, 'sale cost');
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }
 
 /// The largest share of the whole-book replay a change of the shares may

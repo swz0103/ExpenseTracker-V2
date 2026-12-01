@@ -25,6 +25,32 @@ abstract final class BackupRules {
   static Duration phoneEvery({required bool daily}) =>
       daily ? BackupRules.daily : weekly;
 
+  /// How long past its rhythm the last backup may be before it is told
+  /// as late: a phone asleep or offline over a weekend is not a problem.
+  /// Daily backups are late after three days, as they always were.
+  static const staleGrace = Duration(days: 2);
+
+  /// The rhythm the automatic backups on are kept to: the shorter of
+  /// Drive's, when [drive] is linked, and the phone folder's, when
+  /// [phone] is chosen ([phoneDaily] or weekly); null with neither.
+  static Duration? rhythm({
+    required bool drive,
+    required bool phone,
+    required bool phoneDaily,
+  }) {
+    final folder = phone ? phoneEvery(daily: phoneDaily) : null;
+    if (!drive) return folder;
+    return folder == null || BackupRules.drive < folder
+        ? BackupRules.drive
+        : folder;
+  }
+
+  /// Whether the last backup, [last], is late at [now] for backups made
+  /// every [every]: more whole days ago than the rhythm and its grace
+  /// (review 54 #2: a weekly backup is not late on days 4 to 7).
+  static bool stale(DateTime last, DateTime now, {required Duration every}) =>
+      now.difference(last).inDays > (every + staleGrace).inDays;
+
   /// The folder on Google Drive the backups go into.
   static const driveFolder = BackupWords.driveFolder;
 

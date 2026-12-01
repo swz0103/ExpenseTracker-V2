@@ -77,6 +77,8 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   RefundExceedsRemaining(:final left) => '超過可退金額 ${groupDigits(left)}',
   RefundedBeyondAmount() => '這筆已有退款，金額不能少於已退的金額',
   RefundedBeyondPart(:final category) => '這筆已有退款，「$category」的金額不能少於已退的金額',
+  RefundedOtherCurrency() => '這筆已有退款，不能改成其他幣別的帳戶',
+  RefundedBeforeSpending() => '這筆已有退款，日期不能晚於退款的日期',
   SplitPartNotPositive() => '拆分的每一項金額都要大於 0',
   SplitTotalMismatch(:final difference) =>
     '拆分的金額要等於總額（差 ${groupDigits(difference)}）',
@@ -105,6 +107,5 @@ const lendToWhomWords = '請選擇代墊對象';
 /// A share lent of nothing, or less.
 const lentNotPositiveWords = '代墊的金額要大於 0';
 
-/// Shares lent past the whole amount, [own] being what is left (below
-/// nothing).
-String lentOverTotalWords(int own) => '代墊的金額超過總額（多 ${groupDigits(-own)}）';
+/// Shares lent past the whole amount, by [over], written.
+String lentOverTotalWords(String over) => '代墊的金額超過總額（多 $over）';

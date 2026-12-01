@@ -95,6 +95,30 @@ final class ColourLiterals extends Finder {
   }
 }
 
+/// One of Flutter's own colours, `Colors.white`, which no theme turns
+/// dark and no contrast check sees; `Colors.transparent` is no colour
+/// and may stand.
+final class FlutterColours extends Finder {
+  static bool _named(String target, String name) =>
+      target == 'Colors' && name != 'transparent';
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (_named(node.prefix.name, node.identifier.name)) keep(node);
+    super.visitPrefixedIdentifier(node);
+  }
+
+  @override
+  void visitPropertyAccess(PropertyAccess node) {
+    final target = node.target;
+    if (target is SimpleIdentifier &&
+        _named(target.name, node.propertyName.name)) {
+      keep(node);
+    }
+    super.visitPropertyAccess(node);
+  }
+}
+
 /// `fontSize:` given a number, or a choice with a number on either side.
 final class FontSizeLiterals extends Finder {
   static bool _number(Expression e) => switch (e) {

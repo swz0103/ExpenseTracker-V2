@@ -52,6 +52,89 @@ List<Entry> _changed(RefundCarry carry) => switch (carry) {
 void main() {
   final split80 = _refund('r', 80, parts: const [('飲食', 48), ('交通', 32)]);
 
+  group('refused, nothing carried (review 61)', () {
+    RecordIssue? refused(RefundCarry carry) => switch (carry) {
+      RefundsRefused(:final issue) => issue,
+      RefundsCarried() => null,
+    };
+
+    test('a move to another currency (D133)', () {
+      final carry = carryRefunds(
+        _buy(),
+        _buy(account: 'usd', home: 3200),
+        [split80],
+        toCard: false,
+        sameCurrency: false,
+      );
+      expect(refused(carry), isA<RefundedOtherCurrency>());
+    });
+
+    test('a move within the currency still carries', () {
+      final carry = carryRefunds(_buy(), _buy(account: 'bank'), [
+        split80,
+      ], toCard: false);
+      expect(_changed(carry).single.account, 'bank');
+    });
+
+    test('a day after a refund', () {
+      final later = Entry(
+        id: 'p',
+        date: _day.add(const Duration(days: 1)),
+        type: EntryType.expense,
+        amount: 100,
+        account: 'card',
+        category: '飲食',
+        parts: const [('飲食', 60), ('交通', 40)],
+        tags: const ['a'],
+      );
+      expect(
+        refused(carryRefunds(_buy(), later, [split80], toCard: true)),
+        isA<RefundedBeforeSpending>(),
+      );
+      // The refund's own day is fine.
+      expect(
+        refused(carryRefunds(_buy(), _buy(), [split80], toCard: true)),
+        isNull,
+      );
+    });
+
+    test(
+      'a purchase already past a refund can still be edited (review 63)',
+      () {
+        final past = Entry(
+          id: 'p',
+          date: _day.add(const Duration(days: 1)),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+          tags: const ['a'],
+        );
+        // Its day left where it was: a note-only edit is not refused.
+        expect(
+          refused(carryRefunds(past, past, [split80], toCard: true)),
+          isNull,
+        );
+        // Moved later still is.
+        final later = Entry(
+          id: 'p',
+          date: _day.add(const Duration(days: 2)),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+          tags: const ['a'],
+        );
+        expect(
+          refused(carryRefunds(past, later, [split80], toCard: true)),
+          isA<RefundedBeforeSpending>(),
+        );
+      },
+    );
+  });
+
   test('no refunds: nothing to carry', () {
     expect(
       _changed(carryRefunds(_buy(), _buy(amount: 1), [], toCard: true)),

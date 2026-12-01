@@ -144,6 +144,13 @@ abstract final class ImportExportTopics {
   static const invoices = SettingTopic('電子發票', words: [Words.invoice, '載具']);
 }
 
+/// An e-invoice file imported onto an account not in NT\$: refused, as
+/// an invoice is in NT\$.
+const invoiceForeignAccountWords = '電子發票是新台幣，請選新台幣帳戶付款';
+
+/// An e-invoice file whose rows cannot be read.
+const invoiceUnreadableWords = '檔案格式看不懂';
+
 /// The words an account named in an imported file is told by, in the
 /// order they are tried, and the kind each says (review 53 7): a debit
 /// card is the bank's, 信用卡 is a card whatever brand is before it; a

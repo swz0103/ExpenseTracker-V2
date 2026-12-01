@@ -1,3 +1,7 @@
+// Exception to file length: the one owner of every write of the book's
+// entries; the trash, the edits across many and the shared bookkeeping
+// are already their own files (TrashCommands, EntryBulkEdits,
+// EntryBookkeeping).
 import 'package:ledger_entries/rules.dart'
     show EntryDeleted, SaleExceedsHolding;
 
@@ -245,13 +249,16 @@ final class EntryCommands {
   /// entries [replacing] held (none for a new entry). Those kept are
   /// changed, new ones added and the rest taken away (not to the trash:
   /// they are part of the same change), with the receipt photo [receipt]
-  /// on [receiptOn], all in one batch.
+  /// on [receiptOn], all in one batch; with [updating] in place of the
+  /// account of its id, as `AccountCommands.checked` made it, when the
+  /// entries go with a change of it (D130).
   void save(
     List<Entry> entries, {
     Iterable<String> replacing = const [],
     String? receipt,
     String? receiptOn,
     String? settling,
+    Account? updating,
   }) {
     final was = {...replacing};
     // An entry deleted while its form was open is not brought back as a
@@ -294,6 +301,10 @@ final class EntryCommands {
         step();
       }
     }, trades: trades);
+    if (updating != null) {
+      _accounts.replace(updating);
+      _told.changed(const {Topic.accounts});
+    }
     final items = _book.keepRecurring(skipping, entries);
     final photos = <String, String?>{};
     // The refunds carried along keep their own photos.
@@ -304,6 +315,7 @@ final class EntryCommands {
     }
     _context.keep(
       WriteBatch(
+        accounts: [?updating],
         entries: entries,
         receipts: photos,
         recurring: items,
@@ -322,6 +334,7 @@ final class EntryCommands {
     if (_entries.refundsOf(id).isNotEmpty) {
       return removeAll([id]).where((e) => e.id == id).firstOrNull;
     }
+    _book.forget([id]);
     // Its period, worked out while it still counts.
     final (skipping, letGo) = _book.skipping([_entries[index]]);
     final removed = _entries.removeAt(index);
@@ -387,6 +400,7 @@ final class EntryCommands {
       ),
     );
     if (skipping.isNotEmpty) _told.changed(const {Topic.recurring});
+    _book.forget([for (final (_, e) in removed) e.id]);
     return _book.takenTogether([for (final (_, e) in removed) e]);
   }
 
@@ -428,6 +442,7 @@ final class EntryCommands {
     }
     final back = _book.unskipping(removed, _book.letGoOf(ids));
     _trash.removeEntries(ids);
+    _book.forget(ids);
     _recurring.replaceExisting(back);
     _context.keep(
       WriteBatch(

@@ -183,21 +183,42 @@ final class CalendarSync {
   static const eventLength = Duration(minutes: 30);
 
   /// The chosen calendar's id and name; null until one is chosen.
-  (int, String)? get chosen {
-    if (!_file.existsSync()) return null;
-    final lines = _file.readAsLinesSync();
-    final id = lines.isEmpty ? null : int.tryParse(lines.first);
-    if (id == null) return null;
-    return (id, lines.length > 1 ? lines[1] : '');
-  }
+  (int, String)? get chosen => _read().chosen;
 
   /// Whether the events show amounts (「繳卡費：玉山卡 12,345」); off,
   /// as it is unless turned on, writes them without (「繳卡費：玉山卡」).
   /// Kept as a third line of the file.
-  bool get amounts {
-    if (!_file.existsSync()) return false;
+  bool get amounts => _read().amounts;
+
+  /// The file, read once: the calendar chosen and whether amounts show.
+  ({(int, String)? chosen, bool amounts}) _read() {
+    if (!_file.existsSync()) return (chosen: null, amounts: false);
     final lines = _file.readAsLinesSync();
-    return lines.length > 2 && lines[2] == _amountsOn;
+    final id = lines.isEmpty ? null : int.tryParse(lines.first);
+    return (
+      chosen: id == null ? null : (id, lines.length > 1 ? lines[1] : ''),
+      amounts: lines.length > 2 && lines[2] == _amountsOn,
+    );
+  }
+
+  /// What the last sync left the calendar holding: its id, the window's
+  /// first day and the events. A sync that would write the same again
+  /// does not ask the calendar (review 41 #6), as `Notifier` does not
+  /// hand the phone the same plan twice.
+  ({int calendar, DateTime from, List<CalendarEvent> events})? _written;
+
+  bool _sameAsWritten(int calendar, DateTime from, List<CalendarEvent> want) {
+    final written = _written;
+    if (written == null ||
+        written.calendar != calendar ||
+        written.from != from ||
+        written.events.length != want.length) {
+      return false;
+    }
+    for (final (i, e) in want.indexed) {
+      if (!e.sameAs(written.events[i])) return false;
+    }
+    return true;
   }
 
   /// Writes the events with or without amounts from now on, and changes
@@ -209,14 +230,17 @@ final class CalendarSync {
     await sync(book);
   }
 
-  Future<void> _write(int id, String name, {required bool amounts}) =>
-      _file.writeAsString(
-        '$id\n$name${amounts ? '\n$_amountsOn' : ''}',
-        flush: true,
-      );
+  Future<void> _write(int id, String name, {required bool amounts}) {
+    _written = null;
+    return _file.writeAsString(
+      '$id\n$name${amounts ? '\n$_amountsOn' : ''}',
+      flush: true,
+    );
+  }
 
   /// Takes the app's events from [from] on off [calendar].
   Future<void> _clear(int calendar, DateTime from) async {
+    _written = null;
     final held = await port.events(calendar, from);
     if (held.isEmpty) return;
     await port.apply(calendar, calendarChanges(held, const []));
@@ -259,6 +283,9 @@ final class CalendarSync {
   /// Syncs [book] now, then as soon as what falls due may have changed.
   void follow(ReminderBook book) {
     stop();
+    // A book opened afresh reads the calendar again: the person may have
+    // changed it by hand meanwhile.
+    _written = null;
     _following = book;
     final run = _run = CoalescedRun(() async => sync(book));
     book.addListener(run.ask);
@@ -282,8 +309,9 @@ final class CalendarSync {
   /// events that differ; how many events it holds of them. Null when none
   /// is chosen or the calendar cannot be reached.
   Future<int?> sync(ReminderBook book) async {
-    final calendar = chosen;
-    if (calendar == null) return null;
+    final (:chosen, :amounts) = _read();
+    if (chosen == null) return null;
+    final calendar = chosen.$1;
     try {
       final wanted = [
         for (final r in book.dueReminders())
@@ -291,10 +319,18 @@ final class CalendarSync {
       ];
       // The same window as the notifications (D68): an overdue day still
       // unbooked stays on the calendar, and leaves it once booked.
-      final held = await port.events(calendar.$1, book.windowStart);
+      final from = book.windowStart;
+      if (_sameAsWritten(calendar, from, wanted)) return wanted.length;
+      _written = null;
+      final held = await port.events(calendar, from);
       final changes = calendarChanges(held, wanted);
-      if (changes.isEmpty) return wanted.length;
-      final inserted = await port.apply(calendar.$1, changes);
+      final inserted = changes.isEmpty
+          ? 0
+          : await port.apply(calendar, changes);
+      // Remembered only when the calendar took all of it.
+      if (inserted == changes.insert.length) {
+        _written = (calendar: calendar, from: from, events: wanted);
+      }
       return wanted.length - (changes.insert.length - inserted);
     } on Object catch (error) {
       ErrorLog.instance.record(ErrorSteps.calendarSync, error);

@@ -63,7 +63,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           const SizedBox(width: Space.s2),
           // The cost lives here rather than on the main card.
           Text(
-            '成本 ${ledger.orDots(groupDigits(ledger.holdings.costBasis))}',
+            '成本 ${ledger.money(ledger.holdings.costBasis)}',
             style: mutedSmall,
           ),
           const SizedBox(width: Space.s2),
@@ -201,7 +201,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: Text(
-                      ledger.orDots(groupDigits(ledger.holdings.dividends)),
+                      ledger.money(ledger.holdings.dividends),
                       style: const TextStyle(
                         fontSize: TextSize.heading,
                         fontWeight: FontWeight.w800,

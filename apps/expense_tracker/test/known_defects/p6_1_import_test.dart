@@ -117,14 +117,4 @@ void main() {
     // The employer is not lost.
     expect(byDay(4, EntryType.income).merchant, '某公司');
   });
-
-  // The rest of IMP-02's round trip: what an entries CSV does not carry.
-  test('IMP-07: the app\'s own export brings back opening balances and billing days', () {
-    final (_, named, _) = roundTrip();
-    // The US$ account keeps its opening balance.
-    expect(named('美元帳戶').opening, 100000);
-    expect(named('日常銀行').opening, 5000);
-    // The card keeps its billing days.
-    expect((named('玉山信用卡').closingDay, named('玉山信用卡').dueDay), (20, 5));
-  }, skip: knownDefect('IMP-07', '待決定'));
 }

@@ -16,7 +16,8 @@ import 'package:ledger_loans/model/rate.dart';
 import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
 import '../../../core/messages/trade_messages.dart';
-import 'reconcile.dart' show countedBalance, reconcile;
+import '../../../core/messages/flow_messages.dart';
+import 'reconcile.dart' show countedBalance, reconcile, reconcileNote;
 
 /// What the account form holds while it is filled in, and what saving
 /// it does to the ledger: a new account, or the changes to [old] with
@@ -408,30 +409,53 @@ final class AccountForm {
       }
       return true;
     }
+    final adjustment = _adjustment(account, id: ledger.newId());
+    if (adjustment != null) {
+      // One change: the account and the gap, or neither.
+      ledger.entryCommands.save([
+        adjustment,
+      ], updating: ledger.accountCommands.checked(account));
+      return true;
+    }
     ledger.accountCommands.updateAccount(account);
     final typed = typedBalance;
     if (typed != null && typed != ledger.balanceService.balance(account.id)) {
-      // An account with records keeps its past: the difference is an
-      // adjustment dated today, as 對帳 writes it, so no statement closed
-      // and no month gone by moves (D130, review 51 1). One with none, or
-      // in another currency (no adjustment without a rate), moves its
-      // opening.
-      final adjustment = ledger.accountCommands.isUsed(account.id)
-          ? reconcile(
-              ledger.balanceService,
-              account,
-              countedBalance(account, typed),
-              id: ledger.newId(),
-              today: ledger.today,
-            )
-          : null;
-      if (adjustment != null) {
-        ledger.entryCommands.add(adjustment);
-      } else {
-        ledger.accountCommands.setBalance(account.id, typed);
-      }
+      ledger.accountCommands.setBalance(account.id, typed);
     }
     return true;
+  }
+
+  /// The 對帳調整 saving writes for the balance typed (D130): an account
+  /// with records in the book keeps its past, so the difference is an
+  /// entry dated today, as 對帳 writes it, and no statement closed nor
+  /// month gone by moves (review 51 1). Null for one with none, a
+  /// recurring item or the trash not counting (review 61 3), or in
+  /// another currency (no adjustment without a rate): its opening moves.
+  Entry? _adjustment(Account account, {required String id}) {
+    final typed = typedBalance;
+    if (old == null || typed == null) return null;
+    if (typed == ledger.balanceService.balance(account.id)) return null;
+    if (!ledger.accountCommands.inBook(account.id)) return null;
+    return reconcile(
+      ledger.balanceService,
+      account,
+      countedBalance(account, typed),
+      id: id,
+      today: ledger.today,
+    );
+  }
+
+  /// The line under the balance when saving writes a 對帳調整, with its
+  /// sign; null when it moves the opening instead.
+  String? get adjustmentAhead {
+    if (old == null || problem != null) return null;
+    final entry = _adjustment(build(), id: '');
+    if (entry == null) return null;
+    final sign = entry.type == EntryType.expense ? '−' : '+';
+    return FlowWords.reconcileAhead(
+      reconcileNote,
+      '$sign${amountIn(entry.amount, currency)}',
+    );
   }
 
   /// The transfer that settles [account] before it is archived: what is

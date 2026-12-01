@@ -280,10 +280,18 @@ final class EntryQueryService {
         spending.type != EntryType.expense) {
       return const RefundsCarried([]);
     }
-    return carryRefunds(was, spending, [
-      for (final r in _entries.refundsOf(spending.id))
-        if (!except.contains(r.id)) r,
-    ], toCard: _accounts.byId(spending.account)?.kind == AccountKind.card);
+    return carryRefunds(
+      was,
+      spending,
+      [
+        for (final r in _entries.refundsOf(spending.id))
+          if (!except.contains(r.id)) r,
+      ],
+      toCard: _accounts.byId(spending.account)?.kind == AccountKind.card,
+      sameCurrency:
+          _accounts.byId(was.account)?.currency ==
+          _accounts.byId(spending.account)?.currency,
+    );
   }
 
   /// How much of [original] has been refunded.

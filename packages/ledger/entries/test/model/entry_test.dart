@@ -157,6 +157,26 @@ void main() {
     expect(dividend(0).settlement, 4900);
   });
 
+  test('a part of a foreign spending is worth that part of its worth at '
+      'home (review 43 #6)', () {
+    final whole = Entry(
+      id: 'e',
+      date: DateTime.utc(2026, 10, 4),
+      type: EntryType.expense,
+      // US$100.00, NT$3,200 at home.
+      amount: 10000,
+      account: 'usd',
+      category: '飲食',
+      home: 3200,
+    );
+    // US$50.00 of US$100.00: half of 3,200.
+    expect(whole.inGroup('g', amount: 5000).home, 1600);
+    // US$33.33 of US$100.00: 3,200 x 3,333 / 10,000 = 1,066.56, to 1,067.
+    expect(whole.inGroup('g', amount: 3333).home, 1067);
+    expect(whole.inGroup('g').home, 3200, reason: 'the whole kept');
+    expect(whole.inGroup('g', amount: 10000).home, 3200);
+  });
+
   test('D131: a loan repayment\'s interest is spending under 利息, and '
       'follows the category renamed', () {
     final pay = TransferDrafts(
