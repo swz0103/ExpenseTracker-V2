@@ -273,8 +273,7 @@ final class RecurringService {
   List<Entry> enteredByHandUpTo(Recurring item, DateTime to) => [
     for (final month in monthStarts(_firstOpenMonth(item), to))
       for (final d in item.dueIn(month.year, month.month))
-        if (!d.isAfter(to))
-          if (enteredByHand(item, d) case final e?) e,
+        if (!d.isAfter(to)) ?enteredByHand(item, d),
   ];
 
   /// The next day [item] falls due, this month or later: however far

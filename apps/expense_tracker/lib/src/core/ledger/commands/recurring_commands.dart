@@ -142,9 +142,10 @@ final class RecurringCommands {
         // Saved as a form keeps them, so an item never booked before
         // takes its first month from them (review 50 2).
         _entryCommands.save(linked, replacing: [for (final e in linked) e.id]);
-      } on RecordRefused {
-        // An entry the write rules now refuse is left as it was: still
-        // matched by hand while it stays the same.
+      } on RecordRefused catch (refused) {
+        // Said to the person through problem; the entries are left as
+        // they were, still matched by hand while they stay the same.
+        _context.report(refused);
       }
     }
     final booked = <Entry>[];
