@@ -76,8 +76,9 @@ List<String> staleKnownDefects(
 ) {
   final results = resultsByPlace(enabledRun);
   return [
-    for (final MapEntry(key: place, value: (id, name))
-        in knownDefectTests(skippedRun).entries)
+    for (final MapEntry(key: place, value: (id, name)) in knownDefectTests(
+      skippedRun,
+    ).entries)
       if (results[place] == null)
         '$id: "$name" did not run with RUN_KNOWN_DEFECTS'
       else if (results[place] == 'success')
