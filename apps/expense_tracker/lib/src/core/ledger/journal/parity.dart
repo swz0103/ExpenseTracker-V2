@@ -200,7 +200,7 @@ Future<Parity> checkParity({
   for (final month in _months(today.entries)) {
     if (pause != null) await pause();
     if (scope.months != null && !scope.months!.contains(month)) continue;
-    final first = Day.stored(month * 100 + 1);
+    final first = Day.ofMonthKey(month);
     final last = first.lastOfMonth;
     // Up to today: what a month after it holds is 預定 (an entry's
     // income and spending are posted at its own day); a month that has
@@ -414,7 +414,10 @@ List<int> _months(EntryReader reader) {
     if (e.date.isBefore(first)) first = e.date;
     if (e.date.isAfter(last)) last = e.date;
   }
-  return [for (final m in monthStarts(first, last)) m.year * 100 + m.month];
+  return [
+    for (final m in monthStarts(first, last))
+      Day.of(BusinessDate.of(m)).monthKey,
+  ];
 }
 
 /// Why the journal refused a record, in its own word.
