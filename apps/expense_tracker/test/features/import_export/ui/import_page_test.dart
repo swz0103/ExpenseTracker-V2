@@ -135,14 +135,12 @@ void main() {
     );
     await show(tester, 360, 1, book: demoLedger());
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
-    await tester.tap(find.text('略過 1 行 ⓘ'));
-    await tester.pumpAndSettle();
+    await go(tester, ['略過 1 行 ⓘ']);
     expect(find.text(importSkippedTitle(1)), findsOneWidget);
     expect(find.text(importSkippedDetail), findsOneWidget);
     expect(find.textContaining('第 3 行'), findsOneWidget);
     expect(find.text(duplicateRules), findsOneWidget);
-    await tester.tap(find.text('知道了'));
-    await tester.pumpAndSettle();
+    await go(tester, ['知道了']);
     expect(find.text(importSkippedTitle(1)), findsNothing);
   });
 }
