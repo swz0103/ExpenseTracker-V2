@@ -81,12 +81,10 @@ void main() {
       'at',
       'grace',
     };
-    final adapter = File(
-      'lib/src/app/android/notification_adapter.dart',
-    ).readAsStringSync();
-    final body = RegExp(
-      r'alertFields\(Alert alert\) \{([\s\S]*?)\n  \}',
-    ).firstMatch(adapter)![1]!;
+    final adapter = File('lib/src/app/android/notification_adapter.dart')
+        .readAsStringSync();
+    final body = RegExp(r'alertFields\(Alert alert\) \{([\s\S]*?)\n  \}')
+        .firstMatch(adapter)![1]!;
     final written = found(body, [r"'(\w+)'\s*:"]);
     expect(kept, hasLength(15));
     expect(written, kept);
