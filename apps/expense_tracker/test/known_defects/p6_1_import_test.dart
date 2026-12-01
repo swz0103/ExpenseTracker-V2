@@ -1,7 +1,7 @@
 // Work package 6.1: a CSV import does what its screen promises.
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_book.dart'
+import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
     show importBookOf;
 import 'package:flutter_test/flutter_test.dart';
 
