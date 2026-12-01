@@ -54,7 +54,9 @@ void main() {
 
   /// Every record as its JSON, for comparing two ledgers.
   Map<String, Object?> recordsOf(Ledger l) => {
-    'accounts': [for (final a in l.accounts.all) accountToJson(a)],
+    'accounts': [
+      for (final a in l.accounts.all) accountToJson(a, l.loanOf(a.id)),
+    ],
     'categories': [for (final c in l.categories.all) categoryToJson(c)],
     'entries': [for (final e in l.entries.all) entryToJson(e)],
     'budgets': [for (final b in l.budgets.all) budgetToJson(b)],
@@ -143,7 +145,7 @@ void main() {
         entries: demo.entries.all,
         budgets: demo.budgets.all,
         recurring: demo.recurring.all,
-      ),
+      ).withLoans(demo.loanOf),
     );
     final ledger = await reopen();
     expect(jsonEncode(recordsOf(ledger)), jsonEncode(recordsOf(demo)));
