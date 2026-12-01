@@ -434,6 +434,23 @@ void main() {
   });
 
   group('refunds', () {
+    test('a refund is not dated before its spending (review 63 #1)', () {
+      List<Type> on(DateTime spent) => _issues(
+        _entry(type: EntryType.income, refundOf: 'x'),
+        EntryFacts(
+          account: _bank,
+          refunded: RefundFacts(
+            account: 'bank',
+            kind: AccountKind.bank,
+            left: 500,
+            spentOn: spent,
+          ),
+        ),
+      );
+      expect(on(_day.add(const Duration(days: 1))), [RefundBeforeSpending]);
+      expect(on(_day), isEmpty);
+      expect(on(_day.subtract(const Duration(days: 1))), isEmpty);
+    });
     test('a refund of card spending goes back to the card', () {
       expect(
         _issues(
