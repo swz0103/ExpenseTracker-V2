@@ -49,9 +49,10 @@ final class EntryBulkEdits {
   final EntryQueryService _entryQueries;
   final EntryValidator _validator;
 
-  /// Puts the spending or income among [entries] under [name]. Splits,
-  /// refunds, entries of the other kind and those the ledger would refuse
-  /// (kept by an older version, before a rule) keep their own.
+  /// Puts the spending or income among [entries] under [name], and the
+  /// refunds of that spending with it (D126). Splits, refunds, entries of
+  /// the other kind and those the ledger would refuse (kept by an older
+  /// version, before a rule) keep their own.
   int recategorize(Iterable<Entry> entries, String name) {
     final income = _categories.byName(name).income;
     final changed = [
@@ -68,19 +69,15 @@ final class EntryBulkEdits {
   }
 
   /// Moves the spending and income among [entries] to [id], an account in
-  /// the same currency. Refunded spending and entries the ledger would
-  /// refuse there, such as instalment purchases off a card, stay where
-  /// they are.
+  /// the same currency, and the refunds of that spending that went back
+  /// where it was paid with it (D126). Entries the ledger would refuse
+  /// there, such as instalment purchases off a card, stay where they are.
   int moveToAccount(Iterable<Entry> entries, String id) {
     final into = _accounts.resolve(id);
     final moved = <Entry>[];
     for (final e in [...entries]) {
       if (!EntryBookkeeping.plain(e) || e.account == id) continue;
       if (_accounts.resolve(e.account).currency != into.currency) continue;
-      if (e.type == EntryType.expense &&
-          _entryQueries.refundable(e) != e.amount) {
-        continue;
-      }
       // With what was paid in it for others, from the same account.
       final group = [
         (e, e.withAccount(id)),

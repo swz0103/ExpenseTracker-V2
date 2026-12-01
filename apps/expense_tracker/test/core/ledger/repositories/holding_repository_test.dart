@@ -199,6 +199,100 @@ void main() {
     expect(() => holdings.all.add(_tsmc), throwsUnsupportedError);
   });
 
+  group('the totals count every stock as the investments hero shows it '
+      '(review 42 #3)', () {
+    test('a reduction that took the last shares leaves no cost held: the '
+        'rest of the cost is realised as lost', () {
+      final holdings = HoldingRepository([_tsmc], moveOf: (_) => null)
+        ..replay([
+          _trade('b', EntryType.buy, 1, 1000, 100000),
+          _trade('s', EntryType.sell, 2, 500, 70000),
+          _trade('r', EntryType.dividend, 3, -500, 10000),
+        ], today: _today);
+      // No cost left on no shares (R59 #1).
+      expect(holdings.everByCode('2330')?.cost, 0);
+      expect(holdings.marketValue, 0);
+      expect(holdings.costBasis, 0);
+      // 70,000 − 50,000 = +20,000 sold; 10,000 back on 50,000 = −40,000
+      // when the shares went: −20,000.
+      expect(holdings.realizedGain, -20000);
+    });
+
+    test('a stock sold at its cost still counts its dividends and is '
+        'listed', () {
+      final holdings = HoldingRepository([_tsmc], moveOf: (_) => null)
+        ..replay([
+          _trade('b', EntryType.buy, 1, 1000, 100000),
+          _trade('d', EntryType.dividend, 2, 0, 5000),
+          _trade('s', EntryType.sell, 3, 1000, 100000),
+        ], today: _today);
+      expect(holdings.realizedGain, 0);
+      expect(holdings.dividends, 5000);
+      expect(holdings.soldOut.single.code, '2330');
+      expect(holdings.soldOut.single.made, 5000);
+    });
+
+    test('a reduction to nothing with nothing realised still counts', () {
+      final holdings =
+          HoldingRepository([
+            _tsmc.copyWith(shares: 1000, cost: 500000),
+          ], moveOf: (_) => null)..replay([
+            _trade('r', EntryType.dividend, 3, -1000, 300000),
+          ], today: _today);
+      // 300,000 back on 500,000: −200,000 realised when the shares went.
+      expect(holdings.everByCode('2330')?.realized, -200000);
+      expect(holdings.realizedGain, -200000);
+      expect(holdings.costBasis, 0);
+    });
+  });
+
+  test('shares that come back after a reduction to nothing carry none of '
+      'the old cost (R59 #1)', () {
+    // BBB: 1,000 shares at 18,000; a reduction of all of them returns
+    // 14,000 on 6/23; a stock dividend gives 34 shares on 9/30.
+    final holdings =
+        HoldingRepository([
+          const Holding(
+            'BBB',
+            'BBB',
+            shares: 1000,
+            price: 21.4,
+            cost: 18000,
+            change: 0,
+          ),
+        ], moveOf: (_) => null)..replay([
+          Entry(
+            id: 'r',
+            date: DateTime.utc(2026, 6, 23),
+            type: EntryType.dividend,
+            amount: 14000,
+            account: 'bank',
+            holding: 'BBB',
+            shares: -1000,
+          ),
+          Entry(
+            id: 's',
+            date: DateTime.utc(2026, 9, 30),
+            type: EntryType.dividend,
+            amount: 0,
+            account: 'bank',
+            holding: 'BBB',
+            shares: 34,
+          ),
+        ], today: DateTime.utc(2026, 12, 1));
+    final bbb = holdings.byCode('BBB')!;
+    expect((bbb.shares, bbb.cost), (34, 0));
+    // 14,000 − 18,000: the June loss, realised (it said 0, and 成本 4,000
+    // on the 34 shares).
+    expect(bbb.realized, -4000);
+    expect(holdings.costBasis, 0);
+    expect(holdings.realizedGain, -4000);
+    // The lots add up to the holding.
+    final lots = holdings.lotsOf('BBB');
+    expect(lots.fold(0, (sum, l) => sum + l.shares), 34);
+    expect(lots.fold(0, (sum, l) => sum + l.cost), 0);
+  });
+
   test('new starting positions count after the next replay', () {
     final holdings = make();
     holdings.replaceStart([_tsmc.copyWith(shares: 5, cost: 4000)]);

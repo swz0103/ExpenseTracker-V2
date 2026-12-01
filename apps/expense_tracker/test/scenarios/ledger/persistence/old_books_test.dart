@@ -303,6 +303,34 @@ void _fill(Ledger live) {
     ),
   ]);
   c.remove('gone');
+  // A split purchase and its refund, the refund in the trash (review 49
+  // 1): later versions bring it back with its share.
+  c.add(
+    Entry(
+      id: 'shoes',
+      date: ago(7),
+      type: EntryType.expense,
+      amount: 1000,
+      account: 'bank',
+      category: '飲食',
+      parts: const [('飲食', 600), ('居家', 400)],
+      tags: const ['家用'],
+    ),
+  );
+  c.add(
+    Entry(
+      id: 'shoes-back',
+      date: ago(6),
+      type: EntryType.income,
+      amount: 500,
+      account: 'bank',
+      category: '飲食',
+      parts: const [('飲食', 300), ('居家', 200)],
+      tags: const ['家用'],
+      refundOf: 'shoes',
+    ),
+  );
+  c.remove('shoes-back');
   live.budgetCommands
     ..setBudget(allSpending, 30000, warning: 90, carry: true)
     ..setBudget('飲食', 6000)

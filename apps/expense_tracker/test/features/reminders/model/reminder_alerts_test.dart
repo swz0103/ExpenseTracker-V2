@@ -265,6 +265,42 @@ void main() {
       notifier.stop();
     });
   });
+
+  test('review 51 4: with 隱藏金額 on, what goes to the phone names no '
+      'amount, and follows the switch', () {
+    final ledger = Ledger(
+      today: today,
+      accounts: const [bank, card],
+      categories: [],
+      entries: [
+        Entry(
+          id: 'big',
+          date: today,
+          type: EntryType.expense,
+          amount: 1200,
+          account: 'bank',
+          category: '其他',
+        ),
+      ],
+      holdings: const [],
+      budgets: const [Budget(allSpending, 1000)],
+      recurring: [monthly('gym', 20)],
+    );
+    final reminders = reminderBookOf(ledger);
+    var heard = 0;
+    reminders.addListener(() => heard++);
+    final prefs = Preferences()..update(dueAlerts: true, budgetAlerts: true);
+    String first() =>
+        alertsFor(reminders, prefs, DateTime(2026, 11, 23, 10)).first.title;
+    expect(first(), '扣款：gym 300');
+    expect(budgetCrossings(reminders, prefs).single.text, isNotEmpty);
+    ledger.amounts.toggle();
+    expect(heard, 1);
+    expect(first(), '扣款：gym');
+    final over = budgetCrossings(reminders, prefs).single;
+    expect(over.title, contains('本月總預算'));
+    expect(over.text, isEmpty);
+  });
 }
 
 /// The phone's notifications, keeping each plan handed over.

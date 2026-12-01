@@ -123,6 +123,7 @@ void main() {
       'all': (r) => r.all.map((h) => h.shares).toList(),
       'byCode': (r) => r.byCode('2330')?.shares,
       'hasQuote': (r) => r.hasQuote('2330'),
+      'startedWith': (r) => r.startedWith('2330'),
       'lotsOf': (r) => r.lotsOf('2330').length,
       'saleCost': (r) => r.saleCost('2330', 4),
       'sharesOn': (r) => r.sharesOn('2330', day),

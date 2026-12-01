@@ -99,6 +99,8 @@ class _RecurringEditorState extends State<_RecurringEditor> {
       title: Words.amount,
       initial: _f.amount,
       color: _f.income ? AppColors.positive : AppColors.negative,
+      // In the account's own unit: US\$50.00 is typed as 50 (review 43 8).
+      unit: _f.currency,
     );
     if (value != null) setState(() => _f.amount = value);
   }

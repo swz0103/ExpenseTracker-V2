@@ -82,4 +82,24 @@ void main() {
     expect((child.name, child.icon, child.color), ('', 'home', 0xFF010203));
     expect(child.parent, '居家');
   });
+
+  test('R43 7: the names the book keeps for itself are said, as it refuses '
+      'them', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    final form = CategoryForm(Category('', 'other', 0xFF000000), ledger: l);
+    expect(form.problemOf('轉帳'), '「轉帳」是帳本保留的名稱，請換一個');
+    expect(form.problemOf('全部支出'), '「全部支出」是帳本保留的名稱，請換一個');
+    expect(form.problemOf('#家用'), '分類名稱不能以 # 開頭，# 是標籤的記號');
+    expect(form.problemOf(' 飲食 '), '已經有「飲食」這個分類，可以改用合併');
+    expect(form.problemOf('其他支出'), isNull);
+    expect(form.problemOf(''), isNull);
+  });
 }

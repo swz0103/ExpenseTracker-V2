@@ -84,8 +84,9 @@ void main() {
       ),
       DateTime.utc(2026, 10, 2),
     );
-    expect(restoreQuestion(OriginalInTrash(spend)).$3, contains('「鞋子」'));
-    expect(restoreQuestion(const OriginalGone()).$1, '原消費已永久刪除');
+    expect(restoreQuestion(OriginalInTrash(spend))!.$3, contains('「鞋子」'));
+    // D127: not asked, refused.
+    expect(restoreQuestion(const OriginalGone()), isNull);
   });
 
   testWidgets('the days left count down and never go below zero', (

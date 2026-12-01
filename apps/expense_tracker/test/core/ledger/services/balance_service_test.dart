@@ -125,6 +125,31 @@ void main() {
     expect(book.balances.assets, 1000);
   });
 
+  test('review 51 5: an archived foreign account holding nothing is not '
+      'named for want of a rate; one still holding money is', () {
+    final book = Book(
+      accounts: const [
+        Account(
+          'gone',
+          '舊美元',
+          AccountKind.bank,
+          0,
+          currency: 'USD',
+          archived: true,
+        ),
+        Account(
+          'kept',
+          '舊日圓',
+          AccountKind.bank,
+          500,
+          currency: 'JPY',
+          archived: true,
+        ),
+      ],
+    );
+    expect(book.balances.unrated.map((a) => a.id), ['kept']);
+  });
+
   test('a foreign account counts at its rate once there is one', () {
     final book = Book(
       accounts: const [
@@ -523,5 +548,33 @@ void main() {
       0,
     );
     expect(ledger.balanceService.netWorth(day).invested, 1000);
+  });
+
+  test('review 51 2: what each account holds or owes is the one side rule '
+      'of the net worth', () {
+    final book = Book(
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 10000),
+        Account(
+          'card',
+          '卡',
+          AccountKind.card,
+          3000,
+          closingDay: 10,
+          dueDay: 25,
+        ),
+        Account('loan', '貸', AccountKind.loan, 2000, dueDay: 5),
+        Account('old', '舊', AccountKind.bank, 4000, archived: true),
+        Account('card2', '卡二', AccountKind.card, -700, closingDay: 1),
+        Account('ann', '阿安', AccountKind.receivable, 0),
+      ],
+    );
+    final w = book.balances.netWorth(book.today);
+    // 10,000 + 3,000 + 2,000 + 4,000 held; 700 owed on 卡二.
+    expect(w.heldBy, {'bank': 10000, 'card': 3000, 'loan': 2000, 'old': 4000});
+    expect(w.owedBy, {'card2': 700});
+    expect(w.heldBy.values.fold(0, (a, b) => a + b), w.saved + w.lent);
+    expect(book.balances.cardDebt, 700);
+    expect(book.balances.loanDebt, 0);
   });
 }

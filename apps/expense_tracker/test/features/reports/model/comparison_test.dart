@@ -70,11 +70,13 @@ void main() {
   test('two stretches side by side, the largest difference first', () {
     final october = sumsBetween(
       ledger.reportService,
+      ledger.categories,
       DateTime.utc(2026, 10),
       DateTime.utc(2026, 10, 20),
     );
     final september = sumsBetween(
       ledger.reportService,
+      ledger.categories,
       DateTime.utc(2026, 9),
       DateTime.utc(2026, 9, 30),
     );
@@ -88,6 +90,42 @@ void main() {
     ]);
     // 交通 and 住宿 differ alike (800): they keep the order first met.
     expect(rows.skip(3), [('交通', 400, 1200), ('住宿', 0, 800), ('飲食', 500, 300)]);
+  });
+
+  test('a subcategory is counted under its top category, as the report\'s '
+      'blocks count it (review 48 #4)', () {
+    final family = Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: [
+        Category('飲食', 'food', 0xFF000000),
+        Category('早餐', 'food', 0xFF000000, parent: '飲食'),
+      ],
+      entries: [
+        entry('a', DateTime.utc(2025, 11, 3), 1000),
+        entry('b', DateTime.utc(2026, 11, 3), 600),
+        entry('c', DateTime.utc(2026, 11, 4), 900, category: '早餐'),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final now = sumsBetween(
+      family.reportService,
+      family.categories,
+      DateTime.utc(2026, 11),
+      DateTime.utc(2026, 11, 25),
+    );
+    final before = sumsBetween(
+      family.reportService,
+      family.categories,
+      DateTime.utc(2025, 11),
+      DateTime.utc(2025, 11, 25),
+    );
+    // 飲食 600 + 早餐 900 = 1,500 against 1,000: one row, +500 (it was
+    // 飲食 −400 and 早餐 +900 while the block said 1,500 ▲50%).
+    expect(compare(now, before).skip(3), [('飲食', 1500, 1000)]);
   });
 
   test('a tag as a project: when it ran, what it cost, on what', () {

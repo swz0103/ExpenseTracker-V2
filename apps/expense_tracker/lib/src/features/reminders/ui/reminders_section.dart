@@ -462,6 +462,7 @@ class _RemindersSectionState extends State<RemindersSection>
 /// What falls due in [ledger], as the calendar and the notifications
 /// follow it.
 ReminderBook reminderBookOf(Ledger ledger) => ReminderBook(
+  // Heard with how amounts are shown too: the notifications follow 隱藏金額.
   changes: ledger.watch(reminderTopics),
   clock: () => ledger.today,
   recurring: ledger.recurring,
@@ -472,4 +473,5 @@ ReminderBook reminderBookOf(Ledger ledger) => ReminderBook(
   budgets: ledger.budgets,
   budgetService: ledger.budgetService,
   categories: ledger.categories,
+  amountsHidden: () => ledger.amounts.hidden,
 );

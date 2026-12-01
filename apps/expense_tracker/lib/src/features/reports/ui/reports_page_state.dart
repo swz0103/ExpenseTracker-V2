@@ -23,6 +23,7 @@ import '../../../core/design_system/shape.dart';
 import '../../../core/design_system/spacing.dart';
 import '../../../core/formatting/words.dart';
 import '../../../core/messages/problem_messages.dart';
+import '../../../core/messages/report_messages.dart';
 import 'reports.dart';
 
 class ReportsPageState extends State<ReportsPage> {
@@ -214,7 +215,6 @@ class ReportsPageState extends State<ReportsPage> {
   /// The tab chosen under the hero: 收支, 分類, 比較 or 習慣.
   Widget _tabBody(Report report, ReportPeriod period) {
     final ledger = widget.ledger;
-    final expense = report.expense;
     final buckets = _bars(report);
     final byMonth = period.span != ReportSpan.month;
     final biggest = report.names.isEmpty ? null : report.names.first;
@@ -236,13 +236,16 @@ class ReportsPageState extends State<ReportsPage> {
           if (w is! SizedBox) w,
       ]),
       1 => Sections([
-        if (biggest != null && expense > 0)
+        if (biggest != null)
           TitleRow(
-            '最大分類 $biggest ${wholePercent(report.spending[biggest]!, expense)}',
+            ReportText.biggest(
+              biggest,
+              wholePercent(report.spending[biggest]!, report.spentOnBlocks),
+            ),
             trailing: const Text('點分類看紀錄', style: mutedSmall),
           ),
         section(null, _mix(report)),
-        if (biggest == null)
+        if (biggest == null && report.refunded.isEmpty)
           const EmptyState(
             glyph: Glyph.grid,
             color: AppColors.faint,
@@ -364,7 +367,7 @@ class ReportsPageState extends State<ReportsPage> {
       SizedBox(width: Space.s2),
       LegendKey(AppColors.positive, Words.income),
       SizedBox(width: Space.s2),
-      LegendKey(AppColors.investment, '淨資產', line: true),
+      LegendKey(AppColors.investment, Words.netWorth, line: true),
     ],
   );
 
@@ -485,21 +488,40 @@ class ReportsPageState extends State<ReportsPage> {
   /// 分類: every category ranked by what was spent, against the same time
   /// a year before; each opens its entries.
   List<Widget> _mix(Report report) {
-    if (report.names.isEmpty) return const [];
+    final ledger = widget.ledger;
     return [
-      LayoutBuilder(
-        builder: (context, box) => reportTreemap(
-          context,
-          box,
-          widget.ledger,
-          report,
-          onCategory: _showCategory,
+      if (report.names.isNotEmpty) ...[
+        LayoutBuilder(
+          builder: (context, box) => reportTreemap(
+            context,
+            box,
+            ledger,
+            report,
+            onCategory: _showCategory,
+          ),
         ),
-      ),
-      const Padding(
-        padding: EdgeInsets.only(top: Space.s2, left: Space.s1),
-        child: Text('▲▼ 是跟去年同期比', style: mutedSmall),
-      ),
+        const Padding(
+          padding: EdgeInsets.only(top: Space.s2, left: Space.s1),
+          child: Text('▲▼ 是跟去年同期比', style: mutedSmall),
+        ),
+      ],
+      // Refunds of earlier purchases that took a category below nothing:
+      // no block, so the blocks add up to what they say (review 48 #1).
+      for (final name in report.refunded)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s2, left: Space.s1),
+          child: InkWell(
+            key: Keys.reportRefunded(name),
+            onTap: () => _showCategory(name),
+            child: Text(
+              ReportText.refunded(
+                name,
+                ledger.orDots(signed(report.spending[name]!)),
+              ),
+              style: mutedSmall,
+            ),
+          ),
+        ),
     ];
   }
 

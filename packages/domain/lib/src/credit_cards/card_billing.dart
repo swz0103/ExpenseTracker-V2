@@ -48,6 +48,12 @@ final class CardCycleOverride {
 /// statement a day falls in, when it closes and when it is due. The ledger
 /// and the screens both ask this.
 final class CardSchedule {
+  /// The day a card's statement closes when none is set: the 1st.
+  static const defaultClosingDay = 1;
+
+  /// The day a card's statement is due when none is set: the 15th.
+  static const defaultDueDay = 15;
+
   CardSchedule({
     required this.closingDay,
     required this.dueDay,
