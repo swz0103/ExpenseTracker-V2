@@ -306,16 +306,22 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// month.
   final _rechecked = <String>{};
 
-  /// Keeps every code's finished months, sealed.
-  Future<void> _write() async => kept?.write({
-    for (final MapEntry(:key, :value) in _months.entries)
-      key: (
-        otc: _otc.contains(key),
-        months: value,
-        figures: _figures[key] ?? const {},
-        noTrade: _noTrade[key] ?? const {},
-      ),
-  });
+  /// Keeps every code's finished months, sealed. A month whose days are
+  /// kept draws them, never its figure: the figure goes (review 72 #5).
+  Future<void> _write() async {
+    for (final MapEntry(:key, :value) in _months.entries) {
+      _figures[key]?.removeWhere((month, _) => value.containsKey(month));
+    }
+    await kept?.write({
+      for (final MapEntry(:key, :value) in _months.entries)
+        key: (
+          otc: _otc.contains(key),
+          months: value,
+          figures: _figures[key] ?? const {},
+          noTrade: _noTrade[key] ?? const {},
+        ),
+    });
+  }
 
   @override
   void dispose() {
