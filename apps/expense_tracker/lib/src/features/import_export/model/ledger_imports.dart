@@ -57,13 +57,18 @@ final class LedgerImports implements ImportBook {
   Entry? entry(String id) => ledger.entries.byId(id);
 
   @override
-  List<Entry> get entries => ledger.entries.all;
+  List<Entry> get entries =>
+      // Exception to as-of-today: an import looks for any day's entry.
+      ledger.entries.all;
 
   @override
-  List<Entry> inGroup(String group) => ledger.entries.inGroup(group);
+  List<Entry> inGroup(String group) =>
+      // Exception to as-of-today: a group of any day is one not to join.
+      ledger.entries.inGroup(group);
 
   @override
   List<Entry> inMonth(int year, int month) =>
+      // Exception to as-of-today: a line the book holds, 預定 or not.
       ledger.entries.inMonth(year, month);
 
   @override
