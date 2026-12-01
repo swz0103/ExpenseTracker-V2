@@ -313,14 +313,17 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   /// Opens the system's file chooser; the chosen backup is copied where
-  /// the app can read it.
+  /// the app can read it. Busy until the copy is in: a second pick, or a
+  /// download from Drive, would write the same copy (review 60).
   Future<void> _pickBackup() async {
     final pick = widget.sources.pickFile;
-    if (pick == null) return;
+    if (pick == null || _busy) return;
+    setState(() => _busy = true);
     final String? picked;
     try {
       picked = await pick();
     } on Object catch (error) {
+      if (mounted) setState(() => _busy = false);
       // A file over the largest backup is not copied (review 56): said
       // in the words of a backup too large.
       final words = describeUnlockFailure(error, recovery: false);
@@ -328,8 +331,10 @@ class _LockScreenState extends State<LockScreen> {
       setState(() => _problem = words);
       return;
     }
+    if (!mounted) return;
+    setState(() => _busy = false);
     final path = picked;
-    if (path == null || !mounted) return;
+    if (path == null) return;
     if (path != _picked) _forgetPicked();
     _picked = path;
     setState(() {

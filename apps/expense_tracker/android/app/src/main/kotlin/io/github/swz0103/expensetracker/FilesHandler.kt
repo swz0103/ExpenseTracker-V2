@@ -14,7 +14,11 @@ import java.io.File
  */
 class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
     private var pendingExport: Pair<String, MethodChannel.Result>? = null
-    /** The pick waiting for its file, and the most bytes it takes. */
+    /**
+     * The pick waiting for its file, and the most bytes it takes; kept
+     * until its copy is done or failed, so a second pick is refused as
+     * busy rather than write, or delete, the same copy (review 60).
+     */
     private var pendingPick: Pair<MethodChannel.Result, Long>? = null
     private val offMain = OffMain.of(activity)
 
@@ -51,8 +55,8 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
     private val openDocument =
         activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val (result, maxBytes) = pendingPick ?: return@registerForActivityResult
-            pendingPick = null
             if (uri == null) {
+                pendingPick = null
                 result.success(null)
                 return@registerForActivityResult
             }
@@ -65,8 +69,12 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
                     input.use { copy.outputStream().use { output -> CappedCopy.copy(it, output, maxBytes) } }
                     copy.absolutePath
                 },
-                done = { result.success(it) },
+                done = {
+                    pendingPick = null
+                    result.success(it)
+                },
                 failed = { e ->
+                    pendingPick = null
                     copy.delete()
                     val code = if (e is FileTooLarge) CappedCopy.TOO_LARGE else "pick"
                     result.error(code, e.message, OffMain.kindOf(e))
