@@ -54,6 +54,7 @@ class PersonPage extends StatelessWidget {
   /// What a sum paid for someone was for: its note, else the spending
   /// it was part of.
   String _what(Entry e) {
+    if (TransferDrafts.isOpeningOwed(e)) return Words.owedFromStart;
     if (e.note.isNotEmpty) return e.note;
     final lead = _book.groupLead(e);
     if (!identical(lead, e) && lead.type == EntryType.expense) {
@@ -238,7 +239,10 @@ class PersonPage extends StatelessWidget {
   Widget _owedRow(Entry e, int left, BookAccount person) {
     final lent = _lent(e, person);
     return QuoteRow(
-      onTap: () => _nav.showEntry(_book.groupLead(e)),
+      // What they owed from the start is no record to open.
+      onTap: TransferDrafts.isOpeningOwed(e)
+          ? null
+          : () => _nav.showEntry(_book.groupLead(e)),
       title: _what(e),
       detail: switch (advanceStatus(amount: lent, left: left)) {
         AdvanceStatus.partlySettled =>

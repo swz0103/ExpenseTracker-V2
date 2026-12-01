@@ -166,6 +166,7 @@ extension Lending on ComposeForm {
   /// What a sum owed was for: its note, or the merchant or note of the
   /// spending it was paid in; 代墊 without any.
   String owedTitle(Entry e) {
+    if (TransferDrafts.isOpeningOwed(e)) return Words.owedFromStart;
     final lead = ledger.entryQueryService.groupLead(e);
     for (final words in [e.note, lead.merchant, lead.note]) {
       if (words.isNotEmpty) return words;

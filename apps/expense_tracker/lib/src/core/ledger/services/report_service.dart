@@ -156,9 +156,10 @@ final class ReportService {
   /// start, a payback goes to the sums it was ticked against
   /// ([Entry.settles], 對方還錢), then to the oldest still owed; what is
   /// left over waits for the sums paid for them later. Those paid off
-  /// are left out. Newest first. Each entry counts what it does to the
-  /// balance ([BalanceService.effect]), so what is listed adds up to the
-  /// balance whenever it is owed and the account started at nothing.
+  /// are left out. Newest first, and last what they owed from the start
+  /// and still owe ([TransferDrafts.openingOwed], review 58, 1). Each
+  /// entry counts what it does to the balance ([BalanceService.effect]),
+  /// so what is listed adds up to the balance whenever it is owed.
   List<(Entry, int)> owedBy(String person) =>
       _cache.remember(('owedBy', person, _today()), () {
         final moves = [
@@ -201,6 +202,15 @@ final class ReportService {
         return [
           for (final e in lent.reversed)
             if (left[e.id]! > 0) (e, left[e.id]!),
+          if (credit < 0)
+            (
+              TransferDrafts.openingOwed(
+                person,
+                date: moves.isEmpty ? _today() : moves.first.date,
+                amount: -credit,
+              ),
+              -credit,
+            ),
         ];
       });
 

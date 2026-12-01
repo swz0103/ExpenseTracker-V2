@@ -60,6 +60,9 @@ abstract final class Words {
   /// An account with money left, settled into another as it is put away.
   static const settleArchive = '結清封存';
 
+  /// What a person owed from the start of the book and still owes.
+  static const owedFromStart = '期初欠款';
+
   /// Kept as it is, not archived (review 35).
   static const keep = '保留';
 

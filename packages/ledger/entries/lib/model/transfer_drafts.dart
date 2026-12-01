@@ -47,6 +47,28 @@ final class TransferDrafts {
   Entry payBack(String person, {required int owed}) =>
       between(date: today, from: person, to: main, amount: owed < 0 ? 0 : owed);
 
+  /// What [person] owed from the start and has not paid back, [amount]
+  /// of it, as a row of what they owe (review 58, 1): no account it came
+  /// from, dated [date], the day the book's first record of them was
+  /// written, or today without one.
+  static Entry openingOwed(
+    String person, {
+    required DateTime date,
+    required int amount,
+  }) => Entry(
+    id: 'opening:$person',
+    date: date,
+    type: EntryType.transfer,
+    amount: amount,
+    account: '',
+    category: transferCategory,
+    to: person,
+  );
+
+  /// Whether [entry] is an [openingOwed] row, not a record of the book.
+  static bool isOpeningOwed(Entry entry) =>
+      entry.account.isEmpty && entry.id.startsWith('opening:');
+
   /// A payment from the main account into [account], such as a loan or a
   /// card's statement.
   Entry payInto(String account, {int amount = 0, String note = ''}) =>
