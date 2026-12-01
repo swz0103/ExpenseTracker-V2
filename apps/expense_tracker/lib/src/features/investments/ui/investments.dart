@@ -1,4 +1,5 @@
 import 'package:domain/investments.dart' show HoldingStatus;
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
@@ -165,7 +166,11 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
         ),
         child: Row(
           children: [
-            const SquareIcon(Glyph.dividend, Palette.gold, size: 44),
+            const SquareIcon(
+              Glyph.dividend,
+              Palette.gold,
+              size: IconTile.medium,
+            ),
             const SizedBox(width: Space.s3),
             Expanded(
               child: Column(

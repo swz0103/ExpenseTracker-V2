@@ -229,6 +229,50 @@ Widget d() => CupertinoActionSheet();
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
 
+  test('icon tiles and controls take a step from IconTile, Controls and '
+      'Space.target (R2 D3, review 55 #7)', () {
+    // A tile's size, a box's least height or width, a button's least size
+    // and a tinted chip's size are steps of packages/design/lib/sizes.dart,
+    // and 48 as a minimum is Space.target; zero is no minimum.
+    const tiles = {'SquareIcon', 'RoundIcon'};
+    final faults = where(
+      (s) =>
+          !s.path.startsWith(designSystem) && !_sizesPending.contains(s.path),
+      (s) sync* {
+        String at(AstNode n) => '${s.path}:${s.lineOf(n)}';
+        for (final call in Calls.of(s.unit)) {
+          final (type, member, args) = callOf(call)!;
+          for (final a in args.arguments) {
+            if (a is! NamedArgument) continue;
+            final name = a.name.lexeme;
+            final n = wholeLiteral(a.argumentExpression);
+            if (n == null || n == 0) continue;
+            if (tiles.contains(type) && name == 'size') {
+              yield '${at(call)}: use IconTile';
+            }
+            if (type == 'BoxConstraints' &&
+                (name == 'minHeight' || name == 'minWidth')) {
+              yield '${at(call)}: use Space.target or Controls';
+            }
+            if (type == 'TintedChip' && (name == 'width' || name == 'height')) {
+              yield '${at(call)}: use Controls';
+            }
+          }
+          // A button's least size: Size(w, h), Size.fromHeight(h).
+          if (type == 'Size' && insideNamed(call, 'minimumSize')) {
+            for (final a in args.arguments) {
+              final n = wholeLiteral(a.argumentExpression);
+              if (n != null && n != 0) {
+                yield '${at(call)}: use Space.target or Controls';
+              }
+            }
+          }
+        }
+      },
+    );
+    expect(faults, isEmpty, reason: faults.join('\n'));
+  });
+
   test('every animation stops when the person asks to reduce motion', () {
     // A duration goes through Motion.of, which is none while motion is
     // off, or is marked `Exception to motion` with how it is spared.
@@ -415,4 +459,22 @@ bool _onKindFill(AstNode node, RegExp kinds) {
     }
   }
   return false;
+}
+
+/// Files FEAT-1 is rewriting while DS-2 lands (2026-12-01): their sizes
+/// move to the scale after it merges. A ratchet, only to shrink.
+const _sizesPending = <String>{
+  'src/features/accounts/forms/loan_cards.dart',
+  'src/features/accounts/forms/account_editor_edit_card.dart',
+  'src/features/accounts/forms/loan_blocks.dart',
+  'modules/loans/lib/feature/loan_page.dart',
+  'modules/loans/lib/feature/debts_page.dart',
+  'modules/loans/lib/feature/person_page.dart',
+  'modules/loans/lib/feature/debts_loan_card.dart',
+};
+
+/// Whether [node] is the value of a named argument [name].
+bool insideNamed(AstNode node, String name) {
+  final parent = node.parent;
+  return parent is NamedArgument && parent.name.lexeme == name;
 }

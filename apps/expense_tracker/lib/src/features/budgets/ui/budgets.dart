@@ -329,7 +329,7 @@ class _MonthRow extends StatelessWidget {
                 style: wordButton(
                   AppColors.accent,
                   fill: AppColors.selected,
-                  minimumSize: Size(0, 44),
+                  minimumSize: Size(0, Space.target),
                   radius: Radii.largeIncreased,
                 ),
                 child: const Text(
@@ -547,7 +547,7 @@ class _NoBudget extends StatelessWidget {
             onPressed: onSet,
             style: solidButton(
               _budgetColor,
-              minimumSize: Size(0, 48),
+              minimumSize: Size(0, Space.target),
               radius: Radii.large,
               padding: const EdgeInsets.symmetric(horizontal: Space.s4),
             ),

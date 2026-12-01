@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:design/sizes.dart';
 import 'package:core/money/amount_parser.dart';
 import 'package:flutter/material.dart';
 
@@ -520,11 +521,11 @@ class _ChoiceRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 52),
+          constraints: const BoxConstraints(minHeight: Controls.row),
           padding: const EdgeInsets.only(left: Space.s2, right: Space.s1),
           child: Row(
             children: [
-              SquareIcon(glyph, color, size: 32),
+              SquareIcon(glyph, color, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(width: Space.s3),

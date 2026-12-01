@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sizes.dart';
 import '../display/amount.dart';
 import '../glyphs.dart';
 import '../theme.dart';
@@ -136,7 +137,7 @@ class QuoteRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
+        constraints: const BoxConstraints(minHeight: Controls.field),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Space.s4,
@@ -316,7 +317,7 @@ class EmptyState extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: color,
                 foregroundColor: wordsOn(color),
-                minimumSize: const Size(0, 52),
+                minimumSize: const Size(0, Controls.row),
                 padding: const EdgeInsets.symmetric(horizontal: Space.s6),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(Radii.large),

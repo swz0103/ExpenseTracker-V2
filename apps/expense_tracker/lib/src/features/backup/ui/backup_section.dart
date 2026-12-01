@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 
 import '../model/drive_backup.dart';
@@ -539,7 +540,7 @@ class BackupHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(Glyph.safe, color, size: 56),
+              SquareIcon(Glyph.safe, color, size: IconTile.hero),
               const SizedBox(width: Space.s4),
               Expanded(
                 child: Column(

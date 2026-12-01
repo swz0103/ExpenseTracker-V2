@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show BusinessDate, YearMonth;
+import 'package:design/sizes.dart';
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 
 import '../../../core/messages/import_messages.dart';
@@ -69,7 +70,11 @@ class ImportExportSection extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const SquareIcon(Glyph.upload, SettingsColors.csv, size: 50),
+                const SquareIcon(
+                  Glyph.upload,
+                  SettingsColors.csv,
+                  size: IconTile.large,
+                ),
                 const SizedBox(width: Space.s4),
                 Expanded(
                   child: Column(
@@ -382,7 +387,7 @@ class _SpanChoice extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.large),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: const BoxConstraints(minHeight: Controls.field),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 vertical: Space.s2,

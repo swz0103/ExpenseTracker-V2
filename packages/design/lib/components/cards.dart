@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sizes.dart';
 import '../controls.dart';
 import '../findable.dart';
 import '../glyphs.dart';
@@ -137,7 +138,7 @@ class SettingCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SquareIcon(glyph, tone, size: 46),
+                SquareIcon(glyph, tone, size: IconTile.large),
                 const Spacer(),
                 if (on != null)
                   TickSwitch(
@@ -299,7 +300,7 @@ class _BigSegment extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.large),
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
+              constraints: const BoxConstraints(minHeight: Controls.row),
               child: Padding(
                 padding: EdgeInsets.symmetric(
                   vertical: stacked ? Space.s3 : Space.s2,

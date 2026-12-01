@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/glyphs.dart';
 
 import '../../../core/widgets/icons.dart';
@@ -276,7 +277,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  SquareIcon(iconFor(_f.icon), _color, size: 64),
+                  SquareIcon(iconFor(_f.icon), _color, size: IconTile.feature),
                   Positioned(
                     right: -4,
                     bottom: -4,

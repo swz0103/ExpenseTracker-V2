@@ -301,7 +301,7 @@ class _RemindersSectionState extends State<RemindersSection>
                 child: TextButton.icon(
                   style: wordButton(
                     deepOf(SettingsColors.budget),
-                    minimumSize: Size(0, 48),
+                    minimumSize: Size(0, Space.target),
                     alignment: Alignment.centerLeft,
                   ),
                   onPressed: () {

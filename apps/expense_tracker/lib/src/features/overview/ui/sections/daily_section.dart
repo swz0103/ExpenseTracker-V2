@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -433,7 +434,7 @@ class _DayCards extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SquareIcon(icon, mark, size: 28),
+            SquareIcon(icon, mark, size: IconTile.inline),
             const Spacer(),
             OneLine(
               e.title,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
+
 import '../../../core/messages/installment_messages.dart' show nextInstalment;
 import '../forms/account_editor.dart';
 import '../forms/reconcile_sheet.dart';
@@ -160,7 +162,7 @@ class CardPage extends StatelessWidget {
                     nav.compose(type: EntryType.transfer, draft: payment),
                 style: solidButton(
                   AppColors.accent,
-                  minimumSize: Size.fromHeight(44),
+                  minimumSize: Size.fromHeight(Space.target),
                   radius: Radii.medium,
                 ),
                 child: const Text('繳卡款'),
@@ -379,7 +381,7 @@ class CardPage extends StatelessWidget {
           RoundIcon(
             iconFor(category.icon),
             shownColor(Color(category.color)),
-            size: 34,
+            size: IconTile.small,
           ),
           const SizedBox(width: Space.s2),
           Expanded(
