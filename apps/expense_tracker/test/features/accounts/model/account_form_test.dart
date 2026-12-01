@@ -3,6 +3,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_loans/calc/loan_plan.dart';
 
 /// Keeps nothing.
 final class _Nowhere implements LedgerDataSource {
@@ -684,6 +685,61 @@ void main() {
     // 600,000 * 0.25% * 1.0025^60 / (1.0025^60 - 1) = 10,781.2 -> 10,781;
     // not 11,587, the original 1,200,000 over 120 again.
     expect(form.plan?.first, 10781);
+  });
+
+  test('review 76, 2: a loan keeps the day its terms last changed, and the '
+      'form counts from it as the loan\'s page does', () {
+    Ledger book(DateTime? changedOn) => Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: [
+        const Account('bank', '銀行', AccountKind.bank, 5000),
+        Account(
+          'car',
+          '車貸',
+          AccountKind.loan,
+          -600000,
+          principal: 1200000,
+          loan: LoanTerms(
+            rate: 250,
+            months: 120,
+            repay: LoanRepay.even,
+            start: DateTime.utc(2021, 10, 4),
+            changedOn: changedOn,
+          ),
+        ),
+      ],
+      categories: [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final kept = DateTime.utc(2024, 1, 2);
+    final form = AccountForm(book(kept), old: book(kept).account('car'));
+    form.name = '車貸';
+    expect(form.loanTerms?.changedOn, kept);
+    form.months = '120';
+    expect(form.loanTerms?.changedOn, kept);
+    form.rate = '3';
+    expect(form.loanTerms?.changedOn, DateTime.utc(2026, 10, 4));
+    // What the form shows is what the page reads once saved.
+    final saved = book(DateTime.utc(2026, 10, 4));
+    expect(
+      form.plan,
+      currentLoanPlan(
+        owed: 600000,
+        rate: 300,
+        months: 120,
+        repay: LoanRepay.even,
+        start: DateTime.utc(2021, 10, 4),
+        today: saved.today,
+        since: saved.account('car').loan?.changedOn,
+        borrowed: 1200000,
+      ),
+    );
+    // A new loan holds its terms from its start.
+    expect(AccountForm(book(null)).loanTerms?.changedOn, isNull);
   });
 
   group('D135: a loan\'s 開始日', () {

@@ -20,8 +20,9 @@ enum BookTopic { entries, accounts, categories, market }
 /// the amount taken out ([principal]) and its terms, each null when not
 /// given: the yearly [rate] in hundredths of a percent, the [months] it
 /// runs and how it is paid back ([repay], the name the loans module
-/// gives the way), the day of its first payment ([start]) and the days
-/// of the payments into it booked by today ([paid], review 69, 1).
+/// gives the way), the day of its first payment ([start]), the day its
+/// terms last changed ([changedOn], review 76, 2) and the days of the
+/// payments into it booked by today ([paid], review 69, 1).
 final class BookAccount {
   const BookAccount({
     required this.id,
@@ -33,6 +34,7 @@ final class BookAccount {
     this.months,
     this.repay,
     this.start,
+    this.changedOn,
     this.paid = const [],
   });
 
@@ -45,6 +47,7 @@ final class BookAccount {
   final int? months;
   final String? repay;
   final DateTime? start;
+  final DateTime? changedOn;
   final List<({DateTime day, int amount})> paid;
 }
 
