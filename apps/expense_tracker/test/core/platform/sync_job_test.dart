@@ -89,6 +89,6 @@ void main() {
     expect(AppRoutes.account('a'), isNot(AppRoutes.account('b')));
     expect(AppRoutes.holding('2330').parent, AppRoutes.investments);
     expect(AppRoutes.account('a').parent, isNull);
-    expect(AppRoutes.reports, const SectionRoute(MoreDestination.reports));
+    expect(AppRoutes.budgets, const SectionRoute(MoreDestination.budgets));
   });
 }

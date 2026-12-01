@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:design/keys.dart';
-import 'package:expense_tracker/src/core/charts/treemap.dart';
+import 'package:design/charts/treemap.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
-import 'package:expense_tracker/src/features/reports/model/report_period.dart';
+import 'package:ledger_reports/calc/report_period.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

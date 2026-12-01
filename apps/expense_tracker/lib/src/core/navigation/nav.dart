@@ -8,7 +8,6 @@ import '../ledger/ledger.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
 enum MoreDestination {
-  reports,
   investments,
   budgets,
   recurring,
@@ -173,7 +172,6 @@ final class RecurringRoute extends AppRoute {
 
 /// The places pages open, by name.
 abstract final class AppRoutes {
-  static const reports = SectionRoute(MoreDestination.reports);
   static const investments = SectionRoute(MoreDestination.investments);
   static const budgets = SectionRoute(MoreDestination.budgets);
   static const recurring = SectionRoute(MoreDestination.recurring);

@@ -153,4 +153,8 @@ final class AppShellNav implements ShellNav {
 
   @override
   void showEntry(Entry entry) => _nav.showEntry(entry);
+
+  @override
+  Future<bool> Function(String name, List<int> bytes)? get saveFile =>
+      _nav.saveFile;
 }
