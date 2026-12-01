@@ -293,7 +293,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
               borderRadius: BorderRadius.circular(Radii.large),
               onTap: () => setState(() => _warning = p),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
+                constraints: const BoxConstraints(minHeight: Space.target),
                 // Shrinks a little with the phone's largest text, so 100%
                 // stays on one line.
                 child: Center(

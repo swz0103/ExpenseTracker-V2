@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/recurring/forms/recurring_editor.dart';
+import 'package:expense_tracker/src/features/recurring/forms/recurring_repeat.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -127,4 +128,31 @@ void main() {
     await go(tester, ['其他設定', '~不結束', '完成', '儲存']);
     expect(kept().end, isNull);
   });
+
+  // Review 55 #6: the sheet's day, weekday and month cells are 48 dp wide
+  // and high even on the narrowest phone, where they take more rows.
+  for (final name in ['定期交易 重複', '定期交易 重複 每週']) {
+    for (final width in [320.0, 360.0, 400.0]) {
+      testWidgets('${width.toInt()} dp, $name: every cell is 48 dp', (
+        tester,
+      ) async {
+        await allPlaces
+            .firstWhere((p) => p.name == name)
+            .open(tester, Look(width, 1, height: 2600));
+        final cells = find.ancestor(
+          of: find.descendant(
+            of: find.byType(RepeatSheet),
+            matching: find.textContaining(RegExp(r'^(\d+|[日一二三四五六])$')),
+          ),
+          matching: find.byType(InkWell),
+        );
+        expect(cells, findsWidgets);
+        for (final cell in cells.evaluate()) {
+          final size = tester.getSize(find.byWidget(cell.widget));
+          expect(size.width, greaterThanOrEqualTo(48), reason: '$size');
+          expect(size.height, greaterThanOrEqualTo(48), reason: '$size');
+        }
+      });
+    }
+  }
 }

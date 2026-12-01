@@ -39,7 +39,7 @@ class BackupCardRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.medium),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: Space.target),
         child: Row(
           children: [
             Expanded(
@@ -95,7 +95,7 @@ class FolderDeniedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = deepOf(color);
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: Space.target),
       child: Row(
         children: [
           Expanded(

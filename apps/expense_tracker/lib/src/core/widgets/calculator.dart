@@ -95,7 +95,7 @@ class AmountTap extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: Space.target),
             child: Row(
               children: [
                 Expanded(

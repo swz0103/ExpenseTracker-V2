@@ -293,7 +293,7 @@ class _WeekStrip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: tap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: Space.target),
           padding: const EdgeInsets.symmetric(vertical: Space.s2),
           decoration: BoxDecoration(
             color: picked ? chosenFill(AppColors.accent) : null,

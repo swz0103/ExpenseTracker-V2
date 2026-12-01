@@ -321,7 +321,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                   decoration: InputDecoration(
                     isCollapsed: true,
                     border: InputBorder.none,
-                    constraints: const BoxConstraints(minHeight: 48),
+                    constraints: const BoxConstraints(minHeight: Space.target),
                     hintText: '點這裡取個名字',
                     hintStyle: TextStyle(
                       fontSize: TextSize.heading,
