@@ -81,7 +81,8 @@ final class Portfolio {
     }
     final holdings = [
       for (final h in byCode.values)
-        if (h.shares > 0 || h.realized != 0) h,
+        if (h.shares > 0 || h.realized != 0 || h.dividends != 0 || h.cost != 0)
+          h,
     ]..sort((a, b) => b.value.compareTo(a.value));
     return Portfolio._(
       List.unmodifiable(holdings),
@@ -178,8 +179,11 @@ final class Portfolio {
     final int lowered;
     var dropped = 0;
     if (left == 0) {
+      // Every share gone: the whole cost goes with them, what the
+      // capital returned did not cover realised as lost, so no cost waits
+      // on the holding for the next shares to carry (R59 #1).
       lots[code] = const [];
-      lowered = min(e.amount, held.cost);
+      lowered = held.cost;
     } else {
       final (after, change) = _reratio(
         lots[code] ?? const [],
@@ -257,12 +261,13 @@ final class Portfolio {
     return rescaled;
   }
 
-  /// Held stocks, and sold ones with a realised result, largest first.
+  /// Held stocks, and those no longer held with a realised result,
+  /// dividends or a cost a reduction left, largest first.
   final List<Holding> holdings;
 
   /// Every stock held from the start or traded, as the trades leave it,
-  /// those [holdings] does not list included (sold out with nothing
-  /// gained, dividends and cost left aside).
+  /// those [holdings] does not list included (sold out at exactly their
+  /// cost, with no dividend).
   final List<Holding> every;
 
   final Map<String, List<Lot>> _lots;

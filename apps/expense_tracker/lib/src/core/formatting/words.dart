@@ -15,6 +15,11 @@ abstract final class Words {
   static const fee = '手續費';
   static const lend = '代墊';
 
+  /// A card's cashback and its annual fee: the tag and the note an entry
+  /// of either carries; what it is, is its mark (D52).
+  static const reward = '回饋';
+  static const annualFee = '年費';
+
   // What a book holds.
   static const account = '帳戶';
   static const category = '分類';

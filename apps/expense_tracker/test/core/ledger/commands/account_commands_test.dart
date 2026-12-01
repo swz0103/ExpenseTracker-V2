@@ -18,6 +18,38 @@ void main() {
 
   List<String> ids(Ledger l) => [for (final a in l.accounts.all) a.id];
 
+  test('a closing day moved a day later makes one statement across the '
+      'change, not one of a single day (R59 #2)', () {
+    var now = day(2026, 6, 9);
+    final l = ledgerOf(
+      today: now,
+      clock: () => now,
+      accounts: const [
+        Account('card', '卡', AccountKind.card, 0, closingDay: 5, dueDay: 20),
+      ],
+    );
+    Account card() => l.accounts.byId('card')!;
+    // 6/9: closes on the 17th from 6/17.
+    l.accountCommands.updateAccount(
+      card().copyWith(closingDay: 17, dueDay: 11),
+    );
+    final (juneStart, juneDue) = card().cycleEnding(day(2026, 6, 17));
+    // 7/6: closes on the 18th; the 7/17 close would leave 7/18 alone.
+    now = day(2026, 7, 6);
+    l.checkDay();
+    l.accountCommands.updateAccount(
+      card().copyWith(closingDay: 18, dueDay: 17),
+    );
+    expect(card().closingOn(day(2026, 7, 17)), day(2026, 6, 17));
+    expect(card().closingOn(day(2026, 7, 18)), day(2026, 7, 18));
+    final (start, _) = card().cycleEnding(day(2026, 7, 18));
+    expect(start, day(2026, 6, 18));
+    // The statement already closed keeps its days.
+    expect(card().cycleEnding(day(2026, 6, 17)), (juneStart, juneDue));
+    // And the next is a whole month on the new days.
+    expect(card().closeAfter(day(2026, 7, 18)), day(2026, 8, 18));
+  });
+
   test('a deleted account comes back where it stood', () {
     final l = book();
     final undo = l.accountCommands.removeAccount('spare')!;

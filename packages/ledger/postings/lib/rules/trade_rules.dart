@@ -165,8 +165,9 @@ final class DividendRule implements PostingRule<Dividend> {
 
   /// Shares taken back and capital returned, which lowers their cost;
   /// what is returned beyond the cost is a gain. When every share goes,
-  /// what the capital did not cover stays on the holding, as the
-  /// holdings keep it today.
+  /// the whole cost goes with them and what the capital did not cover is
+  /// a realised loss, so no cost is left for later shares to carry (R59
+  /// #1).
   Posted _reduce(
     Dividend i,
     List<Lot> lots,
@@ -179,16 +180,15 @@ final class DividendRule implements PostingRule<Dividend> {
     final back = settlementAmount(TradeKind.capitalReturn, gross: i.gross);
     final left = had + i.shares;
     if (left == 0) {
-      var lowering = back;
+      var cost = 0;
       final changes = <LotChange>[];
       for (final lot in lots) {
-        final off = lowering < lot.cost ? lowering : lot.cost;
-        lowering -= off;
-        changes.add((sub: lot.sub, units: -lot.units, cost: -off));
+        cost += lot.cost;
+        changes.add((sub: lot.sub, units: -lot.units, cost: -lot.cost));
       }
       return _join([
         Line(i.cash, back, currency),
-        realised(-lowering),
+        realised(cost - back),
       ], lotLines(holding, changes, currency));
     }
     final r = reratio(

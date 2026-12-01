@@ -167,12 +167,16 @@ void main() {
     expect(b.reader.balance(bank), -125177 + 4405 + 5000);
   });
 
-  test('a reduction of every share leaves on the holding what the '
-      'capital did not cover', () {
-    // 5000 back on 125177 of cost.
+  test('a reduction of every share takes the whole cost; what the capital '
+      'did not cover is realised (R59 #1)', () {
+    // 5000 back on 125177 of cost: nothing left on the holding (it kept
+    // 120177 on no shares), 125177 − 5000 = 120177 lost.
     ok(dividend('wipe', 9, 3, gross: 5000, shares: -200));
-    expect(held(), (amount: 120177, quantity: BigInt.zero));
-    expect(realised(), 0);
+    expect(held(), isNull);
+    expect(realised(), -120177);
+    // Shares given later start at no cost.
+    ok(dividend('free', 10, 4, shares: 34));
+    expect(held(), (amount: 0, quantity: q(34)));
     // More back than the cost: the rest is a gain.
     final c = book();
     b = c;

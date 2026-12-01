@@ -123,6 +123,62 @@ void main() {
     });
   });
 
+  group('平均每週支出 is per seven days counted (review 48 #2)', () {
+    Report month(int year, int month, int days, DateTime today) {
+      final book = ledgerOf(
+        today: today,
+        entries: [
+          for (var d = 1; d <= days; d++)
+            entryOf(
+              'e$d',
+              DateTime.utc(year, month, d),
+              EntryType.expense,
+              100,
+              'bank',
+            ),
+        ],
+      );
+      return Report.of(
+        ReportPeriod(
+          ReportSpan.month,
+          DateTime.utc(year, month),
+          DateTime.utc(year, month),
+        ),
+        entries: book.entries,
+        reports: book.reportService,
+        balances: book.balanceService,
+        categories: book.categories,
+        today: book.today,
+      );
+    }
+
+    final later = DateTime.utc(2026, 11, 25);
+
+    test('a past month of 31 days', () {
+      // 100 a day: 3,100 × 7 / 31 = 700 (five "weeks" said 620).
+      expect(month(2026, 10, 31, later).perStretch, 700);
+    });
+
+    test('a past month of 30 days', () {
+      // 3,000 × 7 / 30 = 700 (five "weeks" said 600).
+      expect(month(2026, 9, 30, later).perStretch, 700);
+    });
+
+    test('a February of 28 days', () {
+      // 2,800 × 7 / 28 = 700.
+      expect(month(2026, 2, 28, later).perStretch, 700);
+    });
+
+    test('this month, over the days up to today', () {
+      // 25 days of 100 by 11/25: 2,500 × 7 / 25 = 700.
+      expect(month(2026, 11, 25, later).perStretch, 700);
+    });
+
+    test('a month not begun', () {
+      expect(month(2026, 12, 0, later).perStretch, 0);
+    });
+  });
+
   test('a category nothing was spent under has nothing', () {
     final (under, total) = Report.spentUnder(
       '沒有這類',
@@ -228,6 +284,75 @@ void main() {
       expect(rest.amount, 90);
       expect(rest.names, ['交通', '其他']);
       expect(r.blocks(3).whereType<RestShare>(), isEmpty);
+    });
+  });
+
+  group('a refund of an earlier purchase (review 48 #1)', () {
+    // 飲食 5,000 on 10/20, 1,000 of it refunded on 11/3; 交通 3,000 on
+    // 11/4 and 購物 1,000 on 11/5. November: 交通 3,000, 購物 1,000,
+    // 飲食 −1,000; spent 3,000 net.
+    final book = ledgerOf(
+      today: DateTime.utc(2026, 11, 25),
+      entries: [
+        entryOf(
+          'o',
+          DateTime.utc(2026, 10, 20),
+          EntryType.expense,
+          5000,
+          'bank',
+          category: '飲食',
+        ),
+        entryOf(
+          'r',
+          DateTime.utc(2026, 11, 3),
+          EntryType.income,
+          1000,
+          'bank',
+          category: '飲食',
+          refundOf: 'o',
+        ),
+        entryOf(
+          't',
+          DateTime.utc(2026, 11, 4),
+          EntryType.expense,
+          3000,
+          'bank',
+          category: '交通',
+        ),
+        entryOf(
+          's',
+          DateTime.utc(2026, 11, 5),
+          EntryType.expense,
+          1000,
+          'bank',
+          category: '購物',
+        ),
+      ],
+    );
+    final r = Report.of(
+      ReportPeriod.of(ReportSpan.month, DateTime.utc(2026, 11, 25)),
+      entries: book.entries,
+      reports: book.reportService,
+      balances: book.balanceService,
+      categories: book.categories,
+      today: book.today,
+    );
+
+    test('takes the category below nothing out of the blocks, and lists '
+        'it apart', () {
+      expect(r.expense, 3000);
+      expect(r.names, ['交通', '購物']);
+      expect(r.refunded, ['飲食']);
+      // 3,000 + 1,000.
+      expect(r.spentOnBlocks, 4000);
+    });
+
+    test('the blocks, however many, add up to what the blocks spent', () {
+      for (final count in [1, 2, 3]) {
+        final blocks = r.blocks(count);
+        expect(blocks.fold(0, (sum, b) => sum + b.amount), 4000);
+        expect(blocks.every((b) => b.amount > 0), isTrue);
+      }
     });
   });
 }
