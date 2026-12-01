@@ -26,6 +26,18 @@ final class RecurringTotals {
     return sum;
   }
 
+  /// 本月合計 of the running [income] or spending items: what this
+  /// month's days of each come to, those let go (略過) left out (review
+  /// 67 1). A yearly item counts only in the month it falls.
+  int thisMonth({required bool income}) {
+    var sum = 0;
+    for (final r in _recurring.all) {
+      if (!r.active || r.income != income) continue;
+      sum += _service.worth(r) * r.dueIn(today.year, today.month).length;
+    }
+    return sum;
+  }
+
   /// What the items due on one day come to, income and spending alike.
   int onDay(List<Due> items) =>
       items.fold(0, (sum, x) => sum + _service.worth(x.item));
@@ -45,6 +57,6 @@ final class RecurringTotals {
   /// by: they add nothing to the sums until one is fetched.
   List<Recurring> get unrated => [
     for (final r in _recurring.all)
-      if (r.active && _service.worth(r) == 0 && r.amount != 0) r,
+      if (r.active && !_service.rated(r)) r,
   ];
 }

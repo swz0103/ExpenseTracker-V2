@@ -72,22 +72,14 @@ class RecurringManage extends StatelessWidget {
         Topic.market,
       }),
       builder: (context, _) {
-        final today = ledger.today;
         List<Widget> side(bool income) {
           final items = [
             for (final r in ledger.recurring.all)
               if (r.active && r.income == income) r,
           ];
           if (items.isEmpty) return const [];
-          // What this month's dates come to: a yearly item counts only in
-          // the month it falls, so the total is this month's (本月合計),
-          // not a monthly average.
-          var monthly = 0;
-          for (final r in items) {
-            monthly +=
-                ledger.recurringService.worth(r) *
-                r.datesIn(today.year, today.month).length;
-          }
+          // 本月合計, the days let go left out.
+          final monthly = recurringTotalsOf(ledger).thisMonth(income: income);
           return [
             Padding(
               padding: const EdgeInsets.fromLTRB(
