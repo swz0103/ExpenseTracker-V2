@@ -1,5 +1,5 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/features/reports/model/ledger_reports.dart';
+import 'package:expense_tracker/src/app/ledger_reports.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The reports module reads the book through LedgerReports: each read is

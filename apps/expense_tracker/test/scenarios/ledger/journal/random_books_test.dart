@@ -13,7 +13,7 @@ import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_reports/calc/report.dart';
 import 'package:ledger_reports/calc/report_period.dart';
-import 'package:expense_tracker/src/features/reports/model/ledger_reports.dart';
+import 'package:expense_tracker/src/app/ledger_reports.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 

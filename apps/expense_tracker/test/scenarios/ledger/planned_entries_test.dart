@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
 
-import 'package:expense_tracker/src/features/reports/model/ledger_reports.dart';
+import 'package:expense_tracker/src/app/ledger_reports.dart';
 
 void main() {
   late DateTime today;
