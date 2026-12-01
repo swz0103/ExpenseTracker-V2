@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'package:design/components/colours.dart';
-import 'package:design/paint.dart';
-import 'package:design/theme.dart';
-import 'package:design/shape.dart';
+import '../components/colours.dart';
+import '../paint.dart';
+import '../theme.dart';
+import '../shape.dart';
 
 /// Splits [bounds] into one rectangle per value, topics in proportion and
 /// as close to square as the values allow (the squarified layout of

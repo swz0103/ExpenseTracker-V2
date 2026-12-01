@@ -1,7 +1,7 @@
 import 'package:design/components.dart';
 import 'package:design/theme.dart';
 import 'package:design/settings_colors.dart';
-import 'package:expense_tracker/src/core/charts/treemap.dart';
+import 'package:design/charts/treemap.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 

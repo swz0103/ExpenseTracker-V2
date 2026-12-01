@@ -1,9 +1,15 @@
 import 'package:kernel/kernel.dart';
 import 'package:ledger_loans/feature/loans_module.dart';
+import 'package:ledger_reports/feature/report_book.dart' show ReportsLooks;
 import 'package:ledger_reports/feature/reports_module.dart';
 
 import '../core/ledger/journal/valuation.dart';
+import '../core/diagnostics/error_log.dart';
+import '../core/messages/problem_messages.dart';
+import '../core/widgets/entry_tile.dart';
+import '../core/widgets/icons.dart';
 import '../features/debts/model/ledger_debts.dart';
+import '../features/reports/ledger_reports.dart';
 import 'ledger_book.dart';
 
 /// The modules the app is built with, each taken in through the
@@ -33,5 +39,20 @@ void installModules(Contributions contributions, ModuleHost host) {
       );
     },
   );
-  ReportsModule.install(contributions, host);
+  ReportsModule.install(
+    contributions,
+    host,
+    reads: (book) => LedgerReports((book as LedgerBook).ledger),
+    looks: ReportsLooks(
+      glyphOf: iconFor,
+      entryRow: (book, entry, {required onOpen, required divider}) => EntryRow(
+        ledger: (book as LedgerBook).ledger,
+        entry: entry,
+        onOpen: onOpen,
+        divider: divider,
+      ),
+      problemNote: problemNote,
+      record: ErrorLog.instance.record,
+    ),
+  );
 }

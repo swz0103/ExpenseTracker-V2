@@ -3,34 +3,35 @@ import 'package:flutter/material.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/navigation/nav.dart';
+import '../model/report_reads.dart';
+import 'report_book.dart';
 
-import 'package:ledger_reports/calc/report.dart';
-import 'package:ledger_reports/calc/report_period.dart';
+import 'package:ledger_entries/model.dart' show Entry;
+import 'package:shell/book.dart';
 
-import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/messages/planned_messages.dart';
+import '../calc/report.dart';
+import '../calc/report_period.dart';
+
+import '../model/words.dart';
 import 'reports_page_state.dart';
 
 import 'dart:math';
 
-import '../../../core/charts/treemap.dart';
+import 'package:design/charts/treemap.dart';
 
 import 'package:design/display/amount.dart';
 
 import 'report_blocks.dart';
-import '../ledger_reports.dart';
 
 /// 財務報表: any stretch of time, not only a month. A month, quarter, year
 /// or chosen range: what was left, how income and spending went stretch
 /// by stretch, net worth, what the spending was made of against the same
 /// time a year before, where it went and under which tags.
 class ReportsPage extends StatefulWidget {
-  const ReportsPage({super.key, required this.ledger, required this.nav});
+  const ReportsPage({super.key, required this.book, required this.nav});
 
-  final Ledger ledger;
-  final Nav nav;
+  final ReportBook book;
+  final ShellNav nav;
 
   @override
   State<ReportsPage> createState() => ReportsPageState();
@@ -39,30 +40,32 @@ class ReportsPage extends StatefulWidget {
 /// How the block that gathers the smallest categories looks: named 其他,
 /// but a block of its own ([RestShare]), whatever the categories are
 /// called.
-Category _restBlock() => Category('其他', 'other', AppColors.faint.toARGB32());
+ReportCategory _restBlock() =>
+    ReportCategory(ReportWords.rest, 'other', AppColors.faint.toARGB32());
 
-/// The report of [period] from the parts of [ledger] it reads.
-Report reportOf(Ledger ledger, ReportPeriod period) =>
-    Report.of(period, source: LedgerReports(ledger), today: ledger.today);
+/// The report of [period] from the parts of [book] it reads.
+Report reportOf(ReportReads book, ReportPeriod period) =>
+    Report.of(period, source: book, today: book.today);
 
 /// The period's 預定 entries, apart from its sums: how many and what they
 /// will spend once their days come (D25); null when it has none.
-Widget? reportPlannedRow(Ledger ledger, Report report) => report.planned.isEmpty
+Widget? reportPlannedRow(ReportBook book, Report report) =>
+    report.planned.isEmpty
     ? null
     : TitleRow(
-        PlannedText.report(
+        ReportWords.planned(
           report.planned.length,
-          ledger.money(report.plannedSpending),
+          book.money(report.plannedSpending),
         ),
       );
 
 /// The entries of [period] spent under [name] by today, and how much of
 /// them was ([Report.spentUnder]).
 (List<Entry>, int) reportSpentUnder(
-  Ledger ledger,
+  ReportBook book,
   String name,
   ReportPeriod period,
-) => Report.spentUnder(name, LedgerReports(ledger), period, ledger.today);
+) => Report.spentUnder(name, book, period, book.today);
 
 /// The categories of [report] as blocks sized by what they spent, [box]
 /// wide. As many of the largest as get a block big enough to read, the
@@ -71,7 +74,7 @@ Widget? reportPlannedRow(Ledger ledger, Report report) => report.planned.isEmpty
 Widget reportTreemap(
   BuildContext context,
   BoxConstraints box,
-  Ledger ledger,
+  ReportBook book,
   Report report, {
   required ValueChanged<String> onCategory,
 }) {
@@ -116,8 +119,8 @@ Widget reportTreemap(
               child: switch (block) {
                 CategoryShare(:final name, :final amount, :final last) =>
                   CategoryBlock(
-                    ledger: ledger,
-                    category: ledger.category(name),
+                    book: book,
+                    category: book.category(name),
                     amount: amount,
                     share: percent(amount, expense),
                     change: last == null || last == 0
@@ -129,7 +132,7 @@ Widget reportTreemap(
                 // The smallest together: a block of its own, never
                 // taken for a category called 其他 (D53).
                 RestShare(:final amount) => CategoryBlock(
-                  ledger: ledger,
+                  book: book,
                   category: _restBlock(),
                   amount: amount,
                   share: percent(amount, expense),

@@ -1,13 +1,13 @@
 import 'package:ledger_reports/calc/period_tally.dart';
-import 'package:ledger_reports/calc/report.dart' show ReportSource;
+import 'package:ledger_reports/model/report_reads.dart';
 
 import '../../core/ledger/ledger.dart';
 
-/// The book as the reports module reads it ([ReportSource]), over the
+/// The book as the reports module reads it ([ReportReads]), over the
 /// app's [ledger]: its report service's month tallies and sums, the
-/// balance service's net worth, a month's entries and the categories'
-/// parents, each the one place that figure is decided.
-final class LedgerReports implements ReportSource {
+/// balance service's net worth, a month's entries and the categories,
+/// each the one place that figure is decided.
+final class LedgerReports implements ReportReads {
   const LedgerReports(this.ledger);
 
   final Ledger ledger;
@@ -33,4 +33,34 @@ final class LedgerReports implements ReportSource {
 
   @override
   String? parentOf(String name) => ledger.categories.byName(name).parent;
+
+  @override
+  DateTime get today => ledger.today;
+
+  @override
+  int get revision => ledger.revision;
+
+  @override
+  bool get amountsHidden => ledger.amounts.hidden;
+
+  @override
+  DateTime get firstDay => ledger.reportService.firstDay;
+
+  @override
+  List<(String, int, int)> get tagStats => ledger.reportService.tagStats;
+
+  @override
+  bool get hasHoldings => ledger.holdings.all.isNotEmpty;
+
+  @override
+  (int, int) monthTotals(int year, int month) => (
+    ledger.reportService.income(year, month),
+    ledger.reportService.expense(year, month),
+  );
+
+  @override
+  ReportCategory category(String name) {
+    final c = ledger.category(name);
+    return ReportCategory(c.name, c.icon, c.color);
+  }
 }

@@ -3,14 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
-import '../../../core/widgets/icons.dart';
-
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/amount_messages.dart' show changeOnLastYearWords;
-import '../../../core/widgets/shown_amounts.dart';
+import '../model/report_reads.dart';
+import 'report_book.dart';
+import '../model/words.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -23,14 +21,14 @@ import 'package:design/words/words.dart';
 class ReportReadout extends StatelessWidget {
   const ReportReadout({
     super.key,
-    required this.ledger,
+    required this.book,
     required this.label,
     required this.income,
     required this.expense,
     this.worth,
   });
 
-  final Ledger ledger;
+  final ReportBook book;
   final String label;
   final int income;
   final int expense;
@@ -68,9 +66,9 @@ class ReportReadout extends StatelessWidget {
               spacing: 12,
               runSpacing: 2,
               children: [
-                _figure('收', income, AppColors.positive),
-                _figure('支', expense, AppColors.negative),
-                _figure('餘', left, AppColors.ofBalance(left)),
+                _figure(ReportWords.inShort, income, AppColors.positive),
+                _figure(ReportWords.outShort, expense, AppColors.negative),
+                _figure(ReportWords.leftShort, left, AppColors.ofBalance(left)),
                 if (worth case final w?)
                   _figure(Words.netWorth, w, AppColors.investment),
               ],
@@ -86,7 +84,7 @@ class ReportReadout extends StatelessWidget {
       children: [
         TextSpan(text: '$label ', style: mutedText),
         TextSpan(
-          text: ledger.money(value),
+          text: book.money(value),
           style: TextStyle(fontWeight: FontWeight.w700, color: color),
         ),
       ],
@@ -101,7 +99,7 @@ class ReportReadout extends StatelessWidget {
 class ReportHero extends StatelessWidget {
   const ReportHero({
     super.key,
-    required this.ledger,
+    required this.book,
     required this.income,
     required this.expense,
     required this.dividends,
@@ -109,7 +107,7 @@ class ReportHero extends StatelessWidget {
     this.until,
   });
 
-  final Ledger ledger;
+  final ReportBook book;
   final int income;
   final int expense;
   final int dividends;
@@ -140,7 +138,9 @@ class ReportHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            until == null ? '結餘' : '結餘 · 至 ${formatMd(until)}',
+            until == null
+                ? ReportWords.left
+                : ReportWords.leftUntil(formatMd(until)),
             style: const TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w800,
@@ -166,7 +166,7 @@ class ReportHero extends StatelessWidget {
     runSpacing: 2,
     children: [
       Text(
-        ledger.money(kept),
+        book.money(kept),
         style: TextStyle(
           fontSize: TextSize.big,
           fontWeight: FontWeight.w800,
@@ -178,7 +178,7 @@ class ReportHero extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '收入 ${ledger.money(income)}',
+            ReportWords.incomeOf(book.money(income)),
             style: const TextStyle(
               fontSize: TextSize.title,
               fontWeight: FontWeight.w800,
@@ -186,7 +186,10 @@ class ReportHero extends StatelessWidget {
             ),
           ),
           if (dividends > 0)
-            Text('含股息 ${ledger.money(dividends)}', style: mutedSmall),
+            Text(
+              ReportWords.withDividends(book.money(dividends)),
+              style: mutedSmall,
+            ),
         ],
       ),
     ],
@@ -205,7 +208,7 @@ class ReportHero extends StatelessWidget {
           const LegendKey(AppColors.negative, Words.expense),
           const SizedBox(width: Space.s2),
           Text(
-            ledger.money(expense),
+            book.money(expense),
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           if (change != null) ...[
@@ -224,7 +227,7 @@ class ReportHero extends StatelessWidget {
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const LegendKey(AppColors.positive, '存下'),
+          const LegendKey(AppColors.positive, ReportWords.kept),
           const SizedBox(width: Space.s2),
           Text(
             '$keptShare%',
@@ -346,7 +349,7 @@ class ReportBlock extends StatelessWidget {
 class CategoryBlock extends StatelessWidget {
   const CategoryBlock({
     super.key,
-    required this.ledger,
+    required this.book,
     required this.category,
     required this.amount,
     required this.share,
@@ -355,8 +358,8 @@ class CategoryBlock extends StatelessWidget {
     required this.onTap,
   });
 
-  final Ledger ledger;
-  final Category category;
+  final ReportBook book;
+  final ReportCategory category;
   final int amount;
   final int share;
   final int? change;
@@ -375,8 +378,8 @@ class CategoryBlock extends StatelessWidget {
       onTap: onTap,
       label: '${category.name} $share%',
       spoken: [
-        ledger.spoken(amount, sense: AmountSense.spending),
-        if (change != null) changeOnLastYearWords(change),
+        book.spoken(amount, sense: AmountSense.spending),
+        if (change != null) ReportWords.changeOnLastYear(change),
       ].join('，'),
       padding: const EdgeInsets.all(Space.s2),
       child: LayoutBuilder(
@@ -394,7 +397,7 @@ class CategoryBlock extends StatelessWidget {
                   children: [
                     if (roomy)
                       SquareIcon(
-                        iconFor(category.icon),
+                        book.glyphOf(category),
                         color,
                         size: large ? 40 : 28,
                       ),
@@ -429,7 +432,7 @@ class CategoryBlock extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          ledger.money(amount),
+                          book.money(amount),
                           style: TextStyle(
                             fontSize: large ? TextSize.large : TextSize.title,
                             fontWeight: FontWeight.w800,

@@ -2,30 +2,30 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/charts/donut.dart';
+import 'donut.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/shown_amounts.dart';
+import 'report_book.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import 'package:ledger_reports/calc/report.dart';
+import '../calc/report.dart';
 
 import 'report_blocks.dart';
+import '../model/words.dart';
 
 // 習慣: where the money goes most, on which days, and under which tags.
 
 /// 習慣's two highlights: the day of the week spent most on, and the
 /// merchant gone to most.
-List<Widget> highlightsSection(Ledger ledger, Report report) {
+List<Widget> highlightsSection(ReportBook book, Report report) {
   final days = report.weekdays;
   final most = days.fold(0, max);
   final merchant = report.merchants.isEmpty ? null : report.merchants.first;
@@ -35,19 +35,23 @@ List<Widget> highlightsSection(Ledger ledger, Report report) {
       ReportBlock(
         glyph: Glyph.calendar,
         color: AppColors.negative,
-        label: '花最多的一天',
-        value: most <= 0 ? '—' : '週${weekdayNames[days.indexOf(most)]}',
-        sub: most <= 0 ? '' : '這段時間共 ${ledger.money(most)}',
+        label: ReportWords.busiestDay,
+        value: most <= 0
+            ? '—'
+            : ReportWords.weekday(weekdayNames[days.indexOf(most)]),
+        sub: most <= 0 ? '' : ReportWords.stretchTotal(book.money(most)),
       ),
       ReportBlock(
         glyph: Glyph.store,
         color: AppColors.positive,
-        label: '最常去',
+        label: ReportWords.mostVisited,
         value: merchant?.$1 ?? '—',
         sub: merchant == null
             ? ''
-            : '${countOf(merchant.$2, CountUnit.times)} · 每次約 '
-                  '${ledger.money(divideRounded(merchant.$3, merchant.$2))}',
+            : ReportWords.visits(
+                countOf(merchant.$2, CountUnit.times),
+                book.money(divideRounded(merchant.$3, merchant.$2)),
+              ),
       ),
     ]),
   ];
@@ -55,15 +59,15 @@ List<Widget> highlightsSection(Ledger ledger, Report report) {
 
 /// 常去商家: the merchants gone to most, as a donut beside a list of how
 /// often each was gone to and how much each time.
-List<Widget> merchantsSection(Ledger ledger, Report report) {
+List<Widget> merchantsSection(ReportBook book, Report report) {
   final rows = report.merchants.take(4).toList();
   if (rows.isEmpty) return const [];
   final total = rows.fold(0, (sum, r) => sum + r.$3);
   return [
     TitleRow(
-      '常去商家',
+      ReportWords.merchants,
       trailing: Text(
-        '這 ${rows.length} 家 · 合計 ${ledger.money(total)}',
+        ReportWords.merchantsTotal(rows.length, book.money(total)),
         style: mutedSmall,
       ),
     ),
@@ -93,7 +97,7 @@ List<Widget> merchantsSection(Ledger ledger, Report report) {
             child: Column(
               children: [
                 for (final (i, (name, count, amount)) in rows.indexed)
-                  _merchantRow(ledger, i, name, count, amount),
+                  _merchantRow(book, i, name, count, amount),
               ],
             ),
           ),
@@ -105,49 +109,56 @@ List<Widget> merchantsSection(Ledger ledger, Report report) {
 
 /// The [i]th merchant of 常去商家: its colour beside the donut's, its
 /// name, how often it was gone to and how much each time, and its total.
-Widget _merchantRow(Ledger ledger, int i, String name, int count, int amount) =>
-    Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s1),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s1),
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: AppColors.shades[(i + 2) % AppColors.shades.length],
-                borderRadius: BorderRadius.circular(Radii.extraSmall),
-              ),
-            ),
+Widget _merchantRow(
+  ReportBook book,
+  int i,
+  String name,
+  int count,
+  int amount,
+) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: Space.s1),
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: Space.s1),
+        child: Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: AppColors.shades[(i + 2) % AppColors.shades.length],
+            borderRadius: BorderRadius.circular(Radii.extraSmall),
           ),
-          const SizedBox(width: Space.s2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  '${countOf(count, CountUnit.times)} · 每次約 '
-                  '${ledger.money(divideRounded(amount, count))}',
-                  style: mutedCaption,
-                ),
-              ],
-            ),
-          ),
-          Text(
-            ledger.money(amount),
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ],
+        ),
       ),
-    );
+      const SizedBox(width: Space.s2),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            Text(
+              ReportWords.visits(
+                countOf(count, CountUnit.times),
+                book.money(divideRounded(amount, count)),
+              ),
+              style: mutedCaption,
+            ),
+          ],
+        ),
+      ),
+      Text(
+        book.money(amount),
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      ),
+    ],
+  ),
+);
 
 /// 星期: what was spent on each day of the week over the period, the
 /// heaviest day in the spending colour.
@@ -157,7 +168,10 @@ List<Widget> weekdaysSection(Report report) {
   if (most <= 0) return const [];
   final heaviest = days.indexOf(most);
   return [
-    TitleRow('星期', trailing: const Text('虛線是每天平均', style: mutedSmall)),
+    TitleRow(
+      ReportWords.weekdays,
+      trailing: const Text(ReportWords.dailyAverageLine, style: mutedSmall),
+    ),
     GroupBox(
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
@@ -237,12 +251,10 @@ Widget _weekdayName(String name, {required bool peak}) => Text(
   ),
 );
 
-List<Widget> tagsSection(Ledger ledger, Report report) {
+List<Widget> tagsSection(ReportBook book, Report report) {
   final rows = report.tags;
   if (rows.isEmpty) return const [];
-  final counts = {
-    for (final (tag, n, _) in ledger.reportService.tagStats) tag: n,
-  };
+  final counts = {for (final (tag, n, _) in book.tagStats) tag: n};
   return [
     const TitleRow(Words.tag),
     CardGrid(columns: 3, gap: 8, [
@@ -272,7 +284,7 @@ List<Widget> tagsSection(Ledger ledger, Report report) {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  ledger.money(amount),
+                  book.money(amount),
                   style: const TextStyle(
                     fontSize: TextSize.heading,
                     fontWeight: FontWeight.w800,

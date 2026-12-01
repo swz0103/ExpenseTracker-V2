@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:design/keys.dart';
-import 'package:expense_tracker/src/core/charts/treemap.dart';
+import 'package:design/charts/treemap.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
