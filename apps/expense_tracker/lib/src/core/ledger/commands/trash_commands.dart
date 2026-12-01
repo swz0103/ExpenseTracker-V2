@@ -289,17 +289,26 @@ final class TrashCommands {
   /// account about to be removed (D78). A purchase's refunds still in the
   /// trash go with it (D141): left there, they could never be put back
   /// (D127). How many, those refunds included.
+  ///
+  /// One still live in the book (back by an undo, the trash record kept:
+  /// review 76, 7) only leaves the trash: its receipt photo and its
+  /// refunds in the trash stay.
   int discardTrashed(Iterable<Trashed> trashed) {
-    final purchases = {for (final t in trashed) t.entry.id};
-    if (purchases.isEmpty) return 0;
+    final ids = {for (final t in trashed) t.entry.id};
+    if (ids.isEmpty) return 0;
+    final live = {
+      for (final id in ids)
+        if (_entries.byId(id) != null) id,
+    };
+    final purchases = ids.difference(live);
     final gone = [
       ...purchases,
       for (final t in _trash.all)
         if (t.entry.refundOf case final of?
-            when purchases.contains(of) && !purchases.contains(t.entry.id))
+            when purchases.contains(of) && !ids.contains(t.entry.id))
           t.entry.id,
     ];
-    _trash.removeEntries({...gone});
+    _trash.removeEntries({...gone, ...live});
     for (final id in gone) {
       _receipts.set(id, null);
     }
@@ -308,9 +317,11 @@ final class TrashCommands {
     _context.keep(
       WriteBatch(
         receipts: {for (final id in gone) id: null},
-        dropped: [for (final id in gone) (Collection.trash, id)],
+        dropped: [
+          for (final id in [...gone, ...live]) (Collection.trash, id),
+        ],
       ),
     );
-    return gone.length;
+    return gone.length + live.length;
   }
 }
