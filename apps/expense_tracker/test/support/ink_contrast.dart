@@ -68,7 +68,7 @@ Color? groundOf(Element element) {
   return ground;
 }
 
-/// One piece of text on screen and where: its [ink] when its own colour
+/// One piece of text on screen and where: its `ink` when its own colour
 /// and ground are known, null when it is skipped (drawn see-through, or
 /// over no opaque ground), which then explains nothing.
 typedef _Piece = ({String words, Ink? ink, Rect rect});
@@ -165,9 +165,10 @@ Map<String, List<Rect>> _nodeRects(WidgetTester tester) {
   void visit(SemanticsNode node) {
     if (node.label.isNotEmpty) {
       var rect = node.rect;
-      for (SemanticsNode? n = node; n?.parent != null; n = n!.parent) {
-        if (n!.transform case final t?)
+      for (var n = node; n.parent != null; n = n.parent!) {
+        if (n.transform case final t?) {
           rect = MatrixUtils.transformRect(t, rect);
+        }
       }
       (found[node.label] ??= []).add(rect);
     }
