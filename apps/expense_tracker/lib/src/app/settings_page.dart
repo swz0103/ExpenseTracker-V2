@@ -4,6 +4,8 @@ import 'package:design/display/amount.dart';
 import 'package:design/findable.dart';
 import 'package:design/glyphs.dart';
 
+import '../core/messages/flow_messages.dart';
+
 import 'package:shell/setting_topic.dart';
 
 import 'package:design/theme.dart';
@@ -12,6 +14,7 @@ import 'package:design/design_system.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
 import 'platform_services.dart';
+import '../features/backup/model/backup_rules.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/import_export/ui/import_export_section.dart';
 import '../features/settings/ui/preferences_section.dart';
@@ -88,6 +91,9 @@ class SettingsPage extends StatelessWidget {
         final part = this.part;
         return FindScope(
           sought: sought,
+          // Found in the search, but this phone does not offer it (yet):
+          // said, rather than a page with nothing framed.
+          onMissing: () => showNote(context, FlowWords.notOnThisPhone),
           child: HeadedList(
             padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
             header: CenterHeader(part?.label ?? '設定與資料', onBack: nav.back),
@@ -124,7 +130,8 @@ class SettingsPage extends StatelessWidget {
   }
 
   /// The main card: when the ledger was last backed up and which ways
-  /// are on, gold after three days without one.
+  /// are on, gold once that backup is late for the rhythm chosen
+  /// ([BackupRules.stale]).
   Widget _backup() {
     final folder = services.phone?.on ?? false;
     final drive = services.drive;
@@ -137,8 +144,15 @@ class SettingsPage extends StatelessWidget {
       if (at != null && (latest == null || at.isAfter(latest))) latest = at;
     }
     final on = linked || folder;
+    final every = BackupRules.rhythm(
+      drive: linked,
+      phone: folder,
+      phoneDaily: services.preferences?.phoneDaily ?? false,
+    );
     final stale =
-        latest != null && AppClock.now().difference(latest).inDays > 3;
+        latest != null &&
+        every != null &&
+        BackupRules.stale(latest, AppClock.now(), every: every);
     return BackupHero(
       at: latest,
       on: on,

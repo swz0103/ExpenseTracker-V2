@@ -20,7 +20,6 @@ import '../../../core/widgets/entry_tile.dart';
 
 import 'package:design/settings_colors.dart';
 
-import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/diagnostics/error_log.dart';
 
 import 'package:design/display/date.dart';
@@ -170,7 +169,7 @@ class TrashSection extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          RowFigure(ledger.orDots(groupDigits(e.amount))),
+          EntryFigure(ledger, e),
           const SizedBox(width: Space.s2),
           FilledButton(
             onPressed: () => unawaited(_restore(context, t)),

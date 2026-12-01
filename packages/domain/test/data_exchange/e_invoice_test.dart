@@ -190,4 +190,10 @@ void main() {
       expect(file.invoices.single.line, 2);
     });
   });
+
+  test('a file that cannot be read at all is null, not thrown', () {
+    expect(readableInvoiceFile('發票號碼\n壞'), isNull);
+    final file = readableInvoiceFile(download(['x,AB1,20261001,店,開立,品,10']));
+    expect(file?.invoices, hasLength(1));
+  });
 }

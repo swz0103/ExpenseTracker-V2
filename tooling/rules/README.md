@@ -48,6 +48,7 @@ dart run tooling/rules/bin/check.dart --update
 | `B5-owned-values` | 有唯一負責者的值寫在負責者以外（清單在 `config.dart` 的 `ownedValues`：字型 `Nunito`、`APP_BUILD`、年份上限 9999） |
 | `B7-status-words` | 狀態用詞（已逾期、超支、已賣光、已入帳、已略過、已結清…，清單在 `config.dart` 的 `statusWords`）寫在狀態呈現檔 `design_system/display/status.dart`／`status_messages.dart` 以外 |
 | `B9-text-literals` | 在功能與 `app/` 裡直接寫中文字串，而不是放進 `core/messages` |
+| `B10-group-digits` | 在顯示層（`design_system/display/`、`shown_amounts.dart`）以外用 `groupDigits(` 自己排數字，而不是用 `money`／`moneyIn`／`shares` |
 | `D2-no-part` | 使用 `part`／`part of` 把一個函式庫拆成多個檔 |
 | `E1-catch-handled` | `catch` 之後既沒重拋、也沒記錄，把錯誤吞掉 |
 | `C1-tests-exist` | core／domain 的檔案、`packages/ledger/*/lib` 的每個檔案、或某個功能，完全沒有對應的測試檔 |

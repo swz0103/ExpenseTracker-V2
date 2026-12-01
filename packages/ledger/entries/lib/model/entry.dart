@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show Currency, Money;
 import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
 
@@ -283,7 +284,9 @@ final class Entry {
   );
 
   /// This entry as one of those written together as [group] (none when
-  /// null), under [id] and for [amount] when given.
+  /// null), under [id] and for [amount] when given: a part of the whole,
+  /// whose worth at home ([home]) is then the same part of the whole's,
+  /// rounded half away from zero (review 43 #6).
   Entry inGroup(String? group, {String? id, int? amount}) => Entry(
     id: id ?? this.id,
     date: date,
@@ -305,7 +308,7 @@ final class Entry {
     installments: installments,
     average: average,
     split: split,
-    home: home,
+    home: amount == null ? home : _homeOf(amount),
     received: received,
     group: group,
     dayTrade: dayTrade,
@@ -313,6 +316,17 @@ final class Entry {
     settles: settles,
     feeAs: feeAs,
   );
+
+  /// [home] for [part] of [amount].
+  int? _homeOf(int part) {
+    final whole = home;
+    if (whole == null || amount == 0 || part == amount) return whole;
+    return Money.quantizeRatio(
+      Currency.units,
+      BigInt.from(whole) * BigInt.from(part),
+      BigInt.from(amount),
+    ).minorUnits.toInt();
+  }
 
   /// This entry with what ties it to others and what marks it as given:
   /// its [group], the [recurring] item it books, its [mark] and whether

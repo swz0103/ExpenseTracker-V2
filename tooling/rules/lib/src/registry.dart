@@ -15,6 +15,7 @@ const List<Rule> allRules = [
   OwnedValues(),
   StatusWordLiterals(),
   TextLiterals(),
+  GroupDigitsByHand(),
   NoPart(),
   CatchHandled(),
   TestsExist(),

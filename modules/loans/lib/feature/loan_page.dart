@@ -177,6 +177,8 @@ class LoanPage extends StatelessWidget {
       detail: e.to == loan.id
           ? LoansWords.from(_book.account(e.account).name)
           : null,
+      // Exception to amounts with their currency: a loan is kept in NT$
+      // (an account editor offers no other currency for a debt).
       trailing: RowFigure(_shown.money(e.amount)),
     );
   }

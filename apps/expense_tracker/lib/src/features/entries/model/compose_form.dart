@@ -146,6 +146,9 @@ final class ComposeForm {
   /// person's.
   final keptIds = <String>{};
   String? keptOwnId;
+
+  /// The recurring item one's own spending books, kept (review 43 #2).
+  String? keptOwnRecurring;
   final keptLentIds = <String, String>{};
 
   /// Paid wholly for the one person in [lent] (opened from 幫忙付): their
@@ -522,11 +525,14 @@ final class ComposeForm {
     final refund = refundBeingWritten;
     final split = refund == null ? splitParts : refund.parts;
     final (tradeFee, tradeTax) = charges;
+    // Paid back across currencies: their side, then the box (review 42 #2).
+    final backAcross = lendingBack && crossing;
+    final across = crossing ? receivedValue : null;
     return Entry(
       id: editing?.id ?? ledger.newId(),
       date: date,
       type: kind,
-      amount: amount,
+      amount: backAcross ? across ?? amount : amount,
       // Paid back: from the person's account into the chosen one.
       account: lendingBack ? to : account,
       category: switch (kind) {
@@ -548,7 +554,7 @@ final class ComposeForm {
           : reducing
           ? -shares
           : shares,
-      recurring: editing?.recurring ?? draft?.recurring,
+      recurring: keptOwnRecurring ?? editing?.recurring ?? draft?.recurring,
       merchant: kind == EntryType.expense ? merchant : '',
       tags: refund != null
           ? refund.tags
@@ -567,7 +573,7 @@ final class ComposeForm {
       dayTrade: kind == EntryType.sell && dayTrade,
       split: stock && splitShares && !reducing,
       home: foreign ? homeValue : null,
-      received: crossing ? receivedValue : null,
+      received: backAcross ? (across == null ? null : amount) : across,
       mark: kind == EntryType.expense || kind == EntryType.income ? mark : null,
       settles: settlesTicked,
     );

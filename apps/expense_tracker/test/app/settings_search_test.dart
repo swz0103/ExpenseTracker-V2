@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:expense_tracker/src/app/settings_search.dart';
 import 'package:design/findable.dart';
+import 'package:expense_tracker/src/core/messages/flow_messages.dart';
 import 'package:shell/setting_topic.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter/material.dart';
@@ -210,5 +211,20 @@ void main() {
       expect(frameOn(tester, name), isNull, reason: name);
     }
     expect(said, isEmpty);
+  });
+
+  testWidgets('a setting found and shown says nothing more', (tester) async {
+    await loadFonts();
+    listen(tester);
+    await show(tester, 360, 1);
+    await go(tester, ['更多', '設定']);
+    await tester.enterText(find.byType(TextField).first, '觸感');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('震動，在外觀與操作'));
+    await tester.pump();
+    await tester.pump(findGrace);
+    await tester.pump();
+    expect(frameOn(tester, '震動'), isNotNull);
+    expect(find.text(FlowWords.notOnThisPhone), findsNothing);
   });
 }

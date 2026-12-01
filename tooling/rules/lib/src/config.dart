@@ -108,6 +108,14 @@ const clockFiles = ['packages/core/lib/time/clock.dart'];
 /// figures and percentages of core, and how the design system shows them.
 const numberFormatOwners = ['packages/core/lib', '$designDir/lib/display/'];
 
+/// Where a figure may be grouped with `groupDigits` (rule B10): the
+/// amount display and the ledger's shown amounts.
+const groupDigitsOwners = [
+  '$designDir/lib/display/',
+  '$appLib/design_system/display/',
+  '$appLib/src/core/widgets/shown_amounts.dart',
+];
+
 /// Owners of "now" (rule B3): the time folder and the composition roots.
 const clockOwners = [
   '$appLib/src/core/time/',
