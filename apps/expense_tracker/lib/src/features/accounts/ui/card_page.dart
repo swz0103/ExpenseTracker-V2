@@ -329,7 +329,7 @@ class CardPage extends StatelessWidget {
       ),
     ),
     if (card.unbilled.isEmpty)
-      const Text('還沒有新的刷卡', style: mutedText)
+      const EmptyState.inline('還沒有新的刷卡')
     else
       GroupBox(
         // None: a row's 編輯 and 刪除 reach the card's edges.

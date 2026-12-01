@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../sizes.dart';
+import '../words/progress_words.dart';
 import '../display/amount.dart';
 import '../glyphs.dart';
 import '../theme.dart';
@@ -265,25 +266,46 @@ class DotsMenu extends StatelessWidget {
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
-    required this.glyph,
-    required this.color,
+    required Glyph this.glyph,
+    required Color this.color,
     required this.message,
     this.action,
     this.onAction,
     this.actionKey,
   });
 
+  /// One muted line where a section of a page has nothing yet, with no
+  /// glyph and no button: 還沒有新的刷卡 under a card's 本期未出帳, a person
+  /// with no records (review 55 #9).
+  const EmptyState.inline(this.message, {super.key})
+    : glyph = null,
+      color = null,
+      action = null,
+      onAction = null,
+      actionKey = null;
+
   /// The button's key, for the page's tests.
   final Key? actionKey;
 
-  final Glyph glyph;
-  final Color color;
+  final Glyph? glyph;
+  final Color? color;
   final String message;
   final String? action;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
+    final glyph = this.glyph;
+    final color = this.color;
+    if (glyph == null || color == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s1,
+          vertical: Space.s2,
+        ),
+        child: Text(message, style: mutedSmall),
+      );
+    }
     final act = onAction;
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -334,4 +356,26 @@ class EmptyState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Something is on its way: the accent's spinner, read out as [label]
+/// (載入中 unless told). The one way a page or the app's first frame
+/// waits (review 55 #9).
+class LoadingState extends StatelessWidget {
+  const LoadingState({super.key, this.label = ProgressWords.loading});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SizedBox.square(
+      dimension: IconTile.small,
+      child: CircularProgressIndicator(
+        strokeWidth: 3,
+        color: AppColors.accent,
+        backgroundColor: AppColors.accentTrack,
+        semanticsLabel: label,
+      ),
+    ),
+  );
 }
