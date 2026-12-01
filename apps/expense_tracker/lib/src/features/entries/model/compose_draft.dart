@@ -106,10 +106,6 @@ final class ComposeDraft {
 final class ComposeDrafts {
   const ComposeDrafts(this._drafts, this._commands, this._categories);
 
-  /// The forms put aside in [ledger].
-  ComposeDrafts.of(Ledger ledger)
-    : this(ledger.drafts, ledger.attachmentCommands, ledger.categories);
-
   final DraftReader _drafts;
   final AttachmentCommands _commands;
 

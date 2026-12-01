@@ -51,7 +51,11 @@ class ComposerState extends State<Composer>
   Ledger get composerLedger => widget.ledger;
 
   /// This ledger's forms put aside, by tab.
-  ComposeDrafts get _drafts => ComposeDrafts.of(composerLedger);
+  ComposeDrafts get _drafts => ComposeDrafts(
+    composerLedger.drafts,
+    composerLedger.attachmentCommands,
+    composerLedger.categories,
+  );
 
   /// The form was put aside as the app went to the background, in case
   /// the phone closes it there; taken back when the app returns.
@@ -230,12 +234,8 @@ class ComposerState extends State<Composer>
       ledger: composerLedger,
     );
     if (made == null) return null;
-    composerLedger.categoryCommands.addCategory(made);
-    // Only a category the book kept is taken (review 43 7).
-    final name = made.name.trim();
-    return composerLedger.categories.all.any((c) => c.name == name)
-        ? name
-        : null;
+    if (!composerLedger.categoryCommands.addCategory(made)) return null;
+    return made.name.trim();
   }
 
   @override
