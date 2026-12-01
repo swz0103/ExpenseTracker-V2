@@ -166,6 +166,53 @@ void main() {
       return [for (final e in ledger.entries.all) e.date]..sort();
     }
 
+    test('FIX-R51: booked on 3/1 for 3/23, moved to 2/28: the first month '
+        'moves back and the booking settles February\'s day', () {
+      var now = d(2026, 3, 1);
+      final ledger = ledgerOf(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
+        categories: [Category('居家', 'home', 0xFF5C9A83)],
+        recurring: [rent(23)],
+      );
+      ledger.entryCommands.add(
+        Entry(
+          id: 'paid',
+          date: d(2026, 3, 1),
+          type: EntryType.expense,
+          amount: 1000,
+          account: 'bank',
+          category: '居家',
+          recurring: 'r',
+        ),
+      );
+      expect(ledger.recurring.byId('r')!.firstDue, d(2026, 3, 1));
+      expect(
+        ledger.recurringService.dueDayOf(ledger.entries.byId('paid')!),
+        d(2026, 3, 23),
+      );
+      final form = ComposeForm(
+        ledger,
+        type: EntryType.expense,
+        editing: ledger.entries.byId('paid')!,
+      )..date = d(2026, 2, 28);
+      ledger.entryCommands.save(form.buildAll(), replacing: form.openedIds);
+      expect(ledger.recurring.byId('r')!.firstDue, d(2026, 2, 1));
+      expect(
+        ledger.recurringService.dueDayOf(ledger.entries.byId('paid')!),
+        d(2026, 2, 23),
+      );
+      // March's day is still asked for, and booked on its day.
+      now = d(2026, 3, 23);
+      ledger.checkDay();
+      expect(ledger.recurringCommands.bookDue().booked, 1);
+      expect([for (final e in ledger.entries.all) e.date]..sort(), [
+        d(2026, 2, 28),
+        d(2026, 3, 23),
+      ]);
+    });
+
     test('11/1 charged a day early, 10/31: November is not booked again', () {
       expect(moved(1, d(2026, 11, 1), d(2026, 10, 31), d(2026, 11, 25)), [
         d(2026, 10, 31),
