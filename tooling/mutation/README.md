@@ -18,7 +18,7 @@
 - `KILLED`：有測試失敗（或逾時）。
 - `SURVIVED`：測試全過，沒有測試注意到這個改動。
 - `EQUIVALENT`：列在 `mutants.EQUIVALENT`，不計分。
-- `INVALID`：原文找不到或不只一處，或改了編譯不過；不計分，但會列出來——程式改了之後要把那一行改指向新的程式。
+- `INVALID`：原文找不到或不只一處，或改了編譯不過；不計分，但會列出來——程式改了之後要把那一行改指向新的程式。原文找不到或不只一處（過時的變異）時 `--check` 會失敗；`test_mutate.py` 也會靜態核對每一條原文恰好出現一次，所以 PR 就會擋下，不必等到夜間。
 
 分數 = KILLED ÷（KILLED + SURVIVED），無條件捨去成整數百分比。
 
@@ -36,7 +36,7 @@ python3 "$copy/tooling/mutation/mutate.py" --areas report,budget --out /tmp/repo
 - `--out FILE`：結果一行一個變異，邊跑邊寫；**已經在檔案裡的變異不會重跑**，中斷後用同一個 `--out` 再跑就會接著跑。
 - `--ids report-14,report-23` 或一個列了 id 的檔案：只跑這些。
 - `--wide`：每個變異改跑 `AREAS_WIDE` 那一大組 app 測試，用來確認「這一區的測試沒抓到，但別處有抓到」。
-- `--check`：任何一區低於 `baseline.json` 就失敗（退出碼 1）；高於時提示更新。
+- `--check`：任何一區低於 `baseline.json`、`baseline.json` 裡的一區完全沒有分數，或有過時的變異，就失敗（退出碼 1）；高於時提示更新。
 - `--update`：把 `baseline.json` 提高到這次的分數，**不會調低**。
 
 開始變異前，每一區的測試會先原樣跑一次；原本就失敗時直接停止（不然每個變異都會算成 KILLED）。
