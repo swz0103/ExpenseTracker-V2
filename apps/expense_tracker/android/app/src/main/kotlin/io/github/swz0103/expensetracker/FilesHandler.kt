@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.provider.OpenableColumns
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import io.flutter.plugin.common.MethodCall
@@ -13,7 +14,8 @@ import java.io.File
  */
 class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
     private var pendingExport: Pair<String, MethodChannel.Result>? = null
-    private var pendingPick: MethodChannel.Result? = null
+    /** The pick waiting for its file, and the most bytes it takes. */
+    private var pendingPick: Pair<MethodChannel.Result, Long>? = null
     private val offMain = OffMain.of(activity)
 
     /**
@@ -42,24 +44,44 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
     /**
      * Copies the chosen file into the cache, where the app can read it; the
      * app deletes the copy once read (and at the next start, if it is
-     * left). Off the main thread.
+     * left). At most the bytes the app asked for ([CappedCopy]): past them
+     * nothing is kept and the answer is [CappedCopy.TOO_LARGE]. Off the
+     * main thread.
      */
     private val openDocument =
         activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            val result = pendingPick ?: return@registerForActivityResult
+            val (result, maxBytes) = pendingPick ?: return@registerForActivityResult
             pendingPick = null
             if (uri == null) {
                 result.success(null)
                 return@registerForActivityResult
             }
-            offMain.answer(result, "pick") {
-                val input = activity.contentResolver.openInputStream(uri)
-                    ?: throw IllegalStateException("The chosen file cannot be read.")
-                val copy = File(activity.cacheDir, AppFiles.RESTORE_COPY)
-                input.use { copy.outputStream().use { output -> it.copyTo(output) } }
-                copy.absolutePath
-            }
+            val copy = File(activity.cacheDir, AppFiles.RESTORE_COPY)
+            offMain.run(
+                work = {
+                    CappedCopy.checkSize(sizeOf(uri), maxBytes)
+                    val input = activity.contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("The chosen file cannot be read.")
+                    input.use { copy.outputStream().use { output -> CappedCopy.copy(it, output, maxBytes) } }
+                    copy.absolutePath
+                },
+                done = { result.success(it) },
+                failed = { e ->
+                    copy.delete()
+                    val code = if (e is FileTooLarge) CappedCopy.TOO_LARGE else "pick"
+                    result.error(code, e.message, OffMain.kindOf(e))
+                },
+            )
         }
+
+    /** The size the provider reports for [uri], or null when it does not. */
+    private fun sizeOf(uri: android.net.Uri): Long? = try {
+        activity.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+        }
+    } catch (e: Exception) {
+        null
+    }
 
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
         when (call.method) {
@@ -78,10 +100,13 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
                 }
             }
             "pickFile" -> {
+                val maxBytes = call.argument<Number>("maxBytes")?.toLong()
                 if (pendingPick != null) {
                     result.error("busy", "A file is being chosen.", null)
+                } else if (maxBytes == null) {
+                    result.error("bad-arguments", "maxBytes is required", null)
                 } else {
-                    pendingPick = result
+                    pendingPick = result to maxBytes
                     launchOr(result, { pendingPick = null }) { openDocument.launch(arrayOf("*/*")) }
                 }
             }

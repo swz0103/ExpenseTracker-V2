@@ -317,7 +317,18 @@ class _LockScreenState extends State<LockScreen> {
   Future<void> _pickBackup() async {
     final pick = widget.sources.pickFile;
     if (pick == null) return;
-    final path = await pick();
+    final String? picked;
+    try {
+      picked = await pick();
+    } on Object catch (error) {
+      // A file over the largest backup is not copied (review 56): said
+      // in the words of a backup too large.
+      final words = describeUnlockFailure(error, recovery: false);
+      if (words == null || !mounted) rethrow;
+      setState(() => _problem = words);
+      return;
+    }
+    final path = picked;
     if (path == null || !mounted) return;
     if (path != _picked) _forgetPicked();
     _picked = path;

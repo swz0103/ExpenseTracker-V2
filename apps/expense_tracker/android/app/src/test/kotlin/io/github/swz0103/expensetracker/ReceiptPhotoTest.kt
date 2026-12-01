@@ -1,6 +1,6 @@
 package io.github.swz0103.expensetracker
 
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -37,5 +37,26 @@ class ReceiptPhotoTest {
         assertEquals(270f, ReceiptPhoto.turnFor(ExifInterface.ORIENTATION_ROTATE_270), 0f)
         assertEquals(0f, ReceiptPhoto.turnFor(ExifInterface.ORIENTATION_NORMAL), 0f)
         assertEquals(0f, ReceiptPhoto.turnFor(ExifInterface.ORIENTATION_UNDEFINED), 0f)
+    }
+
+    @Test
+    fun aMirroredPhotoIsTurnedAndMirroredBack() {
+        // Review 56: front cameras and edited photos write these.
+        // Each tag: the turn, then whether mirrored, as androidx's
+        // getRotationDegrees and isFlipped give them.
+        val expected = mapOf(
+            ExifInterface.ORIENTATION_NORMAL to (0f to false),
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL to (0f to true),
+            ExifInterface.ORIENTATION_ROTATE_180 to (180f to false),
+            ExifInterface.ORIENTATION_FLIP_VERTICAL to (180f to true),
+            ExifInterface.ORIENTATION_TRANSPOSE to (90f to true),
+            ExifInterface.ORIENTATION_ROTATE_90 to (90f to false),
+            ExifInterface.ORIENTATION_TRANSVERSE to (270f to true),
+            ExifInterface.ORIENTATION_ROTATE_270 to (270f to false),
+        )
+        for ((tag, want) in expected) {
+            assertEquals("turn of $tag", want.first, ReceiptPhoto.turnFor(tag), 0f)
+            assertEquals("mirror of $tag", want.second, ReceiptPhoto.mirroredFor(tag))
+        }
     }
 }
