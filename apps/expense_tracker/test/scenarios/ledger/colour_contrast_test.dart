@@ -100,4 +100,25 @@ void main() {
       expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
+
+  // A picked chip (TintedChip): WordChip, the quick days, the holdings and
+  // OwedCard's amount, in a kind colour or a person's (review 55 #3).
+  for (final dark in [false, true]) {
+    test(
+      'words on a picked chip read at 4.5:1, ${dark ? 'dark' : 'light'}',
+      () {
+        Shade.dark = dark;
+        final faults = [
+          for (final MapEntry(:key, :value) in colours.entries)
+            if (contrastOf(
+                  TintedChip.inkOf(value, picked: true),
+                  TintedChip.fillOf(value),
+                ) <
+                4.5)
+              key,
+        ];
+        expect(faults, isEmpty, reason: faults.join(', '));
+      },
+    );
+  }
 }
