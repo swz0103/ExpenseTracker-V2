@@ -28,9 +28,14 @@ final class Currency {
   /// Never guess a scale; only this table decides it.
   factory Currency.of(String code) => Currency(code, scaleOf(code));
 
+  /// New Taiwan dollars: the currency Taiwan's exchanges trade and charge
+  /// in, and the one the books are kept in (`homeCode`). The one place
+  /// its code is written for code that names it (review 52 #7).
+  static const ntd = 'TWD';
+
   /// The currencies the app offers, most used first.
   static const supported = [
-    'TWD',
+    ntd,
     'USD',
     'JPY',
     'EUR',

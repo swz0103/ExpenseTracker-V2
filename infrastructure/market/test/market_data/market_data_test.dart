@@ -45,7 +45,7 @@ final class FakeTransport implements MarketTransport {
   }
 }
 
-Listing instrument(String symbol, {String market = 'TWSE'}) =>
+Listing instrument(String symbol, {Exchange market = Exchange.twse}) =>
     Listing(symbol, market: market);
 
 void main() {
@@ -64,8 +64,12 @@ void main() {
     final market = gateway(transport);
     final tsmc = await market.stockClose(instrument('2330'));
     final etf = await market.stockClose(instrument('0050'));
-    final otc = await market.stockClose(instrument('6488', market: 'TPEX'));
-    final bond = await market.stockClose(instrument('00679B', market: 'TPEX'));
+    final otc = await market.stockClose(
+      instrument('6488', market: Exchange.tpex),
+    );
+    final bond = await market.stockClose(
+      instrument('00679B', market: Exchange.tpex),
+    );
     expect(tsmc.state, MarketState.available);
     expect(tsmc.value!.decimalPrice, '1234.50');
     expect(tsmc.value!.asOf, BusinessDate(2026, 9, 29));
@@ -94,11 +98,7 @@ void main() {
       (await market.stockClose(instrument('9999'))).state,
       MarketState.missing,
     );
-    for (final odd in [
-      instrument('AAPL', market: 'XNAS'),
-      instrument('12345'),
-      instrument('0050B1'),
-    ]) {
+    for (final odd in [instrument('12345'), instrument('0050B1')]) {
       expect(
         (await market.stockClose(odd)).state,
         MarketState.unsupported,

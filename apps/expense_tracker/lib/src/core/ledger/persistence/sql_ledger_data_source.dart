@@ -1250,7 +1250,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       var result = await gateway.stockClose(Listing(code));
       var failed = result.unreached;
       if (result.state == MarketState.missing) {
-        result = await gateway.stockClose(Listing(code, market: 'TPEX'));
+        result = await gateway.stockClose(Listing(code, market: Exchange.tpex));
         failed = result.unreached;
       }
       // Not traded on the day, or left out of the day's list, and no

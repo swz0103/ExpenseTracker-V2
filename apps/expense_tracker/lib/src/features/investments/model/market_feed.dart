@@ -13,7 +13,7 @@ import 'price_months.dart';
 import 'package:core/time/utc_days.dart';
 
 /// Closing prices and exchange rates for a ledger, fetched at most every
-/// 20 minutes: when the ledger opens, when the app comes back, and at
+/// [MarketDataGateway.refreshGap]: when the ledger opens, when the app comes back, and at
 /// once when a stock without a close is bought. A stock the exchanges do
 /// not quote is named rather than left to look like it has a value.
 final class MarketFeed extends SyncJob implements PriceHistory {
@@ -27,7 +27,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     required this._today,
     super.clock,
     this.kept,
-  }) : super('收盤價與匯率', gap: const Duration(minutes: 20)) {
+  }) : super('收盤價與匯率', gap: MarketDataGateway.refreshGap) {
     _changes.addListener(_changed);
   }
 
