@@ -38,9 +38,40 @@ String halfWidth(String text) => String.fromCharCodes([
 /// `ＧＯＯＧＬＥ`, `google` and `Goo gle` find the same, and `臺灣` finds
 /// `台灣`. Both what is typed and what is looked through are read through
 /// it (review 39 #6).
-String searchKey(String text) => String.fromCharCodes([
-  for (final c in halfWidth(plainText(text)).runes) _marks[c] ?? c,
-]).toLowerCase().replaceAll(_variantTai, _tai).replaceAll(_spaces, '');
+///
+/// Text with nothing to make plain (most of a book's words: letters,
+/// digits, ASCII marks and the CJK ideographs but 臺) is only lowered, in
+/// one pass over its code units (review 67 #4): the first search over a
+/// large book keys every entry's words.
+String searchKey(String text) {
+  for (var i = 0; i < text.length; i++) {
+    if (_needsWork(text.codeUnitAt(i))) {
+      return String.fromCharCodes([
+        for (final c in halfWidth(plainText(text)).runes) _marks[c] ?? c,
+      ]).toLowerCase().replaceAll(_variantTai, _tai).replaceAll(_spaces, '');
+    }
+  }
+  return text.toLowerCase();
+}
+
+/// Whether code unit [c] may be changed by [searchKey]'s full path: a
+/// space or control (to U+0020, U+007F to U+00A0), the soft hyphen, the
+/// Ogham space and Mongolian separator, the general punctuation block
+/// (the invisible marks, the direction controls and the spaces among
+/// it), the CJK marks (the ideographic space, `。`, `、`, `「」`, `〜`),
+/// a surrogate, the specials and full-width forms (U+FE00 on), or 臺.
+/// Anything else is kept as it is, but lowered.
+bool _needsWork(int c) =>
+    c <= 0x20 ||
+    (c >= 0x7F && c <= 0xA0) ||
+    c == 0xAD ||
+    c == 0x1680 ||
+    c == 0x180E ||
+    (c >= 0x2000 && c <= 0x206F) ||
+    (c >= 0x3000 && c <= 0x303F) ||
+    (c >= 0xD800 && c <= 0xDFFF) ||
+    c >= 0xFE00 ||
+    c == 0x81FA;
 
 /// The Chinese and Japanese marks with an ASCII mark of the same use, and
 /// that mark, for [searchKey]: the full stop `。` and its half-width `｡`,

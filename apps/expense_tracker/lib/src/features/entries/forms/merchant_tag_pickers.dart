@@ -1,3 +1,4 @@
+import 'package:core/money/typed_text.dart' show searchKey;
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
@@ -38,10 +39,11 @@ class _MerchantPickerState extends State<MerchantPicker> {
   @override
   Widget build(BuildContext context) {
     final typed = _text.text.trim();
+    // Matched as 紀錄's search matches (review 67 #4).
+    final key = searchKey(typed);
     final matches = [
       for (final name in widget.known)
-        if (typed.isEmpty || name.toLowerCase().contains(typed.toLowerCase()))
-          name,
+        if (key.isEmpty || searchKey(name).contains(key)) name,
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
