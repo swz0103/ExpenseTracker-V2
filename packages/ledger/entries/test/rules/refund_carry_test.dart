@@ -97,6 +97,42 @@ void main() {
         isNull,
       );
     });
+
+    test(
+      'a purchase already past a refund can still be edited (review 63)',
+      () {
+        final past = Entry(
+          id: 'p',
+          date: _day.add(const Duration(days: 1)),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+          tags: const ['a'],
+        );
+        // Its day left where it was: a note-only edit is not refused.
+        expect(
+          refused(carryRefunds(past, past, [split80], toCard: true)),
+          isNull,
+        );
+        // Moved later still is.
+        final later = Entry(
+          id: 'p',
+          date: _day.add(const Duration(days: 2)),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+          tags: const ['a'],
+        );
+        expect(
+          refused(carryRefunds(past, later, [split80], toCard: true)),
+          isA<RefundedBeforeSpending>(),
+        );
+      },
+    );
   });
 
   test('no refunds: nothing to carry', () {
