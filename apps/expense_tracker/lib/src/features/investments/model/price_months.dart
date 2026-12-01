@@ -10,12 +10,15 @@ import '../../../core/formatting/json_fields.dart';
 
 /// One stock's finished months of daily closes, by `yyyy-mm`; its month
 /// figures from TWSE's year report (a month's weighted average price,
-/// drawn until its days are read; D137), by `yyyy-mm`; and whether it is
-/// traded over the counter (TPEx).
+/// drawn until its days are read; D137), by `yyyy-mm`; the months, by
+/// `yyyy-mm`, its year report answered with no trade, such as those before
+/// it was listed, so that report is not asked for them again (review 72
+/// #3); and whether it is traded over the counter (TPEx).
 typedef CodeMonths = ({
   bool otc,
   Map<String, List<(DateTime, double)>> months,
   Map<String, double> figures,
+  Set<String> noTrade,
 });
 
 /// The finished months of daily closes kept on the phone for the charts,
@@ -113,6 +116,7 @@ final class PriceMonths {
   static CodeMonths _code(JsonFields json) {
     final months = json.need<Map<String, Object?>>('months');
     final figures = json.json['figures'];
+    final noTrade = json.json['noTrade'];
     return (
       otc: json.flag('otc') ?? false,
       // None in a file an older version wrote.
@@ -123,6 +127,15 @@ final class PriceMonths {
               key: value.toDouble()
             else
               key: throw const FormatException('A figure is a price'),
+      },
+      // None in a file an older version wrote.
+      noTrade: {
+        if (noTrade is List<Object?>)
+          for (final month in noTrade)
+            if (month is String)
+              month
+            else
+              throw const FormatException('A month is yyyy-mm'),
       },
       months: {
         for (final MapEntry(:key, :value) in months.entries)
@@ -160,6 +173,7 @@ final class PriceMonths {
               key: {
                 'otc': value.otc,
                 'figures': value.figures,
+                'noTrade': [...value.noTrade],
                 'months': {
                   for (final MapEntry(:key, :value) in value.months.entries)
                     key: [
