@@ -398,10 +398,8 @@ class _OpenedLedgerState extends State<OpenedLedger>
     });
   }
 
-  /// Applies what was confirmed on a notification and books what fell
-  /// due ([LedgerSession.resume]), telling what it did and left; only
-  /// while the ledger is the open one ([_writable], checked by the
-  /// caller).
+  /// Books what was confirmed and what fell due ([LedgerSession.resume]),
+  /// told; the caller checks [_writable].
   Future<void> _catchUp(Ledger ledger) async {
     final back = await _session.resume(ledger);
     if (back.inbox case final inbox? when mounted) _tellInbox(inbox);

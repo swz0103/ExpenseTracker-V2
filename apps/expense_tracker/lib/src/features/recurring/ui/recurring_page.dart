@@ -19,6 +19,7 @@ import '../model/recurring_totals.dart';
 import 'package:core/time/month_arithmetic.dart';
 
 import 'recurring_calendar.dart';
+import 'recurring_rows.dart' show RecurringFigureCell;
 import 'recurring_lists.dart';
 
 /// The colour of 定期交易, as on 更多.
