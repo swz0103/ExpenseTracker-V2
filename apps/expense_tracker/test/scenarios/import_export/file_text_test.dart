@@ -1,6 +1,8 @@
 import 'package:domain/data_exchange.dart';
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
+import 'package:expense_tracker/src/app/android/file_adapter.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/core/platform/picked_file.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,13 +10,19 @@ import '../../support/places.dart';
 
 /// The preview's backups, choosing [file] when a file is asked for.
 final class _Choosing implements BackupManager {
-  _Choosing(this.file);
+  _Choosing(this.file, {this.error});
 
   final FileText file;
+
+  /// What choosing throws instead, when set.
+  final Exception? error;
   final _rest = DemoBackupManager();
 
   @override
-  Future<FileText?> readFile() async => file;
+  Future<FileText?> readFile() async {
+    if (error case final error?) throw error;
+    return file;
+  }
 
   @override
   Future<bool> exportBackup() => _rest.exportBackup();
@@ -80,8 +88,18 @@ final class _Choosing implements BackupManager {
 void main() {
   const csv = '日期,類型,金額,帳戶,分類\n2026-10-01,支出,120,隨身現金,飲食日常\n';
 
-  Future<void> choose(WidgetTester tester, FileText file) async {
-    await show(tester, 360, 1, book: demoLedger(), keys: _Choosing(file));
+  Future<void> choose(
+    WidgetTester tester,
+    FileText file, {
+    Exception? error,
+  }) async {
+    await show(
+      tester,
+      360,
+      1,
+      book: demoLedger(),
+      keys: _Choosing(file, error: error),
+    );
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '選檔案']);
   }
 
@@ -93,6 +111,17 @@ void main() {
   testWidgets('a file of neither is said to be unreadable', (tester) async {
     await choose(tester, const TextUnreadable());
     expect(find.text('讀不到這個檔案，請確認是 UTF-8 或 Big5 的文字檔'), findsOneWidget);
+    expect(find.textContaining('匯入 1 筆'), findsNothing);
+  });
+
+  testWidgets('a file over the import cap is said so, and nothing is read '
+      '(review 60)', (tester) async {
+    await choose(
+      tester,
+      const TextRead(csv, TextEncoding.utf8),
+      error: const PickedFileTooLarge(importPickMaxBytes),
+    );
+    expect(find.text('這個檔案超過 20 MB，太大了，不能匯入'), findsOneWidget);
     expect(find.textContaining('匯入 1 筆'), findsNothing);
   });
 }

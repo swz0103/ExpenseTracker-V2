@@ -5,6 +5,7 @@ import 'package:vault/ledger_backup.dart'
     show BackupException, BackupProblem, LedgerBackup;
 
 import '../../core/platform/errands.dart';
+import '../../core/platform/picked_file.dart';
 import 'platform_channel.dart';
 
 /// The app's private folder on Android, which no other app can read.
@@ -46,27 +47,45 @@ Future<void> androidSecureScreen(bool on) =>
 Future<bool> androidHidesRecents() async =>
     await platformChannel.invokeMethod<bool>('hidesRecents') ?? false;
 
-/// The most bytes of a chosen file copied for the app to read: the
-/// largest backup it takes. A larger one is refused before it fills the
-/// phone (review 56).
-const pickFileMaxBytes = LedgerBackup.maxBackupBytes;
+/// The most bytes of a chosen backup copied in to be restored: the
+/// largest backup the app takes. A larger one is refused before it fills
+/// the phone (review 56).
+const restorePickMaxBytes = LedgerBackup.maxBackupBytes;
+
+/// The most bytes of a chosen file copied in to be imported. The import
+/// reads the whole file into memory, so this is far below a backup's: a
+/// year of bank or e-invoice CSV is well under 1 MB (review 60).
+const importPickMaxBytes = 20 * 1024 * 1024;
+
+/// Lets the person choose a backup to restore: [androidPickFile] with
+/// [restorePickMaxBytes]. A larger file is [BackupException] with
+/// [BackupProblem.tooLarge], which `describeUnlockFailure` words.
+Future<String?> androidPickBackup() async {
+  try {
+    return await androidPickFile(maxBytes: restorePickMaxBytes);
+  } on PickedFileTooLarge {
+    throw const BackupException(BackupProblem.tooLarge);
+  }
+}
+
+/// Lets the person choose a file to import: [androidPickFile] with
+/// [importPickMaxBytes].
+Future<String?> androidPickImportFile() =>
+    androidPickFile(maxBytes: importPickMaxBytes);
 
 /// Lets the person choose a file and returns a copy the app can read, or
-/// null when they cancel. A file over [pickFileMaxBytes] is not copied:
-/// [BackupException] with [BackupProblem.tooLarge], which
-/// `describeUnlockFailure` words.
-Future<String?> androidPickFile() async {
+/// null when they cancel. A file over [maxBytes] is not copied:
+/// [PickedFileTooLarge].
+Future<String?> androidPickFile({required int maxBytes}) async {
   try {
     // The file chooser is a trip out of the app.
     return await Errands.run(
       () => platformChannel.invokeMethod<String>('pickFile', {
-        'maxBytes': pickFileMaxBytes,
+        'maxBytes': maxBytes,
       }),
     );
   } on PlatformException catch (e) {
-    if (e.code == 'too-large') {
-      throw const BackupException(BackupProblem.tooLarge);
-    }
+    if (e.code == 'too-large') throw PickedFileTooLarge(maxBytes);
     rethrow;
   }
 }
