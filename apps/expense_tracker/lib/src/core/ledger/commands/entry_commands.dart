@@ -453,6 +453,8 @@ final class EntryCommands {
       _told.report(StayedInTrash(held.length));
       return false;
     }
+    // Not linked again to a day booked since (review 73 #3a).
+    removed.setAll(0, _book.unlinkedWhereBooked(removed));
     final ids = {for (final e in removed) e.id};
     if (!_book.tryCheck(removed)) return false;
     // Back in its own place (D75), where the data source keeps it too.
@@ -501,6 +503,7 @@ final class EntryCommands {
       _told.report(StayedInTrash(1));
       return false;
     }
+    entry = _book.unlinkedWhereBooked([entry]).single;
     if (!_book.tryCheck([entry])) return false;
     // Back in its own place, as in [restoreAll].
     _entries.restoreAt(entry, _entries.orderOf(entry.id));

@@ -173,12 +173,18 @@ final class EntryBookkeeping {
       if (day == null) continue;
       // dueDayOf found the item, so it is held.
       final item = changed[e.recurring] ?? _recurring.byId(e.recurring!)!;
+      // The day it stood for is kept either way (review 73 #3b): putting
+      // the entry back then touches that day and no other.
+      days[e.id] = day;
       if (reopen && item.byHand.contains(day)) {
         changed[item.id] = item.copyWith(byHand: {...item.byHand}..remove(day));
         continue;
       }
-      changed[item.id] = item.copyWith(skipped: {...item.skipped, day});
-      days[e.id] = day;
+      // Let go: no longer a day the hand entry books (review 73 #3c).
+      changed[item.id] = item.copyWith(
+        skipped: {...item.skipped, day},
+        byHand: {...item.byHand}..remove(day),
+      );
     }
     return (changed.values.toList(), days);
   }
@@ -237,7 +243,10 @@ final class EntryBookkeeping {
               if (d.year == e.date.year && d.month == e.date.month) d,
           ]);
       if (day == null || !item.skipped.contains(day)) continue;
-      changed[id] = item.copyWith(skipped: {...item.skipped}..remove(day));
+      changed[id] = item.copyWith(
+        skipped: {...item.skipped}..remove(day),
+        byHand: {...item.byHand}..remove(day),
+      );
     }
     return changed.values.toList();
   }
@@ -322,6 +331,28 @@ final class EntryBookkeeping {
     ];
     return errors.isEmpty ? null : errors;
   }
+
+  /// [back] as it may come back: an entry linked to a recurring item
+  /// whose day another entry has booked since comes back unlinked, the
+  /// hand entry it was, so the day is not booked twice (review 73 #3a).
+  List<Entry> unlinkedWhereBooked(List<Entry> back) => [
+    for (final e in back) _bookedElsewhere(e) ? _unlinked(e) : e,
+  ];
+
+  bool _bookedElsewhere(Entry e) {
+    if (e.recurring == null) return false;
+    // Out of the book, the day it stood for is the one its deletion kept.
+    final day = letGoOf({e.id})[e.id] ?? dayOf(e.date);
+    return _entries.all.any(
+      (o) =>
+          o.id != e.id &&
+          o.recurring == e.recurring &&
+          _recurringService.dueDayOf(o) == day,
+    );
+  }
+
+  static Entry _unlinked(Entry e) =>
+      e.withLinks(group: e.group, mark: e.mark, dayTrade: e.dayTrade);
 
   /// [check] for [back], coming back from the trash or an undo, telling a
   /// refusal through [CommandContext.report]; false when refused.
