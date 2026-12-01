@@ -143,3 +143,22 @@ final class Category {
     place: place ?? this.place,
   );
 }
+
+/// [loanInterestCategory] for an import: the categories [byName] finds
+/// (one with no id is none) or [adding] already holds, the entries
+/// [entries] oldest first; a category to make is added to [adding].
+String? loanInterestAmong(
+  Category Function(String name) byName,
+  List<Entry> entries,
+  List<Category> adding,
+) {
+  final (:name, :add) = loanInterestCategory((name) {
+    for (final c in adding) {
+      if (c.name == name) return c;
+    }
+    final found = byName(name);
+    return found.id.isEmpty ? null : found;
+  }, entries.reversed);
+  if (add != null) adding.add(add);
+  return name;
+}

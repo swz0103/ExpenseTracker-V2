@@ -1,5 +1,6 @@
 import 'package:core/foundation_values.dart';
 import 'package:ledger_trade_costs/calc/charges.dart';
+export 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
 import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart';
