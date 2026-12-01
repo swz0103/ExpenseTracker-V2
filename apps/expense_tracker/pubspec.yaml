@@ -23,6 +23,8 @@ dependencies:
     path: ../../packages/kernel
   ledger_entries:
     path: ../../packages/ledger/entries
+  ledger_import_export:
+    path: ../../modules/import_export
   ledger_loans:
     path: ../../modules/loans
   ledger_reports:

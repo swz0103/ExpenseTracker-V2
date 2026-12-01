@@ -1,4 +1,5 @@
 import 'package:kernel/kernel.dart';
+import 'package:ledger_import_export/feature/import_export_module.dart';
 import 'package:ledger_loans/feature/loans_module.dart';
 import 'package:ledger_reports/feature/report_book.dart' show ReportsLooks;
 import 'package:ledger_reports/feature/reports_module.dart';
@@ -55,4 +56,5 @@ void installModules(Contributions contributions, ModuleHost host) {
       record: ErrorLog.instance.record,
     ),
   );
+  ImportExportModule.install(contributions, host);
 }

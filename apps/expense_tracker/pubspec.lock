@@ -203,6 +203,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ledger_import_export:
+    dependency: "direct main"
+    description:
+      path: "../../modules/import_export"
+      relative: true
+    source: path
+    version: "0.1.0"
   ledger_loans:
     dependency: "direct main"
     description:
