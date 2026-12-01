@@ -357,16 +357,7 @@ final class EntryCommands {
       return null;
     }
     _recurring.replaceExisting(skipping);
-    final trashed = Trashed(
-      removed,
-      _context.today,
-      order: _entries.orderOf(removed.id),
-      letGo: letGo[removed.id],
-      spentOn: switch (removed.refundOf) {
-        final id? => _entries.byId(id)?.date,
-        null => null,
-      },
-    );
+    final trashed = _book.trashed(removed, _context.today, letGo[removed.id]);
     _trash.put(trashed);
     _context.keep(
       WriteBatch(
@@ -388,11 +379,6 @@ final class EntryCommands {
     // follow: the balances of the accounts left untouched stand.
     final found = [for (final id in going) ?_entries.byId(id)];
     if (found.isEmpty) return const [];
-    // Each refund's spending's day as it stands now (review 68 #1).
-    final spentOn = {
-      for (final e in found)
-        if (e.refundOf case final id?) e.id: ?_entries.byId(id)?.date,
-    };
     final (skipping, letGo) = _book.skipping(_entries.written(found));
     final removed = _entries.removeEach(found);
     if (!_book.tryReplay(() {
@@ -405,13 +391,7 @@ final class EntryCommands {
     _recurring.replaceExisting(skipping);
     final trashed = [
       for (final (_, e) in removed)
-        Trashed(
-          e,
-          _context.today,
-          order: _entries.orderOf(e.id),
-          letGo: letGo[e.id],
-          spentOn: spentOn[e.id],
-        ),
+        _book.trashed(e, _context.today, letGo[e.id], found),
     ];
     _trash.putAll(trashed);
     _context.keep(
@@ -453,8 +433,6 @@ final class EntryCommands {
       _told.report(StayedInTrash(held.length));
       return false;
     }
-    // Not linked again to a day booked since (review 73 #3a).
-    removed.setAll(0, _book.unlinkedWhereBooked(removed));
     final ids = {for (final e in removed) e.id};
     if (!_book.tryCheck(removed)) return false;
     // Back in its own place (D75), where the data source keeps it too.

@@ -349,12 +349,9 @@ class _FilterSheetState extends State<_FilterSheet> {
               Expanded(
                 child: _AmountField(_least, '最少', error: _problem(_least)),
               ),
-              // Only a dash between 最少 and 最多: nothing to read out.
-              const ExcludeSemantics(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: Space.s2),
-                  child: Text('–', style: mutedText),
-                ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: Space.s2),
+                child: ExcludeSemantics(child: Text('–', style: mutedText)),
               ),
               Expanded(
                 child: _AmountField(_most, '最多', error: _problem(_most)),
