@@ -31,6 +31,9 @@ final class LedgerBook implements BookView, BookEdits {
     paid: a.kind == AccountKind.loan
         ? ledger.balanceService.loanPaid(a.id)
         : const [],
+    paidWhole: a.kind == AccountKind.loan
+        ? ledger.balanceService.loanPaidWhole(a.id)
+        : const [],
   );
 
   static Topic _topic(BookTopic topic) => switch (topic) {

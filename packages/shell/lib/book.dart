@@ -21,8 +21,9 @@ enum BookTopic { entries, accounts, categories, market }
 /// given: the yearly [rate] in hundredths of a percent, the [months] it
 /// runs and how it is paid back ([repay], the name the loans module
 /// gives the way), the day of its first payment ([start]), the day its
-/// terms last changed ([changedOn], review 76, 2) and the days of the
-/// payments into it booked by today ([paid], review 69, 1).
+/// terms last changed ([changedOn], review 76, 2) and the payments into
+/// it booked by today: [paid] with their interest apart (review 69, 1),
+/// [paidWhole] with none (review 76, 4).
 final class BookAccount {
   const BookAccount({
     required this.id,
@@ -36,6 +37,7 @@ final class BookAccount {
     this.start,
     this.changedOn,
     this.paid = const [],
+    this.paidWhole = const [],
   });
 
   final String id;
@@ -49,6 +51,7 @@ final class BookAccount {
   final DateTime? start;
   final DateTime? changedOn;
   final List<({DateTime day, int amount})> paid;
+  final List<({DateTime day, int amount})> paidWhole;
 }
 
 /// What a module's page reads of the book.
