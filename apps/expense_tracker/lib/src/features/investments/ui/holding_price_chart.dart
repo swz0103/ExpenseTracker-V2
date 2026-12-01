@@ -1,3 +1,6 @@
+// Exception to file length: one chart's state, its line, the finger's
+// reading and the buys on it, which all follow the same closes as they
+// load; split, each part would carry the others' state.
 import 'dart:math';
 
 import 'package:core/time/utc_days.dart';
