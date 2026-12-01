@@ -17,7 +17,7 @@ import 'composer_pickers.dart';
 extension ComposerAmount on ComposerState {
   /// What a screen reader calls the amount, and the keypad's title.
   String get _amountLabel => switch (form.type) {
-    _ when form.refunded != null => '退款金額',
+    _ when form.refundedPurchase != null => '退款金額',
     _ when form.mode == ComposeMode.lend => form.back ? '還款金額' : '代墊金額',
     EntryType.transfer => '轉出金額',
     EntryType.dividend when form.reducing => '退還股款',
@@ -27,7 +27,7 @@ extension ComposerAmount on ComposerState {
 
   /// The amount in the middle of the form, [under] it such as 常用.
   Widget amountHero({Widget? under, String? unit}) {
-    final refunded = form.refunded;
+    final refunded = form.refundedPurchase;
     final most = refunded == null
         ? 0
         : composerLedger.entryQueryService.refundable(refunded) +

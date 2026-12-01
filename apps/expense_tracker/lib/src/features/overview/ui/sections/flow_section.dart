@@ -15,6 +15,9 @@ import 'package:core/time/utc_days.dart';
 
 /// 收支對照: six months of income and spending up to the page's month,
 /// with net worth as a line; a tap on a month reads it out.
+/// How many months 收支對照 shows, the one picked the last (review 51 5).
+const flowMonths = 6;
+
 class FlowSection extends StatefulWidget {
   const FlowSection({super.key, required this.ledger, required this.month});
 
@@ -37,13 +40,13 @@ class _FlowSectionState extends State<FlowSection> {
   List<FlowMonth>? _months;
   (Ledger, int, (int, int), DateTime)? _monthsKey;
 
-  List<FlowMonth> _sixMonths(Ledger ledger, DateTime today) {
+  List<FlowMonth> _lastMonths(Ledger ledger, DateTime today) {
     final key = (ledger, ledger.revision, widget.month, today);
     final kept = _months;
     if (kept != null && key == _monthsKey) return kept;
     final (year, month) = widget.month;
     final months = <FlowMonth>[];
-    for (var back = 5; back >= 0; back--) {
+    for (var back = flowMonths - 1; back >= 0; back--) {
       final first = monthStart(DateTime.utc(year, month), -back);
       final end = monthEnd(first.year, first.month);
       final until = end.isAfter(today) ? today : end;
@@ -87,10 +90,13 @@ class _FlowSectionState extends State<FlowSection> {
     final ledger = widget.ledger;
     final (year, month) = widget.month;
     final today = ledger.today;
-    final months = _sixMonths(ledger, today);
-    final picked = (_flowMonth ?? months.length - 1).clamp(0, 5);
+    final months = _lastMonths(ledger, today);
+    final picked = (_flowMonth ?? months.length - 1).clamp(0, flowMonths - 1);
     final shown = months[picked];
-    final shownMonth = monthStart(DateTime.utc(year, month), picked - 5);
+    final shownMonth = monthStart(
+      DateTime.utc(year, month),
+      picked - (flowMonths - 1),
+    );
     final current =
         shownMonth.year == today.year && shownMonth.month == today.month;
     final scope = current
@@ -98,7 +104,10 @@ class _FlowSectionState extends State<FlowSection> {
         : '${shownMonth.month}月';
     final left = shown.income - shown.expense;
     return [
-      const SectionTitle('收支對照', trailing: Text('近六個月', style: mutedSmall)),
+      const SectionTitle(
+        '收支對照',
+        trailing: Text('近 $flowMonths 個月', style: mutedSmall),
+      ),
       Row(
         children: [
           Expanded(
@@ -129,7 +138,7 @@ class _FlowSectionState extends State<FlowSection> {
           for (final (color, name, value, line) in [
             (AppColors.positive, Words.income, shown.income, false),
             (AppColors.negative, Words.expense, shown.expense, false),
-            (AppColors.investment, '淨資產', shown.worth, true),
+            (AppColors.investment, Words.netWorth, shown.worth, true),
           ])
             Row(
               mainAxisSize: MainAxisSize.min,

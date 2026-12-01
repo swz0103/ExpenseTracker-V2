@@ -133,14 +133,6 @@ final class Import {
   }
 }
 
-/// How an import tells a line already in the book, as the import form
-/// explains it.
-const duplicateRules =
-    'CSV：編號已在帳本裡；或同一天、同類型、同金額、同帳戶、同備註（轉帳再看轉入帳戶，'
-    '股票再看代號與股數）都相同，就當作已經記過。'
-    '電子發票：備註裡已有同一個發票號碼；或同一天、同商家、同金額、'
-    '標了「發票」標籤的紀錄。檔案裡重複的發票也只算一次。';
-
 /// Adds what [found] holds with [commands], its new accounts and categories
 /// with its entries, as one change; the [Undo] takes it back (D82).
 Undo addImport(EntryCommands commands, Import found) => commands.addAll(
@@ -358,7 +350,7 @@ const importSlice = Duration(milliseconds: 8);
 
 /// The whole file left out for a quote that cannot be read on [line].
 Import _unreadableFile(int line) =>
-    Import(const [], 1, problems: ['第 $line 行的引號看不懂，整個檔案沒有匯入']);
+    Import(const [], 1, problems: [unreadableFileWords(line)]);
 
 /// The steps of importing [rows]: null after each line read, then what
 /// was found, last.

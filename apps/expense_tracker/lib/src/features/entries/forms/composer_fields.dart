@@ -82,7 +82,9 @@ extension ComposerFields on ComposerState {
   );
 
   List<Widget> kindFields() {
-    if (form.refunded != null) {
+    // A refund, new or opened again, shows only what it keeps: no
+    // category or tags of its own, they are its purchase's (review 43 10).
+    if (form.refundedPurchase != null) {
       return [
         amountHero(),
         pairCards(accountCard('退回到'), dateCard()),

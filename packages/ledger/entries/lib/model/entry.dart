@@ -34,6 +34,10 @@ const feeCategory = '其他支出';
 /// fee of a transfer into a loan ([Entry.feeAs]). A starter category.
 const interestCategory = '利息';
 
+/// Where income goes that has no category of their own, such as a card's
+/// cashback or money a reconcile found: [feeCategory]'s twin.
+const otherIncomeCategory = '其他收入';
+
 /// What an entry does. Buys, sells and dividends are investment entries.
 enum EntryType { expense, income, transfer, buy, sell, dividend }
 
@@ -319,6 +323,77 @@ final class Entry {
     EntryMark? mark,
     bool dayTrade = false,
   }) => Entry(
+    id: id,
+    date: date,
+    type: type,
+    amount: amount,
+    account: account,
+    category: category,
+    note: note,
+    to: to,
+    holding: holding,
+    shares: shares,
+    recurring: recurring,
+    merchant: merchant,
+    tags: tags,
+    parts: parts,
+    fee: fee,
+    tax: tax,
+    refundOf: refundOf,
+    installments: installments,
+    average: average,
+    split: split,
+    home: home,
+    received: received,
+    group: group,
+    dayTrade: dayTrade,
+    mark: mark,
+    settles: settles,
+    feeAs: feeAs,
+  );
+
+  /// This refund with what it gives back of its spending as that
+  /// spending now stands (D126): the [account] it went back to, its
+  /// [category], [parts], [tags] and worth at [home].
+  Entry withShare({
+    required String account,
+    required String category,
+    required List<(String, int)> parts,
+    required List<String> tags,
+    required int? home,
+  }) => Entry(
+    id: id,
+    date: date,
+    type: type,
+    amount: amount,
+    account: account,
+    category: category,
+    note: note,
+    to: to,
+    holding: holding,
+    shares: shares,
+    recurring: recurring,
+    merchant: merchant,
+    tags: tags,
+    parts: parts,
+    fee: fee,
+    tax: tax,
+    refundOf: refundOf,
+    installments: installments,
+    average: average,
+    split: split,
+    home: home,
+    received: received,
+    group: group,
+    dayTrade: dayTrade,
+    mark: mark,
+    settles: settles,
+    feeAs: feeAs,
+  );
+
+  /// This entry with its worth at [home] and what it delivers,
+  /// [received], as given: null for either works it out anew.
+  Entry withWorth({required int? home, required int? received}) => Entry(
     id: id,
     date: date,
     type: type,

@@ -128,6 +128,28 @@ extension CardBilling on Account {
     return left;
   }
 
+  /// What the first statement closing after the end of [at] bills of
+  /// [purchase], its [refunds] dated by then having cancelled what they
+  /// did, as [stillToBill] counts them: so the periods still to come add
+  /// up to it. Nothing once every period is billed.
+  int nextBilled(Entry purchase, List<Entry> refunds, DateTime at) {
+    DateTime? next;
+    var share = 0;
+    for (final (day, part) in billingSteps(purchase)) {
+      if (!day.isAfter(at)) continue;
+      next ??= day;
+      if (day == next) share += part;
+    }
+    if (next == null) return 0;
+    for (final r in refunds) {
+      if (r.date.isAfter(at)) continue;
+      for (final (day, change) in cancelledBy(r, purchase, refunds)) {
+        if (day == next) share += change;
+      }
+    }
+    return share;
+  }
+
   /// How many instalments of [e] have been billed by [at]: those whose
   /// statement has closed, on the ledger's own instalment schedule.
   int billedPeriods(Entry e, DateTime at) {
@@ -161,8 +183,8 @@ CardSchedule _scheduleOf(Account a) {
   for (var keep = a.history.length; keep >= 0; keep--) {
     try {
       plain = CardSchedule(
-        closingDay: a.closingDay ?? 1,
-        dueDay: a.dueDay ?? 15,
+        closingDay: a.closingDay ?? CardSchedule.defaultClosingDay,
+        dueDay: a.dueDay ?? CardSchedule.defaultDueDay,
         history: a.history.sublist(0, keep),
       );
       break;

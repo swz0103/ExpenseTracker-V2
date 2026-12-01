@@ -1,3 +1,4 @@
+import 'package:domain/investments.dart' show HoldingStatus, holdingStatus;
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -211,6 +212,11 @@ class HoldingRow extends StatelessWidget {
     final before = held.value - held.change;
     final up = held.change >= 0;
     final perShare = held.shares == 0 ? 0.0 : held.change / held.shares;
+    // A stock sold out shows what it made in all, as its own page does;
+    // one held, what its shares gained.
+    final gain = holdingStatus(held.shares) == HoldingStatus.soldOut
+        ? held.made
+        : held.gain;
     return QuoteRow(
       onTap: onTap,
       // Its name, as people call it (台積電, not 2330); the code under it,
@@ -219,8 +225,8 @@ class HoldingRow extends StatelessWidget {
       detail:
           '${held.name.isEmpty ? '' : '${held.code} · '}'
           '${ledger.orDots(groupDigits(held.shares))} 股 · 損益 '
-          '${ledger.orDots(signed(held.gain))}',
-      detailAmount: held.gain,
+          '${ledger.orDots(signed(gain))}',
+      detailAmount: gain,
       hidden: ledger.amounts.hidden,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

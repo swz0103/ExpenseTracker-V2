@@ -213,8 +213,9 @@ void main() {
     test('a refund whose purchase is not in the book stays; with its '
         'purchase it comes back', () {
       final ledger = book20();
-      ledger.entryCommands.remove('buy');
+      // The refund first: deleting the purchase takes it along (D127).
       final refund = ledger.entryCommands.removeAll(['ref']);
+      ledger.entryCommands.remove('buy');
       expect(ledger.entryCommands.restoreAll(refund), isFalse);
       expect(trashed(ledger), ['buy', 'ref']);
       expect((ledger.problem.value! as StayedInTrash).count, 1);
@@ -360,13 +361,14 @@ void main() {
       expect(ledger.trash.all.length, 2);
     });
 
-    test('a purchase alone needs only its account reopened', () {
+    test('a purchase needs only its account reopened, and brings its refund '
+        '(D127)', () {
       final ledger = book();
       final buy = ledger.trash.all.firstWhere((t) => t.entry.id == 'buy');
       expect(ledger.entryCommands.holdsOf(buy), [isA<ClosedAccounts>()]);
       expect(ledger.entryCommands.restoreTrashed(buy, reopen: true), isTrue);
       expect(ledger.account('bank').archived, isFalse);
-      expect([for (final e in ledger.entries.all) e.id], ['buy']);
+      expect([for (final e in ledger.entries.all) e.id], ['buy', 'ref']);
     });
   });
 
@@ -663,6 +665,254 @@ void main() {
       undo();
       expect(l.entries.byId('old')!.merchant, '美廉社');
       expect(l.recurring.all.single.merchant, '全聯');
+    });
+  });
+
+  // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40, and a
+  // refund of 80 split 48 / 32, with its own receipt photo.
+  group('D126: a purchase changed carries its refunds', () {
+    Ledger refunded({String paid = 'card', bool split = true}) {
+      final l = Ledger(
+        today: DateTime.utc(2026, 10, 4),
+        accounts: const [
+          Account('bank', '銀行', AccountKind.bank, 100000),
+          Account('bank2', '銀行二', AccountKind.bank, 100000),
+          Account('usd', '美金', AccountKind.bank, 0, currency: 'USD'),
+          Account('card', '卡', AccountKind.card, 0, closingDay: 5, dueDay: 20),
+        ],
+        categories: [
+          Category('飲食', 'food', 0xFF5C9A83),
+          Category('交通', 'home', 0xFF5B8DB0),
+        ],
+        entries: [
+          Entry(
+            id: 'p',
+            date: DateTime.utc(2026, 10, 4),
+            type: EntryType.expense,
+            amount: 100,
+            account: paid,
+            category: '飲食',
+            parts: split ? const [('飲食', 60), ('交通', 40)] : const [],
+            tags: const ['a'],
+          ),
+          Entry(
+            id: 'r',
+            date: DateTime.utc(2026, 10, 4),
+            type: EntryType.income,
+            amount: 80,
+            account: paid,
+            category: '飲食',
+            parts: split ? const [('飲食', 48), ('交通', 32)] : const [],
+            tags: const ['a'],
+            refundOf: 'p',
+          ),
+        ],
+        holdings: const [],
+        budgets: const [],
+        recurring: const [],
+        receipts: const {'r': 'r.jpg'},
+      );
+      return l;
+    }
+
+    Map<String, int> october(Ledger l) => l.reportService.spendingBetween(
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 10, 31),
+    );
+
+    String? refusal(void Function() save) {
+      try {
+        save();
+        return null;
+      } on RecordRefused catch (refused) {
+        return refused.issues.single.runtimeType.toString();
+      }
+    }
+
+    test('an amount below what was refunded is refused, nothing changed', () {
+      final l = refunded(split: false);
+      final p = l.entries.byId('p')!;
+      final changed = Entry(
+        id: 'p',
+        date: p.date,
+        type: p.type,
+        amount: 50,
+        account: p.account,
+        category: p.category,
+      );
+      expect(
+        refusal(() => l.entryCommands.save([changed], replacing: ['p'])),
+        'RefundedBeyondAmount',
+      );
+      expect(l.entries.byId('p')!.amount, 100);
+    });
+
+    test('a split part below what was refunded under it is refused', () {
+      final l = refunded();
+      final p = l.entries.byId('p')!;
+      final changed = Entry(
+        id: 'p',
+        date: p.date,
+        type: p.type,
+        amount: 100,
+        account: p.account,
+        category: '飲食',
+        parts: const [('飲食', 20), ('交通', 80)],
+      );
+      expect(
+        refusal(() => l.entryCommands.replace(changed)),
+        'RefundedBeyondPart',
+      );
+    });
+
+    test('the category goes with the refund: no category below nothing', () {
+      final l = refunded(split: false);
+      l.entryCommands.replace(l.entries.byId('p')!.withCategory('交通'));
+      expect(l.entries.byId('r')!.category, '交通');
+      // 100 spent less 80 given back, all under 交通.
+      expect(october(l), {'交通': 20});
+      // The refund keeps its own photo.
+      expect(l.receipts.of('r'), 'r.jpg');
+    });
+
+    test('tags go with the refund', () {
+      final l = refunded();
+      l.entryCommands.replace(
+        l.entries.byId('p')!.withLabels(tags: const ['b', 'c']),
+      );
+      expect(l.entries.byId('r')!.tags, ['b', 'c']);
+    });
+
+    test('a card purchase moved to a bank takes its refund along', () {
+      final l = refunded();
+      l.entryCommands.replace(l.entries.byId('p')!.withAccount('bank2'));
+      expect(l.entries.byId('r')!.account, 'bank2');
+      // The card holds neither now; 銀行二 paid 100 and got 80 back.
+      expect(l.balanceService.balance('card'), 0);
+      expect(l.balanceService.balance('bank2'), 100000 - 100 + 80);
+    });
+
+    test('a purchase moved to an account of another currency takes its '
+        'refund along, worth its share at home', () {
+      final l = refunded(paid: 'bank', split: false);
+      final p = l.entries.byId('p')!;
+      l.entryCommands.replace(
+        Entry(
+          id: 'p',
+          date: p.date,
+          type: p.type,
+          amount: 100,
+          account: 'usd',
+          category: p.category,
+          home: 3200,
+        ),
+      );
+      final r = l.entries.byId('r')!;
+      // 3200 × 80 / 100 = 2560.
+      expect((r.account, r.home), ('usd', 2560));
+    });
+
+    test('改分類 carries the category to the refunds', () {
+      final l = refunded(split: false);
+      expect(l.entryCommands.recategorize([l.entries.byId('p')!], '交通'), 1);
+      expect(l.entries.byId('r')!.category, '交通');
+      expect(october(l), {'交通': 20});
+    });
+
+    test('移到帳戶 moves refunded spending and its refund', () {
+      final l = refunded(paid: 'bank', split: false);
+      expect(l.entryCommands.moveToAccount([l.entries.byId('p')!], 'bank2'), 1);
+      expect(l.entries.byId('r')!.account, 'bank2');
+      expect(l.balanceService.balance('bank'), 100000);
+    });
+  });
+
+  // R44 1 (D127): book20's purchase of 300 on 銀行 and its refund of 100.
+  group('D127: a purchase goes to the trash with its refunds', () {
+    test('deleted: the refund goes too, no spending below nothing', () {
+      final ledger = book20();
+      final removed = ledger.entryCommands.removeAll(['buy']);
+      expect([for (final e in removed) e.id]..sort(), ['buy', 'ref']);
+      expect(trashed(ledger), ['buy', 'ref']);
+      // 1000 less g1 and a (5 and 7): the purchase and refund both gone.
+      expect(ledger.balanceService.balance('bank'), 988);
+      // Undone: both back.
+      expect(ledger.entryCommands.restoreAll(removed), isTrue);
+      expect(live(ledger), ['buy', 'ref', 'g1', 'g2', 'a']);
+    });
+
+    test('remove takes the refund too, and restore brings it back', () {
+      final ledger = book20();
+      final buy = ledger.entryCommands.remove('buy')!;
+      expect(trashed(ledger), ['buy', 'ref']);
+      expect(ledger.entryCommands.restore(buy), isTrue);
+      expect(trashed(ledger), isEmpty);
+    });
+
+    test('the purchase put back from the trash brings its refund', () {
+      final ledger = book20();
+      ledger.entryCommands.removeAll(['buy']);
+      final buy = ledger.trash.all.firstWhere((t) => t.entry.id == 'buy');
+      expect(ledger.entryCommands.holdsOf(buy), isEmpty);
+      expect(ledger.entryCommands.restoreTrashed(buy), isTrue);
+      expect(live(ledger), ['buy', 'ref', 'g1', 'g2', 'a']);
+      expect(trashed(ledger), isEmpty);
+    });
+
+    test('a refund whose purchase is gone for good stays in the trash', () {
+      final ledger = book20();
+      ledger.entryCommands.removeAll(['buy']);
+      ledger.entryCommands.discardTrashed(
+        ledger.trash.all.where((t) => t.entry.id == 'buy').toList(),
+      );
+      final ref = ledger.trash.all.single;
+      expect(ledger.entryCommands.holdsOf(ref), [isA<OriginalGone>()]);
+      expect(ledger.entryCommands.restoreTrashed(ref), isFalse);
+      expect(trashed(ledger), ['ref']);
+      expect(ledger.entries.byId('ref'), isNull);
+    });
+  });
+
+  // Review 57, seed 57041: spend 2,468, refund 1,974, the purchase
+  // edited to 1,579, the refund deleted and its delete undone.
+  group('review 57: an undo puts back what its delete took away', () {
+    Ledger spent() {
+      final l = book20(refund: 1974);
+      l.entryCommands.replace(
+        l.entries.byId('buy')!.inGroup(null, amount: 2468),
+      );
+      return l;
+    }
+
+    test('the purchase is not edited below its refund, so the refund\'s '
+        'undo is never refused', () {
+      final l = spent();
+      expect(
+        () => l.entryCommands.replace(
+          l.entries.byId('buy')!.inGroup(null, amount: 1579),
+        ),
+        throwsA(isA<RecordRefused>()),
+      );
+      final gone = l.entryCommands.remove('ref')!;
+      expect(l.entryCommands.restore(gone), isTrue);
+      expect(live(l), ['buy', 'ref', 'g1', 'g2', 'a']);
+    });
+
+    test('a purchase deleted after its refund comes back alone; the refund '
+        'deleted before stays in the trash', () {
+      final l = spent();
+      l.entryCommands.remove('ref');
+      final buy = l.entryCommands.remove('buy')!;
+      expect(l.entryCommands.restore(buy), isTrue);
+      expect(trashed(l), ['ref']);
+    });
+
+    test('a purchase deleted with its refund comes back with it, as one', () {
+      final l = spent();
+      final buy = l.entryCommands.remove('buy')!;
+      expect(trashed(l), ['buy', 'ref']);
+      expect(l.entryCommands.restore(buy), isTrue);
+      expect(trashed(l), isEmpty);
     });
   });
 }

@@ -33,6 +33,7 @@ TodaysFigures figuresOf(Ledger l) => (
   balances: l.balanceService,
   reports: l.reportService,
   statements: l.statementService,
+  categories: l.categories,
 );
 
 Future<PostedBook> post(Ledger ledger, {PostingStore? into}) async {

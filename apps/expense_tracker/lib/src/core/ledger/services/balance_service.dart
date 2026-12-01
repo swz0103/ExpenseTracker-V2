@@ -78,6 +78,13 @@ final class BalanceService {
       .resolve(e.account)
       .stillToBill(e, _entries.refundsOf(e.id), _today());
 
+  /// What the next statement after today bills of the purchase in
+  /// instalments [e], its refunds by today having cancelled what they
+  /// did, as [stillToBill] reads them (review 48 #3).
+  int nextBilled(Entry e) => _accounts
+      .resolve(e.account)
+      .nextBilled(e, _entries.refundsOf(e.id), _today());
+
   /// The balance of [account] at the end of [until], or of today.
   int balance(String account, {DateTime? until}) {
     final end = until ?? _today();
@@ -268,10 +275,16 @@ final class BalanceService {
         0;
   }
 
-  /// Counted foreign accounts left out of the totals for want of a rate.
+  /// Counted foreign accounts left out of the totals for want of a rate;
+  /// not an archived one holding nothing, which leaves nothing out
+  /// (review 51 5).
   List<Account> get unrated => [
     for (final a in _accounts.all)
-      if (a.foreign && a.inNetWorth && _market.rateOf(a.currency) == null) a,
+      if (a.foreign &&
+          a.inNetWorth &&
+          _market.rateOf(a.currency) == null &&
+          !(a.archived && balance(a.id) == 0))
+        a,
   ];
 
   /// What the book is worth at the end of [day], and what it is made of:
@@ -301,18 +314,30 @@ final class BalanceService {
     var saved = 0;
     var lent = 0;
     var owed = 0;
+    final heldBy = <String, int>{};
+    final owedBy = <String, int>{};
     for (final a in _accounts.all) {
       if (!a.inNetWorth) continue;
       final worth = worthOf(a, until: day);
       if (worth < 0) {
         owed -= worth;
+        owedBy[a.id] = -worth;
       } else if (a.kind == AccountKind.receivable) {
         lent += worth;
+        if (worth > 0) heldBy[a.id] = worth;
       } else {
         saved += worth;
+        if (worth > 0) heldBy[a.id] = worth;
       }
     }
-    return NetWorth(saved: saved, invested: invested, lent: lent, owed: owed);
+    return NetWorth(
+      saved: saved,
+      invested: invested,
+      lent: lent,
+      owed: owed,
+      heldBy: heldBy,
+      owedBy: owedBy,
+    );
   }
 
   /// [netWorth] at the end of [day], as one sum.
@@ -330,12 +355,14 @@ final class BalanceService {
   /// of what [netWorth] counts owed.
   int get loanDebt => _owed(AccountKind.loan);
 
+  /// What [netWorth] counts owed today on the accounts of [kind]: the
+  /// one side rule (review 51 5).
   int _owed(AccountKind kind) {
     var total = 0;
-    for (final a in _accounts.all) {
-      if (a.kind != kind || !a.inNetWorth) continue;
-      final worth = worthOf(a);
-      if (worth < 0) total -= worth;
+    for (final MapEntry(key: id, value: owed) in netWorth(
+      _today(),
+    ).owedBy.entries) {
+      if (_accounts.byId(id)?.kind == kind) total += owed;
     }
     return total;
   }
@@ -381,12 +408,24 @@ final class NetWorth {
     required this.invested,
     required this.lent,
     required this.owed,
+    this.heldBy = const {},
+    this.owedBy = const {},
   });
 
   final int saved;
   final int invested;
   final int lent;
   final int owed;
+
+  /// What each counted account holding money holds, by its id: the
+  /// accounts [saved] and [lent] are made of, whatever their kind, a card
+  /// or loan paid past what it owed and an archived account included
+  /// (review 51 2).
+  final Map<String, int> heldBy;
+
+  /// What each counted account owing money owes, as a positive amount, by
+  /// its id: what [owed] is made of.
+  final Map<String, int> owedBy;
 
   /// Everything held.
   int get held => saved + invested + lent;

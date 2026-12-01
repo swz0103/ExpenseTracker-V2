@@ -4,8 +4,12 @@ import 'package:ledger_postings/calc/statement.dart';
 import 'package:ledger_postings/model/vocabulary.dart';
 
 import '../card_cycle.dart';
+
+import 'package:ledger_entries/rules.dart' show byTopCategory, topOf;
+
 import '../models/models.dart';
 import '../repositories/account_repository.dart';
+import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
 import '../repositories/holding_repository.dart';
 import '../services/balance_service.dart';
@@ -27,6 +31,9 @@ typedef TodaysFigures = ({
   BalanceService balances,
   ReportService reports,
   StatementService statements,
+
+  /// The categories, whose tree the screens sum spending by (D54).
+  CategoryReader categories,
 });
 
 /// A figure the app shows that the journal must give the same.
@@ -42,6 +49,10 @@ enum Figure {
 
   /// A month's spending under one category.
   categorySpending,
+
+  /// A month's spending under one top category, its subcategories
+  /// included (D54): what the report's blocks and 比較 show.
+  categoryTree,
 
   /// A stock's shares, what they cost, its gain and its dividends.
   shares,
@@ -253,6 +264,31 @@ Future<Parity> checkParity({
         label,
         app[name] ?? 0,
         posted[name] ?? 0,
+      );
+    }
+    // The same rolled up to each top category, as the screens show it:
+    // the app's own roll-up against the postings summed under each top.
+    String? parentOf(String name) => today.categories.byName(name).parent;
+    final appTree = byTopCategory(
+      today.reports.spendingBetween(
+        first.date.asUtcMidnight,
+        last.date.asUtcMidnight,
+      ),
+      parentOf,
+    )..removeWhere((_, v) => v == 0);
+    final postedTree = <String, int>{};
+    for (final MapEntry(key: name, value: amount) in posted.entries) {
+      final top = topOf(name, parentOf);
+      postedTree[top] = (postedTree[top] ?? 0) + amount;
+    }
+    postedTree.removeWhere((_, v) => v == 0);
+    for (final name in {...appTree.keys, ...postedTree.keys}) {
+      check(
+        Figure.categoryTree,
+        name,
+        label,
+        appTree[name] ?? 0,
+        postedTree[name] ?? 0,
       );
     }
   }

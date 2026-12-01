@@ -50,8 +50,11 @@ class ComposerState extends State<Composer>
   Ledger get composerLedger => widget.ledger;
 
   /// This ledger's forms put aside, by tab.
-  ComposeDrafts get _drafts =>
-      ComposeDrafts(composerLedger.drafts, composerLedger.attachmentCommands);
+  ComposeDrafts get _drafts => ComposeDrafts(
+    composerLedger.drafts,
+    composerLedger.attachmentCommands,
+    composerLedger.categories,
+  );
 
   /// The form was put aside as the app went to the background, in case
   /// the phone closes it there; taken back when the app returns.
@@ -91,12 +94,12 @@ class ComposerState extends State<Composer>
     form.date = draft.dateOn(composerLedger.today);
     if (draft.lent != null && form.mode == ComposeMode.expense) {
       form.lent = draft.lent;
+      form.notePeopleGone();
     }
   }
 
   /// The form as it stands, to put aside.
-  ComposeDraft get _asDraft =>
-      ComposeDraft(form.build(), form.receipt, form.lent, composerLedger.today);
+  ComposeDraft get _asDraft => ComposeDraft.of(form, composerLedger.today);
 
   /// Shows the form's note again after the form filled it afresh.
   void _showNote() {
@@ -230,8 +233,8 @@ class ComposerState extends State<Composer>
       ledger: composerLedger,
     );
     if (made == null) return null;
-    composerLedger.categoryCommands.addCategory(made);
-    return made.name;
+    if (!composerLedger.categoryCommands.addCategory(made)) return null;
+    return made.name.trim();
   }
 
   @override

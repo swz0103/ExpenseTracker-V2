@@ -1,4 +1,5 @@
 import 'package:core/constants/retention.dart';
+import 'package:ledger_entries/rules.dart' show refundShare;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
@@ -83,7 +84,7 @@ final class TrashCommands {
   /// trades kept since, and false with nothing changed when a hold of
   /// [holdsOf] is not agreed: [reopen] opens the closed accounts again,
   /// [withOriginal] puts the refunds' purchases in the trash back first.
-  /// A refund whose purchase is gone for good needs no answer here. When
+  /// A refund whose purchase is gone for good stays (D127). When
   /// the putting back cannot be done, an account opened for it is closed
   /// again. The screens are told once, when it is done or undone, never
   /// of a state between.
@@ -111,7 +112,8 @@ final class TrashCommands {
           if (!withOriginal) return false;
           originals.add(purchase);
         case OriginalGone():
-          break;
+          // Nothing left for it to give back (D127).
+          return false;
       }
     }
     final entry = trashed.entry;
@@ -126,16 +128,22 @@ final class TrashCommands {
     opened.forEach(_accounts.replace);
     final before = _trash.all;
     final placed = <Trashed>[];
+    final entries = <Entry>[];
     // The purchases first, then the refunds that name them.
     for (final root in [...originals, trashed]) {
-      final back = _withGroup(root);
-      if (!_place(back)) {
+      final back = [
+        for (final t in _withGroup(root))
+          if (!placed.contains(t)) t,
+      ];
+      if (back.isEmpty) continue;
+      final put = _place(back);
+      if (put == null) {
         _undoPlaced(placed, before, closed);
         return false;
       }
       placed.addAll(back);
+      entries.addAll(put);
     }
-    final entries = [for (final t in placed) t.entry];
     final unskipped = _book.unskipping(entries, {
       for (final t in placed) t.entry.id: ?t.letGo,
     });
@@ -153,36 +161,95 @@ final class TrashCommands {
     return true;
   }
 
-  /// [root] with the entries of its group still in the trash, as they
-  /// come back from it together: what [holdsOf] weighs is what
+  /// [root] with the entries of its group still in the trash, and the
+  /// refunds there of any of them with their groups (D127), as they come
+  /// back from it together: what [holdsOf] weighs is what
   /// [restoreTrashed] puts back.
   List<Trashed> _withGroup(Trashed root) {
-    final group = root.entry.group;
+    final back = <Trashed>[root];
+    final groups = <String>{?root.entry.group};
+    final ids = {root.entry.id};
+    for (var grew = true; grew;) {
+      grew = false;
+      for (final t in _trash.all) {
+        if (back.contains(t) || _entries.byId(t.entry.id) != null) continue;
+        final group = t.entry.group;
+        if ((group != null && groups.contains(group)) ||
+            ids.contains(t.entry.refundOf)) {
+          back.add(t);
+          ids.add(t.entry.id);
+          if (group != null) groups.add(group);
+          grew = true;
+        }
+      }
+    }
+    // In the trash's order.
     return [
       for (final t in _trash.all)
-        if (identical(t, root) ||
-            (group != null &&
-                t.entry.group == group &&
-                _entries.byId(t.entry.id) == null))
-          t,
+        if (back.contains(t)) t,
     ];
   }
 
   /// Puts [back] out of the trash into the entries, each in its own place
-  /// (D75), when the write rules and the trades allow; false, told
+  /// (D75) and a refund with its share ([_shared]), when the write rules
+  /// and the trades allow, and returns them as put back; null, told
   /// through [CommandContext.problem], with nothing changed when not.
-  bool _place(List<Trashed> back) {
-    if (!_book.tryCheck([for (final t in back) t.entry])) return false;
+  List<Entry>? _place(List<Trashed> back) {
+    final put = <Entry>[];
+    for (final t in back) {
+      put.add(_shared(t.entry, put));
+    }
+    if (!_book.tryCheck(put)) return null;
     final before = _trash.all;
     _trash.removeAll(back);
-    for (final t in back) {
-      _entries.restoreAt(t.entry, t.order ?? _entries.orderOf(t.entry.id));
+    for (final (i, t) in back.indexed) {
+      _entries.restoreAt(put[i], t.order ?? _entries.orderOf(t.entry.id));
     }
     final ids = {for (final t in back) t.entry.id};
-    return _book.tryReplay(() {
+    final ok = _book.tryReplay(() {
       _entries.removeWhere((e) => ids.contains(e.id));
       _trash.replaceWith(before);
     }, trades: back.any((t) => t.entry.isInvestment));
+    return ok ? put : null;
+  }
+
+  /// [e], a refund kept the way an earlier version kept it, with what it
+  /// gives back of its purchase as every refund is written now
+  /// (`refundShare`, D62, D65): its share of the split when it has none,
+  /// the purchase's tags when it has none, its worth at home on an
+  /// account in another currency when it has none (review 49 1). The
+  /// purchase is the book's, or one of [coming] back with it, whose
+  /// refunds given back before it count. Anything else comes back as it
+  /// was.
+  Entry _shared(Entry e, List<Entry> coming) {
+    final of = e.refundOf;
+    if (of == null || e.type != EntryType.income) return e;
+    final purchase =
+        _entries.byId(of) ?? coming.where((x) => x.id == of).firstOrNull;
+    if (purchase == null || purchase.type != EntryType.expense) return e;
+    final foreign = _accounts.resolve(e.account).currency != homeCode;
+    final parts = e.parts.isEmpty;
+    final tags = e.tags.isEmpty;
+    final home = e.home == null && foreign;
+    if (!parts && !tags && !home) return e;
+    final share = refundShare(
+      purchase,
+      e.amount,
+      earlier: [
+        for (final r in _entries.refundsOf(of))
+          if (r.id != e.id) r,
+        for (final r in coming)
+          if (r.refundOf == of) r,
+      ],
+    );
+    final split = parts && share.parts.isNotEmpty;
+    return e.withShare(
+      account: e.account,
+      category: split ? share.category : e.category,
+      parts: split ? share.parts : e.parts,
+      tags: tags ? share.tags : e.tags,
+      home: home ? share.home : e.home,
+    );
   }
 
   /// Takes [placed] out of the entries again into the trash as it was

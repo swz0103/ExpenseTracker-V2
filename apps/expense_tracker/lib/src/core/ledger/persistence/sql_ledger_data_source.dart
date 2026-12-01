@@ -269,6 +269,11 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   DateTime _today() => _clock.today().asUtcMidnight;
 
+  /// The market's day now, Taipei's (`marketDate`), as the gateway counts
+  /// it: what a close is ahead of and fetched on, wherever the phone is
+  /// (review 52 #6).
+  BusinessDate _marketDay() => marketDate(_clock.now().value);
+
   @override
   Future<Ledger> load() => PerformanceMonitor.instance.timeLoad(() async {
     try {
@@ -1194,9 +1199,14 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     _ => (figure: latest, on: latestOn, sharesAfter: latestOn),
   };
 
-  /// The codes the last [refreshQuotes] found no close for: not quoted
-  /// by either exchange, or out of reach.
+  /// The codes the last [refreshQuotes] found no close for, with none
+  /// kept from before: quoted by neither exchange. One with a close kept
+  /// that was not traded today is not among them: the kept one stands.
   List<String> unquoted = const [];
+
+  /// Whether the last [refreshQuotes] could not reach or read an
+  /// exchange for some code: the closes kept stand (review 52 #5).
+  bool exchangesUnreachable = false;
 
   static double? _neverReshaped(String code, DateTime? day) => null;
 
@@ -1227,16 +1237,20 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   List<String> doubtfulRates = const [];
 
   /// The latest close of [code] from [gateway], TWSE first, or null when
-  /// none is found; [prices] are the closes kept from before.
-  Future<StockClose?> _closeOf(
+  /// none is found; [prices] are the closes kept from before. `failed`
+  /// when an exchange's list could not be had, rather than having
+  /// no close of it (review 52 #5).
+  Future<({StockClose? close, bool failed})> _closeOf(
     MarketDataGateway gateway,
     String code,
     Map<String, double> prices,
   ) async {
     try {
       var result = await gateway.stockClose(Listing(code));
+      var failed = result.unreached;
       if (result.state == MarketState.missing) {
-        result = await gateway.stockClose(Listing(code, market: 'TPEX'));
+        result = await gateway.stockClose(Listing(code, market: Exchange.tpex));
+        failed = result.unreached;
       }
       // Not traded on the day, or left out of the day's list, and no
       // close kept from before: the last close in TWSE's month report.
@@ -1244,10 +1258,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         final fallback = await gateway.listedHistoryClose(code);
         if (fallback.value != null) result = fallback;
       }
-      return result.value;
+      return (close: result.value, failed: result.value == null && failed);
     } on Object catch (error) {
       ErrorLog.instance.record('收盤價', error);
-      return null;
+      return (close: null, failed: true);
     }
   }
 
@@ -1271,7 +1285,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       code,
       [for (final (day, close) in closes) (BusinessDate.of(day), close)],
       before: BusinessDate.of(latest),
-      fetchedOn: BusinessDate.of(_today()),
+      fetchedOn: _marketDay(),
       reshapedBy: (day) => reshapedBy(code, day),
     );
     final rows = writes.rows;
@@ -1310,12 +1324,16 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     final dated = _dated(kept).closes;
     final closesByDay = MarketDayWrites(kept.history);
     final today = _today();
+    // The market's day: a close is ahead of Taipei's today, not the
+    // phone's, so one fetched abroad west of Taipei is not refused.
+    final marketToday = _marketDay().asUtcMidnight;
     // A doubt too old to weigh a fetch by is let go of (review 25).
     final doubtedBefore = doubtsStanding(kept.doubtedCloses, today);
     var quotedOn = kept.quotedOn;
     var changed = doubtedBefore.length != kept.doubtedCloses.length;
     final missed = <String>[];
     final doubted = <String>[];
+    var offline = false;
     // Every code asked at once: the exchanges' day lists are fetched once
     // and shared, and a code looked for on TPEx or in the month report
     // does not hold up the others.
@@ -1324,17 +1342,24 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       for (final code in asked) _closeOf(gateway, code, prices),
     ]);
     for (final (i, code) in asked.indexed) {
-      final close = closes[i];
+      final (:close, :failed) = closes[i];
       final price = close == null ? null : parseDecimal(close.decimalPrice);
       if (close == null || price == null) {
-        missed.add(code);
+        // The exchanges out of reach: said once for all, not per code.
+        // No trade today with a close kept: the kept one stands, nothing
+        // to say. Only a code with neither is not found (review 52 #5).
+        if (failed) {
+          offline = true;
+        } else if (!prices.containsKey(code)) {
+          missed.add(code);
+        }
         continue;
       }
       final day = close.asOf.asUtcMidnight;
       // A close dated after today is no close; one too far from the one
       // kept is doubted (D95). Either way the one kept stays, with its
       // day, and the day the holdings are quoted on does not move for it.
-      if (day.isAfter(today)) {
+      if (day.isAfter(marketToday)) {
         missed.add(code);
         continue;
       }
@@ -1378,7 +1403,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         price,
         kept: prices[code],
         keptOn: keptOn == null ? null : BusinessDate.of(keptOn),
-        fetchedOn: BusinessDate.of(today),
+        fetchedOn: BusinessDate.of(marketToday),
       );
       if (quotedOn == null || day.isAfter(quotedOn)) {
         quotedOn = day;
@@ -1405,6 +1430,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       changed = true;
     }
     unquoted = List.unmodifiable(missed);
+    exchangesUnreachable = offline;
     doubtfulCloses = List.unmodifiable(doubted);
     if (doubted.isNotEmpty) {
       ErrorLog.instance.record(
@@ -1414,10 +1440,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     }
     // A day kept from before that is after today (written by an earlier
     // version) is let go of: the holdings are quoted on no day ahead.
-    if (quotedOn != null && quotedOn.isAfter(today)) {
+    if (quotedOn != null && quotedOn.isAfter(marketToday)) {
       quotedOn = null;
       for (final day in days.values) {
-        if (!day.isAfter(today) &&
+        if (!day.isAfter(marketToday) &&
             (quotedOn == null || day.isAfter(quotedOn))) {
           quotedOn = day;
         }

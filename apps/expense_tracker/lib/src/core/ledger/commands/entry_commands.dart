@@ -222,7 +222,7 @@ final class EntryCommands {
   /// Puts each of [entries] in place of the one with the same id, as one
   /// change; those the ledger does not hold are left out.
   void replaceAll(List<Entry> entries) {
-    entries = EntryBookkeeping.kept(entries);
+    entries = EntryBookkeeping.kept(_book.withRefunds(entries).$1);
     _book.check(entries, replacing: entries.map((e) => e.id));
     final before = <int, Entry>{};
     for (final e in entries) {
@@ -260,8 +260,9 @@ final class EntryCommands {
     if (was.any((id) => _entries.byId(id) == null && _trash.holds(id))) {
       throw RecordRefused(const [EntryDeleted()]);
     }
-    entries = EntryBookkeeping.kept(entries);
-    _book.check(entries, replacing: was, settling: settling);
+    final (written, carried) = _book.withRefunds(entries);
+    entries = EntryBookkeeping.kept(written);
+    _book.check(entries, replacing: {...was, ...carried}, settling: settling);
     final ids = {for (final e in entries) e.id};
     final gone = {...was}..removeAll(ids);
     // Each change made one entry at a time, which the entries' indexes
@@ -296,7 +297,8 @@ final class EntryCommands {
       }
     }, trades: trades);
     final photos = <String, String?>{};
-    for (final id in {...was, ...ids}) {
+    // The refunds carried along keep their own photos.
+    for (final id in {...was, ...ids}.difference(carried)) {
       final now = id == receiptOn ? receipt : null;
       if (!_receipts.set(id, now)) continue;
       photos[id] = now;
@@ -310,12 +312,15 @@ final class EntryCommands {
     );
   }
 
-  /// Removes the entry with [id] and returns it, for undo. Null when
-  /// there is none, or when taking it away would leave a later sale short
-  /// of shares: that is told through [CommandContext.problem].
+  /// Removes the entry with [id], a purchase with its refunds as
+  /// [removeAll] (D127), and returns it, for undo. Null when there is
+  /// none, or a later sale would be short of shares ([CommandContext.problem]).
   Entry? remove(String id) {
     final index = _entries.indexWhere((e) => e.id == id);
     if (index < 0) return null;
+    if (_entries.refundsOf(id).isNotEmpty) {
+      return removeAll([id]).where((e) => e.id == id).firstOrNull;
+    }
     // Its period, worked out while it still counts.
     final (skipping, letGo) = _book.skipping([_entries[index]]);
     final removed = _entries.removeAt(index);
@@ -344,15 +349,14 @@ final class EntryCommands {
     return removed;
   }
 
-  /// Removes every entry of [ids] as one change, and returns them, for
-  /// undo; none when taking them away would leave a later sale short of
-  /// shares, which is told through [CommandContext.problem].
+  /// Removes every entry of [ids], each purchase with its refunds (D127),
+  /// as one change; returns them, for undo. None when a later sale would
+  /// be short of shares, told through [CommandContext.problem].
   List<Entry> removeAll(Iterable<String> ids) {
+    final going = _book.withRefundIds(ids);
     // Found by id and taken away one by one, which the entries' indexes
     // follow: the balances of the accounts left untouched stand.
-    final found = [
-      for (final id in {...ids}) ?_entries.byId(id),
-    ];
+    final found = [for (final id in going) ?_entries.byId(id)];
     if (found.isEmpty) return const [];
     final (skipping, letGo) = _book.skipping(_entries.written(found));
     final removed = _entries.removeEach(found);
@@ -382,7 +386,7 @@ final class EntryCommands {
       ),
     );
     if (skipping.isNotEmpty) _told.changed(const {Topic.recurring});
-    return [for (final (_, e) in removed) e];
+    return _book.takenTogether([for (final (_, e) in removed) e]);
   }
 
   /// Puts back what [removeAll] took away, as one change, the screens
@@ -437,11 +441,19 @@ final class EntryCommands {
     return held.isEmpty;
   }
 
-  /// Puts back an entry [remove] took away, the screens told once it is
-  /// done. False, told through [CommandContext.problem], when it no longer
-  /// fits the trades kept since, or when something now stands in its way
-  /// ([_heldBack]): then it stays in the trash ([StayedInTrash]).
-  bool restore(Entry entry) => _told.quietly(() => _restore(entry));
+  /// Puts back what [remove] took away with [entry] (D127), all or none
+  /// (review 57), told once. False, told through [CommandContext.problem],
+  /// when it no longer fits the trades kept since, or something stands in
+  /// its way ([_heldBack], [StayedInTrash]).
+  bool restore(Entry entry) {
+    final unit = _book.takenWith(entry.id);
+    return _told.quietly(() {
+      if (unit.length < 2) return _restore(entry);
+      if (_heldBack(unit).isEmpty) return _restoreAll(unit);
+      _told.report(StayedInTrash(unit.length));
+      return false;
+    });
+  }
 
   bool _restore(Entry entry) {
     if (_entries.byId(entry.id) != null) return false;
@@ -514,6 +526,7 @@ final class EntryCommands {
   /// and the recurring days let go.
   late final _book = EntryBookkeeping(
     context: _context,
+    entryQueries: _entryQueries,
     told: _told,
     entries: _entries,
     holdings: _holdings,

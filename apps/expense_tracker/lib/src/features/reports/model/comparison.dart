@@ -14,10 +14,22 @@ final class PeriodSums {
   int get left => income - expense;
 }
 
-/// The sums of the days from [from] to [to], both counted.
-PeriodSums sumsBetween(ReportService reports, DateTime from, DateTime to) {
+/// The sums of the days from [from] to [to], both counted; spending by
+/// top category, its subcategories included (D54), as the report's
+/// blocks count it (review 48 #4).
+PeriodSums sumsBetween(
+  ReportService reports,
+  CategoryReader categories,
+  DateTime from,
+  DateTime to,
+) {
+  String? parentOf(String name) => categories.byName(name).parent;
   final (income, expense) = reports.totalsBetween(from, to);
-  return PeriodSums(income, expense, reports.spendingBetween(from, to));
+  return PeriodSums(
+    income,
+    expense,
+    byTopCategory(reports.spendingBetween(from, to), parentOf),
+  );
 }
 
 /// One line of a comparison: what it is, and its amount in each period.

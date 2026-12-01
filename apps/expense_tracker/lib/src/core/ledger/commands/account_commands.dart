@@ -4,6 +4,7 @@ import 'package:ledger_entries/rules.dart'
     show
         ArchivedOwing,
         CloseMoveRefused,
+        KindChangeInUse,
         RecordIssue,
         accountIssues,
         archiveIssues;
@@ -56,11 +57,15 @@ final class AccountCommands {
   }
 
   /// Puts [account] in place of the one with the same id. A person who
-  /// still owes money, or is owed it, is not archived ([ArchivedOwing]).
+  /// still owes money, or is owed it, is not archived ([ArchivedOwing]);
+  /// an account anything names keeps its kind ([KindChangeInUse], D125).
   void updateAccount(Account account) {
     final before = _accounts.byId(account.id);
     if (before == null) return addAccount(account);
     _check(account);
+    if (account.kind != before.kind && isUsed(account.id)) {
+      throw RecordRefused(const [KindChangeInUse()]);
+    }
     if (account.archived && !before.archived) {
       final issues = _archiveIssues(account);
       if (issues.isNotEmpty) throw RecordRefused(issues);
@@ -113,7 +118,7 @@ final class AccountCommands {
               ),
             ) >
             0;
-    return after.copyWith(
+    final changed = after.copyWith(
       history: [
         ...(pending ? kept.sublist(0, kept.length - 1) : kept),
         CardScheduleChange(
@@ -123,7 +128,25 @@ final class AccountCommands {
         ),
       ],
     );
+    // The old days' close of the cycle under way falling just before the
+    // first close on the new days would make a statement of a few days:
+    // it closes on the new one instead, one statement across the change
+    // (R59 #2). Only a cycle still open moves; those closed keep theirs.
+    final today = _context.today;
+    final open = changed.closeAfter(today.subtract(const Duration(days: 1)));
+    if (open.isBefore(from) &&
+        from.difference(open) <= mergedCloseGap &&
+        !changed.closes.containsKey(open) &&
+        changed.canMoveClose(open, from)) {
+      return changed.copyWith(closes: {...changed.closes, open: from});
+    }
+    return changed;
   }
+
+  /// The longest gap between the old days' last close and the first on
+  /// the new days that is joined into one statement rather than leaving a
+  /// statement of so few days (R59 #2): a moved close can be a week late.
+  static const mergedCloseGap = Duration(days: 7);
 
   /// Puts the accounts of [ids] in that order on 我的帳戶; the others
   /// keep their places.

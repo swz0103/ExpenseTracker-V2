@@ -41,6 +41,9 @@ final class _Exchanges implements MarketTransport {
   _Exchanges({this.failing = const {}});
 
   final Set<String> failing;
+
+  /// While set, TWSE answers August with its "too many users" reply.
+  var busyAugust = false;
   final asked = <Uri>[];
 
   int get twseMonths =>
@@ -55,6 +58,9 @@ final class _Exchanges implements MarketTransport {
       final code = uri.queryParameters['stockNo'];
       final date = uri.queryParameters['date'];
       if (failing.contains(code)) return const MarketResponse(500, '');
+      if (busyAugust && date == '20260801') {
+        return MarketResponse(200, jsonEncode({'stat': '很抱歉，目前線上人數過多，請您稍候再試'}));
+      }
       if (code != '2330') {
         return MarketResponse(200, jsonEncode({'stat': '沒有符合條件的資料'}));
       }
@@ -82,6 +88,10 @@ final class _Exchanges implements MarketTransport {
           ],
         }),
       );
+    }
+    // TPEx's day list answers, with none of the codes asked.
+    if (uri == MarketDataGateway.tpexUri) {
+      return const MarketResponse(200, '[]');
     }
     return const MarketResponse(404, '');
   }
@@ -123,6 +133,7 @@ void main() {
     bool gateway = true,
     List<String> held = const [],
     bool letGo = true,
+    Future<void> Function(Duration gap)? pause,
   }) async {
     final vault = LedgerVault(
       directory.createTempSync('book-'),
@@ -134,7 +145,11 @@ void main() {
       store.store,
       clock: FixedClock(UtcInstant(_now)),
       market: gateway
-          ? MarketDataGateway(transport: exchanges, clock: () => _now)
+          ? MarketDataGateway(
+              transport: exchanges,
+              clock: () => _now,
+              pause: pause,
+            )
           : null,
     );
     final ledger = await dataSource.load();
@@ -318,6 +333,63 @@ void main() {
       final closes = await feed.history('2330', DateTime.utc(2026, 8));
       expect(exchanges.twseMonths, 2);
       expect(closes, hasLength(3));
+    });
+
+    test('a busy reply is not kept as an empty month; the month is asked '
+        'again and kept once read (review 52 #3)', () async {
+      final exchanges = _Exchanges()..busyAugust = true;
+      final (_, feed) = await open(exchanges, kept: true);
+      final first = await feed.history('2330', DateTime.utc(2026, 8));
+      // September read; August refused, so the run stops there.
+      expect(first, [(DateTime.utc(2026, 9, 29), 1234.5)]);
+      expect((await keptMonths())['2330']?.months ?? const {}, isEmpty);
+      exchanges.busyAugust = false;
+      final again = await feed.history('2330', DateTime.utc(2026, 8));
+      expect(again, hasLength(3));
+      expect((await keptMonths())['2330']!.months['2026-08'], hasLength(2));
+    });
+
+    test(
+      'an empty month an older version kept is asked again once a run',
+      () async {
+        final exchanges = _Exchanges();
+        await PriceMonths(ledgerDir(), seal: box.seal, open: box.open).write({
+          '2330': (otc: false, months: {'2026-08': <(DateTime, double)>[]}),
+        });
+        final (_, feed) = await open(exchanges, kept: true);
+        expect(await feed.history('2330', DateTime.utc(2026, 8)), hasLength(3));
+        expect((await keptMonths())['2330']!.months['2026-08'], hasLength(2));
+      },
+    );
+
+    test('a chart back five years asks one month at a time, paced, newest '
+        'first, and stops at the first refusal (review 52 #4)', () async {
+      final exchanges = _Exchanges(failing: {'2330'});
+      final gaps = <Duration>[];
+      final (_, feed) = await open(
+        exchanges,
+        kept: true,
+        pause: (gap) async => gaps.add(gap),
+      );
+      expect(await feed.history('2330', DateTime.utc(2021, 10)), isEmpty);
+      // September refused: one request, not sixty.
+      expect(exchanges.twseMonths, 1);
+
+      final healthy = _Exchanges();
+      final (_, later) = await open(
+        healthy,
+        kept: true,
+        pause: (gap) async => gaps.add(gap),
+      );
+      await later.history('2330', DateTime.utc(2026, 8));
+      final months = [
+        for (final u in healthy.asked)
+          if (u.host == MarketDataGateway.twseHistoryHost)
+            u.queryParameters['date'],
+      ];
+      expect(months, ['20260901', '20260801']);
+      expect(gaps, everyElement(MarketDataGateway.defaultMonthReportGap));
+      expect(gaps, isNotEmpty);
     });
 
     test('are none without a connection to the exchanges', () async {

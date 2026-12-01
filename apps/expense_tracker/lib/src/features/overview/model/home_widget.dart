@@ -97,11 +97,7 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   // Decided by the budget rules, worded by the status presentation: the
   // widget shows these words and colours by `state`.
   final status = hasBudget
-      ? budgetStatus(
-          spent: spent,
-          limit: allowance,
-          warningPercent: whole!.warning,
-        )
+      ? book.budgetService.wholeStatus(today.year, today.month)
       : null;
   final over = status is BudgetOver;
   final state = status == null ? '' : budgetLook(status).id;
