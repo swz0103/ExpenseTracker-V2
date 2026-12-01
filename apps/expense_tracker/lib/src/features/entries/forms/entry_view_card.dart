@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -68,7 +69,7 @@ class EntryViewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(glyph, color, size: 52),
+              SquareIcon(glyph, color, size: IconTile.hero),
               const SizedBox(width: Space.s3),
               Expanded(
                 child: Column(

@@ -293,7 +293,7 @@ class RecurringPaused extends StatelessWidget {
                     style: solidButton(
                       AppColors.white,
                       ink: AppColors.accent,
-                      minimumSize: Size(0, 40),
+                      minimumSize: Size(0, Space.target),
                       radius: Radii.medium,
                       padding: const EdgeInsets.symmetric(horizontal: Space.s3),
                     ),

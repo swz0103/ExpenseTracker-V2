@@ -1,4 +1,5 @@
 import 'package:domain/investments.dart' show HoldingStatus, holdingStatus;
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -65,7 +66,7 @@ class InvestHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              const SquareIcon(Glyph.pie, Palette.indigo, size: 30),
+              const SquareIcon(Glyph.pie, Palette.indigo, size: IconTile.small),
               const SizedBox(width: Space.s2),
               const Text('市值', style: accentLabel),
             ],
@@ -234,7 +235,7 @@ class HoldingRow extends StatelessWidget {
           RowFigure(stockPrice(held.price)),
           const SizedBox(width: Space.s2),
           Container(
-            width: 72,
+            width: Controls.changePill,
             padding: const EdgeInsets.symmetric(vertical: Space.s2),
             decoration: BoxDecoration(
               color: !quoted

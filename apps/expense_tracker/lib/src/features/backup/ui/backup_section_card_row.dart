@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/findable.dart';
 
 import 'package:shell/setting_topic.dart';
@@ -39,7 +40,7 @@ class BackupCardRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.medium),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: Space.target),
         child: Row(
           children: [
             Expanded(
@@ -95,7 +96,7 @@ class FolderDeniedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = deepOf(color);
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: Space.target),
       child: Row(
         children: [
           Expanded(
@@ -164,7 +165,7 @@ class BackupCard extends StatelessWidget {
               label: title,
               child: Row(
                 children: [
-                  SquareIcon(glyph, color, size: 40),
+                  SquareIcon(glyph, color, size: IconTile.row),
                   const SizedBox(width: Space.s4),
                   Expanded(
                     child: Text(

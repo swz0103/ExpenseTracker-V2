@@ -84,6 +84,31 @@ double rateOn(DateTime d) {
   return r ?? buying.values.first;
 }
 
+/// A purchase and its refund dated two days before it, as a book from
+/// before review 63 #1 may hold: ids start `legacy-`.
+List<Entry> legacyPair() {
+  final day = today.subtract(const Duration(days: 40));
+  return [
+    Entry(
+      id: 'legacy-buy',
+      date: day,
+      type: EntryType.expense,
+      amount: 800,
+      account: 'bank',
+      category: '飲食',
+    ),
+    Entry(
+      id: 'legacy-ref',
+      date: day.subtract(const Duration(days: 2)),
+      type: EntryType.income,
+      amount: 300,
+      account: 'bank',
+      category: '飲食',
+      refundOf: 'legacy-buy',
+    ),
+  ];
+}
+
 Ledger build(List<Op> ops) {
   final l = Ledger(
     today: today,
@@ -93,7 +118,9 @@ Ledger build(List<Op> ops) {
       Category('薪資', 'other', 0xFF5B8DB0),
       Category('手續費', 'other', 0xFFB07A8C),
     ],
-    entries: const [],
+    // An older book's pair, written before refunds had to follow their
+    // purchase: it must still trash, restore and undo (review 65 #1).
+    entries: legacyPair(),
     holdings: const [],
     budgets: const [],
     recurring: const [],
@@ -415,9 +442,10 @@ Future<Map<String, String>> check(List<Op> ops) async {
         )
         .join('; ');
   }
-  // 6. no refund is dated before its purchase, however the days were
-  // moved (review 63 #1).
+  // 6. no NEW refund is dated before its purchase, however the days were
+  // moved (review 63 #1); the legacy pair seeded into every book is.
   for (final e in l.entries.all) {
+    if (e.id.startsWith('legacy-')) continue;
     final of = e.refundOf == null ? null : l.entries.byId(e.refundOf!);
     if (of != null && e.date.isBefore(of.date)) {
       bad['I6 ${e.id}'] = 'refund ${e.date} before purchase ${of.date}';

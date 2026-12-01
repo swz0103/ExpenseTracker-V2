@@ -58,7 +58,7 @@ final class TransferDrafts {
     required DateTime date,
     required int amount,
   }) => Entry(
-    id: 'opening:$person',
+    id: openingOwedId(person),
     date: date,
     type: EntryType.transfer,
     amount: amount,
@@ -69,7 +69,27 @@ final class TransferDrafts {
 
   /// Whether [entry] is an [openingOwed] row, not a record of the book.
   static bool isOpeningOwed(Entry entry) =>
-      entry.account.isEmpty && entry.id.startsWith('opening:');
+      entry.account.isEmpty && entry.id.startsWith(_openingPrefix);
+
+  static const _openingPrefix = 'opening:';
+
+  /// The id of [person]'s [openingOwed] row: made up, never kept.
+  static String openingOwedId(String person) => '$_openingPrefix$person';
+
+  /// What a payback keeps in [Entry.settles] when it is ticked against
+  /// what the person owed from the start (review 62, 5): one word for
+  /// every person, rather than the made-up id of their row.
+  static const openingSettled = 'opening';
+
+  /// What a payback keeps in [Entry.settles] for the sum [owed] ticked.
+  static String settledAs(Entry owed) =>
+      isOpeningOwed(owed) ? openingSettled : owed.id;
+
+  /// Whether [id], kept in a payback's [Entry.settles], names what was
+  /// owed from the start: [openingSettled], or the row's id as books
+  /// before review 62 kept it.
+  static bool namesOpening(String id) =>
+      id == openingSettled || id.startsWith(_openingPrefix);
 
   /// A payment from the main account into [account], such as a loan or a
   /// card's statement.

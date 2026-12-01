@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -171,7 +172,7 @@ class _TagsPageState extends State<TagsPage> {
     ),
     // 48 dp to tap, with the padding.
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 32),
+      constraints: const BoxConstraints(minHeight: Space.s8),
       child: Row(
         children: [
           Expanded(
@@ -291,7 +292,7 @@ class _Half extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.large),
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
+              constraints: const BoxConstraints(minHeight: Controls.row),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

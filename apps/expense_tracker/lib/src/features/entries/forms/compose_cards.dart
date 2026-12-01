@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
@@ -51,7 +52,9 @@ class AllocationBar extends StatelessWidget {
                         vertical: Space.s2,
                       ),
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 44),
+                        constraints: const BoxConstraints(
+                          minHeight: Space.target,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -128,7 +131,7 @@ class PickCard extends StatelessWidget {
         borderRadius: radius,
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: Controls.tall),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: Space.s3,
@@ -136,7 +139,7 @@ class PickCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                SquareIcon(icon, AppColors.accent, size: 30),
+                SquareIcon(icon, AppColors.accent, size: IconTile.small),
                 const SizedBox(width: Space.s2),
                 Expanded(
                   child: Text(
@@ -199,7 +202,7 @@ class TransferEndCard extends StatelessWidget {
           borderRadius: radius,
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
+            constraints: const BoxConstraints(minHeight: Controls.tall),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 end ? Space.s6 : Space.s3,

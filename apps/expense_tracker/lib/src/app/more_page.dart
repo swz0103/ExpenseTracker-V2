@@ -138,7 +138,7 @@ class MorePage extends StatelessWidget {
           detail: due.isNotEmpty
               ? '${countOf(due.length, CountUnit.entries)}到期'
               : next == null
-              ? '沒有待扣款'
+              ? Words.noDue
               : '下一筆 ${switch (ledger.recurringService.nextDate(next)) {
                   final d? => formatMd(d),
                   null => '',

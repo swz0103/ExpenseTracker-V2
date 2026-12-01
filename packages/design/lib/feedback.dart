@@ -27,6 +27,11 @@ void showNote(
   spoken: spoken,
 );
 
+/// [showNote] on [messenger], taken before its panel closed: for a
+/// note told after the panel that asked for it is gone (review 55 #10).
+void showNoteOn(ScaffoldMessengerState messenger, String message) =>
+    _note(messenger, message);
+
 /// Tells [done], a change just made that can be taken back, with
 /// 復原 to run [undo] (D82): the one way such a change is told. A change
 /// told this way is not asked about first; one that cannot be undone is

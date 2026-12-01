@@ -7,6 +7,7 @@ import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 
 import '../../../core/widgets/icons.dart';
 import '../model/compose_form.dart';
@@ -25,6 +26,9 @@ final class UsualFields {
   final ComposeActions _a;
 
   ComposeForm get _f => _a.form;
+
+  /// The 常用 chips' amounts, dots while 隱藏金額 is on (review 65).
+  Shown get _shown => Shown(_f.ledger.amounts.hidden);
 
   /// 常用: spending or income recorded alike again and again, each a tap
   /// away from a filled form, and, for spending, 掃發票 to fill it from a
@@ -56,7 +60,9 @@ final class UsualFields {
         UsualChip(
           icon: iconFor(category.icon),
           name: e.merchant.isEmpty ? e.category : e.merchant,
-          amount: amountIn(e.amount, _f.ledger.account(e.account).currency),
+          amount: _shown.orDots(
+            amountIn(e.amount, _f.ledger.account(e.account).currency),
+          ),
           onTap: () => _a.update(() => _f.startFrom(e)),
         ),
     ]);
@@ -75,7 +81,9 @@ final class UsualFields {
           name:
               '${_f.ledger.account(e.account).name}→'
               '${_f.ledger.account(e.to ?? e.account).name}',
-          amount: amountIn(e.amount, _f.ledger.account(e.account).currency),
+          amount: _shown.orDots(
+            amountIn(e.amount, _f.ledger.account(e.account).currency),
+          ),
           onTap: () => _a.update(() => _f.startTransferFrom(e)),
         ),
     ]);

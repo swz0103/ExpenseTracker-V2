@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
@@ -29,7 +30,7 @@ class AccountAction extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          SquareIcon(icon, AppColors.accent, size: 30),
+          SquareIcon(icon, AppColors.accent, size: IconTile.small),
           const SizedBox(height: Space.s1),
           Text(
             label,

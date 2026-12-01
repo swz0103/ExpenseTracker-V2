@@ -251,7 +251,9 @@ final class EntryCommands {
   /// they are part of the same change), with the receipt photo [receipt]
   /// on [receiptOn], all in one batch; with [updating] in place of the
   /// account of its id, as `AccountCommands.checked` made it, when the
-  /// entries go with a change of it (D130).
+  /// entries go with a change of it (D130); and the categories [adding]
+  /// whose names are free, as a loan repayment's first 利息 (review 62,
+  /// 8), only once the entries are kept.
   void save(
     List<Entry> entries, {
     Iterable<String> replacing = const [],
@@ -259,6 +261,7 @@ final class EntryCommands {
     String? receiptOn,
     String? settling,
     Account? updating,
+    List<Category> adding = const [],
   }) {
     final was = {...replacing};
     // An entry deleted while its form was open is not brought back as a
@@ -305,6 +308,14 @@ final class EntryCommands {
       _accounts.replace(updating);
       _told.changed(const {Topic.accounts});
     }
+    final named = [
+      for (final c in adding)
+        if (_categories.isNameFree(c.name)) CategoryRepository.trimmed(c),
+    ];
+    if (named.isNotEmpty) {
+      _categories.addAll(named);
+      _told.changed(const {Topic.categories});
+    }
     final items = _book.keepRecurring(skipping, entries);
     final photos = <String, String?>{};
     // The refunds carried along keep their own photos.
@@ -316,6 +327,7 @@ final class EntryCommands {
     _context.keep(
       WriteBatch(
         accounts: [?updating],
+        categories: named,
         entries: entries,
         receipts: photos,
         recurring: items,
@@ -418,10 +430,10 @@ final class EntryCommands {
   }
 
   bool _restoreAll(List<Entry> taken) {
-    final all = [
-      ...taken.where((e) => _entries.byId(e.id) == null && _trash.holds(e.id)),
-    ];
-    if (all.isEmpty) return taken.every((e) => _entries.byId(e.id) != null);
+    // The trash's copies, and any emptied from it since, told (review 65).
+    final (back: all, :gone) = _trash.backOf(taken, _entries.byId);
+    if (gone > 0) _told.report(GoneForGood(gone));
+    if (all.isEmpty) return gone == 0;
     final held = _heldBack(all);
     final removed = [
       for (final e in all)
@@ -456,7 +468,7 @@ final class EntryCommands {
     );
     if (back.isNotEmpty) _told.changed(const {Topic.recurring});
     if (held.isNotEmpty) _told.report(StayedInTrash(held.length));
-    return held.isEmpty;
+    return held.isEmpty && gone == 0;
   }
 
   /// Puts back what [remove] took away with [entry] (D127), all or none

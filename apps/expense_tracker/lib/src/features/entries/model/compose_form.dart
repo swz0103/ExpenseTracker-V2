@@ -61,6 +61,7 @@ final class ComposeForm {
     this.draft,
     Entry? refunded,
     this.brokerDiscount = defaultBrokerDiscount,
+    this.brokerMinimums = BrokerMinimums.standard,
   }) : refunded = refunded ?? ledger.entryQueryService.originalOf(draft) {
     mode = ComposeMode.of(type);
     trade = type.index >= EntryType.buy.index ? type : EntryType.buy;
@@ -93,9 +94,10 @@ final class ComposeForm {
   /// The spending refunded: given, or named by the draft taken up (D79).
   Entry? refunded;
 
-  /// The phone-wide broker's discount, in basis points of the full fee:
-  /// the preference 券商手續費折扣, for a trade's account without its own.
+  /// The phone's broker discount (basis points of the full fee, for an
+  /// account without its own) and least fees (D136), as the settings say.
   final int brokerDiscount;
+  final BrokerMinimums brokerMinimums;
 
   late ComposeMode mode;
   late EntryType trade;

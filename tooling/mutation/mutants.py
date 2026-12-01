@@ -395,9 +395,9 @@ M('report',RSV,'rows.sort((a, b) => b.$2.compareTo(a.$2));','rows.sort((a, b) =>
 M('report',RSV,'if (e.spending == 0) continue;','if (e.spending != 0) continue;')
 M('report',RSV,'var credit = -_accounts.resolve(person).opening;','var credit = _accounts.resolve(person).opening;')
 M('report',RSV,'credit += paid;','credit -= paid;')  # 13
-M('report',RSV,'if (countsOn(e.date, _today())) e,','e,')  # 14 owedBy as of today
-M('report',RSV,'if (left[e.id]! > 0) (e, left[e.id]!),','if (left[e.id]! >= 0) (e, left[e.id]!),')  # 15
-M('report',RSV,'for (final e in lent.reversed)','for (final e in lent)')
+M('report',RSV,'if (countsOn(e.date, _today()) && !without.contains(e.id)) e,','if (!without.contains(e.id)) e,')  # 14 owedBy as of today
+M('report',RSV,'if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),','if (id != openingId && left[id]! >= 0) (entries[id]!, left[id]!),')  # 15
+M('report',RSV,'for (final id in lent.reversed)','for (final id in lent)')
 M('report',RSV,'.fold(0, (total, e) => total + e.earning);','.fold(0, (total, e) => total + e.spending);')
 M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
 M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
@@ -413,7 +413,7 @@ M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e i
 M('report',RSV,'int spentOn(DateTime day) => countedOn(\n    _entries.onDay(day),\n    _today(),\n  ).fold','int spentOn(DateTime day) => _entries.onDay(day).fold')
 M('report',RSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
 M('report',RSV,'..sort((a, b) => b.$2.compareTo(a.$2)),','..sort((a, b) => a.$2.compareTo(b.$2)),')  # merchantStats order
-M('report',RSV,"_cache.remember(('owedBy', person, _today()), () {","_cache.remember(('owedBy', person), () {")
+M('report',RSV,"'owedBy',\n          person,\n          _today(),","'owedBy',\n          person,")
 M('report',RSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
 M('report',RSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
 M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.merchant] = (counts[e.merchant] ?? 0) + 2;')

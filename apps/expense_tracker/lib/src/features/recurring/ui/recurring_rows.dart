@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/glyphs.dart';
@@ -121,7 +122,7 @@ class RecurringRow extends StatelessWidget {
           alignment: Alignment.center,
           child: GlyphIcon(glyph, size: 20, color: AppColors.muted),
         )
-      : SquareIcon(glyph, color, size: 40);
+      : SquareIcon(glyph, color, size: IconTile.row);
 
   /// The amount, over a tag in [color] with the [next] date when there is
   /// one.

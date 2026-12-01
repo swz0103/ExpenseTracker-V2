@@ -51,7 +51,6 @@ abstract final class KeyWords {
       '完成後，舊的密碼檔與舊救援碼再也打不開這台手機上的帳本。\n\n'
       '但已經存在的舊備份（雲端硬碟、資料夾、Google 系統備份、匯出的檔案）仍可用當時的密碼或救援碼打開。'
       '完成後會列出這支手機與雲端硬碟上的舊備份，確認後可刪除；其他地方的請自行刪除。生物辨識解鎖與備份密碼需要重新設定。';
-  static const resetGo = '重設';
   static const resetDone = '金鑰已重設。舊的救援碼不再適用，請抄下新的';
 
   /// After a reset (D15): the backups still sealed with the old keys.

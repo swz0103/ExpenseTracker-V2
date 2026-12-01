@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
@@ -85,7 +86,7 @@ class ReminderPhoneStrip extends StatelessWidget {
             onPressed: good ? onTest : fix,
             style: solidButton(
               deepOf(color),
-              minimumSize: Size(0, 48),
+              minimumSize: Size(0, Space.target),
               radius: Radii.large,
             ),
             child: Text(
@@ -414,7 +415,7 @@ mixin CalendarActions on State<RemindersSection> {
         await linkCalendar(calendar);
       },
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: const BoxConstraints(minHeight: Controls.row),
         child: Row(
           children: [
             Text(
@@ -440,7 +441,7 @@ mixin CalendarActions on State<RemindersSection> {
 
   /// 不再同步: closes the [panel] and stops writing to the calendar.
   Widget _stopSync(BuildContext panel, CalendarSync calendar) => TextButton(
-    style: wordButton(AppColors.danger, minimumSize: Size(0, 48)),
+    style: wordButton(AppColors.danger, minimumSize: Size(0, Space.target)),
     onPressed: () {
       Navigator.of(panel).pop();
       forgetCalendar(calendar);
