@@ -66,6 +66,11 @@ final class TrashRepository implements TrashReader {
   /// Whether the entry [id] is in the trash.
   bool holds(String id) => _items.any((t) => t.entry.id == id);
 
+  /// The entry the trash holds under [id] now, as it was last deleted;
+  /// null when it holds none.
+  Entry? entryOf(String id) =>
+      _items.where((t) => t.entry.id == id).firstOrNull?.entry;
+
   /// The deleted entries that name the account [id].
   List<Trashed> mentioning(String id) => [
     for (final t in _items)

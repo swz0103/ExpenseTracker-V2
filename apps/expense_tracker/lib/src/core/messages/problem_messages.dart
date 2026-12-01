@@ -10,7 +10,8 @@ import '../ledger/ledger.dart'
         RecordRefused,
         ReloadFailed,
         StayedInBook,
-        StayedInTrash;
+        StayedInTrash,
+        GoneForGood;
 import 'trash_messages.dart';
 import 'validation_messages.dart';
 
@@ -47,6 +48,7 @@ String? actionableProblem(Object error) => switch (error) {
   ReloadFailed() => '帳本無法重新讀取，請重新打開 App；畫面上的內容可能與已儲存的不同',
   RecordRefused(:final first) => validationMessage(first),
   StayedInTrash(:final count) => stayedInTrashNote(count),
+  GoneForGood(:final count) => goneForGoodNote(count),
   StayedInBook(:final count) => stayedInBookNote(count),
   NameTaken() => '這個分類名稱已經有了，或是保留給「全部支出」「轉帳」等用途',
   MoneyException(code: MoneyError.precision) => '金額的小數位數太多',
