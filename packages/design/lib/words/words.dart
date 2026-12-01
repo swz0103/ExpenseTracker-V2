@@ -1,0 +1,98 @@
+/// Words the app says in many places, kept here so each reads the same
+/// everywhere and changes in one place: the kinds of money, the actions
+/// on a panel, and the names of what a book holds. A page writes
+/// `Words.income`, never '收入' itself (`design_rules_test`).
+abstract final class Words {
+  // The kinds of money.
+  static const income = '收入';
+  static const expense = '支出';
+
+  /// Spending given back: an income entry that refunds an expense.
+  static const refund = '退款';
+  static const transfer = '轉帳';
+  static const dividend = '股息';
+  static const investment = '投資';
+  static const fee = '手續費';
+
+  /// A loan repayment's interest, its fee (D131).
+  static const interest = '利息';
+  static const lend = '代墊';
+
+  /// A card's cashback and its annual fee: the tag and the note an entry
+  /// of either carries; what it is, is its mark (D52).
+  static const reward = '回饋';
+  static const annualFee = '年費';
+
+  // What the book is worth (D63): what is held, what is owed, and the two
+  // together.
+  static const netWorth = '淨資產';
+  static const assets = '資產';
+  static const debts = '負債';
+
+  // What a book holds.
+  static const account = '帳戶';
+
+  /// An account's kind, as its form names the choice, and the two kinds
+  /// its pills name short.
+  static const accountKind = '類型';
+  static const bankKind = '銀行';
+  static const walletKind = '支付';
+  static const category = '分類';
+  static const tag = '標籤';
+  static const merchant = '商家';
+
+  /// An e-invoice: the tag an invoice entry carries, and the word its
+  /// number follows in the note (`invoiceNote`).
+  static const invoice = '發票';
+  static const receipt = '收據';
+  static const date = '日期';
+  static const amount = '金額';
+  static const note = '備註';
+
+  /// What an amount in a foreign currency is worth at home, in NT$: the
+  /// form's row, an entry's details and what asks for it. Not the column
+  /// of an imported file, which is `homeAmountColumn` (台幣金額).
+  static const homeWorth = '折合新台幣';
+
+  // Actions.
+  static const cancel = '取消';
+  static const delete = '刪除';
+
+  /// What accepts a panel or a pick (D81: 完成, never 確定 or 好了).
+  static const done = '完成';
+
+  /// What closes a panel that only tells.
+  static const gotIt = '知道了';
+  static const edit = '編輯';
+  static const add = '新增';
+  static const back = '返回';
+
+  /// A form's main button (D81: 儲存).
+  static const save = '儲存';
+
+  /// Put away, to come back (D81: 封存), and brought back (恢復).
+  static const archive = '封存';
+  static const unarchive = '恢復';
+
+  /// A change just made taken back, from its note (D81: 復原; D82).
+  static const undo = '復原';
+
+  /// An account with money left, settled into another as it is put away.
+  static const settleArchive = '結清封存';
+
+  /// What a person owed from the start of the book and still owes.
+  static const owedFromStart = '期初欠款';
+
+  /// Kept as it is, not archived (review 35).
+  static const keep = '保留';
+
+  // Leaving a form with changes (D83).
+  static const discardAsk = '要捨棄修改嗎？';
+  static const discard = '捨棄';
+  static const keepEditing = '繼續編輯';
+
+  // Days and months.
+  static const today = '今天';
+  static const previousMonth = '上個月';
+  static const nextMonth = '下個月';
+}

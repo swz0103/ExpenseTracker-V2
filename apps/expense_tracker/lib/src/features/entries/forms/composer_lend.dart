@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import '../../../core/design_system/dialogs.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
 import '../model/compose_form.dart';

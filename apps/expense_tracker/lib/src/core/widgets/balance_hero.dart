@@ -2,16 +2,20 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../ledger/ledger.dart' show Ledger;
-import '../design_system/glyphs.dart';
-import '../design_system/haptics.dart';
-import '../design_system/theme.dart';
-import '../design_system/components.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/components.dart';
+
 import 'shown_amounts.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 /// The page's main card for a stretch of time: what is left of [income]
 /// after [expense] as the figure, in ink or in the spending colour when

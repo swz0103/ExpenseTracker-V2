@@ -81,7 +81,9 @@ final class CategoryCommands {
     EntryImages? trash,
   ]) {
     Entry? moved(Entry e) =>
-        e.category == from || e.parts.any((p) => p.$1 == from)
+        e.category == from ||
+            e.parts.any((p) => p.$1 == from) ||
+            e.feeAs == from
         ? e.withCategory(to, from: from)
         : null;
     // Each change is made first: `unit?.` would skip its argument too.

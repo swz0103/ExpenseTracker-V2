@@ -1,7 +1,7 @@
 import 'package:core/constants/category_colors.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Name, mark, colour and income of [c].

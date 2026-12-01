@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/app_mark.dart';
-import '../../../../core/design_system/theme.dart';
-import '../../../../core/design_system/components/buttons.dart';
-import '../../../../core/design_system/keys.dart';
-import '../../../../core/design_system/shape.dart';
-import '../../../../core/design_system/spacing.dart';
+import 'package:design/app_mark.dart';
+import 'package:design/theme.dart';
+import 'package:design/components/buttons.dart';
+import 'package:design/keys.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import '../../../../core/widgets/diagnostics_button.dart';
 
 /// The page every lock screen form sits on: the mark, a [title], a

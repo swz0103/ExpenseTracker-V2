@@ -27,6 +27,7 @@ const recordFields = <String, Set<String>>{
     'months',
     'repay',
     'payFrom',
+    'loanStart',
     'brokerDiscount',
     'closes',
     'history',
@@ -69,6 +70,9 @@ const recordFields = <String, Set<String>>{
     'received',
     'group',
     'mark',
+    'settles',
+    'feeAs',
+    'feeAsId',
   },
   'budget': {'category', 'categoryId', 'limit', 'warning', 'carry', 'since'},
   'recurring': {

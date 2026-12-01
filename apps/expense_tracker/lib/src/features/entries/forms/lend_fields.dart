@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../../design_system/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 import '../model/compose_form.dart';
 import 'compose_actions.dart';

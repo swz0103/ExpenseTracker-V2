@@ -16,5 +16,10 @@ extension type const IntentType(String value) implements Object {}
 /// Who registered an intent type, an amender or an account.
 extension type const OwnerId(String value) implements Object {}
 
+/// The slot a value is kept under in an intent's amendments: the key of
+/// `LedgerIntent.amendments`, an `Amender`'s slot, and the composer's
+/// `Slot` that fills it, one id for the three.
+extension type const SlotId(String value) implements String {}
+
 /// The code of a currency an amount is kept in, such as `TWD`.
 extension type const CurrencyCode(String value) implements Object {}

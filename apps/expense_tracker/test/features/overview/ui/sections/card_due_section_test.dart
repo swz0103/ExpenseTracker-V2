@@ -2,7 +2,7 @@
 /// account list and on 總覽.
 library;
 
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_card.dart';

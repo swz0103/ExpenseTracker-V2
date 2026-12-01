@@ -1,9 +1,8 @@
 // ENT-04: what the calculator shows is what it keeps. A sum that is not
 // an amount says why, and 完成 waits instead of keeping another amount.
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart'
-    show AppColors;
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart' show AppColors;
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../model/tag_summary.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 // The blocks of a tag's summary card (TagSummaryCard, on 標籤與商家 and
 // the tag's own page).

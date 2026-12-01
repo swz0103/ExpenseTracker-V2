@@ -3,7 +3,8 @@ import 'package:core/foundation_values.dart'
 import 'package:core/percent/percent.dart' show percent;
 import 'package:domain/credit_cards.dart' show CardBillStatus, CardSchedule;
 
-import '../../../core/formatting/words.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/ledger/ledger.dart';
 
 /// What a card's page shows, worked out from the book: the last statement

@@ -7,8 +7,9 @@ import '../../../core/messages/lock_messages.dart';
 import '../../../core/platform/app_files.dart';
 import '../../../core/platform/ledger_folder.dart';
 import '../../../core/platform/startup_state.dart';
-import '../../../../design_system/display/amount.dart' show megabytes;
-import '../../../../design_system/display/date.dart';
+
+import 'package:design/display/amount.dart' show megabytes;
+import 'package:design/display/date.dart';
 
 /// What the lock screen reads of a backup chosen to restore, apart from
 /// the screen itself: what the file says of itself, and a backup on

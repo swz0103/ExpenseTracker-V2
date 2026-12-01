@@ -4,7 +4,7 @@
 library;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/recurring/forms/recurring_editor.dart';
 import 'package:flutter/material.dart';

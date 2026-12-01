@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/haptics.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/platform/preferences.dart';
 import '../model/overview_blocks.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/spacing.dart';
 
 /// Lets the person put 總覽's blocks in another order and hide some;
 /// each change is kept at once.

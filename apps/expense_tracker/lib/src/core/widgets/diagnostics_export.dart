@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../design_system/feedback.dart';
+import 'package:design/feedback.dart';
+
 import '../diagnostics/error_log.dart';
 import '../ledger/persistence/quarantine.dart';
 import '../messages/diagnostics_messages.dart';

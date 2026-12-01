@@ -5,7 +5,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../../design_system/display/status.dart';
 
 import 'package:core/foundation_values.dart'

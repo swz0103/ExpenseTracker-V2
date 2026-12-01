@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/app_mark.dart';
-import '../../../../core/design_system/theme.dart';
-import '../../../../core/design_system/components/buttons.dart';
-import '../../../../core/design_system/keys.dart';
-import '../../../../core/design_system/shape.dart';
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/motion.dart';
-import '../../../../core/design_system/password_field.dart' show SecretKeyboard;
-import '../../../../core/formatting/words.dart';
+import 'package:design/app_mark.dart';
+import 'package:design/theme.dart';
+import 'package:design/components/buttons.dart';
+import 'package:design/keys.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/motion.dart';
+import 'package:design/password_field.dart' show SecretKeyboard;
+import 'package:design/words/words.dart';
+
 import '../../../../core/widgets/diagnostics_button.dart';
 
 /// Opening a ledger with its password, on the welcome's ground: the mark

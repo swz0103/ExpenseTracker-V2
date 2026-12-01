@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/dialogs.dart' show confirm;
-import '../../../core/design_system/feedback.dart' show showNote;
+import 'package:design/dialogs.dart' show confirm;
+import 'package:design/feedback.dart' show showNote;
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/recurring_messages.dart';
 

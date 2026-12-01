@@ -1,5 +1,6 @@
 import '../../../core/ledger/ledger.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 /// What a stretch of days came to: income, spending, and spending by
 /// category.

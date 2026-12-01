@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../../design_system/display/amount.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/design_system.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/widgets/icons.dart';
 import '../model/compose_form.dart';
 import 'choice_strip.dart';
 import 'compose_actions.dart';
 import 'compose_chips.dart';
 import 'compose_widgets.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 /// 常用 under the amount of a new entry: a spending or income used often,
 /// or a transfer, to start from with one tap.

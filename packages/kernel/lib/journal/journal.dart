@@ -63,7 +63,7 @@ final class Journal {
         throw _Abort(UnknownIntentType(intent.id, old.type));
       }
       for (final slot in intent.amendments.keys) {
-        if (!spec.amendable || registry.amenderOf(slot) == null) {
+        if (!spec.amendable || registry.amenderOf(SlotId(slot)) == null) {
           throw _Abort(UnknownAmendment(intent.id, slot));
         }
       }
@@ -130,10 +130,10 @@ final class Journal {
   List<String> _streamsOf(IntentSpec spec, LedgerIntent intent) => [
     ...spec.streamsOf(intent),
     for (final a in registry.amenders)
-      if (intent.amendments.containsKey(a.slot))
+      if (intent.amendments.containsKey(a.slot.value))
         ...?a.streams?.call(
           spec.touchesOf(intent),
-          intent.amendments[a.slot],
+          intent.amendments[a.slot.value],
           accounts,
         ),
   ];
@@ -217,7 +217,7 @@ final class Journal {
       if (posted is! Lines) break;
       posted = amender.amend((
         intent: intent,
-        value: intent.amendments[amender.slot],
+        value: intent.amendments[amender.slot.value],
         lines: posted.lines,
         context: context,
       ));

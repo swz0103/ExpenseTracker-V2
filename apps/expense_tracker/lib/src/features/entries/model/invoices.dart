@@ -1,5 +1,6 @@
-import '../../../../design_system/display/amount.dart';
-import '../../../core/formatting/words.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/ledger/ledger.dart';
 
 // Exception to ledger words: the categories a merchant's name hints at,
