@@ -290,7 +290,7 @@ Review round 45. LOG-01 and REC-01 were already fixed (R5 holds a foreign day wi
 
 ## fixed in FIX-R45
 
-- LOG-06 (2.4): a purchase goes to the trash with its refunds and comes back with them; a refund whose purchase is gone for good is not put back (D127, review 44 1). `p2_4_accounts_test.dart`; `test/core/ledger/commands/entry_commands_test.dart` ("D127: …"); `test/features/entries/ui/trash_section_test.dart`.
+- LOG-06 (2.4): a purchase goes to the trash with its refunds and comes back with them; emptying a purchase from the trash for good empties its refunds there with it (D127, review 44 1, D141). `p2_4_accounts_test.dart`; `test/core/ledger/commands/entry_commands_test.dart` ("D127: …"); `test/features/entries/ui/trash_section_test.dart`.
 - ENT-02 (4.2): spending split in NT$ moved to a foreign account ends its split, under its first part's category, so no split is shown that is saved as none (review 43 5). `p4_2_forms_test.dart`; `test/features/entries/model/compose_form_test.dart` ("R43 5: …").
 - ACC-03 (2.4): a balance typed on an account with records is written as a 對帳調整 entry dated today, so its history, a card's closed statements and past net worth stay (D130 provisional, review 51 1); it still counts as 其他支出/其他收入 until ACC-01. `p2_4_accounts_test.dart` (two tests).
 - ACC-02 (2.4): an account with records keeps its kind; one without changes only when asked first, its balance and rules starting over; a kind set any other way is not saved; a card is never offered to an account in another currency (D125, review 43 4). `p2_4_accounts_test.dart`; `test/features/accounts/model/account_form_test.dart` ("D125: …"), `test/features/accounts/forms/account_editor_state_test.dart`.

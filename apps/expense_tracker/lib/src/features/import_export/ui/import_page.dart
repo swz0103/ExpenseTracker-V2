@@ -103,7 +103,10 @@ class _ImportPageState extends State<_ImportPage> {
   /// not shown.
   var _reading = 0;
 
-  Future<void> _read() async {
+  /// Reads [_text] again; [keepLeft] keeps the lines the person unticked,
+  /// as a flip of the reading does (the same rows, read the other way:
+  /// review 73 #5).
+  Future<void> _read({bool keepLeft = false}) async {
     final ledger = widget.ledger;
     final reading = ++_reading;
     final found = widget.invoices
@@ -116,7 +119,7 @@ class _ImportPageState extends State<_ImportPage> {
           );
     if (!mounted || reading != _reading) return;
     setState(() {
-      _left.clear();
+      if (!keepLeft) _left.clear();
       _found = found;
     });
   }
@@ -323,7 +326,7 @@ class _ImportPageState extends State<_ImportPage> {
             color: _color,
             onFlip: () {
               _signs = found.signs.flipped;
-              _read();
+              _read(keepLeft: true);
             },
           ),
         const SizedBox(height: Space.s2),

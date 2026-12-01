@@ -16,6 +16,7 @@ import 'platform.dart';
 import 'quiet_failures.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
+import '../core/ledger/journal/module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
@@ -102,6 +103,10 @@ final class LifecycleServices {
         )
       : null;
 
+  /// The modules, installed once (review 62 #9): the journal's reader
+  /// and the screens (PlatformServices.modules) share them.
+  final modules = ModuleRegistry(installModules);
+
   /// Where the book is kept, with the market's gateway.
   late final dataSource = SqlLedgerDataSource(
     vault.store,
@@ -115,7 +120,7 @@ final class LifecycleServices {
     // and not brought up while the copy cannot be kept (D19).
     beforeUpgrade: () => keepUpgradeBackup(backupManager.keepBeforeUpgrade),
     keepsJournal: true,
-    modules: installModules,
+    modules: modules,
   )..onJournalDamaged = startup.journalDamaged;
 
   Ledger? _ledger;

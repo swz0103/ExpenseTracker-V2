@@ -8,6 +8,7 @@ import 'package:ledger_postings/model/vocabulary.dart';
 import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
 import '../journal/book_mapping.dart';
+import '../journal/module_registry.dart';
 import '../journal/parity.dart';
 import '../journal/replay.dart';
 import '../journal/valuation.dart';
@@ -50,12 +51,11 @@ final class JournalKeeper {
     this._postApart,
     this._fault = _unheard,
     this.compares = true,
-    this._modules = valueAsTheApp,
-  });
+    ModuleRegistry? modules,
+  }) : _modules = modules ?? ModuleRegistry();
 
-  /// Adds the modules' contributions (their balance-sheet claims) to the
-  /// journal's reader: the app's composition root (app/modules.dart).
-  final void Function(Contributions contributions, ModuleHost host) _modules;
+  /// The modules (their balance-sheet claims), installed once (app/modules.dart).
+  final ModuleRegistry _modules;
 
   /// Told of each fault of the journal's work, as it is logged: a page of
   /// its tables found damaged is the data source's to act on (D102).
@@ -136,14 +136,14 @@ final class JournalKeeper {
 
   /// The journal's sums, as the comparison reads them.
   BookReader get reader {
-    final contributions = Contributions();
+    final contributions = _modules.contributions;
     BookReader read() =>
         BookReader(_store, _journal!.accounts, contributions, homeCurrency);
     final valuer = appValuer(
       holdings: _ledger!.holdings,
       market: _ledger!.marketData,
     );
-    _modules(contributions, ModuleHost(valuer: valuer, reader: read));
+    _modules.bind(valuer: valuer, reader: read);
     return read();
   }
 

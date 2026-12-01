@@ -165,16 +165,20 @@ void main() {
       expect(trashed(ledger), isEmpty);
     });
 
-    test('a refund among the group whose purchase is gone for good is said '
-        'once (review 25)', () {
+    test('a refund among the group goes for good with its purchase, and '
+        'the rest of the group comes back (D141; was review 25)', () {
       final ledger = book20(refundIn: 'G');
       ledger.entryCommands.remove('buy');
       ledger.entryCommands.removeAll(['g1', 'g2', 'ref']);
-      ledger.entryCommands.discardTrashed(
+      final emptied = ledger.entryCommands.discardTrashed(
         ledger.trash.all.where((t) => t.entry.id == 'buy').toList(),
       );
+      expect(emptied, 2);
+      expect(trashed(ledger), ['g1', 'g2']);
       final g1 = ledger.trash.all.firstWhere((t) => t.entry.id == 'g1');
-      expect(ledger.entryCommands.holdsOf(g1), [isA<OriginalGone>()]);
+      expect(ledger.entryCommands.holdsOf(g1), isEmpty);
+      expect(ledger.entryCommands.restoreTrashed(g1), isTrue);
+      expect(trashed(ledger), isEmpty);
     });
   });
 
@@ -316,15 +320,12 @@ void main() {
       },
     );
 
-    test('with no purchase in the trash: gone for good, then the account', () {
+    test('emptying the purchase empties its refund with it (D141)', () {
       final ledger = book();
       ledger.entryCommands.discardTrashed(
         ledger.trash.all.where((t) => t.entry.id == 'buy').toList(),
       );
-      expect(ledger.entryCommands.holdsOf(refundOf(ledger)), [
-        isA<OriginalGone>(),
-        isA<ClosedAccounts>(),
-      ]);
+      expect(ledger.trash.all, isEmpty);
     });
 
     test('a hold left unagreed changes nothing, in either order', () {
@@ -904,16 +905,15 @@ void main() {
       expect(trashed(ledger), isEmpty);
     });
 
-    test('a refund whose purchase is gone for good stays in the trash', () {
+    // D141: left in the trash, it could never be put back.
+    test('a refund goes for good with its purchase (D141)', () {
       final ledger = book20();
       ledger.entryCommands.removeAll(['buy']);
-      ledger.entryCommands.discardTrashed(
+      final emptied = ledger.entryCommands.discardTrashed(
         ledger.trash.all.where((t) => t.entry.id == 'buy').toList(),
       );
-      final ref = ledger.trash.all.single;
-      expect(ledger.entryCommands.holdsOf(ref), [isA<OriginalGone>()]);
-      expect(ledger.entryCommands.restoreTrashed(ref), isFalse);
-      expect(trashed(ledger), ['ref']);
+      expect(emptied, 2);
+      expect(trashed(ledger), isEmpty);
       expect(ledger.entries.byId('ref'), isNull);
     });
   });

@@ -357,12 +357,7 @@ final class EntryCommands {
       return null;
     }
     _recurring.replaceExisting(skipping);
-    final trashed = Trashed(
-      removed,
-      _context.today,
-      order: _entries.orderOf(removed.id),
-      letGo: letGo[removed.id],
-    );
+    final trashed = _book.trashed(removed, _context.today, letGo[removed.id]);
     _trash.put(trashed);
     _context.keep(
       WriteBatch(
@@ -396,12 +391,7 @@ final class EntryCommands {
     _recurring.replaceExisting(skipping);
     final trashed = [
       for (final (_, e) in removed)
-        Trashed(
-          e,
-          _context.today,
-          order: _entries.orderOf(e.id),
-          letGo: letGo[e.id],
-        ),
+        _book.trashed(e, _context.today, letGo[e.id], found),
     ];
     _trash.putAll(trashed);
     _context.keep(
@@ -491,6 +481,7 @@ final class EntryCommands {
       _told.report(StayedInTrash(1));
       return false;
     }
+    entry = _book.unlinkedWhereBooked([entry]).single;
     if (!_book.tryCheck([entry])) return false;
     // Back in its own place, as in [restoreAll].
     _entries.restoreAt(entry, _entries.orderOf(entry.id));
