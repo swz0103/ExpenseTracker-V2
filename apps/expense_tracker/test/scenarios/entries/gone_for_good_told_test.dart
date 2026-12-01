@@ -93,4 +93,35 @@ void main() {
     expect(told, isA<GoneForGood>());
     expect((told as GoneForGood).count, 3);
   });
+
+  test('review 76, 7: a purchase still live in the book only leaves the '
+      'trash; its refund there and its receipt photo stay', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 10, 1),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 1000)],
+      categories: const [],
+      entries: [_buy()],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      // Back in the book, as by an undo, with its trash record kept.
+      trash: [
+        Trashed(_buy(), DateTime.utc(2026, 9, 25)),
+        Trashed(
+          _refund('ref', DateTime.utc(2026, 9, 22), 100),
+          DateTime.utc(2026, 9, 25),
+        ),
+      ],
+      receipts: const {'buy': 'buy.jpg'},
+    );
+    expect(
+      l.entryCommands.discardTrashed([
+        l.trash.all.firstWhere((t) => t.entry.id == 'buy'),
+      ]),
+      1,
+    );
+    expect(_trashIds(l), ['ref']);
+    expect(l.entries.byId('buy'), isNotNull);
+    expect(l.receipts.of('buy'), 'buy.jpg');
+  });
 }
