@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/findable.dart';
 import 'package:design/glyphs.dart';
@@ -344,7 +345,7 @@ class _Row extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SquareIcon(glyph, color, size: 40),
+          SquareIcon(glyph, color, size: IconTile.row),
           const SizedBox(height: Space.s2),
           OneLine(
             title,

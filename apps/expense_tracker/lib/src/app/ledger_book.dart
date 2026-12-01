@@ -27,6 +27,9 @@ final class LedgerBook implements BookView, BookEdits {
     start: a.kind == AccountKind.loan
         ? ledger.balanceService.loanStart(a)
         : null,
+    lastPaid: a.kind == AccountKind.loan
+        ? ledger.balanceService.loanLastPaid(a.id)
+        : null,
   );
 
   static Topic _topic(BookTopic topic) => switch (topic) {

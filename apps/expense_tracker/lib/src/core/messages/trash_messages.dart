@@ -28,6 +28,9 @@ const originalGoneNote = '這筆退款的原消費已永久刪除，無法再放
 
 /// Why an undo left [count] deleted entries in the trash (D78): what they
 /// need is asked there, one entry at a time.
+String goneForGoodNote(int count) =>
+    '${countOf(count, CountUnit.entries)}已從「最近刪除」永久刪除，無法復原';
+
 String stayedInTrashNote(int count) =>
     '${countOf(count, CountUnit.entries)}沒有復原：用到已封存的帳戶，或退款的原消費不在帳本。'
     '它們留在「最近刪除」，可以在那裡逐筆放回。';

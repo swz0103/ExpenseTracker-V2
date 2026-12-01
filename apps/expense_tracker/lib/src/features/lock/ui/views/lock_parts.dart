@@ -91,7 +91,7 @@ class LockForm extends StatelessWidget {
           onPressed: busy || waiting != null ? null : onSubmit,
           style: solidButton(
             AppColors.accent,
-            minimumSize: Size.fromHeight(48),
+            minimumSize: Size.fromHeight(Space.target),
             radius: Radii.large,
           ),
           child: busy ? const BusyMark() : Text(action),

@@ -133,7 +133,10 @@ class _FilterButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            constraints: const BoxConstraints(
+              minWidth: Space.target,
+              minHeight: Space.target,
+            ),
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: on ? Space.s3 : Space.s4,

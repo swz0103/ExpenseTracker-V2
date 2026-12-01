@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -67,7 +68,7 @@ class BalanceHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(icon, AppColors.accent, size: 30),
+              SquareIcon(icon, AppColors.accent, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Expanded(child: OneLine(label, style: accentLabel)),
               if (note case final words?) OneLine(words, style: mutedSmall),

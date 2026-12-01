@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
@@ -207,7 +208,7 @@ class TagPage extends StatelessWidget {
                     lead: SquareIcon(
                       iconFor(ledger.category(e.category).icon),
                       shownColor(Color(ledger.category(e.category).color)),
-                      size: 42,
+                      size: IconTile.row,
                     ),
                     title: e.title,
                     detail: '${e.category} · ${formatMd(e.date)}',

@@ -175,7 +175,7 @@ void main() {
       ),
     );
     expect(find.text('5'), findsOneWidget);
-    await go(tester, ['清除', '套用']);
+    await go(tester, ['清除篩選', '套用']);
     final filter = got.single!;
     expect(filter.count, 0);
     expect(filter.least, isNull);

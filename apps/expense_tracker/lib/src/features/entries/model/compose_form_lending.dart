@@ -36,8 +36,14 @@ extension Lending on ComposeForm {
         received = entry.amount;
         amount = arrived;
       }
-      // The sums it was ticked against, as kept.
-      paying = {...entry.settles};
+      // The sums it was ticked against, as kept; what was owed from the
+      // start as its row's id.
+      paying = {
+        for (final id in entry.settles)
+          TransferDrafts.namesOpening(id)
+              ? TransferDrafts.openingOwedId(to)
+              : id,
+      };
     }
   }
 
@@ -75,6 +81,28 @@ extension Lending on ComposeForm {
     }
     lent = [for (final m in others) (m.to!, m.amount)];
     amount = members.fold(0, (sum, m) => sum + m.amount);
+    // The form holds the whole group, so its NT\$ worth is the whole's:
+    // one's own share's, which saving scales down to that share again
+    // (review 64, 1); kept as it was, each save halved it.
+    final mine = own.isEmpty ? null : own.first;
+    final worth = mine?.home;
+    if (mine != null && mine.amount > 0 && worth != null) {
+      // To the nearest NT\$, halves up.
+      final twice = BigInt.from(worth) * BigInt.from(amount) * BigInt.two;
+      final share = BigInt.from(mine.amount);
+      home = ((twice + share) ~/ (share * BigInt.two)).toInt();
+    }
+  }
+
+  /// Receives into [id] instead (review 64, 2): paying back, what the
+  /// person pays stays what it was in their currency, and is worked out
+  /// again in the new account's.
+  void receiveInto(String id) {
+    final owed = lendingBack ? paidBack : null;
+    account = id;
+    home = null;
+    received = null;
+    if (owed != null && owed > 0) _payBack(owed);
   }
 
   /// The ids of the entries the form was opened from: one, or all those
@@ -143,8 +171,9 @@ extension Lending on ComposeForm {
   /// ticked and the amount all they owe.
   void payAll() {
     if (to.isEmpty) return;
-    paying = {for (final (e, _) in ledger.reportService.owedBy(to)) e.id};
-    final owed = ledger.balanceService.balance(to);
+    final sums = owedSums;
+    paying = {for (final (e, _) in sums) e.id};
+    final owed = sums.fold(0, (sum, o) => sum + o.$2);
     if (owed > 0) _payBack(owed);
   }
 
@@ -169,11 +198,11 @@ extension Lending on ComposeForm {
   void togglePaying(String id) {
     paying = {...paying};
     if (!paying.remove(id)) paying.add(id);
-    final kept = ledger.reportService
-        .owedBy(to)
-        .fold(0, (sum, o) => paying.contains(o.$1.id) ? sum : sum + o.$2);
-    final left = ledger.balanceService.balance(to) - kept;
-    _payBack(left < 0 ? 0 : left);
+    final left = owedSums.fold(
+      0,
+      (sum, o) => paying.contains(o.$1.id) ? sum + o.$2 : sum,
+    );
+    _payBack(left);
   }
 
   /// The sums ticked as paid back, oldest first, which a payback keeps
@@ -181,7 +210,7 @@ extension Lending on ComposeForm {
   List<String> get settlesTicked => lendingBack
       ? [
           for (final (e, _) in owedSums.reversed)
-            if (paying.contains(e.id)) e.id,
+            if (paying.contains(e.id)) TransferDrafts.settledAs(e),
         ]
       : const [];
 
@@ -189,9 +218,11 @@ extension Lending on ComposeForm {
   int get owedNow => to.isEmpty ? 0 : ledger.balanceService.balance(to);
 
   /// The sums the person in [to] still owes, each with what is left of
-  /// it.
-  List<(Entry, int)> get owedSums =>
-      to.isEmpty ? const [] : ledger.reportService.owedBy(to);
+  /// it, as the book stands without what is being changed (review 62,
+  /// 2): the sums a payback paid off are listed again when it is opened.
+  List<(Entry, int)> get owedSums => to.isEmpty
+      ? const []
+      : ledger.reportService.owedBy(to, without: openedIds);
 
   /// What a sum owed was for: its note, or the merchant or note of the
   /// spending it was paid in; 代墊 without any.

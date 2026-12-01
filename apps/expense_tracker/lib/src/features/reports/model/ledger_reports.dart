@@ -28,9 +28,9 @@ final class LedgerReports implements ReportReads {
   int netWorthAt(DateTime day) => ledger.balanceService.netWorthAt(day);
 
   @override
-  // Exception to as-of-today: a stretch's reader; Report takes each
-  // entry through countedOn.
   List<Entry> inMonth(int year, int month) =>
+      // Exception to as-of-today: a stretch's reader; Report takes each
+      // entry through countedOn.
       ledger.entries.inMonth(year, month);
 
   @override

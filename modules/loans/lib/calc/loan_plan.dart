@@ -1,4 +1,5 @@
-import 'package:core/time/month_arithmetic.dart' show monthIndex;
+import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
+import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 
 /// How a loan is paid back: the same each month (本息平均攤還), the same
 /// share of the loan each month (本金平均攤還), or only the interest.
@@ -167,11 +168,45 @@ int monthsGone(DateTime start, DateTime today) {
   return months < 0 ? 0 : months;
 }
 
+/// How many of a loan's payments, the first due on [start] and one each
+/// month on its day after, are behind by [today] (review 62, 1): the
+/// payment days before [today], and one more when a payment into the
+/// loan, the latest being [lastPaid], is booked after the last of them
+/// and by [today] — this period's, paid on its day or early. What is
+/// owed already counts every payment booked, so the months left are
+/// counted the same way. A payment not yet booked after its day passed
+/// counts as made: the schedule moves on with the calendar.
+int paymentsMade(DateTime start, DateTime today, {DateTime? lastPaid}) {
+  final day = dayOf(today);
+  final first = dayOf(start);
+  final before = day.isAfter(first)
+      ? monthsGone(first, day) + (day.day == first.day ? 0 : 1)
+      : 0;
+  if (lastPaid == null) return before;
+  final paid = dayOf(lastPaid);
+  if (paid.isAfter(day)) return before;
+  if (before > 0 && !paid.isAfter(_dueDay(first, before - 1))) return before;
+  return before + 1;
+}
+
+/// The [index]th payment day of a loan first paid on [first]: its day of
+/// the month, or the month's last day when the month is shorter.
+DateTime _dueDay(DateTime first, int index) {
+  final month = monthStart(first, index);
+  final last = daysInMonth(month.year, month.month);
+  return DateTime.utc(
+    month.year,
+    month.month,
+    first.day > last ? last : first.day,
+  );
+}
+
 /// The plan of what is still [owed] on a loan of [months] first paid on
 /// [start], at [rate] and paid back by [repay], over the months left by
-/// [today] (D131, review 53, 2): a payment, early repayment or rate
-/// change shows in it, as the bank works it out. Null without a start, or
-/// once the term is over.
+/// [today] ([paymentsMade], the latest payment booked being [lastPaid];
+/// D131, review 53, 2): a payment, early repayment or rate change shows
+/// in it, as the bank works it out. Null without a start, or once the
+/// term is over.
 LoanPlan? currentLoanPlan({
   required int? owed,
   required int? rate,
@@ -179,21 +214,22 @@ LoanPlan? currentLoanPlan({
   required LoanRepay repay,
   required DateTime? start,
   required DateTime today,
+  DateTime? lastPaid,
 }) {
   if (start == null || months == null) return null;
   return loanPlan(
     amount: owed,
     rate: rate,
-    months: months - monthsGone(start, today),
+    months: months - paymentsMade(start, today, lastPaid: lastPaid),
     repay: repay,
   );
 }
 
 /// This month's payment of a loan, split into its interest and its
 /// principal (D131): the first period of what is still [owed] over the
-/// months left by [today], counted from the first payment on [start]
-/// (the whole term before it). Null while a term is missing, or once it
-/// is over.
+/// months left by [today] ([paymentsMade] from the first payment on
+/// [start], the latest booked being [lastPaid]; the whole term before
+/// it). Null while a term is missing, or once it is over.
 LoanPeriod? currentLoanPeriod({
   required int? owed,
   required int? rate,
@@ -201,9 +237,12 @@ LoanPeriod? currentLoanPeriod({
   required LoanRepay repay,
   required DateTime? start,
   required DateTime today,
+  DateTime? lastPaid,
 }) {
   if (months == null) return null;
-  final left = start == null ? months : months - monthsGone(start, today);
+  final left = start == null
+      ? months
+      : months - paymentsMade(start, today, lastPaid: lastPaid);
   return loanSchedule(
     amount: owed,
     rate: rate,

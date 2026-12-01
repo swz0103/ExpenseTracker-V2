@@ -49,7 +49,7 @@ class Segments extends StatelessWidget {
                   },
                   child: AnimatedContainer(
                     duration: Motion.of(context, Motion.short4),
-                    constraints: const BoxConstraints(minHeight: 48),
+                    constraints: const BoxConstraints(minHeight: Space.target),
                     padding: const EdgeInsets.symmetric(vertical: Space.s2),
                     decoration: BoxDecoration(
                       color: i == selected ? AppColors.white : null,
@@ -64,7 +64,7 @@ class Segments extends StatelessWidget {
                         fontWeight: i == selected
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: i == selected ? selectedColor : AppColors.accent,
+                        color: i == selected ? selectedColor : AppColors.muted,
                       ),
                     ),
                   ),
@@ -195,7 +195,10 @@ class TapArea extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: press,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(
+            minWidth: Space.target,
+            minHeight: Space.target,
+          ),
           child: Center(widthFactor: 1, heightFactor: 1, child: child),
         ),
       ),
@@ -267,7 +270,7 @@ class ChoicePill extends StatelessWidget {
       child: Container(
         height: 36,
         width: fill ? double.infinity : null,
-        constraints: const BoxConstraints(minWidth: 48),
+        constraints: const BoxConstraints(minWidth: Space.target),
         padding: const EdgeInsets.symmetric(horizontal: Space.s2),
         decoration: BoxDecoration(
           color: selected ? chosenFill(AppColors.accent) : background,

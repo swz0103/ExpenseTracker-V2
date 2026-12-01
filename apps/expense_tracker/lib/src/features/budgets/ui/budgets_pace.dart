@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../../design_system/display/status.dart';
@@ -119,7 +120,7 @@ class _Figure extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SquareIcon(glyph, color, size: 36),
+          SquareIcon(glyph, color, size: IconTile.row),
           const SizedBox(width: Space.s2),
           Expanded(
             child: Column(

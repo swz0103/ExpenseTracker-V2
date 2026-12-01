@@ -209,7 +209,12 @@ class _TreemapPainter extends CustomPainter {
         fontWeight: FontWeight.w600,
         color: treemapWords(faded: faded),
       );
-      paintText(canvas, name, label, rect.center, maxWidth: rect.width - 8);
+      // On a short block the label sits below the 3 dp rule, not on it
+      // (review 65 #5); on a tall one, centred.
+      final at = rect.height < 24
+          ? rect.center + const Offset(0, 1.5)
+          : rect.center;
+      paintText(canvas, name, label, at, maxWidth: rect.width - 8);
     }
   }
 

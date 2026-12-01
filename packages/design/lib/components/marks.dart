@@ -141,7 +141,7 @@ class ToggleRow extends StatelessWidget {
         child: InkWell(
           onTap: tap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: Space.target),
             child: child,
           ),
         ),

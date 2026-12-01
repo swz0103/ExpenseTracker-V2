@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -137,7 +138,7 @@ class _CompareSectionState extends State<CompareSection> {
                   borderRadius: BorderRadius.circular(Radii.medium),
                   onTap: () => _choose(against),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
+                    constraints: const BoxConstraints(minHeight: Space.target),
                     child: Center(
                       child: Text(
                         against == _Against.custom && _custom != null
@@ -351,7 +352,7 @@ class _MovedChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SquareIcon(book.glyphOf(category), color, size: 28),
+          SquareIcon(book.glyphOf(category), color, size: IconTile.inline),
           const SizedBox(width: Space.s2),
           Flexible(
             child: Text(

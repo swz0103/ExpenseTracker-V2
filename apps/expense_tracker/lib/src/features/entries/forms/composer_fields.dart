@@ -53,10 +53,7 @@ extension ComposerFields on ComposerState {
           : () async {
               final picked = await chooseAccount(label, form.account);
               if (picked == null) return;
-              update(() {
-                form.account = picked;
-                form.home = null;
-              });
+              update(() => form.receiveInto(picked));
             },
     );
   }

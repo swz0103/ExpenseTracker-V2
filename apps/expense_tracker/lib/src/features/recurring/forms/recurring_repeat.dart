@@ -43,7 +43,10 @@ class _RepeatSheetState extends State<RepeatSheet> {
         borderRadius: BorderRadius.circular(Radii.medium),
         onTap: () => setState(onTap),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(
+            minHeight: Space.target,
+            minWidth: Space.target,
+          ),
           child: Center(
             child: Text(
               label,
@@ -59,27 +62,32 @@ class _RepeatSheetState extends State<RepeatSheet> {
     ),
   );
 
-  Widget _days() => CardGrid(columns: 7, gap: 6, [
+  /// [cells] in as many columns, up to [most], as leave each one
+  /// [Space.target] wide (review 55 #6): seven days across on a wide
+  /// phone, fewer rows of wider cells on a narrow one.
+  Widget _fit(int most, List<Widget> cells) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = Space.s1;
+      final fits = ((box.maxWidth + gap) / (Space.target + gap)).floor();
+      return CardGrid(columns: fits.clamp(1, most), gap: gap, cells);
+    },
+  );
+
+  Widget _days() => _fit(7, [
     for (var d = 1; d <= 31; d++)
       _cell('$d', _f.day == d, () => _f.setDayOfMonth(d)),
   ]);
 
   /// The days of the week, from Sunday, to choose which a weekly item
   /// falls on.
-  Widget _weekdays() => Row(
-    children: [
-      for (final (i, name) in weekdayNames.indexed) ...[
-        if (i > 0) const SizedBox(width: Space.s2),
-        Expanded(
-          child: _cell(
-            name,
-            weekdayIndex(_f.start) == i,
-            () => _f.setWeekday(weekdayAt(i)),
-          ),
-        ),
-      ],
-    ],
-  );
+  Widget _weekdays() => _fit(7, [
+    for (final (i, name) in weekdayNames.indexed)
+      _cell(
+        name,
+        weekdayIndex(_f.start) == i,
+        () => _f.setWeekday(weekdayAt(i)),
+      ),
+  ]);
 
   /// 哪個月 and 哪一天: the month and the day a yearly item falls on.
   Widget _dayOfYear() => Column(
@@ -87,14 +95,14 @@ class _RepeatSheetState extends State<RepeatSheet> {
     children: [
       const Text('哪個月', style: mutedSmall),
       const SizedBox(height: Space.s2),
-      CardGrid(columns: 6, gap: 6, [
+      _fit(6, [
         for (var m = 1; m <= 12; m++)
           _cell('$m', _f.start.month == m, () => _f.setMonthOfYear(m)),
       ]),
       const SizedBox(height: Space.s3),
       const Text('哪一天', style: mutedSmall),
       const SizedBox(height: Space.s2),
-      CardGrid(columns: 7, gap: 6, [
+      _fit(7, [
         for (var d = 1; d <= 31; d++)
           _cell('$d', _f.start.day == d, () {
             final s = _f.start;

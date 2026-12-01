@@ -26,6 +26,9 @@ final class AccountForm {
   AccountForm(this.ledger, {this.old})
     : name = old?.name ?? '',
       balance = _startBalance(ledger, old),
+      opening = _startOpening(old),
+      _balanceAtOpen = _startBalance(ledger, old),
+      _openingAtOpen = _startOpening(old),
       limit = '${old?.limit ?? ''}',
       kind = old?.kind ?? AccountKind.bank,
       icon = old?.icon,
@@ -39,15 +42,24 @@ final class AccountForm {
       months = '${old?.loan?.months ?? ''}',
       repay = old?.loan?.repay ?? LoanRepay.even,
       payFrom = old?.loan?.payFrom,
+      start = old == null ? null : ledger.balanceService.loanStart(old),
       discount = discountTyped(old?.brokerDiscount);
 
   final Ledger ledger;
+
+  /// The balance as it was when the form opened: left so, saving neither
+  /// adjusts it nor sets it.
+  final String _balanceAtOpen;
+
+  /// The opening as it was when the form opened.
+  final String _openingAtOpen;
 
   /// Every field as typed or chosen, to tell whether the form changed
   /// since it opened (D83).
   List<Object?> get fields => [
     name,
     balance,
+    opening,
     limit,
     kind,
     icon,
@@ -61,6 +73,7 @@ final class AccountForm {
     months,
     repay,
     payFrom,
+    start,
     discount,
     fundInto,
   ];
@@ -72,6 +85,10 @@ final class AccountForm {
 
   /// The balance as typed: what is owed, for a card or loan.
   String balance;
+
+  /// The opening as typed, what was owed at the start for a card or
+  /// loan (D134): what the account held before its first record.
+  String opening;
 
   /// A card's credit limit as typed.
   String limit;
@@ -98,6 +115,34 @@ final class AccountForm {
   String months;
   LoanRepay repay;
   String? payFrom;
+
+  /// A loan's 開始日, the day of its first payment, as chosen (D135):
+  /// as its terms keep it, else the first payment into it; null for a
+  /// new loan until chosen, which then starts at its first payment.
+  DateTime? start;
+
+  /// The first payment into the loan being changed; null for a new one
+  /// or one with none yet. [start] is no later than it.
+  DateTime? get firstPaid =>
+      old == null ? null : ledger.balanceService.loanFirstPaid(old!.id);
+
+  /// What is wrong with [start]: after the first payment into the loan,
+  /// whose schedule would then count that payment as made early.
+  String? get startProblem {
+    final chosen = start;
+    final first = firstPaid;
+    if (!loan || chosen == null || first == null) return null;
+    return chosen.isAfter(first) ? LoanFormWords.startAfterFirstPaid : null;
+  }
+
+  /// [start] as kept on the terms: null while it is the first payment and
+  /// the terms kept none, so it moves with that payment as before.
+  DateTime? get _keptStart {
+    final chosen = start;
+    if (chosen == null) return null;
+    if (old?.loan?.start == null && chosen == firstPaid) return null;
+    return chosen;
+  }
 
   /// The account's own broker discount as typed (0.6, 2.8 折); empty
   /// takes the phone-wide one.
@@ -148,7 +193,7 @@ final class AccountForm {
           months: typedMonths,
           repay: repay,
           payFrom: payFrom,
-          start: old?.loan?.start,
+          start: _keptStart,
         )
       : null;
 
@@ -156,15 +201,16 @@ final class AccountForm {
   LoanPlan? get plan => switch (old) {
     // A loan being changed: on what it still owes over the months left
     // (review 53, 2), the new rate applying to that.
-    final old? when ledger.balanceService.loanStart(old) != null =>
-      currentLoanPlan(
-        owed: -ledger.balanceService.balance(old.id),
-        rate: typedRate,
-        months: typedMonths,
-        repay: repay,
-        start: ledger.balanceService.loanStart(old),
-        today: ledger.today,
-      ),
+    // From the 開始日 as chosen (D135).
+    final old? when start != null => currentLoanPlan(
+      owed: -ledger.balanceService.balance(old.id),
+      rate: typedRate,
+      months: typedMonths,
+      repay: repay,
+      start: start,
+      today: ledger.today,
+      lastPaid: ledger.balanceService.loanLastPaid(old.id),
+    ),
     _ => loanPlan(
       amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
       rate: typedRate,
@@ -183,6 +229,58 @@ final class AccountForm {
     if (account == null) return '';
     final balance = ledger.balanceService.balance(account.id);
     return plainIn(account.kind.isDebt ? -balance : balance, account.currency);
+  }
+
+  /// [account]'s opening as its field shows it: what is owed, for a
+  /// card or loan.
+  static String _startOpening(Account? account) {
+    if (account == null) return '';
+    final opening = account.opening;
+    return plainIn(account.kind.isDebt ? -opening : opening, account.currency);
+  }
+
+  /// Whether the 期初餘額 field is shown (D134): on an account with
+  /// records in the book, where 目前餘額 writes a 對帳調整 instead. A new
+  /// account's 目前餘額 is its opening.
+  bool get opensApart {
+    final before = old;
+    return before != null && ledger.accountCommands.inBook(before.id);
+  }
+
+  /// Whether the book has records dated before [old]'s first one (D134):
+  /// one more written back to then changes 目前餘額, which the opening
+  /// can be changed to keep.
+  bool get backdatedAhead {
+    final before = old;
+    if (before == null) return false;
+    final own = ledger.balanceService.entriesOf(before.id);
+    if (own.isEmpty) return false;
+    final first = own.last.date;
+    // Exception to as-of-today: a record of any day may be older than the account's first.
+    return ledger.entries.all.any((e) => e.date.isBefore(first));
+  }
+
+  /// Whether the balance was typed over since the form opened.
+  bool get _balanceTyped => balance != _balanceAtOpen;
+
+  /// Whether the opening was typed over since the form opened.
+  bool get _openingTyped => opensApart && opening != _openingAtOpen;
+
+  /// What is wrong with the opening as typed: not an amount, or typed
+  /// with the balance at once (each moves the other).
+  String? get openingProblem {
+    if (!_openingTyped) return null;
+    if (_balanceTyped) return OpeningWords.bothChanged;
+    return typedProblem(
+      parseAmount(opening, scale: Currency.scaleOf(_balanceCurrency)),
+    );
+  }
+
+  /// The opening typed, in the ledger's sign; null when not changed.
+  int? get typedOpening {
+    if (!_openingTyped || openingProblem != null) return null;
+    final typed = _amountOf(opening, _balanceCurrency) ?? 0;
+    return kind.isDebt ? -typed : typed;
   }
 
   /// Whether the account's kind can no longer change: entries, deleted
@@ -258,7 +356,12 @@ final class AccountForm {
       if (kind != _kindAgreed || !kindOffered(kind)) return kindNotAgreedWords;
     }
     return found.isEmpty
-        ? balanceProblem ?? rateProblem ?? limitProblem ?? discountProblem
+        ? balanceProblem ??
+              openingProblem ??
+              rateProblem ??
+              startProblem ??
+              limitProblem ??
+              discountProblem
         : validationMessage(found.first);
   }
 
@@ -368,7 +471,7 @@ final class AccountForm {
       before.id,
       name.trim(),
       kind,
-      before.opening,
+      typedOpening ?? before.opening,
       icon: icon,
       closingDay: terms.closingDay,
       dueDay: terms.dueDay,
@@ -418,6 +521,9 @@ final class AccountForm {
       return true;
     }
     ledger.accountCommands.updateAccount(account);
+    // A changed opening moves the balance with it (D134), as the
+    // balance left as it opened does not set it back.
+    if (typedOpening != null || !_balanceTyped) return true;
     final typed = typedBalance;
     if (typed != null && typed != ledger.balanceService.balance(account.id)) {
       ledger.accountCommands.setBalance(account.id, typed);
@@ -433,7 +539,7 @@ final class AccountForm {
   /// another currency (no adjustment without a rate): its opening moves.
   Entry? _adjustment(Account account, {required String id}) {
     final typed = typedBalance;
-    if (old == null || typed == null) return null;
+    if (old == null || typed == null || !_balanceTyped) return null;
     if (typed == ledger.balanceService.balance(account.id)) return null;
     if (!ledger.accountCommands.inBook(account.id)) return null;
     return reconcile(
@@ -445,13 +551,16 @@ final class AccountForm {
     );
   }
 
-  /// The line under the balance when saving writes a 對帳調整, with its
-  /// sign; null when it moves the opening instead.
+  /// The line under the balance when saving writes a 對帳調整, signed by
+  /// how the field changes; null when it moves the opening instead.
   String? get adjustmentAhead {
     if (old == null || problem != null) return null;
     final entry = _adjustment(build(), id: '');
     if (entry == null) return null;
-    final sign = entry.type == EntryType.expense ? '−' : '+';
+    // Signed as the field changes (review 63, 2): typing 1,500 where a
+    // card owes 1,000 is +500, though the entry is spending.
+    final change = typedBalance! - ledger.balanceService.balance(old!.id);
+    final sign = (kind.isDebt ? -change : change) < 0 ? '−' : '+';
     return FlowWords.reconcileAhead(
       reconcileNote,
       '$sign${amountIn(entry.amount, currency)}',
