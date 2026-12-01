@@ -120,4 +120,17 @@ final class ReportBook implements ReportReads {
 
   @override
   ReportCategory category(String name) => reads.category(name);
+
+  /// The same book as another of equal [reads] and [view] and the same
+  /// [looks]: a page's report is kept for it across rebuilds, each of
+  /// which makes the book anew (review 71, 1).
+  @override
+  bool operator ==(Object other) =>
+      other is ReportBook &&
+      other.reads == reads &&
+      other.view == view &&
+      identical(other.looks, looks);
+
+  @override
+  int get hashCode => Object.hash(reads, view, identityHashCode(looks));
 }

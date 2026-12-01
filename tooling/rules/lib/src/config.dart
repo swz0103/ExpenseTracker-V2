@@ -177,6 +177,7 @@ const statusWordScopes = ['$appLib/'];
 const statusWordOwners = [
   '$appLib/design_system/display/status.dart',
   '$appLib/design_system/display/status_messages.dart',
+  'packages/design/lib/words/status_words.dart',
 ];
 
 /// Owner of calendar arithmetic (rule B4): core's time folder.

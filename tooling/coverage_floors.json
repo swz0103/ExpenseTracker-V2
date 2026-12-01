@@ -5,7 +5,7 @@
   "packages/ledger/entries": 96,
   "modules/loans": 99,
   "modules/import_export": 99,
-  "modules/reports": 93,
+  "modules/reports": 97,
   "packages/ledger/postings": 99,
   "packages/ledger/trade_costs": 99,
   "packages/shell": 97,

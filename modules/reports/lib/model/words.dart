@@ -3,6 +3,7 @@
 library;
 
 import 'package:design/words/words.dart';
+import 'package:design/words/status_words.dart';
 
 /// The words of a report's periods, of its comparison and of its page.
 abstract final class ReportWords {
@@ -33,7 +34,7 @@ abstract final class ReportWords {
   /// Under a report whose period holds 預定 entries: how many, and what
   /// they will spend once their days come (D25).
   static String planned(int count, String spending) =>
-      '預定 $count 筆 · 支出 $spending，到日期才計入';
+      '${StatusWords.planned} $count 筆 · 支出 $spending，到日期才計入';
 
   /// A category's spending against last year's same stretch, read aloud
   /// (review 47 3): 較去年同期多 5%, or 少; 與去年同期持平 for no change
