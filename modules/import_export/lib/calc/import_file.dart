@@ -167,6 +167,26 @@ const readApartFrom = 100000;
 /// half a frame at 60 Hz.
 const importSlice = Duration(milliseconds: 8);
 
+/// Whether a slice of reading ([importSlice]) is spent, for
+/// [importCsvApart]'s `due`: the screen is drawn then. The slice starts
+/// again on the first call after a yes, once the screen has been drawn,
+/// so a slow frame does not eat the next slice (review 79 #1). [elapsed]
+/// is the time gone by, a stopwatch's unless a test gives its own.
+bool Function() sliceDue({Duration Function()? elapsed}) {
+  final watch = elapsed == null ? (Stopwatch()..start()) : null;
+  final now = elapsed ?? () => watch!.elapsed;
+  var start = now();
+  var yielded = false;
+  return () {
+    if (yielded) {
+      start = now();
+      yielded = false;
+    }
+    if (now() - start <= importSlice) return false;
+    return yielded = true;
+  };
+}
+
 /// A file read as CSV: its records, or the line of a quote that cannot
 /// be read.
 typedef CsvRead = ({List<CsvRecord>? rows, int? unreadable});

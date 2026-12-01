@@ -319,4 +319,24 @@ void main() {
     expect(none, isNull);
     expect(why, unreadableColumnWords('稅', 'amount:notANumber'));
   });
+
+  test('review 79 #1: a slow frame does not eat the next slice', () {
+    var time = Duration.zero;
+    final due = sliceDue(elapsed: () => time);
+    // Steps of 1 ms until a slice is spent, then a 12 ms frame drawn.
+    int stepsToSlice() {
+      var steps = 0;
+      do {
+        time += const Duration(milliseconds: 1);
+        steps++;
+      } while (!due());
+      time += const Duration(milliseconds: 12);
+      return steps;
+    }
+
+    // A whole slice of steps each time, not one step and a yield, as
+    // when the frame counted against the slice after it.
+    final slices = [for (var i = 0; i < 4; i++) stepsToSlice()];
+    expect(slices, everyElement(greaterThan(importSlice.inMilliseconds)));
+  });
 }
