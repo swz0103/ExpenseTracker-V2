@@ -16,7 +16,6 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/platform/picked_file.dart';
-import '../model/import_book.dart' show importBookOf;
 import '../model/import_export.dart';
 import 'import_read_notes.dart';
 import '../../../core/ledger/ledger.dart';
@@ -564,5 +563,28 @@ class _BigChoice extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// What an import reads from [ledger], its trash walked once.
+ImportBook importBookOf(Ledger ledger) {
+  final ids = <String>{};
+  final groups = <String>{};
+  for (final t in ledger.trash.all) {
+    ids.add(t.entry.id);
+    if (t.entry.group case final group?) groups.add(group);
+  }
+  return ImportBook(
+    accounts: ledger.accounts,
+    recurring: ledger.recurring,
+    inTrash: ids.contains,
+    groupInTrash: groups.contains,
+    categories: ledger.categories,
+    entries: ledger.entries,
+    entryQueryService: ledger.entryQueryService,
+    entryValidator: ledger.entryValidator,
+    marketData: ledger.marketData,
+    today: ledger.today,
+    newId: ledger.newId,
   );
 }
