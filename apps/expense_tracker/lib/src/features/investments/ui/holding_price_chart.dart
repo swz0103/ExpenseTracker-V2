@@ -245,6 +245,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
     final paid = buys?.fold(0, (sum, e) => sum + e.amount) ?? 0;
     final buyPrice = buy == null || shares == 0 ? null : paid / shares;
     final many = buys != null && buys.length > 1;
+    final sharesText = groupDigits(shares);
     // A span starting, or ending, on a month's average moved roughly that
     // much, counted from the average (review 74 #1).
     final fromAverage = first != null && _averages.contains(first.$1);
@@ -268,9 +269,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
                   TextSpan(
                     text: many
                         ? '${formatYM(buy.date)} '
-                              '${ChartWords.boughtMany(buys.length, groupDigits(shares))}'
+                              '${ChartWords.boughtMany(buys.length, sharesText)}'
                         : '${formatYMd(buy.date)} '
-                              '${ChartWords.bought(groupDigits(shares))}',
+                              '${ChartWords.bought(sharesText)}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                     children: [
                       if (buyPrice != null)
