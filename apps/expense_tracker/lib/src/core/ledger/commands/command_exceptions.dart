@@ -54,14 +54,19 @@ final class KeepFailed extends LedgerProblem implements CarriedFault {
 
 /// An undo could not put back [count] entries: they were emptied from
 /// the trash since, so they are gone for good (review 65 #3).
+/// Told with it, in one note, any [also] that kept others of the same
+/// undo out (review 68 #2): a refusal, or a [StayedInTrash].
 final class GoneForGood extends LedgerProblem {
-  GoneForGood(this.count);
+  GoneForGood(this.count, {this.also});
 
   /// How many entries are gone.
   final int count;
 
+  /// What else the same undo was told, after these were found gone.
+  final LedgerProblem? also;
+
   @override
-  String toString() => 'GoneForGood($count)';
+  String toString() => 'GoneForGood($count${also == null ? '' : ', $also'})';
 }
 
 /// An undo put back only part of what was deleted, or none of it: [count]

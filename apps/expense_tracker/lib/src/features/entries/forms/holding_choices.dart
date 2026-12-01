@@ -1,3 +1,4 @@
+import 'package:core/money/typed_text.dart' show searchKey;
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
@@ -42,12 +43,13 @@ class _HoldingChoicesState extends State<HoldingChoices> {
   @override
   Widget build(BuildContext context) {
     final ledger = widget.ledger;
-    final words = _typed.trim().toLowerCase();
+    // Matched as 紀錄's search matches (review 67 #4).
+    final words = searchKey(_typed);
     final cards = <Widget>[
       for (final h in ledger.holdings.all)
         if (words.isEmpty ||
-            h.code.toLowerCase().contains(words) ||
-            h.name.toLowerCase().contains(words))
+            searchKey(h.code).contains(words) ||
+            searchKey(h.name).contains(words))
           HoldingCard(
             code: h.code,
             name: shortHoldingName(h),

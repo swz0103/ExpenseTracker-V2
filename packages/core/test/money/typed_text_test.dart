@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:core/money/typed_text.dart';
 import 'package:test/test.dart';
 
@@ -72,5 +74,74 @@ void main() {
     expect(plainText('é'), 'é');
     expect(plainText('🇹🇼'), '🇹🇼');
     expect(plainText('👨‍👩‍👧'), '👨‍👩‍👧');
+  });
+
+  test('review 67 #4: the one-pass key is the full key, for any text', () {
+    // The full path, as it was before the one-pass check.
+    const marks = {
+      0x3002: 0x2E,
+      0xFF61: 0x2E,
+      0x3001: 0x2C,
+      0xFF64: 0x2C,
+      0x300C: 0x22,
+      0x300D: 0x22,
+      0x300E: 0x22,
+      0x300F: 0x22,
+      0xFF62: 0x22,
+      0xFF63: 0x22,
+      0x301C: 0x7E,
+    };
+    String full(String text) => String.fromCharCodes([
+      for (final c in halfWidth(plainText(text)).runes) marks[c] ?? c,
+    ]).toLowerCase().replaceAll('臺', '台').replaceAll(RegExp(r'\s+'), '');
+    const pool = [
+      'a',
+      'Z',
+      '9',
+      '.',
+      '午',
+      '餐',
+      '臺',
+      '台',
+      'É',
+      'Σ',
+      ' ',
+      '\t',
+      '\n',
+      '\u00a0',
+      '\u00ad',
+      '\u200b',
+      '\u202e',
+      '\u2028',
+      '\u3000',
+      '。',
+      '「',
+      '〜',
+      'Ａ',
+      '～',
+      '\ufeff',
+      '👨‍👩‍👧',
+      '\u0000',
+      '\u0085',
+      '\u1680',
+      '\u180e',
+      '\u205f',
+      'İ',
+      'ß',
+    ];
+    final random = Random(67);
+    for (var i = 0; i < 5000; i++) {
+      final text = [
+        for (var j = random.nextInt(8); j > 0; j--)
+          pool[random.nextInt(pool.length)],
+      ].join();
+      expect(
+        searchKey(text),
+        full(text),
+        reason: text.runes.toList().toString(),
+      );
+    }
+    expect(searchKey('Lunch 午餐'), 'lunch午餐');
+    expect(searchKey('Lunch'), 'lunch');
   });
 }

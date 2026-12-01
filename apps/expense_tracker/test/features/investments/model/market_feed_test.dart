@@ -97,6 +97,64 @@ final class _Exchanges implements MarketTransport {
   }
 }
 
+/// TWSE for a chart back five years (D137): every month of 2330 has a
+/// close on its 10th, and each year report a figure for every month.
+final class _FiveYears implements MarketTransport {
+  final asked = <Uri>[];
+
+  /// Time passed, as the gateway's pauses between requests add it up.
+  var elapsed = Duration.zero;
+
+  /// When each request was sent.
+  final sentAt = <Duration>[];
+
+  int get yearReports => asked.where((u) => u.path.contains('FMSRFK')).length;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    asked.add(uri);
+    sentAt.add(elapsed);
+    if (uri == MarketDataGateway.twseUri) return MarketResponse(200, _twse);
+    final date = uri.queryParameters['date']!;
+    final year = int.parse(date.substring(0, 4));
+    final roc = year - 1911;
+    if (uri.path.contains('FMSRFK')) {
+      return MarketResponse(
+        200,
+        jsonEncode({
+          'stat': 'OK',
+          'fields': ['年度', '月份', '最高價', '最低價', '加權(A/B)平均價'],
+          'data': [
+            for (var m = 1; m <= 12; m++) [roc, m, '1.00', '1.00', '$m.50'],
+          ],
+        }),
+      );
+    }
+    final month = date.substring(4, 6);
+    return MarketResponse(
+      200,
+      _report([('$roc/$month/10', '${int.parse(month)}.00')]),
+    );
+  }
+}
+
+/// [inner], refusing every month or year report after the first [after].
+final class _Refusing implements MarketTransport {
+  _Refusing(this.inner, this.after);
+
+  final MarketTransport inner;
+  final int after;
+  var _sent = 0;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    if (uri.host == MarketDataGateway.twseHistoryHost && _sent++ >= after) {
+      return const MarketResponse(500, '');
+    }
+    return inner.get(uri);
+  }
+}
+
 Entry buy(Ledger ledger, String code) => Entry(
   id: ledger.newId(),
   date: DateTime.utc(2026, 9, 1),
@@ -128,7 +186,7 @@ void main() {
   /// A ledger of its own on [exchanges], with a brokerage account that
   /// bought [held], and the feed for it keeping months in [kept].
   Future<(Ledger, MarketFeed)> open(
-    _Exchanges exchanges, {
+    MarketTransport exchanges, {
     bool kept = false,
     bool gateway = true,
     List<String> held = const [],
@@ -354,7 +412,11 @@ void main() {
       () async {
         final exchanges = _Exchanges();
         await PriceMonths(ledgerDir(), seal: box.seal, open: box.open).write({
-          '2330': (otc: false, months: {'2026-08': <(DateTime, double)>[]}),
+          '2330': (
+            otc: false,
+            months: {'2026-08': <(DateTime, double)>[]},
+            figures: const {},
+          ),
         });
         final (_, feed) = await open(exchanges, kept: true);
         expect(await feed.history('2330', DateTime.utc(2026, 8)), hasLength(3));
@@ -390,6 +452,98 @@ void main() {
       expect(months, ['20260901', '20260801']);
       expect(gaps, everyElement(MarketDataGateway.defaultMonthReportGap));
       expect(gaps, isNotEmpty);
+    });
+
+    test('D137: a chart back five years is drawn whole within twenty '
+        'seconds: kept first, three months by day, then a year report a '
+        'year; the older days follow', () async {
+      final exchanges = _FiveYears();
+      final (_, chart) = await open(
+        exchanges,
+        kept: true,
+        pause: (gap) async => exchanges.elapsed += gap,
+      );
+      final from = DateTime.utc(2021, 10);
+      // Each line drawn, with the requests sent by then.
+      final drawn = <(int, List<(DateTime, double)>)>[];
+      final closes = await chart.history(
+        '2330',
+        from,
+        onPartial: (line) => drawn.add((exchanges.asked.length, line)),
+      );
+      // Nothing kept: the first line drawn is empty, before any request.
+      expect(drawn.first.$1, 0);
+      expect(drawn.first.$2, isEmpty);
+      final whole = drawn.firstWhere(
+        (d) =>
+            {for (final (day, _) in d.$2) (day.year, day.month)}.length == 60,
+      );
+      // Three months by day, then 2026, 2025 ... 2021: nine requests,
+      // the last sent 16 s in.
+      expect(whole.$1, 3 + 6);
+      expect(exchanges.yearReports, 6);
+      expect(exchanges.sentAt[whole.$1 - 1], const Duration(seconds: 16));
+      expect(
+        exchanges.sentAt[whole.$1 - 1],
+        lessThan(const Duration(seconds: 20)),
+      );
+      // Newest first throughout.
+      final days = [
+        for (final u in exchanges.asked)
+          if (!u.path.contains('FMSRFK')) u.queryParameters['date'],
+      ];
+      expect(days.take(4), ['20260901', '20260801', '20260701', '20260601']);
+      final years = [
+        for (final u in exchanges.asked)
+          if (u.path.contains('FMSRFK')) u.queryParameters['date'],
+      ];
+      expect(years, [
+        '20260101',
+        '20250101',
+        '20240101',
+        '20230101',
+        '20220101',
+        '20210101',
+      ]);
+      // The older days followed, each replacing its month's figure: the
+      // line ends as one close a month, on the 10th.
+      expect(closes, hasLength(60));
+      expect(closes.every((c) => c.$1.day == 10), isTrue);
+      expect(exchanges.asked, hasLength(3 + 6 + 57));
+      // Kept: opened again, all but this month is drawn at once, and
+      // only this month is asked.
+      final again = _FiveYears();
+      final (_, reopened) = await open(again, kept: true);
+      final first = <List<(DateTime, double)>>[];
+      await reopened.history('2330', from, onPartial: first.add);
+      expect(first.first, hasLength(59));
+      expect(again.asked, hasLength(1));
+    });
+
+    test('D137: a month\'s figure is drawn, never a close: kept when the '
+        'days are refused, and none reaches net worth', () async {
+      // Three months by day and three year reports, then refusals.
+      final refusing = _Refusing(_FiveYears(), 3 + 3);
+      final (ledger, chart) = await open(refusing, kept: true, held: ['2330']);
+      await chart.refresh(force: true);
+      final closes = await chart.history('2330', DateTime.utc(2024, 1));
+      // 2024-01 .. 2026-06 drawn from figures, at each month's start.
+      final figures = [
+        for (final c in closes)
+          if (c.$1.day == 1) c,
+      ];
+      expect(figures, hasLength(30));
+      expect(figures.first, (DateTime.utc(2024, 1), 1.5));
+      // Kept: every finished month the three year reports gave, 2024-01
+      // to 2026-08.
+      expect((await keptMonths())['2330']!.figures, hasLength(32));
+      expect(
+        ledger.marketData.history.closes.exactly(
+          '2330',
+          BusinessDate(2024, 1, 1),
+        ),
+        isNull,
+      );
     });
 
     test('are none without a connection to the exchanges', () async {
