@@ -56,7 +56,8 @@ final class LedgerFolder {
   }
 
   /// Where the ledger is kept as it was before a restore from settings.
-  Directory get beforeRestore => Directory('${directory.path}/before-restore');
+  Directory get beforeRestore =>
+      Directory('${directory.path}/${AppFiles.beforeRestore}');
 
   /// The ledgers kept before a restore from settings, newest first, to
   /// go back to one.

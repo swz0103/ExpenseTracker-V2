@@ -479,7 +479,14 @@ void main() {
         d.clock.advance(Duration(days: step));
         final id = pool[r.nextInt(pool.length)];
         if (deletedOn.containsKey(id)) continue;
-        if (live.entryCommands.remove(id) != null) deletedOn[id] = offset;
+        // A purchase goes to the trash with its refunds (D127).
+        final refunds = [for (final x in live.entries.refundsOf(id)) x.id];
+        if (live.entryCommands.remove(id) != null) {
+          deletedOn[id] = offset;
+          for (final x in refunds) {
+            deletedOn[x] = offset;
+          }
+        }
       }
       await live.settled;
       // the app stays open past midnight to day `end`: the day turning

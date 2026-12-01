@@ -193,6 +193,22 @@ final class RefundExceedsRemaining extends RecordIssue {
   final int left;
 }
 
+/// A spending changed to less than its refunds already gave back
+/// (D126): [refunded] is what they gave back.
+final class RefundedBeyondAmount extends RecordIssue {
+  const RefundedBeyondAmount(this.refunded);
+
+  final int refunded;
+}
+
+/// A spending's split changed so that the part of [category] is less
+/// than its refunds already gave back under it (D126).
+final class RefundedBeyondPart extends RecordIssue {
+  const RefundedBeyondPart(this.category);
+
+  final String category;
+}
+
 /// A part of a split of nothing, or less.
 final class SplitPartNotPositive extends RecordIssue {
   const SplitPartNotPositive();
@@ -287,6 +303,13 @@ final class LoanRateTooHigh extends RecordIssue {
 /// out of sight, the debt would be forgotten. Settled first, they may be.
 final class ArchivedOwing extends RecordIssue {
   const ArchivedOwing();
+}
+
+/// An account's kind changed while entries, deleted ones that may come
+/// back or recurring items name it (D125): its balance and the rules its
+/// entries were kept by would be read as another kind's.
+final class KindChangeInUse extends RecordIssue {
+  const KindChangeInUse();
 }
 
 /// A statement close moved where the card's schedule cannot hold it:
