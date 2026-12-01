@@ -12,12 +12,12 @@ import '../../../core/widgets/pickers.dart';
 import '../../../core/widgets/problem_note.dart';
 
 import 'package:design/glyphs.dart';
-import 'package:design/words/words.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/platform/picked_file.dart';
 import '../model/import_export.dart';
+import 'import_read_notes.dart';
 import '../../../core/ledger/ledger.dart';
 
 import 'package:design/words/done_messages.dart';
@@ -212,37 +212,7 @@ class _ImportPageState extends State<_ImportPage> {
     if (!_left.remove(index)) _left.add(index);
   });
 
-  void _skipped(Import found) {
-    showPanel<void>(
-      context,
-      (context) => CenterPanel(
-        glyph: Glyph.info,
-        color: _color,
-        title: '略過 ${found.skipped} 行',
-        detail: '這些不會匯入',
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final why in found.problems)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.s2),
-                child: Text(
-                  why,
-                  style: const TextStyle(fontSize: TextSize.body),
-                ),
-              ),
-            if (found.problems.length < found.skipped)
-              const Text('其他的看不懂或是空白行', style: mutedSmall),
-            const SizedBox(height: Space.s2),
-            const Text(duplicateRules, style: mutedSmall),
-          ],
-        ),
-        actions: [
-          PanelButton(Words.gotIt, onTap: () => Navigator.of(context).pop()),
-        ],
-      ),
-    );
-  }
+  void _skipped(Import found) => showSkippedLines(context, found, _color);
 
   @override
   Widget build(BuildContext context) {
@@ -347,25 +317,14 @@ class _ImportPageState extends State<_ImportPage> {
         // A caption under the card: how the file's 支出 were read (D139).
         // A tap reads them the other way and reads the file again.
         if (found.signsWords case final s?)
-          InkWell(
-            onTap: () {
+          SpendingSignsCaption(
+            found.signs,
+            s,
+            color: _color,
+            onFlip: () {
               _signs = found.signs.flipped;
               _read();
             },
-            child: Text.rich(
-              TextSpan(
-                text: '$s　',
-                children: [
-                  TextSpan(
-                    text: flipSpendingWords(
-                      signed: found.signs != SpendingSigns.signed,
-                    ),
-                    style: TextStyle(color: _color),
-                  ),
-                ],
-              ),
-              style: mutedSmall,
-            ),
           ),
         const SizedBox(height: Space.s2),
         _accountChoice(),
