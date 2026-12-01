@@ -76,6 +76,39 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' \
             'dev:flutter_driver:{"sdk":"flutter"}'
+      # Gradle's downloads and build cache, as android.yml keeps them (the
+      # same key); v6.1.0.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      # The emulator, made and booted once and kept with a snapshot, as the
+      # runner action documents: later runs boot from it rather than make
+      # and cold-boot a new one. The key names what the emulator is; v6.1.0.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: avd
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-google_apis-x86_64-4096M
+      - name: Make the emulator and its snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "The emulator's snapshot is made, to be kept."
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -84,7 +117,9 @@ jobs:
           target: google_apis
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          force-avd-creation: false
+          # Boots from the kept snapshot and leaves it as it was.
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: apps/expense_tracker
           # The bench, then the Android side's own tests on the phone itself:
           # the Keystore, notifications and photos (android/app/src/androidTest).

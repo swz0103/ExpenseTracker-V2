@@ -29,11 +29,13 @@ permissions:
 # waits for it. GitHub keeps only one waiting run per group, though: when
 # several pushes land during one run, the older waiting ones are cancelled
 # and only the newest is validated (and so published by android.yml), so a
-# commit in the middle of a burst can be left without a result. Pull
-# requests and manual runs each get a group of their own.
+# commit in the middle of a burst can be left without a result. A pull
+# request has one group, and a newer push to it cancels the validation of
+# the one before, whose result no one needs any more (review 56). Manual
+# runs each get a group of their own.
 concurrency:
-  group: v2-integration-validation-${{ github.event_name }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
-  cancel-in-progress: false
+  group: v2-integration-validation-${{ github.event_name }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Every pure Dart package in one job: one checkout, one SDK and one pub
