@@ -110,7 +110,7 @@ abstract final class AppColors {
   /// Dialogs, sheets and the tab bar: the same colour as [white], under
   /// its own name for where it is used.
   static const panel = white;
-  static const surface = Shade(0xFFE9ECEA, 0xFF3E4A50);
+  static const surface = Shade(0xFFE9ECEA, 0xFF38434A);
   static const selected = Shade(0xFFDCE8EC, 0xFF2C4753);
   static const ink = Shade(0xFF26323A, 0xFFCDD4D7);
   static const muted = Shade(0xFF525D63, 0xFFB8C2C6);

@@ -84,7 +84,7 @@ class OriginalEntryTile extends StatelessWidget {
 }
 
 /// The kinds of entry along the top, sharing the width; the chosen one
-/// in ink over a thick line of its colour, the others faint over a thin
+/// in ink over a thick line of its colour, the others in hint over a thin
 /// one. [onReset] adds 重填 at the end, level with the words.
 class EntryTypeTabs extends StatelessWidget {
   const EntryTypeTabs({
@@ -131,7 +131,7 @@ class EntryTypeTabs extends StatelessWidget {
                   style: TextStyle(
                     fontSize: TextSize.title,
                     fontWeight: FontWeight.w700,
-                    color: i == selected ? AppColors.ink : AppColors.faint,
+                    color: i == selected ? AppColors.ink : AppColors.hint,
                   ),
                 ),
                 on: i == selected,
@@ -148,7 +148,7 @@ class EntryTypeTabs extends StatelessWidget {
                 icon: const GlyphIcon(
                   Glyph.reset,
                   size: 20,
-                  color: AppColors.faint,
+                  color: AppColors.hint,
                 ),
               ),
               on: false,
@@ -220,8 +220,8 @@ class AmountHero extends StatelessWidget {
   final String value;
   final Color color;
 
-  /// Nothing typed yet: the 0 waits in the faint colour of a placeholder,
-  /// as the unit beside it, so it is not taken for an amount.
+  /// Nothing typed yet: the 0 waits in the grey of a placeholder (hint,
+  /// 4.5:1), as the unit beside it, not in the kind's colour of an amount.
   final bool empty;
 
   /// What a screen reader says for [value] when it is an amount with a
@@ -250,9 +250,8 @@ class AmountHero extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.title,
               fontWeight: FontWeight.w700,
-              // Says what money the figure is in, so it reads at 4.5:1
-              // (hint) once there is one; faint only beside the empty 0.
-              color: empty ? AppColors.faint : AppColors.hint,
+              // Says what money the figure is in, so it reads at 4.5:1.
+              color: AppColors.hint,
             ),
           ),
         ),
@@ -264,7 +263,7 @@ class AmountHero extends StatelessWidget {
             fontSize: TextSize.hero,
             fontWeight: FontWeight.w700,
             height: 1.1,
-            color: empty ? AppColors.faint : color,
+            color: empty ? AppColors.hint : color,
           ),
         ),
       ],

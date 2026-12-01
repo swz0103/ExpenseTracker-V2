@@ -73,6 +73,28 @@ void main() {
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
 
+  test('words on a coloured fill take wordsOn(fill)', () {
+    // onAccent is white on the light theme, made for the accent and the
+    // kind colours; on a palette colour or a person's colour it reads
+    // under 3:1 (review 55 #1). onSolid is the design system's own.
+    final kinds = RegExp(
+      r'AppColors\.(accent|positive|negative|transfer|investment|danger)\b',
+    );
+    final faults = where((s) => !s.path.startsWith(designSystem), (s) sync* {
+      final found = <PrefixedIdentifier>[];
+      s.unit.accept(_OnFills(found));
+      for (final id in found) {
+        final line = s.lineOf(id);
+        if (s.excusedAt(line, 'words on a fill')) continue;
+        final name = id.identifier.name;
+        if (name == 'onSolid' || !_onKindFill(id, kinds)) {
+          yield '${s.path}:$line: $name on a fill: use wordsOn(fill)';
+        }
+      }
+    });
+    expect(faults, isEmpty, reason: faults.join('\n'));
+  });
+
   test('panels that ask or tell come from the design system (WP-E)', () {
     // One look for every question, notice and choice: confirm, askText,
     // tell, chooseOne, pickTime, pickDateRange, a DialogBlock or a
@@ -355,4 +377,42 @@ final class _Names extends RecursiveAstVisitor<void> {
 
   static List<(String, AstNode)> of(CompilationUnit unit) =>
       (_Names()..visitCompilationUnit(unit)).found;
+}
+
+/// `AppColors.onSolid` and `AppColors.onAccent`.
+final class _OnFills extends RecursiveAstVisitor<void> {
+  _OnFills(this.found);
+  final List<PrefixedIdentifier> found;
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (node.prefix.name == 'AppColors' &&
+        (node.identifier.name == 'onSolid' ||
+            node.identifier.name == 'onAccent')) {
+      found.add(node);
+    }
+    super.visitPrefixedIdentifier(node);
+  }
+}
+
+/// Whether a widget around [node], within its own member, is filled with
+/// the accent or a kind colour: a `color:`, `backgroundColor:` or
+/// `decoration:` or `style:` beside the branch [node] sits in.
+bool _onKindFill(AstNode node, RegExp kinds) {
+  const fills = {'color', 'backgroundColor', 'decoration', 'style'};
+  for (AstNode? a = node.parent; a != null; a = a.parent) {
+    if (a is ClassMember || a is FunctionDeclaration) return false;
+    final args = switch (a) {
+      InstanceCreationExpression(:final argumentList) => argumentList,
+      MethodInvocation(:final argumentList) => argumentList,
+      _ => null,
+    };
+    if (args == null) continue;
+    for (final arg in args.arguments) {
+      if (arg is! NamedArgument || !fills.contains(arg.name.lexeme)) continue;
+      if (node.offset >= arg.offset && node.end <= arg.end) continue;
+      if (kinds.hasMatch(arg.toSource())) return true;
+    }
+  }
+  return false;
 }

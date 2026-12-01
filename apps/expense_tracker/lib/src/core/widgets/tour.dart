@@ -426,11 +426,14 @@ class _Card extends StatelessWidget {
                 ? const Icon(
                     Icons.check_rounded,
                     size: 24,
+                    // Exception to words on a fill: the tour's own accent,
+                    // light on both themes.
                     color: AppColors.onSolid,
                   )
                 : const GlyphIcon(
                     Glyph.arrow,
                     size: 21,
+                    // Exception to words on a fill: the tour's own accent.
                     color: AppColors.onSolid,
                   ),
           ),

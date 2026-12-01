@@ -18,7 +18,6 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | PKG-02 | 2.5 | p2_5_market_test.dart | yes | JPY missing from the second board is dropped from the stored rates |
 | ENT-05 | 4.2 | p4_2_forms_test.dart | yes | picking a merchant replaces the chosen account (card) with cash |
 | ENT-06 | 4.2 | p4_2_forms_test.dart | yes | editing a transfer previews fromAfter 98,000, expected 99,000 |
-| DSN-01 | 5.1 | p5_1_design_test.dart | yes | 收入 tab text is 2.21:1 on white (expects 4.5:1) |
 | IMP-01 | 6.1 | p6_1_import_test.dart | yes | a positive amount with no type column is imported as income |
 | IMP-02 | 6.1 | p6_1_import_test.dart | yes | round trip loses the US$ currency (first of 10 differences) |
 | JRN-01 | 待決定 | p2_0_journal_test.dart | yes | old shape: foreign spending/income with no worth at home, posted as the same number (1 in the kept awkward book) |
@@ -33,7 +32,11 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | JRN-10 | 待決定 | p2_0_journal_test.dart | yes | old shape: instalments on an account that is not a card (1) |
 | DAY-01 | 待決定 | r15_day_targets_test.dart | yes | 2 tests; the week strip and the recurring calendar have day cells 37-47 dp wide at 320 and 360 dp (seven across), under Android's 48 dp |
 
-28 findings covered.
+27 findings covered.
+
+## fixed in DS-1
+
+- DSN-01: `p5_1_design_test.dart` (the 收入 and 轉帳 tabs of 記一筆 read at 4.5:1 on white). The tabs not chosen are in `hint`, not `faint` (2.21:1), as is the 重填 mark beside them; `test/rules/accessibility_test.dart` now runs Android's contrast guideline on every place in both themes (review 55 #5), and `packages/design/test/theme_test.dart` holds every text colour at 4.5:1 on every ground.
 
 ## fixed in FIX-R34
 

@@ -104,15 +104,15 @@ void main() {
     expect(outcomes.single!.$1, ComposeOutcome.saved);
   });
 
-  testWidgets('F03: the untouched 0 waits faint; a typed amount is not, '
+  testWidgets('F03: the untouched 0 waits in hint; a typed amount is not, '
       'and is read out as spending', (tester) async {
     await open(tester);
     Color? colour(String figure) =>
         tester.widget<Text>(find.text(figure)).style?.color;
-    // Nothing typed: the placeholder's faint colour, in light and dark.
-    expect(colour('0'), AppColors.faint);
+    // Nothing typed: the placeholder's grey (hint), in light and dark.
+    expect(colour('0'), AppColors.hint);
     await amount(tester, '120');
-    expect(colour('−120'), isNot(AppColors.faint));
+    expect(colour('−120'), isNot(AppColors.hint));
     // Read as 金額, 支出 120 元: the direction in words, not the sign.
     expect(
       find.byWidgetPredicate(

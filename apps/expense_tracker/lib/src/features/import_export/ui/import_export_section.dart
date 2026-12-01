@@ -12,7 +12,6 @@ import '../../backup/model/backup_manager.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/widgets/pickers.dart';
@@ -297,10 +296,10 @@ class _ExportSheetState extends State<_ExportSheet> {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const GlyphIcon(
+            child: GlyphIcon(
               Glyph.arrow,
               size: 18,
-              color: AppColors.onSolid,
+              color: wordsOn(_color),
               tinted: false,
             ),
           ),
