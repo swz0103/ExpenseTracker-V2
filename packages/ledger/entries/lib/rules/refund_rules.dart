@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show Currency, Money;
+import 'package:core/time/utc_days.dart' show dayOf;
 
 import '../model/entry.dart';
 import 'issues.dart';
@@ -138,7 +139,7 @@ RefundCarry carryRefunds(
 }) {
   if (refunds.isEmpty) return const RefundsCarried([]);
   if (!sameCurrency) return const RefundsRefused(RefundedOtherCurrency());
-  if (refunds.any((r) => _dayOf(now.date).isAfter(_dayOf(r.date)))) {
+  if (refunds.any((r) => dayOf(now.date).isAfter(dayOf(r.date)))) {
     return const RefundsRefused(RefundedBeforeSpending());
   }
   final total = refunds.fold(0, (sum, r) => sum + r.amount);
@@ -206,5 +207,3 @@ bool _sameList<T>(List<T> a, List<T> b) {
   }
   return true;
 }
-
-DateTime _dayOf(DateTime d) => DateTime.utc(d.year, d.month, d.day);

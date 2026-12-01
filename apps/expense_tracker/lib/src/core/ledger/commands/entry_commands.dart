@@ -246,13 +246,16 @@ final class EntryCommands {
   /// entries [replacing] held (none for a new entry). Those kept are
   /// changed, new ones added and the rest taken away (not to the trash:
   /// they are part of the same change), with the receipt photo [receipt]
-  /// on [receiptOn], all in one batch.
+  /// on [receiptOn], all in one batch; with [updating] in place of the
+  /// account of its id, as `AccountCommands.checked` made it, when the
+  /// entries go with a change of it (D130).
   void save(
     List<Entry> entries, {
     Iterable<String> replacing = const [],
     String? receipt,
     String? receiptOn,
     String? settling,
+    Account? updating,
   }) {
     final was = {...replacing};
     // An entry deleted while its form was open is not brought back as a
@@ -296,6 +299,10 @@ final class EntryCommands {
         step();
       }
     }, trades: trades);
+    if (updating != null) {
+      _accounts.replace(updating);
+      _told.changed(const {Topic.accounts});
+    }
     final photos = <String, String?>{};
     // The refunds carried along keep their own photos.
     for (final id in {...was, ...ids}.difference(carried)) {
@@ -305,6 +312,7 @@ final class EntryCommands {
     }
     _context.keep(
       WriteBatch(
+        accounts: [?updating],
         entries: entries,
         receipts: photos,
         dropped: [for (final id in gone) (Collection.entry, id)],

@@ -60,8 +60,19 @@ final class AccountCommands {
   /// still owes money, or is owed it, is not archived ([ArchivedOwing]);
   /// an account anything names keeps its kind ([KindChangeInUse], D125).
   void updateAccount(Account account) {
-    final before = _accounts.byId(account.id);
-    if (before == null) return addAccount(account);
+    if (_accounts.byId(account.id) == null) return addAccount(account);
+    account = checked(account);
+    _accounts.replace(account);
+    _context.changed(const {Topic.accounts});
+    _context.keep(WriteBatch(accounts: [account]));
+  }
+
+  /// [account] as [updateAccount] keeps it in place of the account of its
+  /// id, written nowhere: refused with a [RecordRefused] as it refuses
+  /// one. For a change kept together with an entry
+  /// (`EntryCommands.save`'s `updating`).
+  Account checked(Account account) {
+    final before = _accounts.byId(account.id)!;
     _check(account);
     if (account.kind != before.kind && isUsed(account.id)) {
       throw RecordRefused(const [KindChangeInUse()]);
@@ -76,10 +87,7 @@ final class AccountCommands {
       closes: account.closes.isEmpty ? before.closes : null,
       history: account.history.isEmpty ? before.history : null,
     );
-    account = _rescheduled(before, account);
-    _accounts.replace(account);
-    _context.changed(const {Topic.accounts});
-    _context.keep(WriteBatch(accounts: [account]));
+    return _rescheduled(before, account);
   }
 
   /// [after] keeping [before]'s billing days for the statements closing
@@ -208,15 +216,19 @@ final class AccountCommands {
   /// trash that may come back, or a recurring item. One in use is
   /// archived rather than deleted, so nothing is left pointing nowhere.
   bool isUsed(String id) =>
-      _entries.any((e) => e.account == id || e.to == id) ||
+      inBook(id) ||
       _trash.mentionsAccount(id) ||
       _recurring.mentionsAccount(id);
+
+  /// Whether an entry in the book names [id], not one in the trash nor a
+  /// recurring item: whether the account has a past to keep (D130,
+  /// review 61 3).
+  bool inBook(String id) => _entries.any((e) => e.account == id || e.to == id);
 
   /// Whether an entry in the book or a recurring item names [id]: what
   /// keeps it from being removed, whatever the trash holds.
   bool usedOutsideTrash(String id) =>
-      _entries.any((e) => e.account == id || e.to == id) ||
-      _recurring.mentionsAccount(id);
+      inBook(id) || _recurring.mentionsAccount(id);
 
   /// The deleted entries, still in the trash, that name [id]: they keep
   /// it from being removed until they are emptied (D78).

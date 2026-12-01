@@ -24,6 +24,7 @@ class AccountEditCard extends StatelessWidget {
     required this.balanceLabel,
     required this.onColor,
     this.balanceError,
+    this.balanceNote,
   });
 
   final Color color;
@@ -36,6 +37,9 @@ class AccountEditCard extends StatelessWidget {
 
   /// What is wrong with the balance typed, shown under it.
   final String? balanceError;
+
+  /// What saving the balance typed writes, shown under it (D130).
+  final String? balanceNote;
 
   @override
   Widget build(BuildContext context) {
@@ -130,6 +134,8 @@ class AccountEditCard extends StatelessWidget {
               hintStyle: hintText,
               errorText: balanceError,
               errorMaxLines: 2,
+              helperText: balanceNote,
+              helperMaxLines: 2,
             ),
           ),
         ),
