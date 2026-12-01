@@ -360,4 +360,35 @@ void main() {
       );
     }
   });
+
+  test('a file excused its length does not grow past its size then', () {
+    // The excuse is for the file as it was, not a licence to grow
+    // (review 54 #8): each excused file is held at its size when excused,
+    // and the number is lowered as it shrinks.
+    const ceilings = {
+      'lib/src/core/design_system/glyphs.dart': 1945,
+      'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1470,
+      'lib/src/core/ledger/repositories/entry_repository.dart': 837,
+    };
+    final excused = <String>{};
+    for (final file in imports.keys) {
+      final lines = File(file).readAsLinesSync();
+      if (lines.length <= Layout.fileGuide) continue;
+      if (!excusedFile(lines, 'file length')) continue;
+      excused.add(file);
+      final most = ceilings[file];
+      expect(most, isNotNull, reason: '$file is excused: give it a ceiling');
+      expect(
+        lines.length,
+        lessThanOrEqualTo(most!),
+        reason: '$file has ${lines.length} lines, its ceiling is $most',
+      );
+      expect(
+        lines.length,
+        most,
+        reason: '$file is shorter now: lower its ceiling to ${lines.length}',
+      );
+    }
+    expect(excused, ceilings.keys.toSet(), reason: 'a ceiling left behind');
+  });
 }
