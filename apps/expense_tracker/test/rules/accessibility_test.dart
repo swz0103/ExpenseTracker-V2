@@ -77,21 +77,18 @@ void main() {
 
 /// Places whose words do not yet all read at 4.5:1, as `theme, place`:
 /// a ratchet, only to shrink. As found when DS-1 widened the check
-/// (2026-12-01): mostly the date pickers' weekday and out-of-month day
-/// names, the investment form's tabs and hero, and the more-icons sheet.
+/// (2026-12-01); DS-2 cleared the date pickers and the time wheel by
+/// taking their weekday, out-of-month and unchosen words to `hint`
+/// (review 65 #6). Left: the trade tabs, the more-icons captions,
+/// 篩選's dash, 新增帳戶's currency chip and a picked category chip.
 const lowContrast = <String>{
   'light, 篩選',
-  'light, 選日期區間',
   'light, 新增帳戶',
   'light, 帳戶 更多圖示',
-  'light, 選提醒時間',
   'light, 記一筆 投資',
-  'light, 記一筆 選日期',
   'light, review: 記一筆 買進',
-  'dark, 選日期區間',
   'dark, 帳戶 更多圖示',
   'dark, 記一筆 投資',
-  'dark, 記一筆 選日期',
   'dark, 記一筆 全部分類',
   'dark, review: 記一筆 買進',
 };

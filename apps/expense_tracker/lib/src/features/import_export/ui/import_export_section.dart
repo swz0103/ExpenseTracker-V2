@@ -207,6 +207,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     void note(String words) {
       if (messenger != null) showNoteOn(messenger, words);
     }
+
     if (backupManager == null) {
       await Clipboard.setData(ClipboardData(text: text));
       note('已複製$what');
