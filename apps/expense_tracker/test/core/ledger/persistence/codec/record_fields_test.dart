@@ -72,14 +72,6 @@ void main() {
           principal: 1,
           place: 1,
           color: 1,
-          loan: LoanTerms(
-            rate: 1,
-            months: 1,
-            repay: LoanRepay.even,
-            payFrom: 'b',
-            start: day,
-            changedOn: day,
-          ),
           closes: {day: day},
           brokerDiscount: 2800,
           history: [
@@ -89,6 +81,14 @@ void main() {
               dueDay: 10,
             ),
           ],
+        ),
+        LoanTerms(
+          rate: 1,
+          months: 1,
+          repay: LoanRepay.even,
+          payFrom: 'b',
+          start: day,
+          changedOn: day,
         ),
       ),
     );
@@ -152,13 +152,8 @@ void main() {
   test('an app from before review 76 keeps the day a loan\'s terms '
       'changed when it writes the account again', () {
     final json = accountToJson(
-      Account(
-        'car',
-        '車貸',
-        AccountKind.loan,
-        -120000,
-        loan: LoanTerms(rate: 200, changedOn: day),
-      ),
+      Account('car', '車貸', AccountKind.loan, -120000),
+      LoanTerms(rate: 200, changedOn: day),
     );
     expect(unknownFields('account', json), isNull);
     // What such an app reads, by the fields it knew: it passes over the
@@ -172,7 +167,7 @@ void main() {
       {'loanChangedOn': '2026-10-04'},
     );
     // Written back with it, this version reads the day again.
-    expect(accountFromJson(json).loan?.changedOn, day);
+    expect(loanTermsFromJson(json)?.changedOn, day);
   });
 
   test('only what this version does not read is kept', () {

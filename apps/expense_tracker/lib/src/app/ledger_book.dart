@@ -21,13 +21,13 @@ final class LedgerBook implements BookView, BookEdits {
     kind: a.kind,
     currency: a.currency,
     principal: a.principal,
-    rate: a.loan?.rate,
-    months: a.loan?.months,
-    repay: a.loan?.repay?.name,
+    rate: ledger.loanOf(a.id)?.rate,
+    months: ledger.loanOf(a.id)?.months,
+    repay: ledger.loanOf(a.id)?.repay?.name,
     start: a.kind == AccountKind.loan
         ? ledger.balanceService.loanStart(a)
         : null,
-    changedOn: a.loan?.changedOn,
+    changedOn: ledger.loanOf(a.id)?.changedOn,
     paid: a.kind == AccountKind.loan
         ? ledger.balanceService.loanPaid(a.id)
         : const [],

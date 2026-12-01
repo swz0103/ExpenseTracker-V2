@@ -18,6 +18,7 @@ $checks = @(
     @{ Path = 'packages/domain'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'packages/kernel'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'packages/ledger/entries'; Dirs = @('lib', 'test'); Coverage = $true },
+    @{ Path = 'packages/ledger/accounts'; Dirs = @('lib', 'test'); Coverage = $true },
     # The loans module: its pages make it a Flutter package, without timing gates.
     @{ Path = 'modules/loans'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The reports module: its page makes it a Flutter package; the year

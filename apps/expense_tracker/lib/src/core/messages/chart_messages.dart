@@ -17,12 +17,26 @@ abstract final class ChartWords {
   /// A day's close under the finger.
   static String close(String price) => '收盤 $price';
 
+  /// Several buys on one point, a month's average while its days are not
+  /// read: 3 筆買進 2,000 股.
+  static String boughtMany(int count, String shares) => '$count 筆買進 $shares 股';
+
+  /// What the change is counted from when the span starts on a month's
+  /// average rather than a close (review 74 #1): 自 2025/3 月均價.
+  static String sinceMonthAverage(String month) => '自 $month 月均價';
+
+  /// Before a change worked out on a month's average: roughly.
+  static const roughly = '≈';
+
   /// A month's weighted average under the finger, drawn at the month's
   /// start until its days are read (D137): 2025/7 月均價 500.
   static String monthAverage(String month, String price) => '$month 月均價 $price';
 
   /// Before how a buy stands now.
   static const thisLot = '這批 ';
+
+  /// Before how several buys on one point stand now, at their average.
+  static const theseLots = '這幾批 ';
 
   /// Why there is no line yet, or none at all.
   static const reading = '讀取收盤價…';

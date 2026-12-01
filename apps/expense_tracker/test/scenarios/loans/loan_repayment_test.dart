@@ -22,16 +22,12 @@ final class _Nowhere implements LedgerDataSource {
 void main() {
   Ledger book() => Ledger(
     today: DateTime.utc(2026, 10, 4),
+    loans: const {
+      'house': LoanTerms(rate: 250, months: 120, repay: LoanRepay.even),
+    },
     accounts: const [
       Account('bank', '銀行', AccountKind.bank, 100000),
-      Account(
-        'house',
-        '房貸',
-        AccountKind.loan,
-        -1200000,
-        principal: 1200000,
-        loan: LoanTerms(rate: 250, months: 120, repay: LoanRepay.even),
-      ),
+      Account('house', '房貸', AccountKind.loan, -1200000, principal: 1200000),
     ],
     categories: starterCategories(),
     entries: const [],

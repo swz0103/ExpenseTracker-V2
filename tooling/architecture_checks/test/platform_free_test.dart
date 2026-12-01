@@ -11,6 +11,7 @@ const platformFree = [
   'packages/domain/lib',
   'packages/kernel/lib',
   'packages/ledger/entries/lib',
+  'packages/ledger/accounts/lib',
   'modules/loans/lib/calc',
   'modules/loans/lib/model',
   'modules/reports/lib/calc',

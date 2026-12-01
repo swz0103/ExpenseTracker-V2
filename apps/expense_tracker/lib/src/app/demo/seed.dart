@@ -209,6 +209,14 @@ Ledger demoLedger({DateTime? today}) {
     quotedOn: DateTime.utc(2026, 10, 2),
     // A sample of 臺灣銀行's board, so a foreign account can be tried.
     rates: const {'USD': 32.1, 'JPY': 0.214, 'EUR': 35.6, 'CNY': 4.47},
+    loans: const {
+      'car-loan': LoanTerms(
+        rate: 250,
+        months: 60,
+        repay: LoanRepay.even,
+        payFrom: 'bank',
+      ),
+    },
     accounts: [
       Account('bank', '日常銀行', AccountKind.bank, 45000 - bankBefore),
       const Account('cash', '隨身現金', AccountKind.cash, 36000),
@@ -273,12 +281,6 @@ Ledger demoLedger({DateTime? today}) {
         -286000,
         icon: 'car',
         principal: 400000,
-        loan: LoanTerms(
-          rate: 250,
-          months: 60,
-          repay: LoanRepay.even,
-          payFrom: 'bank',
-        ),
         dueDay: 25,
       ),
       const Account(

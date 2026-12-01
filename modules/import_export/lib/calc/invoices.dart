@@ -3,14 +3,13 @@ import 'package:design/words/words.dart';
 import 'package:ledger_entries/model.dart';
 
 import '../model/words.dart';
+import 'month_entries.dart';
+
+export 'month_entries.dart';
 
 /// What the book knows of e-invoices and merchants, for an entry typed,
 /// scanned or imported alike: the category a merchant takes, and whether
 /// an invoice is in the book already.
-
-/// A month's entries, every one written, as the book keeps them: what a
-/// duplicate check looks at (`EntryReader.inMonth` in the app).
-typedef MonthEntries = Iterable<Entry> Function(int year, int month);
 
 /// The category for spending at [merchant]: [usedBefore], the one the
 /// book used last there, else one of [spending] (the book's spending

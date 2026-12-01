@@ -22,6 +22,13 @@ const corePackages = {
   'packages/design': {'packages/core', 'packages/shell'},
   'packages/ledger/trade_costs': {'packages/core'},
   'packages/ledger/entries': {'packages/core', 'packages/ledger/trade_costs'},
+  // What an account is (D142): beside entries, with the card schedules of
+  // domain; shared with the modules.
+  'packages/ledger/accounts': {
+    'packages/core',
+    'packages/domain',
+    'packages/ledger/entries',
+  },
   'packages/ledger/postings': {
     'packages/core',
     'packages/domain',
@@ -36,7 +43,8 @@ const corePackages = {
 
 /// What a module may list (D132): the core (`packages/core`, the
 /// journal's `packages/kernel`) and the shared data-type packages
-/// (`packages/domain`, `packages/ledger/entries`), with the screens'
+/// (`packages/domain`, `packages/ledger/entries`, and since D142 the
+/// account record's `packages/ledger/accounts`), with the screens'
 /// `packages/shell` and the design system `packages/design`; never
 /// another module, the ledger's posting or trade-cost packages, the data
 /// packages or the app.
@@ -45,6 +53,7 @@ const moduleMayList = {
   'packages/kernel',
   'packages/domain',
   'packages/ledger/entries',
+  'packages/ledger/accounts',
   'packages/shell',
   'packages/design',
 };
@@ -132,12 +141,14 @@ void main() {
           if (!moduleMayList.contains(dep)) '$module -> $dep',
     ];
     expect(offenders, isEmpty);
-    // Exactly D132's list: a package added to it is a decision.
+    // Exactly D132's list, with D142's accounts: a package added to it is
+    // a decision.
     expect(moduleMayList, {
       'packages/core',
       'packages/kernel',
       'packages/domain',
       'packages/ledger/entries',
+      'packages/ledger/accounts',
       'packages/shell',
       'packages/design',
     });

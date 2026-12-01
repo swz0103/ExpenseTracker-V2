@@ -394,64 +394,44 @@ void main() {
     test('D116: addAccount and updateAccount refuse a loan rate below '
         'nothing', () {
       final ledger = _book();
-      const loan = Account(
-        'loan',
-        '房貸',
-        AccountKind.loan,
-        -1000,
-        loan: LoanTerms(rate: -100),
-      );
+      const loan = Account('loan', '房貸', AccountKind.loan, -1000);
+      const loanTerms = LoanTerms(rate: -100);
       expect(
-        () => ledger.accountCommands.addAccount(loan),
+        () => ledger.accountCommands.addAccount(loan, loan: loanTerms),
         throwsA(_refused(NegativeLoanRate)),
       );
       expect(ledger.accounts.byId('loan'), isNull);
       ledger.accountCommands.addAccount(
-        const Account(
-          'loan',
-          '房貸',
-          AccountKind.loan,
-          -1000,
-          loan: LoanTerms(rate: 200),
-        ),
+        const Account('loan', '房貸', AccountKind.loan, -1000),
+        loan: const LoanTerms(rate: 200),
       );
       expect(
-        () => ledger.accountCommands.updateAccount(loan),
+        () => ledger.accountCommands.updateAccount(loan, loan: (to: loanTerms)),
         throwsA(_refused(NegativeLoanRate)),
       );
-      expect(ledger.account('loan').loan?.rate, 200);
+      expect(ledger.loanOf('loan')?.rate, 200);
     });
 
     test('D118: addAccount and updateAccount refuse a loan rate above '
         '100%, and keep 100%', () {
       final ledger = _book();
       // 100.01% is 10001 hundredths of a percent.
-      const loan = Account(
-        'loan',
-        '信貸',
-        AccountKind.loan,
-        -1000,
-        loan: LoanTerms(rate: 10001),
-      );
+      const loan = Account('loan', '信貸', AccountKind.loan, -1000);
+      const loanTerms = LoanTerms(rate: 10001);
       expect(
-        () => ledger.accountCommands.addAccount(loan),
+        () => ledger.accountCommands.addAccount(loan, loan: loanTerms),
         throwsA(_refused(LoanRateTooHigh)),
       );
       expect(ledger.accounts.byId('loan'), isNull);
       ledger.accountCommands.addAccount(
-        const Account(
-          'loan',
-          '信貸',
-          AccountKind.loan,
-          -1000,
-          loan: LoanTerms(rate: 10000),
-        ),
+        const Account('loan', '信貸', AccountKind.loan, -1000),
+        loan: const LoanTerms(rate: 10000),
       );
       expect(
-        () => ledger.accountCommands.updateAccount(loan),
+        () => ledger.accountCommands.updateAccount(loan, loan: (to: loanTerms)),
         throwsA(_refused(LoanRateTooHigh)),
       );
-      expect(ledger.account('loan').loan?.rate, 10000);
+      expect(ledger.loanOf('loan')?.rate, 10000);
     });
 
     test('moveClose refuses a close moved more than a week', () {

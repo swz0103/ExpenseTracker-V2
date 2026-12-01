@@ -14,6 +14,7 @@ const strictPackages = [
   'packages/domain',
   'packages/kernel',
   'packages/ledger/entries',
+  'packages/ledger/accounts',
   'modules/loans',
   'modules/reports',
   'modules/import_export',

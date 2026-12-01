@@ -11,7 +11,10 @@ import 'same_values.dart';
 // carries them. Each reader takes what its writer wrote and fills in the
 // defaults for what was left out; anything else is a FormatException.
 
-Map<String, Object?> accountToJson(Account a) => {
+/// [a] as JSON, with its loan's [loan] terms kept flat beside its other
+/// fields (D142: the terms are not on the account, the shape on disk is
+/// as before).
+Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   'id': a.id,
   'name': a.name,
   'kind': a.kind.name,
@@ -26,12 +29,12 @@ Map<String, Object?> accountToJson(Account a) => {
   'principal': ?a.principal,
   'place': ?a.place,
   'color': ?a.color,
-  'rate': ?a.loan?.rate,
-  'months': ?a.loan?.months,
-  'repay': ?a.loan?.repay?.name,
-  'payFrom': ?a.loan?.payFrom,
-  if (a.loan?.start case final start?) 'loanStart': _day(start),
-  if (a.loan?.changedOn case final changed?) 'loanChangedOn': _day(changed),
+  'rate': ?loan?.rate,
+  'months': ?loan?.months,
+  'repay': ?loan?.repay?.name,
+  'payFrom': ?loan?.payFrom,
+  if (loan?.start case final start?) 'loanStart': _day(start),
+  if (loan?.changedOn case final changed?) 'loanChangedOn': _day(changed),
   'brokerDiscount': ?a.brokerDiscount,
   if (a.closes.isNotEmpty)
     'closes': {
@@ -51,7 +54,7 @@ Map<String, Object?> accountToJson(Account a) => {
 
 /// A loan's terms, kept flat beside the account's other fields; null when
 /// none is there.
-LoanTerms? _loanTerms(Map<String, Object?> json) {
+LoanTerms? loanTermsFromJson(Map<String, Object?> json) {
   final terms = LoanTerms(
     rate: _maybe(json['rate']),
     months: _maybe(json['months']),
@@ -96,7 +99,6 @@ Account accountFromJson(Map<String, Object?> json) => _read(
     principal: _maybe(json['principal']),
     place: _maybe(json['place']),
     color: _maybe(json['color']),
-    loan: _loanTerms(json),
     brokerDiscount: _discount(json['brokerDiscount']),
     closes: {
       for (final MapEntry(:key, :value)
