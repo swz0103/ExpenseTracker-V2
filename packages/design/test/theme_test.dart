@@ -93,6 +93,27 @@ void main() {
       expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
+  test('wordsOn never takes the worse of its two inks (review 65 #4)', () {
+    // Greys, warm and cool tones from black to white: on a mid-tone where
+    // neither reaches 4.5, the better ink is taken.
+    const dark = Color(0xFF0F1A1F), white = Color(0xFFFFFFFF);
+    final worse = <String>[];
+    for (var v = 0; v < 256; v++) {
+      for (final c in [
+        Color.fromARGB(255, v, v, v),
+        Color.fromARGB(255, v, (v * 0.8).round(), (v * 0.6).round()),
+        Color.fromARGB(255, (v * 0.5).round(), (v * 0.8).round(), v),
+      ]) {
+        final w = contrastOf(white, c), d = contrastOf(dark, c);
+        final best = w > d ? w : d;
+        final picked = contrastOf(wordsOn(c), c);
+        if (picked < 4.5 && picked < best - 1e-9) {
+          worse.add('#${c.toARGB32().toRadixString(16)}');
+        }
+      }
+    }
+    expect(worse, isEmpty, reason: worse.join(' '));
+  });
 }
 
 Color _on(Shade s, bool dark) => Color(dark ? s.darkValue : s.light);

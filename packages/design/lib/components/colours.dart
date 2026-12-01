@@ -31,10 +31,16 @@ Color deepOf(Color color) {
 }
 
 /// Words on a solid [fill]: white where white reads at 4.5:1, otherwise
-/// near black, as on the accent in the dark theme.
-Color wordsOn(Color fill) => contrastOf(const Color(0xFFFFFFFF), fill) >= 4.5
-    ? const Color(0xFFFFFFFF)
-    : const Color(0xFF0F1A1F);
+/// whichever of white and near black reads better, as near black does on
+/// the accent in the dark theme. On a mid-tone neither reaches 4.5, and
+/// the better ink is taken, never the worse (review 65 #4).
+Color wordsOn(Color fill) {
+  const white = Color(0xFFFFFFFF);
+  const dark = Color(0xFF0F1A1F);
+  final onWhite = contrastOf(white, fill);
+  if (onWhite >= 4.5) return white;
+  return contrastOf(dark, fill) >= onWhite ? dark : white;
+}
 
 const _darkWords = Color(0xFF1A2228);
 
