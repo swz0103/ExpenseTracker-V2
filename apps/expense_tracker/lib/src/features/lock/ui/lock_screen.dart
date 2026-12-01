@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -13,10 +12,9 @@ import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
 import '../../../core/messages/problem_messages.dart';
 import '../../../core/widgets/diagnostics_export.dart';
-import '../../../../design_system/display/amount.dart' show megabytes;
-import '../../../../design_system/display/date.dart';
 import '../model/picked_copy.dart';
 import '../model/unlock_countdown.dart';
+import 'backup_reading.dart';
 import 'views/backup_choosers.dart';
 import 'views/lock_parts.dart';
 import 'views/recovery_view.dart';
@@ -25,7 +23,6 @@ import 'views/unlock_view.dart';
 import 'views/welcome_view.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
-import '../../../core/platform/app_files.dart';
 
 /// The first screen of the phone app. A new ledger starts with one tap,
 /// without a password (one can be set later in settings), or from a
@@ -349,21 +346,11 @@ class _LockScreenState extends State<LockScreen> {
   /// Says when the backup at [path] was taken, how many records it holds
   /// and what opens it, before that is asked for.
   Future<void> _describe(String path) async {
-    String about;
-    BackupFacts? chosen;
-    try {
-      final header = await widget.startup.folder.peek(path);
-      chosen = header;
-      about = describeBackup(header);
-    } on Object catch (error) {
-      // A file that is not a backup is said so, and kept for the log.
-      ErrorLog.instance.record(ErrorSteps.backupHeader, error);
-      about = '這個檔案不是記帳本的備份';
-    }
+    final read = await readBackupAbout(widget.startup.folder, path);
     if (mounted) {
       setState(() {
-        _about = about;
-        _chosen = chosen;
+        _about = read.about;
+        _chosen = read.facts;
       });
     }
   }
@@ -391,21 +378,20 @@ class _LockScreenState extends State<LockScreen> {
         context,
         files,
         title: LockWords.pickDriveBackup,
-        label: _driveLabel,
+        label: driveBackupLabel,
         detail: (file) => file.name,
       );
       if (chosen == null || !mounted) return;
       setState(() => _busy = true);
       _forgetPicked();
-      final into = File('${(await cache()).path}/${AppFiles.restoreCopy}');
-      await drive.download(chosen.id, into, size: chosen.size);
-      _picked = into.path;
+      final path = await downloadDriveBackup(drive, chosen, await cache());
+      _picked = path;
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _file.text = into.path;
+        _file.text = path;
       });
-      await _describe(into.path);
+      await _describe(path);
     } on DriveException catch (error) {
       ErrorLog.instance.record(ErrorSteps.backupDownload, error);
       _fail(driveNote(error));
@@ -428,12 +414,6 @@ class _LockScreenState extends State<LockScreen> {
     setState(() => _file.text = chosen.path);
     await _describe(chosen.path);
   }
-
-  /// A backup on Drive as the chooser names it: when saved, and its size.
-  static String _driveLabel(DriveFile file) => [
-    formatYMdHm(file.modified.toLocal()),
-    if (file.size > 0) megabytes(file.size),
-  ].join(' · ');
 
   /// Says [problem] on the form, until the person types or tries again.
   void _fail(String problem) {
