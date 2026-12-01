@@ -410,15 +410,22 @@ final class EntryCommands {
   /// whole group and refund or purchase, told through
   /// [CommandContext.problem] as a [StayedInTrash]. True when every entry
   /// is back; false when any is not, or when it no longer fits the trades
-  /// kept since (told the same way, nothing put back).
+  /// kept since (told the same way, nothing put back). Entries already
+  /// back in the book, put back from the trash one by one since, are
+  /// left as they are and the rest still come back.
   bool restoreAll(List<Entry> removed) {
     if (removed.isEmpty) return true;
     return _told.quietly(() => _restoreAll(removed));
   }
 
-  bool _restoreAll(List<Entry> all) {
-    final every = {for (final e in all) e.id};
-    if (_entries.any((e) => every.contains(e.id))) return false;
+  bool _restoreAll(List<Entry> taken) {
+    // Those put back one by one from 最近刪除 since are back already; the
+    // rest still in the trash come back without them (review 63 #3).
+    final all = [
+      for (final e in taken)
+        if (_entries.byId(e.id) == null && _trash.holds(e.id)) e,
+    ];
+    if (all.isEmpty) return taken.every((e) => _entries.byId(e.id) != null);
     final held = _heldBack(all);
     final removed = [
       for (final e in all)
