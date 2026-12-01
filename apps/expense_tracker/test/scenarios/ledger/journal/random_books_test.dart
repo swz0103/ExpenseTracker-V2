@@ -25,13 +25,21 @@ final monthEnds = [
   DateTime.utc(2026, 8, 31),
 ];
 
-Entry copy(Entry e, {int? amount, int? home, int? received, int? fee}) => Entry(
+Entry copy(
+  Entry e, {
+  int? amount,
+  int? home,
+  int? received,
+  int? fee,
+  DateTime? date,
+  String? category,
+}) => Entry(
   id: e.id,
-  date: e.date,
+  date: date ?? e.date,
   type: e.type,
   amount: amount ?? e.amount,
   account: e.account,
-  category: e.category,
+  category: category ?? e.category,
   note: e.note,
   to: e.to,
   holding: e.holding,
@@ -121,6 +129,21 @@ Ledger build(List<Op> ops) {
         try {
           c.replace(copy(e, amount: a, home: h, received: r));
         } catch (_) {}
+      // A day moved by [Op.scale] days, which a refund before its
+      // purchase or a purchase after its refund refuses (review 63 #1).
+      case 'redate':
+        final e = l.entries.byId(op.target!);
+        if (e == null) continue;
+        try {
+          c.replace(copy(e, date: e.date.add(Duration(days: op.scale))));
+        } catch (_) {}
+      // Spending moved between its two categories.
+      case 'recategorise':
+        final e = l.entries.byId(op.target!);
+        if (e == null || e.type != EntryType.expense) continue;
+        try {
+          c.replace(copy(e, category: e.category == '飲食' ? '手續費' : '飲食'));
+        } catch (_) {}
       case 'drop':
         if (l.entries.byId(op.target!) == null) continue;
         c.remove(op.target!);
@@ -187,7 +210,8 @@ List<Op> generate(Random r) {
         home: usd ? (amt * rateOn(d) / 100).round() : null,
       );
     } else if (k < 65 && purchases.isNotEmpty) {
-      // Refund of an earlier purchase, part or whole.
+      // Refund of an earlier purchase, part or whole, on its day or
+      // after, as the rules allow (review 63 #1).
       final p = purchases[r.nextInt(purchases.length)];
       final part = max(1, p.amount * (1 + r.nextInt(100)) ~/ 100);
       final rd = p.date.add(Duration(days: r.nextInt(20)));
@@ -265,6 +289,22 @@ List<Op> generate(Random r) {
         entry: null,
         target: ids[r.nextInt(ids.length)],
         scale: 10 + r.nextInt(250),
+      ));
+    }
+    if (r.nextInt(6) == 0) {
+      ops.add((
+        kind: 'redate',
+        entry: null,
+        target: ids[r.nextInt(ids.length)],
+        scale: r.nextInt(31) - 15,
+      ));
+    }
+    if (r.nextInt(8) == 0) {
+      ops.add((
+        kind: 'recategorise',
+        entry: null,
+        target: ids[r.nextInt(ids.length)],
+        scale: 0,
       ));
     }
     if (r.nextInt(10) == 0) {
@@ -375,6 +415,14 @@ Future<Map<String, String>> check(List<Op> ops) async {
         )
         .join('; ');
   }
+  // 6. no refund is dated before its purchase, however the days were
+  // moved (review 63 #1).
+  for (final e in l.entries.all) {
+    final of = e.refundOf == null ? null : l.entries.byId(e.refundOf!);
+    if (of != null && e.date.isBefore(of.date)) {
+      bad['I6 ${e.id}'] = 'refund ${e.date} before purchase ${of.date}';
+    }
+  }
   // 4. trash then restore each entry: every figure unchanged. No refund
   // is left without its purchase (D126, D127), so none is set apart.
   final before = figures(l);
@@ -412,7 +460,8 @@ Future<Map<String, String>> check(List<Op> ops) async {
 }
 
 void main() {
-  test('review 57: 200 random books keep every invariant', () async {
+  test('review 57, 63: 200 random books, with refunds and edits of day and '
+      'category, keep every invariant', () async {
     final failures = <String>[];
     for (var seed = 57000; seed < 57200; seed++) {
       final bad = await check(generate(Random(seed)));
