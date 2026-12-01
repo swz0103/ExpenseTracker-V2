@@ -121,8 +121,8 @@ final class CurrencyFields {
     );
   }
 
-  /// What a transfer between currencies delivers, at today's rates until
-  /// typed.
+  /// What a transfer between currencies delivers, at the rates of its day
+  /// until typed, with the rate said ([RefundFields.receivedRateLine]).
   Widget received() {
     final value = _f.receivedValue;
     return Padding(
@@ -134,7 +134,7 @@ final class CurrencyFields {
         value: value == null ? '請輸入' : amountIn(value, _f.toCurrency),
         valueColor: value == null ? AppColors.hint : AppColors.ink,
         size: TextSize.body,
-        sub: _f.received == null && value != null ? '依臺銀即期匯率換算' : null,
+        sub: _f.receivedRateLine,
         onTap: () async {
           final typed = await _a.ask('轉入金額', value ?? 0, unit: _f.toCurrency);
           if (typed != null) _a.update(() => _f.received = typed);

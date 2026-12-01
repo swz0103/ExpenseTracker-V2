@@ -3,7 +3,6 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 void main() {
   test('BUD-01: raising the limit later does not rewrite earlier months', () {
@@ -35,7 +34,7 @@ void main() {
     expect(ledger.budgetService.allowance(b, 2026, 11), 10000);
     // December is 15,000 plus November's leftover, 10,000 - 6,000 = 4,000.
     expect(ledger.budgetService.allowance(b, 2026, 12), 19000);
-  }, skip: knownDefect('BUD-01', '2.2'));
+  });
 
   test('BUD-02: a parent category budget counts its sub-categories', () {
     final ledger = ledgerOf(

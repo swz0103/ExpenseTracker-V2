@@ -389,14 +389,16 @@ class _OpenedLedgerState extends State<OpenedLedger>
   }
 
   /// Fires at the next local midnight, so a screen left open moves on to
-  /// the new day; set again each time it fires and when the app returns.
+  /// the new day and what falls due on it is booked, as on coming back
+  /// (review 47 4); set again each time it fires and when the app
+  /// returns.
   Timer? _midnight;
 
   void _watchMidnight(Ledger ledger) {
     _midnight?.cancel();
     _midnight = Timer(untilNextMidnight(AppClock.now()), () {
-      ledger.checkDay();
-      if (mounted) _watchMidnight(ledger);
+      // As on coming back: the day turns and what falls due is booked.
+      if (mounted) returned();
     });
   }
 

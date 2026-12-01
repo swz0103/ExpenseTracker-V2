@@ -156,8 +156,9 @@ class RecurringSubscriptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = yearlyCostsOf(ledger);
-    final total = rows.fold(0, (sum, row) => sum + row.$2);
+    final totals = recurringTotalsOf(ledger);
+    final rows = totals.yearlyRows;
+    final total = totals.yearly;
     return _SubPage(
       nav: nav,
       title: '訂閱與固定支出',
@@ -295,9 +296,7 @@ class RecurringPaused extends StatelessWidget {
                   trailing: FilledButton(
                     onPressed: () => refusalShown(
                       context,
-                      () => ledger.recurringCommands.saveRecurring(
-                        r.copyWith(active: true),
-                      ),
+                      () => ledger.recurringCommands.resume(r),
                     ),
                     style: solidButton(
                       AppColors.white,

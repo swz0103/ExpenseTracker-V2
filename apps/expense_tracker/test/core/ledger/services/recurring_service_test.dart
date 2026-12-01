@@ -178,6 +178,56 @@ void main() {
     });
   });
 
+  // Review 45 (F14). Today is Sunday 2026-10-04; the rent falls due Oct 1.
+  group('a day already entered by hand', () {
+    Entry byHand({
+      String account = 'bank',
+      int amount = 12000,
+      String category = '居家',
+      EntryType type = EntryType.expense,
+      String? recurring,
+      int day = 1,
+    }) => entry(
+      'hand',
+      date: DateTime.utc(2026, 10, day),
+      account: account,
+      amount: amount,
+      category: category,
+      type: type,
+      recurring: recurring,
+    );
+
+    test('same account, kind, amount and category that day: not due', () {
+      final hand = byHand();
+      final service = Book(
+        recurring: [_rent],
+        entries: [hand],
+      ).recurringService;
+      expect(service.enteredByHand(_rent, DateTime.utc(2026, 10, 1)), hand);
+      expect(service.pendingDate(_rent), isNull);
+      expect(service.nextDate(_rent), DateTime.utc(2026, 11, 1));
+      expect(service.due, isEmpty);
+    });
+
+    test('anything different, or another day, leaves the day due', () {
+      for (final other in [
+        byHand(account: 'cash'),
+        byHand(amount: 11999),
+        byHand(category: '飲食'),
+        byHand(type: EntryType.income),
+        byHand(recurring: 'phone'),
+        byHand(day: 2),
+      ]) {
+        final service = Book(
+          recurring: [_rent],
+          entries: [other],
+        ).recurringService;
+        expect(service.enteredByHand(_rent, DateTime.utc(2026, 10, 1)), isNull);
+        expect(service.pendingDate(_rent), DateTime.utc(2026, 10, 1));
+      }
+    });
+  });
+
   // CORR-2: recurring items. Today is Sunday 2026-10-04.
   group('matching bookings to days', () {
     Entry booking(String id, DateTime date) =>

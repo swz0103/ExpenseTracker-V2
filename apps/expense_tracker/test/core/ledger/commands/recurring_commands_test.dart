@@ -201,6 +201,29 @@ void main() {
     });
   });
 
+  test('review 58 2: confirm books only a day still open; with none, '
+      'nothing, never a second entry dated today', () {
+    final ledger = book(recurring: [rent(auto: false)], entries: [booked(10)]);
+    final item = ledger.recurring.all.single;
+    // November 1 is open (today 11/13): booked on its day.
+    expect(ledger.recurringCommands.confirm(item), isTrue);
+    expect(days(ledger), [
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 11, 1),
+    ]);
+    // Nothing open now: neither asked again, nor a day booked, nor one it
+    // does not fall on, books anything.
+    expect(ledger.recurringService.pendingDate(item), isNull);
+    expect(ledger.recurringCommands.confirm(item), isFalse);
+    for (final day in [DateTime.utc(2026, 11, 1), DateTime.utc(2026, 11, 2)]) {
+      expect(ledger.recurringCommands.confirm(item, day: day), isFalse);
+    }
+    expect(days(ledger), [
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 11, 1),
+    ]);
+  });
+
   test('D66: confirm books the day asked for', () {
     final ledger = book(recurring: [rent(auto: false)]);
     ledger.recurringCommands.confirm(
@@ -227,6 +250,95 @@ void main() {
     expect(
       ledger.recurringService.booking(back).date,
       DateTime.utc(2026, 6, 1),
+    );
+  });
+
+  test('review 47 1: paused in June, resumed on 2026-10-04: nothing is due '
+      'before then, each missed day let go and brought back one by one', () {
+    final gym = Recurring(
+      id: 'gym',
+      name: '健身房',
+      amount: 1200,
+      day: 5,
+      account: 'bank',
+      category: '居家',
+      auto: true,
+      start: DateTime.utc(2026, 1, 5),
+      active: false,
+    );
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 500000)],
+      categories: [Category('居家', 'home', 0xFF5B8DB0)],
+      entries: [
+        for (final m in [1, 2, 3, 4, 5])
+          Entry(
+            id: 'g$m',
+            date: DateTime.utc(2026, m, 5),
+            type: EntryType.expense,
+            amount: 1200,
+            account: 'bank',
+            category: '居家',
+            recurring: 'gym',
+          ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: [gym],
+    );
+    ledger.recurringCommands.resume(gym);
+    final on = ledger.recurring.all.single;
+    expect(on.active, isTrue);
+    // June 5 to September 5 were missed while paused.
+    expect(on.skipped, {
+      for (final m in [6, 7, 8, 9]) DateTime.utc(2026, m, 5),
+    });
+    final service = ledger.recurringService;
+    expect(
+      service.unpostedDates(
+        on,
+        from: DateTime.utc(1),
+        to: DateTime.utc(2026, 10, 3),
+      ),
+      isEmpty,
+    );
+    expect(service.due, isEmpty);
+    expect(service.pendingDate(on), DateTime.utc(2026, 10, 5));
+    // Nothing was booked, by itself or otherwise.
+    expect(ledger.recurringCommands.bookDue().booked, 0);
+    expect(ledger.entries.all, hasLength(5));
+    // One of them brought back is due again.
+    ledger.recurringCommands.unskip(on, DateTime.utc(2026, 8, 5));
+    expect(
+      service.pendingDate(ledger.recurring.all.single),
+      DateTime.utc(2026, 8, 5),
+    );
+  });
+
+  test('略過 lets a due day go; 全部略過 every day waiting, in one save; a '
+      'day the item does not fall on is not kept', () {
+    final ledger = book(recurring: [rent(auto: false)], entries: [booked(8)]);
+    final item = ledger.recurring.all.single;
+    expect(ledger.recurringService.pendingDate(item), DateTime.utc(2026, 9, 1));
+    ledger.recurringCommands.skip(item, DateTime.utc(2026, 9, 1));
+    expect(ledger.recurring.all.single.skipped, {DateTime.utc(2026, 9, 1)});
+    expect(
+      ledger.recurringService.pendingDate(ledger.recurring.all.single),
+      DateTime.utc(2026, 10, 1),
+    );
+    ledger.recurringCommands.skipAll(ledger.recurring.all.single, [
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 11, 1),
+      DateTime.utc(2026, 11, 2),
+    ]);
+    expect(ledger.recurring.all.single.skipped, {
+      DateTime.utc(2026, 9, 1),
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 11, 1),
+    });
+    expect(
+      ledger.recurringService.pendingDate(ledger.recurring.all.single),
+      isNull,
     );
   });
 

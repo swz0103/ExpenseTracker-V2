@@ -30,16 +30,18 @@ Future<int?> showCalculator(
   required Color color,
   String unit = 'TWD',
 }) async {
-  final cents = takesCents(unit);
+  // The currency's own decimals (review 50 6); a unit that is no
+  // currency is typed whole.
+  final scale = Currency.supported.contains(unit) ? Currency.scaleOf(unit) : 0;
   return showSheet<int>(
     context,
     (_) => _Calculator(
       title: title,
       // The keys type no minus: a balance below zero starts from nothing.
-      initial: initial <= 0 ? '' : keyedAmount(initial, cents ? 2 : 0),
+      initial: initial <= 0 ? '' : keyedAmount(initial, scale),
       color: color,
       unit: unit,
-      decimal: cents,
+      scale: scale,
     ),
   );
 }
@@ -60,7 +62,7 @@ Future<double?> showPriceCalculator(
           : keyedAmount(roundHalfAwayFromZero(initial, 2), 2),
       color: color,
       unit: '元／股',
-      decimal: true,
+      scale: 2,
     ),
   );
   return cents == null ? null : cents / 100;
@@ -122,10 +124,6 @@ class AmountTap extends StatelessWidget {
   }
 }
 
-/// Whether amounts in [unit] are typed with two decimals, such as US$.
-bool takesCents(String unit) =>
-    Currency.supported.contains(unit) && Currency.scaleOf(unit) > 0;
-
 /// What a key is called aloud: 減 for −, 兩個零 for 00.
 String _spokenKey(String key) => switch (key) {
   '÷' => '除以',
@@ -146,21 +144,27 @@ class _Calculator extends StatefulWidget {
     required this.initial,
     required this.color,
     required this.unit,
-    this.decimal = false,
+    this.scale = 0,
   });
 
   final String title;
   final String initial;
   final Color color;
   final String unit;
-  final bool decimal;
+
+  /// The decimals typed.
+  final int scale;
 
   @override
   State<_Calculator> createState() => _CalculatorState();
 }
 
 class _CalculatorState extends State<_Calculator> {
-  late final _keys = AmountKeys(widget.initial, decimal: widget.decimal);
+  late final _keys = AmountKeys(
+    widget.initial,
+    decimal: widget.scale > 0,
+    scale: widget.scale,
+  );
 
   void _press(String key) {
     Haptics.selection();
@@ -290,7 +294,7 @@ class _CalculatorState extends State<_Calculator> {
         ['7', '8', '9'],
         ['4', '5', '6'],
         ['1', '2', '3'],
-        ['00', '0', if (widget.decimal) '.' else '000'],
+        ['00', '0', if (widget.scale > 0) '.' else '000'],
       ].indexed) ...[
         if (i > 0) const SizedBox(height: Space.s2),
         Expanded(

@@ -257,6 +257,7 @@ final class RecurringForm {
     auto: auto,
     skipped: old?.skipped ?? const {},
     openFrom: old?.openFrom,
+    firstDue: old?.firstDue,
   );
 
   /// How often it comes, such as 每月 5 日.

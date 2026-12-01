@@ -185,6 +185,13 @@ final class EntryDeleted extends RecordIssue {
   const EntryDeleted();
 }
 
+/// A purchase that refunds still name, taken out of the book by a form
+/// that wrote it as something else (wholly 代墊, say): the refunds would
+/// be left naming nothing (review 50 1).
+final class RefundedPurchaseGone extends RecordIssue {
+  const RefundedPurchaseGone();
+}
+
 /// A refund of more than is left to refund.
 final class RefundExceedsRemaining extends RecordIssue {
   const RefundExceedsRemaining(this.left);

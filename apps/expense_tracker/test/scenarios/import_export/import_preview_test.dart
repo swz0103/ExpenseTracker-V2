@@ -32,7 +32,8 @@ void main() {
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
 
     expect(find.text('3 筆'), findsOneWidget);
-    expect(find.text('合計 700'), findsOneWidget);
+    // What the book gains (review 53 4): 500 - 120 - 80 = +300.
+    expect(find.text('合計 +300'), findsOneWidget);
     expect(find.text('略過 1 行 ⓘ'), findsOneWidget);
     expect(find.text('＋ 新的分類'), findsOneWidget);
     // The days, the latest first.
