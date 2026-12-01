@@ -1,5 +1,3 @@
-import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';

@@ -1,7 +1,6 @@
 // Exception to models take what they use: the entry form is the page's
 // whole state and reads eleven parts of the ledger (ADR-0013).
 
-import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
 import 'package:core/money/price.dart' show timesPrice;
 
 import 'package:design/display/amount.dart' show groupDigits;
@@ -95,11 +94,9 @@ final class ComposeForm {
   /// The spending refunded: given, or named by the draft taken up (D79).
   Entry? refunded;
 
-  /// The phone-wide broker's discount, in basis points of the full fee:
-  /// the preference 券商手續費折扣, for a trade's account without its own.
+  /// The phone's broker discount (basis points of the full fee, for an
+  /// account without its own) and least fees (D136), as the settings say.
   final int brokerDiscount;
-
-  /// The broker's least fees, the preference 券商最低手續費 (D136).
   final BrokerMinimums brokerMinimums;
 
   late ComposeMode mode;

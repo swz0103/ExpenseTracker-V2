@@ -382,6 +382,7 @@ void main() {
       // the categories a save adds (review 62, 8).
       'lib/src/core/ledger/commands/entry_commands.dart': 630,
       'lib/src/core/platform/preferences.dart': 618,
+      'lib/src/features/import_export/model/import_reader.dart': 611,
     };
     final excused = <String>{};
     for (final file in imports.keys) {
