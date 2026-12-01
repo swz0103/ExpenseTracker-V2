@@ -25,9 +25,12 @@ void main() {
     final c = Contributions();
     final item = SettingsItem(
       page: const SettingsPageKey('loans'),
-      topic: const SettingTopic('貸款提醒', words: ['還款']),
+      key: 'loans',
+      topics: const [
+        SettingTopic('貸款提醒', words: ['還款']),
+      ],
       order: 10,
-      build: (_) => const SizedBox(),
+      build: (_, _) => const SizedBox(),
     );
     c.on(ShellPoints.settings).add(module, item);
     c
@@ -42,7 +45,10 @@ void main() {
           ),
         );
     expect(c.owned(ShellPoints.settings), [(module, item)]);
-    expect(c.of(ShellPoints.settings).single.topic.matches('還款'), isTrue);
+    expect(
+      c.of(ShellPoints.settings).single.topics.single.matches('還款'),
+      isTrue,
+    );
     expect(c.of(ShellPoints.overview).single.key, 'loans');
     expect(c.of(ShellPoints.budgetScopes), isEmpty);
   });
@@ -300,9 +306,10 @@ void main() {
     final c = Contributions();
     SettingsItem setting(String name, int order) => SettingsItem(
       page: const SettingsPageKey('p'),
-      topic: SettingTopic(name),
+      key: name,
+      topics: [SettingTopic(name)],
       order: order,
-      build: (_) => const SizedBox(),
+      build: (_, _) => const SizedBox(),
     );
     c.on(ShellPoints.settings)
       ..add(module, setting('b', 2))
@@ -350,7 +357,7 @@ void main() {
           EntryMark(kind: transfer, build: (_, _) => const SizedBox()),
         );
     expect(
-      [for (final s in c.sorted(ShellPoints.settings)) s.topic.name],
+      [for (final s in c.sorted(ShellPoints.settings)) s.key],
       ['a', 'b'],
     );
     expect([for (final o in c.sorted(ShellPoints.overview)) o.key], ['x', 'y']);
