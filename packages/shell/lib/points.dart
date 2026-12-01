@@ -5,8 +5,9 @@
 /// 更多 ([ShellPoints.moreEntries]) and the accounts whose page is its
 /// ([ShellPoints.accountPages]), with the balance sheet's rows
 /// ([sheetClaims]) and [valuers], which the core reads and the kernel
-/// therefore declares. Proved by the prototypes, no user yet: settings
-/// and search items, overview blocks, the composer's kinds and fields
+/// therefore declares. Settings and search items ([ShellPoints.settings]) are read
+/// by 設定 since import and export moved. Proved by the prototypes, no
+/// user yet: overview blocks, the composer's kinds and fields
 /// (design D, Amenders). The rest are declared for the modules still to
 /// move; each item's shape is provisional until its first user
 /// (docs/architecture.md, 模組).
@@ -31,21 +32,25 @@ export 'composer.dart';
 /// A page of 設定, by key: the app's own pages and any a module adds.
 extension type const SettingsPageKey(String value) implements Object {}
 
-/// A setting a module adds to a page of 設定: the card [build] draws,
-/// found by search through [topic] (the page wraps it in its Findable),
-/// at [order] among the page's cards.
+/// Settings a module adds to a page of 設定, by [key]: the cards [build]
+/// draws from the book it is given, at [order] among the page's cards,
+/// found by search through [topics]. Each card marks itself with its
+/// topic's Findable (N8), as the app's own sections do, so one item may
+/// carry a section of several cards under its own heads.
 final class SettingsItem {
   const SettingsItem({
     required this.page,
-    required this.topic,
+    required this.key,
+    required this.topics,
     required this.order,
     required this.build,
   });
 
   final SettingsPageKey page;
-  final SettingTopic topic;
+  final String key;
+  final List<SettingTopic> topics;
   final int order;
-  final WidgetBuilder build;
+  final Widget Function(BuildContext context, PageContext page) build;
 }
 
 /// A block of 總覽 a module adds: [key] keeps its place in the order the
@@ -315,7 +320,7 @@ abstract final class ShellPoints {
   static Object? _moreKey(MoreEntry e) => e.key;
   static int _moreOrder(MoreEntry e) => e.group.index * 1000 + e.order;
   static Object? _accountPagesKey(AccountPages a) => a.kind;
-  static Object? _settingKey(SettingsItem s) => (s.page, s.topic.name);
+  static Object? _settingKey(SettingsItem s) => (s.page, s.key);
   static int _settingOrder(SettingsItem s) => s.order;
   static Object? _overviewKey(OverviewBlockItem o) => o.key;
   static int _overviewOrder(OverviewBlockItem o) => o.order;

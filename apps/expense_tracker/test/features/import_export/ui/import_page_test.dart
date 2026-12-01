@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/services.dart';
-import 'package:expense_tracker/src/core/messages/import_messages.dart';
+import 'package:ledger_import_export/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';

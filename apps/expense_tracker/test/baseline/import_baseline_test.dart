@@ -3,9 +3,10 @@
 // string and number is written out, none taken from the code or demo data.
 import 'package:domain/data_exchange.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
 import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
     show importBookOf;
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'baseline_ledger.dart';
@@ -146,7 +147,7 @@ void main() {
           note: '=1+1',
         ),
       ]);
-      final csv = toCsv(ledger.accounts, ledger.entries.all);
+      final csv = toCsv(ledger.accounts.resolve, ledger.entries.all);
       // The file holds the guarded words, not a live formula.
       expect(csv, contains(",'=1+1,"));
       final other = book();
@@ -321,7 +322,7 @@ void main() {
           fee: 15,
         ),
       ]);
-      final csv = toCsv(ledger.accounts, ledger.entries.all);
+      final csv = toCsv(ledger.accounts.resolve, ledger.entries.all);
       final found = read(ledger, csv);
       expect(found.entries, isEmpty);
       expect(found.accounts, isEmpty);
@@ -330,7 +331,7 @@ void main() {
 
   group('what an export looks like', () {
     test('the header names the columns in a fixed order', () {
-      final csv = toCsv(book().accounts, const []);
+      final csv = toCsv(book().accounts.resolve, const []);
       expect(
         csv,
         '\u{FEFF}日期,類型,金額,帳戶,轉入帳戶,分類,商家,標籤,備註,代號,股數,'
@@ -351,7 +352,10 @@ void main() {
           note: '蛋餅',
         ),
       ]);
-      final lines = toCsv(ledger.accounts, ledger.entries.all).split('\r\n');
+      final lines = toCsv(
+        ledger.accounts.resolve,
+        ledger.entries.all,
+      ).split('\r\n');
       expect(lines[1], '2026-03-05,支出,120,銀行,,飲食,早餐店,家用、早餐,蛋餅,,,,,,,,,,,x,,,');
     });
     test('a split is written as name=amount parts', () {
@@ -366,7 +370,10 @@ void main() {
           parts: const [('飲食', 200), ('居家', 100)],
         ),
       ]);
-      final lines = toCsv(ledger.accounts, ledger.entries.all).split('\r\n');
+      final lines = toCsv(
+        ledger.accounts.resolve,
+        ledger.entries.all,
+      ).split('\r\n');
       expect(lines[1], '2026-03-05,支出,300,銀行,,飲食=200;居家=100,,,,,,,,,,,,,,x,,,');
     });
     test('a transfer carries its fee and receiving account', () {
@@ -381,7 +388,10 @@ void main() {
           fee: 15,
         ),
       ]);
-      final lines = toCsv(ledger.accounts, ledger.entries.all).split('\r\n');
+      final lines = toCsv(
+        ledger.accounts.resolve,
+        ledger.entries.all,
+      ).split('\r\n');
       expect(lines[1], '2026-03-05,轉帳,500,銀行,現金,,,,,,,15,,,,,,,,x,,,');
     });
     test('lines are written oldest first', () {
@@ -389,7 +399,10 @@ void main() {
         entryOf('b', day(2026, 3, 6), EntryType.expense, 2, 'bank'),
         entryOf('a', day(2026, 3, 5), EntryType.expense, 1, 'bank'),
       ]);
-      final lines = toCsv(ledger.accounts, ledger.entries.all).split('\r\n');
+      final lines = toCsv(
+        ledger.accounts.resolve,
+        ledger.entries.all,
+      ).split('\r\n');
       expect(lines[1], startsWith('2026-03-05,'));
       expect(lines[2], startsWith('2026-03-06,'));
     });

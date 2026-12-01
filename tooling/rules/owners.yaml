@@ -407,7 +407,7 @@ items:
     what: 重複判斷（匯入、發票、定期對手動）
     layer: ledger
     owner:
-      - apps/expense_tracker/lib/src/features/import_export/model/import_reader.dart
+      - modules/import_export/lib/calc/import_reader.dart
       - modules/import_export/lib/calc/invoices.dart
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
     target: packages/ledger/csv_exchange/lib/rules/ + packages/ledger/e_invoice/lib/rules/ + packages/ledger/recurring/lib/rules/
@@ -712,11 +712,12 @@ items:
     what: 新帳本的預設分類（名稱、圖示、顏色）
     layer: ledger
     owner:
-      - apps/expense_tracker/lib/src/core/ledger/models/category.dart
-    target: packages/ledger/entries/lib/model/
+      - packages/ledger/accounts/lib/model/category.dart
+    target: packages/ledger/accounts/lib/model/
     status: owned
     guard:
-      - apps/expense_tracker/test/core/ledger/models/category_test.dart
+      - packages/ledger/accounts/test/model/category_test.dart
+      - apps/expense_tracker/test/scenarios/ledger/starter_categories_test.dart
   # The transfers the screens and forms open or write: TransferDrafts.
   - id: transfer-drafts
     what: 轉帳草稿（轉出、代墊、收回、還款、繳卡費）
@@ -1018,7 +1019,8 @@ items:
     status: owned
     guard:
       - packages/core/test/constants/category_colors_test.dart
-      - apps/expense_tracker/test/core/ledger/models/category_test.dart
+      - packages/ledger/accounts/test/model/category_test.dart
+      - apps/expense_tracker/test/scenarios/ledger/starter_categories_test.dart
   # The words the Kotlin side shows: handed over with each call, with
   # fallbacks in NativeWords.kt only where the app cannot run (NAT-1).
   - id: native-words

@@ -2,72 +2,12 @@ import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/amount_parser.dart'
     show AmountOk, AmountProblem, AmountRefused;
 import 'package:domain/data_exchange.dart' show AmountCell, ExchangeColumn;
-import 'package:ledger_import_export/calc/import_lines.dart' show SpendingSigns;
-import 'package:ledger_import_export/calc/invoices.dart' show hasInvoice;
+import 'package:ledger_accounts/model.dart' show Account, Category;
+import 'package:ledger_entries/model.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/amount_messages.dart' show unreadableColumn;
-import '../../../core/messages/import_messages.dart';
-
-// What an import reads and what it found, apart from how it reads: the
-// reader (import_reader.dart) and the import (import_export.dart) both
-// take these, and neither takes the other's back.
-
-/// The parts of the book an import reads: what is there already, to
-/// leave out what it holds and to add what it lacks, and new ids
-/// (docs/adr/0013-models-take-what-they-use.md).
-final class ImportBook {
-  ImportBook({
-    required this.accounts,
-    required this.categories,
-    required this.entries,
-    required this.entryQueryService,
-    required this.entryValidator,
-    required this.marketData,
-    required this.recurring,
-    required this.inTrash,
-    required this.groupInTrash,
-    required this.today,
-    required this._newId,
-  });
-
-  /// The book's today: a day read later than an entry may be dated on it
-  /// is refused (r13 F6).
-  final DateTime today;
-
-  final AccountReader accounts;
-  final CategoryReader categories;
-  final EntryReader entries;
-  final EntryQueryService entryQueryService;
-  final EntryValidator entryValidator;
-  final MarketDataReader marketData;
-
-  /// The recurring items an entry read may book.
-  final RecurringReader recurring;
-
-  /// Whether an entry of the id given was deleted lately: that id is not given to
-  /// an entry read, so putting it back never meets another of that id.
-  final bool Function(String id) inTrash;
-
-  /// Whether an entry deleted lately was of the group given: that group
-  /// is not given to an entry read, so putting it back never joins it.
-  final bool Function(String group) groupInTrash;
-  final String Function() _newId;
-
-  Account account(String id) => accounts.resolve(id);
-
-  String newId() => _newId();
-
-  /// Whether the invoice [number] of [day] is in the book already, by
-  /// its number or as an invoice entry of that day, [shop] and [amount]
-  /// ([hasInvoice]).
-  bool holdsInvoice(
-    DateTime day,
-    String number, {
-    required String shop,
-    required int amount,
-  }) => hasInvoice(entries.inMonth, day, number, shop: shop, amount: amount);
-}
+import '../model/import_book.dart';
+import '../model/words.dart';
+import 'import_lines.dart' show SpendingSigns;
 
 /// What an import found: the entries to add, the accounts and categories
 /// they name that the book does not have yet, and the lines left out, as
@@ -169,8 +109,10 @@ final class Import {
 }
 
 /// The amount in [column] of a line, read by [cell], in [currency]: its
-/// minor units (null when left empty), or why it is not an amount.
+/// minor units (null when left empty), or why it is not an amount, as
+/// [book] says it.
 (int?, String?) readCellAmount(
+  ImportBook book,
   String Function(ExchangeColumn) cell,
   ExchangeColumn<AmountCell> column, [
   String currency = homeCode,
@@ -179,6 +121,6 @@ final class Import {
   AmountRefused(problem: AmountProblem.empty) => (null, null),
   AmountRefused(:final problem) => (
     null,
-    unreadableColumn(column.name, problem),
+    unreadableColumnWords(column.name, book.amountProblem(problem)),
   ),
 };

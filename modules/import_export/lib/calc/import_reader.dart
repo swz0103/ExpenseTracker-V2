@@ -8,22 +8,24 @@ import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/typed_text.dart' show plainText;
 import 'package:domain/credit_cards.dart' show CardSchedule;
 import 'package:domain/data_exchange.dart';
-import 'package:ledger_import_export/calc/exchange_cells.dart';
-import 'package:ledger_import_export/calc/import_lines.dart';
+import 'package:ledger_accounts/model.dart';
+import 'package:ledger_entries/model.dart';
+import 'package:ledger_entries/rules.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/import_messages.dart';
-import '../../../core/messages/validation_messages.dart';
-import 'import_book.dart';
+import '../model/import_book.dart';
+import '../model/words.dart';
+import 'exchange_cells.dart';
+import 'import.dart';
+import 'import_lines.dart';
 
 /// A cell of the line being read, by its column ([ExchangeHeader.cell]).
 typedef ImportCell = String Function(ExchangeColumn column);
 
 final class ImportReader {
   ImportReader(this.book, this.fallback, {this.signs = SpendingSigns.none})
-    : _names = {for (final a in book.accounts.all) plainText(a.name): a.id},
+    : _names = {for (final a in book.accounts) plainText(a.name): a.id},
       _categoryByName = {
-        for (final c in book.categories.all.reversed) plainText(c.name): c,
+        for (final c in book.categories.reversed) plainText(c.name): c,
       };
 
   final ImportBook book;
@@ -73,16 +75,16 @@ final class ImportReader {
   /// D123); the line's entry noted as estimated when today's rate stands
   /// in for a day gone by.
   int? _atRateOf(int amount, String currency, DateTime day) {
-    final found = book.marketData.rateOn(currency, day)?.found;
+    final found = book.rateFoundOn(currency, day);
     if (found != null && found.isTodays && day.isBefore(book.today)) {
       _estimated[_id] = found;
     }
-    return book.marketData.toHomeOn(amount, currency, day);
+    return book.toHomeOn(amount, currency, day);
   }
 
   void skip(int line, String why) {
     _skipped++;
-    _problems.add('第 $line 行：$why');
+    _problems.add(ImportLineWords.skipped(line, why));
   }
 
   Account _account(String id) {
@@ -135,8 +137,8 @@ final class ImportReader {
       return c.income == income ? c.name : other;
     }
     // A name the book keeps for itself is not made a category.
-    if (!book.categories.isNameFree(name)) return other;
-    final count = book.categories.all.length + _categories.length;
+    if (!book.isCategoryNameFree(name)) return other;
+    final count = book.categories.length + _categories.length;
     final made = Category(
       name,
       income ? 'income' : 'other',
@@ -153,7 +155,7 @@ final class ImportReader {
   /// with why, when the line cannot be kept for it.
   (String?, String?) _idOf(String written) {
     if (written.isEmpty) return (book.newId(), null);
-    if (book.entries.byId(written) != null) return (null, '帳本裡已經有這一筆');
+    if (book.entry(written) != null) return (null, ImportLineWords.inBook);
     if (_byFileId.containsKey(written)) {
       return (null, importRepeatedIdWords(written));
     }
@@ -167,7 +169,7 @@ final class ImportReader {
   String? _groupNamed(String written) {
     if (written.isEmpty) return null;
     // Exception to as-of-today: a group of any day is one not to join.
-    final taken = book.entries.inGroup(written).isNotEmpty;
+    final taken = book.inGroup(written).isNotEmpty;
     return _groupOf[written] ??= taken || book.groupInTrash(written)
         ? book.newId()
         : written;
@@ -198,7 +200,7 @@ final class ImportReader {
     final LineKind? named;
     switch (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind))) {
       case KindUnknown(:final words):
-        return '不認得的類型「$words」';
+        return ImportLineWords.unknownKind(words);
       case KindNamed(:final kind):
         named = kind;
     }
@@ -225,6 +227,7 @@ final class ImportReader {
     if (_currencyRefused(account, currency) case final why?) return why;
     final from = _account(account);
     final (value, unreadable) = readCellAmount(
+      book,
       cell,
       ExchangeColumn.amount,
       from.currency,
@@ -280,7 +283,7 @@ final class ImportReader {
     final made = entry.withLinks(
       group: _groupNamed(cell(ExchangeColumn.group)),
       // A link to an item the book does not have is no link.
-      recurring: book.recurring.byId(recurring) == null ? null : recurring,
+      recurring: !book.holdsRecurring(recurring) ? null : recurring,
       mark: entryMarkOf(mark),
       dayTrade: dayTrade,
     );
@@ -288,8 +291,8 @@ final class ImportReader {
     // the shares its trades take are checked together when it is added.
     final original = made.refundOf == null
         ? null
-        : _byId[made.refundOf!] ?? book.entries.byId(made.refundOf!);
-    final failure = book.entryValidator.validate(
+        : _byId[made.refundOf!] ?? book.entry(made.refundOf!);
+    final failure = book.validate(
       made,
       holdings: false,
       opening: _accounts,
@@ -301,19 +304,19 @@ final class ImportReader {
     if (failure is RefundOtherCurrency || failure is RefundToOtherAccount) {
       return importRefundTargetWords(
         cell(ExchangeColumn.refundOf),
-        validationMessage(failure!),
+        book.explain(failure!),
       );
     }
     if (failure is RefundExceedsRemaining) return importNoOriginalWords;
-    if (failure != null) return validationMessage(failure);
+    if (failure != null) return book.explain(failure);
     // One entry of the book stands for one line of the file (review 4
     // F10): two lunches of 120 the same day, one kept, bring in the other.
     final same = sameEntryKey(made);
-    final held = sameEntriesIn(book.entries.inMonth, made);
+    final held = sameEntriesIn(book.inMonth, made);
     final matched = _matched[same] ?? 0;
     if (matched < held) {
       _matched[same] = matched + 1;
-      return '帳本裡已經有這一筆';
+      return ImportLineWords.inBook;
     }
     if (made.isRefund) {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
@@ -341,7 +344,7 @@ final class ImportReader {
       split: !income,
     )) {
       case SplitUnreadable():
-        return '拆分的金額看不懂';
+        return ImportLineWords.splitUnread;
       case OneCategory(:final name):
         category = _categoryNamed(name, income: income);
       // Parts that do not add up to the amount are the ledger's to
@@ -353,7 +356,7 @@ final class ImportReader {
         ];
         category = parts.first.$1;
     }
-    final (home, homeProblem) = readCellAmount(cell, ExchangeColumn.home);
+    final (home, homeProblem) = readCellAmount(book, cell, ExchangeColumn.home);
     if (homeProblem != null) return homeProblem;
     final card = from.kind == AccountKind.card;
     return Entry(
@@ -401,7 +404,7 @@ final class ImportReader {
     final named = cell(ExchangeColumn.refundOf);
     final Entry? linked = named.isEmpty
         ? null
-        : _byFileId[named] ?? book.entries.byId(named);
+        : _byFileId[named] ?? book.entry(named);
     final Entry original;
     if (linked != null) {
       // What is left of it to give back is weighed by the write rules,
@@ -412,7 +415,7 @@ final class ImportReader {
       final candidates = [
         // Exception to as-of-today: a duplicate check looks at every entry
         // written.
-        for (final e in [...book.entries.all, for (final (_, f) in _found) f])
+        for (final e in [...book.entries, for (final (_, f) in _found) f])
           if (e.account == account && refundable(e)) e,
       ]..sort((a, b) => b.date.compareTo(a.date));
       final same = [
@@ -426,12 +429,16 @@ final class ImportReader {
     }
     // As the composer writes it: the purchase's split and tags (D65).
     final earlier = [
-      ...book.entries.refundsOf(original.id),
+      ...book.refundsOf(original.id),
       for (final (_, f) in _found)
         if (f.refundOf == original.id) f,
     ];
     final share = refundShare(original, amount, earlier: earlier);
-    final (typed, homeProblem) = readCellAmount(cell, ExchangeColumn.home);
+    final (typed, homeProblem) = readCellAmount(
+      book,
+      cell,
+      ExchangeColumn.home,
+    );
     if (homeProblem != null) return homeProblem;
     int? home;
     if (from.foreign) {
@@ -464,9 +471,7 @@ final class ImportReader {
   }
 
   int _left(Entry e) {
-    final inBook = book.entries.byId(e.id) == null
-        ? e.amount
-        : book.entryQueryService.refundable(e);
+    final inBook = book.entry(e.id) == null ? e.amount : book.refundable(e);
     return inBook - (_refunded[e.id] ?? 0);
   }
 
@@ -479,26 +484,32 @@ final class ImportReader {
     String note,
   ) {
     final into = cell(ExchangeColumn.into);
-    if (into.isEmpty) return '轉帳要填轉入帳戶';
+    if (into.isEmpty) return ImportLineWords.transferInto;
     final arrived = AmountCell.codeOf(cell(ExchangeColumn.received));
     final to = _accountNamed(into, currency: arrived);
     if (_currencyRefused(to, arrived) case final why?) return why;
     final target = _account(to);
-    if (from.kind == AccountKind.card) return '信用卡不能轉出，請記成支出';
-    final (charged, feeProblem) = readCellAmount(cell, ExchangeColumn.fee);
+    if (from.kind == AccountKind.card) return ImportLineWords.cardTransfer;
+    final (charged, feeProblem) = readCellAmount(
+      book,
+      cell,
+      ExchangeColumn.fee,
+    );
     final (received, receivedProblem) = target.currency == from.currency
         ? (null, null)
-        : readCellAmount(cell, ExchangeColumn.received, target.currency);
+        : readCellAmount(book, cell, ExchangeColumn.received, target.currency);
     if (feeProblem ?? receivedProblem case final why?) return why;
     final fee = charged ?? 0;
-    if (target.kind == AccountKind.card && fee > 0) return '繳卡費不能有手續費';
-    if (fee > 0 && from.foreign) return '外幣帳戶轉出不能記手續費';
+    if (target.kind == AccountKind.card && fee > 0) {
+      return ImportLineWords.cardPaymentFee;
+    }
+    if (fee > 0 && from.foreign) return ImportLineWords.foreignFee;
     // Into a loan, interest, as the composer books it (review 62, 7).
     final interest = fee > 0 && target.kind == AccountKind.loan
         ? loanInterestAmong(
-            book.categories.byName,
+            book.categoryNamed,
             // Exception to as-of-today: the latest interest of any day.
-            book.entries.all,
+            book.entries,
             _categories,
             loan: target.id,
             today: book.today,
@@ -527,19 +538,19 @@ final class ImportReader {
     String note,
   ) {
     final code = cell(ExchangeColumn.code).toUpperCase();
-    if (code.isEmpty) return '投資要填股票代號';
-    if (from.kind == AccountKind.card) return '投資不能用信用卡';
+    if (code.isEmpty) return ImportLineWords.code;
+    if (from.kind == AccountKind.card) return ImportLineWords.cardTrade;
     final shares =
         ExchangeColumn.shares.cell.read(cell(ExchangeColumn.shares)) ?? 0;
     final needsShares = kind != LineKind.cash;
-    if (needsShares && shares <= 0) return '請填股數';
+    if (needsShares && shares <= 0) return ImportLineWords.shares;
     final trade = kind == LineKind.buy || kind == LineKind.sell;
     final (fee, feeProblem) = trade
-        ? readCellAmount(cell, ExchangeColumn.fee)
+        ? readCellAmount(book, cell, ExchangeColumn.fee)
         : (null, null);
     final (tax, taxProblem) = kind == LineKind.cut
         ? (null, null)
-        : readCellAmount(cell, ExchangeColumn.tax);
+        : readCellAmount(book, cell, ExchangeColumn.tax);
     if (feeProblem ?? taxProblem case final why?) return why;
     return Entry(
       id: _id,
@@ -585,7 +596,7 @@ final class ImportReader {
     yield null;
     final kept = <Entry>[];
     // Each trade checked after the book and those read before it.
-    final trades = book.entryValidator.tradeRun();
+    final trades = book.tradeRun();
     final used = <String>{};
     final cats = <String>{};
     for (final i in days.expand((day) => byDay[day]!)) {
@@ -595,7 +606,7 @@ final class ImportReader {
         // Only a sale or a reduction can leave a stock short of shares.
         final takes = e.type == EntryType.sell || e.isReduction;
         if (takes && !trades.holds(e)) {
-          skip(line, '${e.holding} 賣出或減少的股數超過當時持股');
+          skip(line, ImportLineWords.short(e.holding));
           continue;
         }
         trades.add(e);

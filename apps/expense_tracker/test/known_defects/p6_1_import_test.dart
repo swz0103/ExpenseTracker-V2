@@ -1,8 +1,9 @@
 // Work package 6.1: a CSV import does what its screen promises.
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
 import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
     show importBookOf;
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
@@ -85,7 +86,7 @@ void main() {
       ),
     ];
     final source = book(accounts, entries);
-    final csv = toCsv(source.accounts, source.entries.all);
+    final csv = toCsv(source.accounts.resolve, source.entries.all);
     final target = book(const [
       Account('cash', '現金', AccountKind.cash, 0),
       Account('bank0', '銀行', AccountKind.bank, 0),

@@ -383,7 +383,6 @@ void main() {
       'lib/src/core/ledger/commands/entry_commands.dart': 624,
       'lib/src/core/platform/preferences.dart': 618,
       // Review 66 1: the per-file sign of 支出.
-      'lib/src/features/import_export/model/import_reader.dart': 628,
       'lib/src/features/accounts/model/account_form.dart': 619,
       'lib/src/features/investments/ui/holding_price_chart.dart': 620,
     };

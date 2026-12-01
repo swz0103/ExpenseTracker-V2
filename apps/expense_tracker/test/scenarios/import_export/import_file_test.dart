@@ -2,16 +2,19 @@ import 'package:core/constants/category_colors.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart'
     show DatedFigures, FoundOn, MarketHistory;
-import 'package:expense_tracker/src/core/messages/import_messages.dart'
+import 'package:expense_tracker/src/core/messages/amount_messages.dart'
+    show boardTooOldWords;
+import 'package:ledger_import_export/model/words.dart'
     show importEstimatedWords;
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
-import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
 import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
     show importBookOf;
+import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/seeded_book.dart' show emptyBook;
+import '../../support/seeded_book.dart' show emptyBook;
 
 void main() {
   test('a file with words after a closing quote is left out, naming the '
@@ -358,7 +361,7 @@ void main() {
   test('an exported month imports as nothing new', () {
     final ledger = demoLedger();
     final month = ledger.entries.inMonth(2026, 9);
-    final csv = toCsv(ledger.accounts, month);
+    final csv = toCsv(ledger.accounts.resolve, month);
     final again = importCsv(importBookOf(ledger), csv, fallback: 'cash');
     expect(again.entries, isEmpty);
     expect(again.accounts, isEmpty);
@@ -441,7 +444,7 @@ void main() {
     expect(ledger.holding('00713')!.shares, 550);
     final again = importCsv(
       importBookOf(ledger),
-      toCsv(ledger.accounts, found.entries),
+      toCsv(ledger.accounts.resolve, found.entries),
       fallback: 'bank',
     );
     expect(again.entries, isEmpty);
@@ -519,7 +522,7 @@ void main() {
     final entry = found.entries.single;
     expect((entry.account, entry.amount), ('usd', 1250));
     expect(entry.home, (12.5 * 32.1).round());
-    expect(toCsv(ledger.accounts, [entry]), contains(',USD 12.50,美元,'));
+    expect(toCsv(ledger.accounts.resolve, [entry]), contains(',USD 12.50,美元,'));
   });
 
   test('R5/D123: a row worth at home at today\'s rate says it is an '
@@ -559,7 +562,10 @@ void main() {
     expect(byDay[2]!.home, 320);
     expect(found.estimated[byDay[2]!.id], FoundOn.todayEarlierTooOld);
     expect(
-      importEstimatedWords(FoundOn.todayEarlierTooOld),
+      importEstimatedWords(
+        FoundOn.todayEarlierTooOld,
+        oldBoard: boardTooOldWords,
+      ),
       '最近的牌價早於當日 30 天以上，不採用；新台幣金額以今日匯率估算',
     );
     // 8/1: before any board kept: today's, 320.
@@ -568,7 +574,10 @@ void main() {
       found.estimated[found.entries.firstWhere((e) => e.date.month == 8).id],
       FoundOn.today,
     );
-    expect(importEstimatedWords(FoundOn.today), '新台幣金額以今日匯率估算');
+    expect(
+      importEstimatedWords(FoundOn.today, oldBoard: boardTooOldWords),
+      '新台幣金額以今日匯率估算',
+    );
     // Today: today's board, no estimate.
     expect(found.estimated[byDay[13]!.id], isNull);
     // Kept only for the entries chosen.
@@ -719,6 +728,8 @@ void main() {
       importBookOf(demoLedger()),
       small,
       fallback: 'cash',
+      apart: readApart,
+      due: sliceDue(),
     );
     final once = importCsv(importBookOf(demoLedger()), small, fallback: 'cash');
     expect(apart.entries.map((e) => (e.date, e.amount, e.category)), [
@@ -733,6 +744,8 @@ void main() {
       importBookOf(demoLedger()),
       '日期,金額\n2026-10-01,"5\n',
       fallback: 'cash',
+      apart: readApart,
+      due: sliceDue(),
     );
     expect(open.problems, ['第 2 行的引號看不懂，整個檔案沒有匯入']);
   });
@@ -752,6 +765,8 @@ void main() {
       importBookOf(demoLedger()),
       csv,
       fallback: 'cash',
+      apart: readApart,
+      due: sliceDue(),
     );
     final once = importCsv(importBookOf(demoLedger()), csv, fallback: 'cash');
     expect(apart.entries, hasLength(4000));
