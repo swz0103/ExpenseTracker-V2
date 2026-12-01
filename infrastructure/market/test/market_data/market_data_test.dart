@@ -464,5 +464,40 @@ void main() {
       );
       expect(events.where((e) => e.startsWith('get')), hasLength(3));
     });
+
+    test('a slow reply holds the next request to that exchange until it '
+        'is in (review 61 5)', () async {
+      final events = <String>[];
+      final first = Completer<void>();
+      final transport = FakeTransport((uri) async {
+        final date = uri.queryParameters['date'] ?? '';
+        events.add('get $date');
+        if (date == '20260601') await first.future;
+        events.add('reply $date');
+        return const MarketResponse(200, busy);
+      });
+      final market = MarketDataGateway(
+        transport: transport,
+        clock: () => now,
+        pause: (gap) async => events.add('pause'),
+      );
+      final both = Future.wait([
+        market.monthCloses('2317', 2026, 6),
+        market.monthCloses('2317', 2026, 7),
+      ]);
+      await pumpEventQueue();
+      expect(events, ['get 20260601'], reason: 'the second went out early');
+      first.complete();
+      await both;
+      expect(events, [
+        'get 20260601',
+        'reply 20260601',
+        'pause',
+        'get 20260701',
+        'reply 20260701',
+        // The gap the next request would wait out.
+        'pause',
+      ]);
+    });
   });
 }
