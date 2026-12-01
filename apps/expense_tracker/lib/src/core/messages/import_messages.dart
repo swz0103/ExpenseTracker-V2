@@ -112,6 +112,11 @@ String refundHomeWords(int? left) => switch (left) {
 /// A file chosen to import that cannot be read as text.
 const importUnreadableFileWords = '讀不到這個檔案，請確認是 UTF-8 或 Big5 的文字檔';
 
+/// A file chosen to import that is over the most the import takes
+/// ([maxBytes]), so it was not read.
+String importFileTooLargeWords(int maxBytes) =>
+    '這個檔案超過 ${maxBytes ~/ (1024 * 1024)} MB，太大了，不能匯入';
+
 /// What 匯入 says it reads, under its example: e-invoices.
 const importInvoicesHint = '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複';
 

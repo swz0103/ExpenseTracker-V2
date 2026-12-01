@@ -137,6 +137,8 @@ flutter {
 dependencies {
     // BiometricPrompt for the Keystore key in MainActivity.kt.
     implementation("androidx.biometric:biometric:1.1.0")
+    // EXIF read alike on every Android version, mirrored photos included.
+    implementation("androidx.exifinterface:exifinterface:1.4.1")
     // Google sign-in for backups on Drive (drive.file), in MainActivity.kt.
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     // X25519 and HKDF for sealing items into the ledger's inbox
