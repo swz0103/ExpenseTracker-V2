@@ -161,7 +161,6 @@ class _PriceChartState extends State<HoldingPriceChart> {
               dash: AppColors.investment,
               rule: AppColors.line,
               words: AppColors.muted,
-              onTag: AppColors.onAccent,
             ),
           ),
         ),
@@ -370,7 +369,6 @@ class _LinePainter extends CustomPainter {
     required this.dash,
     required this.rule,
     required this.words,
-    required this.onTag,
   });
 
   final List<(DateTime, double)> closes;
@@ -386,7 +384,6 @@ class _LinePainter extends CustomPainter {
   final Color dash;
   final Color rule;
   final Color words;
-  final Color onTag;
 
   String _label(double v) => priceTick(v);
 
@@ -492,7 +489,7 @@ class _LinePainter extends CustomPainter {
       TextStyle(
         fontSize: TextSize.tiny,
         fontWeight: FontWeight.w800,
-        color: onTag,
+        color: wordsOn(color),
       ),
     );
     final at = scale.y(v);
