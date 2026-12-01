@@ -8,10 +8,10 @@ import 'package:domain/data_exchange.dart'
         earliestImportYear,
         homeAmountColumn;
 
-import 'package:ledger_entries/model.dart' show maxDaysAhead;
+import 'package:ledger_entries/model.dart' show AccountKind, maxDaysAhead;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 
-import 'package:design/display/amount.dart' show groupDigits;
+import 'package:design/display/amount.dart' show currencyName, groupDigits;
 import 'package:design/display/date.dart' show formatYMd;
 import 'package:design/words/words.dart';
 
@@ -82,6 +82,14 @@ final importHeaderWords =
 String importRepeatedIdWords(String id) =>
     '檔案裡已經有「${ExchangeColumn.id.name}」是 $id 的一筆';
 
+/// A line whose amount names the currency [read] (`USD 12.50`) for the
+/// [account] of the book kept in another, [kept] (IMP-02).
+String importCurrencyWords(
+  String account, {
+  required String kept,
+  required String read,
+}) => '帳戶「$account」是${currencyName(kept)}，這一行的金額是${currencyName(read)}';
+
 /// A refund line with no spending it can give back: none named or found
 /// with that much left.
 const importNoOriginalWords = '找不到可以退款的原支出';
@@ -142,3 +150,22 @@ const invoiceForeignAccountWords = '電子發票是新台幣，請選新台幣�
 
 /// An e-invoice file whose rows cannot be read.
 const invoiceUnreadableWords = '檔案格式看不懂';
+
+/// The words an account named in an imported file is told by, in the
+/// order they are tried, and the kind each says (review 53 7): a debit
+/// card is the bank's, 信用卡 is a card whatever brand is before it; a
+/// name ending in [importCardEnding] is a card; anything else a bank.
+const importAccountKindWords = <(List<String>, AccountKind)>[
+  (['現金', '零錢'], AccountKind.cash),
+  (['金融卡', '簽帳卡'], AccountKind.bank),
+  (['信用卡'], AccountKind.card),
+  // Exception to shared words: the words a name is told by, as written.
+  (['悠遊', '一卡通', 'Pay', 'pay', '錢包', '支付'], AccountKind.wallet),
+  (['貸款', '房貸', '車貸', '信貸'], AccountKind.loan),
+  // Exception to shared words: the words a name is told by, as written.
+  (['代墊', '應收', '借出'], AccountKind.receivable),
+];
+
+/// What a card's name ends in, tried after [importAccountKindWords]'s
+/// wallets and before its loans: 國泰世華卡.
+const importCardEnding = '卡';

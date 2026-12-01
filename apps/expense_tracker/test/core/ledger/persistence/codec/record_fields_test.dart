@@ -104,7 +104,14 @@ void main() {
     allKnown('category', categoryToJson(child, refs));
     allKnown('entry', entryToJson(entry));
     allKnown('entry', entryToJson(entry, refs));
-    final budget = Budget('飲食', 1, warning: 50, carry: true, since: day);
+    final budget = Budget(
+      '飲食',
+      1,
+      warning: 50,
+      carry: true,
+      since: day,
+      earlier: [BudgetStep(day, 2)],
+    );
     allKnown('budget', budgetToJson(budget));
     allKnown('budget', budgetToJson(budget, refs));
     final recurring = Recurring(
@@ -124,6 +131,7 @@ void main() {
       auto: true,
       skipped: {day},
       openFrom: day,
+      firstDue: day,
     );
     allKnown('recurring', recurringToJson(recurring));
     allKnown('recurring', recurringToJson(recurring, refs));

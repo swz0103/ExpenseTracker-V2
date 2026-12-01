@@ -3,6 +3,7 @@ import 'package:domain/credit_cards.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_postings/model/intents.dart';
 import 'package:ledger_postings/model/vocabulary.dart';
+import 'package:ledger_postings/rules/amenders.dart' show instalmentsAmender;
 import 'package:ledger_postings/rules/registry.dart';
 import 'package:test/test.dart';
 
@@ -289,5 +290,18 @@ void main() {
       ) as RuleRejected;
       expect(r.code, 'instalments.cancelled.badValue');
     });
+  });
+
+  test('review 54 6: instalments join the instalment stream of each money '
+      'account touched, none without a value or for an account with no '
+      'currency', () {
+    final streams = instalmentsAmender((_) => cardSchedule).streams!;
+    final gone = moneyAccount('gone');
+    expect(streams([card, food, gone], 3, tree()), ['instalments:acct:card']);
+    expect(streams([card], null, tree()), isEmpty);
+    expect(streams([bank, card], 3, tree()), [
+      'instalments:acct:bank',
+      'instalments:acct:card',
+    ]);
   });
 }

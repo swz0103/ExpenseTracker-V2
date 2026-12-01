@@ -63,6 +63,11 @@ class RecurringRow extends StatelessWidget {
       radius: Radii.large,
       onTap: onTap,
       label: '${item.name}，$sub${next.isEmpty ? '' : '，下次 $next'}',
+      spoken: ledger.spoken(
+        item.amount,
+        currency: ledger.account(item.account).currency,
+        sense: item.income ? AmountSense.income : AmountSense.spending,
+      ),
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
         Space.s2,
@@ -171,4 +176,55 @@ class RecurringTag extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A small grey cell along the bottom: a label over a figure.
+class RecurringFigureCell extends StatelessWidget {
+  const RecurringFigureCell({
+    super.key,
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColorCard(
+      color: AppColors.faint,
+      amount: 0.22,
+      radius: Radii.large,
+      onTap: onTap,
+      label: '$label $value',
+      padding: const EdgeInsets.fromLTRB(
+        Space.s3,
+        Space.s2,
+        Space.s2,
+        Space.s2,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OneLine(
+            label,
+            style: const TextStyle(
+              fontSize: TextSize.caption,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: Space.half),
+          OneLine(
+            value,
+            style: const TextStyle(
+              fontSize: TextSize.body,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -1,13 +1,17 @@
 import 'package:core/money/amount_parser.dart';
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
+import 'package:ledger_entries/rules.dart' show MissingAmount;
 
 import 'package:design/display/amount.dart';
-import 'package:design/display/date.dart' show formatDay;
+import 'package:design/display/date.dart' show formatDay, formatYM;
+
+import 'validation_messages.dart' show validationMessage;
 
 /// What the person is told when what they typed or imported is not an
 /// amount: every reason's words, in one place.
 String amountProblemMessage(AmountProblem problem) => switch (problem) {
-  AmountProblem.empty => '請輸入金額',
+  // The one sentence for no amount (review 50 6).
+  AmountProblem.empty => validationMessage(const MissingAmount(trade: false)),
   AmountProblem.notANumber => '不是有效的金額',
   AmountProblem.tooManyDecimals => '小數位數比這個幣別多',
   AmountProblem.tooLarge => '金額不能超過 ${groupDigits(maxAmountUnits)}',
@@ -33,8 +37,12 @@ String spokenSign(String sign) => sign == '−' ? '減' : '加';
 /// Under a foreign amount's worth in NT$ on a day gone by, worked out at
 /// today's [rate] until typed: an estimate, as no board of that day or
 /// before it is kept (R5, D58). The rate is written by [exchangeRate]: 32, not 32.0 (D118).
-String estimatedAtTodaysRate(double rate) =>
-    '以今日臺銀即期買入 ${exchangeRate(rate)} 估算，請改成當日金額';
+String estimatedAtTodaysRate(double rate, {bool selling = false}) =>
+    '以今日臺銀${_side(selling)} ${exchangeRate(rate)} 估算，請改成當日金額';
+
+/// The side of the board a rate is read from: what the bank pays for a
+/// currency (買入), or asks for it (賣出, review 50 3).
+String _side(bool selling) => selling ? '即期賣出' : '即期買入';
 
 /// Why a day gone by is valued at today's rate though a board before it
 /// is kept: the nearest is more than [doubtfulMoveKeptDays] older (D123).
@@ -43,15 +51,32 @@ const boardTooOldWords = '最近的牌價早於當日 $doubtfulMoveKeptDays 天�
 /// Under a foreign amount's worth in NT$ on a day gone by whose nearest
 /// earlier board is too old to take (D123): [estimatedAtTodaysRate], with
 /// why.
-String estimatedPastOldBoard(double rate) =>
-    '$boardTooOldWords；${estimatedAtTodaysRate(rate)}';
+String estimatedPastOldBoard(double rate, {bool selling = false}) =>
+    '$boardTooOldWords；${estimatedAtTodaysRate(rate, selling: selling)}';
 
 /// Under a foreign amount's worth in NT$ today: the [rate] it is worked
 /// out at, written by [exchangeRate].
-String todaysRate(double rate) => '臺銀即期買入 ${exchangeRate(rate)}';
+String todaysRate(double rate, {bool selling = false}) =>
+    '臺銀${_side(selling)} ${exchangeRate(rate)}';
+
+/// Under a foreign amount's worth in NT\$: the [rate] of a month kept as
+/// one figure, its last (`MarketHistory.foldedMonths`): the month named,
+/// not a day (review 45 4), as 臺銀 2025/6 月底即期買入 30.
+String rateOfMonthEnd(double rate, DateTime month, {bool selling = false}) =>
+    '臺銀 ${formatYM(month)} 月底${_side(selling)} ${exchangeRate(rate)}';
 
 /// Under a foreign amount's worth in NT$: the [rate] of the board of
 /// [day] it is worked out at, that day's or the nearest earlier one kept
 /// (D58), its day named as [formatDay] writes it next to [today].
-String rateOfDay(double rate, DateTime day, {required DateTime today}) =>
-    '臺銀 ${formatDay(day, today: today)} 即期買入 ${exchangeRate(rate)}';
+String rateOfDay(
+  double rate,
+  DateTime day, {
+  required DateTime today,
+  bool selling = false,
+}) =>
+    '臺銀 ${formatDay(day, today: today)} ${_side(selling)} ${exchangeRate(rate)}';
+
+/// A category's spending against last year's same stretch, read aloud
+/// (review 47 3): 較去年同期多 5%, or 少.
+String changeOnLastYearWords(int change) =>
+    '較去年同期${change >= 0 ? '多' : '少'} ${change.abs()}%';

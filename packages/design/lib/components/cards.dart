@@ -26,6 +26,7 @@ class ColorCard extends StatelessWidget {
     this.radius = 22,
     this.amount = 0.2,
     this.label,
+    this.spoken,
     this.controlsInside = false,
   });
 
@@ -42,6 +43,11 @@ class ColorCard extends StatelessWidget {
   /// What the screen reader says for the whole card, in place of the
   /// words inside, so they are not read twice.
   final String? label;
+
+  /// The figures the card shows, in words (`ledger.spoken`), read after
+  /// [label]: the words inside are not read, so an amount among them
+  /// would otherwise be lost (review 47 2, 3).
+  final String? spoken;
 
   /// The card holds switches or buttons of its own: with a [label], they
   /// are still read and pressed apart, and only the words around them are
@@ -77,7 +83,7 @@ class ColorCard extends StatelessWidget {
         : Semantics(
             container: true,
             button: onTap != null,
-            label: label,
+            label: spoken == null ? label : '$label，$spoken',
             child: card,
           );
     return onTap == null ? framed : Pressable(depth: 0.98, child: framed);

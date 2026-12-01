@@ -9,6 +9,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/amount_messages.dart' show changeOnLastYearWords;
 import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
@@ -373,6 +374,10 @@ class CategoryBlock extends StatelessWidget {
       radius: Radii.large,
       onTap: onTap,
       label: '${category.name} $share%',
+      spoken: [
+        ledger.spoken(amount, sense: AmountSense.spending),
+        if (change != null) changeOnLastYearWords(change),
+      ].join('，'),
       padding: const EdgeInsets.all(Space.s2),
       child: LayoutBuilder(
         builder: (context, box) {

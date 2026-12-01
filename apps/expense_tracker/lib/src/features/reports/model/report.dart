@@ -5,7 +5,7 @@ import 'package:core/percent/percent.dart' show divideRounded;
 import '../../../core/ledger/ledger.dart';
 import 'report_period.dart';
 
-import 'package:core/foundation_values.dart' show BusinessDate, weekdayIndex;
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/time/utc_days.dart';
 
 // The figures of one period, worked out once for every tab.
@@ -65,24 +65,22 @@ final class Report {
     final to = period.to;
     final until = to.isAfter(today) ? today : to;
     final stretches = period.stretches;
-    // Only what counts today: a 預定 entry is shown apart (D25).
-    // Exception to as-of-today: split at once into what counts and what is 預定.
-    final all = entriesBetween(entries, from, to);
-    final inPeriod = countedOn(all, today).toList();
-    final planned = [
-      for (final e in all)
-        if (isPlanned(e, today)) e,
-    ];
-    final tally = _tally(inPeriod);
+    // Only what counts today: a 預定 entry is shown apart (D25). Each
+    // sum from the month tallies the report service keeps (review 45 3):
+    // a year after a save works out again the month it touched only.
+    final tally = reports.tallyBetween(from, to);
     final expense = tally.expense;
-    final before = _yearAgo(entries, from, until);
-    final lastExpense = before.fold(0, (sum, e) => sum + e.spending);
+    // The same days a year before (none is 預定).
+    final before = reports.tallyBetween(yearBefore(from), yearBefore(until));
+    final lastExpense = before.expense;
     final buckets = [
       for (final (label, a, b) in stretches)
         if (a.isAfter(today))
           StretchSum(label, 0, 0, ahead: true)
         else
-          _bucket(label, countedOn(entriesBetween(entries, a, b), today)),
+          switch (reports.tallyBetween(a, b)) {
+            final t => StretchSum(label, t.income, t.expense),
+          },
     ];
     final passed = [
       for (final (i, b) in buckets.indexed)
@@ -101,8 +99,8 @@ final class Report {
     // has, so equal amounts keep their places. Each category counts with
     // its subcategories (D54), as the budgets and the filter count it,
     // so a block opens on the entries it sums.
-    final spending = byTopCategory(reports.spendingBetween(from, to), parentOf);
-    final lastSpending = byTopCategory(_spendingOf(before), parentOf);
+    final spending = byTopCategory(tally.spending, parentOf);
+    final lastSpending = byTopCategory(before.spending, parentOf);
     // A category the period's refunds of earlier purchases took below
     // nothing (D65) gets no block: it is listed apart, and the blocks'
     // shares are of what the blocks themselves spent.
@@ -147,13 +145,13 @@ final class Report {
         1,
         (m, n) => max(m, max(spending[n] ?? 0, lastSpending[n] ?? 0)),
       ),
-      merchants: reports.merchantsBetween(from, to).take(5).toList(),
-      tags: reports.tagsBetween(from, to),
-      count: inPeriod.length,
+      merchants: tally.merchants.take(5).toList(),
+      tags: tally.tags,
+      count: tally.count,
       days: tally.days,
       biggestSpend: tally.biggest,
       weekdays: tally.weekdays,
-      planned: planned,
+      planned: tally.planned,
     );
   }
 
@@ -279,37 +277,6 @@ final class Report {
     return (under, total);
   }
 
-  /// What came in, went out and was paid as dividends in [inPeriod], on
-  /// how many days, the largest single spending, and the spending on each
-  /// day of the week.
-  static _Tally _tally(List<Entry> inPeriod) {
-    var income = 0;
-    var expense = 0;
-    var dividends = 0;
-    Entry? biggest;
-    final days = <DateTime>{};
-    final weekdays = List.filled(7, 0);
-    for (final e in inPeriod) {
-      income += e.earning;
-      expense += e.spending;
-      weekdays[weekdayIndex(BusinessDate.of(e.date))] += e.spending;
-      dividends += e.dividendNet;
-      days.add(e.date);
-      if (e.type == EntryType.expense &&
-          (biggest == null || e.spending > biggest.spending)) {
-        biggest = e;
-      }
-    }
-    return (
-      income: income,
-      expense: expense,
-      dividends: dividends,
-      biggest: biggest,
-      days: days.length,
-      weekdays: weekdays,
-    );
-  }
-
   /// The index of the stretch of [buckets] that spent the most, of those
   /// [passed]; null when none has begun.
   static int? _peakOf(List<StretchSum> buckets, List<int> passed) =>
@@ -318,46 +285,7 @@ final class Report {
       : passed.reduce(
           (a, b) => buckets[b].expense > buckets[a].expense ? b : a,
         );
-
-  /// The entries of the same days a year before.
-  static List<Entry> _yearAgo(
-    EntryReader entries,
-    DateTime from,
-    DateTime to,
-    // Exception to as-of-today: a year before days up to today: none is 預定.
-  ) => entriesBetween(entries, yearBefore(from), yearBefore(to));
-
-  static StretchSum _bucket(String label, Iterable<Entry> entries) {
-    var income = 0;
-    var expense = 0;
-    for (final e in entries) {
-      income += e.earning;
-      expense += e.spending;
-    }
-    return StretchSum(label, income, expense);
-  }
-
-  /// Spending by category name, split entries counted in their parts.
-  static Map<String, int> _spendingOf(List<Entry> entries) {
-    final totals = <String, int>{};
-    for (final e in entries) {
-      for (final (name, value) in e.spendingParts) {
-        totals[name] = (totals[name] ?? 0) + value;
-      }
-    }
-    return totals;
-  }
 }
-
-/// The sums of a report's period read in one pass over its entries.
-typedef _Tally = ({
-  int income,
-  int expense,
-  int dividends,
-  Entry? biggest,
-  int days,
-  List<int> weekdays,
-});
 
 /// One block of the report's categories ([Report.blocks]).
 sealed class ReportShare {
