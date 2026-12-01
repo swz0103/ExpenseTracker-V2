@@ -142,6 +142,11 @@ abstract interface class ShellNav {
 
   /// Shows an entry's details, with delete and edit.
   void showEntry(Entry entry);
+
+  /// Hands a file made on the page, such as a report as a picture, to
+  /// the person to keep outside the app; false when they cancel. Null
+  /// where the phone cannot save files (the preview).
+  Future<bool> Function(String name, List<int> bytes)? get saveFile;
 }
 
 /// What a module's page is built from: the book, its changes, the frame,

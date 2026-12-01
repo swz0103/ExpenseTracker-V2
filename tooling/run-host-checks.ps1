@@ -20,6 +20,9 @@ $checks = @(
     @{ Path = 'packages/ledger/entries'; Dirs = @('lib', 'test'); Coverage = $true },
     # The loans module: its pages make it a Flutter package, without timing gates.
     @{ Path = 'modules/loans'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The reports module: its page makes it a Flutter package; the year
+    # report's timing gate stays with the app, which builds the books.
+    @{ Path = 'modules/reports'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'packages/ledger/postings'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'packages/ledger/trade_costs'; Dirs = @('lib', 'test'); Coverage = $true },
     # The screens' contribution points: a Flutter package without timing gates.

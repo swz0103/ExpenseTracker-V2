@@ -6,7 +6,8 @@ import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
 import 'balance_service.dart';
 import 'month_tallies.dart';
-import 'period_tally.dart';
+
+import 'package:ledger_reports/calc/period_tally.dart';
 
 import 'package:core/time/utc_days.dart';
 
