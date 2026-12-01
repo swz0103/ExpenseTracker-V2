@@ -378,13 +378,16 @@ class _LockScreenState extends State<LockScreen> {
         context,
         files,
         title: LockWords.pickDriveBackup,
-        label: driveBackupLabel,
+        label: (file) => driveBackupLabel(file.modified, file.size),
         detail: (file) => file.name,
       );
       if (chosen == null || !mounted) return;
       setState(() => _busy = true);
       _forgetPicked();
-      final path = await downloadDriveBackup(drive, chosen, await cache());
+      final path = await writeRestoreCopy(
+        await cache(),
+        (into) => drive.download(chosen.id, into, size: chosen.size),
+      );
       _picked = path;
       if (!mounted) return;
       setState(() {

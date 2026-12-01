@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import '../../backup/model/drive_backup.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/key_failures.dart';
+import '../../../core/messages/lock_messages.dart';
 import '../../../core/platform/app_files.dart';
 import '../../../core/platform/ledger_folder.dart';
 import '../../../core/platform/startup_state.dart';
@@ -27,24 +27,24 @@ Future<({String about, BackupFacts? facts})> readBackupAbout(
     return (about: describeBackup(header), facts: header);
   } on Object catch (error) {
     ErrorLog.instance.record(ErrorSteps.backupHeader, error);
-    return (about: '這個檔案不是記帳本的備份', facts: null);
+    return (about: LockWords.notABackup, facts: null);
   }
 }
 
-/// A backup on Drive as the chooser names it: when saved, and its size.
-String driveBackupLabel(DriveFile file) => [
-  formatYMdHm(file.modified.toLocal()),
-  if (file.size > 0) megabytes(file.size),
+/// A backup on Drive as the chooser names it: when it was [modified],
+/// and its [size] when known.
+String driveBackupLabel(DateTime modified, int size) => [
+  formatYMdHm(modified.toLocal()),
+  if (size > 0) megabytes(size),
 ].join(' · ');
 
-/// Downloads [chosen] from [drive] into [cache] as the restore copy, and
-/// returns where it is.
-Future<String> downloadDriveBackup(
-  DriveBackup drive,
-  DriveFile chosen,
+/// Has [write] write the restore copy into [cache] (a backup downloaded
+/// from Drive), and returns where it is.
+Future<String> writeRestoreCopy(
   Directory cache,
+  Future<void> Function(File into) write,
 ) async {
   final into = File('${cache.path}/${AppFiles.restoreCopy}');
-  await drive.download(chosen.id, into, size: chosen.size);
+  await write(into);
   return into.path;
 }
