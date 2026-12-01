@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../controls.dart';
 import '../glyphs.dart';
@@ -147,6 +147,65 @@ class IconChoiceSquare extends StatelessWidget {
         size: size * 0.5,
         color: selected ? wordsOn(color) : AppColors.muted,
         tinted: !selected,
+      ),
+    );
+  }
+}
+
+/// A chip chosen among others of [color], such as a merchant, a day or a
+/// holding: grey when not [picked]; when picked a quiet tint of [color]
+/// ([tintOf]), ringed in it, with words a step deeper ([inkOf], from
+/// [deepOf]) that read at 4.5:1 on both themes. The colour itself as
+/// words on its own 12% tint read 4.1:1 on the dark theme, and a person's
+/// colour 2.2-3.4:1 (review 55 #3).
+class TintedChip extends StatelessWidget {
+  const TintedChip({
+    super.key,
+    required this.color,
+    required this.picked,
+    required this.child,
+    this.radius = Radii.medium,
+    this.edge = 1.5,
+    this.padding = EdgeInsets.zero,
+    this.width,
+    this.height,
+  });
+
+  final Color color;
+  final bool picked;
+  final Widget child;
+  final double radius;
+
+  /// The ring's width when picked.
+  final double edge;
+  final EdgeInsetsGeometry padding;
+  final double? width;
+  final double? height;
+
+  /// The fill of a picked chip of [color].
+  static Color fillOf(Color color) => tintOf(color, 0.14);
+
+  /// Words on a chip of [color]: [deepOf] it when [picked], else [rest].
+  static Color inkOf(
+    Color color, {
+    required bool picked,
+    Color rest = AppColors.ink,
+  }) => picked ? deepOf(color) : rest;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Material(
+        color: picked ? fillOf(color) : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: picked
+              ? BorderSide(color: color, width: edge)
+              : BorderSide.none,
+        ),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }
