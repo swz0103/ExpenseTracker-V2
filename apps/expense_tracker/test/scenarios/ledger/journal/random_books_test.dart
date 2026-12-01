@@ -16,7 +16,7 @@ import 'package:expense_tracker/src/features/reports/model/report_period.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 
-import 'posted_book.dart';
+import '../../../core/ledger/journal/posted_book.dart';
 
 final today = DateTime.utc(2026, 11, 25);
 final monthEnds = [

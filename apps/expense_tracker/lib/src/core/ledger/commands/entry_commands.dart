@@ -312,10 +312,9 @@ final class EntryCommands {
     );
   }
 
-  /// Removes the entry with [id] and returns it, for undo. Null when
-  /// there is none, or when taking it away would leave a later sale short
-  /// of shares: that is told through [CommandContext.problem]. A purchase
-  /// goes with its refunds, as [removeAll] takes them (D127).
+  /// Removes the entry with [id], a purchase with its refunds as
+  /// [removeAll] (D127), and returns it, for undo. Null when there is
+  /// none, or a later sale would be short of shares ([CommandContext.problem]).
   Entry? remove(String id) {
     final index = _entries.indexWhere((e) => e.id == id);
     if (index < 0) return null;
@@ -350,11 +349,9 @@ final class EntryCommands {
     return removed;
   }
 
-  /// Removes every entry of [ids] as one change, each purchase with the
-  /// refunds of it (D127: a refund left behind would give back what the
-  /// book no longer holds), and returns them, for undo; none when taking
-  /// them away would leave a later sale short of shares, which is told
-  /// through [CommandContext.problem].
+  /// Removes every entry of [ids], each purchase with its refunds (D127),
+  /// as one change; returns them, for undo. None when a later sale would
+  /// be short of shares, told through [CommandContext.problem].
   List<Entry> removeAll(Iterable<String> ids) {
     final going = _book.withRefundIds(ids);
     // Found by id and taken away one by one, which the entries' indexes
@@ -389,7 +386,7 @@ final class EntryCommands {
       ),
     );
     if (skipping.isNotEmpty) _told.changed(const {Topic.recurring});
-    return _book.deleted([for (final (_, e) in removed) e]);
+    return _book.takenTogether([for (final (_, e) in removed) e]);
   }
 
   /// Puts back what [removeAll] took away, as one change, the screens
@@ -444,15 +441,18 @@ final class EntryCommands {
     return held.isEmpty;
   }
 
-  /// Puts back an entry [remove] took away, with what went to the trash
-  /// with it (D127) and nothing else, the screens told once it is done.
-  /// False, told through [CommandContext.problem], when it no longer
-  /// fits the trades kept since, or when something now stands in its way
-  /// ([_heldBack]): then it stays in the trash ([StayedInTrash]).
+  /// Puts back what [remove] took away with [entry] (D127), all or none
+  /// (review 57), told once. False, told through [CommandContext.problem],
+  /// when it no longer fits the trades kept since, or something stands in
+  /// its way ([_heldBack], [StayedInTrash]).
   bool restore(Entry entry) {
-    final unit = _book.deletedWith(entry.id);
-    if (unit.length > 1) return restoreAll(unit);
-    return _told.quietly(() => _restore(entry));
+    final unit = _book.takenWith(entry.id);
+    return _told.quietly(() {
+      if (unit.length < 2) return _restore(entry);
+      if (_heldBack(unit).isEmpty) return _restoreAll(unit);
+      _told.report(StayedInTrash(unit.length));
+      return false;
+    });
   }
 
   bool _restore(Entry entry) {

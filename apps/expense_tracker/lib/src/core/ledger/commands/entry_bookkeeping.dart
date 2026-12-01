@@ -89,7 +89,7 @@ final class EntryBookkeeping {
   final _units = <String, List<Entry>>{};
 
   /// Notes [removed] as taken away together; returns it.
-  List<Entry> deleted(List<Entry> removed) {
+  List<Entry> takenTogether(List<Entry> removed) {
     if (removed.length > 1) {
       for (final e in removed) {
         _units[e.id] = removed;
@@ -100,7 +100,7 @@ final class EntryBookkeeping {
 
   /// What was taken away together with the entry [id], it included, as
   /// still in the trash; just it when it went alone.
-  List<Entry> deletedWith(String id) => [
+  List<Entry> takenWith(String id) => [
     for (final e in _units[id] ?? const <Entry>[])
       if (_trash.holds(e.id)) e,
   ];
