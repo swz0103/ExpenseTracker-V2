@@ -107,6 +107,7 @@ jobs:
             'packages/domain',
             'packages/kernel',
             'packages/ledger/entries',
+            'packages/ledger/accounts',
             'packages/ledger/postings',
             'packages/ledger/trade_costs',
             'infrastructure/storage',
@@ -133,6 +134,7 @@ jobs:
           dart run tooling/architecture_checks/bin/check_coverage.dart \
             packages/core packages/domain packages/kernel \
             packages/ledger/entries \
+            packages/ledger/accounts \
             packages/ledger/postings \
             packages/ledger/trade_costs \
             infrastructure/storage infrastructure/vault infrastructure/market
