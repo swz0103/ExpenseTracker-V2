@@ -37,6 +37,7 @@ void main() {
     '2330': (
       otc: false,
       figures: const {},
+      noTrade: const {},
       months: {
         '2026-08': [(DateTime.utc(2026, 8, 28), 1100.0)],
       },
@@ -45,6 +46,7 @@ void main() {
       otc: true,
       months: {'2026-08': <(DateTime, double)>[]},
       figures: {'2025-01': 501.89},
+      noTrade: {'2021-03'},
     ),
   };
 
@@ -62,6 +64,9 @@ void main() {
       '2026-08': [(DateTime.utc(2026, 8, 28), 1100.0)],
     });
     expect(read['6488']!.otc, isTrue);
+    expect(read['6488']!.figures, {'2025-01': 501.89});
+    expect(read['6488']!.noTrade, {'2021-03'});
+    expect(read['2330']!.noTrade, isEmpty);
     // Nothing left beside it.
     expect(directory.listSync(), hasLength(1));
   });
