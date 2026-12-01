@@ -17,6 +17,10 @@ abstract final class ChartWords {
   /// A day's close under the finger.
   static String close(String price) => '收盤 $price';
 
+  /// A month's weighted average under the finger, drawn at the month's
+  /// start until its days are read (D137): 2025/7 月均價 500.
+  static String monthAverage(String month, String price) => '$month 月均價 $price';
+
   /// Before how a buy stands now.
   static const thisLot = '這批 ';
 
