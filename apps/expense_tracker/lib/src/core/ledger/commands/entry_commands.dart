@@ -251,7 +251,8 @@ final class EntryCommands {
   /// they are part of the same change), with the receipt photo [receipt]
   /// on [receiptOn], all in one batch; with [updating] in place of the
   /// account of its id, as `AccountCommands.checked` made it, when the
-  /// entries go with a change of it (D130); and the categories [adding]
+  /// entries go with a change of it (D130), its loan's terms becoming
+  /// `updatingLoan.to` when [updatingLoan] is given; and the categories [adding]
   /// whose names are free, as a loan repayment's first 利息 (review 62,
   /// 8), only once the entries are kept.
   void save(
@@ -261,6 +262,7 @@ final class EntryCommands {
     String? receiptOn,
     String? settling,
     Account? updating,
+    ({LoanTerms? to})? updatingLoan,
     List<Category> adding = const [],
   }) {
     final was = {...replacing};
@@ -306,6 +308,7 @@ final class EntryCommands {
     }, trades: trades);
     if (updating != null) {
       _accounts.replace(updating);
+      if (updatingLoan != null) _accounts.setLoan(updating.id, updatingLoan.to);
       _told.changed(const {Topic.accounts});
     }
     final named = [

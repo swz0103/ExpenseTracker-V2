@@ -150,7 +150,7 @@ final class BalanceService {
   /// The day of [loan]'s first payment (D131): as its terms keep it, else
   /// the day of the first payment into it; null without either.
   DateTime? loanStart(Account loan) =>
-      loan.loan?.start ?? loanFirstPaid(loan.id);
+      _accounts.loanOf(loan.id)?.start ?? loanFirstPaid(loan.id);
 
   /// The day of the first payment into [loan]; null before any.
   DateTime? loanFirstPaid(String loan) {

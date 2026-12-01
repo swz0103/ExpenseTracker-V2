@@ -95,6 +95,7 @@ final class Ledger extends ChangeNotifier {
     required DateTime today,
     DateTime Function()? clock,
     required List<Account> accounts,
+    Map<String, LoanTerms> loans = const {},
     required List<Category> categories,
     required List<Entry> entries,
     List<int>? entryPlaces,
@@ -126,7 +127,7 @@ final class Ledger extends ChangeNotifier {
          today: clock ?? (() => today),
        ),
        _trash = TrashRepository(trash),
-       _accounts = AccountRepository(accounts),
+       _accounts = AccountRepository(accounts, loans),
        _categories = CategoryRepository(categories),
        _entries = entryPlaces == null
            ? EntryRepository(entries)
@@ -235,6 +236,9 @@ final class Ledger extends ChangeNotifier {
   /// none, as for an entry whose account was never kept.
   Account account(String id) => _accounts.resolve(id);
 
+  /// The terms kept for loan [id]; null when none are kept (D142).
+  LoanTerms? loanOf(String id) => _accounts.loanOf(id);
+
   Category category(String name) => _categories.byName(name);
 
   Holding? holding(String code) => _holdings.byCode(code);
@@ -315,7 +319,10 @@ final class Ledger extends ChangeNotifier {
     return writes.refused == before;
   }
 
-  void _keep(WriteBatch batch) => _writes?.enqueue(batch);
+  /// Queues [batch], each account in it with the terms its loan keeps
+  /// now, so an account is never written without them (D142).
+  void _keep(WriteBatch batch) =>
+      _writes?.enqueue(batch.withLoans(_accounts.loanOf));
 
   // What is worked out from the records, and what writes them: built on
   // first use, all on the same repositories and cache.
@@ -457,7 +464,7 @@ final class Ledger extends ChangeNotifier {
 
   /// Takes the contents of [fresh], as reloaded from the [data source].
   void _adopt(Ledger fresh) {
-    _accounts.replaceWith(fresh._accounts.all);
+    _accounts.replaceWith(fresh._accounts.all, fresh._accounts.loans);
     _categories.replaceWith(fresh._categories.all);
     _entries.replaceWith(fresh._entries);
     _holdings.replaceStart(fresh._holdings.start);

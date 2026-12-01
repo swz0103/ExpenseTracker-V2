@@ -13,7 +13,7 @@ void checkRecord(String collection, Map<String, Object?> row) {
   final refs = CategoryRefs();
   final issues = shapeIssues(switch (Collection.values
       .asNameMap()[collection]) {
-    Collection.account => accountFromJson(row),
+    Collection.account => (accountFromJson(row), loanTermsFromJson(row)),
     Collection.category => categoryFromJson(row, refs),
     Collection.entry => entryFromJson(row, refs),
     Collection.budget => budgetFromJson(row, refs),
@@ -42,12 +42,12 @@ String? shapeProblem(List<RecordIssue> issues) =>
 /// an amount of nothing, still reads. None for a record of another kind.
 List<RecordIssue> shapeIssues(Object record) => switch (record) {
   // The schedule a card kept before is checked as it is read.
-  Account a => accountShapeIssues(
+  (Account a, LoanTerms? loan) => accountShapeIssues(
     closingDay: a.closingDay,
     dueDay: a.dueDay,
     limit: a.limit,
     opening: a.opening,
-    loanRate: a.loan?.rate,
+    loanRate: loan?.rate,
   ),
   Entry e => entryShapeIssues(e),
   Trashed t => entryShapeIssues(t.entry),
