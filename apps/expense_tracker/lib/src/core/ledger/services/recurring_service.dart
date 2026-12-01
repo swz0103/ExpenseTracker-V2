@@ -8,6 +8,7 @@ import '../repositories/market_data_repository.dart';
 import '../repositories/recurring_repository.dart';
 
 import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:core/money/typed_text.dart' show searchKey;
 import 'package:core/time/utc_days.dart';
 
 /// What falls due next for each recurring item, what it has booked and
@@ -218,11 +219,16 @@ final class RecurringService {
   /// The entry written by hand on [day] that stands for [item]'s booking
   /// of it (F14): linked to no recurring item, on the item's account, of
   /// its kind (spending or income), amount and category, and of its shop
-  /// when it names one, dated that very day. Each entry stands for one
-  /// item's day only (review 66 2): the items due that day and not yet
-  /// booked take them in a fixed order, those running before paused
-  /// ones, those naming a shop first, then by id. Null when there is
-  /// none: the day is still to book.
+  /// when it names one, dated that very day. The shop is compared as a
+  /// search compares words ([searchKey]: case and spaces aside), and an
+  /// entry naming no shop stands for an item naming one too, at the
+  /// lowest rank (review 70, 3), as before the shop was compared: a
+  /// month written by hand that way still counts. Each entry stands for
+  /// one item's day only (review 66 2): the items due that day and not
+  /// yet booked take them in a fixed order, those running before paused
+  /// ones, those naming a shop first, then by id; an entry naming no
+  /// shop goes to an item naming one only once every item has taken its
+  /// own. Null when there is none: the day is still to book.
   Entry? enteredByHand(Recurring item, DateTime day) => _byHand(day)[item.id];
 
   /// Which entry written by hand on [day] stands for which item's
@@ -249,18 +255,27 @@ final class RecurringService {
         });
     final claimed = <String, Entry>{};
     final taken = <String>{};
-    for (final r in items) {
-      final type = r.income ? EntryType.income : EntryType.expense;
-      for (final e in hand) {
-        if (!taken.contains(e.id) &&
-            e.type == type &&
-            e.account == r.account &&
-            e.amount == r.amount &&
-            e.category == r.category &&
-            (r.merchant.isEmpty || e.merchant == r.merchant)) {
-          claimed[r.id] = e;
-          taken.add(e.id);
-          break;
+    // First each item's own entries; then, lowest, an entry naming no
+    // shop for an item naming one.
+    for (final loose in [false, true]) {
+      for (final r in items) {
+        if (claimed.containsKey(r.id)) continue;
+        if (loose && r.merchant.isEmpty) continue;
+        final type = r.income ? EntryType.income : EntryType.expense;
+        final shop = searchKey(r.merchant);
+        for (final e in hand) {
+          if (!taken.contains(e.id) &&
+              e.type == type &&
+              e.account == r.account &&
+              e.amount == r.amount &&
+              e.category == r.category &&
+              (loose
+                  ? searchKey(e.merchant).isEmpty
+                  : shop.isEmpty || searchKey(e.merchant) == shop)) {
+            claimed[r.id] = e;
+            taken.add(e.id);
+            break;
+          }
         }
       }
     }

@@ -100,6 +100,7 @@ const recordFields = <String, Set<String>>{
     'merchant',
     'auto',
     'skipped',
+    'byHand',
     'openFrom',
     'firstDue',
   },
