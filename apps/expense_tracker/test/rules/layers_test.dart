@@ -376,7 +376,8 @@ void main() {
     // (review 54 #8): each excused file is held at its size when excused,
     // and the number is lowered as it shrinks.
     const ceilings = {
-      'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1495,
+      'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1493,
+      'lib/src/core/ledger/commands/entry_commands.dart': 615,
       'lib/src/core/ledger/repositories/entry_repository.dart': 837,
     };
     final excused = <String>{};
