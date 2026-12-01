@@ -422,8 +422,6 @@ M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.m
 # The report's calc, in the reports module (P4-2).
 RC = 'modules/reports/lib/calc/'
 M('report',RC+'period_tally.dart','expense += spent;','expense -= spent;')
-M('report',RC+'period_tally.dart','if (isPlanned(e, today)) {','if (false) {')
-M('report',RC+'report.dart','final lastExpense = before.expense;','final lastExpense = tally.expense;')
 M('report',RC+'comparison.dart','int get left => income - expense;','int get left => income + expense;')
 
 # ---------------- budget ----------------

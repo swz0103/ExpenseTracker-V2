@@ -1,7 +1,7 @@
 import 'package:ledger_reports/calc/period_tally.dart';
 import 'package:ledger_reports/model/report_reads.dart';
 
-import '../../core/ledger/ledger.dart';
+import '../../../core/ledger/ledger.dart';
 
 /// The book as the reports module reads it ([ReportReads]), over the
 /// app's [ledger]: its report service's month tallies and sums, the
@@ -28,6 +28,8 @@ final class LedgerReports implements ReportReads {
   int netWorthAt(DateTime day) => ledger.balanceService.netWorthAt(day);
 
   @override
+  // Exception to as-of-today: a stretch's reader; Report takes each
+  // entry through countedOn.
   List<Entry> inMonth(int year, int month) =>
       ledger.entries.inMonth(year, month);
 
