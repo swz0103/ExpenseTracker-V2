@@ -1,7 +1,7 @@
 import 'package:ledger_reports/calc/period_tally.dart';
 import 'package:ledger_reports/model/report_reads.dart';
 
-import '../../../core/ledger/ledger.dart';
+import '../core/ledger/ledger.dart';
 
 /// The book as the reports module reads it ([ReportReads]), over the
 /// app's [ledger]: its report service's month tallies and sums, the
