@@ -1,0 +1,53 @@
+name: Pre-fetch package:sqlite3's binaries
+description: >-
+  Downloads the prebuilt SQLite (SQLCipher) libraries the sqlite3 build hook
+  needs, with retries, checks each against the sha256 the package ships
+  (lib/src/hook/asset_hashes.dart), keeps the checked files in actions/cache
+  under the sqlite3 version, and puts them where the hook looks before it
+  downloads. The hook re-checks the hash itself: a file that does not match
+  is downloaded again as usual. See tooling/sqlite3_prebuilt/prefetch.py.
+inputs:
+  projects:
+    description: Packages using package:sqlite3, one per line, relative to the workspace.
+    default: apps/expense_tracker
+  targets:
+    description: Comma-separated <os>-<arch> the job builds or tests for.
+    default: android-arm,android-arm64,android-x64,linux-x64
+  pub:
+    description: The tool that runs `pub get` first (flutter or dart).
+    default: flutter
+runs:
+  using: composite
+  steps:
+    - name: Resolve packages and read the sqlite3 version
+      id: sqlite3
+      shell: bash
+      env:
+        PROJECTS: ${{ inputs.projects }}
+        PUB: ${{ inputs.pub }}
+      run: |
+        set -euo pipefail
+        args=()
+        while read -r project; do
+          [ -n "$project" ] || continue
+          (cd "$project" && "$PUB" pub get --enforce-lockfile > /dev/null)
+          args+=(--project "$project")
+        done <<< "$PROJECTS"
+        version=$(python3 -I tooling/sqlite3_prebuilt/prefetch.py --print-version "${args[@]}")
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        printf '%s\n' "${args[@]}" > "$RUNNER_TEMP/sqlite3-prebuilt-args"
+    # Only files whose sha256 matched are ever written to this directory.
+    # v6.1.0
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/sqlite3-prebuilt
+        key: sqlite3-prebuilt-${{ steps.sqlite3.outputs.version }}-${{ inputs.targets }}
+    - name: Fetch, verify and pre-warm
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        set -euo pipefail
+        mapfile -t args < "$RUNNER_TEMP/sqlite3-prebuilt-args"
+        python3 -I tooling/sqlite3_prebuilt/prefetch.py \
+          --cache-dir "$HOME/.cache/sqlite3-prebuilt" --targets "$TARGETS" "${args[@]}"
