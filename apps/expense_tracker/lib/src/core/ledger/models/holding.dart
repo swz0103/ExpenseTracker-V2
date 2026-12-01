@@ -36,19 +36,10 @@ final class Holding {
 
   int get gain => value - cost;
 
-  /// What the shares still held cost: none once no share is held, though
-  /// a capital reduction that took every share and returned less than
-  /// their cost leaves the rest on the holding (as the journal keeps it,
-  /// `trade_rules.dart`).
-  int get heldCost => shares > 0 ? cost : 0;
-
-  /// The realised result: [realized], and once no share is held, the cost
-  /// left on the holding counted as lost, since nothing is left to sell.
-  int get settled => realized - (cost - heldCost);
-
-  /// What the stock made beyond what is still held: [settled] and the
-  /// dividends it paid. For a stock sold out, all it made.
-  int get made => settled + dividends;
+  /// What the stock made beyond what is still held: [realized] and the
+  /// dividends it paid. For a stock sold out, all it made (a reduction
+  /// that takes every share realises the whole cost, R59 #1).
+  int get made => realized + dividends;
 
   /// This holding with [change] as the day's change in value.
   Holding withChange(int change) => Holding(

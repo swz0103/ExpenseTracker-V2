@@ -449,7 +449,7 @@ class _SoldOut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final held = ledger.holdings.everByCode(code);
-    final settled = held?.settled ?? 0;
+    final settled = held?.realized ?? 0;
     final dividends = held?.dividends ?? 0;
     final made = held?.made ?? 0;
     return HeroCard(
