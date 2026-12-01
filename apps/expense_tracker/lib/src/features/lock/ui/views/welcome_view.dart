@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../design_system/display/amount.dart';
-import '../../../../core/design_system/glyphs.dart';
-import '../../../../core/design_system/theme.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+
 import 'lock_parts.dart';
-import '../../../../core/design_system/components/buttons.dart';
-import '../../../../core/design_system/keys.dart';
-import '../../../../../design_system/display/date.dart';
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/shape.dart';
-import '../../../../core/design_system/motion.dart';
+
+import 'package:design/components/buttons.dart';
+import 'package:design/keys.dart';
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+import 'package:design/shape.dart';
+import 'package:design/motion.dart';
 
 /// The first screen of a new ledger: the opening animation, then the page
 /// takes on the tint of 總覽's main tile, the mark rises a little with the

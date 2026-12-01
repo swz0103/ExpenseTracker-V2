@@ -1,6 +1,6 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/messages/trash_messages.dart';
 import 'package:expense_tracker/src/features/entries/ui/trash_section.dart';
 import 'package:flutter/material.dart';

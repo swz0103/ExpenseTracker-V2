@@ -5,7 +5,9 @@
 import '../../../../design_system/display/status_messages.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/recurring_messages.dart';
-import '../../../../design_system/display/date.dart';
+
+import 'package:design/display/date.dart';
+
 import '../../../core/messages/validation_messages.dart';
 
 import 'dart:math' show min;

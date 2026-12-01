@@ -1,6 +1,8 @@
 import '../ledger/ledger.dart';
-import '../../../design_system/display/amount.dart';
-import '../../../design_system/display/date.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart';
+
 import 'amount_messages.dart' show boardTooOldWords;
 import 'validation_messages.dart';
 

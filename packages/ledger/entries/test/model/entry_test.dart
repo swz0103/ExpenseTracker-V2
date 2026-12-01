@@ -157,6 +157,29 @@ void main() {
     expect(dividend(0).settlement, 4900);
   });
 
+  test('D131: a loan repayment\'s interest is spending under 利息, and '
+      'follows the category renamed', () {
+    final pay = TransferDrafts(
+      main: 'bank',
+      today: DateTime.utc(2026, 10, 4),
+    ).repay('house', principal: 8812, interest: 2500);
+    expect(pay.spendingParts, [(interestCategory, 2500)]);
+    final renamed = pay.withCategory('房貸利息', from: interestCategory);
+    expect(renamed.feeAs, '房貸利息');
+    expect(renamed.spendingParts, [('房貸利息', 2500)]);
+    expect(renamed.category, pay.category);
+    // Any other transfer's fee is 其他支出, as before.
+    final plain = TransferDrafts.between(
+      date: pay.date,
+      from: 'bank',
+      to: 'cash',
+      amount: 100,
+      fee: 15,
+    );
+    expect(plain.spendingParts, [(feeCategory, 15)]);
+    expect(plain.withCategory('x', from: interestCategory).feeAs, isNull);
+  });
+
   test('withWorth sets the worth at home and what arrives, nothing else', () {
     final e = Entry(
       id: 'x',

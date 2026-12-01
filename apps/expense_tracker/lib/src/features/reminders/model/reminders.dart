@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
-import '../../../../design_system/display/date.dart';
+
+import 'package:design/display/date.dart';
+
 import 'reminder_rules.dart';
 
 /// A day the ledger wants remembered, as a calendar shows it: recurring

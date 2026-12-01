@@ -37,6 +37,8 @@ void main() {
     group: 'g',
     dayTrade: true,
     mark: EntryMark.reward,
+    settles: const ['s'],
+    feeAs: '飲食',
   );
   final refs = CategoryRefs([
     Category('飲食', 'food', 1, id: 'c1'),
@@ -70,11 +72,12 @@ void main() {
           principal: 1,
           place: 1,
           color: 1,
-          loan: const LoanTerms(
+          loan: LoanTerms(
             rate: 1,
             months: 1,
             repay: LoanRepay.even,
             payFrom: 'b',
+            start: day,
           ),
           closes: {day: day},
           brokerDiscount: 2800,

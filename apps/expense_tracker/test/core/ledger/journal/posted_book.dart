@@ -50,11 +50,13 @@ Future<PostedBook> post(Ledger ledger, {PostingStore? into}) async {
   final byId = {for (final k in kept) k.entry.id: k};
   final store = into ?? MemoryPostingStore();
   // As the app's journal reads: the modules' claims with the valuers.
-  final contributions = valuedAsTheApp(
-    holdings: ledger.holdings,
-    market: ledger.marketData,
+  final contributions = Contributions();
+  installModules(
+    contributions,
+    ModuleHost(
+      valuer: appValuer(holdings: ledger.holdings, market: ledger.marketData),
+    ),
   );
-  installModules(contributions);
   final tree = AccountTree();
   final journal = Journal(
     registry: registryFor(() => mapping),

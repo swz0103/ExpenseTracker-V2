@@ -19,7 +19,7 @@ final class NoPart extends FileRule {
   String get purpose => 'a file uses part or part of';
 
   @override
-  bool appliesTo(SourceFile file) => file.isUnder(appLib);
+  bool appliesTo(SourceFile file) => isScreenCode(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) => [
@@ -85,7 +85,7 @@ final class CatchHandled extends FileRule {
       'a catch clause neither rethrows, throws nor records the error';
 
   @override
-  bool appliesTo(SourceFile file) => file.isUnder(appLib);
+  bool appliesTo(SourceFile file) => isScreenCode(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {

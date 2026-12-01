@@ -59,4 +59,23 @@ void main() {
     expectTransfer(card, 'bank', 'visa', 1200);
     expect(card.note, 'Visa繳款');
   });
+
+  test('what a person owed from the start, as a row of what they owe', () {
+    final row = TransferDrafts.openingOwed(
+      'ann',
+      date: DateTime.utc(2026, 10, 1),
+      amount: 400,
+    );
+    expect(
+      (row.id, row.to, row.amount, row.account),
+      ('opening:ann', 'ann', 400, ''),
+    );
+    expect(TransferDrafts.isOpeningOwed(row), isTrue);
+    expect(
+      TransferDrafts.isOpeningOwed(
+        TransferDrafts.between(date: row.date, from: 'bank', to: 'ann'),
+      ),
+      isFalse,
+    );
+  });
 }

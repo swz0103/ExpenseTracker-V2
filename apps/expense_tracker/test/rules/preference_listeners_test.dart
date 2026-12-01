@@ -1,8 +1,8 @@
-import 'dart:io';
-
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/layout.dart';
 
 import 'ledger_listeners_test.dart' show codeOf;
 
@@ -23,8 +23,7 @@ void main() {
 
   test('each file follows only the parts listed for it', () {
     final found = <String, Set<String>>{};
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       final path = f.path.replaceAll(r'\', '/');
       if (path == 'lib/src/core/platform/preferences.dart') continue;
       final code = codeOf(f.readAsStringSync());

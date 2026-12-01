@@ -8,7 +8,7 @@ ASOF = 'test/scenarios/ledger/as_of_today_test.dart'
 AREAS = {
  'core':    ('packages/core', 'dart test'),
  'trade':   ('packages/ledger/trade_costs', 'dart test'),
- 'loans':   ('modules/loans', 'dart test'),
+ 'loans':   ('modules/loans', 'flutter test'),
  'entries': ('packages/ledger/entries', 'dart test'),
  'domain':  ('packages/domain', 'dart test'),
  'balance': flt('test/core/ledger/services/balance_service_test.dart', ASOF),
@@ -18,7 +18,7 @@ AREAS = {
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/features/accounts/model/card_summary_test.dart', ASOF),
  'cardsummary': flt('test/features/accounts/model/card_summary_test.dart', ASOF),
- 'amount':  flt('test/design_system/display'),
+ 'amount':  ('packages/design', 'flutter test test/display'),
 }
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/features/budgets test/features/reports test/baseline test/design_system'
@@ -393,11 +393,11 @@ M('report',RSV,'|| e.merchant.isEmpty) continue;',') continue;')
 M('report',RSV,'rows.sort((a, b) => b.$3.compareTo(a.$3));','rows.sort((a, b) => a.$3.compareTo(b.$3));')
 M('report',RSV,'rows.sort((a, b) => b.$2.compareTo(a.$2));','rows.sort((a, b) => a.$2.compareTo(b.$2));')
 M('report',RSV,'if (e.spending == 0) continue;','if (e.spending != 0) continue;')
-M('report',RSV,'var back = -_accounts.resolve(person).opening;','var back = _accounts.resolve(person).opening;')
-M('report',RSV,'back -= change;','back += change;')  # 13
+M('report',RSV,'var credit = -_accounts.resolve(person).opening;','var credit = _accounts.resolve(person).opening;')
+M('report',RSV,'credit += paid;','credit -= paid;')  # 13
 M('report',RSV,'if (countsOn(e.date, _today())) e,','e,')  # 14 owedBy as of today
-M('report',RSV,'if (amount > taken) owed.add','if (amount >= taken) owed.add')  # 15
-M('report',RSV,'return owed.reversed.toList();','return owed.toList();')
+M('report',RSV,'if (left[e.id]! > 0) (e, left[e.id]!),','if (left[e.id]! >= 0) (e, left[e.id]!),')  # 15
+M('report',RSV,'for (final e in lent.reversed)','for (final e in lent)')
 M('report',RSV,'.fold(0, (total, e) => total + e.earning);','.fold(0, (total, e) => total + e.spending);')
 M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
 M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
@@ -565,7 +565,7 @@ M('cardsummary',CSM,'for (final e in countedOn(_entries.inMonth(year, month), to
 M('cardsummary',CSM,'for (final e in countedOn(_entries.all, today)) {','for (final e in _entries.all) {')
 
 # ---------------- amount.dart ----------------
-AM = APP + 'lib/design_system/display/amount.dart'
+AM = 'packages/design/lib/display/amount.dart'
 M('amount',AM,'String signed(int value) => value > 0','String signed(int value) => value >= 0')
 M('amount',AM,"'−${groupDigits(-value)}'","'−${groupDigits(value)}'")
 M('amount',AM,"? '+${groupDigits(value)}'","? '${groupDigits(value)}'")

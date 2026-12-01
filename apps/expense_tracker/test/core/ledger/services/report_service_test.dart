@@ -202,6 +202,90 @@ void main() {
       );
       expect(book.balances.balance('p'), 10000);
     });
+
+    test('a payback beyond what is owed waits for the next sum paid for '
+        'them', () {
+      final book = Book(
+        accounts: const [
+          Account('bank', '銀行', AccountKind.bank, 100000),
+          Account('p', '小明', AccountKind.receivable, 0),
+        ],
+        entries: [
+          Entry(
+            id: 'l1',
+            date: DateTime.utc(2026, 10, 1),
+            type: EntryType.transfer,
+            amount: 100,
+            account: 'bank',
+            to: 'p',
+          ),
+          entry(
+            'x',
+            amount: 150,
+            account: 'p',
+            date: DateTime.utc(2026, 10, 2),
+          ),
+          Entry(
+            id: 'l2',
+            date: DateTime.utc(2026, 10, 3),
+            type: EntryType.transfer,
+            amount: 80,
+            account: 'bank',
+            to: 'p',
+          ),
+        ],
+      );
+      // 150 back: 100 clears l1, 50 is ahead and takes 50 off l2: 30.
+      expect(
+        [for (final (e, left) in book.reports.owedBy('p')) (e.id, left)],
+        [('l2', 30)],
+      );
+      expect(book.balances.balance('p'), 30);
+    });
+
+    test('review 58, 1: what was owed from the start and not paid back is '
+        'its own last row, and the list adds up to the balance', () {
+      final book = Book(
+        accounts: const [
+          Account('bank', '銀行', AccountKind.bank, 100000),
+          Account('p', '小明', AccountKind.receivable, 400),
+        ],
+        entries: [
+          Entry(
+            id: 'l',
+            date: DateTime.utc(2026, 10, 1),
+            type: EntryType.transfer,
+            amount: 1000,
+            account: 'bank',
+            to: 'p',
+          ),
+          entry(
+            'x',
+            amount: 300,
+            account: 'p',
+            date: DateTime.utc(2026, 10, 2),
+          ),
+        ],
+      );
+      final owed = book.reports.owedBy('p');
+      // 300 back clears 300 of the 400 owed from the start: 100 of it
+      // left, and the 1,000 lent; 100 + 1,000 = 1,100, the balance.
+      expect(
+        [for (final (e, left) in owed) (e.id, left)],
+        [('l', 1000), ('opening:p', 100)],
+      );
+      expect(TransferDrafts.isOpeningOwed(owed.last.$1), isTrue);
+      expect(owed.fold(0, (sum, o) => sum + o.$2), book.balances.balance('p'));
+      // Owed from the start, nothing since: one row of it.
+      final alone = Book(
+        accounts: const [Account('q', '小華', AccountKind.receivable, 400)],
+        entries: const [],
+      );
+      expect(
+        [for (final (e, n) in alone.reports.owedBy('q')) (e.id, n)],
+        [('opening:q', 400)],
+      );
+    });
   });
 
   group('edges review 11 found untested', () {

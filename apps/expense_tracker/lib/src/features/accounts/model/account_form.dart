@@ -5,7 +5,8 @@ import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
 import 'package:domain/credit_cards.dart' show CardSchedule;
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/validation_messages.dart';
@@ -147,16 +148,30 @@ final class AccountForm {
           months: typedMonths,
           repay: repay,
           payFrom: payFrom,
+          start: old?.loan?.start,
         )
       : null;
 
   /// What the loan as typed costs; null while something is missing.
-  LoanPlan? get plan => loanPlan(
-    amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
-    rate: typedRate,
-    months: typedMonths,
-    repay: repay,
-  );
+  LoanPlan? get plan => switch (old) {
+    // A loan being changed: on what it still owes over the months left
+    // (review 53, 2), the new rate applying to that.
+    final old? when ledger.balanceService.loanStart(old) != null =>
+      currentLoanPlan(
+        owed: -ledger.balanceService.balance(old.id),
+        rate: typedRate,
+        months: typedMonths,
+        repay: repay,
+        start: ledger.balanceService.loanStart(old),
+        today: ledger.today,
+      ),
+    _ => loanPlan(
+      amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
+      rate: typedRate,
+      months: typedMonths,
+      repay: repay,
+    ),
+  };
 
   /// The account a new loan's money went into; null when only the debt
   /// is kept.

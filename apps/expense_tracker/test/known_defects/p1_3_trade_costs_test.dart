@@ -1,5 +1,5 @@
 // Work package 1.3: trade amounts are worked out in one place.
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';

@@ -3,7 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../design_system/theme.dart';
+import 'package:design/theme.dart';
+
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
 

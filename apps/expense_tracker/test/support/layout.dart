@@ -1,3 +1,5 @@
+import 'dart:io';
+
 /// The app's folders as data: the one place the rule tests learn them, so
 /// a folder that is renamed (docs/adr/0009) is changed here and nowhere
 /// else. Paths are from the app folder.
@@ -16,8 +18,7 @@ abstract final class Layout {
     // The one clock the app reads the time from.
     'time': [],
     'diagnostics': ['time'],
-    'design_system': ['formatting'],
-    'charts': ['design_system', 'formatting'],
+    'charts': ['formatting'],
     'ledger': ['formatting', 'diagnostics', 'time'],
     'platform': ['ledger', 'formatting', 'diagnostics', 'time'],
     // What the person is told, in one place: of the ledger's values, and
@@ -27,7 +28,6 @@ abstract final class Layout {
     'messages': ['ledger', 'formatting', 'platform'],
     'widgets': [
       'messages',
-      'design_system',
       'formatting',
       'ledger',
       'charts',
@@ -41,10 +41,52 @@ abstract final class Layout {
     'navigation': ['ledger', 'platform', 'formatting'],
   };
 
-  /// The design system: where colours, type sizes and buttons are named.
-  static const designSystemDir = '/core/design_system/';
-  static const typeFile = '/core/design_system/type.dart';
-  static const keysFile = 'core/design_system/keys.dart';
+  /// The design system, a package of its own: where colours, type sizes
+  /// and buttons are named. Its `display/` (how amounts and dates are
+  /// written) and `words/` paint nothing, so a model may use them.
+  static const designRoot = '../../packages/design/lib';
+  static const designPackage = 'package:design/';
+  static const designPlain = [
+    'package:design/display/',
+    'package:design/words/',
+  ];
+
+  /// Every folder of code the screens are made of: the app's, the design
+  /// system's and each module's. The rules about what a screen may write
+  /// read them all, so code does not escape them by moving to a package.
+  static List<String> get screenRoots => [
+    'lib',
+    designRoot,
+    for (final m in Directory('../../modules').listSync()..sort(_byPath))
+      if (m is Directory && Directory('${m.path}/lib').existsSync())
+        '${m.path}/lib',
+  ];
+
+  static int _byPath(FileSystemEntity a, FileSystemEntity b) =>
+      a.path.compareTo(b.path);
+
+  /// Every Dart file under [screenRoots].
+  static List<File> screenFiles() => [
+    for (final root in screenRoots)
+      for (final f in Directory(root).listSync(recursive: true)..sort(_byPath))
+        if (f is File && f.path.endsWith('.dart')) f,
+  ];
+
+  /// [path] of a screen file as the rule tests name it: from `lib/src/`
+  /// for the app's, from the repository's root for a package's
+  /// (`packages/design/lib/dialogs.dart`).
+  static String shortPath(String path) {
+    final p = path.replaceAll(r'\', '/');
+    if (p.startsWith('$src/')) return p.substring(src.length + 1);
+    if (p.startsWith('../../')) return p.substring('../../'.length);
+    return p;
+  }
+
+  /// The file a [shortPath] names.
+  static File fileOf(String shortPath) =>
+      shortPath.startsWith('packages/') || shortPath.startsWith('modules/')
+      ? File('../../$shortPath')
+      : File('$src/$shortPath');
 
   /// The folders inside a feature, and those that hold screens.
   static const featureFolders = ['model', 'ui', 'forms'];
@@ -52,10 +94,10 @@ abstract final class Layout {
   static const modelFolder = '/model/';
 
   /// Folders that paint, which no model or the ledger may import.
-  static const paintingDirs = ['core/design_system/', 'core/charts/'];
+  static const paintingDirs = ['core/charts/'];
 
   /// The one file that pushes a route.
-  static const routePusher = 'lib/src/core/design_system/feedback.dart';
+  static const routePusher = '$designRoot/feedback.dart';
 
   /// The one file of the ledger that touches storage.
   static const storageFile =

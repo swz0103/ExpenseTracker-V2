@@ -1,13 +1,10 @@
 import 'package:shell/setting_topic.dart';
 
-import '../formatting/words.dart';
-import '../ledger/ledger.dart';
-import '../../../design_system/display/amount.dart';
+import 'package:design/words/words.dart';
 
-/// Why removing an account also empties [count] entries of the trash that
-/// still name it (D78); null when none do.
-String? trashedNamingNote(int count) =>
-    count == 0 ? null : '「最近刪除」裡還有 $count 筆用到它的紀錄，會一併永久清除，無法再放回';
+import '../ledger/ledger.dart';
+
+import 'package:design/display/amount.dart';
 
 /// Why a refund whose purchase is gone for good is not put back (D127).
 const originalGoneNote = '這筆退款的原消費已永久刪除，無法再放回';

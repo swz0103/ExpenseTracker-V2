@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/dialogs.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/dialogs.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/widgets/icons.dart';
 import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/widgets/entry_tile.dart' show entrySpoken;
@@ -17,7 +19,8 @@ import '../model/entry_details.dart';
 import '../model/receipt_photos.dart';
 import 'compose_cards.dart';
 import 'compose_mode_look.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 /// The card on top of an entry looked at: in its colour with its mark,
 /// what kind it is ([mode]), what it is called ([title]), and its amount.

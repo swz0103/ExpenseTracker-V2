@@ -22,7 +22,7 @@ final class NumberFormat extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnder(appLib) && !file.isUnderAny(numberFormatOwners);
+      isScreenCode(file.path) && !file.isUnderAny(numberFormatOwners);
 
   static const _formatters = {'toStringAsFixed', 'toStringAsPrecision'};
   static const _parsers = {'parse', 'tryParse'};
@@ -73,7 +73,7 @@ final class ClockAndPadding extends FileRule {
       'the app reads DateTime.now() or pads dates by hand outside their owners';
 
   @override
-  bool appliesTo(SourceFile file) => file.isUnder(appLib);
+  bool appliesTo(SourceFile file) => isScreenCode(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {
@@ -276,7 +276,9 @@ final class StatusWordLiterals extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnderAny(statusWordScopes) && !file.isUnderAny(statusWordOwners);
+      (file.isUnderAny(statusWordScopes) || isModuleLib(file.path)) &&
+      !file.isUnderAny(statusWordOwners) &&
+      !isModuleWords(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {
@@ -305,7 +307,9 @@ final class TextLiterals extends FileRule {
 
   @override
   bool appliesTo(SourceFile file) =>
-      file.isUnderAny(textScopes) && !file.isUnderAny(textOwners);
+      (file.isUnderAny(textScopes) || isModuleLib(file.path)) &&
+      !file.isUnderAny(textOwners) &&
+      !isModuleWords(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {

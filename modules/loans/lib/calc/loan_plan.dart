@@ -1,3 +1,5 @@
+import 'package:core/time/month_arithmetic.dart' show monthIndex;
+
 /// How a loan is paid back: the same each month (本息平均攤還), the same
 /// share of the loan each month (本金平均攤還), or only the interest.
 enum LoanRepay { even, principal, interest }
@@ -151,4 +153,61 @@ int _levelPayment(int amount, BigInt yearly, int months) {
     _monthly * (grown - _monthly.pow(months)),
     loanInterestRounding,
   ).toInt();
+}
+
+/// How many of a loan's monthly payment days, counted from its first
+/// payment on [start], have passed by [today]: whole months between the
+/// two, a month not yet whole when [today]'s day of the month is before
+/// [start]'s; nothing before [start].
+int monthsGone(DateTime start, DateTime today) {
+  final months =
+      monthIndex(today.year, today.month) -
+      monthIndex(start.year, start.month) -
+      (today.day < start.day ? 1 : 0);
+  return months < 0 ? 0 : months;
+}
+
+/// The plan of what is still [owed] on a loan of [months] first paid on
+/// [start], at [rate] and paid back by [repay], over the months left by
+/// [today] (D131, review 53, 2): a payment, early repayment or rate
+/// change shows in it, as the bank works it out. Null without a start, or
+/// once the term is over.
+LoanPlan? currentLoanPlan({
+  required int? owed,
+  required int? rate,
+  required int? months,
+  required LoanRepay repay,
+  required DateTime? start,
+  required DateTime today,
+}) {
+  if (start == null || months == null) return null;
+  return loanPlan(
+    amount: owed,
+    rate: rate,
+    months: months - monthsGone(start, today),
+    repay: repay,
+  );
+}
+
+/// This month's payment of a loan, split into its interest and its
+/// principal (D131): the first period of what is still [owed] over the
+/// months left by [today], counted from the first payment on [start]
+/// (the whole term before it). Null while a term is missing, or once it
+/// is over.
+LoanPeriod? currentLoanPeriod({
+  required int? owed,
+  required int? rate,
+  required int? months,
+  required LoanRepay repay,
+  required DateTime? start,
+  required DateTime today,
+}) {
+  if (months == null) return null;
+  final left = start == null ? months : months - monthsGone(start, today);
+  return loanSchedule(
+    amount: owed,
+    rate: rate,
+    months: left,
+    repay: repay,
+  )?.first;
 }

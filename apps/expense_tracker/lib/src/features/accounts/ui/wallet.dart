@@ -2,13 +2,15 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/haptics.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import 'account_card.dart';
-import '../../../core/design_system/motion.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/motion.dart';
+import 'package:design/words/words.dart';
 
 /// The accounts as one stack of cards: the top strip of each, and the one
 /// at [index] whole in front, at the bottom. A tap on a card behind

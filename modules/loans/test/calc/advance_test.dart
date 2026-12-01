@@ -1,0 +1,29 @@
+import 'package:ledger_loans/calc/advance.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('advanceStatus', () {
+    test('nothing back is open', () {
+      expect(advanceStatus(amount: 500, left: 500), AdvanceStatus.open);
+    });
+
+    test('some back is partly settled', () {
+      // 500 lent, 499 still owed: 1 came back.
+      expect(
+        advanceStatus(amount: 500, left: 499),
+        AdvanceStatus.partlySettled,
+      );
+    });
+
+    test('all back is settled', () {
+      expect(advanceStatus(amount: 500, left: 0), AdvanceStatus.settled);
+    });
+  });
+
+  test('days waited, none for a sum dated ahead', () {
+    final today = DateTime.utc(2026, 10, 4);
+    // 4 October - 1 October = 3 days.
+    expect(daysSince(today, DateTime.utc(2026, 10, 1)), 3);
+    expect(daysSince(today, DateTime.utc(2026, 10, 9)), 0);
+  });
+}

@@ -6,7 +6,7 @@ library;
 import 'dart:async';
 
 import 'package:expense_tracker/src/app/quiet_failures.dart';
-import 'package:expense_tracker/src/core/design_system/design_system.dart';
+import 'package:design/design_system.dart';
 import 'package:expense_tracker/src/core/messages/problem_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

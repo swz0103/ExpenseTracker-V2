@@ -1,5 +1,5 @@
 // Work package 5.1: words that can be pressed read clearly.
-import 'package:expense_tracker/src/core/design_system/components.dart';
+import 'package:design/components.dart';
 import 'package:expense_tracker/src/features/entries/forms/compose_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

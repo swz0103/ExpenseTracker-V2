@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../design_system/components/buttons.dart';
-import '../design_system/keys.dart';
-import '../design_system/theme.dart';
+import 'package:design/components/buttons.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
+
 import '../messages/diagnostics_messages.dart';
 import '../messages/problem_messages.dart';
 
