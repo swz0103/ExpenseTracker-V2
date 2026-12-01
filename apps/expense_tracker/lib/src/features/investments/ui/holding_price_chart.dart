@@ -62,7 +62,6 @@ class _PriceChartState extends State<HoldingPriceChart> {
   /// The day under the finger, kept by date while the line fills.
   DateTime? _touched;
 
-  /// The buys under the finger: one, or several on one month's average.
   List<Entry>? _buy;
   var _loading = false;
 
@@ -131,8 +130,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
   String _price(double p) => stockPrice(p);
 
   /// The point [buy]'s dot sits on: its day's close or, while its month's
-  /// days are not read, that month's average; none on a day not drawn,
-  /// nor for a buy before the span (review 74 #3).
+  /// days are not read, its average; none off the line (review 74 #3).
   DateTime? _dotOf(Entry buy, Set<DateTime> days) {
     final day = dayOf(buy.date);
     if (day.isBefore(_from)) return null;
@@ -153,8 +151,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
       final axis = _Axis(closes, box.maxWidth - _gutter);
       final scale = _Scale.of(closes, widget.average, _height);
       final days = {for (final c in closes) c.$1};
-      // Several buys in one month still read as an average share one
-      // point, and are read together (review 74 #2).
+      // Buys on one month's average share its point (review 74 #2).
       final buys = <DateTime, List<Entry>>{};
       for (final e in widget.buys) {
         if (_dotOf(e, days) case final at?) (buys[at] ??= []).add(e);
@@ -246,8 +243,6 @@ class _PriceChartState extends State<HoldingPriceChart> {
     final buyPrice = buy == null || shares == 0 ? null : paid / shares;
     final many = buys != null && buys.length > 1;
     final sharesText = groupDigits(shares);
-    // A span starting, or ending, on a month's average moved roughly that
-    // much, counted from the average (review 74 #1).
     final fromAverage = first != null && _averages.contains(first.$1);
     final rough = fromAverage || (last != null && _averages.contains(last.$1));
     return Row(
