@@ -130,10 +130,10 @@ final class DemoPrices extends SyncJob implements PriceHistory {
   Future<void> refresh({bool force = false}) async {}
 
   @override
-  Future<List<(DateTime, double)>> history(
+  Future<PriceLine> history(
     String code,
     DateTime from, {
-    void Function(List<(DateTime, double)> closes)? onPartial,
+    void Function(PriceLine closes)? onPartial,
   }) async {
     final ledger = _ledger?.call();
     final today = ledger?.today ?? AppClock.today();
@@ -146,7 +146,7 @@ final class DemoPrices extends SyncJob implements PriceHistory {
       )
         if (d.weekday <= DateTime.friday) d,
     ];
-    if (days.isEmpty) return const [];
+    if (days.isEmpty) return PriceLine.none;
     // Walked from a fixed start back to front, rising on the whole.
     final random = Random(code.codeUnits.fold<int>(7, (a, b) => a * 31 + b));
     final walk = <double>[1];
@@ -154,10 +154,10 @@ final class DemoPrices extends SyncJob implements PriceHistory {
       walk.add(walk.last * (1 + (random.nextDouble() - 0.47) * 0.024));
     }
     final scale = end / walk.last;
-    return [
+    return PriceLine([
       for (final (i, day) in days.indexed)
         (day, roundHalfAwayFromZero(walk[i] * scale, 2) / 100),
-    ];
+    ]);
   }
 }
 

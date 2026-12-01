@@ -4,6 +4,8 @@ import 'package:core/money/amount_parser.dart' show parseDecimal;
 import 'package:flutter/foundation.dart' show Listenable;
 import 'package:market/market_data.dart';
 
+import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/platform/sync_job.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/persistence/sql_ledger_data_source.dart';
@@ -52,7 +54,11 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// drawn where a month's days are not yet read, never a close (D137).
   final _figures = <String, Map<String, double>>{};
 
-  /// [kept] read into [_months] and [_otc], once.
+  /// Each code's months, by `yyyy-mm`, its year report answered with no
+  /// trade: that report is not asked for them again (review 72 #3).
+  final _noTrade = <String, Set<String>>{};
+
+  /// [kept] read into [_months], [_figures], [_noTrade] and [_otc], once.
   Future<void>? _loaded;
 
   Future<void> _load() async {
@@ -60,6 +66,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     for (final MapEntry(:key, :value) in codes.entries) {
       _months.putIfAbsent(key, () => {...value.months});
       _figures.putIfAbsent(key, () => {...value.figures});
+      _noTrade.putIfAbsent(key, () => {...value.noTrade});
       if (value.otc) _otc.add(key);
     }
   }
@@ -145,30 +152,38 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// month and year reports are per stock; the day lists the prices come
   /// from are one for all.
   @override
-  Future<List<(DateTime, double)>> history(
+  Future<PriceLine> history(
     String code,
     DateTime from, {
-    void Function(List<(DateTime, double)> closes)? onPartial,
+    void Function(PriceLine closes)? onPartial,
   }) async {
     final gateway = _journal.gateway;
-    if (gateway == null) return const [];
+    if (gateway == null) return PriceLine.none;
     await (_loaded ??= _load());
     final kept = _months[code] ??= {};
     final figures = _figures[code] ??= {};
+    final noTrade = _noTrade[code] ??= {};
     final last = monthStart(_today());
     final months = monthStarts(from, last).toList();
     final newest = months.reversed.toList();
     // This run's months of days, this month's among them.
     final read = <String, List<(DateTime, double)>>{};
     String keyOf(DateTime month) => YearMonth.of(month).toString();
-    List<(DateTime, double)> line() => [
-      for (final month in months)
-        if (read[keyOf(month)] ?? (month == last ? null : kept[keyOf(month)])
-            case final days?)
-          ...days
-        else if (figures[keyOf(month)] case final figure?)
-          (month, figure),
-    ];
+    PriceLine line() {
+      final points = <(DateTime, double)>[];
+      final averages = <DateTime>{};
+      for (final month in months) {
+        final key = keyOf(month);
+        if (read[key] ?? (month == last ? null : kept[key]) case final days?) {
+          points.addAll(days);
+        } else if (figures[key] case final figure?) {
+          points.add((month, figure));
+          averages.add(month);
+        }
+      }
+      return PriceLine(points, averages: averages);
+    }
+
     var changed = false;
 
     /// Reads [month] day by day, kept or fetched; false when it could
@@ -202,19 +217,43 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       if (!(going = await daily(month))) break;
     }
     // The older years, a request each, where a month has neither its
-    // days nor its figure; TWSE's alone has a year report.
+    // days nor its figure, nor was found with no trade; TWSE's alone has a
+    // year report.
+    final older = newest.skip(dailyMonths).map(keyOf).toSet();
     final years = <int>{
       for (final month in newest.skip(dailyMonths))
-        if (kept[keyOf(month)] == null && figures[keyOf(month)] == null)
+        if (kept[keyOf(month)] == null &&
+            figures[keyOf(month)] == null &&
+            !noTrade.contains(keyOf(month)))
           month.year,
     };
     for (final year in going && !_otc.contains(code) ? years : const <int>{}) {
       final result = await gateway.yearFigures(code, year);
       final value = result.value;
-      if (value == null && result.state != MarketState.missing) break;
+      if (value == null && result.state != MarketState.missing) {
+        // The run stops here, as at a month that cannot be read (review
+        // 52 #4, review 72 #2); noted, so a year report that keeps
+        // failing is seen rather than quietly costing a request a month.
+        ErrorLog.instance.record(
+          ErrorSteps.priceHistory,
+          StateError('A TWSE year report could not be read: ${result.state}'),
+          StackTrace.current,
+        );
+        going = false;
+        break;
+      }
       for (final figure in value ?? const <MonthFigure>[]) {
         if (parseDecimal(figure.decimalPrice) case final price?) {
           figures[YearMonth(figure.year, figure.month).toString()] = price;
+          changed = true;
+        }
+      }
+      // The year's older months it gave no figure for had no trade, such
+      // as those before the stock was listed: kept, so they are not asked
+      // again next run.
+      for (var m = 1; m <= 12; m++) {
+        final key = YearMonth(year, m).toString();
+        if (older.contains(key) && figures[key] == null && noTrade.add(key)) {
           changed = true;
         }
       }
@@ -267,15 +306,22 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// month.
   final _rechecked = <String>{};
 
-  /// Keeps every code's finished months, sealed.
-  Future<void> _write() async => kept?.write({
-    for (final MapEntry(:key, :value) in _months.entries)
-      key: (
-        otc: _otc.contains(key),
-        months: value,
-        figures: _figures[key] ?? const {},
-      ),
-  });
+  /// Keeps every code's finished months, sealed. A month whose days are
+  /// kept draws them, never its figure: the figure goes (review 72 #5).
+  Future<void> _write() async {
+    for (final MapEntry(:key, :value) in _months.entries) {
+      _figures[key]?.removeWhere((month, _) => value.containsKey(month));
+    }
+    await kept?.write({
+      for (final MapEntry(:key, :value) in _months.entries)
+        key: (
+          otc: _otc.contains(key),
+          months: value,
+          figures: _figures[key] ?? const {},
+          noTrade: _noTrade[key] ?? const {},
+        ),
+    });
+  }
 
   @override
   void dispose() {
