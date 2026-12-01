@@ -631,8 +631,12 @@ void main() {
       // (review 72 #1); no day is.
       expect(closes.averages, {for (final f in figures) f.$1});
       // Kept: every finished month the three year reports gave, 2024-01
-      // to 2026-08.
-      expect((await keptMonths())['2330']!.figures, hasLength(32));
+      // to 2026-08, but for July and August, whose days are kept and
+      // replace their figures (review 72 #5).
+      final kept = (await keptMonths())['2330']!;
+      expect(kept.figures, hasLength(30));
+      expect(kept.figures.keys, isNot(contains('2026-07')));
+      expect(kept.months.keys, containsAll(['2026-07', '2026-08']));
       expect(
         ledger.marketData.history.closes.exactly(
           '2330',
