@@ -104,6 +104,11 @@ final class EntryValidator {
         currency: paid.currency,
         left: given?.left ?? _entryQueries.refundable(original),
         own: replacing?.refundOf == e.refundOf ? replacing!.amount : 0,
+        // A refund kept on the day it had is not refused for it (an
+        // older book's refund dated before its spending still edits).
+        spentOn: replacing?.refundOf == e.refundOf && replacing?.date == e.date
+            ? null
+            : original.date,
       );
     }
     return entryIssues(

@@ -220,6 +220,12 @@ final class RefundedBeforeSpending extends RecordIssue {
   const RefundedBeforeSpending();
 }
 
+/// A refund dated before the spending it gives back (review 63 #1), the
+/// mirror of [RefundedBeforeSpending].
+final class RefundBeforeSpending extends RecordIssue {
+  const RefundBeforeSpending();
+}
+
 /// A part of a split of nothing, or less.
 final class SplitPartNotPositive extends RecordIssue {
   const SplitPartNotPositive();
