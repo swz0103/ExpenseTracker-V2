@@ -179,8 +179,11 @@ final class Portfolio {
     final int lowered;
     var dropped = 0;
     if (left == 0) {
+      // Every share gone: the whole cost goes with them, what the
+      // capital returned did not cover realised as lost, so no cost waits
+      // on the holding for the next shares to carry (R59 #1).
       lots[code] = const [];
-      lowered = min(e.amount, held.cost);
+      lowered = held.cost;
     } else {
       final (after, change) = _reratio(
         lots[code] ?? const [],
