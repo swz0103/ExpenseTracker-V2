@@ -19,18 +19,42 @@ AccountKind accountKindNamed(String name) {
 /// The kind of a line the file [named] (null for none) with the amount
 /// [value]: a negative amount turns a named kind round (review 53 5), as
 /// a bank writes a reversal: spending taken back is a refund (of a
-/// purchase it can find, else income), income taken back is spending.
-/// Unnamed, a negative amount is spending, a positive one income; null
-/// for no amount.
-LineKind? lineKindRead(LineKind? named, int? value) {
+/// purchase of the same shop, else income), income taken back is
+/// spending. In a [signed] file, whose spending is written negative
+/// ([SpendingSigns.signed], D139), it is a positive 支出 that is
+/// spending taken back. Unnamed, a negative amount is spending, a
+/// positive one income; null for no amount.
+LineKind? lineKindRead(LineKind? named, int? value, {bool signed = false}) {
   final back = (value ?? 0) < 0;
   return switch (named) {
+    LineKind.expense when signed => back ? LineKind.expense : LineKind.refund,
     LineKind.expense when back => LineKind.refund,
     LineKind.income when back => LineKind.expense,
     final named? => named,
     null when value == null || value == 0 => null,
     null => back ? LineKind.expense : LineKind.income,
   };
+}
+
+/// How a file writes its 支出 amounts (D139), told in the import preview.
+enum SpendingSigns {
+  /// No 支出 line with an amount.
+  none,
+
+  /// Most are positive: a negative one is spending taken back.
+  plain,
+
+  /// Most are negative, as many bank exports write every outflow: the
+  /// minus is the file's way, and a positive one is spending taken back.
+  signed;
+
+  /// The way of a file whose 支出 lines with an amount are [negative] of
+  /// [count].
+  static SpendingSigns of(int negative, int count) => count == 0
+      ? none
+      : negative * 2 > count
+      ? signed
+      : plain;
 }
 
 /// What makes two entries the same for an import's duplicate check.

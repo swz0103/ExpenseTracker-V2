@@ -20,6 +20,7 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
+import '../../../core/messages/recurring_messages.dart' show unratedItemsWords;
 import '../model/recurring_totals.dart';
 
 import 'package:core/time/month_arithmetic.dart';
@@ -224,7 +225,8 @@ class _RecurringPageState extends State<RecurringPage> {
     final totals = recurringTotalsOf(ledger);
     final toCome = totals.toCome(plan);
     final yearly = totals.yearly;
-    return CardGrid(columns: 3, gap: 8, [
+    final unrated = totals.unrated.length;
+    final grid = CardGrid(columns: 3, gap: 8, [
       RecurringFigureCell(
         label: current ? '還沒扣' : '$month 月要扣',
         value: ledger.money(toCome),
@@ -242,6 +244,16 @@ class _RecurringPageState extends State<RecurringPage> {
         onTap: () => _view(RecurringView.paused),
       ),
     ]);
+    if (unrated == 0) return grid;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        grid,
+        const SizedBox(height: Space.s2),
+        // Review 67 5: what the sums above leave out.
+        Text(unratedItemsWords(unrated), style: mutedSmall),
+      ],
+    );
   }
 }
 

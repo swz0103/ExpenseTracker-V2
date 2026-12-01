@@ -893,8 +893,8 @@ void main() {
   });
 
   test('review 50 2: each recurring item is given the month of its '
-      'earliest booking, in the book or the trash; one never booked is '
-      'left', () async {
+      'earliest booking in the book, not the trash (review 66 5); one '
+      'never booked is left', () async {
     final s = open();
     Map<String, Object?> item(String id) => {
       'id': id,
@@ -939,7 +939,8 @@ void main() {
     });
     final ledger = await load();
     expect(ledger.recurring.byId('rent')!.firstDue, DateTime.utc(2026, 7));
-    expect(ledger.recurring.byId('gym')!.firstDue, DateTime.utc(2026, 8));
+    // August's booking is in the trash: the app read October's first.
+    expect(ledger.recurring.byId('gym')!.firstDue, DateTime.utc(2026, 10));
     expect(ledger.recurring.byId('new')!.firstDue, isNull);
   });
 

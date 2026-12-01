@@ -419,8 +419,9 @@ String budgetKeyAfter(
 
 /// Version 6 to 7: each recurring item is given the month it was first
 /// due in (`Recurring.firstDue`, review 50 2), as the app read it until
-/// then: that of its earliest booking, in the book or the trash. An item
-/// never booked, or given one already, is left.
+/// then: that of its earliest booking in the book, bookings in the trash
+/// left out as the app left them out (review 66 5). An item never
+/// booked, or given one already, is left.
 void _firstDueMonths(EncryptedDatabase store, RowWriter w) {
   final earliest = <String, String>{};
   void note(Object? json) {
@@ -432,9 +433,6 @@ void _firstDueMonths(EncryptedDatabase store, RowWriter w) {
 
   for (final row in store.rows(shelf: Collection.entry.name)) {
     note(readableRecord(row.body));
-  }
-  for (final row in store.rows(shelf: Collection.trash.name)) {
-    note(readableRecord(row.body)?['entry']);
   }
   final shelf = Collection.recurring.name;
   for (final row in store.rows(shelf: shelf)) {

@@ -217,23 +217,64 @@ final class RecurringService {
 
   /// The entry written by hand on [day] that stands for [item]'s booking
   /// of it (F14): linked to no recurring item, on the item's account, of
-  /// its kind (spending or income), amount and category, dated that very
-  /// day. Null when there is none: the day is still to book.
-  Entry? enteredByHand(Recurring item, DateTime day) {
-    final type = item.income ? EntryType.income : EntryType.expense;
-    // Exception to as-of-today: a booking written ahead, 預定, still books
-    // its day.
-    for (final e in _entries.onDay(day)) {
-      if (e.recurring == null &&
-          e.type == type &&
-          e.account == item.account &&
-          e.amount == item.amount &&
-          e.category == item.category) {
-        return e;
+  /// its kind (spending or income), amount and category, and of its shop
+  /// when it names one, dated that very day. Each entry stands for one
+  /// item's day only (review 66 2): the items due that day and not yet
+  /// booked take them in a fixed order, those running before paused
+  /// ones, those naming a shop first, then by id. Null when there is
+  /// none: the day is still to book.
+  Entry? enteredByHand(Recurring item, DateTime day) => _byHand(day)[item.id];
+
+  /// Which entry written by hand on [day] stands for which item's
+  /// booking ([enteredByHand]), by item id.
+  Map<String, Entry> _byHand(DateTime day) {
+    final hand = [
+      // Exception to as-of-today: a booking written ahead, 預定, still
+      // books its day.
+      for (final e in _entries.onDay(day))
+        if (e.recurring == null) e,
+    ];
+    if (hand.isEmpty) return const {};
+    hand.sort((a, b) => a.id.compareTo(b.id));
+    int rank(Recurring r) => (r.active ? 0 : 2) + (r.merchant.isEmpty ? 1 : 0);
+    final items =
+        [
+          for (final r in _recurring.all)
+            if (r.dueIn(day.year, day.month).contains(day) &&
+                !settled(r).values.contains(day))
+              r,
+        ]..sort((a, b) {
+          final byRank = rank(a).compareTo(rank(b));
+          return byRank != 0 ? byRank : a.id.compareTo(b.id);
+        });
+    final claimed = <String, Entry>{};
+    final taken = <String>{};
+    for (final r in items) {
+      final type = r.income ? EntryType.income : EntryType.expense;
+      for (final e in hand) {
+        if (!taken.contains(e.id) &&
+            e.type == type &&
+            e.account == r.account &&
+            e.amount == r.amount &&
+            e.category == r.category &&
+            (r.merchant.isEmpty || e.merchant == r.merchant)) {
+          claimed[r.id] = e;
+          taken.add(e.id);
+          break;
+        }
       }
     }
-    return null;
+    return claimed;
   }
+
+  /// The entries written by hand that stand for days of [item] from its
+  /// first open month up to [to] ([enteredByHand]), earliest first: what
+  /// `RecurringCommands.bookDue` links to it (review 66 3).
+  List<Entry> enteredByHandUpTo(Recurring item, DateTime to) => [
+    for (final month in monthStarts(_firstOpenMonth(item), to))
+      for (final d in item.dueIn(month.year, month.month))
+        if (!d.isAfter(to)) ?enteredByHand(item, d),
+  ];
 
   /// The next day [item] falls due, this month or later: however far
   /// apart its dates are (R3).
@@ -272,6 +313,12 @@ final class RecurringService {
     if (item == null) return null;
     return settled(item)[e.id];
   }
+
+  /// Whether [item] has a rate to count it in NT$ by: one kept in NT$,
+  /// or in a currency with today's rate (review 67 5).
+  bool rated(Recurring item) =>
+      _market.toHome(item.amount, _accounts.resolve(item.account).currency) !=
+      null;
 
   /// [item]'s amount in whole NT$ at today's rate; 0 without one.
   int worth(Recurring item) =>

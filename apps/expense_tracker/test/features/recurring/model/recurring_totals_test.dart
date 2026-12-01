@@ -85,4 +85,60 @@ void main() {
     expect(totals.yearly, 149760);
     expect(totals.unrated, [yen]);
   });
+
+  group('review 67', () {
+    Ledger book(List<Recurring> r, {Map<String, double> rates = const {}}) =>
+        Ledger(
+          today: DateTime.utc(2026, 12, 1),
+          accounts: const [
+            Account('bank', '銀行', AccountKind.bank, 0),
+            Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+          ],
+          categories: const [],
+          entries: const [],
+          holdings: const [],
+          budgets: const [],
+          recurring: r,
+          rates: rates,
+        );
+    RecurringTotals totalsOf(Ledger l) =>
+        RecurringTotals(l.recurring, l.recurringService, today: l.today);
+
+    test('1 (R67-3): 固定支出/年 and 本月合計 leave out the days let go', () {
+      final nf = Recurring(
+        id: 'nf',
+        name: 'Netflix',
+        amount: 390,
+        day: 5,
+        account: 'bank',
+        category: '娛樂',
+        start: DateTime.utc(2026, 1, 5),
+        skipped: {DateTime.utc(2026, 12, 5), DateTime.utc(2027, 1, 5)},
+      );
+      final l = book([nf]);
+      final t = totalsOf(l);
+      final plan = monthPlan(l.recurring, l.recurringService, 2026, 12);
+      expect(t.toCome(plan), 0);
+      expect(t.yearly, 390 * 10);
+      expect(t.thisMonth(income: false), 0);
+    });
+
+    test('5: unrated is an item with no rate, not one worth NT\$0', () {
+      Recurring usd(String id, int amount) => Recurring(
+        id: id,
+        name: id,
+        amount: amount,
+        day: 5,
+        account: 'usd',
+        category: '娛樂',
+        start: DateTime.utc(2026, 1, 5),
+      );
+      expect(totalsOf(book([usd('a', 1000)])).unrated.length, 1);
+      // US$0.01 at 0.01 is worth less than NT$1: rated all the same.
+      expect(
+        totalsOf(book([usd('b', 1)], rates: {'USD': 0.01})).unrated,
+        isEmpty,
+      );
+    });
+  });
 }
