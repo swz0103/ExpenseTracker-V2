@@ -62,9 +62,13 @@ Entry copy(
   mark: e.mark,
 );
 
+/// How many purchases were edited with their refund in the trash.
+var refundedEdits = 0;
+
 /// One generated step: 'add' an entry, 'edit' an entry's amount (scale
 /// in percent), 'trash' (and restore at once, checked), 'drop' (trash
-/// and keep in the trash).
+/// and keep in the trash), 'editRefunded' (trash a refund, then edit its
+/// purchase's amount and day while the refund is in the trash: FIX-R51).
 typedef Op = ({String kind, Entry? entry, String? target, int scale});
 
 const accounts = [
@@ -175,6 +179,25 @@ Ledger build(List<Op> ops) {
       case 'drop':
         if (l.entries.byId(op.target!) == null) continue;
         c.remove(op.target!);
+      case 'editRefunded':
+        final refund = l.entries.byId(op.target!);
+        final of = refund?.refundOf;
+        final p = of == null ? null : l.entries.byId(of);
+        if (refund == null || p == null) continue;
+        c.remove(refund.id);
+        final a = max(1, p.amount * op.scale ~/ 100);
+        final h = p.home == null ? null : max(1, p.home! * op.scale ~/ 100);
+        try {
+          c.replace(
+            copy(
+              p,
+              amount: a,
+              home: h,
+              date: p.date.add(Duration(days: op.scale % 7 - 3)),
+            ),
+          );
+          refundedEdits++;
+        } catch (_) {}
     }
   }
   return l;
@@ -344,6 +367,18 @@ List<Op> generate(Random r) {
       ));
     }
   }
+  // Drawn after every other step, so the books of each seed are as
+  // before with these steps added at their end.
+  for (final op in [...ops]) {
+    final e = op.entry;
+    if (e?.refundOf == null || r.nextInt(3) != 0) continue;
+    ops.add((
+      kind: 'editRefunded',
+      entry: null,
+      target: e!.id,
+      scale: 10 + r.nextInt(250),
+    ));
+  }
   return ops;
 }
 
@@ -492,5 +527,7 @@ void main() {
       }
     }
     expect(failures, isEmpty);
+    // The step ran, not only was drawn.
+    expect(refundedEdits, greaterThan(20));
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
