@@ -79,6 +79,7 @@ final class EntryValidator {
     ({Entry original, int left})? refunding,
     String? settling,
     bool back = false,
+    bool backDated = false,
   }) {
     Account? account(String id) =>
         _accounts.byId(id) ?? opening.where((a) => a.id == id).firstOrNull;
@@ -106,10 +107,11 @@ final class EntryValidator {
         own: replacing?.refundOf == e.refundOf ? replacing!.amount : 0,
         // A refund kept on the day it had is not refused for it (an
         // older book's refund dated before its spending still edits), nor
-        // one coming back from the trash or an undo as it was (review 65
-        // #1): the rule is for new refunds only.
+        // one coming back from the trash or an undo that was already dated
+        // before it when deleted ([backDated], review 65 #1 and 68 #1):
+        // the rule is for new refunds only.
         spentOn:
-            back ||
+            backDated ||
                 (replacing?.refundOf == e.refundOf && replacing?.date == e.date)
             ? null
             : original.date,

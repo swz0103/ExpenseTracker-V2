@@ -135,7 +135,7 @@ void main() {
     );
     allKnown('recurring', recurringToJson(recurring));
     allKnown('recurring', recurringToJson(recurring, refs));
-    final trashed = Trashed(entry, day, order: 1, letGo: day);
+    final trashed = Trashed(entry, day, order: 1, letGo: day, spentOn: day);
     allKnown('trash', trashedToJson(trashed));
     allKnown('trash', trashedToJson(trashed, refs));
     // Each record above sets every field its kind has, so the fields

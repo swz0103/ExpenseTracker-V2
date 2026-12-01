@@ -380,6 +380,7 @@ Map<String, Object?> trashedToJson(Trashed t, [CategoryRefs? refs]) => {
   'on': _day(t.on),
   'entry': entryToJson(t.entry, refs),
   if (t.letGo case final day?) 'letGo': _day(day),
+  if (t.spentOn case final day?) 'spentOn': _day(day),
 };
 
 Trashed trashedFromJson(
@@ -391,6 +392,10 @@ Trashed trashedFromJson(
     entryFromJson(_needObject(json, 'entry'), refs, same),
     _date(_need(json, 'on')),
     letGo: switch (json['letGo']) {
+      final String day => _date(day),
+      _ => null,
+    },
+    spentOn: switch (json['spentOn']) {
       final String day => _date(day),
       _ => null,
     },

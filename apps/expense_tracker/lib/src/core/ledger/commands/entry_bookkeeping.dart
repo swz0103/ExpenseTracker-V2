@@ -1,6 +1,8 @@
+import 'package:core/time/utc_days.dart' show dayOf;
 import 'package:ledger_entries/rules.dart'
     show
         RecordIssue,
+        RefundBeforeSpending,
         RefundedPurchaseGone,
         RefundsCarried,
         RefundsRefused,
@@ -237,14 +239,15 @@ final class EntryBookkeeping {
   /// (`EntryCommands.addSettlement`), [back] when they come back from the trash or an
   /// undo on the days the book held them on. A refund among them whose
   /// spending is among them too is checked against that spending as
-  /// written (D126). Shares are checked by replaying the trades
-  /// afterwards.
+  /// written (D126). A refund of [backDated] keeps a day before its
+  /// spending's. Shares are checked by replaying the trades afterwards.
   void check(
     Iterable<Entry> entries, {
     Iterable<String> replacing = const [],
     Iterable<Account> opening = const [],
     String? settling,
     bool back = false,
+    Set<String> backDated = const {},
   }) {
     final replaced = {...replacing};
     final written = {for (final e in entries) e.id: e};
@@ -275,6 +278,7 @@ final class EntryBookkeeping {
               opening: opening,
               settling: settling,
               back: back,
+              backDated: backDated.contains(e.id),
               refunding: refunding(e, was),
             ) ??
             const [],
@@ -290,6 +294,7 @@ final class EntryBookkeeping {
     Iterable<Account> opening = const [],
     String? settling,
     bool back = false,
+    bool backDated = false,
     ({Entry original, int left})? refunding,
   }) {
     final errors = [
@@ -301,6 +306,7 @@ final class EntryBookkeeping {
         refunding: refunding,
         settling: settling,
         back: back,
+        backDated: backDated,
       ))
         if (issue.isError) issue,
     ];
@@ -309,9 +315,23 @@ final class EntryBookkeeping {
 
   /// [check] for [back], coming back from the trash or an undo, telling a
   /// refusal through [CommandContext.report]; false when refused.
+  /// A refund comes back on a day before its spending's only when it was
+  /// already so when deleted, or deleted before that was kept (review 68
+  /// #1): one the spending moved past while it was in the trash is
+  /// refused with [RefundBeforeSpending].
   bool tryCheck(List<Entry> back) {
+    final spentOn = {
+      for (final t in _trash.all)
+        if (t.entry.refundOf != null) t.entry.id: t.spentOn,
+    };
+    final backDated = {
+      for (final e in back)
+        if (e.refundOf != null)
+          if (spentOn[e.id] case final was)
+            if (was == null || dayOf(e.date).isBefore(dayOf(was))) e.id,
+    };
     try {
-      check(back, back: true);
+      check(back, back: true, backDated: backDated);
       return true;
     } on RecordRefused catch (refused) {
       // Said to the person through problem.
