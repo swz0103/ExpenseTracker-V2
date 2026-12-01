@@ -475,8 +475,7 @@ final class JournalKeeper {
       months.add(Day.of(BusinessDate.of(e.date)).monthKey);
       if (e.holding case final code?) codes.add(code);
     }
-    // A record taken away: its accounts, month and stock are not known
-    // here any more, so all of them are compared.
+    // A record taken away is not known here any more: all are compared.
     final dropped = batch.dropped.any(
       (d) => d.$1 == Collection.entry || d.$1 == Collection.account,
     );
