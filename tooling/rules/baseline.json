@@ -96,7 +96,6 @@
     "apps/expense_tracker/lib/src/features/entries/forms/people_choices.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/receipt_square.dart": 4,
     "apps/expense_tracker/lib/src/features/entries/forms/trade_cards.dart": 27,
-    "apps/expense_tracker/lib/src/features/entries/model/compose_form.dart": 4,
     "apps/expense_tracker/lib/src/features/entries/model/entry_details.dart": 7,
     "apps/expense_tracker/lib/src/features/entries/model/invoices.dart": 31,
     "apps/expense_tracker/lib/src/features/entries/ui/entries_filter_sheet.dart": 17,

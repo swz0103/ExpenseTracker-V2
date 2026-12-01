@@ -68,3 +68,13 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   NegativeBudgetLimit() => '預算額度不能是負數',
   WarningOutOfRange() => '提醒比例要在 1% 到 100% 之間',
 };
+
+/// 代墊 chosen with no one to lend to yet (review 50 6).
+const lendToWhomWords = '請選擇代墊對象';
+
+/// A share lent of nothing, or less.
+const lentNotPositiveWords = '代墊的金額要大於 0';
+
+/// Shares lent past the whole amount, [own] being what is left (below
+/// nothing).
+String lentOverTotalWords(int own) => '代墊的金額超過總額（多 ${groupDigits(-own)}）';

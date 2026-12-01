@@ -3,7 +3,6 @@
 
 import 'package:core/money/price.dart' show timesPrice;
 
-import '../../../../design_system/display/amount.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'compose_form_refund.dart';
@@ -470,7 +469,7 @@ final class ComposeForm {
   /// write rules, which the save asks again, on the entry as it stands
   /// (a split of one part included, though it is kept as no split).
   String? get problem {
-    if (mode == ComposeMode.lend && to.isEmpty) return '請選擇代墊對象';
+    if (mode == ComposeMode.lend && to.isEmpty) return lendToWhomWords;
     if (lending) return _lendingProblem;
     final found = ledger.entryValidator.validate(
       build(wholeSplit: true),
@@ -487,9 +486,11 @@ final class ComposeForm {
   int? keptSaleCost;
 
   String? get _lendingProblem {
-    if (amount <= 0) return '請輸入金額';
-    if (lent!.any((p) => p.$2 <= 0)) return '代墊的金額要大於 0';
-    if (own < 0) return '代墊的金額超過總額（多 ${groupDigits(-own)}）';
+    if (amount <= 0) {
+      return validationMessage(const MissingAmount(trade: false));
+    }
+    if (lent!.any((p) => p.$2 <= 0)) return lentNotPositiveWords;
+    if (own < 0) return lentOverTotalWords(own);
     for (final e in buildAll()) {
       final was = ledger.entries.byId(e.id);
       final found = ledger.entryValidator.validate(e, replacing: was);
