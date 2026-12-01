@@ -3,26 +3,31 @@ import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 
 import '../../../core/messages/import_messages.dart';
 
-import '../../../core/design_system/findable.dart';
+import 'package:design/findable.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../backup/model/backup_manager.dart';
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/widgets/pickers.dart';
 import '../model/import_export.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/problem_messages.dart';
 import 'import_page.dart';
-import '../../../core/design_system/settings_colors.dart';
+
+import 'package:design/settings_colors.dart';
+
 import '../../../core/diagnostics/error_log.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 /// 匯入與匯出: 匯出 CSV across the page, which asks how much (this month,
 /// this year, everything, or from one day to another); under 匯入, a CSV

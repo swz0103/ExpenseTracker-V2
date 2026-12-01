@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import '../../../core/widgets/pickers.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/haptics.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
 import 'entries_filter_sheet.dart';
@@ -15,9 +18,11 @@ import 'entries_search.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/balance_hero.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/messages/flow_messages.dart';
 
 import 'package:core/time/utc_days.dart';

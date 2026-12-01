@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
-import '../../design_system/display/amount.dart';
+import 'package:design/display/amount.dart';
+
 import 'android/scanner_adapter.dart';
 import 'app.dart';
 import 'ledger_session.dart';
@@ -21,7 +22,9 @@ import '../features/backup/model/old_key_backups.dart';
 import '../features/backup/model/outbox.dart';
 import '../features/backup/ui/old_key_backups_offer.dart';
 import '../core/ledger/persistence/quarantine.dart';
-import '../core/design_system/design_system.dart';
+
+import 'package:design/design_system.dart';
+
 import '../core/diagnostics/error_log.dart';
 import '../core/messages/loading_messages.dart';
 import '../features/backup/ui/backup_section.dart' show restoreFromBackup;
@@ -33,8 +36,10 @@ import '../features/lock/ui/lock_screen.dart';
 import '../features/lock/ui/views/new_password_view.dart';
 import '../core/messages/key_messages.dart';
 import '../core/diagnostics/error_steps.dart';
-import '../core/design_system/dialogs.dart';
-import '../core/design_system/feedback.dart';
+
+import 'package:design/dialogs.dart';
+import 'package:design/feedback.dart';
+
 import '../core/platform/app_lifecycle.dart';
 import '../core/platform/away_clock.dart';
 import '../core/platform/errands.dart';
@@ -43,7 +48,9 @@ import '../core/platform/lock_gate.dart';
 import '../core/platform/quick_action.dart';
 import '../core/widgets/diagnostics_export.dart';
 import '../core/widgets/lock_cover.dart';
-import '../core/design_system/recovery_code.dart';
+
+import 'package:design/recovery_code.dart';
+
 import 'shell.dart';
 import 'platform.dart';
 import '../core/platform/preferences.dart';
@@ -391,19 +398,9 @@ class _OpenedLedgerState extends State<OpenedLedger>
   void _watchMidnight(Ledger ledger) {
     _midnight?.cancel();
     _midnight = Timer(untilNextMidnight(AppClock.now()), () {
-      ledger.checkDay();
-      if (!mounted) return;
-      _watchMidnight(ledger);
-      if (_writable) unawaited(_catchUp(ledger));
+      // As on coming back: the day turns and what falls due is booked.
+      if (mounted) returned();
     });
-  }
-
-  /// Books what was confirmed and what fell due ([LedgerSession.resume]),
-  /// told; the caller checks [_writable].
-  Future<void> _catchUp(Ledger ledger) async {
-    final back = await _session.resume(ledger);
-    if (back.inbox case final inbox? when mounted) _tellInbox(inbox);
-    if (mounted) _tellBooked(ledger, back.booked, back.held);
   }
 
   void _afterFrame(VoidCallback then) =>
@@ -527,7 +524,9 @@ class _OpenedLedgerState extends State<OpenedLedger>
       if (!_writable) return;
       ledger.checkDay();
       _watchMidnight(ledger);
-      await _catchUp(ledger);
+      final back = await _session.resume(ledger);
+      if (back.inbox case final inbox? when mounted) _tellInbox(inbox);
+      if (mounted) _tellBooked(ledger, back.booked, back.held);
       if (_writable) _services.resumed();
     }).ignore();
   }

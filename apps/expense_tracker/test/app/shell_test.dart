@@ -1,8 +1,8 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/settings_page.dart';
 import 'package:expense_tracker/src/app/shell.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/platform/quick_action.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';

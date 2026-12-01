@@ -104,7 +104,5 @@ void main() {
     // 5,000 + 3,200 = 8,200; the archived person is not open.
     expect(owedByPeople(ledger.accounts, ledger.balanceService), 8200);
     expect([for (final a in openLoans(ledger.accounts)) a.id], ['loan']);
-    expect(daysSince(ledger.today, DateTime.utc(2026, 10, 1)), 3);
-    expect(daysSince(ledger.today, DateTime.utc(2026, 10, 9)), 0);
   });
 }

@@ -180,7 +180,7 @@ void main() {
     });
   });
 
-  test('firstDue reads back whole; book step 6 gives it from the earliest '
+  test('firstDue reads back whole; book step 7 gives it from the earliest '
       'booking', () {
     final item = netflix.copyWith(firstDue: d(2026, 10, 1));
     final json = recurringToJson(item);

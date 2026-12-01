@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../../design_system/display/date.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 export 'merchant_tag_pickers.dart';
 

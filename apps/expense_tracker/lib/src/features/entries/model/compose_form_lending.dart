@@ -1,5 +1,7 @@
 import '../../../core/ledger/ledger.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 import 'compose_form.dart';
 
 // 代墊 and 對方還錢: whom an entry was paid for, and what each owes.
@@ -27,6 +29,8 @@ extension Lending on ComposeForm {
       back = true;
       account = other;
       to = entry.account;
+      // The sums it was ticked against, as kept.
+      paying = {...entry.settles};
     }
   }
 
@@ -142,6 +146,15 @@ extension Lending on ComposeForm {
     setAmount(left < 0 ? 0 : left);
   }
 
+  /// The sums ticked as paid back, oldest first, which a payback keeps
+  /// (review 53, 3); none for anything else.
+  List<String> get settlesTicked => lendingBack
+      ? [
+          for (final (e, _) in owedSums.reversed)
+            if (paying.contains(e.id)) e.id,
+        ]
+      : const [];
+
   /// What the person in [to] owes now; nothing without one.
   int get owedNow => to.isEmpty ? 0 : ledger.balanceService.balance(to);
 
@@ -153,6 +166,7 @@ extension Lending on ComposeForm {
   /// What a sum owed was for: its note, or the merchant or note of the
   /// spending it was paid in; 代墊 without any.
   String owedTitle(Entry e) {
+    if (TransferDrafts.isOpeningOwed(e)) return Words.owedFromStart;
     final lead = ledger.entryQueryService.groupLead(e);
     for (final words in [e.note, lead.merchant, lead.note]) {
       if (words.isNotEmpty) return words;

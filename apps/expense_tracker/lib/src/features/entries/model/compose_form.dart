@@ -7,7 +7,9 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
 import 'compose_form_refund.dart';
 import '../../../core/ledger/trading.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
+
 export 'compose_form_refund.dart' show RefundFields;
 export 'compose_form_extras.dart' show ExtraFields;
 export 'compose_form_lending.dart' show Lending;
@@ -19,6 +21,7 @@ import 'compose_form_lending.dart';
 import 'compose_form_split.dart';
 import 'compose_form_start.dart';
 import 'compose_form_trade.dart';
+import 'compose_form_transfer.dart';
 
 /// The kinds of record the composer makes. 代墊 has no tab of its own:
 /// it is picked inside 支出 (paid for someone) or 收入 (paid back).
@@ -571,6 +574,7 @@ final class ComposeForm {
           ? split
           : const [],
       fee: kind == EntryType.transfer ? (takesFee ? fee : 0) : tradeFee,
+      feeAs: kind == EntryType.transfer && takesFee && fee > 0 ? feeAs : null,
       tax: kind == EntryType.dividend ? (reducing ? 0 : withheld) : tradeTax,
       refundOf: refunded?.id ?? editing?.refundOf,
       installments: onCard ? installments : 0,
@@ -580,6 +584,7 @@ final class ComposeForm {
       home: foreign ? homeValue : null,
       received: crossing ? receivedValue : null,
       mark: kind == EntryType.expense || kind == EntryType.income ? mark : null,
+      settles: settlesTicked,
     );
   }
 }

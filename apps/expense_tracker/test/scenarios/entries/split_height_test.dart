@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/design_system/keys.dart';
+import 'package:design/keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart';

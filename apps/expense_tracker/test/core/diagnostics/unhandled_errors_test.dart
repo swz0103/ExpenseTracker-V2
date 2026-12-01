@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
-import 'package:expense_tracker/src/core/design_system/feedback.dart';
+import 'package:design/feedback.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/diagnostics/unhandled_errors.dart';
 import 'package:expense_tracker/src/core/messages/diagnostics_messages.dart';

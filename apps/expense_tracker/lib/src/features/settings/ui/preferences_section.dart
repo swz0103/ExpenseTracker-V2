@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../overview/forms/overview_editor.dart';
 import '../../overview/forms/widget_face.dart';
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/platform/preferences.dart';
 import '../../../core/platform/preference_choices.dart';
-import '../../../core/design_system/settings_colors.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/settings_colors.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 /// 外觀與操作: five cards: light or dark, the small vibrations (關, 輕 or
 /// 標準), what the home-screen widget shows, the overview's blocks, and

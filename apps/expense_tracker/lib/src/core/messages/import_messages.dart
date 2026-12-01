@@ -11,10 +11,10 @@ import 'package:domain/data_exchange.dart'
 import 'package:ledger_entries/model.dart' show AccountKind, maxDaysAhead;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 
-import '../../../design_system/display/amount.dart'
-    show currencyName, groupDigits;
-import '../../../design_system/display/date.dart' show formatYMd;
-import '../formatting/words.dart';
+import 'package:design/display/amount.dart' show currencyName, groupDigits;
+import 'package:design/display/date.dart' show formatYMd;
+import 'package:design/words/words.dart';
+
 import 'amount_messages.dart' show boardTooOldWords;
 
 /// How an import tells a line already in the book, as the import form

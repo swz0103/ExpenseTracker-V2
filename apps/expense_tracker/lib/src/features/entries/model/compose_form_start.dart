@@ -1,4 +1,5 @@
-import '../../../core/formatting/words.dart';
+import 'package:design/words/words.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart'
     show categoryGoneWords, personGoneWords;

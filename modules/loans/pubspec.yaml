@@ -1,16 +1,23 @@
 name: ledger_loans
-description: "The loans and debts module: what a loan costs (its monthly payments and interest by how it is paid back), how a rate is read, and what the module adds to the app's contribution points."
+description: "The loans and debts module: what a loan costs (its monthly payments and interest by how it is paid back), how a rate is read, where a sum paid for someone stands, and its pages (代墊與借貸, a person, a loan) with what it adds to the app's contribution points."
 version: 0.1.0
 publish_to: none
 environment:
-  sdk: '>=3.13.0 <4.0.0'
+  sdk: ^3.13.4
 dependencies:
+  flutter:
+    sdk: flutter
   core:
     path: ../../packages/core
+  design:
+    path: ../../packages/design
   kernel:
     path: ../../packages/kernel
   ledger_entries:
     path: ../../packages/ledger/entries
+  shell:
+    path: ../../packages/shell
 dev_dependencies:
-  lints: ^6.1.0
-  test: 1.33.0
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

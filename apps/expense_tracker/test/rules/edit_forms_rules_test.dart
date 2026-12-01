@@ -1,24 +1,20 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/layout.dart';
 
 /// D83: every edit form has 取消, and leaving it with changes asks
-/// 要捨棄修改嗎？ first, through the one guard (design_system/
-/// edit_guard.dart). The forms are listed here; any other file that
+/// 要捨棄修改嗎？ first, through the one guard (the design
+/// system's edit_guard.dart). The forms are listed here; any other file that
 /// holds typed or chosen values in a State (under a `forms/` folder, or
 /// with a text field) is either one of them or says below why it is not.
 void main() {
   test('every edit form is guarded and has 取消', () {
     final missing = <String>[];
     for (final MapEntry(key: path, value: cancel) in _forms.entries) {
-      final text = File('${Layout.src}/$path').readAsStringSync();
+      final text = Layout.fileOf(path).readAsStringSync();
       if (!text.contains('EditGuard(')) missing.add('$path: no EditGuard');
       if (cancel != null &&
-          !File('${Layout.src}/$cancel')
-              .readAsStringSync()
-              .contains('CancelButton(')) {
+          !Layout.fileOf(cancel).readAsStringSync().contains('CancelButton(')) {
         missing.add('$path: no CancelButton in $cancel');
       }
       // Closing past the guard would ask 要捨棄修改嗎？ after a save.
@@ -32,8 +28,7 @@ void main() {
 
   test('no form goes unlisted', () {
     final found = <String>[];
-    for (final f in Directory(Layout.src).listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart')) continue;
+    for (final f in Layout.screenFiles()) {
       final text = f.readAsStringSync();
       final holds =
           text.contains('extends State<') &&
@@ -41,7 +36,7 @@ void main() {
               text.contains('TextEditingController(') ||
               text.contains('TextField('));
       if (!holds) continue;
-      final path = f.path.substring(Layout.src.length + 1);
+      final path = Layout.shortPath(f.path);
       if (_forms.containsKey(path) || _notForms.containsKey(path)) continue;
       found.add(path);
     }
@@ -60,7 +55,7 @@ void main() {
       ..._forms.values.nonNulls,
       ..._notForms.keys,
     ]) {
-      expect(File('${Layout.src}/$path').existsSync(), isTrue, reason: path);
+      expect(Layout.fileOf(path).existsSync(), isTrue, reason: path);
     }
   });
 }
@@ -116,7 +111,7 @@ const _notForms = <String, String>{
   'features/lock/ui/views/unlock_view.dart': 'the password, not an edit',
   'features/lock/ui/security_section.dart':
       'password panels with 取消; a secret is not kept to ask about',
-  'core/design_system/dialogs.dart': 'askText: a dialog with 取消',
-  'core/design_system/password_field.dart': 'a field of the lock screens',
+  'packages/design/lib/dialogs.dart': 'askText: a dialog with 取消',
+  'packages/design/lib/password_field.dart': 'a field of the lock screens',
   'core/widgets/pickers_days.dart': 'a picker; a choice closes it',
 };

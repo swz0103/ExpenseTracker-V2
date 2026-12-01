@@ -198,7 +198,9 @@ final class BookMapping {
           account,
           money(e.to ?? ''),
           shapes,
-          fee: e.fee > 0 ? category(feeCategory, income: false) : null,
+          fee: e.fee > 0
+              ? category(e.feeAs ?? feeCategory, income: false)
+              : null,
         );
       case EntryType.buy || EntryType.sell || EntryType.dividend:
         if (foreign) shapes.add(OldShape.foreignTrade);

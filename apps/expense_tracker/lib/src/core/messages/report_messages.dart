@@ -1,4 +1,4 @@
-import '../formatting/words.dart';
+import 'package:design/words/words.dart';
 
 /// What the report's 分類 tab says around its blocks.
 abstract final class ReportText {

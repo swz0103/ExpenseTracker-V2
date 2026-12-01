@@ -189,39 +189,66 @@ final class ReportService {
   /// raised their account's balance (a sum paid for them, as it arrived
   /// in the account's currency), with what is left of it once whatever
   /// lowered the balance (what they paid back, anything else kept on the
-  /// account) is taken off the oldest first, after what they owed from
-  /// the start; those paid off are left out. Newest first. Each entry
-  /// counts what it does to the balance ([BalanceService.effect]), so
-  /// what is listed adds up to the balance whenever it is owed and the
-  /// account started at nothing.
+  /// account) is taken off, as each came: after what they owed from the
+  /// start, a payback goes to the sums it was ticked against
+  /// ([Entry.settles], 對方還錢), then to the oldest still owed; what is
+  /// left over waits for the sums paid for them later. Those paid off
+  /// are left out. Newest first, and last what they owed from the start
+  /// and still owe ([TransferDrafts.openingOwed], review 58, 1). Each
+  /// entry counts what it does to the balance ([BalanceService.effect]),
+  /// so what is listed adds up to the balance whenever it is owed.
   List<(Entry, int)> owedBy(String person) =>
       _cache.remember(('owedBy', person, _today()), () {
         final moves = [
           for (final e in _balances.entriesOf(person).reversed)
             if (countsOn(e.date, _today())) e,
         ];
-        // What they owed from the start is paid back before anything lent.
-        var back = -_accounts.resolve(person).opening;
-        final lent = <(Entry, int)>[];
+        // Below nothing: what they owed from the start, paid back before
+        // anything lent; above: what they paid ahead.
+        var credit = -_accounts.resolve(person).opening;
+        final lent = <Entry>[];
+        final left = <String, int>{};
+        int take(String id, int most) {
+          final taken = most < left[id]! ? most : left[id]!;
+          left[id] = left[id]! - taken;
+          return taken;
+        }
+
         for (final e in moves) {
           final change = _balances.effect(e, person);
           if (change > 0) {
-            lent.add((e, change));
-          } else {
-            back -= change;
+            lent.add(e);
+            left[e.id] = change;
+            if (credit > 0) credit -= take(e.id, credit);
+            continue;
           }
+          var paid = -change;
+          if (credit < 0) {
+            final opening = paid < -credit ? paid : -credit;
+            credit += opening;
+            paid -= opening;
+          }
+          for (final id in e.settles) {
+            if (paid > 0 && left.containsKey(id)) paid -= take(id, paid);
+          }
+          for (final sum in lent) {
+            if (paid > 0) paid -= take(sum.id, paid);
+          }
+          credit += paid;
         }
-        final owed = <(Entry, int)>[];
-        for (final (e, amount) in lent) {
-          final taken = back <= 0
-              ? 0
-              : back < amount
-              ? back
-              : amount;
-          back -= taken;
-          if (amount > taken) owed.add((e, amount - taken));
-        }
-        return owed.reversed.toList();
+        return [
+          for (final e in lent.reversed)
+            if (left[e.id]! > 0) (e, left[e.id]!),
+          if (credit < 0)
+            (
+              TransferDrafts.openingOwed(
+                person,
+                date: moves.isEmpty ? _today() : moves.first.date,
+                amount: -credit,
+              ),
+              -credit,
+            ),
+        ];
       });
 
   /// Every tag with how many entries carry it and their spending, most

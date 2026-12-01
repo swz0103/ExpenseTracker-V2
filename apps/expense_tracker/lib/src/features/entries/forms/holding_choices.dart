@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../../../design_system/display/amount.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import 'trade_cards.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 // The page of every holding a trade may be in, opened from the entry
 // form.

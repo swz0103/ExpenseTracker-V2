@@ -943,6 +943,46 @@ void main() {
     expect(ledger.recurring.byId('new')!.firstDue, isNull);
   });
 
+  test('step 6: a loan keeps the day of its first payment (D131, review '
+      '53, 2); one paid nothing yet is left without', () async {
+    final s = open();
+    Map<String, Object?> loan(String id) => {
+      'id': id,
+      'name': id,
+      'kind': 'loan',
+      'opening': -120000,
+      'months': 12,
+      'rate': 0,
+      '_v': 2,
+    };
+    Map<String, Object?> pay(String id, String day) => {
+      'id': id,
+      'date': day,
+      'type': 'transfer',
+      'amount': 10000,
+      'account': 'bank',
+      'to': 'car',
+      '_v': 2,
+      '_at': 1,
+    };
+    s.write((w) {
+      w.put(
+        'account',
+        'bank',
+        jsonEncode({'id': 'bank', 'name': '銀行', 'kind': 'bank', 'opening': 0}),
+      );
+      w.put('account', 'car', jsonEncode(loan('car')));
+      w.put('account', 'new', jsonEncode(loan('new')));
+      w.put('entry', 'p2', jsonEncode(pay('p2', '2026-03-15')));
+      w.put('entry', 'p1', jsonEncode(pay('p1', '2026-02-15')));
+    });
+    final ledger = await load();
+    expect(rowsOf(store!, 'account')['car']!['loanStart'], '2026-02-15');
+    expect(ledger.account('car').loan?.start, DateTime.utc(2026, 2, 15));
+    expect(rowsOf(store!, 'account')['new']!.containsKey('loanStart'), isFalse);
+    expect(ledger.account('new').loan?.start, isNull);
+  });
+
   // Review 49 1: a book at version 2 (or 4) whose purchase is split 飲食
   // 60 / 交通 40, refunded 50 the old way, under 飲食 with no split, one
   // of them in the trash.

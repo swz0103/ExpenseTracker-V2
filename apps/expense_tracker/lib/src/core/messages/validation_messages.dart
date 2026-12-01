@@ -1,8 +1,9 @@
 import 'package:ledger_loans/model/rate.dart' show rateText;
 
 import '../ledger/ledger.dart';
-import '../../../design_system/display/amount.dart';
-import '../formatting/words.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/words/words.dart';
 
 /// What a loan's form says when its rate as typed is no number, rather
 /// than keep it as no rate (D118).

@@ -43,7 +43,9 @@ void main() {
     expect(sheet.unclaimed.owner, isNull);
     expect(sheet.unclaimed.row, unclaimedRow);
     expect(sheet.unclaimed.worth, 49880);
-    expect(sheet.unclaimed.accounts.toSet(), {bank, jar, cash});
+    // dollars has nothing posted yet: on the row at nothing.
+    expect(sheet.unclaimed.accounts.toSet(), {bank, jar, cash, dollars});
+    expect(sheet.unclaimed.unvalued, isEmpty);
     expect(sheet.net, 49880);
     expect(sheet.contested, isEmpty);
     expect(sheet.unvalued, isEmpty);
@@ -55,6 +57,13 @@ void main() {
       ..add(money, SheetClaim(row: 'bank', claims: (a) => a.id == bank))
       ..add(jars, SheetClaim(row: 'jars', claims: (a) => a.commodity != null))
       ..add(jars, SheetClaim(row: 'greedy', claims: (a) => a.id == bank));
+    // One row is claimed once: a module installed twice is refused.
+    expect(
+      () => contributions
+          .on(sheetClaims)
+          .add(jars, SheetClaim(row: 'bank', claims: (a) => false)),
+      throwsA(isA<DuplicateContribution>()),
+    );
     final sheet = reader.balanceSheet(day(12, 31));
     expect(
       [for (final r in sheet.rows) (r.owner, r.row, r.worth)],
@@ -74,7 +83,7 @@ void main() {
       ],
     );
     expect(sheet.unclaimed.worth, -800);
-    expect(sheet.unclaimed.accounts, [cash]);
+    expect(sheet.unclaimed.accounts, [cash, dollars]);
     // 49880 + 800 + 0 - 800 = 49880, the net worth.
     expect(sheet.net, 49880);
     expect(sheet.contested, {
@@ -90,5 +99,48 @@ void main() {
     expect([for (final r in sheet.rows) (r.row, r.worth)], [('bank', 0)]);
     expect(sheet.unclaimed.worth, 0);
     expect(sheet.net, 0);
+  });
+
+  test('an account just opened is in its row at nothing; one no valuer '
+      'prices is named in its row, out of the figure', () {
+    contributions
+        .on(sheetClaims)
+        .add(money, SheetClaim(row: 'dollars', claims: (a) => a.id == dollars));
+    // Nothing posted in dollars yet.
+    var sheet = reader.balanceSheet(day(12, 31));
+    expect(sheet.rows.single.accounts, [dollars]);
+    expect(sheet.rows.single.worth, 0);
+    expect(sheet.rows.single.unvalued, isEmpty);
+    // US$10.00 in, and no valuer knows USD.
+    final b = book();
+    final accounts = b.journal.accounts
+      ..put(
+        const LedgerAccount(
+          id: AccountId('wages'),
+          cls: AccountClass.income,
+          name: 'wages',
+          owner: owner,
+          currency: usd,
+        ),
+      );
+    final dollarsReader = BookReader(b.store, accounts, contributions, twd);
+    expect(
+      b.journal.put(
+        Move(
+          'usd',
+          day(1, 5),
+          1,
+          from: const AccountId('wages'),
+          to: dollars,
+          amount: 1000,
+          currency: usd,
+        ),
+      ),
+      isA<Written>(),
+    );
+    sheet = dollarsReader.balanceSheet(day(12, 31));
+    expect(sheet.rows.single.accounts, isEmpty);
+    expect(sheet.rows.single.unvalued, [dollars]);
+    expect(sheet.rows.single.worth, 0);
   });
 }

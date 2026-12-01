@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/shape.dart';
-import '../../../core/formatting/words.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/shape.dart';
+import 'package:design/words/words.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import 'compose_widgets.dart';
 
 /// A choice opened inside the sheet in place of the form: [title] with

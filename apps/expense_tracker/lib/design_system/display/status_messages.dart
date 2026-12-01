@@ -26,7 +26,4 @@ abstract final class StatusWords {
   static const booked = '已入帳';
   static const skipped = '已略過';
   static const paused = '已暫停';
-  static const open = '未收回';
-  static const partlySettled = '部分收回';
-  static const settled = '已結清';
 }

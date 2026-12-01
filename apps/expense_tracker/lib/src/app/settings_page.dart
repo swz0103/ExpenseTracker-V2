@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../design_system/display/amount.dart';
-import '../core/design_system/findable.dart';
-import '../core/design_system/glyphs.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/findable.dart';
+import 'package:design/glyphs.dart';
 
 import 'package:shell/setting_topic.dart';
 
-import '../core/design_system/theme.dart';
-import '../core/design_system/design_system.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
 import 'platform_services.dart';
@@ -16,12 +17,16 @@ import '../features/import_export/ui/import_export_section.dart';
 import '../features/settings/ui/preferences_section.dart';
 import '../features/reminders/ui/reminders_section.dart';
 import '../features/entries/ui/trash_section.dart';
-import '../core/design_system/settings_colors.dart';
+
+import 'package:design/settings_colors.dart';
+
 import '../features/lock/ui/security_section.dart';
 import 'about_section.dart';
 import 'settings_search.dart';
-import '../core/design_system/shape.dart';
-import '../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import '../core/time/app_clock.dart';
 import '../core/platform/preferences.dart';
 
