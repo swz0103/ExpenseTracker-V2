@@ -7,3 +7,7 @@ tags:
   #   flutter test --exclude-tags timing
   # A plain `flutter test` still runs both.
   timing:
+  # Tests on real encrypted files and key derivation (bootstrap_test.dart):
+  # a quick loop may leave them out with `--exclude-tags timing,io`; CI
+  # and a plain `--exclude-tags timing` run them.
+  io:
