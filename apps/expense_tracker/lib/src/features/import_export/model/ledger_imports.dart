@@ -167,4 +167,3 @@ Undo addImport(EntryCommands commands, Import found) => commands.addAll(
 /// [readCsvText] on a worker isolate, as the import page reads a long
 /// file (`importCsvApart`'s `apart`).
 Future<CsvRead> readApart(String text) => compute(readCsvText, text);
-
