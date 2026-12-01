@@ -125,14 +125,22 @@ final class RefundsRefused extends RefundCarry {
 /// less than they gave back under it ([RefundedBeyondPart]). When [was]
 /// had no split, each is shared over the new split as [refundShare]
 /// shares a new refund. A worth at home, changed with the
-/// amount or on its own, is shared again the same way.
+/// amount or on its own, is shared again the same way. A move to an
+/// account of another currency ([sameCurrency] false) is refused
+/// ([RefundedOtherCurrency], D133): the refunds' amounts are of the old
+/// currency. So is a day after any refund's ([RefundedBeforeSpending]).
 RefundCarry carryRefunds(
   Entry was,
   Entry now,
   List<Entry> refunds, {
   required bool toCard,
+  bool sameCurrency = true,
 }) {
   if (refunds.isEmpty) return const RefundsCarried([]);
+  if (!sameCurrency) return const RefundsRefused(RefundedOtherCurrency());
+  if (refunds.any((r) => _dayOf(now.date).isAfter(_dayOf(r.date)))) {
+    return const RefundsRefused(RefundedBeforeSpending());
+  }
   final total = refunds.fold(0, (sum, r) => sum + r.amount);
   if (now.amount < total) return RefundsRefused(RefundedBeyondAmount(total));
   final given = <String, int>{};
@@ -198,3 +206,5 @@ bool _sameList<T>(List<T> a, List<T> b) {
   }
   return true;
 }
+
+DateTime _dayOf(DateTime d) => DateTime.utc(d.year, d.month, d.day);
