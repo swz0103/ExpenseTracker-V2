@@ -8,12 +8,17 @@ area's tests then run against the changed file:
   SURVIVED    every test passed: a change no test notices
   EQUIVALENT  listed in mutants.EQUIVALENT: the change cannot alter what
               the code does, so it is left out of the score
-  INVALID     the text is not found exactly once, or the change does not
-              compile: left out of the score, but reported
+  INVALID     the text is not found exactly once (the mutant is stale),
+              or the change does not compile: left out of the score, but
+              reported
 
 An area's score is KILLED / (KILLED + SURVIVED), in whole percent rounded
 down. --check holds each area to baseline.json, which only rises
-(--update never lowers a figure).
+(--update never lowers a figure), and fails on a stale mutant and on an
+area of the baseline left with no score: either would let an area test
+less than its baseline was set on without a word (review 56).
+test_mutate.py checks every anchor statically, so a change that moves the
+code fails on its pull request rather than at night.
 
 The files are changed in place and put back after each mutant, so run it
 on a copy of the repository made with `git archive`, never in a checkout:
@@ -32,6 +37,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_ROOT = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'baseline.json')
+
+# The result of a mutant whose text is not found exactly once.
+STALE = 'INVALID(old occurs'
 
 COMPILE_ERROR = re.compile(
     r'\.dart:\d+:\d+: Error:|Failed to load|Compilation failed')
@@ -73,7 +81,7 @@ def mutate_one(root, mutant, area, env, timeout):
     src = open(path, encoding='utf-8').read()
     n = src.count(old)
     if n != 1:
-        return mid, area_name, f'{rel}:?', f'INVALID(old occurs {n}x)'
+        return mid, area_name, f'{rel}:?', f'{STALE} {n}x)'
     line = src[:src.index(old)].count('\n') + 1
     try:
         with open(path, 'w', encoding='utf-8') as f:
@@ -126,18 +134,42 @@ def scores(rows):
     }
 
 
+def stale_anchors(mutants, root):
+    """(id, file, count) of each of [mutants] whose text is not found
+    exactly once under [root]; a file that is gone counts none."""
+    out, texts = [], {}
+    for mid, _, rel, old, _ in mutants:
+        if rel not in texts:
+            path = os.path.join(root, rel)
+            texts[rel] = (open(path, encoding='utf-8').read()
+                          if os.path.exists(path) else '')
+        n = texts[rel].count(old)
+        if n != 1:
+            out.append((mid, rel, n))
+    return out
+
+
+def stale(rows):
+    """The ids of [rows] ({id: (area, result)}) whose text was stale."""
+    return sorted(k for k, (_, result) in rows.items()
+                  if result.startswith(STALE))
+
+
 def check(found, baseline):
-    """The areas whose score fell below [baseline], and those above it."""
-    below, above = [], []
+    """The areas whose score fell below [baseline], those above it, and
+    those of [baseline] with no score at all (no mutant killed or
+    survived: every one stale, or none run)."""
+    below, above, unscored = [], [], []
     for area, floor in sorted(baseline.items()):
         score = found.get(area, (0, 0, 0, 0, None))[4]
         if score is None:
+            unscored.append(area)
             continue
         if score < floor:
             below.append((area, score, floor))
         elif score > floor:
             above.append((area, score, floor))
-    return below, above
+    return below, above, unscored
 
 
 def raised(found, baseline):
@@ -170,7 +202,8 @@ def main(argv=None):
     ap.add_argument('--catalogue', default=os.path.join(HERE, 'mutants.py'))
     ap.add_argument('--baseline', default=BASELINE)
     ap.add_argument('--check', action='store_true',
-                    help='fail when an area scores below the baseline')
+                    help='fail when an area scores below the baseline or '
+                         'has no score, or a mutant is stale')
     ap.add_argument('--update', action='store_true',
                     help='raise the baseline to the scores found')
     ap.add_argument('--no-pub-get', action='store_true')
@@ -257,14 +290,22 @@ def main(argv=None):
         baseline = {a: v for a, v in baseline.items() if a in chosen}
     status = 0
     if args.check:
-        below, above = check(found, baseline)
+        below, above, unscored = check(found, baseline)
+        old = stale({k: v for k, v in done.items()
+                     if (chosen is None or v[0] in chosen)
+                     and (only is None or k in only)})
         for a, s, f in below:
             print(f'::error::mutation score of {a} fell to {s}% '
                   f'(baseline {f}%)')
+        for a in unscored:
+            print(f'::error::area {a} has no mutation score: no mutant was '
+                  'killed or survived')
+        for k in old:
+            print(f'::error::mutant text is stale: update mutants.py ({k})')
         for a, s, f in above:
             print(f'{a} rose to {s}% (baseline {f}%): raise the baseline '
                   'with --update')
-        status = 1 if below else 0
+        status = 1 if below or unscored or old else 0
     if args.update:
         whole = read_json(args.baseline)
         whole.update(raised(found, baseline))
