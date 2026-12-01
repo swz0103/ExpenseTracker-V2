@@ -101,6 +101,11 @@ const plainSpendingWords = '支出寫正數：負的支出當作退回，同商�
 /// ... most of them negative, as many bank exports write every outflow.
 const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記支出，正的支出當作退回';
 
+/// The preview's offer to read the file's 支出 the other way (review
+/// 70, 2): [signed] when the tap would read them as signed.
+String flipSpendingWords({required bool signed}) =>
+    '改讀成${signed ? '帶正負號' : '不帶正負號'}';
+
 /// A refund whose 退款對象 ([id]) is spending its account cannot take
 /// back, [why] being the write rule that says so.
 String importRefundTargetWords(String id, String why) =>

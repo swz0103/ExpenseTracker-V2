@@ -76,6 +76,10 @@ class _ImportPageState extends State<_ImportPage> {
   late var _account = _first();
   Import? _found;
 
+  /// How the person chose to read the file's 支出 in the preview (review
+  /// 70, 2); null for the way found from its lines.
+  SpendingSigns? _signs;
+
   /// The places in what was read of the lines unticked, left out of the
   /// import.
   final _left = <int>{};
@@ -104,7 +108,12 @@ class _ImportPageState extends State<_ImportPage> {
     final reading = ++_reading;
     final found = widget.invoices
         ? importInvoices(importBookOf(ledger), _text, account: _account)
-        : await importCsvApart(importBookOf(ledger), _text, fallback: _account);
+        : await importCsvApart(
+            importBookOf(ledger),
+            _text,
+            fallback: _account,
+            signs: _signs,
+          );
     if (!mounted || reading != _reading) return;
     setState(() {
       _left.clear();
@@ -121,6 +130,7 @@ class _ImportPageState extends State<_ImportPage> {
       return;
     }
     _text = text;
+    _signs = null;
     await _read();
   }
 
@@ -148,6 +158,7 @@ class _ImportPageState extends State<_ImportPage> {
         showNote(context, importUnreadableFileWords);
       case TextRead(:final text):
         _text = text;
+        _signs = null;
         await _read();
     }
   }
@@ -334,7 +345,28 @@ class _ImportPageState extends State<_ImportPage> {
           chosen.totals((id) => widget.ledger.account(id).currency),
         ),
         // A caption under the card: how the file's 支出 were read (D139).
-        if (found.signsWords case final s?) Text(s, style: mutedSmall),
+        // A tap reads them the other way and reads the file again.
+        if (found.signsWords case final s?)
+          InkWell(
+            onTap: () {
+              _signs = found.signs.flipped;
+              _read();
+            },
+            child: Text.rich(
+              TextSpan(
+                text: '$s　',
+                children: [
+                  TextSpan(
+                    text: flipSpendingWords(
+                      signed: found.signs != SpendingSigns.signed,
+                    ),
+                    style: TextStyle(color: _color),
+                  ),
+                ],
+              ),
+              style: mutedSmall,
+            ),
+          ),
         const SizedBox(height: Space.s2),
         _accountChoice(),
         if (added.isNotEmpty) ...[
