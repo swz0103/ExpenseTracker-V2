@@ -76,6 +76,20 @@ object Reminders {
     const val EXTRA_DAY = "day"
     const val EXTRA_CHANNEL = "channel"
 
+    /**
+     * The tags of the reminders' notifications, as the app writes them
+     * (reminder_alerts.dart): the daily nudge, a due item, a budget. Only
+     * a notification so tagged is the plan's to take away ([clearShown]);
+     * any other the app posts with a tag, such as the sideload build's
+     * 「新版本」 (`updates`), and the test notification (`test`) stay.
+     */
+    val REMINDER_TAG_PREFIXES = listOf("nudge", "due:", "budget:")
+
+    /** Whether the plan takes away a notification showing with [tag]: one
+     *  of the reminders' ([REMINDER_TAG_PREFIXES]) no longer [wanted]. */
+    fun clears(tag: String?, wanted: Set<String>): Boolean =
+        tag != null && tag !in wanted && REMINDER_TAG_PREFIXES.any { tag.startsWith(it) }
+
     /** The test notification's alarm, apart from the kept alerts'. */
     private const val TEST_ID = ReminderAlarms.TEST_CODE
     private const val TEST_DELAY = 60_000L
@@ -244,14 +258,13 @@ object Reminders {
         return null
     }
 
-    /** Takes away the app's notifications showing whose tag is not [wanted]. */
+    /** Takes away the reminders showing whose tag is not [wanted]
+     *  ([clears]); the app's other notifications stay. */
     private fun clearShown(context: Context, wanted: Set<String>) {
         if (Build.VERSION.SDK_INT < 23) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         for (shown in manager.activeNotifications) {
-            val tag = shown.tag ?: continue
-            // The test notification stays until swiped away.
-            if (tag != "test" && tag !in wanted) manager.cancel(tag, shown.id)
+            if (clears(shown.tag, wanted)) manager.cancel(shown.tag, shown.id)
         }
     }
 
