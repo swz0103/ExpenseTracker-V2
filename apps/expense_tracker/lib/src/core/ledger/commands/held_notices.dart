@@ -56,6 +56,13 @@ final class HeldNotices {
   /// [CommandContext.report], held back while [quietly] runs.
   void report(LedgerProblem problem) {
     if (_topics == null) return _context.report(problem);
+    // Entries gone for good and others kept out are told together
+    // (review 68 #2), not the first alone.
+    final first = _problem;
+    if (first is GoneForGood && first.also == null && problem is! GoneForGood) {
+      _problem = GoneForGood(first.count, also: problem);
+      return;
+    }
     _problem ??= problem;
   }
 
