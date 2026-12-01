@@ -383,7 +383,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       moves: market.moves,
       quotedOn: market.quotedOn,
       quoteDays: market.days,
-      history: _dated(market),
+      history: datedOfMarket(market),
       trash: book.trash,
       receipts: book.receipts,
       drafts: book.drafts,
@@ -1014,7 +1014,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       sellRates: kept.sellRates,
       quotedOn: kept.quotedOn,
       days: kept.days,
-      history: _dated(kept),
+      history: datedOfMarket(kept),
     );
   }
 
@@ -1044,7 +1044,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       // one kept stays, the doubted one is kept to weigh the next fetch
       // by, and the doubt is noted; buying and selling alike (D59).
       final doubted = <String>{};
-      final dated = _dated(kept);
+      final dated = datedOfMarket(kept);
       final days = MarketDayWrites(kept.history);
       final onBoard = BusinessDate.of(boardDay);
       (Map<String, double>, Map<String, DoubtedFigure>) sane(
@@ -1123,6 +1123,13 @@ final class SqlLedgerDataSource implements LedgerDataSource {
           StateError('rates of ${doubted.join(', ')} set aside'),
         );
       }
+      final keptDays = carryLeftOut(
+        kept,
+        quoted,
+        quotedSelling,
+        fetched,
+        selling,
+      );
       final ratesMoved =
           !mapEquals(fetched, kept.rates) ||
           !mapEquals(selling, kept.sellRates);
@@ -1148,6 +1155,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
                 : '${BusinessDate.of(kept.ratesOn!)}',
             'rates': fetched,
             'sell': selling,
+            if (keptDays.isNotEmpty) 'days': keptDays,
             ..._doubtsJson('doubted', heldBuying),
             ..._doubtsJson('doubtedSell', heldSelling),
           }),
@@ -1157,16 +1165,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       return ratesMoved;
     });
   }
-
-  /// The dated rates and closes of [market] (`datedMarket`, D58).
-  static MarketHistory _dated(Market market) => datedMarket(
-    history: market.history,
-    rates: market.rates,
-    sellRates: market.sellRates,
-    ratesOn: market.ratesOn,
-    prices: market.prices,
-    days: market.days,
-  );
 
   /// What a figure fetched for [day] is weighed against (D95, D101):
   /// the one [dated] keeps for that day or the nearest day before it
@@ -1280,7 +1278,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     );
     final latest = kept.days[code];
     if (latest == null) return false;
-    final writes = MarketDayWrites(_dated(kept));
+    final writes = MarketDayWrites(datedOfMarket(kept));
     final count = writes.fillPastCloses(
       code,
       [for (final (day, close) in closes) (BusinessDate.of(day), close)],
@@ -1321,7 +1319,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     final moves = {...kept.moves};
     final names = {...kept.names};
     final days = {...kept.days};
-    final dated = _dated(kept).closes;
+    final dated = datedOfMarket(kept).closes;
     final closesByDay = MarketDayWrites(kept.history);
     final today = _today();
     // The market's day: a close is ahead of Taipei's today, not the

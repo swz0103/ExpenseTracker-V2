@@ -892,6 +892,57 @@ void main() {
     expect(trashed['mark'], 'invoice');
   });
 
+  test('review 50 2: each recurring item is given the month of its '
+      'earliest booking, in the book or the trash; one never booked is '
+      'left', () async {
+    final s = open();
+    Map<String, Object?> item(String id) => {
+      'id': id,
+      'name': id,
+      'amount': 100,
+      'day': 1,
+      'account': 'a1',
+      'category': '居家',
+      '_v': 2,
+    };
+    Map<String, Object?> booking(String id, String day, String item) => {
+      'id': id,
+      'date': day,
+      'type': 'expense',
+      'amount': 100,
+      'account': 'a1',
+      'category': '居家',
+      'recurring': item,
+      '_v': 2,
+    };
+    s.write((w) {
+      w.put(
+        'account',
+        'a1',
+        jsonEncode({'id': 'a1', 'name': '銀行', 'kind': 'bank', 'opening': 0}),
+      );
+      for (final id in ['rent', 'gym', 'new']) {
+        w.put('recurring', id, jsonEncode(item(id)));
+      }
+      w.put('entry', 'r2', jsonEncode(booking('r2', '2026-09-01', 'rent')));
+      w.put('entry', 'r1', jsonEncode(booking('r1', '2026-07-31', 'rent')));
+      w.put('entry', 'g2', jsonEncode(booking('g2', '2026-10-01', 'gym')));
+      w.put(
+        'trash',
+        'g1',
+        jsonEncode({
+          'on': '2026-10-03',
+          'entry': booking('g1', '2026-08-01', 'gym'),
+          '_v': 2,
+        }),
+      );
+    });
+    final ledger = await load();
+    expect(ledger.recurring.byId('rent')!.firstDue, DateTime.utc(2026, 7));
+    expect(ledger.recurring.byId('gym')!.firstDue, DateTime.utc(2026, 8));
+    expect(ledger.recurring.byId('new')!.firstDue, isNull);
+  });
+
   test('step 6: a loan keeps the day of its first payment (D131, review '
       '53, 2); one paid nothing yet is left without', () async {
     final s = open();

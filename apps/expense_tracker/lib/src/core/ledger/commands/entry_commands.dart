@@ -31,19 +31,14 @@ import 'undo.dart';
 export 'restore_hold.dart';
 
 /// Writes the entries: adding, changing, removing and bringing them back,
-/// one at a time, as a group or many at once; each change is kept as one
-/// batch. Nothing is written that the ledger's write rules refuse
-/// ([EntryValidator]), whoever writes it: [add], [save], [addAll],
-/// [replaceAll] and the rest throw a [RecordRefused] before anything
-/// changes, a sale left short of shares included ([SaleExceedsHolding]).
-/// Taking entries away and bringing them back, which undo and the trash
-/// do with no form to answer, tell the same problems through
-/// [CommandContext.problem] instead.
-///
-/// The trash's own changes ([TrashCommands]) and the changes across many
-/// entries ([EntryBulkEdits]) are kept apart and reached through here;
-/// all of them share one [EntryBookkeeping] of what a refusal undoes and
-/// of the recurring days a deletion lets go.
+/// one, a group or many at a time, each change kept as one batch. Nothing
+/// the write rules refuse ([EntryValidator]) is written: [add], [save],
+/// [addAll], [replaceAll] and the rest throw a [RecordRefused] first, a
+/// sale left short of shares ([SaleExceedsHolding]) included; taking away
+/// and bringing back (undo, the trash) tell it through
+/// [CommandContext.problem]. The trash's changes ([TrashCommands]) and
+/// those across many entries ([EntryBulkEdits]) share one
+/// [EntryBookkeeping] of what a refusal undoes and of the recurring days.
 final class EntryCommands {
   EntryCommands({
     required this._context,
@@ -125,9 +120,15 @@ final class EntryCommands {
     ];
     final opened = _accounts.addNew(accounts);
     _categories.addAll(named);
+    final first = _book.keepRecurring(const [], entries);
     _told.changed(Topic.all);
     _context.keep(
-      WriteBatch(accounts: opened, categories: named, entries: entries),
+      WriteBatch(
+        accounts: opened,
+        categories: named,
+        entries: entries,
+        recurring: first,
+      ),
     );
     final added = entries;
     return () => _told.quietly(() {
@@ -137,13 +138,11 @@ final class EntryCommands {
   }
 
   /// Takes [added] out of the book, not to the trash, as one change: what
-  /// taking back their adding does. An entry goes only while the book
-  /// holds that very one (a change since leaves it, as [EntryImages]
-  /// does), and while no refund left in the book names it as its
-  /// purchase; how many of [added] stay in the book for that is told
-  /// through [CommandContext.problem] as a [StayedInBook]. False, with
-  /// nothing changed, when none goes, or when it would leave a later
-  /// sale short of shares (told the same way).
+  /// taking back their adding does. Only an entry the book still holds as
+  /// it was ([EntryImages]) and no refund left in the book names goes;
+  /// how many stay is told through [CommandContext.problem] as a
+  /// [StayedInBook]. False, nothing changed, when none goes or a later
+  /// sale would be left short of shares (told the same way).
   bool takeBack(Iterable<Entry> added) => _told.quietly(() {
     final held = {
       for (final e in added)
@@ -275,10 +274,9 @@ final class EntryCommands {
     _book.check(entries, replacing: {...was, ...carried}, settling: settling);
     final ids = {for (final e in entries) e.id};
     final gone = {...was}..removeAll(ids);
-    // Each change made one entry at a time, which the entries' indexes
-    // follow (a change of the whole list would throw them away and every
-    // balance with them), noted so that a refusal undoes exactly it. A
-    // new entry is found absent by id, without a pass over the book.
+    final skipping = _book.unbooked(entries, was: was, gone: gone);
+    // One entry at a time, which the indexes follow (the whole list would
+    // lose them and every balance), noted for a refusal to undo exactly.
     final undo = <void Function()>[];
     var trades = entries.any((e) => e.isInvestment);
     for (final id in gone) {
@@ -318,6 +316,7 @@ final class EntryCommands {
       _categories.addAll(named);
       _told.changed(const {Topic.categories});
     }
+    final items = _book.keepRecurring(skipping, entries);
     final photos = <String, String?>{};
     // The refunds carried along keep their own photos.
     for (final id in {...was, ...ids}.difference(carried)) {
@@ -331,9 +330,11 @@ final class EntryCommands {
         categories: named,
         entries: entries,
         receipts: photos,
+        recurring: items,
         dropped: [for (final id in gone) (Collection.entry, id)],
       ),
     );
+    if (items.isNotEmpty) _told.changed(const {Topic.recurring});
   }
 
   /// Removes the entry with [id], a purchase with its refunds as
@@ -421,16 +422,18 @@ final class EntryCommands {
   /// book) stay in the trash, to be put back there one by one, with their
   /// whole group and refund or purchase, told through
   /// [CommandContext.problem] as a [StayedInTrash]. True when every entry
-  /// is back; false when any is not, or when it no longer fits the trades
-  /// kept since (told the same way, nothing put back).
+  /// is back, any put back one by one since left be (review 63 #3); false
+  /// when any is not, or it no longer fits the trades kept since (told).
   bool restoreAll(List<Entry> removed) {
     if (removed.isEmpty) return true;
     return _told.quietly(() => _restoreAll(removed));
   }
 
-  bool _restoreAll(List<Entry> all) {
-    final every = {for (final e in all) e.id};
-    if (_entries.any((e) => every.contains(e.id))) return false;
+  bool _restoreAll(List<Entry> taken) {
+    final all = [
+      ...taken.where((e) => _entries.byId(e.id) == null && _trash.holds(e.id)),
+    ];
+    if (all.isEmpty) return taken.every((e) => _entries.byId(e.id) != null);
     final held = _heldBack(all);
     final removed = [
       for (final e in all)

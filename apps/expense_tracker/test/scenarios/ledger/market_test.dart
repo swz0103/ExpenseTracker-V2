@@ -661,6 +661,7 @@ void main() {
         await data.folding;
         expect(dayRow('2025-03-01'), {
           'rates': {'USD': 30.2},
+          'folded': true,
         });
         expect(dayRow('2025-03-03'), isNull);
         expect(dayRow('2025-03-04'), isNull);

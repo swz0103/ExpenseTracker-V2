@@ -209,4 +209,15 @@ void main() {
       expect(none.basisLowered, BigInt.zero);
     });
   });
+
+  test('review 54 6: reratioUnits gives whole units, else null', () {
+    // 3 units at 2 for 1: 6; 4 at 3 for 2: 4 x 3 / 2 = 6.
+    expect(reratioUnits(BigInt.from(3), 2, 1), BigInt.from(6));
+    expect(reratioUnits(BigInt.from(4), 3, 2), BigInt.from(6));
+    // 3 units at 2 for 3: 3 x 2 / 3 = 2.
+    expect(reratioUnits(BigInt.from(3), 2, 3), BigInt.two);
+    // 4 units at 2 for 3: 8 / 3 leaves a fraction of a unit.
+    expect(reratioUnits(BigInt.from(4), 2, 3), isNull);
+    expect(reratioUnits(BigInt.zero, 2, 3), BigInt.zero);
+  });
 }

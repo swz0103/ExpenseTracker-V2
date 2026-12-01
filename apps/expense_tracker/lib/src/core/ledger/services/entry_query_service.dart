@@ -1,5 +1,6 @@
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_format.dart' as amount_format show figures;
+import 'package:core/money/typed_text.dart' show halfWidth, searchKey;
 import 'package:ledger_entries/rules.dart'
     show RefundCarry, RefundsCarried, carryRefunds;
 
@@ -31,16 +32,16 @@ final class EntryQueryService {
   final QueryCache _cache;
   final DateTime Function() _today;
 
-  /// Each entry's words, lower-cased, kept with the entry itself: an
-  /// entry never changes, so only one new or edited is worked out again.
+  /// Each entry's words as a search compares them ([searchKey]: 臺 as 台,
+  /// full-width as ASCII, no spaces, review 50 4), one line a field,
+  /// kept with the entry itself: an entry never changes, so only one new
+  /// or edited is worked out again.
   static final _words = Expando<String>('words');
 
   static String _wordsOf(Entry e) => _words[e] ??= [
-    e.note,
-    e.merchant,
-    e.category,
-    ...e.tags,
-  ].join('\n').toLowerCase();
+    for (final words in [e.note, e.merchant, e.category, ...e.tags])
+      searchKey(words),
+  ].join('\n');
 
   /// The last day each account was used on, as the one an entry is of or
   /// the one it moves money to, among the entries that count today; an
@@ -67,13 +68,16 @@ final class EntryQueryService {
   /// search after a save works out the text of those months alone.
   static final _texts = Expando<_MonthText>('searchText');
 
-  List<Entry> _search(String words) {
-    final lower = words.toLowerCase();
+  List<Entry> _search(String typed) {
+    // What is typed read as the entries' words are ([searchKey]), and as
+    // an amount with full-width figures in ASCII (review 50 4).
+    final lower = searchKey(typed);
+    final words = halfWidth(typed).trim();
     final last = _last;
     final List<Entry> found;
     if (last != null &&
         _cache.readsOf(('search', last.$1)) != null &&
-        lower.contains(last.$1.toLowerCase()) &&
+        lower.contains(searchKey(last.$1)) &&
         !_amountLike.hasMatch(words)) {
       // Typing on, with nothing changed since: whatever text holds the
       // longer words holds the words before, and these cannot be an
@@ -112,7 +116,7 @@ final class EntryQueryService {
         }
       }
     }
-    _last = (words, found);
+    _last = (typed, found);
     return found;
   }
 

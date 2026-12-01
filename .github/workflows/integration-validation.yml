@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/**'
+      - '.github/actions/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'packages/**'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/**'
+      - '.github/actions/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'packages/**'
@@ -86,6 +88,16 @@ jobs:
           key: pub-${{ runner.os }}-dart-3.13.4-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
             pub-${{ runner.os }}-dart-3.13.4-
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          projects: |
+            infrastructure/storage
+            infrastructure/vault
+          targets: linux-x64
+          pub: dart
       - shell: pwsh
         run: |
           $packages = @(
@@ -140,6 +152,12 @@ jobs:
           flutter-version: '3.47.5'
           channel: stable
           cache: true
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: linux-x64
       - name: Baseline and known defects
         # The behaviour recorded before the refactoring (test/baseline) and
         # the defects pinned as they are (test/known_defects): first, for a
@@ -149,6 +167,17 @@ jobs:
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
           flutter test test/baseline test/known_defects
+      - name: Known defects still fail
+        # Every test skipped as a known defect must FAIL when enabled; one
+        # that passes is fixed and its STATUS.md row is stale (review 45).
+        working-directory: apps/expense_tracker
+        run: |
+          mkdir -p build
+          flutter test test/known_defects --reporter json > build/kd-skipped.json
+          flutter test --dart-define=RUN_KNOWN_DEFECTS=true test/known_defects \
+            --reporter json > build/kd-enabled.json || true
+          dart run tool/known_defects_still_fail.dart \
+            build/kd-skipped.json build/kd-enabled.json
       - name: Day ranges in other time zones
         # The runner keeps UTC, where a local midnight and a UTC midnight
         # are the same instant; a day compared as an instant only goes

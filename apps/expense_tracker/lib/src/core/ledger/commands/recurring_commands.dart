@@ -46,6 +46,39 @@ final class RecurringCommands {
     );
   }
 
+  /// Lets [day] of [item] go without booking it: 略過 on a due day, the
+  /// same let-go day a deleted booking leaves ([Recurring.skipped]), which
+  /// 恢復 ([unskip]) brings back. Nothing for a day it does not fall on
+  /// or already let go.
+  void skip(Recurring item, DateTime day) => skipAll(item, [day]);
+
+  /// Lets every one of [days] of [item] go, in one save: 全部略過 on the
+  /// question about what is waiting (D61).
+  void skipAll(Recurring item, Iterable<DateTime> days) {
+    final more = {
+      for (final d in days)
+        if (item.fallsOn(d) && !item.skipped.contains(d)) d,
+    };
+    if (more.isEmpty) return;
+    saveRecurring(item.copyWith(skipped: {...item.skipped, ...more}));
+  }
+
+  /// Turns the paused [item] back on (恢復 on the paused list): each day
+  /// it fell due before today and is not booked is let go in the same
+  /// save, so the months it was paused are not asked for (review 47 1);
+  /// today's and later days are due as usual, and each day let go can be
+  /// brought back one by one ([unskip]).
+  void resume(Recurring item) {
+    final on = item.copyWith(active: true);
+    final yesterday = _context.today.subtract(const Duration(days: 1));
+    final missed = _recurringService.unpostedDates(
+      on,
+      from: DateTime.utc(1),
+      to: yesterday,
+    );
+    saveRecurring(on.copyWith(skipped: {...item.skipped, ...missed}));
+  }
+
   /// Why booking [item] on [day] (its pending day unless given) would be
   /// refused, as [confirm] would throw it; null when it would not.
   RecordIssue? refusalOf(Recurring item, {DateTime? day}) =>
@@ -54,10 +87,20 @@ final class RecurringCommands {
   /// Books [item] on [day] (D66: the day pressed on the calendar), else on
   /// its pending day; a booking the ledger refuses, such as one in
   /// another currency with no rate for its day, throws a [RecordRefused].
-  void confirm(Recurring item, {DateTime? day}) {
+  ///
+  /// Only a day still open is booked (review 58 2): [day] one [item]
+  /// falls due on and has not booked or let go, or, with none given, its
+  /// pending day. With none open nothing is booked, and false is
+  /// returned: never a second booking dated today.
+  bool confirm(Recurring item, {DateTime? day}) {
+    final open = day == null
+        ? _recurringService.pendingDate(item) != null
+        : _recurringService.unpostedDates(item, from: day, to: day).isNotEmpty;
+    if (!open) return false;
     _entryCommands.add(
       _recurringService.booking(item, day: day).withId(_context.newId()),
     );
+    return true;
   }
 
   /// Most days of one item [bookDays] books in one go: what a daily item

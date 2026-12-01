@@ -56,18 +56,6 @@ void main() {
     expect(usd.exactly('JPY', d(3, 9)), isNull);
   });
 
-  test('a figure kept for a day replaces that day\'s only', () {
-    final more = usd
-        .withFigure('USD', d(3, 9), 32.0)
-        .withFigure('JPY', d(3, 9), 0.2);
-    expect(more.exactly('USD', d(3, 9)), 32.0);
-    expect(more.exactly('USD', d(3, 2)), 31.5);
-    expect(more.exactly('JPY', d(3, 9)), 0.2);
-    expect(more.figures['USD']!.length, 3);
-    // The first is unchanged.
-    expect(usd.exactly('USD', d(3, 9)), 31.9);
-  });
-
   test('days across years are in order', () {
     final f = DatedFigures({
       'X': {BusinessDate(2025, 12, 31): 1, BusinessDate(2026, 1, 1): 2},

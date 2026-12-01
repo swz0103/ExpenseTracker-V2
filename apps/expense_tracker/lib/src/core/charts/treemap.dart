@@ -158,6 +158,18 @@ class Treemap extends StatelessWidget {
   }
 }
 
+/// A treemap block's fill, the same on both themes: a deep tint of
+/// [color], as an account's card, where ink reads at over 7:1 (review 55
+/// #2); a block not picked while another is fades further toward the
+/// panel.
+Color treemapFill(Color color, {bool faded = false}) =>
+    faded ? tintOf(color, 0.16) : tintOf(color, 0.4);
+
+/// The words on a treemap block: ink, or muted on a faded one. Both read
+/// at 4.5:1 on every [treemapFill] of a category colour.
+Color treemapWords({bool faded = false}) =>
+    faded ? AppColors.muted : AppColors.ink;
+
 class _TreemapPainter extends CustomPainter {
   _TreemapPainter({
     required this.tiles,
@@ -176,18 +188,26 @@ class _TreemapPainter extends CustomPainter {
       if (rect.isEmpty) continue;
       final picked = i == selected;
       final faded = selected != null && !picked;
-      // On the dark theme a deep tint, as an account's card, not a bright
-      // block.
-      final fill = Shade.dark ? tintOf(color, 0.4) : color;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(Radii.extraSmall)),
-        Paint()..color = faded ? fill.withValues(alpha: 0.4) : fill,
+      final fill = treemapFill(color, faded: faded);
+      final shape = RRect.fromRectAndRadius(
+        rect,
+        const Radius.circular(Radii.extraSmall),
       );
+      canvas.drawRRect(shape, Paint()..color = fill);
+      // The solid colour as a thin rule along the top, so the block still
+      // says its category at a glance.
+      canvas.save();
+      canvas.clipRRect(shape);
+      canvas.drawRect(
+        Rect.fromLTWH(rect.left, rect.top, rect.width, 3),
+        Paint()..color = faded ? color.withValues(alpha: 0.4) : color,
+      );
+      canvas.restore();
       if (rect.width < 36 || rect.height < 20) continue;
       final label = TextStyle(
         fontSize: TextSize.small,
         fontWeight: FontWeight.w600,
-        color: AppColors.ink.withValues(alpha: faded ? 0.5 : 0.9),
+        color: treemapWords(faded: faded),
       );
       paintText(canvas, name, label, rect.center, maxWidth: rect.width - 8);
     }

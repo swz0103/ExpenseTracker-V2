@@ -98,16 +98,6 @@ final class DatedFigures {
     if (series == null) return null;
     return (figure: series.figures.last, of: series.days.last, found: standsIn);
   }
-
-  /// These figures with [figure] kept for [key] on [day], in place of
-  /// any kept for that day.
-  DatedFigures withFigure(String key, BusinessDate day, double figure) {
-    final all = figures;
-    return DatedFigures({
-      ...all,
-      key: {...?all[key], day: figure},
-    });
-  }
 }
 
 /// One key's figures, oldest day first, with each day's number for
@@ -158,7 +148,9 @@ final class MarketHistory {
     DatedFigures? selling,
     DatedFigures? closes,
     Map<String, Map<BusinessDate, BusinessDate>> closesFetched = const {},
-  }) : buying = buying ?? DatedFigures(),
+    Set<BusinessDate> foldedMonths = const {},
+  }) : foldedMonths = Set.unmodifiable(foldedMonths),
+       buying = buying ?? DatedFigures(),
        selling = selling ?? DatedFigures(),
        closes = closes ?? DatedFigures(),
        closesFetched = {
@@ -169,6 +161,11 @@ final class MarketHistory {
   final DatedFigures buying;
   final DatedFigures selling;
   final DatedFigures closes;
+
+  /// The first days of the months kept as one figure each, the month's
+  /// last, on its first day: what is found on such a day is the month's
+  /// end, not that day's (review 45 4).
+  final Set<BusinessDate> foldedMonths;
 
   /// The day each close was fetched on, by code and the day it is for,
   /// where a split could fall between: a close fetched on its own day or

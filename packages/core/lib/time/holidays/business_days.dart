@@ -77,10 +77,6 @@ final class HolidayCalendar {
       workdays.containsKey(date) ||
       (!date.isWeekend && !holidays.containsKey(date));
 
-  /// Whether banks and offices are open on [date].
-  BusinessDayAnswer<bool> isBusinessDay(BusinessDate date) =>
-      _answer(_open(date), [date]);
-
   /// The first business day after [date].
   BusinessDayAnswer<BusinessDate> nextBusinessDay(BusinessDate date) =>
       _walk(date, 1, 1);
