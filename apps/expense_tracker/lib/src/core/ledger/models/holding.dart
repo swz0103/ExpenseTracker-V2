@@ -36,6 +36,11 @@ final class Holding {
 
   int get gain => value - cost;
 
+  /// What the stock made beyond what is still held: [realized] and the
+  /// dividends it paid. For a stock sold out, all it made (a reduction
+  /// that takes every share realises the whole cost, R59 #1).
+  int get made => realized + dividends;
+
   /// This holding with [change] as the day's change in value.
   Holding withChange(int change) => Holding(
     code,

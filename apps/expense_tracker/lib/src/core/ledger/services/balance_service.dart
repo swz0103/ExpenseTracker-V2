@@ -78,6 +78,13 @@ final class BalanceService {
       .resolve(e.account)
       .stillToBill(e, _entries.refundsOf(e.id), _today());
 
+  /// What the next statement after today bills of the purchase in
+  /// instalments [e], its refunds by today having cancelled what they
+  /// did, as [stillToBill] reads them (review 48 #3).
+  int nextBilled(Entry e) => _accounts
+      .resolve(e.account)
+      .nextBilled(e, _entries.refundsOf(e.id), _today());
+
   /// The balance of [account] at the end of [until], or of today.
   int balance(String account, {DateTime? until}) {
     final end = until ?? _today();

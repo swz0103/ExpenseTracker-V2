@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/messages/amount_messages.dart';
+import '../../../core/messages/installment_messages.dart' show nextInstalment;
 import '../forms/account_editor.dart';
 import '../forms/reconcile_sheet.dart';
 import '../model/card_summary.dart';
@@ -301,7 +302,7 @@ class CardPage extends StatelessWidget {
             _plan(
               e,
               card.periodsBilled(e),
-              card.periodAmount(e),
+              card.nextBilled(e),
               card.unbilledOf(e),
             ),
         ],
@@ -360,9 +361,9 @@ class CardPage extends StatelessWidget {
 
   static String _day(DateTime day) => formatMd(day);
 
-  /// An instalment purchase: [periods] of its periods billed, the last
-  /// of them [each], and [left] still to bill.
-  Widget _plan(Entry e, int periods, int each, int left) {
+  /// An instalment purchase: [periods] of its periods billed, [next] what
+  /// the next statement bills of it, and [left] still to bill.
+  Widget _plan(Entry e, int periods, int next, int left) {
     final category = ledger.category(e.category);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.s2),
@@ -387,7 +388,7 @@ class CardPage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${ledger.money(each)} / 期',
+                      nextInstalment(ledger.money(next)),
                       style: const TextStyle(
                         fontSize: TextSize.body,
                         fontWeight: FontWeight.w700,

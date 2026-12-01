@@ -96,7 +96,7 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
     final total = sums.total;
     // Over and near are decided by the budget rules on the amounts:
     // 50,174 of 50,000 is over, though its rounded share is 100%.
-    final status = total == 0 ? null : sums.status;
+    final status = sums.status;
     final over = status is BudgetOver;
     final share = total == 0 ? null : percent(sums.spent, total);
     final chosen = month == widget.chosen;
