@@ -161,8 +161,11 @@ final class AccountForm {
 
   /// The periods paid as typed; null while none is typed or what is
   /// typed is no count from nothing to the months ([periodsProblem]).
+  /// The count as typed, whichever way; null when it is no number.
+  int? get periodsTyped => _whole(periods);
+
   int? get typedPeriods {
-    final n = int.tryParse(periods.trim());
+    final n = periodsTyped;
     final term = typedMonths;
     if (n == null || n < 0 || (term != null && n > term)) return null;
     if (!periodsAsLeft) return n;
@@ -256,8 +259,11 @@ final class AccountForm {
 
   int? get typedRate => loan ? rateOf(rate) : null;
 
+  /// A whole number as typed; null for anything else.
+  static int? _whole(String typed) => int.tryParse(typed.trim());
+
   int? get typedMonths {
-    final n = int.tryParse(months.trim());
+    final n = _whole(months);
     return loan && n != null && n > 0 ? n : null;
   }
 
