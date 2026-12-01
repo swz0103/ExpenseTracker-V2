@@ -486,6 +486,8 @@ final class ImportReader {
             // Exception to as-of-today: the latest interest of any day.
             book.entries.all,
             _categories,
+            loan: target.id,
+            today: book.today,
           )
         : null;
     return TransferDrafts.between(

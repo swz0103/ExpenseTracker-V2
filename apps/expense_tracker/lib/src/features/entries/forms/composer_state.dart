@@ -312,7 +312,12 @@ class ComposerState extends State<Composer>
       composerLedger.entryCommands.save(
         made,
         replacing: form.openedIds,
-        adding: feeCategoriesOf(composerLedger, made),
+        adding: feeCategoriesOf(
+          composerLedger.categories,
+          composerLedger.entries,
+          made,
+          today: composerLedger.today,
+        ),
         receipt: form.receipt,
         receiptOn: entry.id,
       );
