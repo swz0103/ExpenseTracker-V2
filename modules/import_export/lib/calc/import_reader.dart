@@ -45,6 +45,9 @@ final class ImportReader {
   /// The lines read, with the line each came from.
   final _found = <(int, Entry)>[];
 
+  /// The lines the person decides on (D147), by entry id.
+  final _doubtful = <String, DoubtfulLine>{};
+
   /// The entries read by their 編號 in the file, for a later refund.
   final _byFileId = <String, Entry>{};
 
@@ -242,6 +245,7 @@ final class ImportReader {
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
     final note = cell(ExchangeColumn.note);
+    _spentReading = null;
     final entry = switch (kind) {
       LineKind.expense || LineKind.income => _cashFlow(
         cell,
@@ -263,6 +267,14 @@ final class ImportReader {
         note,
         sameShop: true,
       )) {
+        importNoOriginalWords when signs == SpendingSigns.signed => _eitherWay(
+          cell,
+          day,
+          account,
+          from,
+          amount,
+          note,
+        ),
         importNoOriginalWords => _cashFlow(
           cell,
           day,
@@ -280,13 +292,17 @@ final class ImportReader {
     };
     if (entry is! Entry) return entry as String;
     final recurring = cell(ExchangeColumn.recurring);
-    final made = entry.withLinks(
+    Entry linked(Entry e) => e.withLinks(
       group: _groupNamed(cell(ExchangeColumn.group)),
       // A link to an item the book does not have is no link.
       recurring: !book.holdsRecurring(recurring) ? null : recurring,
       mark: entryMarkOf(mark),
       dayTrade: dayTrade,
     );
+    final made = linked(entry);
+    // D147: the same line read as spending, for the person to choose.
+    final spent = _spentReading;
+    final other = spent == null ? null : linked(spent);
     // Checked as one typed in would be, with the accounts this file adds;
     // the shares its trades take are checked together when it is added.
     final original = made.refundOf == null
@@ -322,9 +338,42 @@ final class ImportReader {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
     }
     _found.add((_line, made));
+    if (other != null) {
+      _doubtful[made.id] = (reason: importPositiveSpendingWords, other: other);
+    }
     _byId[made.id] = made;
     if (fileId.isNotEmpty) _byFileId[fileId] = made;
     return null;
+  }
+
+  /// The line being read as spending, beside its reading as income, when
+  /// the person decides which (D147); null for any other line.
+  Entry? _spentReading;
+
+  /// A positive 支出 of a signed file that no purchase of the same shop
+  /// takes back (D147): read as income, and as spending into
+  /// [_spentReading]. Spending first, so a category it names is made a
+  /// spending one, as a 支出 line means; the income reading then counts
+  /// as 其他收入.
+  Object _eitherWay(
+    ImportCell cell,
+    DateTime day,
+    String account,
+    Account from,
+    int amount,
+    String note,
+  ) {
+    final spent = _cashFlow(
+      cell,
+      day,
+      account,
+      from,
+      amount,
+      note,
+      income: false,
+    );
+    _spentReading = spent is Entry ? spent : null;
+    return _cashFlow(cell, day, account, from, amount, note, income: true);
   }
 
   Object _cashFlow(
@@ -619,6 +668,13 @@ final class ImportReader {
       for (final (name, _) in e.parts) {
         cats.add(name);
       }
+      // The other reading's categories, for a tick to find (D147).
+      if (_doubtful[e.id]?.other case final other?) {
+        cats.add(other.category);
+        for (final (name, _) in other.parts) {
+          cats.add(name);
+        }
+      }
     }
     yield Import(
       kept,
@@ -634,6 +690,7 @@ final class ImportReader {
       problems: _problems,
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
+      doubtful: {for (final e in kept) e.id: ?_doubtful[e.id]},
     );
   }
 }
