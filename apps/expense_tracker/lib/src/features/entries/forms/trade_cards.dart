@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:design/sizes.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
 import '../../../core/messages/amount_messages.dart';
@@ -37,7 +38,7 @@ class TradeFigureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    final mark = SquareIcon(icon, AppColors.accent, size: 30);
+    final mark = SquareIcon(icon, AppColors.accent, size: IconTile.small);
     const gap = SizedBox(width: Space.s2);
     final name = Text(
       label,
@@ -74,7 +75,7 @@ class TradeFigureCard extends StatelessWidget {
           borderRadius: radius,
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: Controls.row),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.s3),
               // With the phone's largest text the figure goes under its
@@ -146,7 +147,7 @@ class SettlementBox extends StatelessWidget {
           borderRadius: radius,
           onTap: tap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: Controls.row),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.s2,
@@ -211,7 +212,7 @@ class HoldingCodePill extends StatelessWidget {
         color: AppColors.investment,
         picked: picked,
         edge: 2,
-        height: 40,
+        height: Controls.chip,
         padding: const EdgeInsets.symmetric(horizontal: Space.s3),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -369,8 +370,8 @@ class SquareIconButton extends StatelessWidget {
       onTap: onTap,
       label: label,
       child: Container(
-        width: 40,
-        height: 40,
+        width: Controls.chip,
+        height: Controls.chip,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.surface,

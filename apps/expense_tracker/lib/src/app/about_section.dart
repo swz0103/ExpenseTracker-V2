@@ -1,4 +1,6 @@
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
+import 'package:design/sizes.dart';
 import 'package:flutter/services.dart';
 
 import 'package:design/display/amount.dart';
@@ -95,7 +97,7 @@ class AboutSection extends StatelessWidget {
     final ok = await confirm(
       context,
       FlowWords.resetSampleAsk,
-      FlowWords.resetSample,
+      Words.reset,
       danger: true,
       body: FlowWords.resetSampleBody,
     );
@@ -274,7 +276,7 @@ class _ActionRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SquareIcon(glyph, color, size: 40),
+          SquareIcon(glyph, color, size: IconTile.row),
           const SizedBox(width: Space.s3),
           Expanded(
             child: Column(
@@ -433,7 +435,7 @@ class _VersionCardState extends State<_VersionCard> {
               onPressed: () => _tap(context, update!),
               style: solidButton(
                 AppColors.positive,
-                minimumSize: Size(0, 48),
+                minimumSize: Size(0, Space.target),
                 radius: Radii.large,
               ),
               child: const Text(

@@ -21,7 +21,6 @@ abstract final class FlowWords {
   static const clearFilters = '清除篩選';
 
   /// The preview's 重設範例資料: asked first, with what it clears.
-  static const resetSample = '重設';
   static const resetSampleAsk = '重設範例資料？';
   static const resetSampleBody = '目前的變更會清除';
 

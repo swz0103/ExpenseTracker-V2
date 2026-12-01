@@ -261,7 +261,7 @@ class _RangePanelState extends State<_RangePanel> {
                       fontSize: TextSize.body,
                       fontWeight: edge ? FontWeight.w800 : FontWeight.w500,
                       color: out
-                          ? AppColors.faint
+                          ? AppColors.hint
                           : edge
                           ? chosenInk(color)
                           : AppColors.ink,
@@ -385,7 +385,7 @@ class _TimePanelState extends State<_TimePanel> {
                     style: TextStyle(
                       fontSize: TextSize.figure,
                       fontWeight: FontWeight.w800,
-                      color: i == value ? AppColors.ink : AppColors.faint,
+                      color: i == value ? AppColors.ink : AppColors.hint,
                     ),
                   ),
                 ),

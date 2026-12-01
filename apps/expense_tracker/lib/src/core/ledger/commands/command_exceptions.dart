@@ -52,6 +52,18 @@ final class KeepFailed extends LedgerProblem implements CarriedFault {
   String toString() => 'KeepFailed($cause)';
 }
 
+/// An undo could not put back [count] entries: they were emptied from
+/// the trash since, so they are gone for good (review 65 #3).
+final class GoneForGood extends LedgerProblem {
+  GoneForGood(this.count);
+
+  /// How many entries are gone.
+  final int count;
+
+  @override
+  String toString() => 'GoneForGood($count)';
+}
+
 /// An undo put back only part of what was deleted, or none of it: [count]
 /// entries stay in the trash, because something stands in their way that
 /// the person decides on there, one by one (D78): an account closed since,

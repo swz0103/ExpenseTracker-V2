@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -293,7 +294,7 @@ class _WeekStrip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: tap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: Space.target),
           padding: const EdgeInsets.symmetric(vertical: Space.s2),
           decoration: BoxDecoration(
             color: picked ? chosenFill(AppColors.accent) : null,
@@ -433,7 +434,7 @@ class _DayCards extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SquareIcon(icon, mark, size: 28),
+            SquareIcon(icon, mark, size: IconTile.inline),
             const Spacer(),
             OneLine(
               e.title,

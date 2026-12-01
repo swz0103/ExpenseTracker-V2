@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../../../design_system/display/status.dart';
@@ -116,7 +117,7 @@ class PlanSection extends StatelessWidget {
   /// with the badge of [alert] (快用完 or 超支) when there is one.
   Widget _budgetHead(String title, StatusLook? alert) => Row(
     children: [
-      const SquareIcon(Glyph.budget, ToolColors.budgets, size: 28),
+      const SquareIcon(Glyph.budget, ToolColors.budgets, size: IconTile.inline),
       const SizedBox(width: Space.s2),
       Expanded(
         child: OneLine(
@@ -183,7 +184,7 @@ class PlanSection extends StatelessWidget {
               const SquareIcon(
                 Glyph.cycleCalendar,
                 ToolColors.recurring,
-                size: 28,
+                size: IconTile.inline,
               ),
               const SizedBox(width: Space.s2),
               Expanded(
@@ -216,7 +217,7 @@ class PlanSection extends StatelessWidget {
           const SizedBox(height: Space.half),
           OneLine(
             next == null
-                ? '沒有待扣款項目'
+                ? Words.noDue
                 : '${next.name} ${ledger.orDots(recurringAmount(ledger, next))}',
             style: const TextStyle(
               fontSize: TextSize.small,

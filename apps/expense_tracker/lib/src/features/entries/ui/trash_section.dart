@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/findable.dart';
@@ -103,7 +104,11 @@ class TrashSection extends StatelessWidget {
           color: SettingsColors.trash,
           child: Row(
             children: [
-              const SquareIcon(Glyph.reset, SettingsColors.trash, size: 54),
+              const SquareIcon(
+                Glyph.reset,
+                SettingsColors.trash,
+                size: IconTile.hero,
+              ),
               const SizedBox(width: Space.s4),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,7 +161,7 @@ class TrashSection extends StatelessWidget {
     final left = trashRetentionDays - today.difference(t.on).inDays;
     final account = ledger.account(e.account).name;
     return QuoteRow(
-      lead: SquareIcon(glyph, color, size: 44),
+      lead: SquareIcon(glyph, color, size: IconTile.medium),
       title: [
         e.title,
         if (e.merchant.isNotEmpty && e.merchant != e.title) e.merchant,
@@ -176,7 +181,7 @@ class TrashSection extends StatelessWidget {
             style: solidButton(
               AppColors.selected,
               ink: AppColors.accent,
-              minimumSize: Size(56, 44),
+              minimumSize: Size(Controls.wordWidth, Space.target),
               radius: Radii.large,
               padding: const EdgeInsets.symmetric(horizontal: Space.s4),
             ),

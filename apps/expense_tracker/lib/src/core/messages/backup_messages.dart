@@ -1,7 +1,11 @@
+import 'package:design/words/words.dart';
 import 'package:shell/setting_topic.dart';
 
 /// The words of the backup settings, in one place.
 abstract final class BackupWords {
+  /// No backup has been made yet.
+  static const none = '還沒有備份';
+
   /// Asked before a restore from another backup, and its yes.
   static const restoreAsk = '從備份還原？';
   static const restoreAskBody = '會先把目前的帳本連同照片備份一份，再換成你選的備份';
@@ -70,5 +74,5 @@ abstract final class BackupTopics {
 
   static const export = SettingTopic('匯出備份', words: ['備份檔']);
 
-  static const restore = SettingTopic('從備份還原', words: ['還原', '換手機']);
+  static const restore = SettingTopic('從備份還原', words: [Words.restore, '換手機']);
 }

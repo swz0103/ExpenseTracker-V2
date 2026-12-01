@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -213,7 +214,7 @@ class _WelcomeViewState extends State<WelcomeView>
               onPressed: busy ? null : widget.onStart,
               style: solidButton(
                 AppColors.accent,
-                minimumSize: Size.fromHeight(52),
+                minimumSize: Size.fromHeight(Controls.row),
                 radius: Radii.large,
               ),
               child: busy
@@ -250,7 +251,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onRestore,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size(48, 48),
+                    minimumSize: Size.square(Space.target),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(
@@ -297,7 +298,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onStart,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size(48, 48),
+                    minimumSize: Size.square(Space.target),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(

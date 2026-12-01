@@ -294,7 +294,7 @@ class _MonthBar extends StatelessWidget {
             style: wordButton(
               AppColors.accent,
               fill: AppColors.selected,
-              minimumSize: Size(0, 44),
+              minimumSize: Size(0, Space.target),
               radius: Radii.largeIncreased,
             ),
             child: const Text(

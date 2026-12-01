@@ -89,6 +89,21 @@ void main() {
     expect(usual.charges, (85, 0));
   });
 
+  test("D136: a trade's fee is at least the broker's minimums as set", () {
+    ComposeForm at(BrokerMinimums m, int shares, int price) =>
+        ComposeForm(book(), type: EntryType.buy, brokerMinimums: m)
+          ..holding = '2330'
+          ..setShares(shares)
+          ..setPrice(price.toDouble());
+    // 1,000 x 10 = 10,000; x 0.001425 x 0.6 = 8.55: below the minimum.
+    expect(at(BrokerMinimums.standard, 1000, 10).charges, (20, 0));
+    const set = BrokerMinimums(boardLot: 10, oddLot: 0);
+    expect(at(set, 1000, 10).charges, (10, 0));
+    // 10 shares at 10: 0.0855, an odd lot: NT\$1 as usual, 0 as set.
+    expect(at(BrokerMinimums.standard, 10, 10).charges, (1, 0));
+    expect(at(set, 10, 10).charges, (0, 0));
+  });
+
   test("D7: a trade's fee is suggested at its account's own discount", () {
     final ledger = book();
     ledger.accountCommands.updateAccount(

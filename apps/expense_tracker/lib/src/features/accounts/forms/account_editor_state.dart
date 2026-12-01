@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:design/dialogs.dart';
 import 'package:design/glyphs.dart';
 
+import '../../../core/messages/validation_messages.dart';
 import '../../../core/widgets/icons.dart';
 
 import 'package:design/theme.dart';
@@ -23,6 +24,7 @@ import 'package:design/words/words.dart';
 import 'package:design/words/done_messages.dart';
 
 import 'account_editor.dart';
+import 'opening_field.dart';
 import 'loan_fields.dart';
 import 'account_editor_edit_card.dart';
 import 'account_kind_group.dart';
@@ -68,6 +70,9 @@ class AccountEditorState extends State<AccountEditor> {
   late final TextEditingController balanceField = TextEditingController(
     text: accountForm.balance,
   )..addListener(() => setState(() => accountForm.balance = balanceField.text));
+  late final TextEditingController openingField = TextEditingController(
+    text: accountForm.opening,
+  )..addListener(() => setState(() => accountForm.opening = openingField.text));
   late final TextEditingController limitField = TextEditingController(
     text: accountForm.limit,
   )..addListener(() => setState(() => accountForm.limit = limitField.text));
@@ -94,6 +99,7 @@ class AccountEditorState extends State<AccountEditor> {
   void dispose() {
     nameField.dispose();
     balanceField.dispose();
+    openingField.dispose();
     principalField.dispose();
     limitField.dispose();
     discountField.dispose();
@@ -204,6 +210,22 @@ class AccountEditorState extends State<AccountEditor> {
         accountForm.due = picked;
       }
     });
+  }
+
+  /// The 開始日 from a calendar (D135), no later than the first payment
+  /// into the loan; what it changes said under the card.
+  Future<void> pickStart() async {
+    final ledger = widget.ledger;
+    final first = accountForm.firstPaid;
+    final picked = await pickDate(
+      context,
+      title: LoanFormWords.start,
+      selected: accountForm.start ?? first ?? ledger.today,
+      latest: first ?? ledger.today,
+      today: ledger.today,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => accountForm.start = picked);
   }
 
   /// The six marks shown for the kind, with the account's own in the
@@ -506,6 +528,7 @@ class AccountEditorState extends State<AccountEditor> {
         balanceNote: accountForm.adjustmentAhead,
         onColor: _pickColor,
       ),
+      if (accountForm.opensApart) openingGroup(),
       kindGroup(),
       _iconGroup(color),
       if (old == null && accountForm.foreignAllowed) _currencyGroup(),

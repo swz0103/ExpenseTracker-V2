@@ -82,12 +82,12 @@ void main() {
     testWidgets('a new tag is added once, without its #', (tester) async {
       await show(tester, picker(initial: const []));
       await tester.enterText(find.byType(TextField), '#聚餐');
-      await go(tester, ['~加入']);
+      await go(tester, ['~新增']);
       await tester.enterText(find.byType(TextField), '聚餐');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       await tester.enterText(find.byType(TextField), '   ');
-      await go(tester, ['~加入', '完成']);
+      await go(tester, ['~新增', '完成']);
       expect(done.single, ['聚餐']);
       expect(find.text('#聚餐'), findsOneWidget);
     });
@@ -96,7 +96,7 @@ void main() {
       await show(tester, picker(initial: [for (var i = 0; i < 16; i++) 't$i']));
       await go(tester, ['#家用']);
       await tester.enterText(find.byType(TextField), '再一個');
-      await go(tester, ['~加入', '完成']);
+      await go(tester, ['~新增', '完成']);
       expect(done.single, hasLength(16));
       expect(done.single, isNot(contains('家用')));
     });

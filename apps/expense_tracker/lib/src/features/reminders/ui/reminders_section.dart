@@ -284,7 +284,7 @@ class _RemindersSectionState extends State<RemindersSection>
             ReminderLabelled(
               '現在的設定',
               budgets.isEmpty
-                  ? const Text('還沒有設定預算', style: mutedSmall)
+                  ? const EmptyState.inline('還沒有設定預算')
                   : CardGrid([
                       for (final b in budgets.take(4))
                         ReminderChip(
@@ -301,7 +301,7 @@ class _RemindersSectionState extends State<RemindersSection>
                 child: TextButton.icon(
                   style: wordButton(
                     deepOf(SettingsColors.budget),
-                    minimumSize: Size(0, 48),
+                    minimumSize: Size(0, Space.target),
                     alignment: Alignment.centerLeft,
                   ),
                   onPressed: () {

@@ -1,6 +1,5 @@
-// Exception to file length: one reader walks a line through every kind
-// of entry a file may hold, sharing the accounts, refunds and ids found
-// so far; split, each part would pass that state back and forth.
+// Exception to file length: one reader of a CSV line into the book's
+// records, each kind beside the rules it shares; held at its size.
 // Exception to shared words: the words a reader of a file's rows says of
 // a line it leaves out are kept beside the rule that leaves it out.
 import 'package:core/constants/category_colors.dart';
@@ -496,6 +495,15 @@ final class ImportReader {
     final fee = charged ?? 0;
     if (target.kind == AccountKind.card && fee > 0) return '繳卡費不能有手續費';
     if (fee > 0 && from.foreign) return '外幣帳戶轉出不能記手續費';
+    // Into a loan, interest, as the composer books it (review 62, 7).
+    final interest = fee > 0 && target.kind == AccountKind.loan
+        ? loanInterestAmong(
+            book.categories.byName,
+            // Exception to as-of-today: the latest interest of any day.
+            book.entries.all,
+            _categories,
+          )
+        : null;
     return TransferDrafts.between(
       id: _id,
       date: day,
@@ -504,6 +512,7 @@ final class ImportReader {
       note: note,
       to: to,
       fee: fee,
+      feeAs: interest,
       received: received,
     );
   }
@@ -595,6 +604,7 @@ final class ImportReader {
       used.add(e.account);
       if (e.to case final to?) used.add(to);
       cats.add(e.category);
+      if (e.feeAs case final feeAs?) cats.add(feeAs);
       for (final (name, _) in e.parts) {
         cats.add(name);
       }

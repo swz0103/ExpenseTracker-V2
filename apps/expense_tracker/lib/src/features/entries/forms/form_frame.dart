@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/shape.dart';
 import 'package:design/words/words.dart';
 import 'package:design/spacing.dart';
@@ -120,13 +121,19 @@ class FormFooter extends StatelessWidget {
       TextButton(
         key: Keys.discard,
         onPressed: onDiscard,
-        style: wordButton(discardColor, minimumSize: Size(64, 48)),
+        style: wordButton(
+          discardColor,
+          minimumSize: Size(Controls.wordWidth, Space.target),
+        ),
         child: Text(discard),
       ),
       if (refund != null)
         TextButton(
           onPressed: refund,
-          style: wordButton(AppColors.positive, minimumSize: Size(64, 48)),
+          style: wordButton(
+            AppColors.positive,
+            minimumSize: Size(Controls.wordWidth, Space.target),
+          ),
           child: const Text(Words.refund),
         ),
       if (cancel) const CancelButton(word: true),

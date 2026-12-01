@@ -7,4 +7,7 @@ abstract final class ProgressWords {
   static const used = '已用';
   static const repaid = '已還';
   static const downloading = '下載中';
+
+  /// Read out while a page or the app's first frame waits.
+  static const loading = '載入中';
 }

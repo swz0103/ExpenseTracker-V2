@@ -1,4 +1,5 @@
 import 'package:core/constants/category_colors.dart';
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -294,7 +295,7 @@ class _Kind extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.large),
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
+              constraints: const BoxConstraints(minHeight: Controls.row),
               child: Center(
                 child: Text.rich(
                   TextSpan(
@@ -422,7 +423,7 @@ class _Tile extends StatelessWidget {
             alignment: Alignment.center,
             child: const GlyphIcon(Glyph.add, size: 24, color: AppColors.ink),
           )
-        : SquareIcon(glyph, color, size: 50);
+        : SquareIcon(glyph, color, size: IconTile.large);
     return ColorCard(
       color: plain ? AppColors.faint : color,
       amount: plain ? 0.25 : 0.2,

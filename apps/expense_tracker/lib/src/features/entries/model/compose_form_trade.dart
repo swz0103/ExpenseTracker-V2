@@ -40,7 +40,15 @@ extension TradeFields on ComposeForm {
     final tax = kind == EntryType.sell
         ? saleTax(code, amount, shares, day, dayTrade: dayTrade)
         : 0;
-    return (brokerFee(amount, shares, discount: tradeDiscount), tax);
+    return (
+      brokerFee(
+        amount,
+        shares,
+        discount: tradeDiscount,
+        minimums: brokerMinimums,
+      ),
+      tax,
+    );
   }
 
   /// The trade's fee and tax: as typed, else as suggested.

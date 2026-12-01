@@ -78,13 +78,7 @@ class DebtsPage extends StatelessWidget {
             ),
             const RuleHead(Words.lend),
             if (people.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: Space.s1,
-                  vertical: Space.s2,
-                ),
-                child: Text(LoansWords.noPeopleYet, style: mutedSmall),
-              )
+              const EmptyState.inline(LoansWords.noPeopleYet)
             else
               CardGrid(columns: 3, gap: 10, [
                 for (final person in people)
@@ -96,14 +90,7 @@ class DebtsPage extends StatelessWidget {
                   ),
               ]),
             const RuleHead(LoansWords.loans),
-            if (loans.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: Space.s1,
-                  vertical: Space.s2,
-                ),
-                child: Text(LoansWords.noLoansYet, style: mutedSmall),
-              ),
+            if (loans.isEmpty) const EmptyState.inline(LoansWords.noLoansYet),
             for (final loan in loans)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s2),
@@ -498,12 +485,7 @@ List<LineRun> debtBoardRuns(
 }) => [
   LineRun.one(RuleHead(title)),
   if (count == 0)
-    LineRun.one(
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s1),
-        child: Text(empty, style: mutedSmall),
-      ),
-    )
+    LineRun.one(EmptyState.inline(empty))
   else
     LineRun(
       count,

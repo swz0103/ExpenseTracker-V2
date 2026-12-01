@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
@@ -47,7 +48,7 @@ class OriginalEntryTile extends StatelessWidget {
           RoundIcon(
             iconFor(category.icon),
             shownColor(Color(category.color)),
-            size: 36,
+            size: IconTile.row,
           ),
           const SizedBox(width: Space.s2),
           Expanded(

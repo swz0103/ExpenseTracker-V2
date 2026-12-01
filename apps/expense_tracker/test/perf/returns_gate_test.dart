@@ -80,85 +80,88 @@ void main() {
       return watch.elapsedMicroseconds;
     });
 
-    final old = await timed(() {
-      final before = WholeBookReturns(ledger);
-      pages(
-        before.rate,
-        before.expectedDividends,
-        before.nextDividend,
-        before.payingMonths,
-      );
-    });
-    final oldNext = await timed(
-      () => WholeBookReturns(ledger).nextDividend(code),
-    );
     // Warmed up: the stock index and the month lists are built.
     save();
     returnsOf(ledger).expectedDividends();
 
-    final changed = await leastOf(gateTries, () async {
-      save();
-      final watch = Stopwatch()..start();
-      final returns = returnsOf(ledger);
-      pages(
-        returns.rate,
-        returns.expectedDividends,
-        returns.nextDividend,
-        returns.payingMonths,
-      );
-      return watch.elapsedMicroseconds;
-    });
-    final kept = await leastOf(gateTries, () async {
-      ledger.amounts.toggle();
-      final watch = Stopwatch()..start();
-      final returns = returnsOf(ledger);
-      pages(
-        returns.rate,
-        returns.expectedDividends,
-        returns.nextDividend,
-        returns.payingMonths,
-      );
-      return watch.elapsedMicroseconds;
-    });
-    final next = await leastOf(gateTries, () async {
-      save();
-      final watch = Stopwatch()..start();
-      returnsOf(ledger).nextDividend(code);
-      return watch.elapsedMicroseconds;
-    });
+    // Each sample the shares of one run, kept only while the host was
+    // quiet; the gate reads their medians (held.dart, `mediansOf`), as a
+    // single run of a busy host overshot (0.236 once in CI).
+    final result = await mediansOf(
+      run: () async {
+        final held = await timeHeld(() async {
+          final old = await timed(() {
+            final before = WholeBookReturns(ledger);
+            pages(
+              before.rate,
+              before.expectedDividends,
+              before.nextDividend,
+              before.payingMonths,
+            );
+          });
+          final oldNext = await timed(
+            () => WholeBookReturns(ledger).nextDividend(code),
+          );
+          final changed = await leastOf(gateTries, () async {
+            save();
+            final watch = Stopwatch()..start();
+            final returns = returnsOf(ledger);
+            pages(
+              returns.rate,
+              returns.expectedDividends,
+              returns.nextDividend,
+              returns.payingMonths,
+            );
+            return watch.elapsedMicroseconds;
+          });
+          final kept = await leastOf(gateTries, () async {
+            ledger.amounts.toggle();
+            final watch = Stopwatch()..start();
+            final returns = returnsOf(ledger);
+            pages(
+              returns.rate,
+              returns.expectedDividends,
+              returns.nextDividend,
+              returns.payingMonths,
+            );
+            return watch.elapsedMicroseconds;
+          });
+          final next = await leastOf(gateTries, () async {
+            save();
+            final watch = Stopwatch()..start();
+            returnsOf(ledger).nextDividend(code);
+            return watch.elapsedMicroseconds;
+          });
+          if (bench) {
+            // ignore: avoid_print
+            print(
+              'old $old µs; after a save $changed µs; kept $kept µs; '
+              'old next $oldNext µs; next after a save $next µs',
+            );
+          }
+          return {
+            'changed share': changed / old,
+            'kept share': kept / old,
+            'next share': next / oldNext,
+          };
+        });
+        return Held(held.result, held.heldUs, held.load);
+      },
+      limits: const {
+        'changed share': _changedMost,
+        'kept share': _keptMost,
+        'next share': _nextMost,
+      },
+    );
     expect(
       returnsOf(ledger).expectedDividends(),
       WholeBookReturns(ledger).expectedDividends(),
     );
-    if (bench) {
-      // ignore: avoid_print
-      print(
-        'old $old µs; after a save $changed µs; kept $kept µs; '
-        'old next $oldNext µs; next after a save $next µs',
-      );
-    }
-    expect(
-      changed / old,
-      lessThanOrEqualTo(_changedMost),
-      reason:
-          'after a save the pages\' reads took $changed µs, the old whole '
-          'book $old µs',
-    );
-    expect(
-      kept / old,
-      lessThanOrEqualTo(_keptMost),
-      reason:
-          'after 隱藏金額 the pages\' reads took $kept µs, the old whole book '
-          '$old µs: the returns were worked out again',
-    );
-    expect(
-      next / oldNext,
-      lessThanOrEqualTo(_nextMost),
-      reason:
-          'a holding\'s next dividend took $next µs, the old way $oldNext '
-          'µs: every holding was guessed',
-    );
-  }, timeout: const Timeout(Duration(minutes: 3)));
+    // Over a limit: a save worked the returns out from the whole book,
+    // 隱藏金額 worked them out again, or a holding's next dividend guessed
+    // every holding.
+    expectShare(result, 'returns');
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
 /// The largest share of the old whole-book working the pages' reads may
