@@ -42,12 +42,17 @@ final class AmountCell extends CellCodec {
     var number = codeOf(trimmed) == null
         ? trimmed
         : trimmed.replaceFirst(_code, '');
-    // An accountant's negative, `(1,200)` or `1,200-` (review 53 6).
-    if (_negative.firstMatch(number) case final m?) {
-      number = '-${m[1] ?? m[2]}';
-    }
+    // An accountant's negative, `(1,200)` or `1,200-` (review 53 6), with
+    // NT$ before it or inside it, `NT$(1,200)` or `(NT$1,200)` (review 66
+    // 7): NT$ read past once.
+    final bare = number.replaceFirstMapped(_dollar, (m) => m[1]!);
+    final stripped = bare != number;
+    number = switch (_negative.firstMatch(bare)) {
+      final m? => '-${m[1] ?? m[2]}',
+      null => bare,
+    };
     return parseAmount(
-      number.replaceFirstMapped(_dollar, (m) => m[1]!),
+      stripped ? number : number.replaceFirstMapped(_dollar, (m) => m[1]!),
       scale: Currency.scaleOf(currency),
       decimals: Decimals.round,
     );
