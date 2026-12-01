@@ -113,7 +113,7 @@ class _AssetsSectionState extends State<AssetsSection> {
     final total = parts.fold<int>(0, (sum, p) => sum + p.$3);
     if (total == 0 && group == null) return const [];
     final scope = switch (group) {
-      null => '資產',
+      null => Words.assets,
       'investment' => '資產 › 投資',
       _ => '資產 › ${groupName(AccountKind.values.byName(group))}',
     };

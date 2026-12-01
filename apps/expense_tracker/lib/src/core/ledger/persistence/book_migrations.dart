@@ -196,12 +196,12 @@ List<_Kept> _keptEntries(EncryptedDatabase store, {required bool trash}) {
         (shelf: entries, row: row.id, entry: json, body: jsonEncode),
     if (trash)
       for (final row in store.rows(shelf: bin))
-        if (readableRecord(row.body) case final json?
-            when json['entry'] is Map<String, Object?>)
+        if (readableRecord(row.body)
+            case final json? && {'entry': final Map<String, Object?> entry})
           (
             shelf: bin,
             row: row.id,
-            entry: json['entry']! as Map<String, Object?>,
+            entry: entry,
             body: (next) => jsonEncode({...json, 'entry': next}),
           ),
   ];

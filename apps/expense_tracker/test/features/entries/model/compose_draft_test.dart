@@ -93,7 +93,8 @@ void main() {
       history: MarketHistory(buying: DatedFigures({'USD': boards})),
     );
 
-    ComposeDrafts drafts(Ledger l) => ComposeDrafts.of(l);
+    ComposeDrafts drafts(Ledger l) =>
+        ComposeDrafts(l.drafts, l.attachmentCommands, l.categories);
 
     ComposeForm taken(Ledger l) {
       final draft = drafts(l)[ComposeMode.expense]!;
