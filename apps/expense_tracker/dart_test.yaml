@@ -7,3 +7,6 @@ tags:
   #   flutter test --exclude-tags timing
   # A plain `flutter test` still runs both.
   timing:
+  # Random books checked against fixed seeds (review 57): about 7 s; a
+  # quick loop may leave them out with --exclude-tags fuzz. CI runs them.
+  fuzz:

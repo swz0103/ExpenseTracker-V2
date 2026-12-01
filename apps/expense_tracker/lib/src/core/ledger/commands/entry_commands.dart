@@ -389,7 +389,7 @@ final class EntryCommands {
       ),
     );
     if (skipping.isNotEmpty) _told.changed(const {Topic.recurring});
-    return [for (final (_, e) in removed) e];
+    return _book.deleted([for (final (_, e) in removed) e]);
   }
 
   /// Puts back what [removeAll] took away, as one change, the screens
@@ -444,14 +444,14 @@ final class EntryCommands {
     return held.isEmpty;
   }
 
-  /// Puts back an entry [remove] took away, with the refunds of it that
-  /// went to the trash with it (D127), the screens told once it is done.
+  /// Puts back an entry [remove] took away, with what went to the trash
+  /// with it (D127) and nothing else, the screens told once it is done.
   /// False, told through [CommandContext.problem], when it no longer
   /// fits the trades kept since, or when something now stands in its way
   /// ([_heldBack]): then it stays in the trash ([StayedInTrash]).
   bool restore(Entry entry) {
-    final refunds = _book.trashedRefundsOf(entry.id);
-    if (refunds.isNotEmpty) return restoreAll([entry, ...refunds]);
+    final unit = _book.deletedWith(entry.id);
+    if (unit.length > 1) return restoreAll(unit);
     return _told.quietly(() => _restore(entry));
   }
 

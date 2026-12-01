@@ -872,4 +872,47 @@ void main() {
       expect(ledger.entries.byId('ref'), isNull);
     });
   });
+
+  // Review 57, seed 57041: spend 2,468, refund 1,974, the purchase
+  // edited to 1,579, the refund deleted and its delete undone.
+  group('review 57: an undo puts back what its delete took away', () {
+    Ledger spent() {
+      final l = book20(refund: 1974);
+      l.entryCommands.replace(
+        l.entries.byId('buy')!.inGroup(null, amount: 2468),
+      );
+      return l;
+    }
+
+    test('the purchase is not edited below its refund, so the refund\'s '
+        'undo is never refused', () {
+      final l = spent();
+      expect(
+        () => l.entryCommands.replace(
+          l.entries.byId('buy')!.inGroup(null, amount: 1579),
+        ),
+        throwsA(isA<RecordRefused>()),
+      );
+      final gone = l.entryCommands.remove('ref')!;
+      expect(l.entryCommands.restore(gone), isTrue);
+      expect(live(l), ['buy', 'ref', 'g1', 'g2', 'a']);
+    });
+
+    test('a purchase deleted after its refund comes back alone; the refund '
+        'deleted before stays in the trash', () {
+      final l = spent();
+      l.entryCommands.remove('ref');
+      final buy = l.entryCommands.remove('buy')!;
+      expect(l.entryCommands.restore(buy), isTrue);
+      expect(trashed(l), ['ref']);
+    });
+
+    test('a purchase deleted with its refund comes back with it, as one', () {
+      final l = spent();
+      final buy = l.entryCommands.remove('buy')!;
+      expect(trashed(l), ['buy', 'ref']);
+      expect(l.entryCommands.restore(buy), isTrue);
+      expect(trashed(l), isEmpty);
+    });
+  });
 }

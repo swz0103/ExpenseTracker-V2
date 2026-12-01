@@ -83,11 +83,26 @@ final class EntryBookkeeping {
       for (final r in _entries.refundsOf(id)) r.id,
   };
 
-  /// The refunds of the purchase [id] in the trash, which come back with
-  /// it (D127).
-  List<Entry> trashedRefundsOf(String id) => [
-    for (final t in _trash.all)
-      if (t.entry.refundOf == id) t.entry,
+  /// What each deletion of more than one entry took away together, by
+  /// the id of each, for its undo to put back that and nothing else
+  /// (review 57 2).
+  final _units = <String, List<Entry>>{};
+
+  /// Notes [removed] as taken away together; returns it.
+  List<Entry> deleted(List<Entry> removed) {
+    if (removed.length > 1) {
+      for (final e in removed) {
+        _units[e.id] = removed;
+      }
+    }
+    return removed;
+  }
+
+  /// What was taken away together with the entry [id], it included, as
+  /// still in the trash; just it when it went alone.
+  List<Entry> deletedWith(String id) => [
+    for (final e in _units[id] ?? const <Entry>[])
+      if (_trash.holds(e.id)) e,
   ];
 
   /// Spending or income that is not a refund: what a batch may change.
