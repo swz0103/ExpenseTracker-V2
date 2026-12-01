@@ -424,7 +424,8 @@ final class MarketDataGateway {
   /// like the month reports, for a year the chart would otherwise ask
   /// twelve times for (D137). The month this is asked in, and any after
   /// it, are left out: not yet finished. Missing when TWSE has no such
-  /// stock or no trade that year; a busy or error reply fails.
+  /// stock or no trade that year; a busy or error reply fails, or is stale
+  /// when an earlier copy stands in.
   Future<MarketResult<List<MonthFigure>>> yearFigures(
     String symbol,
     int year,
@@ -449,10 +450,18 @@ final class MarketDataGateway {
               monthIndex(today.year, today.month))
             figure,
       ];
+      // A copy kept from before, standing in for a request that failed,
+      // is told as stale: its missing months may have traded since
+      // (review 74 #4).
+      final stale = fetched.state == MarketState.stale;
       return MarketResult(
-        figures.isEmpty ? MarketState.missing : MarketState.available,
+        stale
+            ? MarketState.stale
+            : figures.isEmpty
+            ? MarketState.missing
+            : MarketState.available,
         value: figures,
-        reason: figures.isEmpty ? 'No trade' : null,
+        reason: stale ? fetched.reason : (figures.isEmpty ? 'No trade' : null),
       );
     } on FormatException {
       _forget(uri, snapshot);

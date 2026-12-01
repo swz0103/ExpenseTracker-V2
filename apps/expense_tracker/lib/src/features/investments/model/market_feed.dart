@@ -250,8 +250,12 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       }
       // The year's older months it gave no figure for had no trade, such
       // as those before the stock was listed: kept, so they are not asked
-      // again next run.
-      for (var m = 1; m <= 12; m++) {
+      // again next run. Only from a report read now (or found missing),
+      // never from a stale copy standing in for one (review 74 #4).
+      final current =
+          result.state == MarketState.available ||
+          result.state == MarketState.missing;
+      for (var m = 1; current && m <= 12; m++) {
         final key = YearMonth(year, m).toString();
         if (older.contains(key) && figures[key] == null && noTrade.add(key)) {
           changed = true;
