@@ -118,6 +118,19 @@ class _PriceChartState extends State<HoldingPriceChart> {
         // The line filling in keeps what the finger reads: the same day
         // while it is still drawn, and the same buy (review 72 #4).
         if (!_closes!.any((c) => c.$1 == _touched)) _touched = null;
+        // A month's days read move its buys off the average onto their
+        // own days: the buy picked is grouped again where it now sits,
+        // so no stale group stays picked (review 77, 3).
+        if (_buy case final picked?) {
+          final days = {for (final c in _closes!) c.$1};
+          final at = _dotOf(picked.first, days);
+          _buy = at == null
+              ? null
+              : [
+                  for (final e in widget.buys)
+                    if (_dotOf(e, days) == at) e,
+                ];
+        }
       });
     }
 
@@ -242,6 +255,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
     final paid = buys?.fold(0, (sum, e) => sum + e.amount) ?? 0;
     final buyPrice = buy == null || shares == 0 ? null : paid / shares;
     final many = buys != null && buys.length > 1;
+    // Buys on one real day read that day, not only its month (review 77,
+    // 4).
+    final oneDay =
+        buy != null && buys!.every((e) => dayOf(e.date) == dayOf(buy.date));
     final sharesText = groupDigits(shares);
     final fromAverage = first != null && _averages.contains(first.$1);
     final rough = fromAverage || (last != null && _averages.contains(last.$1));
@@ -263,7 +280,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
               ? Text.rich(
                   TextSpan(
                     text: many
-                        ? '${formatYM(buy.date)} '
+                        ? '${oneDay ? formatYMd(buy.date) : formatYM(buy.date)} '
                               '${ChartWords.boughtMany(buys.length, sharesText)}'
                         : '${formatYMd(buy.date)} '
                               '${ChartWords.bought(sharesText)}',
