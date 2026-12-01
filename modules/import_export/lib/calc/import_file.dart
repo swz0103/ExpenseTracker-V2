@@ -1,35 +1,22 @@
 // Exception to shared words: a CSV's columns and kinds are a file
 // format; they keep their spelling whatever the screens come to say.
 import 'package:core/foundation_values.dart' show BusinessDate;
-import 'package:domain/data_exchange.dart';
-import 'package:flutter/foundation.dart' show compute, visibleForTesting;
-
 import 'package:design/words/words.dart';
+import 'package:domain/data_exchange.dart';
+import 'package:ledger_accounts/model.dart' show Account;
+import 'package:ledger_entries/model.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/import_messages.dart';
-import '../../../core/messages/validation_messages.dart';
-
-import 'package:ledger_import_export/calc/exchange_cells.dart';
-import 'package:ledger_import_export/calc/import_lines.dart' show SpendingSigns;
-import 'package:ledger_import_export/calc/invoices.dart';
-
-import 'import_book.dart';
+import '../model/import_book.dart';
+import '../model/words.dart';
+import 'exchange_cells.dart';
+import 'import.dart';
+import 'import_lines.dart' show SpendingSigns;
 import 'import_reader.dart';
+import 'invoices.dart';
 
-export 'package:ledger_import_export/calc/exchange_cells.dart';
-export 'package:ledger_import_export/calc/import_lines.dart'
-    show SpendingSigns, signedSpendingAtLeast;
-
-export 'import_book.dart' show Import, ImportBook;
-
-/// Adds what [found] holds with [commands], its new accounts and categories
-/// with its entries, as one change; the [Undo] takes it back (D82).
-Undo addImport(EntryCommands commands, Import found) => commands.addAll(
-  found.entries,
-  accounts: found.accounts,
-  categories: found.categories,
-);
+export 'exchange_cells.dart';
+export 'import.dart';
+export 'import_lines.dart' show SpendingSigns, signedSpendingAtLeast;
 
 /// [entries] ([exportOrder]) as CSV with the header line of
 /// [ExchangeColumn], which Excel opens as UTF-8. Every kind of entry is
@@ -37,14 +24,15 @@ Undo addImport(EntryCommands commands, Import found) => commands.addAll(
 /// account's currency, after its code when that is not NT$ (`USD 12.50`,
 /// IMP-02), a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
 /// and the ids of what it refunds, is written with and books.
-String toCsv(AccountReader accounts, List<Entry> entries) => writeCsv([
-  exchangeHeader,
-  for (final e in exportOrder(entries)) _row(accounts, e),
-]);
+String toCsv(Account Function(String id) accountOf, List<Entry> entries) =>
+    writeCsv([
+      exchangeHeader,
+      for (final e in exportOrder(entries)) _row(accountOf, e),
+    ]);
 
-List<String> _row(AccountReader accounts, Entry e) {
-  final account = accounts.resolve(e.account);
-  final to = e.to == null ? null : accounts.resolve(e.to!);
+List<String> _row(Account Function(String id) accountOf, Entry e) {
+  final account = accountOf(e.account);
+  final to = e.to == null ? null : accountOf(e.to!);
   final currency = account.currency;
   final received = e.received;
   String cell(ExchangeColumn column) => switch (column) {
@@ -126,13 +114,12 @@ List<String> _row(AccountReader accounts, Entry e) {
 ///
 /// The same pipeline as [importCsvApart], all at once: for the tests
 /// (the baseline among them); the app imports with [importCsvApart].
-@visibleForTesting
 Import importCsv(
   ImportBook book,
   String text, {
   required String fallback,
   SpendingSigns? signs,
-}) => switch (_readCsv(text)) {
+}) => switch (readCsvText(text)) {
   (rows: final rows?, unreadable: _) => _importing(
     book,
     rows,
@@ -143,7 +130,9 @@ Import importCsv(
 };
 
 /// [importCsv] without holding the screen still: a long [text] is read
-/// as CSV on a worker isolate, and its lines are read a slice of time at
+/// as CSV by [apart] (on a worker isolate: `compute` of [readCsvText]),
+/// and the screen is drawn whenever [due] says a slice ([importSlice]) is
+/// spent, and its lines are read a slice of time at
 /// a time ([importSlice]), the screen drawn between slices. [signs]
 /// reads the file's 支出 the way the person chose in the preview, in
 /// place of the way found from its lines (review 70, 2).
@@ -151,21 +140,19 @@ Future<Import> importCsvApart(
   ImportBook book,
   String text, {
   required String fallback,
+  required Future<CsvRead> Function(String text) apart,
+  required bool Function() due,
   SpendingSigns? signs,
 }) async {
   final read = text.length < readApartFrom
-      ? _readCsv(text)
-      : await compute(_readCsv, text);
+      ? readCsvText(text)
+      : await apart(text);
   final rows = read.rows;
   if (rows == null) return _unreadableFile(read.unreadable!);
-  final slice = Stopwatch()..start();
   Import? found;
   for (final step in _importing(book, rows, fallback, signs)) {
     found = step;
-    if (slice.elapsed > importSlice) {
-      await Future<void>.delayed(Duration.zero);
-      slice.reset();
-    }
+    if (due()) await Future<void>.delayed(Duration.zero);
   }
   return found!;
 }
@@ -180,9 +167,13 @@ const readApartFrom = 100000;
 /// half a frame at 60 Hz.
 const importSlice = Duration(milliseconds: 8);
 
+/// A file read as CSV: its records, or the line of a quote that cannot
+/// be read.
+typedef CsvRead = ({List<CsvRecord>? rows, int? unreadable});
+
 /// [text] read as CSV: its records, or the line of a quote that cannot be
 /// read.
-({List<CsvRecord>? rows, int? unreadable}) _readCsv(String text) {
+CsvRead readCsvText(String text) {
   try {
     return (rows: readCsvRecords(text), unreadable: null);
   } on CsvFormatException catch (error) {
@@ -225,6 +216,7 @@ Iterable<Import?> _importing(
     )) {
       final text = cell(ExchangeColumn.amount);
       final (value, _) = readCellAmount(
+        book,
         cell,
         ExchangeColumn.amount,
         AmountCell.codeOf(text) ?? homeCode,
@@ -251,11 +243,11 @@ Iterable<Import?> _importing(
 
 /// The open NT$ account [shop] was last paid from, if any.
 String? _usualAccount(ImportBook book, String shop) {
-  final last = shop.isEmpty ? null : book.entryQueryService.lastAt(shop);
+  final last = shop.isEmpty ? null : book.lastAt(shop);
   if (last == null) return null;
   final account = book.account(last.account);
   if (account.archived || account.currency != homeCode) return null;
-  if (!book.accounts.contains(account.id)) return null;
+  if (!book.holdsAccount(account.id)) return null;
   return account.id;
 }
 
@@ -279,8 +271,8 @@ Entry invoiceEntry(
     // NT$; the one chosen for the import otherwise.
     account: _usualAccount(book, shop) ?? account,
     category: guessCategory(
-      book.entryQueryService.categoryAt(shop),
-      () => book.categories.forEntries(income: false).map((c) => c.name),
+      book.categoryAt(shop),
+      () => book.categoriesFor(income: false).map((c) => c.name),
       shop,
       bought.join(' '),
     ),
@@ -313,8 +305,8 @@ Import importInvoices(ImportBook book, String text, {required String account}) {
   final problems = [...found.problems];
   var skipped = found.skipped;
   for (final entry in found.entries) {
-    final failure = book.entryValidator.validate(entry, holdings: false);
-    final problem = failure == null ? null : validationMessage(failure);
+    final failure = book.validate(entry, holdings: false);
+    final problem = failure == null ? null : book.explain(failure);
     if (problem == null) {
       kept.add(entry);
     } else {

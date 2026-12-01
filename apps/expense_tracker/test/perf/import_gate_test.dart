@@ -8,9 +8,8 @@
 library;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
@@ -35,11 +34,19 @@ void main() {
     // Interleaved pairs, the one apart first in each (held.dart).
     final result = await shareOf(
       apart: () {
-        final book = importBookOf(demoLedger());
-        return timeHeld(() => importCsvApart(book, csv, fallback: 'cash'));
+        final book = LedgerImports(demoLedger());
+        return timeHeld(
+          () => importCsvApart(
+            book,
+            csv,
+            fallback: 'cash',
+            apart: readApart,
+            due: sliceDue(),
+          ),
+        );
       },
       whole: () {
-        final book = importBookOf(demoLedger());
+        final book = LedgerImports(demoLedger());
         return timeHeld(() async => importCsv(book, csv, fallback: 'cash'));
       },
       limit: limit,

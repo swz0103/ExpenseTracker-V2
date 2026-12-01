@@ -1,4 +1,16 @@
-import 'package:ledger_entries/model.dart' show AccountKind;
+import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:design/display/amount.dart' show currencyName, groupDigits;
+import 'package:design/display/date.dart' show formatYMd;
+import 'package:design/words/words.dart';
+import 'package:domain/data_exchange.dart'
+    show
+        DayProblem,
+        ExchangeColumn,
+        InvoiceRefusal,
+        earliestImportYear,
+        homeAmountColumn;
+import 'package:ledger_entries/model.dart' show AccountKind, maxDaysAhead;
+import 'package:shell/setting_topic.dart';
 
 // The import and export module's words (B9): what 掃發票 says, the words
 // a file's account names and merchants are told by, and an invoice
@@ -61,3 +73,203 @@ const importAccountKindWords = <(List<String>, AccountKind)>[
 /// What a card's name ends in, tried after [importAccountKindWords]'s
 /// wallets and before its loans: 國泰世華卡.
 const importCardEnding = '卡';
+
+// What an import says: of the file and its lines, of the preview, and
+// of 匯入與匯出's cards (moved from the app's import_messages.dart).
+
+/// How an import tells a line already in the book, as the import form
+/// explains it.
+const duplicateRules =
+    'CSV：編號已在帳本裡；或同一天、同類型、同金額、同帳戶、同備註（轉帳再看轉入帳戶，'
+    '股票再看代號與股數）都相同，就當作已經記過。'
+    '電子發票：備註裡已有同一個發票號碼；或同一天、同商家、同金額、'
+    '標了「${Words.invoice}」標籤的紀錄。檔案裡重複的發票也只算一次。';
+
+/// Why a whole file is left out: a quote on [line] cannot be read.
+String unreadableFileWords(int line) => '第 $line 行的引號看不懂，整個檔案沒有匯入';
+
+/// Why a day of an imported file is not taken (D93).
+String dayProblemWords(DayProblem problem) => switch (problem) {
+  DayProblem.unreadable => '日期看不懂',
+  DayProblem.shortYear => '年份只有兩位數，請寫成西元四位數（例如 2026）或民國三位數（例如 115）',
+  DayProblem.tooEarly => '日期早於 $earliestImportYear 年',
+  DayProblem.tooLate => '日期最多只能排到 $maxDaysAhead 天後',
+};
+
+/// Why a line of an imported file dated after [latest], the last day an
+/// entry may be dated on (D25), is not taken; [transfer] when it is a
+/// transfer with its 編號, as the app writes the settlement before an
+/// account is archived, which may be dated beyond it (D121) but is not
+/// brought back this way (review 38 1).
+String importTooLateWords(DateTime latest, {required bool transfer}) =>
+    '日期晚於 ${formatYMd(latest)}，最多只能排到 $maxDaysAhead 天後'
+    '${transfer ? '；這類轉帳（例如封存前的結清）不能用匯入帶回' : ''}';
+
+/// Why an invoice of the ministry's file is left out.
+String invoiceRefusalWords(InvoiceRefusal why) => switch (why) {
+  InvoiceRefusal.rowsDisagree => '同一張發票的日期或商家前後不一致',
+  InvoiceRefusal.tooEarly => dayProblemWords(DayProblem.tooEarly),
+  InvoiceRefusal.unreadableDay => dayProblemWords(DayProblem.unreadable),
+  InvoiceRefusal.shortYear => dayProblemWords(DayProblem.shortYear),
+  InvoiceRefusal.tooLate => dayProblemWords(DayProblem.tooLate),
+  InvoiceRefusal.badAmount => importAmountWords,
+  InvoiceRefusal.voided => '已作廢',
+  InvoiceRefusal.repeated => importAlreadyWords,
+};
+
+/// Under an imported row whose worth in NT\$ is worked out at today's
+/// rate (R5): none of its day or before it is kept ([FoundOn.today]),
+/// or the nearest is too old to take ([FoundOn.todayEarlierTooOld],
+/// D123).
+String importEstimatedWords(FoundOn found, {required String oldBoard}) =>
+    found == FoundOn.todayEarlierTooOld
+    ? '$oldBoard；新台幣金額以今日匯率估算'
+    : '新台幣金額以今日匯率估算';
+
+/// An amount of an imported line that is not one.
+const importAmountWords = '金額看不懂';
+
+/// An invoice of an imported file already recorded.
+const importAlreadyWords = '已經記過';
+
+/// A CSV whose first line lacks a column every file must have: the
+/// required columns named ([ExchangeColumn.required]).
+final importHeaderWords =
+    '第一行要有${[for (final c in ExchangeColumn.values)
+      if (c.required) '「${c.name}」'].join('和')}欄位';
+
+/// A line of a CSV whose 編號 ([id]) an earlier line of the file has.
+String importRepeatedIdWords(String id) =>
+    '檔案裡已經有「${ExchangeColumn.id.name}」是 $id 的一筆';
+
+/// A line whose amount names the currency [read] (`USD 12.50`) for the
+/// [account] of the book kept in another, [kept] (IMP-02).
+String importCurrencyWords(
+  String account, {
+  required String kept,
+  required String read,
+}) => '帳戶「$account」是${currencyName(kept)}，這一行的金額是${currencyName(read)}';
+
+/// A refund line with no spending it can give back: none named or found
+/// with that much left.
+const importNoOriginalWords = '找不到可以退款的原支出';
+
+/// How the import preview says a file writes its 支出 amounts (D139):
+/// most of them positive, a negative one being spending taken back.
+const plainSpendingWords = '支出寫正數：負的支出當作退回，同商家才算退款，否則記收入';
+
+/// ... most of them negative, as many bank exports write every outflow.
+const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記支出，正的支出當作退回';
+
+/// The title of the panel listing the [count] lines an import left out.
+String importSkippedTitle(int count) => '略過 $count 行';
+
+/// ... under it: what becomes of them.
+const importSkippedDetail = '這些不會匯入';
+
+/// ... the lines left out with no reason named.
+const importSkippedOtherWords = '其他的看不懂或是空白行';
+
+/// The preview's offer to read the file's 支出 the other way (review
+/// 70, 2): [signed] when the tap would read them as signed.
+String flipSpendingWords({required bool signed}) =>
+    '改讀成${signed ? '帶正負號' : '不帶正負號'}';
+
+/// A refund whose 退款對象 ([id]) is spending its account cannot take
+/// back, [why] being the write rule that says so.
+String importRefundTargetWords(String id, String why) =>
+    '「${ExchangeColumn.refundOf.name}」$id：$why';
+
+/// A line of a CSV whose 當沖 cell says neither yes nor no.
+final importDayTradeWords = '「${ExchangeColumn.dayTrade.name}」看不懂，請填「是」或留空';
+
+/// A line of a CSV whose 標記 cell names no mark.
+String importMarkWords(String words) =>
+    '不認得的「${ExchangeColumn.mark.name}」「$words」';
+
+/// A row of a foreign account with no rate to value it by and no worth
+/// at home written: the file's own column is named.
+const importMissingHomeWords =
+    '還沒有匯率，請在「$homeAmountColumn」欄填${Words.homeWorth}的金額';
+
+/// A refund's worth at home written not above zero (no [left]), or
+/// larger than what of its purchase's worth is not yet given back
+/// ([left]).
+String refundHomeWords(int? left) => switch (left) {
+  null => '「$homeAmountColumn」要大於 0',
+  <= 0 => '原支出的「$homeAmountColumn」已經全部退完',
+  _ => '「$homeAmountColumn」超過原支出還可退的 ${groupDigits(left)}',
+};
+
+/// A file chosen to import that cannot be read as text.
+const importUnreadableFileWords = '讀不到這個檔案，請確認是 UTF-8 或 Big5 的文字檔';
+
+/// A file chosen to import that is over the most the import takes
+/// ([maxBytes]), so it was not read.
+String importFileTooLargeWords(int maxBytes) =>
+    '這個檔案超過 ${maxBytes ~/ (1024 * 1024)} MB，太大了，不能匯入';
+
+/// What 匯入 says it reads, under its example: e-invoices.
+const importInvoicesHint = '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複';
+
+/// What 匯入 says it reads, under its example: a CSV.
+const importCsvHint = '本 App 匯出的 CSV 可以完整匯回；沒有的帳戶與分類會自動新增';
+
+/// What search finds in ImportExportSection (N8): each setting's name and the other
+/// words a person may type for it, marking the card that section builds.
+abstract final class ImportExportTopics {
+  static const export = SettingTopic('匯出紀錄', words: ['匯出', 'CSV', 'Excel']);
+
+  static const importCsv = SettingTopic('匯入 CSV', words: ['CSV', '匯入']);
+
+  static const invoices = SettingTopic('電子發票', words: [Words.invoice, '載具']);
+}
+
+/// An e-invoice file imported onto an account not in NT\$: refused, as
+/// an invoice is in NT\$.
+const invoiceForeignAccountWords = '電子發票是新台幣，請選新台幣帳戶付款';
+
+/// An e-invoice file whose rows cannot be read.
+const invoiceUnreadableWords = '檔案格式看不懂';
+
+/// Why a line of a file is left out, as 略過 N 行 lists it.
+abstract final class ImportLineWords {
+  /// The line [line] left out for [why]: 「第 3 行：日期看不懂」.
+  static String skipped(int line, String why) => '第 $line 行：$why';
+
+  /// The line is an entry the book has.
+  static const inBook = '帳本裡已經有這一筆';
+
+  /// A 類型 not known.
+  static String unknownKind(String words) => '不認得的類型「$words」';
+
+  /// A split whose amounts are not read.
+  static const splitUnread = '拆分的金額看不懂';
+
+  /// A transfer with no 轉入帳戶.
+  static const transferInto = '轉帳要填轉入帳戶';
+
+  /// A transfer out of a card.
+  static const cardTransfer = '信用卡不能轉出，請記成支出';
+
+  /// A card's payment with a fee.
+  static const cardPaymentFee = '繳卡費不能有手續費';
+
+  /// A fee on a transfer out of a foreign account.
+  static const foreignFee = '外幣帳戶轉出不能記手續費';
+
+  /// A trade with no stock code.
+  static const code = '投資要填股票代號';
+
+  /// A trade paid by card.
+  static const cardTrade = '投資不能用信用卡';
+
+  /// A trade with no shares.
+  static const shares = '請填股數';
+
+  /// A sale or reduction of [code] of more shares than were held then.
+  static String short(String? code) => '$code 賣出或減少的股數超過當時持股';
+}
+
+/// An amount in [column] not read, for [why].
+String unreadableColumnWords(String column, String why) => '$column看不懂：$why';

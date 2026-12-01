@@ -3,14 +3,13 @@ import 'dart:io';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
 
 /// The test backup people restore to try the app with real-looking data:
 /// the five years of tool/test_ledger.py imported as its CSV would be, on
@@ -48,7 +47,7 @@ void main() {
     final ledger = await SqlLedgerDataSource(vault.store).load();
     _setUp(ledger);
     final text = await csv.readAsString();
-    final found = importCsv(importBookOf(ledger), text, fallback: '');
+    final found = importCsv(LedgerImports(ledger), text, fallback: '');
     expect(found.skipped, 0, reason: found.problems.join('\n'));
     final lines = text.trim().split('\n').length - 1;
     expect(found.entries, hasLength(lines));

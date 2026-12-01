@@ -1,9 +1,8 @@
 // N4: the app's CSV columns from one definition, the ids that keep
 // refunds, groups and recurring links, the day-trade flag and the mark.
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
@@ -35,7 +34,7 @@ Ledger _book([List<Entry> entries = const []]) => ledgerOf(
 );
 
 Import _read(Ledger ledger, String text) =>
-    importCsv(importBookOf(ledger), text, fallback: 'bank');
+    importCsv(LedgerImports(ledger), text, fallback: 'bank');
 
 const _head = '日期,類型,金額,帳戶,轉入帳戶,分類,標記,當沖,代號,股數,編號,退款對象,群組,定期\n';
 

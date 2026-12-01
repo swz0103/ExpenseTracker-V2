@@ -65,7 +65,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | `ShellPoints.pages`：模組的頁面（`PageKey`、返回的上一頁） | `packages/shell` | App 外框（`ModuleRoute`） |
 | `ShellPoints.moreEntries`：更多頁的按鈕（群組、順序、顏色與圖示由模組決定） | `packages/shell` | 更多頁，和 App 自己的按鈕依順序排（App 的是 10、20、30…） |
 | `ShellPoints.accountPages`：哪種帳戶的頁面由哪個模組畫（每種一個） | `packages/shell` | App 外框：從我的帳戶、搜尋、紀錄打開帳戶時 |
-| `ShellPoints.settings`：設定與搜尋項目（`SettingTopic`，頁內順序） | `packages/shell` | 已宣告；設定頁還沒讀它（第一個有設定的模組接上） |
+| `ShellPoints.settings`：設定與搜尋項目（鍵 `key`、搜尋用的 `topics`、頁內順序；`build` 拿到 `PageContext`，每張卡自己標 Findable） | `packages/shell` | 形狀已定（P4-3c）；設定頁還沒讀它（匯入與匯出的卡搬時接上） |
 | `ShellPoints.overview`：總覽區塊（預設順序） | `packages/shell` | 已宣告；總覽還沒讀它 |
 | `ShellPoints.composerKinds`、`composerFields`（`shell/composer.dart`）：記帳表單的種類與欄位（做法 D：`Slot`、`Draft`、修訂者）。`Slot.id`、`Amender.slot` 與紀錄的修訂鍵是同一個 `SlotId`；欄位只能用 `buildIn` 畫（型別跟著欄位） | `packages/shell` | 還沒有使用者：cards 的分期或 investments 的買賣搬時接上記帳表單；`test/app/modules_test.dart` 檢查每個修訂欄位都有修訂者 |
 | `entryMarks`、`editors`、`importColumns`（`ImportColumn.of`）、`formDefaults`（`FormDefault.of`）、`reminders`、`integrity`、`backupSections`、`budgetScopes` | `packages/shell` | 已宣告，第一個使用者出現時定形 |
@@ -75,6 +75,8 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 - `reminders` 沒有 id、目標頁、金額與時間；`formDefaults` 不知道哪些欄位是使用者填的、彼此的先後；`backupSections` 是同步的、沒有還原順序與清空；定期交易沒有「啟動時產生紀錄」的擴充點（#11，cards、recurring 搬時定形）。
 
 **帳戶（D142）**：`Account` 在共用的 `packages/ledger/accounts`（`ledger_accounts`：core、domain、ledger_entries），模組可以列。放在新套件而不是 `ledger_entries`，是因為帳戶帶著卡片帳期的 `CardScheduleChange`（`domain`），而 `ledger_entries` 只列 core 與 trade_costs、是寫入規則唯一的地方。貸款條件 `LoanTerms` 不在帳戶上：由借貸模組（`ledger_loans/model/loan_terms.dart`）定義，App 依帳戶 id 保存（`AccountRepository.loanOf`）；存檔的形狀不變，編碼時與帳戶欄位並排寫、讀（`accountToJson(a, terms)`、`loanTermsFromJson`），`Ledger` 排入每批寫入時一律補上該帳戶當下的條件，所以改名、封存、排序都不會把條件寫掉。
+
+**分類（D143）**：`Category`（含新帳本的預設分類、貸款利息分類的選法）與 `Account` 一起放在 `packages/ledger/accounts`：匯入會新增帳戶與分類，模組要能列它們。App 的 `models.dart` 照舊轉出。
 
 **搬一個模組的步驟**：
 1. 先在原處修掉這個區域已知的錯數字，並加一個會抓到它的測試。
@@ -94,7 +96,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | 4 | `recurring`：定期交易 | `reminders`、`backupSections`、`settings`、`overview`、`pages`、`moreEntries` |
 | 5 | `budgets`：預算 | `budgetScopes`、`reminders`、`overview`、`backupSections`、`pages`、`moreEntries` |
 | 6 | `reports`：報表 | `overview`、`settings`、`pages`、`moreEntries` |
-| 7（計算已搬） | `import_export`：匯入匯出 | `importColumns`、`backupSections`、`settings`；`lib/calc` 已有匯入的行（帳戶種類、支出正負號 D139/D140、重複判斷）、欄位與發票（含 QR Code），讀帳本只拿某月的紀錄。`ImportBook`、`Import`、讀檔器與匯入頁仍在 App：匯入帶著 App 的 `Account`（它列了 loans 模組）與 `Category`，模組不能列它們（D132） |
+| 7（匯入已搬） | `import_export`：匯入匯出 | `importColumns`、`backupSections`、`settings`；`lib/calc` 有匯入的行（帳戶種類、支出正負號 D139/D140、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`；`lib/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）；用詞在 `lib/model/words.dart`。`importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。匯入頁、預覽、`import_read_notes` 與「匯入與匯出」設定卡仍在 App（下一步：經 `ShellPoints.settings`，其形狀 P4-3c 已定：`key`、`topics`、`build(BuildContext, PageContext)`） |
 
 
 ## App 內部分層
