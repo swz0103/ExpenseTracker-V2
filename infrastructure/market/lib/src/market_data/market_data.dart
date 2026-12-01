@@ -146,6 +146,7 @@ final class MarketDataGateway {
     this.retryAfter = const Duration(minutes: 1),
     this.maximumObservationAge = const Duration(days: 4),
     this.monthReportGap = defaultMonthReportGap,
+    this.requestDeadline = defaultRequestDeadline,
     Future<void> Function(Duration gap)? pause,
     Future<Object?> Function(String body)? decodeJson,
   }) : _clock = clock ?? DateTime.now,
@@ -154,7 +155,8 @@ final class MarketDataGateway {
     if (cacheTtl <= Duration.zero ||
         retryAfter < Duration.zero ||
         maximumObservationAge < Duration.zero ||
-        monthReportGap < Duration.zero) {
+        monthReportGap < Duration.zero ||
+        requestDeadline <= Duration.zero) {
       throw ArgumentError('Invalid market data time policy');
     }
   }
@@ -168,6 +170,11 @@ final class MarketDataGateway {
   /// (review 52 #4): TWSE blocks an address that asks for more than a few
   /// every few seconds, and then refuses its other reports too.
   static const defaultMonthReportGap = Duration(seconds: 2);
+
+  /// How long a reply is waited for before the request counts as failed
+  /// (review 63, 4): one hung reply does not hold its host's month
+  /// reports, which wait their turn behind it.
+  static const defaultRequestDeadline = Duration(seconds: 30);
 
   /// TWSE's answer to a month with no trade of the stock: the one
   /// non-OK `stat` that means an empty month; any other (a busy or error
@@ -216,6 +223,9 @@ final class MarketDataGateway {
 
   /// The least time between two month-report requests to one host.
   final Duration monthReportGap;
+
+  /// How long a reply is waited for ([defaultRequestDeadline]).
+  final Duration requestDeadline;
   final Future<void> Function(Duration gap) _pause;
 
   /// Each host's turn for its next month-report request: done once the
@@ -486,7 +496,7 @@ final class MarketDataGateway {
       final replied = await _monthTurn(uri);
       final MarketResponse response;
       try {
-        response = await _transport.get(uri);
+        response = await _transport.get(uri).timeout(requestDeadline);
       } finally {
         replied();
       }
