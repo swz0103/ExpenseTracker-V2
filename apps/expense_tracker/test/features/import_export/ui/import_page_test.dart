@@ -113,4 +113,36 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('略過 N 行 ⓘ opens the panel of the lines left out and why, '
+      'and 知道了 closes it', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, Object?>{
+              'text':
+                  '日期,類型,金額,帳戶\n'
+                  '2026-10-01,支出,120,銀行\n'
+                  '看不懂,支出,80,銀行\n',
+            }
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await show(tester, 360, 1, book: demoLedger());
+    await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
+    await tester.tap(find.text('略過 1 行 ⓘ'));
+    await tester.pumpAndSettle();
+    expect(find.text(importSkippedTitle(1)), findsOneWidget);
+    expect(find.text(importSkippedDetail), findsOneWidget);
+    expect(find.textContaining('第 3 行'), findsOneWidget);
+    expect(find.text(duplicateRules), findsOneWidget);
+    await tester.tap(find.text('知道了'));
+    await tester.pumpAndSettle();
+    expect(find.text(importSkippedTitle(1)), findsNothing);
+  });
 }
