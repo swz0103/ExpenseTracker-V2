@@ -753,4 +753,113 @@ void main() {
       expect(form.save(), isFalse);
     });
   });
+
+  group('D134: 期初餘額 apart from 目前餘額', () {
+    // A bank with 10,000 at the start and a card owing 1,000 at the
+    // start, each with one spending on 11/10; the book's first record is
+    // older, on 11/1.
+    Ledger book() => Ledger(
+      today: DateTime.utc(2026, 12, 1),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 10000),
+        Account('cash', '現金', AccountKind.cash, 0),
+        Account(
+          'card',
+          '卡',
+          AccountKind.card,
+          -1000,
+          closingDay: 20,
+          dueDay: 5,
+        ),
+      ],
+      categories: [],
+      entries: [
+        Entry(
+          id: 'old',
+          date: DateTime.utc(2026, 11, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'cash',
+          category: '飲食',
+        ),
+        for (final a in ['bank', 'card'])
+          Entry(
+            id: 'e$a',
+            date: DateTime.utc(2026, 11, 10),
+            type: EntryType.expense,
+            amount: 500,
+            account: a,
+            category: '飲食',
+          ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    test('shown with records, and says older records move the balance', () {
+      final l = book();
+      expect(AccountForm(l).opensApart, isFalse);
+      final form = AccountForm(l, old: l.account('bank'));
+      expect(form.opensApart, isTrue);
+      expect(form.opening, '10000');
+      expect(form.backdatedAhead, isTrue);
+      expect(AccountForm(l, old: l.account('cash')).backdatedAhead, isFalse);
+    });
+
+    test('the opening moves; no 對帳調整; net worth follows', () {
+      final l = book();
+      final before = l.balanceService.netWorthAt(l.today);
+      final form = AccountForm(l, old: l.account('bank'))..opening = '12000';
+      expect(form.adjustmentAhead, isNull);
+      expect(form.save(), isTrue);
+      expect(l.account('bank').opening, 12000);
+      expect(l.balanceService.balance('bank'), 11500);
+      expect(l.entries.all, hasLength(3), reason: 'no 對帳調整 written');
+      expect(l.balanceService.netWorthAt(l.today), before + 2000);
+    });
+
+    test('a card\'s 期初欠款, and its statement follows', () {
+      final l = book();
+      final dueBefore = l.statementService.statementDue(l.account('card'));
+      final form = AccountForm(l, old: l.account('card'));
+      expect(form.opening, '1000');
+      form.opening = '1500';
+      expect(form.save(), isTrue);
+      expect(l.account('card').opening, -1500);
+      expect(l.balanceService.balance('card'), -2000);
+      expect(
+        l.statementService.statementDue(l.account('card')),
+        dueBefore + 500,
+      );
+    });
+
+    test('目前餘額 still writes the 對帳調整 (D130), the opening kept', () {
+      final l = book();
+      final form = AccountForm(l, old: l.account('bank'))..balance = '9000';
+      expect(form.adjustmentAhead, '會在今天新增一筆對帳調整 −500');
+      expect(form.save(), isTrue);
+      expect(l.account('bank').opening, 10000);
+      expect(l.balanceService.balance('bank'), 9000);
+    });
+
+    test('review 63, 2: a card\'s hint is signed as its field changes', () {
+      final l = book();
+      // Owes 1,500; typed 2,000: +500, though the entry is spending.
+      final form = AccountForm(l, old: l.account('card'))..balance = '2000';
+      expect(form.adjustmentAhead, '會在今天新增一筆對帳調整 +500');
+    });
+
+    test('both at once are refused, each said why', () {
+      final l = book();
+      final form = AccountForm(l, old: l.account('bank'))
+        ..opening = '12000'
+        ..balance = '1';
+      expect(form.problem, OpeningWords.bothChanged);
+      form.balance = '9500';
+      form.opening = '1.2.3';
+      expect(form.openingProblem, isNotNull);
+    });
+  });
 }
