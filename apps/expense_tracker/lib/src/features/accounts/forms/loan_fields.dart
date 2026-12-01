@@ -133,7 +133,7 @@ extension LoanFields on AccountEditorState {
             SmallLink(
               typed.isEmpty
                   ? LoanFormWords.periodsUnset(accountForm.inferredPeriods)
-                  : countOf(int.tryParse(typed) ?? 0, CountUnit.periods),
+                  : countOf(accountForm.periodsTyped ?? 0, CountUnit.periods),
               () => _periods(color, title),
             ),
           ],
@@ -169,7 +169,7 @@ extension LoanFields on AccountEditorState {
         color: color,
         title: title,
         initial: accountForm.periods,
-        suffix: '期',
+        suffix: CountUnit.periods.word,
         picks: const [],
       ),
     );
