@@ -469,8 +469,11 @@ jobs:
           # The latest only when this build is newer than the latest
           # release's (review 56): two sign approvals can come in either
           # order, and an older version marked the latest would roll the
-          # update feed back. With no release yet, or none whose update.json
-          # names a build, this one is the latest.
+          # update feed back. With no release yet (GitHub's 404), this one is
+          # the latest; a latest release with no update.json, or one that
+          # names no build, is warned of and counts as build 0. Any other
+          # failure to read it fails the step, which can be re-run, rather
+          # than mark this build the latest unchecked (review 60).
           build="$(jq -r .build "$RUNNER_TEMP/apk/update.json")"
           if ! [[ "$build" =~ ^[0-9]+$ ]]; then
             echo "::error::Not a build number: '$build'."
@@ -478,10 +481,26 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/latest"
           latest=0
-          if gh release download --repo "$repo" --pattern update.json \
-              --dir "$RUNNER_TEMP/latest" --clobber 2> /dev/null; then
-            found="$(jq -r '.build // 0' "$RUNNER_TEMP/latest/update.json" 2> /dev/null || echo 0)"
-            if [[ "$found" =~ ^[0-9]+$ ]]; then latest="$found"; fi
+          if release="$(gh api "repos/$repo/releases/latest" 2> "$RUNNER_TEMP/latest/error")"; then
+            latest_tag="$(jq -r .tag_name <<< "$release")"
+            if jq -e '.assets | any(.name == "update.json")' <<< "$release" > /dev/null; then
+              gh release download "$latest_tag" --repo "$repo" --pattern update.json \
+                --dir "$RUNNER_TEMP/latest" --clobber
+              found="$(jq -r '.build // empty' "$RUNNER_TEMP/latest/update.json" 2> /dev/null || true)"
+              if [[ "$found" =~ ^[0-9]+$ ]]; then
+                latest="$found"
+              else
+                echo "::warning::The latest release $latest_tag's update.json names no build ('$found'): taken as build 0."
+              fi
+            else
+              echo "::warning::The latest release $latest_tag has no update.json: taken as build 0."
+            fi
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/latest/error"; then
+            echo "No release is the latest yet."
+          else
+            cat "$RUNNER_TEMP/latest/error" >&2
+            echo "::error::The latest release could not be read, so whether $tag is newer is not known. Re-run the job."
+            exit 1
           fi
           if (( build > latest )); then
             mark=--latest
