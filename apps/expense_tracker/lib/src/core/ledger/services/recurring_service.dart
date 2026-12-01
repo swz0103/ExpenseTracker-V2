@@ -228,9 +228,9 @@ final class RecurringService {
   /// Which entry written by hand on [day] stands for which item's
   /// booking ([enteredByHand]), by item id.
   Map<String, Entry> _byHand(DateTime day) {
-    // Exception to as-of-today: a booking written ahead, 預定, still books
-    // its day.
     final hand = [
+      // Exception to as-of-today: a booking written ahead, 預定, still
+      // books its day.
       for (final e in _entries.onDay(day))
         if (e.recurring == null) e,
     ];

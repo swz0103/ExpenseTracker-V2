@@ -1,3 +1,6 @@
+// Exception to file length: one reader walks a line through every kind
+// of entry a file may hold, sharing the accounts, refunds and ids found
+// so far; split, each part would pass that state back and forth.
 // Exception to shared words: the words a reader of a file's rows says of
 // a line it leaves out are kept beside the rule that leaves it out.
 import 'package:core/constants/category_colors.dart';

@@ -94,6 +94,13 @@ final class Import {
   /// How the file writes its 支出 amounts (D139), as the preview says
   /// ([plainSpendingWords], [signedSpendingWords]).
   final SpendingSigns signs;
+
+  /// What the preview says of [signs]; null for a file with no 支出.
+  String? get signsWords => switch (signs) {
+    SpendingSigns.none => null,
+    SpendingSigns.plain => plainSpendingWords,
+    SpendingSigns.signed => signedSpendingWords,
+  };
   final int skipped;
   final List<Account> accounts;
   final List<Category> categories;

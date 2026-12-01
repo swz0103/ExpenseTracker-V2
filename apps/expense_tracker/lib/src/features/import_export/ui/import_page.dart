@@ -332,12 +332,7 @@ class _ImportPageState extends State<_ImportPage> {
           found,
           chosen.totals((id) => widget.ledger.account(id).currency),
         ),
-        if (switch (found.signs) {
-              SpendingSigns.none => null,
-              SpendingSigns.plain => plainSpendingWords,
-              SpendingSigns.signed => signedSpendingWords,
-            }
-            case final signs?) ...[
+        if (found.signsWords case final signs?) ...[
           const SizedBox(height: Space.s2),
           Text(signs, style: mutedSmall),
         ],
