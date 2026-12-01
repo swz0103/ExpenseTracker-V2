@@ -11,6 +11,7 @@ import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/memory_keystore.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/core/ledger/models/broker_settings.dart';
 import 'package:expense_tracker/src/core/platform/preference_files.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/quick_action.dart';
@@ -150,41 +151,37 @@ void main() {
     expect(again.nudgeHour, 22);
   });
 
-  test("D136: the broker's least fees are NT\$20 and NT\$1 until set, "
-      'kept, and held to what a fee can be', () async {
-    expect((await open()).brokerMinimums, BrokerMinimums.standard);
-    await change((p) => p.update(minimumFee: 10, oddLotMinimumFee: 0));
-    expect(
-      (await open()).brokerMinimums,
-      const BrokerMinimums(boardLot: 10, oddLot: 0),
+  test("D146: the broker's terms an earlier version kept on the phone "
+      'are read once, held to range, and forgotten when the book takes '
+      'them', () async {
+    expect((await open()).legacyBroker, isNull);
+    file.writeAsStringSync(
+      '{"brokerDiscount": 2800, "minimumFee": -5, '
+      '"oddLotMinimumFee": ${highestMinimumFee + 1}}',
     );
-    final preferences = await open()
-      ..update(minimumFee: -5);
-    expect(preferences.brokerMinimums.boardLot, 0);
-    preferences.update(oddLotMinimumFee: highestMinimumFee + 1);
-    expect(preferences.brokerMinimums.oddLot, highestMinimumFee);
+    final preferences = await open();
+    expect(
+      preferences.legacyBroker,
+      const BrokerSettings(
+        discount: 2800,
+        minimums: BrokerMinimums(boardLot: 0, oddLot: highestMinimumFee),
+      ),
+    );
+    // Kept as read until the book takes them over.
+    preferences.update(appearance: Appearance.dark);
     await preferences.saved;
-    file.writeAsStringSync('{"appearance": "dark"}');
-    expect((await open()).brokerMinimums, BrokerMinimums.standard);
+    expect((await open()).legacyBroker?.discount, 2800);
+    final again = await open();
+    again.forgetLegacyBroker();
+    await again.saved;
+    expect((await open()).legacyBroker, isNull);
+    // One field alone is enough to bring over; the rest standard.
+    file.writeAsStringSync('{"minimumFee": 10}');
+    expect(
+      (await open()).legacyBroker,
+      const BrokerSettings(minimums: BrokerMinimums(boardLot: 10)),
+    );
   });
-
-  test(
-    "the broker's discount is 6折 until set, kept, and held to 0.01%-100%",
-    () async {
-      expect((await open()).brokerDiscount, 6000);
-      await change((p) => p.update(brokerDiscount: 2800));
-      expect((await open()).brokerDiscount, 2800);
-      final preferences = await open()
-        ..update(brokerDiscount: 0);
-      expect(preferences.brokerDiscount, 1);
-      preferences.update(brokerDiscount: 12000);
-      expect(preferences.brokerDiscount, 10000);
-      await preferences.saved;
-      // A file written before the setting existed reads as 6折.
-      file.writeAsStringSync('{"appearance": "dark"}');
-      expect((await open()).brokerDiscount, 6000);
-    },
-  );
 
   test('backups with photos wait for Wi-Fi until the person says otherwise '
       '(AND-05)', () async {
@@ -707,7 +704,6 @@ void main() {
       preferences.update(updateChecks: false);
       preferences.overviewSet(['flow']);
       preferences.update(autoLock: AutoLock.never);
-      preferences.update(brokerDiscount: 2800);
       preferences.update(started: true);
       expect(heard(), {
         PreferenceTopic.look: 1,
@@ -716,7 +712,6 @@ void main() {
         PreferenceTopic.updates: 1,
         PreferenceTopic.overview: 1,
         PreferenceTopic.lock: 1,
-        PreferenceTopic.trading: 1,
         PreferenceTopic.start: 1,
       });
     });

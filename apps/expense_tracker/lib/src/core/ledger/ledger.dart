@@ -23,6 +23,8 @@ import 'repositories/account_repository.dart';
 import 'repositories/budget_repository.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/draft_repository.dart';
+import 'repositories/book_settings_repository.dart';
+import 'commands/book_settings_commands.dart';
 import 'repositories/holding_repository.dart';
 import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
@@ -72,6 +74,8 @@ export 'repositories/account_repository.dart' show AccountReader;
 export 'repositories/budget_repository.dart' show BudgetReader;
 export 'repositories/category_repository.dart' show CategoryReader;
 export 'repositories/draft_repository.dart' show DraftReader;
+export 'repositories/book_settings_repository.dart' show BookSettingsReader;
+export 'commands/book_settings_commands.dart' show BookSettingsCommands;
 export 'repositories/recurring_repository.dart' show RecurringReader;
 export 'services/balance_service.dart' show BalanceService, NetWorth;
 export 'services/budget_service.dart'
@@ -112,9 +116,11 @@ final class Ledger extends ChangeNotifier {
     MarketHistory? history,
     Map<String, String> receipts = const {},
     Map<String, String> drafts = const {},
+    BrokerSettings? broker,
     ReadHoldings? readHoldings,
   }) : _clock = clock ?? (() => today),
        _drafts = DraftRepository(drafts),
+       _settings = BookSettingsRepository(broker: broker),
        _day = today,
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(
@@ -210,6 +216,9 @@ final class Ledger extends ChangeNotifier {
   /// The forms put aside in the composer, kept across a restart.
   final DraftRepository _drafts;
 
+  /// The settings kept in the book, so its backups carry them (D146).
+  final BookSettingsRepository _settings;
+
   /// The 隱藏金額 switch: amounts written as dots. Its changes reach the
   /// screens as a change of how amounts are shown, which leaves every sum
   /// worked out as it was.
@@ -226,6 +235,7 @@ final class Ledger extends ChangeNotifier {
   MarketDataReader get marketData => _market;
   ReceiptReader get receipts => _receipts;
   DraftReader get drafts => _drafts;
+  BookSettingsReader get settings => _settings;
 
   /// The transfers the screens open the composer on, from and into the
   /// main account, dated today.
@@ -436,6 +446,10 @@ final class Ledger extends ChangeNotifier {
     holdingRepository: _holdings,
     entryRepository: _entries,
   );
+  late final settingsCommands = BookSettingsCommands(
+    context: _context,
+    repository: _settings,
+  );
   late final attachmentCommands = AttachmentCommands(
     context: _context,
     receiptRepository: _receipts,
@@ -473,6 +487,7 @@ final class Ledger extends ChangeNotifier {
     _trash.replaceWith(fresh._trash.all);
     _receipts.replaceWith(fresh._receipts);
     _drafts.replaceWith(fresh._drafts);
+    _settings.replaceWith(fresh._settings);
     _market.replaceWith(fresh._market);
     _day = fresh.today;
     _holdings.replay(_entries.all, today: today, lenient: true);

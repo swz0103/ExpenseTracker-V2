@@ -69,16 +69,9 @@ const _following = <String, (Set<String>, String)>{
   ),
   'lib/src/app/about_section.dart': ({'updates'}, '自動檢查新版本.'),
   'lib/src/app/settings_page.dart': (
-    {
-      'look',
-      'reminders',
-      'phoneBackup',
-      'driveBackup',
-      'homeWidget',
-      'trading',
-    },
+    {'look', 'reminders', 'phoneBackup', 'driveBackup', 'homeWidget'},
     'The index cards say the look, the reminders on and the backups; '
-        '外觀與操作 says the widget and the discount.',
+        '外觀與操作 says the widget.',
   ),
   'lib/src/features/backup/ui/backup_section.dart': (
     {'phoneBackup', 'driveBackup'},
@@ -99,7 +92,7 @@ const _following = <String, (Set<String>, String)>{
     'The nudge time panel.',
   ),
   'lib/src/features/settings/ui/preferences_section.dart': (
-    {'look', 'homeWidget', 'trading'},
-    'The look, widget and discount panels.',
+    {'look', 'homeWidget'},
+    'The look and widget panels.',
   ),
 };

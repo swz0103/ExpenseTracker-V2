@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/category_refs.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_fields.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
@@ -140,6 +141,10 @@ void main() {
     final trashed = Trashed(entry, day, order: 1, letGo: day, spentOn: day);
     allKnown('trash', trashedToJson(trashed));
     allKnown('trash', trashedToJson(trashed, refs));
+    allKnown(
+      'setting',
+      brokerSettingsToJson(const BrokerSettings(discount: 2800)),
+    );
     // Each record above sets every field its kind has, so the fields
     // written are all the fields read: a field written that is not read
     // would be kept as one a later version wrote and merged back over
