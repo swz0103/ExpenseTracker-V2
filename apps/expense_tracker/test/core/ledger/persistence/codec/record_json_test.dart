@@ -380,4 +380,21 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('a loan keeps the day of its first payment, and one kept before had '
+      'none (D131)', () {
+    final loan = Account(
+      'car',
+      '車貸',
+      AccountKind.loan,
+      -120000,
+      loan: LoanTerms(rate: 0, months: 12, start: DateTime.utc(2026, 2, 15)),
+    );
+    final json = accountToJson(loan);
+    expect(json['loanStart'], '2026-02-15');
+    expect(accountFromJson(json).loan?.start, DateTime.utc(2026, 2, 15));
+    final older = {...json}..remove('loanStart');
+    expect(accountFromJson(older).loan?.start, isNull);
+    expect(accountFromJson(older).loan?.months, 12);
+  });
 }

@@ -53,6 +53,9 @@ abstract final class LoansWords {
   static String borrowed(String amount) => '原借 $amount';
   static String repaid(String amount) => '已還 $amount';
   static String monthly(String repay, String amount) => '$repay · 每月約 $amount';
+
+  /// 本金平均攤還: each month's payment is smaller, so this month's.
+  static String thisMonth(String repay, String amount) => '$repay · 本月 $amount';
   static const reconcile = '對帳';
   static const payments = '還款紀錄';
   static const pay = '記一筆還款';

@@ -105,14 +105,28 @@ class LoanPage extends StatelessWidget {
           _shown.money(principal - owed < 0 ? 0 : principal - owed),
         ),
       ],
-      if (loanPlan(
-            amount: principal,
-            rate: loan.rate,
-            months: loan.months,
-            repay: repay,
-          )
+      // What is still owed over the months left, once the first payment
+      // is known; before it, the loan as taken out (review 53, 2).
+      if (currentLoanPlan(
+                owed: owed,
+                rate: loan.rate,
+                months: loan.months,
+                repay: repay,
+                start: loan.start,
+                today: _book.today,
+              ) ??
+              (loan.start == null
+                  ? loanPlan(
+                      amount: principal,
+                      rate: loan.rate,
+                      months: loan.months,
+                      repay: repay,
+                    )
+                  : null)
           case final plan?)
-        LoansWords.monthly(repayName(repay), _shown.money(plan.first)),
+        repay == LoanRepay.principal
+            ? LoansWords.thisMonth(repayName(repay), _shown.money(plan.first))
+            : LoansWords.monthly(repayName(repay), _shown.money(plan.first)),
     ];
   }
 

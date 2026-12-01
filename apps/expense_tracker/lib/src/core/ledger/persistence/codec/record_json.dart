@@ -30,6 +30,7 @@ Map<String, Object?> accountToJson(Account a) => {
   'months': ?a.loan?.months,
   'repay': ?a.loan?.repay?.name,
   'payFrom': ?a.loan?.payFrom,
+  if (a.loan?.start case final start?) 'loanStart': _day(start),
   'brokerDiscount': ?a.brokerDiscount,
   if (a.closes.isNotEmpty)
     'closes': {
@@ -58,6 +59,10 @@ LoanTerms? _loanTerms(Map<String, Object?> json) {
       _ => null,
     },
     payFrom: _text(json, 'payFrom'),
+    start: switch (_text(json, 'loanStart')) {
+      final String day => _date(day),
+      null => null,
+    },
   );
   return terms.isEmpty ? null : terms;
 }

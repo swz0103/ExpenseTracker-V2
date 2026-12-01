@@ -214,4 +214,102 @@ void main() {
     expect(schedule[10], (payment: 0, interest: 0, principal: 0, balance: 0));
     expect(schedule[11], (payment: 0, interest: 0, principal: 0, balance: 0));
   });
+
+  group('the current period (review 53, 2)', () {
+    test('months gone from the first payment', () {
+      final start = DateTime.utc(2026, 1, 15);
+      expect(monthsGone(start, DateTime.utc(2026, 1, 10)), 0);
+      expect(monthsGone(start, DateTime.utc(2026, 1, 15)), 0);
+      // 14 February is a day short of a whole month.
+      expect(monthsGone(start, DateTime.utc(2026, 2, 14)), 0);
+      expect(monthsGone(start, DateTime.utc(2026, 2, 15)), 1);
+      expect(monthsGone(start, DateTime.utc(2027, 1, 20)), 12);
+      expect(monthsGone(start, DateTime.utc(2025, 12, 1)), 0);
+    });
+
+    test('what is owed now over the months left (probe P3)', () {
+      final start = DateTime.utc(2021, 10, 1);
+      // 1,200,000 at 2.5% over 120 months, five years gone, 600,000
+      // repaid early: 600,000 over the 60 months left is 10,648 a month.
+      expect(
+        currentLoanPlan(
+          owed: 600000,
+          rate: 250,
+          months: 120,
+          repay: LoanRepay.even,
+          start: start,
+          today: DateTime.utc(2026, 10, 1),
+        )!.first,
+        loanPlan(
+          amount: 600000,
+          rate: 250,
+          months: 60,
+          repay: LoanRepay.even,
+        )!.first,
+      );
+      expect(
+        loanPlan(
+          amount: 600000,
+          rate: 250,
+          months: 60,
+          repay: LoanRepay.even,
+        )!.first,
+        10648,
+      );
+      // 本金平均攤還 in month 61: owed 600,000, 60 months left:
+      // 600,000 / 60 = 10,000 principal + 600,000 * 2.5% / 12 = 1,250.
+      expect(
+        currentLoanPlan(
+          owed: 600000,
+          rate: 250,
+          months: 120,
+          repay: LoanRepay.principal,
+          start: start,
+          today: DateTime.utc(2026, 10, 1),
+        )!.first,
+        11250,
+      );
+      // A rate change to 3%: what is still owed over the months left,
+      // not the original loan again.
+      expect(
+        currentLoanPlan(
+          owed: 600000,
+          rate: 300,
+          months: 120,
+          repay: LoanRepay.even,
+          start: start,
+          today: DateTime.utc(2026, 10, 1),
+        )!.first,
+        loanPlan(
+          amount: 600000,
+          rate: 300,
+          months: 60,
+          repay: LoanRepay.even,
+        )!.first,
+      );
+      // No start, or the term over: none.
+      expect(
+        currentLoanPlan(
+          owed: 1,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.even,
+          start: null,
+          today: DateTime.utc(2026, 10, 1),
+        ),
+        isNull,
+      );
+      expect(
+        currentLoanPlan(
+          owed: 1,
+          rate: 0,
+          months: 12,
+          repay: LoanRepay.even,
+          start: DateTime.utc(2020, 1, 1),
+          today: DateTime.utc(2026, 10, 1),
+        ),
+        isNull,
+      );
+    });
+  });
 }
