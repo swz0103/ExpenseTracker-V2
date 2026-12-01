@@ -87,10 +87,20 @@ final class RecurringCommands {
   /// Books [item] on [day] (D66: the day pressed on the calendar), else on
   /// its pending day; a booking the ledger refuses, such as one in
   /// another currency with no rate for its day, throws a [RecordRefused].
-  void confirm(Recurring item, {DateTime? day}) {
+  ///
+  /// Only a day still open is booked (review 58 2): [day] one [item]
+  /// falls due on and has not booked or let go, or, with none given, its
+  /// pending day. With none open nothing is booked, and false is
+  /// returned: never a second booking dated today.
+  bool confirm(Recurring item, {DateTime? day}) {
+    final open = day == null
+        ? _recurringService.pendingDate(item) != null
+        : _recurringService.unpostedDates(item, from: day, to: day).isNotEmpty;
+    if (!open) return false;
     _entryCommands.add(
       _recurringService.booking(item, day: day).withId(_context.newId()),
     );
+    return true;
   }
 
   /// Most days of one item [bookDays] books in one go: what a daily item
