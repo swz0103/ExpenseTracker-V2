@@ -332,6 +332,27 @@ final class EntryBookkeeping {
     return errors.isEmpty ? null : errors;
   }
 
+  /// [e], just deleted on [today], as the trash keeps it: in its place
+  /// written, with the day it let go, and for a refund its spending's day
+  /// ([Trashed.spentOn], review 68 #1), the spending found in the book or
+  /// [among] those deleted with it.
+  Trashed trashed(
+    Entry e,
+    DateTime today,
+    DateTime? letGo, [
+    Iterable<Entry> among = const [],
+  ]) => Trashed(
+    e,
+    today,
+    order: _entries.orderOf(e.id),
+    letGo: letGo,
+    spentOn: switch (e.refundOf) {
+      final id? =>
+        (_entries.byId(id) ?? among.where((o) => o.id == id).firstOrNull)?.date,
+      null => null,
+    },
+  );
+
   /// [back] as it may come back: an entry linked to a recurring item
   /// whose day another entry has booked since comes back unlinked, the
   /// hand entry it was, so the day is not booked twice (review 73 #3a).
@@ -343,6 +364,7 @@ final class EntryBookkeeping {
     if (e.recurring == null) return false;
     // Out of the book, the day it stood for is the one its deletion kept.
     final day = letGoOf({e.id})[e.id] ?? dayOf(e.date);
+    // Exception to as-of-today: a booking dated ahead books its day too.
     return _entries.all.any(
       (o) =>
           o.id != e.id &&
@@ -371,6 +393,8 @@ final class EntryBookkeeping {
           if (spentOn[e.id] case final was)
             if (was == null || dayOf(e.date).isBefore(dayOf(was))) e.id,
     };
+    // Not linked again to a day booked since (review 73 #3a).
+    back.setAll(0, unlinkedWhereBooked(back));
     try {
       check(back, back: true, backDated: backDated);
       return true;

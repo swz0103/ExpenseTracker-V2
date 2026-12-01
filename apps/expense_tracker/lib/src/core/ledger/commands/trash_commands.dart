@@ -199,7 +199,6 @@ final class TrashCommands {
     for (final t in back) {
       put.add(_shared(t.entry, put));
     }
-    put.setAll(0, _book.unlinkedWhereBooked(put));
     if (!_book.tryCheck(put)) return null;
     final before = _trash.all;
     _trash.removeAll(back);

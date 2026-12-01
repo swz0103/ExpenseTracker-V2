@@ -54,9 +54,7 @@ final class JournalKeeper {
     ModuleRegistry? modules,
   }) : _modules = modules ?? ModuleRegistry();
 
-  /// The modules' contributions (their balance-sheet claims) the
-  /// journal's reader takes in, installed once by the app's composition
-  /// root (app/modules.dart) and shared with the screens.
+  /// The modules (their balance-sheet claims), installed once (app/modules.dart).
   final ModuleRegistry _modules;
 
   /// Told of each fault of the journal's work, as it is logged: a page of
