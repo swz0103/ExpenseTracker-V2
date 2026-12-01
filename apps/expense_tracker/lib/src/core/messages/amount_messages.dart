@@ -77,6 +77,7 @@ String rateOfDay(
     '臺銀 ${formatDay(day, today: today)} ${_side(selling)} ${exchangeRate(rate)}';
 
 /// A category's spending against last year's same stretch, read aloud
-/// (review 47 3): 較去年同期多 5%, or 少.
+/// (review 47 3): 較去年同期多 5%, or 少; 與去年同期持平 for no change
+/// (review 67 6).
 String changeOnLastYearWords(int change) =>
-    '較去年同期${change >= 0 ? '多' : '少'} ${change.abs()}%';
+    change == 0 ? '與去年同期持平' : '較去年同期${change > 0 ? '多' : '少'} ${change.abs()}%';

@@ -32,4 +32,10 @@ void main() {
       '臺銀 2025/3/9 即期買入 30',
     );
   });
+
+  test('review 67 6: no change on last year reads 持平', () {
+    expect(changeOnLastYearWords(5), '較去年同期多 5%');
+    expect(changeOnLastYearWords(-12), '較去年同期少 12%');
+    expect(changeOnLastYearWords(0), '與去年同期持平');
+  });
 }
