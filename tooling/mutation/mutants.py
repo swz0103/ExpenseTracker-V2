@@ -12,7 +12,9 @@ AREAS = {
  'entries': ('packages/ledger/entries', 'dart test'),
  'domain':  ('packages/domain', 'dart test'),
  'balance': flt('test/core/ledger/services/balance_service_test.dart', ASOF),
- 'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF),
+ # The report service stays in the app; the report's calc is the reports
+ # module's (modules/reports/lib/calc), read by the app's report tests.
+ 'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/features/reports'),
  'budget':  flt('test/core/ledger/services/budget_service_test.dart', ASOF),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
@@ -417,6 +419,12 @@ M('report',RSV,"_cache.remember(('owedBy', person, _today()), () {","_cache.reme
 M('report',RSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
 M('report',RSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
 M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.merchant] = (counts[e.merchant] ?? 0) + 2;')
+# The report's calc, in the reports module (P4-2).
+RC = 'modules/reports/lib/calc/'
+M('report',RC+'period_tally.dart','expense += spent;','expense -= spent;')
+M('report',RC+'period_tally.dart','if (isPlanned(e, today)) {','if (false) {')
+M('report',RC+'report.dart','final lastExpense = before.expense;','final lastExpense = tally.expense;')
+M('report',RC+'comparison.dart','int get left => income - expense;','int get left => income + expense;')
 
 # ---------------- budget ----------------
 BU = SVC + 'budget_service.dart'
