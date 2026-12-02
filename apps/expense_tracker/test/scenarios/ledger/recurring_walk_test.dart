@@ -347,4 +347,63 @@ void main() {
     }
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
+
+  test('R90-1: a never-booked item, saved now or kept from before, keeps '
+      'every day it was asked for across the turns of the month', () {
+    final failures = <String>[];
+    for (var seed = 0; seed < 200; seed++) {
+      final rnd = Random(seed);
+      var now = DateTime.utc(2025, 1 + rnd.nextInt(12), 1 + rnd.nextInt(28));
+      final weekly = rnd.nextInt(4) == 0;
+      // A start set back, the day it is made, or ahead.
+      final start = now.add(Duration(days: rnd.nextInt(120) - 60));
+      final item = Recurring(
+        id: 'it',
+        name: 'it',
+        amount: 500,
+        day: weekly ? 1 + rnd.nextInt(7) : start.day,
+        unit: weekly ? RepeatUnit.week : RepeatUnit.month,
+        account: 'bank',
+        category: '居家',
+        start: start,
+      );
+      // Kept from before (given its first month by book step 8), or saved
+      // today.
+      final kept = rnd.nextBool();
+      final ledger = Ledger(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+        categories: [Category('居家', 'home', 0xFF5B8DB0)],
+        entries: const [],
+        holdings: const [],
+        budgets: const [],
+        recurring: kept ? [item.copyWith(firstDue: item.startMonth)] : const [],
+      );
+      if (!kept) ledger.recurringCommands.saveRecurring(item);
+      Set<DateTime> asked() => ledger.recurringService
+          .unpostedDates(
+            ledger.recurring.all.single,
+            from: DateTime.utc(2024, 1, 1),
+            to: now,
+          )
+          .toSet();
+      var before = asked();
+      for (var step = 0; step < 30; step++) {
+        now = now.add(Duration(days: 1 + rnd.nextInt(20)));
+        ledger.checkDay();
+        final after = asked();
+        final lost = before.difference(after);
+        if (lost.isNotEmpty) {
+          failures.add(
+            'seed $seed (${kept ? 'kept' : 'saved'}) on $now: '
+            'no longer asked for $lost',
+          );
+          break;
+        }
+        before = after;
+      }
+    }
+    expect(failures, isEmpty, reason: failures.take(5).join('\n'));
+  });
 }

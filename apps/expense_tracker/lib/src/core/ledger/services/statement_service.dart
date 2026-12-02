@@ -1,10 +1,10 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, BusinessDayAnswer, taiwanHolidays;
 import 'package:domain/credit_cards.dart' show CardBillStatus, cardBillStatus;
+import 'package:ledger_accounts/billing.dart' show BillingPolicy;
 
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
-import '../card_cycle.dart';
 import '../cache/topic.dart';
 import '../models/models.dart';
 import '../repositories/account_repository.dart';
@@ -24,6 +24,7 @@ final class StatementService {
     required EntryReader entries,
     required AccountReader accounts,
     required BalanceService balanceService,
+    required this.billing,
     required this._cache,
     required this._today,
   }) : _balances = balanceService,
@@ -34,6 +35,9 @@ final class StatementService {
   final AccountReader _accounts;
   final BalanceService _balances;
   final QueryCache _cache;
+
+  /// How a card bills: the one policy a card's page and 我的帳戶 read too.
+  final BillingPolicy billing;
   final DateTime Function() _today;
 
   /// The card comes in as an argument: its own changes are not read, so
@@ -43,11 +47,11 @@ final class StatementService {
   /// How much of [e] has reached its card's statements by [at]: all of
   /// it, or the instalments billed so far.
   int billed(Entry e, DateTime at) =>
-      _accounts.resolve(e.account).billed(e, at);
+      billing.billed(_accounts.resolve(e.account), e, at);
 
   /// How many instalments of [e] have been billed by [at].
   int billedPeriods(Entry e, DateTime at) =>
-      _accounts.resolve(e.account).billedPeriods(e, at);
+      billing.billedPeriods(_accounts.resolve(e.account), e, at);
 
   /// The last day whose statement closes are behind: a statement closes
   /// at the end of its day, so one closing today is still open.
@@ -55,12 +59,11 @@ final class StatementService {
 
   /// The last closed statement of [card]: its first and last day and when
   /// it must be paid.
-  (DateTime, DateTime, DateTime) statement(Account card) =>
-      _cache.remember(('statement', card.id, closedBy), () {
-        final end = card.closingOn(closedBy);
-        final (start, due) = card.cycleEnding(end);
-        return (start, end, due);
-      }, reads: _cardTopics);
+  (DateTime, DateTime, DateTime) statement(Account card) => _cache.remember(
+    ('statement', card.id, closedBy),
+    () => billing.closedBy(card, closedBy),
+    reads: _cardTopics,
+  );
 
   /// Where the last statement of [card] stands today, as
   /// [cardBillStatus] decides it: the one answer every screen shows.
