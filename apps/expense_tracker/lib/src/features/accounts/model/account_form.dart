@@ -5,6 +5,7 @@
 // state; it reads balances and writes accounts and entries (ADR-0013).
 
 import 'package:core/foundation_values.dart' show Currency;
+import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
 import 'package:core/money/amount_parser.dart';
 import 'package:core/percent/percent.dart' show rateText;
 import 'package:domain/credit_cards.dart' show CardSchedule;
@@ -45,7 +46,7 @@ final class AccountForm {
       color = old?.color,
       rate = rateText(_termsOf(ledger, old)?.rate),
       months =
-          '${monthsAsTheyStand(_termsOf(ledger, old), () => ledger.balanceService.loanProgress(old!)) ?? ''}',
+          '${monthsAsTheyStand(_termsOf(ledger, old), () => LoanProgress.of(ledger.balanceService.loanStanding(old!))) ?? ''}',
       repay = _termsOf(ledger, old)?.repay ?? LoanRepay.even,
       payFrom = _termsOf(ledger, old)?.payFrom,
       start = old == null ? null : ledger.balanceService.loanStart(old),
@@ -243,15 +244,14 @@ final class AccountForm {
     // as saving would keep it, as the loan's page counts (review 76, 2).
     // The count as typed (D144) or worked out, as the loan's page reads
     // it.
-    final old? when start != null || keptAnchor != null =>
-      ledger.balanceService
-          .loanProgress(
-            old,
-            terms: loanTerms,
-            start: start,
-            borrowed: typedPrincipal,
-          )
-          .plan,
+    final old? when start != null || keptAnchor != null => LoanProgress.of(
+      ledger.balanceService.loanStanding(
+        old,
+        terms: loanTerms,
+        start: start,
+        borrowed: typedPrincipal,
+      ),
+    ).plan,
     _ => loanPlan(
       amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
       rate: typedRate,

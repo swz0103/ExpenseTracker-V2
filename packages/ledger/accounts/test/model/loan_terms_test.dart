@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/model/loan_terms.dart';
+import 'package:test/test.dart';
+import 'package:ledger_accounts/model/loan_terms.dart';
 
 void main() {
   test('terms with nothing given are empty; any one given is not', () {
