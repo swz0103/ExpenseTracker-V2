@@ -38,6 +38,19 @@ void main() {
       e.id,
   ];
 
+  test('review 91, R91-2: 全部 is a copy, not the book\'s live list', () {
+    final live = FakeBook(entries: [_entry('a', DateTime.utc(2026, 3, 1))]);
+    final all = exportEntries(
+      live,
+      ExportSpan.all,
+      today: live.today,
+      from: live.today,
+      to: live.today,
+    );
+    live.entries.add(_entry('b', DateTime.utc(2026, 3, 2)));
+    expect([for (final e in all) e.id], ['a']);
+  });
+
   test('each span is read from the months it covers, a year whole, '
       '預定 entries too', () {
     expect(ids(ExportSpan.month), ['d']);

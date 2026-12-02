@@ -35,8 +35,10 @@ List<Entry> exportEntries(
     ExportSpan.year => [
       ...months(DateTime.utc(today.year), DateTime.utc(today.year, 12)),
     ],
-    // Exception to as-of-today: an export.
-    ExportSpan.all => book.entries,
+    // Exception to as-of-today: an export. A copy: the book's list is a
+    // live view, and the writing apart reads it across awaits (review 91,
+    // R91-2).
+    ExportSpan.all => book.entries.toList(),
     ExportSpan.custom => [
       // Days, not instants: the entry's, [from]'s and [to]'s own fields.
       for (final e in months(from, to))
