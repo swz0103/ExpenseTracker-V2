@@ -5,6 +5,7 @@ import 'dart:collection';
 
 import '../models/models.dart';
 import '../portfolio.dart';
+import 'entry_reader.dart' show EntryReader;
 
 /// The holdings split by [holdingStatus]: the one filter every list and
 /// count of holdings uses.
@@ -301,6 +302,7 @@ final class HoldingRepository implements HoldingReader {
     required DateTime today,
     bool lenient = false,
   }) {
+    _followed = null;
     if (lenient) return adopt(readHoldings(_start, entries, today));
     if (_newlyShort(entries) case final short?) {
       // Every trade, the later ones too, must hold together; an old
@@ -312,9 +314,72 @@ final class HoldingRepository implements HoldingReader {
     _withChanges = null;
   }
 
+  /// The entries' [EntryReader.holdingsVersion] and the day [replayChanged]
+  /// last left the holdings as a [replay] of every entry would; null when the holdings were since replaced otherwise.
+  (int, DateTime)? _followed;
+
+  /// [replay] of every entry of [entries] (not leniently), working out
+  /// again only the stocks whose entries changed since the last call when
+  /// it can (review 93, R93-2: a trade's save replayed every stock's
+  /// trades, twice, 40 ms at 100,000 entries): their trades alone are
+  /// replayed, checked for a trade newly short, and spliced in
+  /// ([Portfolio.spliced]). The same holdings, and the same [OversoldTrade]
+  /// thrown, as the whole replay: the stocks left as they were held
+  /// together already, every short trade among them tolerated, and one
+  /// stock's trades never touch another's. The whole replay still runs
+  /// for the first call after the holdings were read or replayed
+  /// otherwise, a new day or starting positions, and a change of the
+  /// entries not followed one by one.
+  void replayChanged(EntryReader entries, {required DateTime today}) {
+    final version = entries.holdingsVersion;
+    final codes = switch (_followed) {
+      (final since, final day) when day == today && _portfolio != null =>
+        entries.holdingsChangedSince(since),
+      _ => null,
+    };
+    if (codes == null) {
+      replay(entries.all, today: today);
+    } else if (codes.isNotEmpty) {
+      _replayCodes(codes, entries, today);
+    }
+    _followed = (version, today);
+  }
+
+  /// [replay] of the trades of the stocks [codes] alone, spliced into
+  /// the holdings kept.
+  void _replayCodes(Set<String> codes, EntryReader entries, DateTime today) {
+    // In the order written, as the whole book holds them.
+    // Exception to as-of-today: every trade is checked for one newly short,
+    // as the whole replay does; those that count today are replayed below.
+    final trades = [for (final code in codes) ...entries.ofHolding(code)]
+      ..sort((a, b) => entries.orderOf(a.id).compareTo(entries.orderOf(b.id)));
+    final start = [
+      for (final h in _start)
+        if (codes.contains(h.code)) h,
+    ];
+    final all = Portfolio.replay(start, trades, lenient: true);
+    for (final id in all.leftOut) {
+      if (!_tolerated.contains(id)) {
+        throw OversoldTrade(trades.firstWhere((e) => e.id == id));
+      }
+    }
+    final counted = countedOn(trades, today).toList();
+    final now = counted.length == trades.length
+        ? all
+        : Portfolio.replay(start, counted, lenient: true);
+    _portfolio = Portfolio.spliced(_replayed, now, codes, _start, (a, b) {
+      final byDate = a.date.compareTo(b.date);
+      return byDate != 0
+          ? byDate
+          : entries.orderOf(a.id).compareTo(entries.orderOf(b.id));
+    });
+    _withChanges = null;
+  }
+
   /// Takes [read] as the holdings: a book read elsewhere ([readHoldings],
   /// on the book's worker as it opens, D51), as [replay] with `lenient`.
   void adopt(ReadHoldings read) {
+    _followed = null;
     _tolerated
       ..clear()
       ..addAll(read.tolerated);
@@ -326,6 +391,7 @@ final class HoldingRepository implements HoldingReader {
   /// Takes new starting positions; [replay] follows before the holdings
   /// are read again.
   void replaceStart(Iterable<Holding> start) {
+    _followed = null;
     final copy = [...start];
     _start
       ..clear()
