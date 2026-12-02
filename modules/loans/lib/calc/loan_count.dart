@@ -20,8 +20,10 @@ const holdAhead = 2;
 
 /// Where a loan's count stands ([settledPeriods]): the periods settled,
 /// and the periods paid ahead and held for their payment days (預繳),
-/// with the principal held for them.
-typedef LoanCount = ({int settled, int ahead, int held});
+/// with the principal held for them; and, while they are held, what the
+/// repayment that paid them ahead paid beyond them as a prepayment
+/// (`prepaid`, review 103, 5: 預繳 1 期，其餘 9,000 提前還本金).
+typedef LoanCount = ({int settled, int ahead, int held, int prepaid});
 
 /// D151, the count of a loan's periods paid. Periods paid are the
 /// payment days the person has settled. One rule, for a loan with the
@@ -33,7 +35,8 @@ typedef LoanCount = ({int settled, int ahead, int held});
 ///   the terms last changed), as [paymentsMade] works them out.
 /// * A repayment that says its period (記一筆還款, or 一般還款 of
 ///   several periods, which says the last it pays) settles every period
-///   up to it: what it says is the count from then on, not a floor. What
+///   up to it (those held ahead for it first: their money pays them): what
+///   it says is the count from then on, not a floor. What
 ///   it paid beyond those periods' principal is principal paid ahead,
 ///   as its answer chose (縮短年限 or 降低月付金, D145); one that says a
 ///   period already settled pays principal only.
@@ -60,8 +63,8 @@ typedef LoanCount = ({int settled, int ahead, int held});
 ///   after its day, so a loan whose first payment booked is not its
 ///   first payment counts on from the person's count.
 /// * On a loan paying interest only, principal paid back settles no
-///   period: only a period said, or the calendar for a loan with no count
-///   of its own.
+///   period: the count is the calendar's, from the person's count when
+///   given (review 103, 4), or a period said beyond it.
 /// * A loan paid off is paid: its last repayment pays every period left
 ///   (`LoanProgress.periodsPaid`, review 99, 2).
 ///
@@ -90,6 +93,8 @@ LoanCount settledPeriods({
   var interestPaid = 0;
   // The principal of each period paid ahead, held for its payment day.
   final ahead = <int>[];
+  // What the repayment that last paid periods ahead paid beyond them.
+  var beside = 0;
   LoanPeriod? next(DateTime day) {
     final kept =
         keep != null && keepFrom != null && !day.isBefore(dayOf(keepFrom));
@@ -115,6 +120,12 @@ LoanCount settledPeriods({
     final day = dayOf(r.day);
     takeAhead(day);
     if (r.period case final said?) {
+      // The periods held ahead up to the one it says are paid by what was
+      // held for them, not again by this (review 103, 1).
+      while (ahead.isNotEmpty && settled < said) {
+        owed -= ahead.removeAt(0);
+        settled++;
+      }
       // Its interest, for each period it settles, when booked whole.
       final period = next(day);
       final periods = max(1, said - settled);
@@ -167,7 +178,8 @@ LoanCount settledPeriods({
       // measured as [next] measures a period: against what is owed beyond
       // the periods already held (review 99, 1), at the payment kept for a
       // shortened term (review 99, 3), and only whole: a fraction of a
-      // period is the prepayment's (review 99, 6). Past [holdAhead] the
+      // period is the prepayment's (review 99, 6), but for a slack of
+      // NT$10 or a hundredth of the payment (review 103, 3). Past [holdAhead] the
       // rest is a prepayment whatever it holds, so the walk stops there.
       final held = <int>[];
       var rest = money;
@@ -185,14 +197,20 @@ LoanCount settledPeriods({
         );
         if (period == null || period.principal <= 0) break;
         final worth = r.whole ? period.payment : period.principal;
-        if (rest < worth) break;
-        held.add(period.principal);
-        rest -= worth;
+        // A few dollars short of the app's estimate is still the period
+        // (review 103, 3): the bank's own figure rounds apart from ours.
+        final slack = max(10, period.payment ~/ 100);
+        if (rest + slack < worth) break;
+        final paidHere = min(rest, worth);
+        final principal = r.whole ? paidHere - period.interest : paidHere;
+        held.add(min(period.principal, max(0, principal)));
+        rest -= paidHere;
         base -= period.principal;
       }
       if (held.isNotEmpty && ahead.length + held.length <= holdAhead) {
         ahead.addAll(held);
         money = rest;
+        beside = rest;
       }
     }
     // The last repayment of a loan paid off pays its last period, what
@@ -213,5 +231,6 @@ LoanCount settledPeriods({
     settled: settled,
     ahead: ahead.length,
     held: ahead.fold(0, (sum, p) => sum + p),
+    prepaid: ahead.isEmpty ? 0 : beside,
   );
 }

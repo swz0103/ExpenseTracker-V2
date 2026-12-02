@@ -301,7 +301,8 @@ int paymentsMade(
   keep: keep,
 ).settled;
 
-/// [paymentsMade], with the periods paid ahead and held (D151).
+/// [paymentsMade], with the periods paid ahead and held (D151); [paidOff]
+/// as the bank has it when known (review 103, 2), else by [terms]' owed.
 LoanCount loanCount(
   DateTime start,
   DateTime today, {
@@ -314,6 +315,7 @@ LoanCount loanCount(
   int? borrowed,
   DateTime? prepaidOn,
   int? keep,
+  bool? paidOff,
 }) {
   final day = dayOf(today);
   final first = dayOf(start);
@@ -336,7 +338,7 @@ LoanCount loanCount(
   ]..sort((a, b) => a.day.compareTo(b.day));
   final calendar = before;
   if (booked.isEmpty || terms == null || terms.repay == LoanRepay.interest) {
-    return (settled: calendar, ahead: 0, held: 0);
+    return (settled: calendar, ahead: 0, held: 0, prepaid: 0);
   }
   final changed = since == null ? null : dayOf(since);
   final fromChange = changed != null && changed.isAfter(booked.first.day);
@@ -393,6 +395,7 @@ LoanCount loanCount(
           ),
     terms.months,
   );
+  final off = paidOff ?? terms.owed <= 0;
   final reckoned = settledPeriods(
     count: earlier,
     owing: terms.owed + back,
@@ -404,14 +407,13 @@ LoanCount loanCount(
     today: day,
     keepFrom: prepaidOn,
     keep: keep,
-    paidOff: terms.owed <= 0,
+    paidOff: off,
   );
   return (
-    settled: terms.owed > 0
-        ? min(reckoned.settled, terms.months - 1)
-        : reckoned.settled,
+    settled: !off ? min(reckoned.settled, terms.months - 1) : reckoned.settled,
     ahead: reckoned.ahead,
     held: reckoned.held,
+    prepaid: reckoned.prepaid,
   );
 }
 
