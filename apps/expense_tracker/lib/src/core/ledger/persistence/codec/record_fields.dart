@@ -104,6 +104,7 @@ const recordFields = <String, Set<String>>{
     'byHand',
     'openFrom',
     'firstDue',
+    'movedBack',
   },
   'trash': {'on', 'entry', 'letGo', 'spentOn'},
   // The book's settings (D146), book_settings_json.dart.
