@@ -1,6 +1,7 @@
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:domain/data_exchange.dart' show DayProblem, InvoiceRefusal;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:ledger_import_export/model/words.dart';
@@ -132,5 +133,93 @@ void main() {
       startsWith('舊；'),
     );
     expect(importEstimatedWords(FoundOn.today, oldBoard: '舊'), isNot('舊'));
+  });
+
+  test('a refund with no 退款對象 takes back the latest spending of its '
+      'account up to its day with enough left, the same shop\'s first; of '
+      'one day\'s, the first written, the book\'s before the file\'s; '
+      'spending read after the first refund is found too (R86-2)', () {
+    Entry spent(String id, int day, String shop, {String account = 'cash'}) =>
+        Entry(
+          id: id,
+          date: DateTime.utc(2026, 10, day),
+          type: EntryType.expense,
+          amount: 100,
+          account: account,
+          category: '飲食日常',
+          merchant: shop,
+        );
+    final book = FakeBook(
+      entries: [
+        spent('late', 9, '乙店'),
+        spent('tie1', 5, '甲店'),
+        spent('tie2', 5, '甲店'),
+        spent('early', 2, '甲店'),
+        spent('other', 8, '甲店', account: 'card'),
+      ],
+    );
+    final found = importCsv(
+      book,
+      '日期,類型,金額,帳戶,商家,備註,分類\n'
+      '2026-10-06,退款,10,現金,,a,\n'
+      '2026-10-09,退款,10,現金,甲店,b,\n'
+      '2026-10-09,退款,10,現金,丙店,c,\n'
+      '2026-10-05,支出,100,現金,甲店,d,飲食日常\n'
+      '2026-10-05,退款,95,現金,甲店,e,\n'
+      '2026-10-05,退款,95,現金,甲店,f,\n'
+      '2026-10-05,退款,95,現金,甲店,g,\n'
+      '2026-10-01,退款,10,現金,甲店,h,\n'
+      '2026-10-09,退款,500,現金,,i,\n',
+      fallback: 'cash',
+    );
+    String? of(String note) =>
+        found.entries.firstWhere((e) => e.note == note).refundOf;
+    // The latest of any shop, then the same shop's though older, then
+    // the latest when no spending is at that shop.
+    expect(of('a'), 'tie1');
+    expect(of('b'), 'tie1');
+    expect(of('c'), 'late');
+    // Of 5 October's, the book's first with enough left (tie1 has 80
+    // after a and b), then the file's own, read after the first refund;
+    // then an earlier day's.
+    final d = found.entries.firstWhere((e) => e.note == 'd').id;
+    expect([of('e'), of('f'), of('g')], ['tie2', d, 'early']);
+    // None on or before its day, and none with that much left: income.
+    expect(
+      found.entries.where((e) => e.note == 'h' || e.note == 'i'),
+      everyElement(isA<Entry>().having((e) => e.refundOf, 'refundOf', isNull)),
+    );
+  });
+
+  test('every transfer with a fee into a loan books it as the interest '
+      'the book last booked for it (R86-2)', () {
+    final book = FakeBook(
+      categories: [
+        Category('房貸利息', 'other', 1),
+        Category(feeCategory, 'other', 1),
+      ],
+      entries: [
+        Entry(
+          id: 'paid',
+          date: DateTime.utc(2026, 9, 1),
+          type: EntryType.transfer,
+          amount: 1000,
+          account: 'cash',
+          to: 'loan',
+          fee: 10,
+          feeAs: '房貸利息',
+          category: '',
+        ),
+      ],
+    );
+    final found = importCsv(
+      book,
+      '日期,類型,金額,帳戶,轉入帳戶,手續費\n'
+      '2026-10-01,轉帳,1000,現金,房貸,12\n'
+      '2026-10-02,轉帳,1000,現金,房貸,0\n'
+      '2026-10-03,轉帳,1000,現金,房貸,13\n',
+      fallback: 'cash',
+    );
+    expect([for (final e in found.entries) e.feeAs], ['房貸利息', null, '房貸利息']);
   });
 }
