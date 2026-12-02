@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recurring/calc/period_status.dart';
 import 'package:ledger_recurring/calc/recurring_schedule.dart';
 
+import 'package:ledger_recurring/calc/recurring_totals.dart';
+
+import '../support/fake_reads.dart';
 import '../support/month.dart';
 
 void main() {
@@ -65,5 +68,29 @@ void main() {
       DateTime.utc(2026, 12, 1),
       DateTime.utc(2027, 1, 1),
     ]);
+  });
+
+  test('R87-1: a day before the item\'s first open month is not asked for: '
+      'never 到期, not still to come, not the day shown first', () {
+    // Rent's first month asked for is November; Netflix is asked always.
+    final book = FakeReads(
+      [rent, netflix],
+      worths: {'nf': 480},
+      opens: {'rent': DateTime.utc(2026, 11, 1)},
+    );
+    final september = monthPlan(book, 2026, 9);
+    final first = september[1]!.single;
+    expect(first.asked, isFalse);
+    expect(first.open, isFalse);
+    expect(first.settled, isFalse);
+    expect(first.dueOn(today), isFalse);
+    expect(september[25]!.single.dueOn(today), isTrue);
+    expect(RecurringTotals(book, today: today).toCome(september), 480);
+    // October: rent on the 1st is not asked for, so Netflix's 25th is
+    // the day with something to book.
+    final october = monthPlan(book, 2026, 10);
+    final late = DateTime.utc(2026, 10, 28);
+    expect(firstShown(october, late, 2026, 10), 25);
+    expect(monthPlan(book, 2026, 11)[1]!.single.asked, isTrue);
   });
 }
