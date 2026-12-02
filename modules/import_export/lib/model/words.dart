@@ -225,6 +225,15 @@ String flipSpendingWords({required bool signed}) =>
 String importRefundTargetWords(String id, String why) =>
     '「${ExchangeColumn.refundOf.name}」$id：$why';
 
+/// Why a refund line is left out whose 退款對象 [id] neither the book nor
+/// the file holds (review 100, R100-3): in the trash ([trashed]) or not
+/// there at all. It is never taken back from another purchase.
+String importRefundTargetMissingWords(String id, {required bool trashed}) =>
+    importRefundTargetWords(
+      id,
+      trashed ? '原支出在「最近刪除」，請先放回再匯入' : '帳本和檔案裡都沒有這筆原支出',
+    );
+
 /// A line of a CSV whose 當沖 cell says neither yes nor no.
 final importDayTradeWords = '「${ExchangeColumn.dayTrade.name}」看不懂，請填「是」或留空';
 

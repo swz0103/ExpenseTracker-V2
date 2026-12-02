@@ -401,6 +401,29 @@ void main() {
     }
   });
 
+  test('review 100, R100-3: a 退款對象 not found leaves the line out, said '
+      'why, never on another purchase', () {
+    const text =
+        '日期,類型,金額,帳戶,分類,商家,編號,退款對象\n'
+        '2026-10-04,退款,200,現金,飲食日常,,r1,gone123\n';
+    for (final trashed in [false, true]) {
+      final found = _csv(
+        FakeBook(
+          entries: [_spent('x', 900, shop: '鼎泰豐')],
+          trashed: {if (trashed) 'gone123'},
+        ),
+        text,
+      );
+      expect(found.entries, isEmpty, reason: '$trashed');
+      expect(found.problems, [
+        ImportLineWords.skipped(
+          2,
+          importRefundTargetMissingWords('gone123', trashed: trashed),
+        ),
+      ], reason: '$trashed');
+    }
+  });
+
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '
       'and the mark is what a later import finds', () {
     final book = FakeBook();
@@ -624,8 +647,11 @@ void main() {
       '2026-10-05,退款,30,現金,nope,\n'
       '2026-10-05,奇怪,30,現金,,\n',
     );
-    expect(found.entries.where((e) => e.isRefund), hasLength(3));
-    expect(found.problems, hasLength(2));
+    // A 退款對象 not found (nope) is left out, not taken back from the
+    // latest purchase (review 100, R100-3).
+    expect(found.entries.where((e) => e.isRefund), hasLength(2));
+    expect(found.problems, hasLength(3));
+    expect(found.problems[1], contains('nope'));
     expect(found.problems.last, contains('奇怪'));
   });
 

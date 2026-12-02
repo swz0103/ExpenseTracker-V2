@@ -662,6 +662,14 @@ final class ImportReader {
     final Entry? linked = named.isEmpty
         ? null
         : _byFileId[named] ?? book.entry(named);
+    // A 退款對象 written and not found is left out, said why, never taken
+    // back from the latest purchase instead (review 100, R100-3).
+    if (named.isNotEmpty && linked == null) {
+      return importRefundTargetMissingWords(
+        named,
+        trashed: book.inTrash(named),
+      );
+    }
     final Entry original;
     if (linked != null) {
       // What is left of it to give back is weighed by the write rules,
