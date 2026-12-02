@@ -67,6 +67,22 @@ void main() {
     expect(repo.holdingsChangedSince(h), {'1101'});
   });
 
+  test('after untracked changes, saves are followed one by one again, '
+      'whatever the generation (R102-2: the web gave up after the first)', () {
+    final repo = EntryRepository([spend(0)]);
+    for (var round = 0; round < 3; round++) {
+      // A reload or a large import: the indexes thrown away again.
+      repo.addAll([for (var i = 0; i < 70; i++) spend(1000 * round + i + 1)]);
+      final v = repo.versionOf('cash');
+      final h = repo.holdingsVersion;
+      repo
+        ..add(spend(5000 + round))
+        ..add(spend(6000 + round, holding: '110$round'));
+      expect(repo.changesOf('cash', v)?.length, 2, reason: 'round $round');
+      expect(repo.holdingsChangedSince(h), {'110$round'});
+    }
+  });
+
   test('a balance follows a batch import (the web showed 99,900)', () {
     final today = DateTime.utc(2026, 10, 15);
     final entries = EntryRepository();
