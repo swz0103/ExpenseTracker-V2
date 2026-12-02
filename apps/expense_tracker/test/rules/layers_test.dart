@@ -409,6 +409,25 @@ export 'package:ledger_loans/b.dart' show B;
     }
   });
 
+  test('no bit shift of 32 or more: the web works bitwise in 32 bits', () {
+    // On the web (dart2js) `x << 32` is 0 and `|` keeps 32 bits: a
+    // version packed so lost its generation and a batch import left a
+    // balance stale (review 102, R102-1). Pack by multiplying instead
+    // (`EntryVersion`).
+    final wide = RegExp(r'(<<|>>>?)\s*(3[2-9]|[4-9]\d|\d{3,})\b');
+    for (final file in imports.keys) {
+      final lines = File(file).readAsLinesSync();
+      for (final (i, line) in lines.indexed) {
+        if (line.trimLeft().startsWith('//')) continue;
+        expect(
+          wide.hasMatch(line),
+          isFalse,
+          reason: '$file:${i + 1} shifts by 32 or more, which the web cannot',
+        );
+      }
+    }
+  });
+
   test('a file past a screenful says why it is one file', () {
     // A guide, not a cap: past it a file is split by what it does, or
     // says at its top why it is better whole (`Exception to file length`),
@@ -433,7 +452,7 @@ export 'package:ledger_loans/b.dart' show B;
     const ceilings = {
       // D146: the book's settings shelf, kept and read with the rest.
       'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1503,
-      'lib/src/core/ledger/repositories/entry_repository.dart': 775,
+      'lib/src/core/ledger/repositories/entry_repository.dart': 772,
       'lib/src/core/platform/preferences.dart': 602,
       // Review 66 1: the per-file sign of 支出. D144/D145: the loan's own
       // count and its prepayment's choice kept with the terms (the count's
