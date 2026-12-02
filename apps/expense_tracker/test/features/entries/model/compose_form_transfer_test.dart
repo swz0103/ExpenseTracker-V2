@@ -6,6 +6,8 @@
 /// loan or amount (R82-6). The kernel's count is the app's throughout.
 library;
 
+import 'dart:math';
+
 import 'package:expense_tracker/src/app/ledger_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
@@ -362,5 +364,101 @@ void main() {
       draft: ledger.transferDrafts.payInto('car', amount: 5000),
     );
     expect(half.loanPeriod, 9);
+  });
+
+  test('R89-2: the period 一般還款 worked out holds for its amount only', () {
+    final ledger = _book();
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.repay(
+        'car',
+        principal: 30000,
+        interest: 0,
+        period: 8,
+      ),
+    );
+    expect((form.loanPeriod, form.prepaid), (8, 20000));
+    form.plainRepay = true;
+    expect(form.loanPeriod, 10);
+    // Corrected to one period's amount: back to the period proposed.
+    form.amount = 10000;
+    expect((form.loanPeriod, form.prepaid), (8, null));
+    _save(form);
+    final car = _car(ledger);
+    expect(ledger.entries.all.single.loanPeriod, 8);
+    expect(
+      (car.periodsPaid, car.plan?.first, car.schedule?.length),
+      (8, 10000, 4),
+    );
+    _sameInKernel(ledger);
+    // A period typed by hand stays whatever the amount.
+    final typed = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.payInto('car', amount: 10000),
+    )..loanPeriod = 9;
+    typed.amount = 12000;
+    expect(typed.loanPeriod, 9);
+    // With no period in the draft, another amount goes back to what it
+    // proposes itself (half a period or more: the next).
+    final plain = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.payInto('car', amount: 30000),
+    )..plainRepay = true;
+    expect(plain.loanPeriod, 11);
+    plain.amount = 2000;
+    expect(plain.loanPeriod, isNull);
+    plain.amount = 30000;
+    expect(plain.loanPeriod, 11);
+    plain.prepay = LoanPrepay.lower;
+    expect(plain.loanPeriod, 9);
+  });
+
+  test('R89-2: random amounts edited after 一般還款 save the period their '
+      'amount proposes', () {
+    final rng = Random(89);
+    for (var trial = 0; trial < 60; trial++) {
+      final ledger = _book();
+      final first = 10000 * (2 + rng.nextInt(3));
+      final form = ComposeForm(
+        ledger,
+        type: EntryType.transfer,
+        draft: ledger.transferDrafts.payInto('car', amount: first),
+      )..plainRepay = true;
+      expect(form.loanPeriod, 7 + first ~/ 10000, reason: '$first');
+      final then = 1000 + rng.nextInt(45000);
+      form.amount = then;
+      final proposed = _car(ledger).paysAPeriod(then) ? 8 : null;
+      expect(
+        form.loanPeriod,
+        then == first ? 7 + first ~/ 10000 : proposed,
+        reason: '$first -> $then',
+      );
+      final period = form.loanPeriod;
+      _save(form);
+      expect(ledger.entries.all.single.loanPeriod, period);
+      _sameInKernel(ledger);
+    }
+  });
+
+  test('R89-3: a 降低月付金 after a 縮短年限 keeps the change day', () {
+    final ledger = shortened();
+    final before = ledger.loanOf('car')!.changedOn;
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.repay(
+        'car',
+        principal: 15000,
+        interest: 0,
+        period: 9,
+      ),
+    )..prepay = LoanPrepay.lower;
+    _save(form);
+    final terms = ledger.loanOf('car')!;
+    expect((terms.months, terms.changedOn), (10, before));
+    _sameInKernel(ledger);
   });
 }
