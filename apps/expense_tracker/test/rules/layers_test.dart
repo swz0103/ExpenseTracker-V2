@@ -5,11 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/layout.dart';
 import '../support/rule_exceptions.dart';
 
+/// An import or export of a package's library: the package, and the path
+/// in it. Up to the closing quote, so a directive dart format wraps onto
+/// a second line counts too (review 92, R92-6).
+final packageDirective = RegExp(
+  r"^(?:import|export) 'package:([a-z_]+)/([^']+)'",
+  multiLine: true,
+);
+
 /// Every library under `lib/src`, with the app libraries it imports or
 /// exports, as paths from the app folder.
 Map<String, List<String>> appImports() {
   final directive = RegExp(
-    r'''^(?:import|export) '([^']+)'.*;''',
+    // Up to the closing quote: a directive dart format wraps onto a
+    // second line counts too (review 92, R92-6).
+    r"^(?:import|export) '([^']+)'",
     multiLine: true,
   );
   final found = <String, List<String>>{};
@@ -65,6 +75,23 @@ void main() {
     }
   });
 
+  test('R92-6: a directive wrapped onto two lines is read', () {
+    const source = '''
+export 'package:ledger_loans/model/loan_terms.dart'
+    show LoanAnchor, LoanTerms;
+import 'package:ledger_reports/a.dart' as a;
+export 'package:ledger_loans/b.dart' show B;
+''';
+    expect(
+      [for (final m in packageDirective.allMatches(source)) '${m[1]}/${m[2]}'],
+      [
+        'ledger_loans/model/loan_terms.dart',
+        'ledger_reports/a.dart',
+        'ledger_loans/b.dart',
+      ],
+    );
+  });
+
   test('core needs no module: a module may be removed without breaking '
       'it (review 86, R86-4)', () {
     // Every module package, by the name its pubspec gives it.
@@ -77,10 +104,7 @@ void main() {
           ).firstMatch(File('${m.path}/pubspec.yaml').readAsStringSync())![1]!,
     };
     expect(modules, containsAll(['ledger_loans', 'ledger_reports']));
-    final directive = RegExp(
-      r'''^(?:import|export) 'package:([a-z_]+)/([^']+)'.*;''',
-      multiLine: true,
-    );
+    final directive = packageDirective;
     final found = <String>{};
     for (final file in imports.keys) {
       if (!file.startsWith(Layout.coreDir)) continue;
