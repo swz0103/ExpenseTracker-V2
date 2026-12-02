@@ -1,0 +1,155 @@
+import 'package:core/time/utc_days.dart' show monthStart;
+
+import 'words.dart' show allSpending;
+
+export 'words.dart' show allSpending;
+
+final class Budget {
+  const Budget(
+    this.category,
+    this.limit, {
+    this.warning = defaultWarning,
+    this.carry = false,
+    this.since,
+    this.earlier = const [],
+  });
+
+  /// The share a budget warns at unless it is set otherwise.
+  static const defaultWarning = 80;
+
+  /// The shares the budget form offers to warn at; the writing rule
+  /// (`budgetIssues`) takes any from 1% to 100%.
+  static const warningChoices = [70, 80, 90, 100];
+
+  /// The shares the form shows for a budget that warns at [warning]:
+  /// [warningChoices], with [warning] in its place among them when it is
+  /// none of them, as a budget restored or imported may be (review 81 #5).
+  static List<int> warningChoicesWith(int warning) =>
+      warningChoices.contains(warning)
+      ? warningChoices
+      : ([...warningChoices, warning]..sort());
+
+  /// A category name, [allSpending] for the total, or `#` and a
+  /// tag for the spending carrying it, such as `#旅遊`.
+  final String category;
+  final int limit;
+
+  /// The tag of a tag budget; null for a category or the total.
+  String? get tag => category.startsWith('#') ? category.substring(1) : null;
+
+  /// The share used, in percent, at which the budget warns.
+  final int warning;
+
+  /// Whether what was left of last month's limit is added to this month's:
+  /// at most the whole limit, whatever last month's refunds came to.
+  final bool carry;
+
+  /// The first day of the first month the budget counts; null when not
+  /// known.
+  final DateTime? since;
+
+  /// The limits it had before [limit] (D128), the oldest first: each
+  /// counts for the months before its [BudgetStep.until], from the end of
+  /// the one before it; [limit] counts from the last one's on. None for a
+  /// budget whose limit never changed, or a book kept before the history
+  /// was: [limit] then counts for every month.
+  final List<BudgetStep> earlier;
+
+  /// Whether the budget counts in [year]/[month]: from the month of
+  /// [since] on, and every month when that is not known. Before it the
+  /// budget did not exist: it allows nothing and is not shown (review 81
+  /// #2). The one place that reads [since].
+  bool countsIn(int year, int month) {
+    final first = since;
+    return first == null ||
+        !DateTime.utc(
+          year,
+          month,
+        ).isBefore(DateTime.utc(first.year, first.month));
+  }
+
+  /// The limit of [year]/[month]: the one it had then (D128).
+  int limitIn(int year, int month) {
+    final at = DateTime.utc(year, month);
+    for (final step in earlier) {
+      if (at.isBefore(step.until)) return step.limit;
+    }
+    return limit;
+  }
+
+  /// This budget and [other] as one, kept under this one's name, its
+  /// warning share and carry, as when [other]'s category is merged into
+  /// this one's (D60). [within] (the merged category was under this one,
+  /// whose spending it already counted) keeps this one as it was, its
+  /// start and its limits (review 85 #3); else it counts from the earlier
+  /// start, each month's limit the two limits of then (review 66 4,
+  /// [_summedSteps]).
+  Budget mergedWith(Budget other, {required bool within}) => Budget(
+    category,
+    within ? limit : limit + other.limit,
+    warning: warning,
+    carry: carry,
+    since: within ? since : _earlier(since, other.since),
+    earlier: within ? earlier : _summedSteps(this, other),
+  );
+
+  /// This budget under the name [category], as when it is renamed.
+  Budget renamed(String category) => Budget(
+    category,
+    limit,
+    warning: warning,
+    carry: carry,
+    since: since,
+    earlier: earlier,
+  );
+}
+
+/// A limit a budget had before it was changed: [limit] for the months
+/// before [until], the first day of the month the change counted from.
+final class BudgetStep {
+  const BudgetStep(this.until, this.limit);
+
+  final DateTime until;
+  final int limit;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BudgetStep && other.until == until && other.limit == limit;
+
+  @override
+  int get hashCode => Object.hash(until, limit);
+}
+
+/// The earlier limits (D128) of [a] and [b] merged into one budget:
+/// at each month either changed or began counting, the sum of the two
+/// limits in force the month before it, a budget not yet counting then
+/// ([Budget.countsIn]) adding nothing, as `BudgetService.allowance` reads
+/// it. Steps no different from the next are left out.
+List<BudgetStep> _summedSteps(Budget a, Budget b) {
+  int of(Budget x, DateTime m) =>
+      x.countsIn(m.year, m.month) ? x.limitIn(m.year, m.month) : 0;
+
+  final first = _earlier(a.since, b.since);
+  final bounds = {
+    for (final x in [a, b]) ...[
+      for (final step in x.earlier) step.until,
+      ?x.since,
+    ],
+  }.where((d) => first == null || d.isAfter(first)).toList()..sort();
+  final steps = <BudgetStep>[];
+  for (final until in bounds) {
+    final m = monthStart(until, -1);
+    steps.add(BudgetStep(until, of(a, m) + of(b, m)));
+  }
+  final last = a.limit + b.limit;
+  return [
+    for (final (i, step) in steps.indexed)
+      if (step.limit != (i + 1 < steps.length ? steps[i + 1].limit : last))
+        step,
+  ];
+}
+
+/// The earlier of two budgets' starts; none (counted from the first
+/// month) when either has none.
+DateTime? _earlier(DateTime? a, DateTime? b) =>
+    a == null || b == null ? null : (a.isBefore(b) ? a : b);

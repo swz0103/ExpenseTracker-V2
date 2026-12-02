@@ -21,6 +21,7 @@ void main() {
     'packages/design/build/**': null,
     'modules/loans/build/**': null,
     'modules/reports/build/**': null,
+    'modules/budgets/build/**': null,
     'modules/import_export/build/**': null,
     'modules/recurring/build/**': null,
     'apps/expense_tracker/web/**': ('web-preview.yml', 'flutter build web'),

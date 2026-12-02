@@ -151,12 +151,12 @@ class TagPage extends StatelessWidget {
       // The entries of the tag or merchant, their categories' icons.
       listenable: ledger.watch(const {Topic.entries, Topic.categories}),
       builder: (context, _) {
-        // Worked out once a build: each is a pass over the book.
+        // Each is kept per change of the entries (review 86, R86-3).
         final project = merchant
             ? null
-            : tagSummaryOf(ledger.entries, name, ledger.today);
+            : tagSummaryOf(ledger.reportService, name, ledger.today);
         final entries = merchant
-            ? visitsTo(ledger.entries, name)
+            ? ledger.reportService.visitsTo(name)
             : project?.entries ?? const <Entry>[];
         final menu = DotsMenu([
           DotsItem(Glyph.edit, '改名', () => _rename(context)),

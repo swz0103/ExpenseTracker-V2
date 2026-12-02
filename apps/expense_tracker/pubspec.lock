@@ -203,6 +203,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ledger_budgets:
+    dependency: "direct main"
+    description:
+      path: "../../modules/budgets"
+      relative: true
+    source: path
+    version: "0.1.0"
   ledger_entries:
     dependency: "direct main"
     description:

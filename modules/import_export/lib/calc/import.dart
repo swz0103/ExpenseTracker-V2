@@ -28,6 +28,7 @@ final class Import {
     this.estimated = const {},
     this.signs = SpendingSigns.none,
     this.doubtful = const {},
+    this.ticked = const {},
     this.lines = const [],
   });
 
@@ -48,6 +49,10 @@ final class Import {
   /// way ([readOtherWay]).
   final Map<String, DoubtfulLine> doubtful;
 
+  /// The entries of [doubtful], by id, the preview starts ticked: those
+  /// read the way a file of this version means (R84-9).
+  final Set<String> ticked;
+
   /// This import with each entry of [ids] among [doubtful] read the other
   /// way, at the same place: income becomes spending, and back.
   Import readOtherWay(Set<String> ids) {
@@ -65,6 +70,7 @@ final class Import {
       estimated: estimated,
       signs: signs,
       lines: lines,
+      ticked: ticked,
       doubtful: {
         for (final MapEntry(key: id, value: d) in doubtful.entries)
           id: ids.contains(id) && d.other != null && byId[id] != null
@@ -154,6 +160,10 @@ final class Import {
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
       signs: signs,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
+      ticked: {
+        for (final e in chosen)
+          if (ticked.contains(e.id)) e.id,
+      },
       lines: [
         if (lines.isNotEmpty)
           for (final (i, line) in lines.indexed)

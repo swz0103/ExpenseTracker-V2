@@ -302,4 +302,30 @@ void main() {
     expect(sync.chosen, (3, '個人'));
     expect(sync.amounts, isFalse);
   });
+
+  test('R86-9: the file is read once, and again only after a write of its '
+      'own', () async {
+    final file = File('${directory.path}/calendar')..writeAsStringSync('3\n個人');
+    final ledger = demoLedger();
+    final sync = CalendarSync(FakeCalendars(), directory);
+    expect(sync.chosen, (3, '個人'));
+    // Changed behind its back: the answers stay as first read, so the
+    // getters a build asks for read no file.
+    file.writeAsStringSync('4\n工作\namounts');
+    expect(sync.chosen, (3, '個人'));
+    expect(sync.amounts, isFalse);
+    // Its own write is read back.
+    await sync.choose(
+      const CalendarChoice(2, '家庭', 'me'),
+      reminderBookOf(ledger),
+    );
+    expect(sync.chosen, (2, '家庭'));
+    expect(sync.amounts, isFalse);
+    await sync.setAmounts(true, reminderBookOf(ledger));
+    expect(sync.amounts, isTrue);
+    // And its own delete.
+    expect(await sync.forget(reminderBookOf(ledger)), isTrue);
+    expect(sync.chosen, isNull);
+    expect(sync.amounts, isFalse);
+  });
 }

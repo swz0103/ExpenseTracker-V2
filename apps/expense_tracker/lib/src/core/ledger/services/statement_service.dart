@@ -9,6 +9,10 @@ import '../cache/topic.dart';
 import '../models/models.dart';
 import '../repositories/account_repository.dart';
 import '../repositories/entry_repository.dart';
+
+import 'package:core/time/utc_days.dart' show monthStart;
+import 'package:ledger_entries/rules.dart' show maxInstallments;
+
 import 'balance_service.dart';
 
 import 'dart:math';
@@ -119,21 +123,15 @@ final class StatementService {
 
   /// The entries paid from or into [card] after [end]: from the index
   /// the entries keep by account, the days before found by a search.
-  List<Entry> _after(Account card, DateTime end) {
-    // Exception to as-of-today: each caller takes them through countedOn.
-    final entries = _entries.ofAccount(card.id);
-    var low = 0;
-    var high = entries.length;
-    while (low < high) {
-      final middle = (low + high) >> 1;
-      if (entries[middle].date.isAfter(end)) {
-        high = middle;
-      } else {
-        low = middle + 1;
-      }
-    }
-    return entries.sublist(low);
-  }
+  List<Entry> _after(Account card, DateTime end) =>
+      // Exception to as-of-today: each caller takes them through countedOn.
+      entriesAfter(_entries.ofAccount(card.id), end);
+
+  /// The months after a purchase in instalments by which its last one is
+  /// billed, past its count: the first is billed at the first close
+  /// after it (a month and a moved close at most), and a change of
+  /// closing day stretches one cycle (review 81 #7).
+  static const _billedWithin = 3;
 
   /// Purchases on [card] still being paid in instalments, of those that
   /// count today: a 預定 purchase is paid in nothing yet, one its refunds
@@ -142,10 +140,19 @@ final class StatementService {
     reads: _cardTopics,
     ('instalments', card.id, closedBy, _today()),
     // In the order written, as a pass over the book found them.
+    // Only purchases recent enough to have one still to bill: the walk
+    // starts at the oldest that could (review 81 #7).
     () => _entries.written([
-      for (final e in countedOn(_entries.ofAccount(card.id), _today()))
+      for (final e in countedOn(
+        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),
+        _today(),
+      ))
         if (e.account == card.id &&
             e.installments > 1 &&
+            monthStart(
+              e.date,
+              e.installments + _billedWithin,
+            ).isAfter(closedBy) &&
             _balances.stillToBill(e) > 0)
           e,
     ]),
@@ -157,3 +164,20 @@ final class StatementService {
 /// take payment then without a late fee). Late is counted from here.
 BusinessDayAnswer<BusinessDate> payByOf(DateTime due) =>
     taiwanHolidays.onOrAfter(BusinessDate.of(due));
+
+/// The entries of [byDate], a list in date order such as
+/// `EntryReader.ofAccount`, dated after [end]: the days before found by
+/// a search, not walked one at a time.
+List<Entry> entriesAfter(List<Entry> byDate, DateTime end) {
+  var low = 0;
+  var high = byDate.length;
+  while (low < high) {
+    final middle = (low + high) >> 1;
+    if (byDate[middle].date.isAfter(end)) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return byDate.sublist(low);
+}

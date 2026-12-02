@@ -94,10 +94,11 @@ class _TagsPageState extends State<TagsPage> {
   }
 
   List<Widget> _tagList() {
-    final latest = latestTag(ledger.entries, ledger.today);
+    // Each read is kept per change of the entries (review 86, R86-3).
+    final latest = ledger.reportService.latestTag;
     final project = latest == null
         ? null
-        : tagSummaryOf(ledger.entries, latest, ledger.today);
+        : tagSummaryOf(ledger.reportService, latest, ledger.today);
     if (project == null) {
       return const [
         EmptyState(
@@ -114,7 +115,7 @@ class _TagsPageState extends State<TagsPage> {
         recent: true,
         onTap: () => widget.nav.open(AppRoutes.tag(project.tag)),
       ),
-      for (final (year, names) in tagsByYear(ledger.entries)) ...[
+      for (final (year, names) in ledger.reportService.tagsByYear) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.s1,

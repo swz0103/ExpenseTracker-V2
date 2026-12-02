@@ -8,7 +8,7 @@ import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
-enum MoreDestination { investments, budgets, categories, settings, tags }
+enum MoreDestination { investments, categories, settings, tags }
 
 /// The pages under 設定與資料, each with a back arrow to it.
 enum SettingsDestination {
@@ -147,7 +147,9 @@ final class SettingsRoute extends AppRoute {
 /// The places pages open, by name.
 abstract final class AppRoutes {
   static const investments = SectionRoute(MoreDestination.investments);
-  static const budgets = SectionRoute(MoreDestination.budgets);
+
+  /// 預算管理, the budgets module's page (`BudgetsPages.budgets`).
+  static const budgets = ModuleRoute(PageKey('budgets.budgets'));
 
   /// 定期交易, the recurring module's page.
   static const recurring = ModuleRoute(PageKey(RecurringPageIds.main));

@@ -9,7 +9,8 @@ import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.
 import 'package:expense_tracker/src/core/ledger/repositories/market_data_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/recurring_repository.dart';
 import 'package:expense_tracker/src/core/ledger/services/balance_service.dart';
-import 'package:expense_tracker/src/core/ledger/services/budget_service.dart';
+import 'package:expense_tracker/src/core/ledger/services/ledger_budget_spending.dart';
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/entry_query_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/entry_validator.dart';
 import 'package:expense_tracker/src/core/ledger/services/recurring_service.dart';
@@ -121,12 +122,17 @@ final class Book {
     today: _today,
   );
   late final budgets = BudgetService(
-    entries: entries,
-    categories: categories,
-    budgets: budgetRepository,
-    reportService: reports,
-    today: _today,
+    LedgerBudgetSpending(
+      entries: entries,
+      categories: categories,
+      budgets: budgetRepository,
+      reports: reports,
+      today: _today,
+      // A book of lists changed in place: no figure is kept.
+      revision: () => _reads++,
+    ),
   );
+  var _reads = 0;
   late final recurringService = RecurringService(
     entries: entries,
     accounts: accounts,

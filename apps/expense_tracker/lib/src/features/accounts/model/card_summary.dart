@@ -1,7 +1,7 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, BusinessDayAnswer;
 import 'package:core/percent/percent.dart' show percent;
-import 'package:domain/credit_cards.dart' show CardBillStatus, CardSchedule;
+import 'package:domain/credit_cards.dart' show CardBillStatus;
 
 import 'package:design/words/words.dart';
 
@@ -135,9 +135,13 @@ final class CardSummary {
     return nextClose;
   }
 
-  /// The billing days, as set or as the ledger takes them unset.
-  int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay;
-  int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay;
+  /// The billing days of the statement under way, as the card's schedule
+  /// resolves them (its defaults when unset): a change takes effect from
+  /// the next close (`until`), so the bill being counted toward is due by
+  /// the new days (review 85 #4). The statement and 我的帳戶 read the
+  /// same.
+  int get closingDay => card.schedule.closingDay;
+  int get dueDay => card.schedule.dueDay;
 
   /// What entries on the card marked [mark] (D52: by their mark, never a
   /// tag's words) came to this year, of those that count [today]
@@ -152,7 +156,14 @@ final class CardSummary {
     final year = DateTime.utc(today.year);
     var thisYear = 0;
     var sinceClose = 0;
-    for (final e in countedOn(_entries.ofAccount(card.id), today)) {
+    // From the first entry that can count: this year's, or after the
+    // close; the older ones found by a search (review 81 #7).
+    final from = year.isBefore(end)
+        ? year.subtract(const Duration(days: 1))
+        : end;
+    // Exception to as-of-today: where the walk starts; countedOn below.
+    final after = entriesAfter(_entries.ofAccount(card.id), from);
+    for (final e in countedOn(after, today)) {
       if (e.date.isBefore(year) && !e.date.isAfter(end)) continue;
       final part = _markedPart(e, mark);
       if (!e.date.isBefore(year)) thisYear += part;

@@ -380,7 +380,8 @@ items:
     owner:
       - packages/domain/lib/src/credit_cards/card_rules.dart
       - packages/domain/lib/src/investments/holding_rules.dart
-      - apps/expense_tracker/lib/src/core/ledger/rules/
+      - modules/budgets/lib/calc/budget_status.dart
+      - modules/recurring/lib/calc/period_status.dart
     target: packages/ledger/*/lib/rules/
     status: owned
   # Decision D64: the month-end forecast and the pace 預算 shows are
@@ -389,11 +390,14 @@ items:
     what: 預算額度與結轉
     layer: ledger
     owner:
-      - apps/expense_tracker/lib/src/core/ledger/services/budget_service.dart
-      - apps/expense_tracker/lib/src/features/budgets/model/budget_month.dart
-    target: packages/ledger/budgets/lib/calc/
-    status: scattered
-    plan: "BudgetService (spentAgainst, a new overAfter) is the one rule; shell._overBudget goes (review 32, 3.1) and budget_month.dart only composes."
+      - modules/budgets/lib/calc/budget_service.dart
+      - modules/budgets/lib/calc/budget_month.dart
+      - modules/budgets/lib/model/budget.dart
+    target: modules/budgets/lib/calc/
+    status: owned
+    guard:
+      - modules/budgets/test/calc/budget_service_test.dart
+      - modules/budgets/test/model/budget_test.dart
   - id: recurring-due
     what: 定期項目哪幾期到期
     layer: ledger
@@ -693,11 +697,11 @@ items:
     what: 一筆紀錄算進哪些預算、存檔後是否超支
     layer: ledger
     owner:
-      - apps/expense_tracker/lib/src/core/ledger/services/budget_service.dart
-    target: packages/ledger/budgets/lib/calc/
+      - modules/budgets/lib/calc/budget_service.dart
+    target: modules/budgets/lib/calc/
     status: owned
     guard:
-      - apps/expense_tracker/test/core/ledger/services/budget_service_test.dart
+      - modules/budgets/test/calc/budget_service_test.dart
   # D75/D76: each entry's place in the order written, kept while it is in
   # the trash, and the one tie-break of every list (newestFirst).
   - id: entry-order

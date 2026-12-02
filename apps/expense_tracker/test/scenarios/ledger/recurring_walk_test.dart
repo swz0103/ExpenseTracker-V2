@@ -284,4 +284,67 @@ void main() {
     }
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
+
+  test('R85-1: a payment of the month before the first, in its last week, '
+      'whose first day is already paid, opens its own month', () {
+    final failures = <String>[];
+    for (var seed = 0; seed < 60; seed++) {
+      final rnd = Random(seed);
+      final day = 1 + rnd.nextInt(5);
+      var now = DateTime.utc(2027, 1, day);
+      final ledger = Ledger(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 5000000)],
+        categories: [Category('居家', 'home', 0xFF5B8DB0)],
+        entries: const [],
+        holdings: const [],
+        budgets: const [],
+        recurring: [
+          Recurring(
+            id: 'it',
+            name: 'it',
+            amount: 500,
+            day: day,
+            account: 'bank',
+            category: '居家',
+          ),
+        ],
+      );
+      Entry paid(String id, DateTime on) => Entry(
+        id: id,
+        date: on,
+        type: EntryType.expense,
+        amount: 500,
+        account: 'bank',
+        category: '居家',
+        recurring: 'it',
+      );
+      // January's, on its day; then December's, paid late in its last
+      // week and written afterwards, some days into February or later.
+      ledger.entryCommands.add(paid('jan', DateTime.utc(2027, 1, day)));
+      now = DateTime.utc(2027, 2, day + 1 + rnd.nextInt(20));
+      ledger.checkDay();
+      // Within slipDays of January's day, so it looks paid early.
+      final dec = DateTime.utc(
+        2026,
+        12,
+        31 - rnd.nextInt(RecurringService.slipDays + 1 - day),
+      );
+      ledger.entryCommands.add(paid('dec', dec));
+      final item = ledger.recurring.all.single;
+      final settled = ledger.recurringService.settled(item);
+      final pending = ledger.recurringService.due;
+      if (item.movedBack != DateTime.utc(2026, 12) ||
+          settled['jan'] != DateTime.utc(2027, 1, day) ||
+          settled['dec'] != DateTime.utc(2026, 12, day) ||
+          pending.length != 1) {
+        failures.add(
+          'seed $seed day=$day dec=$dec at $now: back=${item.movedBack} '
+          '$settled due=${pending.length}',
+        );
+      }
+    }
+    expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
+  });
 }
