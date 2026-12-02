@@ -174,7 +174,8 @@ LoanCount settledPeriods({
       // measured as [next] measures a period: against what is owed beyond
       // the periods already held (review 99, 1), at the payment kept for a
       // shortened term (review 99, 3), and only whole: a fraction of a
-      // period is the prepayment's (review 99, 6). Past [holdAhead] the
+      // period is the prepayment's (review 99, 6), but for a slack of
+      // NT$10 or a hundredth of the payment (review 103, 3). Past [holdAhead] the
       // rest is a prepayment whatever it holds, so the walk stops there.
       final held = <int>[];
       var rest = money;
@@ -192,9 +193,14 @@ LoanCount settledPeriods({
         );
         if (period == null || period.principal <= 0) break;
         final worth = r.whole ? period.payment : period.principal;
-        if (rest < worth) break;
-        held.add(period.principal);
-        rest -= worth;
+        // A few dollars short of the app's estimate is still the period
+        // (review 103, 3): the bank's own figure rounds apart from ours.
+        final slack = max(10, period.payment ~/ 100);
+        if (rest + slack < worth) break;
+        final paidHere = min(rest, worth);
+        final principal = r.whole ? paidHere - period.interest : paidHere;
+        held.add(min(period.principal, max(0, principal)));
+        rest -= paidHere;
         base -= period.principal;
       }
       if (held.isNotEmpty && ahead.length + held.length <= holdAhead) {

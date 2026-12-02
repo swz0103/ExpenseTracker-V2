@@ -584,6 +584,51 @@ final List<Probe> corpus = [
     ),
     truth: (paid: 200, overdue: 0, first: null, left: 40),
   ),
+  (
+    name: 'R103-3 L3: the payment NT\$1 under the estimate, 20 days early',
+    loan: () => loan(
+      [
+        for (var i = 0; i < 3; i++) pay(d(i), _big2[i].payment, whole: true),
+        pay(d(3, -20), _big2[3].payment - 1, whole: true),
+      ],
+      today: d(3, -19),
+      principal: 1000000,
+      rate: 200,
+      months: 240,
+      repay: LoanRepay.even,
+    ),
+    truth: (paid: 3, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R103-3 L3: settled on its day, nothing overdue',
+    loan: () => loan(
+      [
+        for (var i = 0; i < 3; i++) pay(d(i), _big2[i].payment, whole: true),
+        pay(d(3, -20), _big2[3].payment - 1, whole: true),
+      ],
+      today: d(3, 1),
+      principal: 1000000,
+      rate: 200,
+      months: 240,
+      repay: LoanRepay.even,
+    ),
+    truth: (paid: 4, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R103-3 L3b: NT\$5 under, principal apart',
+    loan: () => loan(
+      [
+        for (var i = 0; i < 3; i++) pay(d(i), _big2[i].principal),
+        pay(d(3, -20), _big2[3].principal - 5),
+      ],
+      today: d(3, -19),
+      principal: 1000000,
+      rate: 200,
+      months: 240,
+      repay: LoanRepay.even,
+    ),
+    truth: (paid: 3, overdue: 0, first: null, left: null),
+  ),
   // Review 82.
   (
     name:
@@ -645,6 +690,8 @@ const paidOffNames = {
 };
 
 const aheadOf = {
+  'R103-3 L3: the payment NT\$1 under the estimate, 20 days early': 1,
+  'R103-3 L3b: NT\$5 under, principal apart': 1,
   'R99-1 A2: 預繳 paid as two transfers, 3/15 and 3/17': 2,
   'R99-1 A3: the same 20,000 in one transfer': 2,
   'R99-1 K2: two transfers ahead under the person\'s count': 2,
