@@ -48,6 +48,11 @@ abstract interface class ImportBook {
   /// review 91, R91-7).
   List<Entry> get entries;
 
+  /// Each month's entries in [inMonth] order, the newest month first:
+  /// lists never changed once handed out, so holding them is a snapshot
+  /// of the book that costs a list a month, not one an entry.
+  Iterable<List<Entry>> get newestMonths;
+
   /// The entries of [group].
   List<Entry> inGroup(String group);
 
