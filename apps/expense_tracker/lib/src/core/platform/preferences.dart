@@ -151,7 +151,8 @@ final class Preferences {
     final discount = json.whole('brokerDiscount');
     final minimumFee = json.whole('minimumFee');
     final oddLotFee = json.whole('oddLotMinimumFee');
-    _legacyBroker = discount == null && minimumFee == null && oddLotFee == null
+    _brokerFromBook = json.flag('brokerFromBook') ?? false;
+    _phoneBroker = discount == null && minimumFee == null && oddLotFee == null
         ? null
         : BrokerSettings.standard.copyWith(
             discount: discount,
@@ -354,17 +355,31 @@ final class Preferences {
   AutoLock get autoLock => _autoLock;
   var _autoLock = AutoLock.standard;
 
-  /// The broker's terms an earlier version kept on this phone (券商手續費
-  /// 折扣, D136's least fees); null when it kept none, or once brought
-  /// into the book ([forgetLegacyBroker]). Read only for that: the book
-  /// keeps them now, so a backup carries them (D146).
-  BrokerSettings? get legacyBroker => _legacyBroker;
-  BrokerSettings? _legacyBroker;
+  /// The broker's terms kept on this phone (券商手續費折扣, D136's least
+  /// fees), in the keys an earlier version reads and writes; null when
+  /// none are. The book keeps the terms a fee is suggested at (D146);
+  /// this copy is never cleared (FIX-R53): it is what a book restored
+  /// from a backup made before D146 takes them from, and what an older
+  /// app's 設定 changes.
+  BrokerSettings? get phoneBroker => _phoneBroker;
+  BrokerSettings? _phoneBroker;
 
-  /// Forgets [legacyBroker], once the book keeps the broker's terms.
-  void forgetLegacyBroker() {
-    if (_legacyBroker == null) return;
-    _change(() => _legacyBroker = null);
+  /// Whether [phoneBroker] is the book's own copy, put here by
+  /// [keepBrokerFromBook]; false once an earlier version rewrites the
+  /// preferences, since it keeps only the keys it knows. A copy that is
+  /// not the book's and differs from it was then changed in that older
+  /// app, after the book's last copy: the newer change (FIX-R53).
+  bool get brokerFromBook => _brokerFromBook;
+  var _brokerFromBook = false;
+
+  /// Copies the book's terms [broker] to the phone, so an older app opened
+  /// on this phone shows them and a change made there can be told apart.
+  void keepBrokerFromBook(BrokerSettings broker) {
+    if (_brokerFromBook && _phoneBroker == broker) return;
+    _change(() {
+      _phoneBroker = broker;
+      _brokerFromBook = true;
+    });
   }
 
   /// A notification when a budget reaches its warning share, and again
@@ -562,10 +577,12 @@ final class Preferences {
         'updateCheckedAt': _updateCheckedAt?.toUtc().toIso8601String(),
         'updateLaterUntil': _updateLaterUntil?.toUtc().toIso8601String(),
         'updateSkipped': _updateSkipped,
-        // Kept until the book takes them over (D146).
-        'brokerDiscount': ?_legacyBroker?.discount,
-        'minimumFee': ?_legacyBroker?.minimums.boardLot,
-        'oddLotMinimumFee': ?_legacyBroker?.minimums.oddLot,
+        // The book's terms, copied for an older app and for a restored
+        // book with none (D146, FIX-R53).
+        'brokerDiscount': ?_phoneBroker?.discount,
+        'minimumFee': ?_phoneBroker?.minimums.boardLot,
+        'oddLotMinimumFee': ?_phoneBroker?.minimums.oddLot,
+        'brokerFromBook': _brokerFromBook,
         'autoLock': _autoLock.name,
       },
       private: _privateFields,
