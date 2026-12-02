@@ -172,4 +172,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('匯入 1 筆'), findsOneWidget);
   });
+
+  group('D147: a positive 支出 of a signed file with no purchase of the '
+      'same shop', () {
+    Future<Ledger> pasted(WidgetTester tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.getData'
+            ? <String, Object?>{
+                'text':
+                    '日期,類型,金額,帳戶,分類,商家\n'
+                    '2026-10-01,支出,-300,隨身現金,飲食日常,早餐店\n'
+                    '2026-10-02,支出,-80,隨身現金,飲食日常,早餐店\n'
+                    '2026-10-03,支出,-60,隨身現金,飲食日常,早餐店\n'
+                    '2026-10-04,支出,45,隨身現金,飲食日常,測試小舖\n',
+              }
+            : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final ledger = demoLedger();
+      await show(tester, 360, 1, book: ledger);
+      await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
+      return ledger;
+    }
+
+    Entry? booked(Ledger ledger) =>
+        ledger.entries.all.where((e) => e.merchant == '測試小舖').firstOrNull;
+
+    testWidgets('is unticked, says why, and a tick books it as income', (
+      tester,
+    ) async {
+      final ledger = await pasted(tester);
+      expect(find.text('匯入 3 筆'), findsOneWidget);
+      expect(find.textContaining(importPositiveSpendingWords), findsOneWidget);
+      expect(find.text(importReadAsWords(spending: true)), findsOneWidget);
+      await go(tester, ['測試小舖', '匯入 4 筆']);
+      expect(booked(ledger)?.type, EntryType.income);
+      expect(booked(ledger)?.amount, 45);
+    });
+
+    testWidgets('改記成支出 ticks it and books it as spending', (tester) async {
+      final ledger = await pasted(tester);
+      await go(tester, [importReadAsWords(spending: true)]);
+      expect(find.text('匯入 4 筆'), findsOneWidget);
+      expect(find.text(importReadAsWords(spending: false)), findsOneWidget);
+      await go(tester, ['匯入 4 筆']);
+      expect(booked(ledger)?.type, EntryType.expense);
+      expect(booked(ledger)?.category, '飲食日常');
+    });
+  });
 }

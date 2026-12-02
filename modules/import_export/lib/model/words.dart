@@ -161,6 +161,16 @@ const plainSpendingWords = '支出寫正數：負的支出當作退回，同商�
 /// ... most of them negative, as many bank exports write every outflow.
 const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記支出，正的支出當作退回';
 
+/// Why the preview leaves a line unticked for the person to decide (D147):
+/// in a file whose spending is written negative, a positive 支出 with no
+/// purchase of the same shop for it to give back.
+const importPositiveSpendingWords = '正數支出，找不到同商家消費';
+
+/// The offer, under such a line, to book it the other way: as spending
+/// ([spending]) or back as income.
+String importReadAsWords({required bool spending}) =>
+    spending ? '改記成支出' : '改記成收入';
+
 /// The title of the panel listing the [count] lines an import left out.
 String importSkippedTitle(int count) => '略過 $count 行';
 

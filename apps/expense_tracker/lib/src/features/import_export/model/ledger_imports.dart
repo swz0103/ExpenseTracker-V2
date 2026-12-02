@@ -2,7 +2,7 @@ import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/amount_parser.dart' show AmountProblem;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:ledger_import_export/calc/import_file.dart'
-    show CsvRead, Import, importSlice, readCsvText;
+    show CsvRead, Import, readCsvText, sliceDueOn;
 import 'package:ledger_import_export/model/import_book.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -167,13 +167,9 @@ Undo addImport(EntryCommands commands, Import found) => commands.addAll(
 /// file (`importCsvApart`'s `apart`).
 Future<CsvRead> readApart(String text) => compute(readCsvText, text);
 
-/// Whether a slice of reading ([importSlice]) is spent since it last
-/// said so, for `importCsvApart`'s `due`: the screen is drawn then.
+/// Whether a slice of reading is spent, for `importCsvApart`'s `due`, on
+/// a stopwatch started now (`sliceDueOn`, review 79 #1).
 bool Function() sliceDue() {
-  final slice = Stopwatch()..start();
-  return () {
-    if (slice.elapsed <= importSlice) return false;
-    slice.reset();
-    return true;
-  };
+  final watch = Stopwatch()..start();
+  return sliceDueOn(() => watch.elapsed);
 }

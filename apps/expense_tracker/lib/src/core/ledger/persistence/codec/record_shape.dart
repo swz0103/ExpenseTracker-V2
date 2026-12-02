@@ -2,6 +2,7 @@ import 'package:ledger_entries/rules.dart';
 
 import '../../models/models.dart';
 import '../write_batch.dart' show Collection;
+import 'book_settings_json.dart';
 import 'category_refs.dart';
 import 'record_json.dart';
 
@@ -19,6 +20,8 @@ void checkRecord(String collection, Map<String, Object?> row) {
     Collection.budget => budgetFromJson(row, refs),
     Collection.recurring => recurringFromJson(row, refs),
     Collection.trash => trashedFromJson(row, refs),
+    // The book's settings (D146): no shape beyond their fields.
+    _ when collection == settingShelf => brokerSettingsFromJson(row),
     _ => throw FormatException('Unknown collection $collection'),
   });
   if (shapeProblem(issues) case final problem?) {

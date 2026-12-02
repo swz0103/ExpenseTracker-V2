@@ -14,6 +14,7 @@ import 'record_version.dart';
 import '../repositories/holding_repository.dart'
     show ReadHoldings, readHoldings;
 import 'write_batch.dart' show Collection;
+import 'codec/book_settings_json.dart' show settingShelf;
 
 /// The shelf noting when each record was deleted, by `collection/id`.
 const goneShelf = 'gone';
@@ -40,6 +41,7 @@ final class DecodedBook {
     required this.market,
     required this.receipts,
     required this.drafts,
+    required this.settings,
     required this.aside,
     required this.namesOf,
     required this.categoryNames,
@@ -78,6 +80,9 @@ final class DecodedBook {
   /// Each receipt's and draft's body, by id.
   final Map<String, String> receipts;
   final Map<String, String> drafts;
+
+  /// The settings the book keeps (D146), as kept, by id.
+  final Map<String, String> settings;
 
   /// The rows set aside, each with why.
   final List<QuarantinedRow> aside;
@@ -323,6 +328,10 @@ DecodedBook decodeBook(
     },
     drafts: {
       for (final row in shelves[draftShelf] ?? const <StoredRow>[])
+        row.id: row.body,
+    },
+    settings: {
+      for (final row in shelves[settingShelf] ?? const <StoredRow>[])
         row.id: row.body,
     },
     // Those that cannot be read at all first, shelf by shelf, then those

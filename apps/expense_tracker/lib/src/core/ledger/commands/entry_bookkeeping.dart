@@ -204,16 +204,28 @@ final class EntryBookkeeping {
   /// The recurring items [written], just kept, give their first booking:
   /// each with [Recurring.firstDue], the month of the day it settles
   /// (review 50 2), so moving that booking later does not move the
-  /// item's first month. Items given it before are left.
+  /// item's first month. Items given it before are left, but for a
+  /// booking moved to a month before it that settles nothing there: the
+  /// first month moves back to the booking's, so it settles that month's
+  /// day (FIX-R51).
   List<Recurring> firstBookings(List<Entry> written) {
     final changed = <String, Recurring>{};
     for (final e in written) {
       final id = e.recurring;
       if (id == null || changed.containsKey(id)) continue;
       final item = _recurring.byId(id);
-      if (item == null || item.firstDue != null) continue;
-      final day = _recurringService.dueDayOf(e) ?? e.date;
-      changed[id] = item.copyWith(firstDue: DateTime.utc(day.year, day.month));
+      if (item == null) continue;
+      final settles = _recurringService.dueDayOf(e);
+      final first = item.firstDue;
+      final month = DateTime.utc(e.date.year, e.date.month);
+      if (first == null) {
+        final day = settles ?? e.date;
+        changed[id] = item.copyWith(
+          firstDue: DateTime.utc(day.year, day.month),
+        );
+      } else if (settles == null && month.isBefore(first)) {
+        changed[id] = item.copyWith(firstDue: month);
+      }
     }
     return changed.values.toList();
   }

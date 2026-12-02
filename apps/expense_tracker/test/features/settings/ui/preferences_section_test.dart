@@ -1,5 +1,6 @@
 import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/features/settings/ui/preferences_section.dart';
 import 'package:flutter/material.dart';
@@ -11,19 +12,35 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final preferences = Preferences();
+    final ledger = Ledger(
+      today: DateTime(2026, 12, 1),
+      accounts: const [],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    addTearDown(ledger.dispose);
     await tester.pumpWidget(
       MaterialApp(
         theme: appTheme(),
         home: Scaffold(
           body: SingleChildScrollView(
             child: ListenableBuilder(
-              listenable: preferences.watch(const {
-                PreferenceTopic.look,
-                PreferenceTopic.homeWidget,
-                PreferenceTopic.trading,
-              }),
-              builder: (context, _) =>
-                  AppearanceSection(preferences: preferences),
+              listenable: Listenable.merge([
+                preferences.watch(const {
+                  PreferenceTopic.look,
+                  PreferenceTopic.homeWidget,
+                }),
+                ledger.watch(const {}),
+              ]),
+              builder: (context, _) => AppearanceSection(
+                preferences: preferences,
+                book: ledger.settings,
+                setBroker: ledger.settingsCommands.setBroker,
+                bookChanges: ledger.watch(const {}),
+              ),
             ),
           ),
         ),
@@ -52,6 +69,8 @@ void main() {
           .at(1),
     );
     await tester.pumpAndSettle();
-    expect(preferences.brokerDiscount, 2800);
+    // Kept in the book (D146), so a backup carries it.
+    expect(ledger.settings.broker.discount, 2800);
+    expect(find.text('2.8 折'), findsWidgets);
   });
 }

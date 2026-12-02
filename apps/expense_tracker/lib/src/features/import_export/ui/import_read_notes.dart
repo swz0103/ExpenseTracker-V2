@@ -1,5 +1,6 @@
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
@@ -75,4 +76,41 @@ class SpendingSignsCaption extends StatelessWidget {
       style: mutedSmall,
     ),
   );
+}
+
+/// The accounts and categories an import adds, each on a chip in [tint].
+class AddedNames extends StatelessWidget {
+  const AddedNames(this.names, {super.key, required this.tint});
+
+  final List<String> names;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final name in names)
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s3,
+              vertical: Space.s2,
+            ),
+            decoration: BoxDecoration(
+              color: tintOf(tint, 0.3),
+              borderRadius: BorderRadius.circular(Radii.largeIncreased),
+            ),
+            child: Text(
+              '＋ $name',
+              style: const TextStyle(
+                fontSize: TextSize.small,
+                fontWeight: FontWeight.w700,
+                color: AppColors.goldText,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
