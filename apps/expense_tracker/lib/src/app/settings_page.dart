@@ -7,6 +7,7 @@ import 'package:design/glyphs.dart';
 
 import '../core/messages/flow_messages.dart';
 
+import 'package:shell/points.dart' show PageContext, ShellPoints;
 import 'package:shell/setting_topic.dart';
 
 import 'package:design/theme.dart';
@@ -17,7 +18,6 @@ import '../core/navigation/nav.dart';
 import 'platform_services.dart';
 import '../features/backup/model/backup_rules.dart';
 import '../features/backup/ui/backup_section.dart';
-import '../features/import_export/ui/import_export_section.dart';
 import '../features/settings/ui/preferences_section.dart';
 import '../features/reminders/ui/reminders_section.dart';
 import '../features/entries/ui/trash_section.dart';
@@ -26,6 +26,8 @@ import 'package:design/settings_colors.dart';
 
 import '../features/lock/ui/security_section.dart';
 import 'about_section.dart';
+import 'ledger_book.dart';
+import 'module_pages.dart';
 import 'settings_search.dart';
 
 import 'package:design/shape.dart';
@@ -47,10 +49,18 @@ class SettingsPage extends StatelessWidget {
     this.services = const PlatformServices(),
     this.part,
     this.sought,
+    this.modules,
   });
 
   final Ledger ledger;
   final Nav nav;
+
+  /// What the modules add to the screens; null for those
+  /// [PlatformServices.modules] installed (or, with none, a fresh set).
+  final ModulePages? modules;
+
+  ModulePages get _modules =>
+      modules ?? ModulePages.installed(services.modules);
 
   /// Keys, backups, the calendar and screen hiding; none in the preview.
   final PlatformServices services;
@@ -102,6 +112,7 @@ class SettingsPage extends StatelessWidget {
                     SettingsSearch(
                       onOpen: _find,
                       services: services,
+                      contributions: _modules.contributions,
                       child: _index(context),
                     ),
                   ]
@@ -281,9 +292,9 @@ class SettingsPage extends StatelessWidget {
             preferences: preferences,
           ),
       ],
-      SettingsDestination.importExport => [
-        ImportExportSection(ledger: ledger, backupManager: backupManager),
-      ],
+      // The module's cards (ShellPoints.settings), given the app's book
+      // with the backup manager's files.
+      SettingsDestination.importExport => _contributed(part),
       SettingsDestination.reminders => [
         RemindersSection(
           ledger: ledger,
@@ -313,6 +324,24 @@ class SettingsPage extends StatelessWidget {
       ],
       SettingsDestination.trash => [TrashSection(ledger: ledger)],
     };
+  }
+
+  /// The cards the modules add to [part], in their order, each drawn from
+  /// the app's book with the backup manager's files.
+  List<Widget> _contributed(SettingsDestination part) {
+    final modules = _modules;
+    final book = LedgerBook(ledger, files: services.backupManager);
+    final frame = AppShellNav(nav, route: modules.route);
+    return [
+      for (final item in modules.contributions.sorted(ShellPoints.settings))
+        if (item.page == settingsPageOf(part))
+          Builder(
+            builder: (context) => item.build(
+              context,
+              PageContext(book: book, edits: book, nav: frame),
+            ),
+          ),
+    ];
   }
 }
 

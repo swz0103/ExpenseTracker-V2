@@ -8,9 +8,8 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_shape.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart';
+import 'package:expense_tracker/src/app/ledger_import_reads.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,12 +1,14 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_export_section.dart';
+import 'package:expense_tracker/src/app/platform_services.dart';
+import 'package:expense_tracker/src/app/settings_page.dart';
+import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
+import '../support/places.dart';
 
 /// Saves files into a list instead of the phone's Downloads, or fails.
 final class _SavingBackupManager implements BackupManager {
@@ -31,18 +33,25 @@ void main() {
   late Ledger ledger;
   setUp(() => ledger = demoLedger());
 
-  Future<void> open(WidgetTester tester, {BackupManager? backups}) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ListView(
-            children: [
-              ImportExportSection(ledger: ledger, backupManager: backups),
-            ],
-          ),
+  /// 匯入與匯出 of 設定, its cards the module's (ShellPoints.settings).
+  Widget page({BackupManager? backups}) => MaterialApp(
+    home: Scaffold(
+      body: SettingsPage(
+        ledger: ledger,
+        nav: Nav(
+          open: (_) {},
+          back: () {},
+          compose: ({type = EntryType.expense, entry, draft}) async {},
+          showEntry: (_) {},
         ),
+        services: PlatformServices(backupManager: backups),
+        part: SettingsDestination.importExport,
       ),
-    );
+    ),
+  );
+
+  Future<void> open(WidgetTester tester, {BackupManager? backups}) async {
+    await tester.pumpWidget(page(backups: backups));
     await tester.pumpAndSettle();
     await go(tester, ['匯出 CSV']);
     expect(find.text('匯出多少'), findsOneWidget);
@@ -159,13 +168,7 @@ void main() {
   });
 
   testWidgets('匯入 offers a CSV file and e-invoices', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ListView(children: [ImportExportSection(ledger: ledger)]),
-        ),
-      ),
-    );
+    await tester.pumpWidget(page());
     expect(find.text('CSV 檔案'), findsOneWidget);
     expect(find.text('電子發票'), findsOneWidget);
   });

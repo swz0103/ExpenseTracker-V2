@@ -293,6 +293,7 @@ class _AppShellState extends State<AppShell> {
       ledger: ledger,
       nav: _nav,
       services: widget.services,
+      modules: _modules,
     ),
   };
 
@@ -362,6 +363,7 @@ class _AppShellState extends State<AppShell> {
       services: widget.services,
       part: part,
       sought: sought,
+      modules: _modules,
     ),
     HoldingRoute(:final code) => HoldingPage(
       key: ValueKey(page),

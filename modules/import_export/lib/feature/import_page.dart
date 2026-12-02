@@ -1,40 +1,24 @@
+import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/done_messages.dart';
 import 'package:domain/data_exchange.dart'
     show FileText, TextRead, TextUnreadable;
-import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
-
-import '../../../core/messages/amount_messages.dart' show boardTooOldWords;
-
 import 'package:flutter/services.dart';
+import 'package:ledger_entries/model.dart';
 
-import 'package:design/display/amount.dart';
-
-import '../../accounts/forms/account_editor.dart';
-import '../../../core/widgets/entry_tile.dart';
-import '../../../core/widgets/pickers.dart';
-import '../../../core/widgets/problem_note.dart';
-
-import 'package:design/glyphs.dart';
-import 'package:design/theme.dart';
-import 'package:design/design_system.dart';
-
-import '../../../core/platform/picked_file.dart';
-
-import 'package:ledger_import_export/calc/import_file.dart';
-import 'package:ledger_import_export/model/words.dart';
-
-import '../model/ledger_imports.dart';
+import '../calc/import_file.dart';
+import '../model/import_book.dart';
+import '../model/import_reads.dart';
+import '../model/words.dart';
+import 'import_looks.dart';
 import 'import_read_notes.dart';
-import '../../../core/ledger/ledger.dart';
-
-import 'package:design/words/done_messages.dart';
-
-import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/diagnostics/error_log.dart';
-
-import 'package:design/display/date.dart';
-import 'package:design/shape.dart';
-import 'package:design/spacing.dart';
 
 /// The colours of the two imports, as on 匯入與匯出.
 const _csvColor = Palette.periwinkle;
@@ -42,18 +26,19 @@ const _invoiceColor = Palette.gold;
 
 /// Opens the import page: CSV lines, or the e-invoice export when
 /// [invoices] is set, pasted in or read from a file, and added to
-/// [ledger]. [readFile] lets the person choose a file; without it only
-/// pasting is offered.
+/// [book]. A file is offered when the book has [ImportReads.files];
+/// without them only pasting is.
 Future<void> importInto(
   BuildContext context,
-  Ledger ledger, {
+  ImportExportBook book, {
   bool invoices = false,
-  Future<FileText?> Function()? readFile,
 }) async {
-  if (!await ensureAccount(context, ledger) || !context.mounted) return;
+  if (!await book.looks.ensureAccount(context, book.view) || !context.mounted) {
+    return;
+  }
   await openFullScreen<void>(
     context,
-    (_) => _ImportPage(ledger: ledger, invoices: invoices, readFile: readFile),
+    (_) => ImportPage(book: book, invoices: invoices),
   );
 }
 
@@ -62,23 +47,21 @@ Future<void> importInto(
 /// their total, 略過 N 行 ⓘ listing why), one strip for the account, the
 /// accounts and categories that will be added in gold, each entry under
 /// its day with a tick, and 匯入 N 筆 fixed at the bottom.
-class _ImportPage extends StatefulWidget {
-  const _ImportPage({
-    required this.ledger,
-    required this.invoices,
-    required this.readFile,
-  });
+class ImportPage extends StatefulWidget {
+  const ImportPage({super.key, required this.book, required this.invoices});
 
-  final Ledger ledger;
+  final ImportExportBook book;
   final bool invoices;
-  final Future<FileText?> Function()? readFile;
 
   @override
-  State<_ImportPage> createState() => _ImportPageState();
+  State<ImportPage> createState() => _ImportPageState();
 }
 
-class _ImportPageState extends State<_ImportPage> {
+class _ImportPageState extends State<ImportPage> {
   var _text = '';
+
+  /// What the import reads of the book, as of the latest read.
+  late ImportBook _book = widget.book.importBook();
   late var _account = _first();
   Import? _found;
 
@@ -90,13 +73,18 @@ class _ImportPageState extends State<_ImportPage> {
   /// import. The lines the person decides on (D147) start here.
   final _left = <int>{};
 
+  /// The places of [_left] D147 unticked on the latest read, the person
+  /// not having touched them since: a flip of the reading drops them, as
+  /// its lines are flagged anew (review 80, 5).
+  final _leftAsDoubtful = <int>{};
+
   /// The lines decided on (D147), by entry id, booked as spending.
   final _otherWay = <String>{};
 
   Color get _color => widget.invoices ? _invoiceColor : _csvColor;
 
   String _first() {
-    final open = widget.ledger.accounts.open;
+    final open = widget.book.reads.openAccounts;
     if (!widget.invoices) return open.first.id;
     final home = [
       for (final a in open)
@@ -116,26 +104,35 @@ class _ImportPageState extends State<_ImportPage> {
   /// as a flip of the reading does (the same rows, read the other way:
   /// review 73 #5).
   Future<void> _read({bool keepLeft = false}) async {
-    final ledger = widget.ledger;
+    final book = widget.book.importBook();
+    final looks = widget.book.looks;
     final reading = ++_reading;
     final found = widget.invoices
-        ? importInvoices(importBookOf(ledger), _text, account: _account)
+        ? importInvoices(book, _text, account: _account)
         : await importCsvApart(
-            importBookOf(ledger),
+            book,
             _text,
             fallback: _account,
             signs: _signs,
-            apart: readApart,
-            due: sliceDue(),
+            apart: looks.readApart,
+            due: looks.sliceDue(),
           );
     if (!mounted || reading != _reading) return;
     setState(() {
-      if (!keepLeft) _left.clear();
+      if (keepLeft) {
+        _left.removeAll(_leftAsDoubtful);
+      } else {
+        _left.clear();
+      }
+      _leftAsDoubtful.clear();
       _otherWay.clear();
       for (final (i, e) in found.entries.indexed) {
-        if (found.doubtful.containsKey(e.id)) _left.add(i);
+        if (found.doubtful.containsKey(e.id) && _left.add(i)) {
+          _leftAsDoubtful.add(i);
+        }
       }
       _found = found;
+      _book = book;
     });
   }
 
@@ -153,19 +150,22 @@ class _ImportPageState extends State<_ImportPage> {
   }
 
   /// Reads a file the person chooses.
-  Future<void> _pickFile(Future<FileText?> Function() readFile) async {
+  Future<void> _pickFile(ImportFiles files) async {
+    final looks = widget.book.looks;
     final FileText? read;
     try {
-      read = await readFile();
+      read = await files.readFile();
     } on Object catch (error) {
-      ErrorLog.instance.record('讀取匯入檔', error);
+      // Kept in the app's error log by looks.record (ErrorLog.record).
+      looks.record('讀取匯入檔', error);
       if (mounted) {
         showNote(
           context,
           // Over the import's cap: not copied in, so not read (review 60).
-          error is PickedFileTooLarge
-              ? importFileTooLargeWords(error.maxBytes)
-              : importUnreadableFileWords,
+          switch (looks.fileTooLarge(error)) {
+            final maxBytes? => importFileTooLargeWords(maxBytes),
+            null => importUnreadableFileWords,
+          },
         );
       }
       return;
@@ -182,17 +182,15 @@ class _ImportPageState extends State<_ImportPage> {
   }
 
   Future<void> _pickAccount() async {
-    final ledger = widget.ledger;
-    final picked = await pickOption<String>(
+    final picked = await widget.book.looks.pickAccount(
       context,
       title: widget.invoices ? '用哪個帳戶付款' : '沒填帳戶時記到',
       selected: _account,
-      columns: 3,
       // Invoices are in NT$: only accounts in it can pay them.
-      options: accountOptions(
-        ledger,
-        currency: widget.invoices ? homeCode : null,
-      ),
+      among: [
+        for (final a in widget.book.reads.openAccounts)
+          if (!widget.invoices || a.currency == homeCode) a,
+      ],
     );
     if (picked == null || !mounted) return;
     _account = picked;
@@ -215,10 +213,10 @@ class _ImportPageState extends State<_ImportPage> {
     if (chosen == null || chosen.entries.isEmpty) return;
     // What the ledger refuses, such as a sale of shares not held by then,
     // is said here and nothing is added.
-    late final Undo undo;
-    if (!refusalShown(
+    late final void Function() undo;
+    if (!widget.book.looks.refusalShown(
       context,
-      () => undo = addImport(widget.ledger.entryCommands, chosen),
+      () => undo = addImport(widget.book.reads, chosen),
     )) {
       return;
     }
@@ -228,6 +226,7 @@ class _ImportPageState extends State<_ImportPage> {
   }
 
   void _toggle(int index) => setState(() {
+    _leftAsDoubtful.remove(index);
     if (!_left.remove(index)) _left.add(index);
   });
 
@@ -235,6 +234,7 @@ class _ImportPageState extends State<_ImportPage> {
   void _flipLine(String id, int index) => setState(() {
     if (!_otherWay.remove(id)) _otherWay.add(id);
     _left.remove(index);
+    _leftAsDoubtful.remove(index);
   });
 
   void _skipped(Import found) => showSkippedLines(context, found, _color);
@@ -265,7 +265,7 @@ class _ImportPageState extends State<_ImportPage> {
 
   /// Before anything is read: 貼上 and 選檔案, an example and a line.
   Widget _start() {
-    final readFile = widget.readFile;
+    final files = widget.book.reads.files;
     final color = _color;
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -282,12 +282,12 @@ class _ImportPageState extends State<_ImportPage> {
             color: color,
             onTap: _paste,
           ),
-          if (readFile != null)
+          if (files != null)
             _BigChoice(
               glyph: Glyph.records,
               label: '選檔案',
               color: color,
-              onTap: () => _pickFile(readFile),
+              onTap: () => _pickFile(files),
             ),
         ]),
         const RuleHead('範例'),
@@ -336,10 +336,7 @@ class _ImportPageState extends State<_ImportPage> {
         Space.s6,
       ),
       children: [
-        _summary(
-          found,
-          chosen.totals((id) => widget.ledger.account(id).currency),
-        ),
+        _summary(found, chosen.totals((id) => _book.account(id).currency)),
         // A caption under the card: how the file's 支出 were read (D139).
         // A tap reads them the other way and reads the file again.
         if (found.signsWords case final s?)
@@ -378,7 +375,7 @@ class _ImportPageState extends State<_ImportPage> {
           QuoteBoard([
             for (final (i, e) in group)
               if (found.doubtful[e.id] case final doubt?)
-                _doubtfulRow(e, i, doubt.reason)
+                _doubtfulRow(e, i, doubt.reason, flips: doubt.other != null)
               else
                 _row(e, i),
           ]),
@@ -417,7 +414,7 @@ class _ImportPageState extends State<_ImportPage> {
                   ),
                 ),
                 Text(
-                  '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.ledger.moneySigned(value) : widget.ledger.orDots('${value < 0 ? '−' : '+'}'
+                  '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.book.moneySigned(value) : widget.book.orDots('${value < 0 ? '−' : '+'}'
                           '${amountIn(value.abs(), key)}')].join('、')}',
                   style: TextStyle(
                     fontSize: TextSize.body,
@@ -467,7 +464,7 @@ class _ImportPageState extends State<_ImportPage> {
           ),
           const Spacer(),
           Text(
-            '${widget.ledger.account(_account).name} ›',
+            '${_book.account(_account).name} ›',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: AppColors.accent,
@@ -479,27 +476,30 @@ class _ImportPageState extends State<_ImportPage> {
   }
 
   /// A line the person decides on (D147): it says why, and a tick books
-  /// it as shown: income at first, spending once changed below it.
-  Widget _doubtfulRow(Entry e, int i, String reason) => Column(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      _row(e, i, reason: reason),
-      SmallLink(
-        importReadAsWords(spending: e.type == EntryType.income),
-        () => _flipLine(e.id, i),
-      ),
-    ],
-  );
+  /// it as shown: income at first, spending once changed below it. One
+  /// the book would refuse as spending ([flips] false) offers no change.
+  Widget _doubtfulRow(Entry e, int i, String reason, {required bool flips}) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _row(e, i, reason: reason),
+          if (flips)
+            SmallLink(
+              importReadAsWords(spending: e.type == EntryType.income),
+              () => _flipLine(e.id, i),
+            ),
+        ],
+      );
 
   Widget _row(Entry e, int i, {String? reason}) {
-    final ledger = widget.ledger;
+    final looks = widget.book.looks;
     final ticked = !_left.contains(i);
     // Its category, and whether its worth at home is an estimate (D123).
     final detail = [
       ?reason,
       if (e.category.isNotEmpty) e.category,
       if (_found?.estimated[e.id] case final found?)
-        importEstimatedWords(found, oldBoard: boardTooOldWords),
+        importEstimatedWords(found, oldBoard: looks.boardTooOld),
     ];
     return QuoteRow(
       onTap: () => _toggle(i),
@@ -512,7 +512,7 @@ class _ImportPageState extends State<_ImportPage> {
       title: [
         if (e.holding != null) e.holding!,
         if (e.to != null)
-          '轉到 ${ledger.account(e.to!).name}'
+          '轉到 ${_book.account(e.to!).name}'
         else if (e.merchant.isNotEmpty)
           e.merchant
         else
@@ -520,9 +520,12 @@ class _ImportPageState extends State<_ImportPage> {
       ].join(' · '),
       detail: detail.isEmpty ? null : detail.join(' · '),
       trailing: RowFigure(
-        entryAmount(e, currency: ledger.account(e.account).currency),
-        spoken: entrySpoken(e, currency: ledger.account(e.account).currency),
-        color: ticked ? entryTone(e) : AppColors.faint,
+        looks.entryAmount(e, currency: _book.account(e.account).currency),
+        spoken: looks.entrySpoken(
+          e,
+          currency: _book.account(e.account).currency,
+        ),
+        color: ticked ? looks.entryTone(e) : AppColors.faint,
       ),
     );
   }
@@ -582,18 +585,3 @@ class _BigChoice extends StatelessWidget {
     ),
   );
 }
-
-/// What an import reads of [ledger]: its readers, services and rules,
-/// and the entries lately deleted.
-LedgerImports importBookOf(Ledger ledger) => LedgerImports(
-  accountReader: ledger.accounts,
-  categoryReader: ledger.categories,
-  entryReader: ledger.entries,
-  queries: ledger.entryQueryService,
-  validator: ledger.entryValidator,
-  marketData: ledger.marketData,
-  recurring: ledger.recurring,
-  trashed: [for (final t in ledger.trash.all) t.entry],
-  today: ledger.today,
-  newId: ledger.newId,
-);

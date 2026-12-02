@@ -137,6 +137,11 @@ final class FakeBook implements ImportBook {
     if (refused.contains(entry.merchant)) {
       return const MissingAmount(trade: false);
     }
+    // A split whose parts do not make the amount, as the ledger refuses.
+    final parts = entry.parts.fold(0, (sum, p) => sum + p.$2);
+    if (entry.parts.isNotEmpty && parts != entry.amount) {
+      return SplitTotalMismatch(entry.amount - parts);
+    }
     final issues = entryShapeIssues(entry);
     return issues.isEmpty ? null : issues.first;
   }
