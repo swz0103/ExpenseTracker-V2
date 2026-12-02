@@ -166,6 +166,6 @@ void main() {
       );
       expect(outlook.total, 1000);
     },
-    skip: knownDefect('INV-02', '2.5'),
+    skip: knownDefect('INV-02', '待決定'),
   );
 }
