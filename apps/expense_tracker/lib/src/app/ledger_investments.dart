@@ -20,7 +20,8 @@ final class LedgerTrades implements TradeReads {
   @override
   List<Entry> get entries =>
       // Exception to as-of-today: every one written; the returns take
-      // them through countedOn, as they did before the move.
+      // them, and each stock's trades, through countedOn: the rate, the
+      // dividends expected and 配息月份 (review 98, R98-3).
       _entries.all;
 
   @override

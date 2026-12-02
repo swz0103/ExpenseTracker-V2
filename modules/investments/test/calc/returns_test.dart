@@ -172,6 +172,35 @@ void main() {
     });
   });
 
+  test('R98-3: a dividend an old book dated after today is not counted', () {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 1, 2),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        trade(
+          'later',
+          EntryType.dividend,
+          DateTime.utc(2027, 3, 10),
+          5000,
+          code: '0056',
+        ),
+      ],
+    );
+    final returns = Returns(book, today: book.today);
+    expect(returns.expectedDividends(), isEmpty);
+    expect(returns.nextDividend('0056'), isNull);
+    expect(returns.payingMonths('0056'), isEmpty);
+  });
+
   test('a stock held from before the book began has no rate', () {
     final book = FakeInvestments(
       holdings: const [
