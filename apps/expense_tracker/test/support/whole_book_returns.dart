@@ -1,5 +1,6 @@
 import 'package:core/percent/percent.dart' show divideRounded;
-import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
+import 'package:core/time/utc_days.dart'
+    show monthStart, monthsAfter, yearBefore;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_investments/calc/returns.dart';
 
@@ -61,6 +62,16 @@ final class WholeBookReturns {
     final found = <DividendGuess>[];
     for (final h in ledger.holdings.all) {
       if (h.shares <= 0) continue;
+      // A month up to this one whose cash dividend is booked is paid
+      // (R98-2).
+      final paid = {
+        for (final e in tradesOf(h.code))
+          if (e.type == EntryType.dividend &&
+              !e.isReduction &&
+              e.dividendNet > 0 &&
+              !monthStart(e.date).isAfter(monthStart(today)))
+            monthStart(e.date),
+      };
       for (final e in tradesOf(h.code)) {
         if (e.type != EntryType.dividend || e.isReduction) continue;
         if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
@@ -70,6 +81,7 @@ final class WholeBookReturns {
         );
         if (then <= 0) continue;
         final next = DateTime.utc(e.date.year + 1, e.date.month);
+        if (paid.contains(next)) continue;
         found.add((
           code: h.code,
           name: h.name,

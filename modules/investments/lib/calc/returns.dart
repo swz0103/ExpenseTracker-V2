@@ -1,5 +1,6 @@
 import 'package:core/percent/percent.dart' show divideRounded;
-import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
+import 'package:core/time/utc_days.dart'
+    show monthStart, monthsAfter, yearBefore;
 
 import 'dart:math';
 
@@ -170,10 +171,19 @@ final class Returns {
 
   List<DividendGuess> _guessed(Holding h) {
     final since = yearBefore(today);
+    final thisMonth = monthStart(today);
+    final trades = book.tradesOf(h.code);
+    // The months up to this one whose cash dividend is already in the book:
+    // their guess is paid, not to come (review 98, R98-2), so 下次 names
+    // what 預計配息 shows next.
+    final paid = {
+      for (final e in trades)
+        if (_isCash(e) && !monthStart(e.date).isAfter(thisMonth))
+          monthStart(e.date),
+    };
     final found = <DividendGuess>[];
-    for (final e in book.tradesOf(h.code)) {
-      if (e.type != EntryType.dividend || e.isReduction) continue;
-      if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
+    for (final e in trades) {
+      if (!_isCash(e) || !e.date.isAfter(since)) continue;
       // The shares held on its eve in today's shares: a split or a
       // reduction since changes what a share is paid, not what the
       // holding is (review 52 #2). Shares given since (配股) still add.
@@ -181,6 +191,7 @@ final class Returns {
       final then = book.sharesOn(h.code, eve);
       if (then <= 0) continue;
       final next = DateTime.utc(e.date.year + 1, e.date.month);
+      if (paid.contains(next)) continue;
       found.add((
         code: h.code,
         name: h.name,
@@ -190,6 +201,11 @@ final class Returns {
     }
     return found;
   }
+
+  /// Whether [e] is a cash dividend received: no reduction, and net of
+  /// its costs above nothing.
+  static bool _isCash(Entry e) =>
+      e.type == EntryType.dividend && !e.isReduction && e.dividendNet > 0;
 
   /// The next dividend [code] is expected to pay, if any: its first in
   /// [expectedDividends], worked out from its own trades alone.

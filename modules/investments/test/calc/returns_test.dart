@@ -1,6 +1,7 @@
 import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
+import 'package:ledger_investments/calc/dividend_outlook.dart';
 import 'package:ledger_investments/calc/returns.dart';
 
 import '../support/fake_investments.dart';
@@ -110,6 +111,64 @@ void main() {
       expect(returns.sharesBefore('0056', DateTime.utc(2025, 10, 1)), 0);
       expect(returns.sharesBefore('0056', DateTime.utc(2026, 1, 15)), 2000);
       expect(returns.sharesBefore('9999', DateTime.utc(2026)), 0);
+    });
+  });
+
+  group("R98-2: this month's dividend, once booked, is not expected", () {
+    FakeInvestments paying(List<Entry> dividends) => FakeInvestments(
+      day: DateTime.utc(2026, 12, 20),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 1, 2),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        ...dividends,
+      ],
+    );
+    final lastDecember = trade(
+      'd1',
+      EntryType.dividend,
+      DateTime.utc(2025, 12, 22),
+      1000,
+      code: '0056',
+    );
+
+    test('booked: the next is a year on, as 預計配息 shows', () {
+      final book = paying([
+        lastDecember,
+        trade(
+          'd2',
+          EntryType.dividend,
+          DateTime.utc(2026, 12, 10),
+          1100,
+          code: '0056',
+        ),
+      ]);
+      final returns = Returns(book, today: book.today);
+      expect(returns.nextDividend('0056')?.month, DateTime.utc(2027, 12));
+      expect(returns.nextDividend('0056')?.amount, 1100);
+      expect(
+        [for (final g in returns.expectedDividends()) g.month],
+        [DateTime.utc(2027, 12)],
+      );
+      final outlook = DividendOutlook.of(
+        returns.expectedDividends(),
+        book.today,
+      );
+      expect(outlook.months[outlook.first], DateTime.utc(2027, 12));
+    });
+
+    test('not yet booked: this month is still to come', () {
+      final book = paying([lastDecember]);
+      final returns = Returns(book, today: book.today);
+      expect(returns.nextDividend('0056')?.month, DateTime.utc(2026, 12));
     });
   });
 
