@@ -355,7 +355,7 @@ M('balance',BS,'EntryType.transfer => -(e.amount + e.fee),','EntryType.transfer 
 M('balance',BS,'change += e.arrived;','change += e.amount;')
 M('balance',BS,'EntryType.expense => -from.billed(e, at),','EntryType.expense => from.billed(e, at),')
 M('balance',BS,'EntryType.income => e.amount,','EntryType.income => -e.amount,')
-M('balance',BS,'if (!from && !into) continue;','if (!from) continue;')  # 05 transfer in
+M('balance',BS,'e.to == id;\n      if (!from && !into) continue;','e.to == id;\n      if (!from) continue;')  # 05 transfer in
 M('balance',BS,'if (change > 0) {','if (change >= 0) {')
 M('balance',BS,'outflow -= change;','outflow += change;')
 M('balance',BS,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((day.microsecondsSinceEpoch, share));')
@@ -370,7 +370,7 @@ M('balance',BS,'running.until(start.subtract(const Duration(days: 1)));','runnin
 M('balance',BS,'final last = start.add(const Duration(days: 6));','final last = start.add(const Duration(days: 7));')  # 17
 M('balance',BS,'final worth = worthOf(a, until: day);','final worth = worthOf(a);')  # 18
 M('balance',BS,'_market.rateOf(a.currency) == null &&','_market.rateOf(a.currency) != null &&')
-M('balance',BS,'when was == version && identical(from, own)','when was == version')
+M('balance',BS,'        when identical(from, own)) {','        ) {')
 M('balance',BS,'return low == 0 ? 0 : totals[low - 1];','return low == 0 ? 0 : totals[low == days.length ? low - 1 : low];')
 M('balance',BS,'return total + running.until(end);','return running.until(end);')
 M('balance',BS,'if (!countsOn(day, today)) continue;','')  # 23 flowOf as of today
