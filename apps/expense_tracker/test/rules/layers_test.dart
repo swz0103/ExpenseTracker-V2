@@ -418,7 +418,6 @@ void main() {
       // count and its prepayment's choice kept with the terms (the count's
       // field itself is account_form_periods.dart).
       'lib/src/features/accounts/model/account_form.dart': 632,
-      'lib/src/features/investments/ui/holding_price_chart.dart': 620,
     };
     final excused = <String>{};
     for (final file in imports.keys) {

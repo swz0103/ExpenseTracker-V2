@@ -1,14 +1,11 @@
-import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
 import 'package:ledger_investments/calc/returns.dart';
 import 'package:ledger_investments/model/investments_book.dart';
 import 'package:ledger_investments/model/trade_reads.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart' as instruments;
-import 'package:shell/book.dart' show BookTopic;
 
 import '../core/ledger/ledger.dart';
 import '../core/ledger/ledger.dart' as order show newestFirst;
 import '../core/platform/sync_job.dart';
-import 'ledger_book.dart';
 
 /// The book as the returns read it ([TradeReads]), over the app's entries,
 /// holdings (replayed from the trades) and trade lists, each the one place
@@ -76,9 +73,6 @@ final class LedgerInvestments implements InvestmentsBook {
   final Ledger ledger;
   final SyncJob? market;
   final LedgerTrades _trades;
-
-  @override
-  Listenable watch(Set<BookTopic> topics) => LedgerBook(ledger).watch(topics);
 
   @override
   DateTime get today => ledger.today;
@@ -179,8 +173,9 @@ final class _MarketQuotes implements Quotes {
   Future<void> refresh({bool force = false}) => _job.refresh(force: force);
 
   @override
-  void addListener(VoidCallback listener) => _job.addListener(listener);
+  void addListener(void Function() listener) => _job.addListener(listener);
 
   @override
-  void removeListener(VoidCallback listener) => _job.removeListener(listener);
+  void removeListener(void Function() listener) =>
+      _job.removeListener(listener);
 }

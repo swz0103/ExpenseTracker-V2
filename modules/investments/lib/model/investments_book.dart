@@ -2,9 +2,7 @@ import 'package:design/display/amount.dart' show AmountSense;
 import 'package:design/display/shown.dart';
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, Lot, PriceHistory, holdingStatus;
-import 'package:flutter/foundation.dart' show Listenable;
 import 'package:ledger_entries/model.dart' show Entry;
-import 'package:shell/book.dart' show BookTopic;
 
 import '../calc/returns.dart';
 import 'trade_reads.dart';
@@ -16,9 +14,6 @@ import 'trade_reads.dart';
 /// draft. Fetching closes is the app's: the pages read [quotes] and
 /// [prices].
 abstract interface class InvestmentsBook implements TradeReads {
-  /// Changes to [topics] of the book.
-  Listenable watch(Set<BookTopic> topics);
-
   /// The book's day today.
   DateTime get today;
 
@@ -80,8 +75,8 @@ abstract interface class InvestmentsBook implements TradeReads {
 }
 
 /// The closes the app fetches: whether it is at work, and why the last
-/// fetch did not work; a listener hears either change.
-abstract interface class Quotes implements Listenable {
+/// fetch did not work; a listener added hears either change.
+abstract interface class Quotes {
   bool get busy;
 
   /// Why the last fetch did not work, in words; null when it did.
@@ -89,6 +84,10 @@ abstract interface class Quotes implements Listenable {
 
   /// Fetches now; without [force], only when it is due.
   Future<void> refresh({bool force = false});
+
+  void addListener(void Function() listener);
+
+  void removeListener(void Function() listener);
 }
 
 /// The holdings split by [holdingStatus], and amounts as the book shows
