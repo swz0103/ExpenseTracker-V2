@@ -154,7 +154,15 @@ final class CardSummary {
     final year = DateTime.utc(today.year);
     var thisYear = 0;
     var sinceClose = 0;
-    for (final e in countedOn(_entries.ofAccount(card.id), today)) {
+    // From the first entry that can count: this year's, or after the
+    // close; the older ones found by a search (review 81 #7).
+    final from = year.isBefore(end)
+        ? year.subtract(const Duration(days: 1))
+        : end;
+    for (final e in countedOn(
+      entriesAfter(_entries.ofAccount(card.id), from),
+      today,
+    )) {
       if (e.date.isBefore(year) && !e.date.isAfter(end)) continue;
       final part = _markedPart(e, mark);
       if (!e.date.isBefore(year)) thisYear += part;
