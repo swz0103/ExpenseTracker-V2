@@ -12,7 +12,9 @@ void main() {
       final plan = monthPlan(reads(), 2026, 10);
       // Netflix 480; the yen item counts nothing, the salary is income.
       expect(totals.toCome(plan), 480);
-      expect(totals.onDay(plan[25]!), 50480);
+      // R87-4: a day's spending and its income apart, never added.
+      expect(totals.onDay(plan[25]!, income: false), 480);
+      expect(totals.onDay(plan[25]!, income: true), 50000);
     });
 
     test('本月合計 leaves out the days let go', () {

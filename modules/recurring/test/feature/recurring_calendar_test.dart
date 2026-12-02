@@ -1,3 +1,4 @@
+import 'package:ledger_recurring/model/recurring.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,5 +88,32 @@ void main() {
     expect(find.text('到期'), findsNothing);
     expect(find.text('入帳'), findsNothing);
     expect(find.text('過了 11 天'), findsOneWidget);
+  });
+
+  testWidgets('R87-4: a day\'s 合計 is its spending, its income apart', (
+    tester,
+  ) async {
+    big(tester);
+    Recurring on5(String id, String name, int amount, {bool income = false}) =>
+        Recurring(
+          id: id,
+          name: name,
+          amount: amount,
+          day: 5,
+          income: income,
+          account: 'bank',
+          category: id,
+          start: DateTime.utc(2026, 1, 5),
+        );
+    final book = FakeBook([
+      on5('pay', '薪水', 50000, income: true),
+      on5('rent', '房租', 12000),
+    ]);
+    await showMain(tester, book);
+    await tester.tap(find.byTooltip(Words.nextMonth));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 5);
+    expect(find.text('16 天後 · 合計 12,000 · 收入 50,000'), findsOneWidget);
+    expect(find.textContaining('62,000'), findsNothing);
   });
 }

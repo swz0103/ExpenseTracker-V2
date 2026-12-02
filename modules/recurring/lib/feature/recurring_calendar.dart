@@ -327,7 +327,10 @@ class _DayItemsState extends State<RecurringDayItems> {
     final away = day.difference(todayDay).inDays;
     final allSettled = items.isNotEmpty && items.every((x) => x.settled);
     final overdue = items.any((x) => x.open) && away < 0;
-    final total = RecurringTotals(scope.book, today: scope.today).onDay(items);
+    final totals = RecurringTotals(scope.book, today: scope.today);
+    String? sum(bool income) => items.any((x) => x.item.income == income)
+        ? scope.shown.money(totals.onDay(items, income: income))
+        : null;
     final when = away == 0
         ? Words.today
         : away > 0
@@ -340,7 +343,7 @@ class _DayItemsState extends State<RecurringDayItems> {
         : overdue
         ? when
         : items.length > 1
-        ? RecurringWords.withTotal(when, scope.shown.money(total))
+        ? RecurringWords.dayFigures(when, spent: sum(false), income: sum(true))
         : when;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
