@@ -13,49 +13,26 @@ List<int> installmentShares(int total, int count) {
   return [total - each * (count - 1), for (var i = 1; i < count; i++) each];
 }
 
-/// The scheduled closes [count] installments are billed on: one a month
-/// from [first], on [closingDay] or the month's last day.
-List<BusinessDate> installmentCloses(
-  BusinessDate first,
-  int closingDay,
-  int count,
-) => [
-  for (var index = 0; index < count; index++)
-    () {
-      final (year, month) = shiftMonth(first.year, first.month, index);
-      final lastDay = daysInMonth(year, month);
-      return BusinessDate(
-        year,
-        month,
-        closingDay <= lastDay ? closingDay : lastDay,
-      );
-    }(),
-];
-
-/// The first scheduled close of installments of a purchase posted on
-/// [postedOn], and the closing day they keep after it.
-(BusinessDate, int) installmentStart(
-  CardSchedule schedule,
-  BusinessDate postedOn,
-) {
-  final first = schedule.cycleFor(postedOn).scheduledClose;
-  return (first, schedule.closingDayOn(first));
-}
-
 /// The day each of [count] instalments of a purchase posted on [postedOn]
-/// is billed: the day the statement it falls in actually closes, moved
-/// closes and earlier billing days included. The one schedule the
-/// balances and the journal both bill instalments by.
+/// is billed: the close of the statement it falls in, then the close of
+/// each statement after it, one instalment a statement. Moved closes,
+/// statements joined across a change of billing days and the days in
+/// effect after a change are all the schedule's own (review 104 #3: never
+/// a day of the month carried over from before a change). The one
+/// schedule the balances and the journal both bill instalments by.
 List<BusinessDate> installmentBillingDays(
   CardSchedule schedule,
   BusinessDate postedOn,
   int count,
 ) {
-  final (first, closingDay) = installmentStart(schedule, postedOn);
-  return [
-    for (final close in installmentCloses(first, closingDay, count))
-      schedule.datesOf(close).$1,
-  ];
+  final days = <BusinessDate>[];
+  var day = postedOn;
+  for (var k = 0; k < count; k++) {
+    final close = schedule.cycleFor(day).closesOn;
+    days.add(close);
+    day = close.addDays(1);
+  }
+  return days;
 }
 
 /// What refunds of a purchase in instalments do to what its card is
