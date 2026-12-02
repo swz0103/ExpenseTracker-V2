@@ -81,4 +81,21 @@ void main() {
       [2026, '退貨'],
     ]);
   });
+
+  test('review 88, R88-7: of a day\'s tags, the first written first, past '
+      '32 of them', () {
+    final day = DateTime.utc(2026, 1, 10);
+    final ledger = book([
+      for (var i = 0; i < 40; i++) spent('e$i', day, 100, ['t$i']),
+      spent('later', DateTime.utc(2026, 1, 12), 100, const ['t20']),
+    ]);
+    expect(years(ledger.reportService.tagsByYear), [
+      [
+        2026,
+        't20',
+        for (var i = 0; i < 40; i++)
+          if (i != 20) 't$i',
+      ],
+    ]);
+  });
 }

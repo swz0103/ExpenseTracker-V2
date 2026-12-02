@@ -152,8 +152,15 @@ final class WholeBookReads {
     for (final tag in last.keys) {
       if (last[tag] == DateTime.utc(0)) last[tag] = refunded[tag]!;
     }
+    // Ties of days in the order first written (review 88, R88-7).
+    final written = [...last.keys];
     final tags = last.keys.toList()
-      ..sort((a, b) => last[b]!.compareTo(last[a]!));
+      ..sort((a, b) {
+        final byDay = last[b]!.compareTo(last[a]!);
+        return byDay != 0
+            ? byDay
+            : written.indexOf(a).compareTo(written.indexOf(b));
+      });
     final years = <int, List<String>>{};
     for (final tag in tags) {
       (years[last[tag]!.year] ??= []).add(tag);
