@@ -99,7 +99,7 @@ extension Lending on ComposeForm {
   /// again in the new account's.
   void receiveInto(String id) {
     final owed = lendingBack ? paidBack : null;
-    account = id;
+    pickAccount(id);
     home = null;
     received = null;
     if (owed != null && owed > 0) _payBack(owed);

@@ -119,6 +119,18 @@ final class ComposeForm {
   }
 
   late String _account;
+
+  /// Whether the person picked the account or the category themselves on
+  /// this tab: a merchant picked after leaves them as they are (ENT-05).
+  var _accountPicked = false;
+  var _categoryPicked = false;
+
+  /// An account the person picked: kept when a merchant is picked after.
+  void pickAccount(String id) {
+    account = id;
+    _accountPicked = true;
+  }
+
   late String to;
   late String category;
   String? holding;
@@ -259,6 +271,8 @@ final class ComposeForm {
   /// Empty fields with sensible first choices for the current tab.
   void fresh() {
     mark = null;
+    _accountPicked = false;
+    _categoryPicked = false;
     final accounts = startAccounts;
     amount = 0;
     date = ledger.today;
@@ -313,18 +327,20 @@ final class ComposeForm {
   void pickCategory(String name) {
     mode = tab;
     category = name;
+    _categoryPicked = true;
   }
 
   /// A merchant picked: on a new entry, the category it was last filed
   /// under comes with it (unless split), and the account it was paid
-  /// from, while that account is open and in the same currency.
+  /// from, while that account is open and in the same currency. An
+  /// account or category the person already picked stays (ENT-05).
   void pickMerchant(String name) {
     merchant = name;
     if (editing != null) return;
     final last = ledger.entryQueryService.lastAt(name);
     if (last == null) return;
-    if (parts == null) category = last.category;
-    _accountFrom(last);
+    if (parts == null && !_categoryPicked) category = last.category;
+    if (!_accountPicked) _accountFrom(last);
   }
 
   /// [entry]'s account, when it is open and keeps the same currency as

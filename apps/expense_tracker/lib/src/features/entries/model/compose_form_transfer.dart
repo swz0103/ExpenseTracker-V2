@@ -218,7 +218,7 @@ extension TransferFields on ComposeForm {
   /// Pays from [id] instead; an amount received was in the other end's
   /// terms, so it is worked out again.
   void setFrom(String id) {
-    account = id;
+    pickAccount(id);
     received = null;
   }
 

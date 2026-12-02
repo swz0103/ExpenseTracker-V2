@@ -117,13 +117,21 @@ void main() {
         ),
       ]);
       final form = ComposeForm(ledger, type: EntryType.expense)
-        ..account = 'card'
+        ..pickAccount('card')
         ..pickCategory('交通')
         ..pickMerchant('全聯');
       expect(form.account, 'card');
       expect(form.category, '交通');
+      // Nothing picked yet: the merchant still brings both.
+      final fresh = ComposeForm(ledger, type: EntryType.expense)
+        ..pickMerchant('全聯');
+      expect((fresh.account, fresh.category), ('cash', '居家'));
+      // Picked through the account card, as the screen does.
+      final viaCard = ComposeForm(ledger, type: EntryType.expense)
+        ..receiveInto('card')
+        ..pickMerchant('全聯');
+      expect((viaCard.account, viaCard.category), ('card', '居家'));
     },
-    skip: knownDefect('ENT-05', '4.2'),
   );
 
   test(
