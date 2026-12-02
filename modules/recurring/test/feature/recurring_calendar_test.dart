@@ -76,7 +76,7 @@ void main() {
     );
     await showMain(tester, book);
     await tapDay(tester, 9);
-    expect(find.text('銀行 · 第一期之前，不用記'), findsOneWidget);
+    expect(find.text('銀行 · 開始記這筆之前，不用記'), findsOneWidget);
     expect(find.text('美元 · 到期'), findsOneWidget);
     expect(find.text('入帳'), findsOneWidget);
     expect(find.text('略過'), findsOneWidget);
@@ -115,5 +115,33 @@ void main() {
     await tapDay(tester, 5);
     expect(find.text('16 天後 · 合計 12,000 · 收入 50,000'), findsOneWidget);
     expect(find.textContaining('62,000'), findsNothing);
+  });
+
+  testWidgets('R90-2: an item that ended before it was added, and a start '
+      'set back, are not said to be before their first period', (tester) async {
+    big(tester);
+    Recurring item(String id, {DateTime? end}) => Recurring(
+      id: id,
+      name: id,
+      amount: 100,
+      day: 9,
+      account: 'bank',
+      category: id,
+      start: DateTime.utc(2026, 1, 9),
+      end: end,
+    );
+    final book = FakeBook(
+      [item('ended', end: DateTime.utc(2026, 9, 30)), item('back')],
+      opens: {
+        'ended': DateTime.utc(2026, 10, 1),
+        'back': DateTime.utc(2026, 10, 1),
+      },
+    );
+    await showMain(tester, book);
+    await tester.tap(find.byTooltip(Words.previousMonth));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 9);
+    expect(find.text('銀行 · 開始記這筆之前，不用記'), findsNWidgets(2));
+    expect(find.textContaining('第一期'), findsNothing);
   });
 }
