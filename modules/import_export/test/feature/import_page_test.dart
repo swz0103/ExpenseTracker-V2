@@ -351,5 +351,33 @@ void main() {
       expect(find.textContaining('不能記成支出'), findsOneWidget);
       expect(find.text(importReadAsWords(spending: true)), findsNothing);
     });
+
+    testWidgets('R84-9: one the same as a purchase kept with no mark starts '
+        'ticked as its refund, with why', (tester) async {
+      book.entries.add(
+        Entry(
+          id: 'f',
+          date: DateTime.utc(2026, 10, 4),
+          type: EntryType.expense,
+          amount: 45,
+          account: 'cash',
+          category: '飲食日常',
+          merchant: '測試小舖',
+        ),
+      );
+      await pasted(tester, signed);
+      expect(find.textContaining(importMaybeBookedWords), findsOneWidget);
+      expect(find.text('匯入 4 筆'), findsOneWidget);
+      expect(find.text(importReadAsWords(spending: true)), findsNothing);
+      // Unticked, it is left: the purchase it may have been booked as.
+      final why = find.textContaining(importMaybeBookedWords);
+      await tester.tap(why);
+      await tester.pumpAndSettle();
+      expect(find.text('匯入 3 筆'), findsOneWidget);
+      await tester.tap(why);
+      await tester.pumpAndSettle();
+      await tap(tester, '匯入 4 筆');
+      expect(book.entries.where((e) => e.refundOf == 'f').single.amount, 45);
+    });
   });
 }
