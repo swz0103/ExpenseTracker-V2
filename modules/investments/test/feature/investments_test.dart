@@ -62,7 +62,10 @@ void main() {
 
   Future<FakeFrame> open(WidgetTester tester, FakeInvestments book) async {
     final frame = FakeFrame(book);
-    await onScreen(tester, InvestmentsPage(book: book, nav: frame));
+    await onScreen(
+      tester,
+      InvestmentsPage(book: book, view: frame, nav: frame),
+    );
     return frame;
   }
 

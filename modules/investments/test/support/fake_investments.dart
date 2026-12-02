@@ -121,9 +121,6 @@ final class FakeInvestments implements InvestmentsBook {
   final changes = ChangeNotifier();
 
   @override
-  Listenable watch(Set<BookTopic> topics) => changes;
-
-  @override
   bool get amountsHidden => hidden;
 
   @override

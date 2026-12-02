@@ -45,8 +45,11 @@ abstract final class InvestmentsModule {
         owner,
         ShellPage(
           key: InvestmentsPages.investments,
-          build: (context, page) =>
-              InvestmentsPage(book: reads(page.book, page.nav), nav: page.nav),
+          build: (context, page) => InvestmentsPage(
+            book: reads(page.book, page.nav),
+            view: page.book,
+            nav: page.nav,
+          ),
         ),
       )
       ..add(
@@ -56,6 +59,7 @@ abstract final class InvestmentsModule {
           parent: InvestmentsPages.investments,
           build: (context, page) => HoldingPage(
             book: reads(page.book, page.nav),
+            view: page.book,
             nav: page.nav,
             code: page.id!,
           ),

@@ -17,7 +17,7 @@ import 'investments_returns.dart';
 
 import 'package:design/words/status_words.dart';
 import 'package:ledger_entries/model.dart' show EntryType;
-import 'package:shell/book.dart' show BookTopic, ShellNav;
+import 'package:shell/book.dart' show BookTopic, BookView, ShellNav;
 
 import '../model/investments_book.dart';
 import '../model/words.dart';
@@ -26,9 +26,17 @@ import 'investments_module.dart' show InvestmentsPages;
 /// 投資與股息: unrealised and realised profit, dividends by month, and
 /// each holding's profit as a bar on a shared scale.
 class InvestmentsPage extends StatefulWidget {
-  const InvestmentsPage({super.key, required this.book, required this.nav});
+  const InvestmentsPage({
+    super.key,
+    required this.book,
+    required this.view,
+    required this.nav,
+  });
 
   final InvestmentsBook book;
+
+  /// The book as the shell shows it, whose changes the page follows.
+  final BookView view;
   final ShellNav nav;
 
   @override
@@ -219,8 +227,8 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
     final market = widget.book.quotes;
     return ListenableBuilder(
       listenable: Listenable.merge([
-        book.watch(const {BookTopic.entries, BookTopic.market}),
-        ?market,
+        widget.view.watch(const {BookTopic.entries, BookTopic.market}),
+        if (market != null) _Heard(market),
       ]),
       builder: (context, _) {
         final (year, month) = _month;
@@ -259,3 +267,16 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
 
 /// A rate as 「+8.4%」.
 String yearlyRate(double rate) => ratioPercent(rate);
+
+/// The app's closes heard as any other change.
+final class _Heard implements Listenable {
+  const _Heard(this.quotes);
+
+  final Quotes quotes;
+
+  @override
+  void addListener(VoidCallback listener) => quotes.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => quotes.removeListener(listener);
+}

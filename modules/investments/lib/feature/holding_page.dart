@@ -21,7 +21,7 @@ import 'holding_price_chart.dart';
 import 'package:design/words/status_words.dart';
 import 'package:domain/investments.dart' show Holding, Lot;
 import 'package:ledger_entries/model.dart' show Entry, EntryType;
-import 'package:shell/book.dart' show BookTopic, ShellNav;
+import 'package:shell/book.dart' show BookTopic, BookView, ShellNav;
 
 import '../model/investments_book.dart';
 import '../model/words.dart';
@@ -33,11 +33,15 @@ class HoldingPage extends StatelessWidget {
   const HoldingPage({
     super.key,
     required this.book,
+    required this.view,
     required this.nav,
     required this.code,
   });
 
   final InvestmentsBook book;
+
+  /// The book as the shell shows it, whose changes the page follows.
+  final BookView view;
   final ShellNav nav;
   final String code;
 
@@ -45,7 +49,7 @@ class HoldingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       // The holding's trades and lots, and its quotes.
-      listenable: book.watch(const {
+      listenable: view.watch(const {
         BookTopic.entries,
         BookTopic.accounts,
         BookTopic.market,

@@ -136,6 +136,7 @@ void main() {
         'modules/budgets',
         'modules/recurring',
         'modules/cards',
+        'modules/investments',
       ]),
     );
     final offenders = <String>[

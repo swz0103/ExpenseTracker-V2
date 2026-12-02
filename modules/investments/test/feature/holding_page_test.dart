@@ -52,7 +52,7 @@ void main() {
     final frame = FakeFrame(book);
     await onScreen(
       tester,
-      HoldingPage(book: book, nav: frame, code: code),
+      HoldingPage(book: book, view: frame, nav: frame, code: code),
       height: 6000,
     );
     return frame;
