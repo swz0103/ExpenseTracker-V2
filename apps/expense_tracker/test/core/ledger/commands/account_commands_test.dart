@@ -51,6 +51,69 @@ void main() {
     expect(card().closeAfter(day(2026, 7, 18)), day(2026, 8, 18));
   });
 
+  group('R59, then the days changed again before they came (review 104 '
+      '#1)', () {
+    /// A card closing on the 29th, due on the 12th, changed on 3/25 to
+    /// 5 / 25 (R59 joins 3/29 into 4/5), [between] run on 3/26, then
+    /// changed on 3/27 to [closing]: the closes from March on.
+    List<DateTime> closes(int closing, [void Function(Ledger)? between]) {
+      var now = day(2026, 3, 25);
+      final l = ledgerOf(
+        today: now,
+        clock: () => now,
+        accounts: const [
+          Account('card', '卡', AccountKind.card, 0, closingDay: 29, dueDay: 12),
+        ],
+      );
+      Account card() => l.accounts.byId('card')!;
+      l.accountCommands.updateAccount(
+        card().copyWith(closingDay: 5, dueDay: 25),
+      );
+      expect(card().closes, {day(2026, 3, 29): day(2026, 4, 5)});
+      now = day(2026, 3, 26);
+      l.checkDay();
+      between?.call(l);
+      now = day(2026, 3, 27);
+      l.checkDay();
+      l.accountCommands.updateAccount(
+        card().copyWith(closingDay: closing, dueDay: 20),
+      );
+      final found = <DateTime>[];
+      var end = day(2026, 2, 28);
+      for (var i = 0; i < 3; i++) {
+        end = card().closeAfter(end);
+        found.add(end);
+      }
+      return found;
+    }
+
+    test('to the 3rd: joined into the bank\'s 4/3 close, no 4/5 left', () {
+      expect(closes(3), [day(2026, 4, 3), day(2026, 5, 3), day(2026, 6, 3)]);
+    });
+
+    test('to the 10th: too far to join; no statement of a few days', () {
+      expect(closes(10), [
+        day(2026, 3, 29),
+        day(2026, 4, 10),
+        day(2026, 5, 10),
+      ]);
+    });
+
+    test('moved to 4/2, then to the 8th: the join and its move go', () {
+      expect(
+        closes(
+          8,
+          (l) => l.accountCommands.moveClose(
+            'card',
+            day(2026, 3, 29),
+            day(2026, 4, 2),
+          ),
+        ),
+        [day(2026, 3, 29), day(2026, 4, 8), day(2026, 5, 8)],
+      );
+    });
+  });
+
   test('a close is moved only strictly between the closes before and after '
       'it, so no statement is lost (review 96 #2)', () {
     var now = day(2026, 3, 31);

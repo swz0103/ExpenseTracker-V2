@@ -118,12 +118,47 @@ extension CardBilling on Account {
     return first == null ? null : (first, last!);
   }
 
-  /// Whether the statement scheduled to close on [scheduled] may be
-  /// joined into the close on [into]: a week later at most and before the
-  /// payment. Only a change of billing days joins two statements (R59
-  /// #2); a person's move never does ([closesMoved]).
-  bool canMergeClose(DateTime scheduled, DateTime into) =>
-      _override(_plainOf(this), scheduled, into) != null;
+  /// The card's moved closes without what a change of billing days put
+  /// there for a change made again before it came: every close joined
+  /// into [replaced], that change's first close (R59 #2), and moves of
+  /// closes the schedule no longer has (review 104 #1).
+  Map<DateTime, DateTime> closesWithout(DateTime replaced) {
+    final plain = _plainOf(this);
+    final on = closes[replaced];
+    return {
+      for (final MapEntry(:key, :value) in closes.entries)
+        if (key != replaced &&
+            value != replaced &&
+            (on == null || value != on) &&
+            plain.lastCloseOn(_day(key)) == _day(key))
+          key: value,
+    };
+  }
+
+  /// The card's moved closes with the statement under way on [today]
+  /// joined into the first close on new days, [into] (R59 #2): when the
+  /// scheduled close of that statement falls within [gap] before [into],
+  /// every scheduled close of it closes on [into], however it was moved
+  /// (review 104 #1, #2). Null when it is not joined.
+  Map<DateTime, DateTime>? closesJoinedInto(
+    DateTime today,
+    DateTime into,
+    Duration gap,
+  ) {
+    final plain = _plainOf(this);
+    final open = _utc(schedule.cycleFor(_day(today)).scheduledClose);
+    if (!open.isBefore(into) || into.difference(open) > gap) return null;
+    final joined = {...closes};
+    for (final close in _joined(plain, open)) {
+      if (close == into) {
+        joined.remove(close);
+        continue;
+      }
+      if (_override(plain, close, into) == null) return null;
+      joined[close] = into;
+    }
+    return joined;
+  }
 
   /// The last statement closing on or before [day].
   DateTime closingOn(DateTime day) => _utc(schedule.lastCloseOn(_day(day)));
