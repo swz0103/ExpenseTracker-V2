@@ -170,11 +170,9 @@ const importSlice = Duration(milliseconds: 8);
 /// Whether a slice of reading ([importSlice]) is spent, for
 /// [importCsvApart]'s `due`: the screen is drawn then. The slice starts
 /// again on the first call after a yes, once the screen has been drawn,
-/// so a slow frame does not eat the next slice (review 79 #1). [elapsed]
-/// is the time gone by, a stopwatch's unless a test gives its own.
-bool Function() sliceDue({Duration Function()? elapsed}) {
-  final watch = elapsed == null ? (Stopwatch()..start()) : null;
-  final now = elapsed ?? () => watch!.elapsed;
+/// so a slow frame does not eat the next slice (review 79 #1). [now] is
+/// the time gone by on a clock the app keeps (a stopwatch), or a test.
+bool Function() sliceDueOn(Duration Function() now) {
   var start = now();
   var yielded = false;
   return () {
