@@ -1,6 +1,11 @@
+import 'dart:async' show StreamIterator;
+import 'dart:isolate';
+
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/amount_parser.dart' show AmountProblem;
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
+import 'package:ledger_import_export/calc/export_file.dart'
+    show CsvExport, writeExport;
 import 'package:ledger_import_export/calc/import_file.dart'
     show CsvRead, Import, readCsvText, sliceDueOn;
 import 'package:ledger_import_export/model/import_book.dart';
@@ -188,4 +193,72 @@ Future<CsvRead> readApart(String text) => compute(readCsvText, text);
 bool Function() sliceDue() {
   final watch = Stopwatch()..start();
   return sliceDueOn(() => watch.elapsed);
+}
+
+/// [writeExport] on a worker isolate, as an export writes its file
+/// (`ImportLooks.writeApart`, review 86 R86-1): the worker is given the
+/// accounts and then the entries, [exportChunk] at a time, the screen
+/// drawn whenever a slice is spent ([sliceDue]), never the ledger; it
+/// writes the file once it has them all, and hands it back whole
+/// (`Isolate.exit`, nothing copied). Sent at once, 100,000 entries held
+/// the screen for about 250 ms while they were copied. Fewer than
+/// [writeApartFrom] entries, or on the web, with no worker to give it to,
+/// the file is written at once.
+Future<String> writeApart(CsvExport export) async {
+  if (kIsWeb || export.entries.length < writeApartFrom) {
+    return writeExport(export);
+  }
+  final back = ReceivePort();
+  try {
+    await Isolate.spawn(
+      _writeExportApart,
+      (back.sendPort, export.accounts),
+      onError: back.sendPort,
+      onExit: back.sendPort,
+    );
+    final replies = StreamIterator(back);
+    await replies.moveNext();
+    final inbox = replies.current as SendPort;
+    final entries = export.entries;
+    final due = sliceDue();
+    for (var at = 0; at < entries.length; at += exportChunk) {
+      final end = at + exportChunk < entries.length
+          ? at + exportChunk
+          : entries.length;
+      inbox.send(entries.sublist(at, end));
+      if (due()) await Future<void>.delayed(Duration.zero);
+    }
+    inbox.send(null);
+    await replies.moveNext();
+    return switch (replies.current) {
+      final String text => text,
+      // What the worker threw ([Isolate.addErrorListener]), or its end
+      // without a file.
+      final reply => throw StateError('匯出檔沒有寫成：$reply'),
+    };
+  } finally {
+    back.close();
+  }
+}
+
+/// How many entries [writeApart] sends the worker in one message: a few
+/// milliseconds of copying.
+const exportChunk = 1000;
+
+/// From how many entries [writeApart] writes on a worker: fewer are
+/// written in about 10 ms on the host, less than starting a worker.
+const writeApartFrom = 500;
+
+/// The worker of [writeApart]: its inbox sent back first, then the
+/// entries gathered until a null, then the file written and handed back.
+Future<void> _writeExportApart((SendPort, Map<String, Account>) start) async {
+  final (back, accounts) = start;
+  final inbox = ReceivePort();
+  back.send(inbox.sendPort);
+  final entries = <Entry>[];
+  await for (final chunk in inbox) {
+    if (chunk is! List<Entry>) break;
+    entries.addAll(chunk);
+  }
+  Isolate.exit(back, writeExport((accounts: accounts, entries: entries)));
 }
