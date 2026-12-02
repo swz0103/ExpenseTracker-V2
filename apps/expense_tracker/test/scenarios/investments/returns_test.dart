@@ -309,7 +309,15 @@ void main() {
       final ledger = book(entries, today: today);
       final kept = returnsOf(ledger);
       final before = WholeBookReturns(ledger);
-      expect(kept.rate(), before.rate(), reason: 'all');
+      // Everything's rate is summed stock by stock now (R101-6), the
+      // whole book's in the order written: the same flows, added in
+      // another order.
+      final all = before.rate();
+      expect(
+        kept.rate(),
+        all == null ? isNull : closeTo(all, 1e-9),
+        reason: 'all',
+      );
       expect(kept.expectedDividends(), before.expectedDividends());
       for (final code in [...codes, 'none']) {
         expect(

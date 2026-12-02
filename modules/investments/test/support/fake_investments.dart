@@ -92,8 +92,11 @@ final class FakeInvestments implements InvestmentsBook {
   @override
   final List<Holding> holdings;
 
-  @override
+  /// Every entry of the book, in the order written.
   final List<Entry> entries;
+
+  @override
+  Iterable<String> get codes => {for (final e in entries) ?e.holding};
 
   final Map<String, List<Lot>> lots;
   final Set<String> quoted;

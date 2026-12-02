@@ -210,6 +210,40 @@ void main() {
     expect(returns.rate(), isNull);
   });
 
+  test("R101-6: everything's rate is each stock's trades that count, a "
+      'stock with none left out', () {
+    final book = FakeInvestments(
+      day: DateTime.utc(2026, 10, 9),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 33, cost: 30000, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 10, 9),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        // Held from the start, but with nothing that counts today: not
+        // among everything's stocks, so it does not take the rate away.
+        trade(
+          'later',
+          EntryType.buy,
+          DateTime.utc(2027, 1, 4),
+          100,
+          code: '2330',
+          shares: 1,
+        ),
+      ],
+      started: {'2330'},
+    );
+    final returns = Returns(book, today: book.today);
+    expect(returns.rate(), closeTo(0.1, 1e-3));
+    expect(returns.rate(code: '2330'), isNull);
+  });
+
   test('a sold-out stock is expected to pay nothing', () {
     final book = FakeInvestments(
       holdings: const [

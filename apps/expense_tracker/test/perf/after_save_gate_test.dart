@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 import 'dart:math';
 
+import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
     show readHoldings;
@@ -30,7 +31,12 @@ import '../support/trade_book.dart';
 ///   trades, the same 3,000 in both books, so a ratio of the two books
 ///   would not see it;
 /// - `usual`: 記一筆's `usual()` after a save (R93-12), which reads the
-///   last 90 days, at 100,000 against 3,600.
+///   last 90 days, at 100,000 against 3,600;
+/// - `rate`: 投資與股息's yearly rate of everything after a save (review
+///   101, R101-6: it read every entry of the book for a handful of
+///   trades), at 100,000 against 3,600, on books of 60 trades
+///   (`tradeBook(lots: 2)`) so the trades do not hide the rest: what it
+///   reads is each stock's trades, the same in both books.
 ///
 /// Each ratio is the median of the runs the contention witness did not
 /// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
@@ -101,6 +107,7 @@ void main() {
       });
       commands.add(spend());
       final usual = timed(() => ledger.entryQueryService.usual());
+
       final whole = timed(
         () => readHoldings(const [], ledger.entries.all, today),
       );
@@ -111,6 +118,19 @@ void main() {
         'trade': trade,
         'usual': usual,
       };
+    }
+
+    /// The least of [_tries] of the rate of everything right after a
+    /// save on [ledger], in µs.
+    int leastRate(Ledger ledger) {
+      var best = 1 << 62;
+      for (var i = 0; i < _tries; i++) {
+        ledger.entryCommands.add(spend());
+        final watch = Stopwatch()..start();
+        returnsOf(ledger).rate();
+        best = min(best, watch.elapsedMicroseconds);
+      }
+      return best;
     }
 
     Map<String, int> least(Ledger ledger) {
@@ -125,10 +145,16 @@ void main() {
 
     // What the first save after opening works out once (the entries'
     // indexes, the stocks answered) is not what is gated.
+    final fewLarge = tradeBook(lots: 2);
+    final fewSmall = tradeBook(size: _small, lots: 2);
     for (final ledger in [large, small]) {
       ledger.balanceService.netWorth(today);
       ledger.entryQueryService.usual();
       once(ledger);
+    }
+    for (final ledger in [fewLarge, fewSmall]) {
+      returnsOf(ledger).rate();
+      leastRate(ledger);
     }
     final result = await mediansOf(
       run: () async {
@@ -138,11 +164,17 @@ void main() {
           if (bench) {
             // ignore: avoid_print
             print('100k $big; 3.6k $few (µs)');
+            // ignore: avoid_print
+            print(
+              'rate: 100k ${leastRate(fewLarge)}, '
+              '3.6k ${leastRate(fewSmall)} (µs)',
+            );
           }
           return {
             for (final key in ['balance', 'netWorth', 'usual'])
               key: big[key]! / max(1, few[key]!),
             'trade': big['trade']! / max(1, big['whole']!),
+            'rate': leastRate(fewLarge) / max(1, leastRate(fewSmall)),
           };
         });
         return Held(held.result, held.heldUs, held.load);
@@ -152,10 +184,12 @@ void main() {
         'netWorth': _worthMost,
         'trade': _tradeMost,
         'usual': _usualMost,
+        'rate': _rateMost,
       },
     );
     // Over a limit: a save rebuilt the account's running balance, a
-    // trade replayed every stock, or `usual()` grew with the book.
+    // trade replayed every stock, `usual()` grew with the book, or the
+    // rate read every entry.
     expectShare(result, 'after a save, 100k against 3.6k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
@@ -184,3 +218,8 @@ const _tradeMost = 0.6;
 /// largest measured. It reads the last 90 days, so it grows with how many
 /// entries they hold (R93-12); the limit keeps it from growing further.
 const _usualMost = 45.0;
+
+/// The largest ratio the rate of everything after a save may take, 100k
+/// against 3.6k: about twice the largest measured (thresholds.md; it read
+/// every entry before, R101-6).
+const _rateMost = 3.0;
