@@ -49,7 +49,7 @@ flowchart TB
 | `modules/<名稱>/lib/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
 | `modules/<名稱>/test/` | 每個 `lib/` 檔都有測試（規則 C1a）；頁面用假的帳本測 | — |
 
-相依宣告只能列核心（`packages/core`、分錄核心 `packages/kernel`）與共用的資料型別套件（`packages/domain`、`packages/ledger/entries`，以及 D142 起的帳戶 `packages/ledger/accounts`），以及畫面的 `packages/shell` 與設計系統 `packages/design`（決策 D132），**不能列別的模組**，也不能列 `packages/ledger/postings`、`trade_costs`、資料套件或 App；核心套件也不能列模組。App 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。這些都由 `package_dependencies_test.dart` 守住。套件名稱沿用原來的 `ledger_<名稱>`。模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（B9，狀態用詞 B7），數字、時鐘、例外照 B2、B3、E1。
+相依宣告只能列核心（`packages/core`、分錄核心 `packages/kernel`）與共用的資料型別套件（`packages/domain`、`packages/ledger/entries`，以及 D142 起的帳戶 `packages/ledger/accounts`），以及畫面的 `packages/shell` 與設計系統 `packages/design`（決策 D132），**不能列別的模組**，也不能列 `packages/ledger/postings`、`trade_costs`、資料套件或 App；核心套件也不能列模組；App 的 `core/` 也不能 import 模組套件（評審 86 R86-4，`layers_test`）：貸款條件與「貸款現況」的事實（`LoanTerms`、`LoanStanding`）在 `ledger_accounts`，利率的寫法 `rateText` 在 `packages/core`，報表的期間合計 `tallyBetween` 在 App 交給模組的 `app/ledger_reports.dart`。還沒搬的只有預算與定期的紀錄型別（`Budget`、`Recurring`）、`Ledger.budgetService` 的接線與定期頁的頁面代號，列在 `layers_test` 的 `coreModuleImportsYetToMove`，只准變少。App 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。這些都由 `package_dependencies_test.dart` 守住。套件名稱沿用原來的 `ledger_<名稱>`。模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（B9，狀態用詞 B7），數字、時鐘、例外照 B2、B3、E1。
 
 **模組怎麼讀帳本**：頁面拿到 `PageContext`（`packages/shell` 的 `book.dart`）：
 - `BookView`：窄的讀取面（帳戶 `BookAccount`、餘額、折合台幣、某帳戶的紀錄、今天、隱藏金額、轉帳草稿、`watch`）；
@@ -78,7 +78,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 - 資產負債行只能整個帳戶認領，信用卡「未出帳分期」和已出帳金額在同一個負債帳戶，要嘛分期記在子帳戶，要嘛讓認領可以看分錄（#2，cards 搬之前決定）。
 - `reminders` 沒有 id、目標頁、金額與時間；`formDefaults` 不知道哪些欄位是使用者填的、彼此的先後；`backupSections` 是同步的、沒有還原順序與清空；定期交易沒有「啟動時產生紀錄」的擴充點（#11，cards、recurring 搬時定形）。
 
-**帳戶（D142）**：`Account` 在共用的 `packages/ledger/accounts`（`ledger_accounts`：core、domain、ledger_entries），模組可以列。放在新套件而不是 `ledger_entries`，是因為帳戶帶著卡片帳期的 `CardScheduleChange`（`domain`），而 `ledger_entries` 只列 core 與 trade_costs、是寫入規則唯一的地方。貸款條件 `LoanTerms` 不在帳戶上：由借貸模組（`ledger_loans/model/loan_terms.dart`）定義，App 依帳戶 id 保存（`AccountRepository.loanOf`）；存檔的形狀不變，編碼時與帳戶欄位並排寫、讀（`accountToJson(a, terms)`、`loanTermsFromJson`），`Ledger` 排入每批寫入時一律補上該帳戶當下的條件，所以改名、封存、排序都不會把條件寫掉。
+**帳戶（D142）**：`Account` 在共用的 `packages/ledger/accounts`（`ledger_accounts`：core、domain、ledger_entries），模組可以列。放在新套件而不是 `ledger_entries`，是因為帳戶帶著卡片帳期的 `CardScheduleChange`（`domain`），而 `ledger_entries` 只列 core 與 trade_costs、是寫入規則唯一的地方。貸款條件 `LoanTerms` 不在帳戶上：定義在同一個套件的 `model/loan_terms.dart`（評審 86 R86-4，原在借貸模組），借貸模組讀它，App 依帳戶 id 保存（`AccountRepository.loanOf`）；存檔的形狀不變，編碼時與帳戶欄位並排寫、讀（`accountToJson(a, terms)`、`loanTermsFromJson`），`Ledger` 排入每批寫入時一律補上該帳戶當下的條件，所以改名、封存、排序都不會把條件寫掉。
 
 **分類（D143）**：`Category`（含新帳本的預設分類、貸款利息分類的選法）與 `Account` 一起放在 `packages/ledger/accounts`：匯入會新增帳戶與分類，模組要能列它們。App 的 `models.dart` 照舊轉出。
 
@@ -216,7 +216,7 @@ flowchart LR
 
 | 規則 | 在哪 |
 | --- | --- |
-| core 各部分、功能之間、帳本內部的依賴方向；只有 `openFullScreen` 推路由；範例帳本只在 `app/demo/` | `test/rules/layers_test.dart` |
+| core 各部分、功能之間、帳本內部的依賴方向；core 不 import 模組套件（R86-4，未搬完的清單只准變少）；只有 `openFullScreen` 推路由；範例帳本只在 `app/demo/` | `test/rules/layers_test.dart` |
 | 色碼、字級數字、轉型、依賴整本帳本的檔數（模型為 0） | `tooling/architecture_checks/test/app_syntax_test.dart` |
 | 設計系統：按鈕、退場元件、字級縮放、圓角與間距、動畫、共用詞 | `tooling/architecture_checks/test/app_design_syntax_test.dart` |
 | 每頁 48 dp、有名稱、念成按鈕就按得下；200% 字級不溢出 | `test/rules/accessibility_test.dart`、`layout_*_test.dart` |
