@@ -54,7 +54,9 @@ class _TagsPageState extends State<TagsPage> {
       // Tags and merchants of the entries, categories' colours.
       listenable: ledger.watch(const {Topic.entries, Topic.categories}),
       builder: (context, _) {
-        final tags = ledger.reportService.tagStats;
+        // Every tag, those only on 預定 entries too: each can be opened
+        // below (review 88, R88-5).
+        final tags = ledger.reportService.tags;
         final merchants = ledger.reportService.merchantStats;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
@@ -99,7 +101,8 @@ class _TagsPageState extends State<TagsPage> {
     final project = latest == null
         ? null
         : tagSummaryOf(ledger.reportService, latest, ledger.today);
-    if (project == null) {
+    final years = ledger.reportService.tagsByYear;
+    if (years.isEmpty) {
       return const [
         EmptyState(
           glyph: Glyph.ticket,
@@ -108,14 +111,17 @@ class _TagsPageState extends State<TagsPage> {
         ),
       ];
     }
+    // No cover while every tag is only on 預定 entries; the years still
+    // list them (review 88, R88-5).
     return [
-      TagSummaryCard(
-        ledger: ledger,
-        project: project,
-        recent: true,
-        onTap: () => widget.nav.open(AppRoutes.tag(project.tag)),
-      ),
-      for (final (year, names) in ledger.reportService.tagsByYear) ...[
+      if (project != null)
+        TagSummaryCard(
+          ledger: ledger,
+          project: project,
+          recent: true,
+          onTap: () => widget.nav.open(AppRoutes.tag(project.tag)),
+        ),
+      for (final (year, names) in years) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.s1,

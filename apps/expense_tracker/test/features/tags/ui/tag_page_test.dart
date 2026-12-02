@@ -238,4 +238,31 @@ void main() {
       expect(find.text('1,250'), findsNothing, reason: '$path');
     }
   });
+
+  testWidgets('review 88, R88-5: a tag only on 預定 entries is listed, '
+      'counted, opened and offered to merge into', (tester) async {
+    ledger = book();
+    for (final tag in ledger.reportService.tags) {
+      ledger.entryCommands.renameTag(tag, '');
+    }
+    ledger.entryCommands.add(
+      Entry(
+        id: 'plan',
+        date: ledger.today.add(const Duration(days: 30)),
+        type: EntryType.expense,
+        amount: 30000,
+        account: 'bank',
+        category: '交通通勤',
+        note: '機票',
+        tags: const ['日本'],
+      ),
+    );
+    expect(ledger.reportService.tagStats, isEmpty);
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家']);
+    expect(find.textContaining('同一趟旅行或計畫'), findsNothing);
+    expect(find.text('#日本'), findsOneWidget);
+    await go(tester, ['#日本']);
+    expect(find.text('紀錄 · 1 筆'), findsOneWidget);
+  });
 }
