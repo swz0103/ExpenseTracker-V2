@@ -176,11 +176,13 @@ class LedgerImportWrites implements ImportWrites {
     List<Account> accounts = const [],
     List<Category> categories = const [],
     List<Entry> marking = const [],
+    void Function(int marked)? marked,
   }) => commands.addAll(
     entries,
     accounts: accounts,
     categories: categories,
     marking: marking,
+    marked: marked,
   );
 }
 

@@ -91,12 +91,13 @@ final class EntryCommands {
   /// [categories] they bring, as an import does: all of it is kept
   /// together, or none. The [Undo] takes it back again (D82): the
   /// entries, not to the trash, and the accounts and categories added
-  /// that nothing names by then.
+  /// that nothing names by then; [marked] hears how many it marked.
   Undo addAll(
     List<Entry> entries, {
     List<Account> accounts = const [],
     List<Category> categories = const [],
     List<Entry> marking = const [],
+    void Function(int marked)? marked,
   }) {
     if ([entries, accounts, categories, marking].every((l) => l.isEmpty)) {
       return () {};
@@ -118,20 +119,20 @@ final class EntryCommands {
     final opened = _accounts.addNew(accounts);
     _categories.addAll(named);
     final first = _book.keepRecurring(const [], entries);
-    final marked = _bulk.mark(marking);
+    final marks = _bulk.mark(marking);
+    marked?.call(marks.length);
     _told.changed(Topic.all);
     _context.keep(
       WriteBatch(
         accounts: opened,
         categories: named,
-        entries: [...entries, for (final (_, now) in marked) now],
+        entries: [...entries, for (final (_, now) in marks) now],
         recurring: first,
       ),
     );
-    final added = entries;
     // The marks first, whether or not the entries go (review 94, R94-3).
     return () => _told.quietly(() {
-      if (!takeBack(added, marksStayed: _bulk.unmark(marked))) return;
+      if (!takeBack(entries, marksStayed: _bulk.unmark(marks))) return;
       _bulk.dropUnnamed(opened, named);
     });
   }

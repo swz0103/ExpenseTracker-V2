@@ -1,3 +1,4 @@
+import 'package:design/components/boards.dart' show QuoteRow;
 import 'package:design/components/marks.dart' show TickSwitch;
 import 'package:design/keys.dart';
 import 'package:domain/data_exchange.dart';
@@ -402,6 +403,34 @@ void main() {
       expect(book.entries.where((e) => e.refundOf == 'f'), isEmpty);
     });
 
+    testWidgets('R97-5: the note counts the marks the book took', (
+      tester,
+    ) async {
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
+      );
+      book.entries.add(held);
+      await pasted(tester, signed);
+      await tester.tap(find.textContaining(importMaybeBookedWords(held)));
+      await tester.pumpAndSettle();
+      // Marked meanwhile, on another device say: this import marks none.
+      book.entries[book.entries.indexOf(held)] = held.withLinks(
+        mark: EntryMark.invoice,
+      );
+      await tap(tester, '匯入 3 筆');
+      expect(find.text(importDoneWords(3, 0)), findsOneWidget);
+      expect(
+        book.entries.singleWhere((e) => e.id == 'f').mark,
+        EntryMark.invoice,
+      );
+    });
+
     testWidgets('R94-2: with only answers to keep, the button and the note '
         'say so, not 匯入 0 筆', (tester) async {
       final held = Entry(
@@ -437,5 +466,44 @@ void main() {
     expect(importDoneWords(3, 0), '已匯入 3 筆紀錄');
     expect(importDoneWords(3, 1), '已匯入 3 筆紀錄，並記下 1 筆消費是改記的');
     expect(importMarkOnlyWords(2), '記下 2 筆是改記的');
+  });
+
+  testWidgets('review 91, R91-4: unticking a purchase unticks its refund; '
+      'ticking the refund ticks it back', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    clipboard(
+      tester,
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-01,支出,-300,現金,飲食日常,早餐店\n'
+      '2026-10-02,支出,-80,現金,飲食日常,早餐店\n'
+      '2026-10-03,支出,-4321,現金,飲食日常,無此店\n'
+      '2026-10-04,支出,1000,現金,飲食日常,無此店\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.text('匯入 4 筆'), findsOneWidget);
+    final ticks = find.byType(TickSwitch);
+    bool ticked(int i) => tester.widget<TickSwitch>(ticks.at(i)).value;
+    // The purchase is the third line, its refund the fourth, as shown.
+    final purchase = find.ancestor(
+      of: find.text('4321 TWD'),
+      matching: find.byType(QuoteRow),
+    );
+    await tester.tap(purchase);
+    await tester.pumpAndSettle();
+    expect(find.text('匯入 2 筆'), findsOneWidget);
+    expect(
+      [for (var i = 0; i < 4; i++) ticked(i)].where((t) => t),
+      hasLength(2),
+    );
+    final refund = find.ancestor(
+      of: find.text('1000 TWD'),
+      matching: find.byType(QuoteRow),
+    );
+    await tester.tap(refund);
+    await tester.pumpAndSettle();
+    expect(find.text('匯入 4 筆'), findsOneWidget);
   });
 }

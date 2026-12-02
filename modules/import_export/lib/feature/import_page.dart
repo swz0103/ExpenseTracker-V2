@@ -220,26 +220,42 @@ class _ImportPageState extends State<ImportPage> {
     // What the ledger refuses, such as a sale of shares not held by then,
     // is said here and nothing is added.
     late final void Function() undo;
+    // The marks the book took: one gone or marked meanwhile is not
+    // (review 97, R97-5).
+    var marked = 0;
     if (!widget.book.looks.refusalShown(
       context,
-      () => undo = addImport(widget.book.reads, chosen),
+      () => undo = addImport(
+        widget.book.reads,
+        chosen,
+        marked: (count) => marked = count,
+      ),
     )) {
       return;
     }
     // Told with 復原, which takes the import back, not asked first (D82).
-    showUndo(
-      context,
-      importDoneWords(chosen.entries.length, chosen.marking.length),
-      undo,
-    );
+    showUndo(context, importDoneWords(chosen.entries.length, marked), undo);
     Navigator.of(context).pop();
   }
 
-  /// Ticks the entry at [index], or unticks it, by its line.
+  /// Ticks the entry at [index], or unticks it, by its line. A purchase
+  /// of the file unticked unticks its refunds in the file; a refund
+  /// ticked ticks its purchase: one is not booked without the other
+  /// (review 91, R91-4).
   void _toggle(int index) => setState(() {
-    final line = _found!.lineOf(index);
+    final found = _found!;
+    final line = found.lineOf(index);
     _leftAsDoubtful.remove(line);
-    if (!_left.remove(line)) _left.add(line);
+    if (_left.remove(line)) {
+      if (found.purchaseOfPlace(index) case final purchase?) {
+        _left.remove(found.lineOf(purchase));
+      }
+    } else {
+      _left.add(line);
+      for (final refund in found.refundsOfPlace(index)) {
+        _left.add(found.lineOf(refund));
+      }
+    }
   });
 
   /// Books the line of [id] the other way, and ticks it (D147).
