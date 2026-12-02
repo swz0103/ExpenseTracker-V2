@@ -17,9 +17,13 @@ final class Portfolio {
     this._counted,
     this._rescales,
     this._reshapes,
-    this.leftOut,
-    this.faulty,
-  );
+    this._firstOf,
+    this._short,
+    this._faulty,
+  ) : leftOut = List.unmodifiable([for (final e in _short) e.id]),
+      faulty = Map.unmodifiable({
+        for (final (e, error) in _faulty) e.id: error,
+      });
 
   /// Replays the trades of [entries] over the [start] positions, in date
   /// order and in the order written within a day. An oversold trade
@@ -48,8 +52,9 @@ final class Portfolio {
     };
     final rescales = <String, List<_Rescale>>{};
     final reshapes = <String, List<_Rescale>>{};
-    final leftOut = <String>[];
-    final faulty = <String, Object>{};
+    final firstOf = <String, Entry>{};
+    final short = <Entry>[];
+    final faulty = <(Entry, Object)>[];
     for (final e in _inOrder(entries)) {
       final code = e.holding!;
       final held = byCode[code] ?? _firstBought(code, e);
@@ -62,16 +67,19 @@ final class Portfolio {
         traded = _traded(e, held, lots);
       } on StateError {
         if (!lenient) throw OversoldTrade(e);
-        leftOut.add(e.id);
+        short.add(e);
         continue;
       } on Object catch (error) {
         // A trade no rule lets be written (a shape check missed it): read
         // leniently it is left out and named, never thrown.
         if (!lenient) rethrow;
-        faulty[e.id] = error;
+        faulty.add((e, error));
         continue;
       }
-      if (traded != null) byCode[code] = traded;
+      if (traded != null) {
+        if (!byCode.containsKey(code)) firstOf[code] = e;
+        byCode[code] = traded;
+      }
       final after = traded?.shares ?? held.shares;
       reshaped?.last = (e.date, held.shares, after);
       (counted[code] ??= []).add((e.date, after));
@@ -79,22 +87,91 @@ final class Portfolio {
         (rescales[code] ??= []).add((e.date, held.shares, after));
       }
     }
-    final holdings = [
-      for (final h in byCode.values)
-        if (h.shares > 0 || h.realized != 0 || h.dividends != 0 || h.cost != 0)
-          h,
-    ]..sort((a, b) => b.value.compareTo(a.value));
     return Portfolio._(
-      List.unmodifiable(holdings),
+      _shown(byCode.values),
       List.unmodifiable(byCode.values),
       lots,
       steps,
       counted,
       rescales,
       reshapes,
-      List.unmodifiable(leftOut),
-      Map.unmodifiable(faulty),
+      firstOf,
+      short,
+      faulty,
     );
+  }
+
+  /// [kept] with the stocks of [codes] as [changed] has them, [changed]
+  /// replayed from the starting positions of those stocks alone ([start]
+  /// being every stock's) and their trades alone: the same portfolio as
+  /// a replay of every trade, since one stock's trades never touch
+  /// another's (review 93, R93-2), in the same order. [bookOrder] is the
+  /// order a whole replay works the trades in: by day, then in the order
+  /// written.
+  factory Portfolio.spliced(
+    Portfolio kept,
+    Portfolio changed,
+    Set<String> codes,
+    List<Holding> start,
+    Comparator<Entry> bookOrder,
+  ) {
+    bool keep(String code) => !codes.contains(code);
+    Map<String, V> merged<V>(Map<String, V> was, Map<String, V> now) => {
+      for (final MapEntry(:key, :value) in was.entries)
+        if (keep(key)) key: value,
+      ...now,
+    };
+    final byCode = <String, Holding>{
+      for (final h in kept.every)
+        if (keep(h.code)) h.code: h,
+      for (final h in changed.every) h.code: h,
+    };
+    final firstOf = merged(kept._firstOf, changed._firstOf);
+    // As a whole replay lists them: the starting positions first, then
+    // each stock as its first trade was worked in.
+    final started = {for (final h in start) h.code};
+    final later = [
+      for (final code in byCode.keys)
+        if (!started.contains(code)) code,
+    ]..sort((a, b) => bookOrder(firstOf[a]!, firstOf[b]!));
+    final every = [
+      for (final h in start) byCode[h.code]!,
+      for (final code in later) byCode[code]!,
+    ];
+    final short = [
+      for (final e in kept._short)
+        if (keep(e.holding!)) e,
+      ...changed._short,
+    ]..sort(bookOrder);
+    final faulty = [
+      for (final f in kept._faulty)
+        if (keep(f.$1.holding!)) f,
+      ...changed._faulty,
+    ]..sort((a, b) => bookOrder(a.$1, b.$1));
+    return Portfolio._(
+      _shown(every),
+      List.unmodifiable(every),
+      merged(kept._lots, changed._lots),
+      merged(kept._steps, changed._steps),
+      merged(kept._counted, changed._counted),
+      merged(kept._rescales, changed._rescales),
+      merged(kept._reshapes, changed._reshapes),
+      firstOf,
+      short,
+      faulty,
+    );
+  }
+
+  /// Of [every], the stocks held, and those no longer held with a
+  /// realised result, dividends or a cost a reduction left, largest
+  /// first.
+  static List<Holding> _shown(Iterable<Holding> every) {
+    final shown = <Holding>[
+      for (final h in every)
+        if (h.shares > 0 || h.realized != 0 || h.dividends != 0 || h.cost != 0)
+          h,
+    ]..sort((a, b) => b.value.compareTo(a.value));
+    return List.unmodifiable(shown);
   }
 
   /// The investment entries of [entries] that name a stock, in date order
@@ -310,6 +387,17 @@ final class Portfolio {
     }
     return by;
   }
+
+  /// The trade each stock not held from the start was first worked in
+  /// by, by its code: where it stands in [every].
+  final Map<String, Entry> _firstOf;
+
+  /// The trades [leftOut] names, in the order worked.
+  final List<Entry> _short;
+
+  /// The trades [faulty] names, with what each threw, in the order
+  /// worked.
+  final List<(Entry, Object)> _faulty;
 
   /// The trades left out, by id: those an older version let take more
   /// shares than were held, read leniently.
