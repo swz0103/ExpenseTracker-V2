@@ -15,6 +15,11 @@ void main() {
       // R87-4: a day's spending and its income apart, never added.
       expect(totals.onDay(plan[25]!, income: false), 480);
       expect(totals.onDay(plan[25]!, income: true), 50000);
+      // A day not asked for adds nothing (R90-4).
+      final notAsked = [
+        for (final x in plan[25]!) Due(x.item, x.day, null, asked: false),
+      ];
+      expect(totals.onDay(notAsked, income: false), 0);
     });
 
     test('本月合計 leaves out the days let go', () {

@@ -944,6 +944,57 @@ void main() {
     expect(ledger.recurring.byId('new')!.firstDue, isNull);
   });
 
+  test('step 8 (R90-1): an item never booked is given the month of its '
+      'first day due from its start; one booked, or with no start, is '
+      'left', () async {
+    final s = open();
+    Map<String, Object?> item(String id, Map<String, Object?> more) => {
+      'id': id,
+      'name': id,
+      'amount': 100,
+      'day': 15,
+      'account': 'a1',
+      'category': '居家',
+      '_v': 2,
+      ...more,
+    };
+    s.write((w) {
+      w.put(
+        'account',
+        'a1',
+        jsonEncode({'id': 'a1', 'name': '銀行', 'kind': 'bank', 'opening': 0}),
+      );
+      w.put(
+        'recurring',
+        'gym',
+        jsonEncode(item('gym', {'start': '2026-10-01'})),
+      );
+      // Yearly from 2025-03-10: its first day is that one.
+      w.put(
+        'recurring',
+        'tax',
+        jsonEncode(
+          item('tax', {'start': '2025-03-10', 'unit': 'year', 'day': 10}),
+        ),
+      );
+      w.put('recurring', 'old', jsonEncode(item('old', {})));
+      w.put(
+        'recurring',
+        'kept',
+        jsonEncode(
+          item('kept', {'start': '2026-01-01', 'firstDue': '2026-07-01'}),
+        ),
+      );
+      w.put('recurring', 'bad', jsonEncode(item('bad', {'start': '10/1'})));
+    });
+    final ledger = await load();
+    expect(ledger.recurring.byId('gym')!.firstDue, DateTime.utc(2026, 10));
+    expect(ledger.recurring.byId('tax')!.firstDue, DateTime.utc(2025, 3));
+    expect(ledger.recurring.byId('old')!.firstDue, isNull);
+    expect(ledger.recurring.byId('kept')!.firstDue, DateTime.utc(2026, 7));
+    expect(rowsOf(store!, 'recurring')['bad']!['firstDue'], isNull);
+  });
+
   test('step 6: a loan keeps the day of its first payment (D131, review '
       '53, 2); one paid nothing yet is left without', () async {
     final s = open();

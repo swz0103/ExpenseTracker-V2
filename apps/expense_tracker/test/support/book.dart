@@ -1,4 +1,6 @@
 import 'package:core/fx/dated_figures.dart' show MarketHistory;
+import 'package:expense_tracker/src/core/ledger/card_cycle.dart'
+    show ScheduleBilling;
 import 'package:expense_tracker/src/core/ledger/cache/query_cache.dart';
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/account_repository.dart';
@@ -104,6 +106,7 @@ final class Book {
     entries: entries,
     accounts: accounts,
     balanceService: balances,
+    billing: const ScheduleBilling(),
     cache: cache,
     today: _today,
   );

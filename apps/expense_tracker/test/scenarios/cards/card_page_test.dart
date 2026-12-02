@@ -6,24 +6,25 @@ import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
-import 'package:expense_tracker/src/features/accounts/ui/card_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/card_page.dart';
 
 Future<void> _show(WidgetTester tester, Ledger ledger) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: appTheme(),
       home: Scaffold(
-        body: CardPage(
-          ledger: ledger,
-          accountId: 'card',
-          nav: Nav(
+        body: cardPage(
+          ledger,
+          Nav(
             open: (_) {},
             back: () {},
             compose: ({type = EntryType.expense, entry, draft}) async {},
             showEntry: (_) {},
           ),
+          'card',
         ),
       ),
     ),

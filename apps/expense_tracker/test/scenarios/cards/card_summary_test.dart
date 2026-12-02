@@ -2,7 +2,8 @@ import 'package:core/foundation_values.dart'
     show BusinessDate, Verified, WeekendsOnly;
 import 'package:domain/credit_cards.dart' show BillDue, CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/accounts/model/card_summary.dart';
+import 'package:expense_tracker/src/app/ledger_cards.dart';
+import 'package:ledger_cards/calc/card_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The day the card is looked at: the statement closing on 9/20 is the
@@ -58,10 +59,7 @@ CardSummary _summary({
   );
   return CardSummary.of(
     ledger.account('card'),
-    statements: ledger.statementService,
-    balances: ledger.balanceService,
-    entries: ledger.entries,
-    accounts: ledger.accounts,
+    book: LedgerCards(ledger),
     today: ledger.today,
   );
 }
@@ -461,10 +459,7 @@ void main() {
         now = d;
         final s = CardSummary.of(
           ledger.account('card'),
-          statements: ledger.statementService,
-          balances: ledger.balanceService,
-          entries: ledger.entries,
-          accounts: ledger.accounts,
+          book: LedgerCards(ledger),
           today: d,
         );
         if (s.debt + s.pending != 2396) {
@@ -589,10 +584,7 @@ void main() {
     );
     final card = CardSummary.of(
       ledger.account('card'),
-      statements: ledger.statementService,
-      balances: ledger.balanceService,
-      entries: ledger.entries,
-      accounts: ledger.accounts,
+      book: LedgerCards(ledger),
       today: ledger.today,
     );
     expect((card.closingDay, card.dueDay), (1, 15));
@@ -639,10 +631,7 @@ void main() {
       );
       return CardSummary.of(
         l.account('card'),
-        statements: l.statementService,
-        balances: l.balanceService,
-        entries: l.entries,
-        accounts: l.accounts,
+        book: LedgerCards(l),
         today: l.today,
       );
     }
@@ -698,10 +687,7 @@ void main() {
       );
       return CardSummary.of(
         ledger.account(card.id),
-        statements: ledger.statementService,
-        balances: ledger.balanceService,
-        entries: ledger.entries,
-        accounts: ledger.accounts,
+        book: LedgerCards(ledger),
         today: ledger.today,
       );
     }
@@ -788,10 +774,7 @@ void main() {
     final card = ledger.account('card');
     final summary = CardSummary.of(
       card,
-      statements: ledger.statementService,
-      balances: ledger.balanceService,
-      entries: ledger.entries,
-      accounts: ledger.accounts,
+      book: LedgerCards(ledger),
       today: ledger.today,
     );
     expect((summary.closingDay, summary.dueDay), (25, 5));
