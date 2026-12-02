@@ -77,9 +77,15 @@ final class LoanProgress extends LoanStanding {
     return count + _count.ahead;
   }
 
-  /// Whether nothing is owed (review 99, 2 and 7): what the book owes,
-  /// below nothing when overpaid, read as nothing.
-  bool get paidOff => owed != null && owed! <= 0;
+  /// Whether nothing is owed (review 99, 2 and 7): what the bank is owed
+  /// ([owedTruly], review 103, 2), not the book, whose repayments booked
+  /// whole took their interest off it too; overpaid reads as nothing.
+  bool get paidOff {
+    final truly = owedTruly;
+    // A few dollars of rounding left by repayments booked whole are no
+    // period (the slack of a period paid ahead, review 103, 3).
+    return truly != null && truly <= _settleSlack;
+  }
 
   /// The periods paid ahead and held for their payment days (預繳, D151):
   /// each is settled once its payment day comes. None once paid off, and
@@ -93,6 +99,11 @@ final class LoanProgress extends LoanStanding {
         : min(ahead, max(0, term - periodsPaid));
   }
 
+  /// While periods are held ahead ([paidAhead]), what the repayment that
+  /// paid them ahead paid beyond them, counted as principal paid ahead
+  /// (降低月付金, review 103, 5); none otherwise.
+  int get prepaidBeside => paidAhead == 0 ? 0 : _count.prepaid;
+
   /// [settledPeriods] of this loan, worked out once for it (review 99, 9):
   /// it is immutable, and each figure of its page reads the count.
   LoanCount get _count => _counts[this] ??= _countNow;
@@ -104,8 +115,17 @@ final class LoanProgress extends LoanStanding {
     final tagged = _tagged;
     final from = anchor == null ? null : dayOf(anchor!.asOf);
     if (from == null) return _inferred(tagged);
+    // Interest only: the calendar, as without the person's count (review
+    // 103, 4; D151.8): principal paid back is no period, and a plain
+    // interest payment pays its day's.
     if (repay == LoanRepay.interest) {
-      return (settled: anchor!.periods, ahead: 0, held: 0);
+      final yesterday = day.subtract(const Duration(days: 1));
+      return (
+        settled: max(anchor!.periods, _dueBy(yesterday)),
+        ahead: 0,
+        held: 0,
+        prepaid: 0,
+      );
     }
     final repayments = [
       for (final r in tagged)
@@ -113,7 +133,9 @@ final class LoanProgress extends LoanStanding {
     ];
     return settledPeriods(
       count: anchor!.periods,
-      owing: (owedTruly ?? 0) + repayments.fold(0, (sum, r) => sum + r.amount),
+      // What the bank was owed as the person's count began: repayments
+      // booked whole since paid interest too (review 103).
+      owing: max(0, _owedBefore(from)),
       repayments: repayments,
       due: _dueBy,
       today: day,
@@ -225,7 +247,9 @@ final class LoanProgress extends LoanStanding {
   LoanCount _inferred(List<LoanRepayment> tagged) {
     final first = start;
     final term = months;
-    if (first == null || term == null) return (settled: 0, ahead: 0, held: 0);
+    if (first == null || term == null) {
+      return (settled: 0, ahead: 0, held: 0, prepaid: 0);
+    }
     return loanCount(
       first,
       today,
@@ -252,6 +276,7 @@ final class LoanProgress extends LoanStanding {
       borrowed: borrowed,
       prepaidOn: prepay?.on,
       keep: shortened ? prepay!.keep : null,
+      paidOff: paidOff,
     );
   }
 
@@ -275,12 +300,21 @@ final class LoanProgress extends LoanStanding {
   /// it were principal, estimated month by month from what was owed
   /// before each.
   int? get owedTruly {
+    final now = owed;
+    if (now == null) return null;
     // Overpaid reads as nothing owed, in the app and the kernel alike
-    // (review 99, 7).
-    final now = owed == null ? null : max(0, owed!);
-    if (now == null || whole.isEmpty || repay == LoanRepay.interest) {
-      return now;
-    }
+    // (review 99, 7): the result, not the book, is held at nothing, so
+    // repayments booked whole whose interest took the book below nothing
+    // still leave what the bank is owed (review 103, 2).
+    return max(0, _owedBefore(null));
+  }
+
+  /// What the bank was owed before the repayments on or after [from]
+  /// ([owedTruly] for none): the book's owed and every repayment paid
+  /// back, less the principal of those before [from], those booked whole
+  /// with their interest estimated month by month from what was owed.
+  int _owedBefore(DateTime? from) {
+    final now = owed ?? 0;
     final booked = [
       for (final p in paid) (day: p.day, amount: p.amount, whole: false),
       for (final p in whole) (day: p.day, amount: p.amount, whole: true),
@@ -289,18 +323,30 @@ final class LoanProgress extends LoanStanding {
     for (final p in booked) {
       balance += p.amount;
     }
-    final yearly = BigInt.from(rate ?? 0);
+    final yearly = BigInt.from(
+      whole.isEmpty || repay == LoanRepay.interest ? 0 : rate ?? 0,
+    );
+    // A month's interest once, however many transfers within a week it
+    // was paid in (review 84, 6: a payment booked whole in two parts);
+    // one paid weeks apart, a payment ahead, is a month's of its own.
+    DateTime? group;
+    var interestLeft = 0;
     for (final p in booked) {
-      final interest = p.whole
-          ? min(
-              p.amount,
-              roundedQuotient(
-                BigInt.from(max(0, balance)) * yearly,
-                BigInt.from(120000),
-                loanInterestRounding,
-              ).toInt(),
-            )
-          : 0;
+      if (from != null && !dayOf(p.day).isBefore(from)) break;
+      var interest = 0;
+      if (p.whole) {
+        final day = dayOf(p.day);
+        if (group == null || day.difference(group).inDays > 7) {
+          group = day;
+          interestLeft = roundedQuotient(
+            BigInt.from(max(0, balance)) * yearly,
+            BigInt.from(120000),
+            loanInterestRounding,
+          ).toInt();
+        }
+        interest = min(p.amount, interestLeft);
+        interestLeft -= interest;
+      }
       balance -= p.amount - interest;
     }
     return balance;
@@ -428,3 +474,6 @@ List<LoanRepayment> _byDay(List<LoanRepayment> repayments) {
 
 /// The count of each [LoanProgress] read ([LoanProgress._count]).
 final _counts = Expando<LoanCount>();
+
+/// What is left owed that reads as paid off: a few dollars of rounding.
+const _settleSlack = 10;
