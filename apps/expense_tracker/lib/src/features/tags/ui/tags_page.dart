@@ -54,8 +54,18 @@ class _TagsPageState extends State<TagsPage> {
       // Tags and merchants of the entries, categories' colours.
       listenable: ledger.watch(const {Topic.entries, Topic.categories}),
       builder: (context, _) {
-        final tags = ledger.reportService.tagStats;
-        final merchants = ledger.reportService.merchantStats;
+        // Every tag, those only on 預定 entries too: each can be opened
+        // below (review 88, R88-5).
+        final tags = ledger.reportService.tags;
+        // Every merchant, those only on 預定 entries too, with no visit
+        // yet (review 94, R94-5).
+        final reports = ledger.reportService;
+        final visited = reports.merchantStats;
+        final merchants = [
+          ...visited,
+          for (final name in reports.merchants.skip(visited.length))
+            (name, 0, 0),
+        ];
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
           header: CenterHeader('標籤與商家', onBack: widget.nav.back),
@@ -99,7 +109,8 @@ class _TagsPageState extends State<TagsPage> {
     final project = latest == null
         ? null
         : tagSummaryOf(ledger.reportService, latest, ledger.today);
-    if (project == null) {
+    final years = ledger.reportService.tagsByYear;
+    if (years.isEmpty) {
       return const [
         EmptyState(
           glyph: Glyph.ticket,
@@ -108,14 +119,17 @@ class _TagsPageState extends State<TagsPage> {
         ),
       ];
     }
+    // No cover while every tag is only on 預定 entries; the years still
+    // list them (review 88, R88-5).
     return [
-      TagSummaryCard(
-        ledger: ledger,
-        project: project,
-        recent: true,
-        onTap: () => widget.nav.open(AppRoutes.tag(project.tag)),
-      ),
-      for (final (year, names) in ledger.reportService.tagsByYear) ...[
+      if (project != null)
+        TagSummaryCard(
+          ledger: ledger,
+          project: project,
+          recent: true,
+          onTap: () => widget.nav.open(AppRoutes.tag(project.tag)),
+        ),
+      for (final (year, names) in years) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.s1,
@@ -209,40 +223,46 @@ class _TagsPageState extends State<TagsPage> {
         ),
       ];
     }
-    final top = merchants.take(3).toList();
-    final rest = merchants.skip(3).toList();
-    final most = top.first.$2;
+    // The podium of those visited; one only on 預定 entries is among the
+    // others, with no visit yet.
+    final top = [
+      for (final m in merchants.take(3))
+        if (m.$2 > 0) m,
+    ];
+    final rest = merchants.skip(top.length).toList();
+    final most = top.isEmpty ? 1 : top.first.$2;
     // Second on the left, first in the middle, third on the right.
     final podium = [
       if (top.length > 1) (top[1], 1),
-      (top[0], 0),
+      if (top.isNotEmpty) (top[0], 0),
       if (top.length > 2) (top[2], 2),
     ];
     return [
-      SizedBox(
-        height: 220,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (final ((name, count, _), rank) in podium) ...[
-              if (rank != podium.first.$2) const SizedBox(width: Space.s2),
-              Expanded(
-                child: _Step(
-                  name: name,
-                  count: count,
-                  // The first stands tallest; the others by their visits.
-                  height: 70 + 90 * count / most,
-                  color: nameColor(name),
-                  first: rank == 0,
-                  onTap: () => widget.nav.open(AppRoutes.merchant(name)),
+      if (top.isNotEmpty)
+        SizedBox(
+          height: 220,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final ((name, count, _), rank) in podium) ...[
+                if (rank != podium.first.$2) const SizedBox(width: Space.s2),
+                Expanded(
+                  child: _Step(
+                    name: name,
+                    count: count,
+                    // The first stands tallest; the others by their visits.
+                    height: 70 + 90 * count / most,
+                    color: nameColor(name),
+                    first: rank == 0,
+                    onTap: () => widget.nav.open(AppRoutes.merchant(name)),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
       if (rest.isNotEmpty) ...[
-        const SectionTitle('其他'),
+        if (top.isNotEmpty) const SectionTitle('其他'),
         // Two to a row, each as wide as the other, so long and short
         // names line up; a row of the list each, built as it comes on
         // screen.

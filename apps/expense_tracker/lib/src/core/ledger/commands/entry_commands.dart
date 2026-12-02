@@ -1,7 +1,3 @@
-// Exception to file length: the one owner of every write of the book's
-// entries; the trash, the edits across many and the shared bookkeeping
-// are already their own files (TrashCommands, EntryBulkEdits,
-// EntryBookkeeping).
 import 'package:ledger_entries/rules.dart'
     show EntryDeleted, SaleExceedsHolding;
 
@@ -100,8 +96,9 @@ final class EntryCommands {
     List<Entry> entries, {
     List<Account> accounts = const [],
     List<Category> categories = const [],
+    List<Entry> marking = const [],
   }) {
-    if (entries.isEmpty && accounts.isEmpty && categories.isEmpty) {
+    if ([entries, accounts, categories, marking].every((l) => l.isEmpty)) {
       return () {};
     }
     entries = EntryBookkeeping.kept(entries);
@@ -121,19 +118,21 @@ final class EntryCommands {
     final opened = _accounts.addNew(accounts);
     _categories.addAll(named);
     final first = _book.keepRecurring(const [], entries);
+    final marked = _bulk.mark(marking);
     _told.changed(Topic.all);
     _context.keep(
       WriteBatch(
         accounts: opened,
         categories: named,
-        entries: entries,
+        entries: [...entries, for (final (_, now) in marked) now],
         recurring: first,
       ),
     );
     final added = entries;
+    // The marks first, whether or not the entries go (review 94, R94-3).
     return () => _told.quietly(() {
-      if (!takeBack(added)) return;
-      _dropUnnamed(opened, named);
+      if (!takeBack(added, marksStayed: _bulk.unmark(marked))) return;
+      _bulk.dropUnnamed(opened, named);
     });
   }
 
@@ -141,77 +140,53 @@ final class EntryCommands {
   /// taking back their adding does. Only an entry the book still holds as
   /// it was ([EntryImages]) and no refund left in the book names goes;
   /// how many stay is told through [CommandContext.problem] as a
-  /// [StayedInBook]. False, nothing changed, when none goes or a later
-  /// sale would be left short of shares (told the same way).
-  bool takeBack(Iterable<Entry> added) => _told.quietly(() {
-    final held = {
-      for (final e in added)
-        if (_entries.byId(e.id) case final now?) e.id: (e, now),
-    };
-    final going = {
-      for (final MapEntry(key: id, value: (e, now)) in held.entries)
-        if (identical(e, now)) id,
-    };
-    // A refund the book keeps keeps its purchase.
-    going.removeAll([
-      for (final id in going)
-        if (_entries.refundsOf(id).any((r) => !going.contains(r.id))) id,
-    ]);
-    final stayed = held.length - going.length;
-    if (going.isEmpty) {
-      if (stayed > 0) _told.report(StayedInBook(stayed));
-      return false;
-    }
-    final removed = _entries.removeEach([for (final id in going) held[id]!.$1]);
-    if (!_book.tryReplay(() {
-      for (final (i, e) in removed) {
-        _entries.insert(i, e);
-      }
-    }, trades: removed.any((r) => r.$2.isInvestment))) {
-      return false;
-    }
-    _context.keep(
-      WriteBatch(
-        dropped: [for (final (_, e) in removed) (Collection.entry, e.id)],
-      ),
-    );
-    if (stayed > 0) _told.report(StayedInBook(stayed));
-    return true;
-  });
+  /// [StayedInBook], with the [marksStayed] an import's undo could not
+  /// take back. False, nothing changed, when none goes or a later sale
+  /// would be left short of shares (told the same way).
+  bool takeBack(Iterable<Entry> added, {int marksStayed = 0}) =>
+      _told.quietly(() {
+        final held = {
+          for (final e in added)
+            if (_entries.byId(e.id) case final now?) e.id: (e, now),
+        };
+        final going = {
+          for (final MapEntry(key: id, value: (e, now)) in held.entries)
+            if (identical(e, now)) id,
+        };
+        // A refund the book keeps keeps its purchase.
+        going.removeAll([
+          for (final id in going)
+            if (_entries.refundsOf(id).any((r) => !going.contains(r.id))) id,
+        ]);
+        final stayed = held.length - going.length;
+        void tell() {
+          if (stayed > 0 || marksStayed > 0) {
+            _told.report(StayedInBook(stayed, marks: marksStayed));
+          }
+        }
 
-  /// Takes away those of [accounts] and [categories] that no entry, in
-  /// the book or the trash, and no recurring item names.
-  void _dropUnnamed(List<Account> accounts, List<Category> categories) {
-    if (accounts.isEmpty && categories.isEmpty) return;
-    final named = <String>{};
-    void note(Entry e) => named.addAll([
-      e.account,
-      ?e.to,
-      e.category,
-      for (final (name, _) in e.parts) name,
-    ]);
-    // Exception to as-of-today: an entry of any day may name them.
-    _entries.all.forEach(note);
-    for (final t in _trash.all) {
-      note(t.entry);
-    }
-    for (final r in _recurring.all) {
-      named.addAll([r.account, r.category]);
-    }
-    final dropped = <(Collection, String)>[];
-    for (final a in accounts) {
-      if (named.contains(a.id) || _accounts.remove(a.id) == null) continue;
-      dropped.add((Collection.account, a.id));
-    }
-    for (final c in categories) {
-      if (named.contains(c.name)) continue;
-      final (:removed, freed: _) = _categories.removeMerged(c.name);
-      if (removed != null) dropped.add((Collection.category, removed.id));
-    }
-    if (dropped.isEmpty) return;
-    _told.changed(Topic.all);
-    _context.keep(WriteBatch(dropped: dropped));
-  }
+        if (going.isEmpty) {
+          tell();
+          return false;
+        }
+        final removed = _entries.removeEach([
+          for (final id in going) held[id]!.$1,
+        ]);
+        if (!_book.tryReplay(() {
+          for (final (i, e) in removed) {
+            _entries.insert(i, e);
+          }
+        }, trades: removed.any((r) => r.$2.isInvestment))) {
+          return false;
+        }
+        _context.keep(
+          WriteBatch(
+            dropped: [for (final (_, e) in removed) (Collection.entry, e.id)],
+          ),
+        );
+        tell();
+        return true;
+      });
 
   /// Puts [entry] in place of the entry with the same id, with the receipt
   /// photo [receipt] (null takes it away).

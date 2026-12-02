@@ -23,4 +23,13 @@ void main() {
     expect(stayedInBookNote(2), said);
     expect(describeProblem(StayedInBook(2)), said);
   });
+
+  test('R94-3: an import undo that leaves a purchase marked says so', () {
+    const marks = '1 筆消費仍記著是改記的：匯入後改過。再匯入同一個檔案時，那一行會當作已在帳上。';
+    expect(describeProblem(StayedInBook(0, marks: 1)), marks);
+    expect(
+      describeProblem(StayedInBook(2, marks: 1)),
+      '2 筆沒有復原：匯入後改過，或有退款用到它。它們留在帳本裡，需要的話可以自己刪除。$marks',
+    );
+  });
 }

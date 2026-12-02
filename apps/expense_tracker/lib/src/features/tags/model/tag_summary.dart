@@ -35,7 +35,8 @@ final class TagSummary {
 }
 
 /// [tag] as a project on [today]; null when no entry carries it. Its
-/// days and sums are of the entries that count today ([countsOn]): a
+/// days are of its entries that are not refunds, its sums of all, of
+/// those that count today ([countsOn]): a
 /// 預定 one joins them on its day (D71), and stands in
 /// [TagSummary.entries] from the start. With only 預定 entries, it runs
 /// over their days and nothing is spent yet. Worked out once per list
@@ -55,7 +56,17 @@ TagSummary? _summary(String tag, List<Entry> entries, DateTime today) {
   // tag, 預定 ones marked; the sums below take only those that count.
   if (entries.isEmpty) return null;
   final counted = countedOn(entries, today).toList();
-  final span = counted.isEmpty ? entries : counted;
+  // A refund carries its purchase's tags, days later: it is summed, but
+  // does not stretch the trip (review 88, R88-4).
+  final bought = [
+    for (final e in counted)
+      if (!e.isRefund) e,
+  ];
+  final span = bought.isNotEmpty
+      ? bought
+      : counted.isNotEmpty
+      ? counted
+      : entries;
   var spent = 0;
   var income = 0;
   final byCategory = <String, int>{};

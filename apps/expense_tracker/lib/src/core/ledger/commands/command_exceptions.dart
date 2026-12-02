@@ -87,14 +87,19 @@ final class StayedInTrash extends LedgerProblem {
 /// was changed since, or a refund the book keeps names it as its
 /// purchase, so taking it away would lose that change or leave the refund
 /// without what it refunds.
+/// With [marks], the purchases it marked as booked from a line that stay
+/// marked, changed since (review 94, R94-3).
 final class StayedInBook extends LedgerProblem {
-  StayedInBook(this.count);
+  StayedInBook(this.count, {this.marks = 0});
 
   /// How many entries stayed.
   final int count;
 
+  /// How many purchases stayed marked 改記支出.
+  final int marks;
+
   @override
-  String toString() => 'StayedInBook($count)';
+  String toString() => 'StayedInBook($count, marks: $marks)';
 }
 
 /// After a change could not be kept, the book could not be read back

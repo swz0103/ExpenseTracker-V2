@@ -548,6 +548,111 @@ void main() {
       expect(l.categories.all.any((c) => c.name == '咖啡'), isTrue);
     });
 
+    test('review 88, R88-1: an import marks a purchase as booked from a '
+        'line, and its undo takes the mark back', () {
+      final l = plain();
+      final old = l.entries.byId('old')!;
+      Entry marked(Entry e) => e.withLinks(
+        group: e.group,
+        recurring: e.recurring,
+        mark: EntryMark.readAsSpending,
+        dayTrade: e.dayTrade,
+      );
+      var undo = l.entryCommands.addAll(
+        [imported('i1')],
+        marking: [marked(old), marked(imported('none'))],
+      );
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      expect(l.entries.byId('old')!.tags, ['家用']);
+      expect(l.entries.length, 2);
+      undo();
+      expect([for (final e in l.entries.all) e.id], ['old']);
+      expect(l.entries.byId('old')!.mark, isNull);
+      // A mark alone, nothing added, is still one change taken back.
+      undo = l.entryCommands.addAll(const [], marking: [marked(old)]);
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      undo();
+      expect(l.entries.byId('old')!.mark, isNull);
+      // Edited since, it is left as edited.
+      undo = l.entryCommands.addAll(const [], marking: [marked(old)]);
+      l.entryCommands.replace(
+        l.entries.byId('old')!.withLabels(merchant: '小七'),
+      );
+      undo();
+      expect(l.entries.byId('old')!.merchant, '小七');
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      // And the person is told (review 94, R94-3).
+      expect(
+        l.problem.value,
+        isA<StayedInBook>()
+            .having((p) => p.count, 'count', 0)
+            .having((p) => p.marks, 'marks', 1),
+      );
+    });
+
+    test('review 94, R94-3: only the mark is put on the entry as it is '
+        'now; one marked is left; an undo whose entries stay unmarks', () {
+      final l = plain();
+      Entry marked(Entry e) => e.withLinks(
+        group: e.group,
+        recurring: e.recurring,
+        mark: EntryMark.readAsSpending,
+        dayTrade: e.dayTrade,
+      );
+      // Read before the purchase changed: the change is kept.
+      final read = l.entries.byId('old')!;
+      l.entryCommands.replace(read.withLabels(merchant: '小七'));
+      var undo = l.entryCommands.addAll(
+        [imported('i1')],
+        marking: [marked(read)],
+      );
+      expect(l.entries.byId('old')!.merchant, '小七');
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      // Every entry added edited since: they stay, the mark still goes.
+      l.entryCommands.replace(l.entries.byId('i1')!.withLabels(merchant: '全家'));
+      undo();
+      expect(l.entries.byId('i1'), isNotNull);
+      expect(l.entries.byId('old')!.mark, isNull);
+      expect(
+        l.problem.value,
+        isA<StayedInBook>()
+            .having((p) => p.count, 'count', 1)
+            .having((p) => p.marks, 'marks', 0),
+      );
+      // One with a mark of its own keeps it, and its undo leaves it.
+      final invoice = l.entries.byId('old')!.withLinks(mark: EntryMark.invoice);
+      l.entryCommands.replace(invoice);
+      undo = l.entryCommands.addAll(const [], marking: [marked(invoice)]);
+      expect(l.entries.byId('old')!.mark, EntryMark.invoice);
+      undo();
+      expect(l.entries.byId('old')!.mark, EntryMark.invoice);
+    });
+
+    test('review 94, R94-4: a tag renamed or merged keeps its place, and '
+        'the cover with it', () {
+      final l = plain();
+      final old = l.entries.byId('old')!;
+      l.entryCommands.replace(old.withLabels(tags: const ['旅行', '家用']));
+      expect(l.reportService.latestTag, '旅行');
+      l.entryCommands.renameTag('旅行', '日本');
+      expect(l.entries.byId('old')!.tags, ['日本', '家用']);
+      expect(l.reportService.latestTag, '日本');
+      // Merged into one already there: once, where first.
+      l.entryCommands.renameTag('家用', '日本');
+      expect(l.entries.byId('old')!.tags, ['日本']);
+      l.entryCommands.replace(
+        l.entries.byId('old')!.withLabels(tags: const ['家用', '日本']),
+      );
+      l.entryCommands.renameTag('日本', '家用');
+      expect(l.entries.byId('old')!.tags, ['家用']);
+      // Taken off: the others keep their order.
+      l.entryCommands.replace(
+        l.entries.byId('old')!.withLabels(tags: const ['a', 'b', 'c']),
+      );
+      l.entryCommands.renameTag('b', '');
+      expect(l.entries.byId('old')!.tags, ['a', 'c']);
+    });
+
     test('an import of nothing gives an undo of nothing', () {
       final l = plain();
       l.entryCommands.addAll(const [])();

@@ -245,23 +245,31 @@ final class ReportService {
       _tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));
 
   /// The tag first on the latest entry that has one and counts today
-  /// ([countsOn]): 標籤與商家's cover. A 預定 entry is not the latest; of
-  /// a day's, the first written. Read from the month counts, as
+  /// ([countsOn]): 標籤與商家's cover. A 預定 entry is not the latest, nor
+  /// a refund, which carries its purchase's tags (review 88, R88-4); of a
+  /// day's, the first written. Read from the month counts, as
   /// [tagStats] (review 86, R86-3).
   String? get latestTag => _cache.remember((
     'latestTag',
     _today(),
   ), () => _tallies.latestTag(_today()));
 
-  /// Each tag in use under the year of its latest entry, latest years
+  /// Each tag in use under the year of its latest entry (a refund's only
+  /// for a tag on refunds alone, review 88, R88-4), latest years
   /// first and, in a year, latest tags first; of a day's, the first
   /// written first. Exception to as-of-today: an index of every tag, to
   /// open each; a tag only on 預定 entries sits under their year.
   List<(int, List<String>)> get tagsByYear =>
       _cache.remember(('tagsByYear', _today()), () {
         final last = _tallies.tagsLastWritten(_today());
+        // In the order first written, which breaks a tie of days: a sort
+        // of more than 32 is not stable (review 88, R88-7).
+        final written = {for (final (i, tag) in last.keys.indexed) tag: i};
         final tags = last.keys.toList()
-          ..sort((a, b) => last[b]!.compareTo(last[a]!));
+          ..sort((a, b) {
+            final byDay = last[b]!.compareTo(last[a]!);
+            return byDay != 0 ? byDay : written[a]!.compareTo(written[b]!);
+          });
         final years = <int, List<String>>{};
         for (final tag in tags) {
           (years[last[tag]!.year] ??= []).add(tag);
@@ -302,6 +310,19 @@ final class ReportService {
         ..sort((a, b) => b.$2.compareTo(a.$2)),
     ),
   );
+
+  /// Every merchant written, most used first ([merchantStats]), then
+  /// those only on 預定 entries in the order first written: the names to
+  /// list, open and merge into (review 94, R94-5), as [tags] for tags.
+  List<String> get merchants => _cache.remember(('merchants', _today()), () {
+    final used = [for (final (name, _, _) in merchantStats) name];
+    final counted = used.toSet();
+    return List<String>.unmodifiable([
+      ...used,
+      for (final name in _tallies.merchantUses(_today()).keys)
+        if (!counted.contains(name)) name,
+    ]);
+  });
 
   /// Every tag in use, most used first ([tagStats]), then those only on
   /// 預定 entries: the names offered to pick from.

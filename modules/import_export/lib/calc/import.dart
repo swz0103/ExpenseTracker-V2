@@ -28,7 +28,8 @@ final class Import {
     this.estimated = const {},
     this.signs = SpendingSigns.none,
     this.doubtful = const {},
-    this.ticked = const {},
+    this.held = const {},
+    this.marking = const [],
     this.lines = const [],
   });
 
@@ -49,9 +50,19 @@ final class Import {
   /// way ([readOtherWay]).
   final Map<String, DoubtfulLine> doubtful;
 
-  /// The entries of [doubtful], by id, the preview starts ticked: those
-  /// read the way a file of this version means (R84-9).
-  final Set<String> ticked;
+  /// The entries of [doubtful] the preview starts ticked, by id, each
+  /// with the purchase of the book it may be the line booked as spending
+  /// of: read as its refund, the way a file of this version means (R84-9).
+  final Map<String, Entry> held;
+
+  /// The ids of [held]: the doubtful entries that start ticked.
+  Set<String> get ticked => held.keys.toSet();
+
+  /// The purchases of the book this import marks as booked from a line
+  /// read as spending ([EntryMark.readAsSpending]), with what it adds:
+  /// those of [held] whose line the person left out, so a later import of
+  /// the file leaves that line out as in the book (review 88, R88-1).
+  final List<Entry> marking;
 
   /// This import with each entry of [ids] among [doubtful] read the other
   /// way, at the same place: income becomes spending, and back.
@@ -70,7 +81,8 @@ final class Import {
       estimated: estimated,
       signs: signs,
       lines: lines,
-      ticked: ticked,
+      held: held,
+      marking: marking,
       doubtful: {
         for (final MapEntry(key: id, value: d) in doubtful.entries)
           id: ids.contains(id) && d.other != null && byId[id] != null
@@ -136,6 +148,7 @@ final class Import {
       for (final (i, e) in entries.indexed)
         if (kept.contains(i)) e,
     ];
+    final chosenIds = {for (final e in chosen) e.id};
     final accountsUsed = {
       for (final e in chosen) ...[e.account, ?e.to],
     };
@@ -160,10 +173,18 @@ final class Import {
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
       signs: signs,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
-      ticked: {
-        for (final e in chosen)
-          if (ticked.contains(e.id)) e.id,
-      },
+      held: {for (final e in chosen) e.id: ?held[e.id]},
+      marking: [
+        ...marking,
+        for (final MapEntry(key: id, value: twin) in held.entries)
+          if (!chosenIds.contains(id))
+            twin.withLinks(
+              group: twin.group,
+              recurring: twin.recurring,
+              mark: EntryMark.readAsSpending,
+              dayTrade: twin.dayTrade,
+            ),
+      ],
       lines: [
         if (lines.isNotEmpty)
           for (final (i, line) in lines.indexed)

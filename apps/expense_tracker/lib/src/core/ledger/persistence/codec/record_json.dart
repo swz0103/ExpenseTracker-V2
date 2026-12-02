@@ -276,7 +276,11 @@ Entry entryFromJson(
     // and handed from the worker the book is read on.
     tags: switch (_list(json, 'tags')) {
       null => const [],
-      final tags => [for (final t in tags) _same(same, t! as String)],
+      // Each once, where first written (review 88, R88-6): a book an
+      // import wrote twice into reads as one carrying it once.
+      final tags => [
+        ...{for (final t in tags) _same(same, t! as String)},
+      ],
     },
     parts: switch (_list(json, 'parts')) {
       null => const [],
