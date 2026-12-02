@@ -2,10 +2,8 @@ import 'dart:math' show max, min;
 
 import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
-
-/// How a loan is paid back: the same each month (本息平均攤還), the same
-/// share of the loan each month (本金平均攤還), or only the interest.
-enum LoanRepay { even, principal, interest }
+import 'package:ledger_accounts/model/loan_terms.dart'
+    show LoanPayment, LoanRepay;
 
 /// How a fraction of the smallest unit of money is settled: half and
 /// above goes up ([halfUp], 四捨五入), or everything is dropped ([down],
@@ -177,10 +175,6 @@ int monthsGone(DateTime start, DateTime today) {
       (today.day < start.day ? 1 : 0);
   return months < 0 ? 0 : months;
 }
-
-/// A payment into a loan: its day and the principal it paid back, the
-/// amount transferred into the loan.
-typedef LoanPayment = ({DateTime day, int amount});
 
 /// What a loan still owes (`owed`, today) and on what terms, for
 /// [paymentsMade] to work out the principal each period asks.

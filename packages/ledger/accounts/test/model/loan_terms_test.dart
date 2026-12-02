@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/model/loan_terms.dart';
+import 'package:test/test.dart';
+import 'package:ledger_accounts/model/loan_terms.dart';
 
 void main() {
   test('terms with nothing given are empty; any one given is not', () {
@@ -46,5 +46,25 @@ void main() {
       (215, 240, LoanRepay.even, 'bank', day),
     );
     expect(stale.anchor, (periods: 4, asOf: day));
+  });
+
+  test('a standing keeps what the book says of a loan, with no marks, '
+      'payments or choice unless given', () {
+    final today = DateTime.utc(2026, 5, 1);
+    final s = LoanStanding(
+      owed: 1000,
+      rate: 215,
+      months: 12,
+      repay: LoanRepay.even,
+      start: DateTime.utc(2026),
+      today: today,
+    );
+    expect(
+      (s.owed, s.rate, s.months, s.repay),
+      (1000, 215, 12, LoanRepay.even),
+    );
+    expect((s.start, s.today), (DateTime.utc(2026), today));
+    expect([s.marks, s.unmarked, s.paid, s.whole], everyElement(isEmpty));
+    expect([s.anchor, s.since, s.borrowed, s.prepay], everyElement(isNull));
   });
 }

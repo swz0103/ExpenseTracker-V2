@@ -5,6 +5,8 @@ publish_to: none
 environment:
   sdk: ^3.13.4
 dependencies:
+  ledger_accounts:
+    path: ../../packages/ledger/accounts
   flutter:
     sdk: flutter
   core:

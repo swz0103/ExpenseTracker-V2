@@ -20,7 +20,7 @@ final class LoanPeriods {
     required this.today,
   }) : atOpen = kept == null || loan == null
            ? ''
-           : '${balances.loanProgress(loan).periodsPaid}' {
+           : '${LoanProgress.of(balances.loanStanding(loan)).periodsPaid}' {
     typed = atOpen;
   }
 
@@ -67,8 +67,9 @@ final class LoanPeriods {
 
   /// The count the payments give on [terms] from [start].
   int inferred(LoanTerms? terms, DateTime? start) => switch (loan) {
-    final loan? =>
-      balances.loanProgress(loan, terms: terms, start: start).periodsPaid,
+    final loan? => LoanProgress.of(
+      balances.loanStanding(loan, terms: terms, start: start),
+    ).periodsPaid,
     null => 0,
   };
 }
@@ -135,7 +136,7 @@ extension LoanPeriodsFields on AccountForm {
   int? get monthsStanding => switch (old) {
     final old? => monthsAsTheyStand(
       ledger.loanOf(old.id),
-      () => ledger.balanceService.loanProgress(old),
+      () => LoanProgress.of(ledger.balanceService.loanStanding(old)),
     ),
     null => null,
   };

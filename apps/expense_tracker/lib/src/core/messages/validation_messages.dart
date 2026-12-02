@@ -1,4 +1,4 @@
-import 'package:ledger_loans/model/rate.dart' show rateText;
+import 'package:core/percent/percent.dart' show rateText;
 
 import '../ledger/ledger.dart';
 
