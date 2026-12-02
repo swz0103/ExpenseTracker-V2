@@ -885,6 +885,12 @@ void main() {
           DateTime.utc(2026, 3, 29),
           DateTime.utc(2026, 4, 11),
         ));
+        // The day marked is the bank's, the close on the new days.
+        expect(
+          LedgerCards(ledger)
+              .scheduledDay(ledger.account('card'), joined.scheduledClose),
+          DateTime.utc(2026, 4, 5),
+        );
         ledger.accountCommands.moveClose('card', joined.scheduledClose, picked);
         expect(summary().nextClose, picked);
         // The day after the moved close, and two days after the 4/5 the

@@ -204,6 +204,10 @@ final class FakeCards implements CardBook {
       range;
 
   @override
+  DateTime scheduledDay(Account card, DateTime scheduled) =>
+      scheduled.add(const Duration(days: 1));
+
+  @override
   void moveClose(String card, DateTime scheduled, DateTime closesOn) {
     if (refuse) throw StateError('refused');
     asked.add('move $card ${scheduled.day} ${closesOn.day}');
@@ -333,7 +337,10 @@ CardsLooks looks(List<String> asked, {bool edited = false}) => CardsLooks(
         required latest,
         marked = const {},
       }) async {
-        asked.add('pick $title ${earliest?.day}-${latest.day}');
+        asked.add(
+          'pick $title ${earliest?.day}-${latest.day} '
+          '${[for (final d in marked) d.day]}',
+        );
         return selected.subtract(const Duration(days: 2));
       },
   refusalShown: (context, command) {

@@ -89,6 +89,10 @@ final class BookCards implements CardBook {
       card.closeMoveRange(scheduled);
 
   @override
+  DateTime scheduledDay(Account card, DateTime scheduled) =>
+      card.latestJoined(scheduled);
+
+  @override
   void moveClose(String card, DateTime scheduled, DateTime closesOn) =>
       throw UnsupportedError('a book put together part by part');
 }
