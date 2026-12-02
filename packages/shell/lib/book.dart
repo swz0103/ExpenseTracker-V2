@@ -45,6 +45,7 @@ final class BookAccount {
     this.paidPeriods,
     this.paidAsOf,
     this.marks = const [],
+    this.unmarked = const [],
     this.prepay,
   });
 
@@ -63,6 +64,10 @@ final class BookAccount {
   final int? paidPeriods;
   final DateTime? paidAsOf;
   final List<({DateTime day, int period})> marks;
+
+  /// The repayments that say no period (review 82, 1): each its day and
+  /// the principal it paid back.
+  final List<({DateTime day, int amount})> unmarked;
   final ({String kind, DateTime on, int? keep})? prepay;
 }
 

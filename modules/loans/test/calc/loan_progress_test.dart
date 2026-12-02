@@ -146,23 +146,59 @@ void main() {
     expect(progress.prepaidBy(50000, 0), 40000);
     // Beyond the schedule, only what is left is asked.
     expect(progress.prepaidBy(140000, 20), 20000);
-    final short = progress.afterPrepay(
-      LoanPrepay.shorten,
-      principal: 50000,
-      period: 1,
-      day: _start,
-    )!;
-    // 70,000 left at the 10,000 kept: 7 more months.
-    expect(short.months, 8);
-    expect(short.choice, (kind: LoanPrepay.shorten, on: _start, keep: 10000));
-    final lower = progress.afterPrepay(
-      LoanPrepay.lower,
-      principal: 50000,
-      period: 1,
-      day: _start,
-    )!;
-    expect(lower.months, 12);
-    expect(lower.choice.keep, isNull);
+    // The months are never cut (review 82, 3): only the payment kept.
+    expect(progress.prepayChoice(LoanPrepay.shorten, _start), (
+      kind: LoanPrepay.shorten,
+      on: _start,
+      keep: 10000,
+    ));
+    expect(progress.prepayChoice(LoanPrepay.lower, _start), (
+      kind: LoanPrepay.lower,
+      on: _start,
+      keep: null,
+    ));
+    // 70,000 left after a 50,000 prepayment at the 10,000 kept: 7 more
+    // months, read off the balance; the term reads 1 + 7.
+    final short = LoanProgress(
+      owed: 70000,
+      rate: 0,
+      months: 12,
+      repay: LoanRepay.even,
+      start: _start,
+      today: _start,
+      anchor: (periods: 0, asOf: _start),
+      marks: [(day: _start, period: 1)],
+      prepay: (kind: LoanPrepay.shorten, on: _start, keep: 10000),
+    );
+    expect(short.schedule!.length, 7);
+    expect(short.term, 8);
+    expect(short.plan!.last, 10000);
+    // Months an earlier version cut too far are passed over (review 82,
+    // 2): no last month that takes all.
+    final cut = LoanProgress(
+      owed: 50000,
+      rate: 0,
+      months: 9,
+      repay: LoanRepay.even,
+      start: _start,
+      today: _start,
+      anchor: (periods: 7, asOf: _start),
+      prepay: (kind: LoanPrepay.shorten, on: _start, keep: 10000),
+    );
+    expect([for (final p in cut.schedule!) p.payment], List.filled(5, 10000));
+    expect(cut.periodsPaid, 7);
+    expect(
+      LoanProgress(
+        owed: 50000,
+        rate: 0,
+        months: 12,
+        repay: LoanRepay.principal,
+        start: _start,
+        today: _start,
+        anchor: (periods: 12, asOf: _start),
+      ).prepayChoice(LoanPrepay.shorten, _start),
+      isNull,
+    );
     final none = LoanProgress(
       owed: 1,
       rate: 0,
@@ -172,10 +208,7 @@ void main() {
       today: _epoch,
     );
     expect(none.prepaidBy(5, 1), isNull);
-    expect(
-      none.afterPrepay(LoanPrepay.lower, principal: 1, period: 1, day: _epoch),
-      isNull,
-    );
+    expect(none.prepayChoice(LoanPrepay.lower, _epoch), isNull);
   });
 
   test('D144/D145: random loans with late, early, split, whole and prepaid '
@@ -194,7 +227,7 @@ void main() {
       List<LoanPeriod> bank(int balance, int from) => loanSchedule(
         amount: balance,
         rate: rate,
-        months: months - from,
+        months: keep == null ? months - from : max(months - from, 600),
         repay: repay,
         keep: keep,
       )!;
@@ -209,6 +242,7 @@ void main() {
       var owed = balance;
       final paid = <LoanPayment>[];
       final whole = <LoanPayment>[];
+      final unmarked = <LoanPayment>[];
       final marks = <LoanMark>[
         // Said before the book's count: the anchor wins.
         if (k > 1) (day: due(k - 2), period: k + 5),
@@ -222,6 +256,7 @@ void main() {
         today: today,
         anchor: (periods: k, asOf: asOf),
         marks: marks,
+        unmarked: unmarked,
         paid: paid,
         whole: whole,
         prepay: choice,
@@ -229,7 +264,7 @@ void main() {
       var truth = k;
       var last = asOf;
       final n = 1 + rng.nextInt(24);
-      for (var i = k; i < k + n && months - i >= 3; i++) {
+      for (var i = k; i < k + n && months - i >= 3 && balance > 0; i++) {
         if (rng.nextInt(10) == 0) {
           // The bank changes the rate and works the months left out again;
           // the form saves it, which drops a prepayment's choice.
@@ -265,27 +300,43 @@ void main() {
           final principal =
               period.principal * 2 +
               rng.nextInt(balance ~/ 2 - period.principal);
-          final kind = rng.nextBool() ? LoanPrepay.shorten : LoanPrepay.lower;
+          // 縮短年限, 降低月付金 or 一般還款 (review 82, 4), which keeps
+          // the terms as they are.
+          final kind = switch (rng.nextInt(3)) {
+            0 => LoanPrepay.shorten,
+            1 => LoanPrepay.lower,
+            _ => null,
+          };
           final before = progress(day);
           expect(before.prepaidBy(principal, i + 1), isNotNull);
-          final after = before.afterPrepay(
-            kind,
-            principal: principal,
-            period: i + 1,
-            day: day,
-          )!;
+          final after = kind == null ? null : before.prepayChoice(kind, day);
           paid.add((day: day, amount: principal));
           marks.add((day: day, period: i + 1));
           owed -= principal;
           balance -= principal;
-          months = after.months;
-          choice = after.choice;
-          keep = after.choice.keep;
+          if (kind != null) {
+            choice = after;
+            keep = after!.keep;
+          }
         } else {
           paid.add((day: day, amount: period.principal));
-          marks.add((day: day, period: i + 1));
+          // Said, or not (review 82, 1): a plain 轉帳, an import or a
+          // CSV row pays the next period all the same.
+          if (rng.nextInt(3) == 0) {
+            unmarked.add((day: day, amount: period.principal));
+          } else {
+            marks.add((day: day, period: i + 1));
+          }
           owed -= period.principal;
           balance -= period.principal;
+          if (rng.nextInt(5) == 0 && balance > 100) {
+            // A small extra beside it, saying no period: no period.
+            final extra = 1 + rng.nextInt(max(1, period.principal ~/ 50));
+            paid.add((day: _plus(day, 1), amount: extra));
+            unmarked.add((day: _plus(day, 1), amount: extra));
+            owed -= extra;
+            balance -= extra;
+          }
         }
         truth = i + 1;
         last = _plus(day, pattern == 3 ? 3 : 0);
@@ -300,7 +351,7 @@ void main() {
         reason: 'trial $trial',
       );
       if (rateChanged && anyWhole) continue;
-      if (months - truth < 1) continue;
+      if (months - truth < 1 || balance <= 0) continue;
       checkedPlans++;
       expect(
         now.plan!.first,
@@ -312,6 +363,123 @@ void main() {
       );
     }
     expect(checkedPlans, greaterThan(500));
+  });
+
+  test('review 82: random repayments said and not, small extras, '
+      'prepayments of each kind, deleted, edited and undone, count as the '
+      'model and never end in a last month that takes all', () {
+    final rng = Random(82);
+    final day0 = DateTime.utc(2026, 1, 10);
+    for (var trial = 0; trial < 300; trial++) {
+      // 240,000 over 24 months at 0%, 本金平均: 4 paid, 200,000 owed.
+      final book = <({int id, DateTime day, int amount, int? period})>[];
+      final gone = <({int id, DateTime day, int amount, int? period})>[];
+      LoanPrepayChoice? choice;
+      var next = 0;
+      var last = day0;
+      LoanProgress now() => LoanProgress(
+        owed: 200000 - book.fold(0, (sum, r) => sum + r.amount),
+        rate: 0,
+        months: 24,
+        repay: LoanRepay.principal,
+        start: DateTime.utc(2025, 9, 10),
+        today: DateTime.utc(2032),
+        anchor: (periods: 4, asOf: day0),
+        marks: [
+          for (final r in book)
+            if (r.period case final period?) (day: r.day, period: period),
+        ],
+        unmarked: [
+          for (final r in book)
+            if (r.period == null) (day: r.day, amount: r.amount),
+        ],
+        prepay: choice,
+      );
+      int model() {
+        var count = 4;
+        for (final r in [...book]..sort((a, b) => a.day.compareTo(b.day))) {
+          count = switch (r.period) {
+            final p? => max(count, p),
+            null when r.amount >= 2000 => count + 1,
+            null => count,
+          };
+        }
+        return min(count, 24);
+      }
+
+      for (var step = 0; step < 12; step++) {
+        final before = now();
+        final owed = before.owed!;
+        final op = rng.nextInt(10);
+        if (op < 6 && owed > 60000) {
+          last = _plus(last, 1 + rng.nextInt(20));
+          final share = before.thisPeriod!.principal;
+          final (amount, said) = switch (op) {
+            // A small extra: no period.
+            0 => (1 + rng.nextInt(1000), false),
+            // A prepayment, answered 縮短年限, 降低月付金 or 一般還款.
+            1 => (share + 30000, true),
+            _ => (share, rng.nextBool()),
+          };
+          if (op == 1) {
+            final kind = switch (rng.nextInt(3)) {
+              0 => LoanPrepay.shorten,
+              1 => LoanPrepay.lower,
+              _ => null,
+            };
+            expect(before.prepaidBy(amount, before.nextPeriod), isNotNull);
+            if (kind != null) choice = before.prepayChoice(kind, last);
+          }
+          book.add((
+            id: next++,
+            day: last,
+            amount: amount,
+            period: said ? before.nextPeriod : null,
+          ));
+        } else if (op < 8 && book.isNotEmpty) {
+          gone.add(book.removeAt(rng.nextInt(book.length)));
+        } else if (op == 8 && book.isNotEmpty) {
+          // Edited: the period dropped, or the amount a tenth less.
+          final at = rng.nextInt(book.length);
+          final r = book[at];
+          book[at] = rng.nextBool()
+              ? (id: r.id, day: r.day, amount: r.amount, period: null)
+              : (
+                  id: r.id,
+                  day: r.day,
+                  amount: r.amount - r.amount ~/ 10,
+                  period: r.period,
+                );
+        } else if (gone.isNotEmpty) {
+          // Undone: back from the trash.
+          book.add(gone.removeLast());
+        }
+        final progress = now();
+        final reason = 'trial $trial step $step';
+        expect(progress.periodsPaid, model(), reason: reason);
+        final left = progress.schedule;
+        if (left == null) continue;
+        expect(
+          left.fold(0, (sum, p) => sum + p.principal),
+          progress.owed,
+          reason: reason,
+        );
+        final payments = [for (final p in left) p.payment];
+        if (progress.shortened) {
+          // 縮短年限: the payment kept, until what is owed is paid off.
+          expect(payments.reduce(max), lessThanOrEqualTo(choice!.keep!));
+          expect(progress.term, progress.periodsPaid + left.length);
+        } else {
+          // The months left, alike but for what does not divide.
+          expect(
+            payments.reduce(max) - payments.reduce(min),
+            lessThan(left.length),
+            reason: reason,
+          );
+          expect(left.length, 24 - progress.periodsPaid);
+        }
+      }
+    }
   });
 }
 

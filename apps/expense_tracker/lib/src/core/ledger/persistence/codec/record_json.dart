@@ -43,9 +43,8 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
       'on': _day(prepay.on),
       'keep': ?prepay.keep,
     },
-  // What the change day and the prepayment were kept for (review 78, 6).
-  if (loan != null && (loan.changedOn != null || loan.prepay != null))
-    'loanTermsSeal': loan.seal,
+  // What the prepayment was kept for (review 78, 6; review 82, 5).
+  if (loan?.prepay != null) 'loanTermsSeal': loan!.seal,
   'brokerDiscount': ?a.brokerDiscount,
   if (a.closes.isNotEmpty)
     'closes': {
@@ -94,18 +93,25 @@ LoanTerms? loanTermsFromJson(Map<String, Object?> json) {
   return terms.isEmpty ? null : terms;
 }
 
-/// A loan's last prepayment choice (D145); null when none is kept, or
-/// for a way a later version knows and this one does not.
+/// A loan's last prepayment choice (D145); null when none is kept, when
+/// what it keeps is no payment (review 82, 7: a payment kept of nothing
+/// would never pay the loan off), or for a way a later version knows and
+/// this one does not, which the record then keeps as it is
+/// ([prepayUnread]).
 LoanPrepayChoice? _prepay(Map<String, Object?>? json) {
-  if (json == null) return null;
-  final kind = LoanPrepay.values.asNameMap()[json['kind']];
-  if (kind == null) return null;
-  return (
-    kind: kind,
-    on: _date(_words(json['on'])),
-    keep: _maybe(json['keep']),
-  );
+  if (json == null || prepayUnread(json)) return null;
+  final kind = LoanPrepay.values.asNameMap()[json['kind']]!;
+  final keep = _maybe(json['keep']);
+  if (keep != null && keep <= 0) return null;
+  if (kind == LoanPrepay.shorten && keep == null) return null;
+  return (kind: kind, on: _date(_words(json['on'])), keep: keep);
 }
+
+/// Whether a kept `loanPrepay` is of a way this version does not know
+/// (review 82, 7): it is then not read, and kept as a later version
+/// wrote it.
+bool prepayUnread(Object? json) =>
+    json is Map && !LoanPrepay.values.asNameMap().containsKey(json['kind']);
 
 /// An account's own broker discount; null when none is kept, or when
 /// what is kept is no discount a fee is charged at, which then takes the

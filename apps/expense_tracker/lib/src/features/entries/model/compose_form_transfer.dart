@@ -38,24 +38,59 @@ extension TransferFields on ComposeForm {
     return pick;
   }
 
-  /// For a repayment into a loan: the period it pays (D144), as the
-  /// draft or the entry opened has it until the person changes it.
-  int? get loanPeriod => switch (_loanOf[this]) {
-    final kept? => kept.period,
-    null => (editing ?? draft)?.loanPeriod,
-  };
-  set loanPeriod(int? period) =>
-      _loanOf[this] = (period: period, prepay: _loanOf[this]?.prepay);
+  /// For a repayment into a loan: the period it pays (D144). As the
+  /// person set it for this loan; else as the entry opened or the draft
+  /// has it, while it goes to the same loan; else, for a new repayment,
+  /// the loan's next period, as the 記一筆還款 draft proposes it (review
+  /// 82, 1). An entry opened again proposes none: the count reads it in
+  /// the order of its day.
+  int? get loanPeriod {
+    if (_loanOf[this] case (:final loan, :final period) when loan == to) {
+      return period;
+    }
+    if (editing ?? draft case final opened? when opened.to == to) {
+      if (editing != null || opened.loanPeriod != null) {
+        return opened.loanPeriod;
+      }
+    }
+    if (editing != null || !repaysLoan) return null;
+    return ledger.balanceService.loanProgress(ledger.account(to)).nextPeriod;
+  }
+
+  set loanPeriod(int? period) => _loanOf[this] = (loan: to, period: period);
 
   /// For a repayment that prepays a loan: what the person chose it does
-  /// (D145); null until chosen.
-  LoanPrepay? get prepay => _loanOf[this]?.prepay;
-  set prepay(LoanPrepay? kind) =>
-      _loanOf[this] = (period: loanPeriod, prepay: kind);
+  /// (D145); null until chosen, or once [plainRepay] is.
+  LoanPrepay? get prepay => _answer?.kind;
+  set prepay(LoanPrepay? kind) => _prepayOf[this] = (
+    loan: to,
+    amount: amount,
+    answer: (kind: kind, plain: false),
+  );
 
-  /// What stops a prepayment being saved: no choice made yet (D145).
-  String? get prepayProblem =>
-      prepaid != null && prepay == null ? LoanFormWords.prepayAsk : null;
+  /// Whether the person answered the prepayment's question 一般還款
+  /// (review 82, 4): saved as a repayment, the loan's terms untouched.
+  bool get plainRepay => _answer?.plain ?? false;
+  set plainRepay(bool plain) => _prepayOf[this] = (
+    loan: to,
+    amount: amount,
+    answer: (kind: null, plain: plain),
+  );
+
+  /// The answer to the prepayment's question, while it is asked of the
+  /// same loan and amount it was given for (review 82, 6): a change of
+  /// either asks again.
+  ({LoanPrepay? kind, bool plain})? get _answer => switch (_prepayOf[this]) {
+    (:final loan, :final amount, :final answer)
+        when loan == to && amount == this.amount && prepaid != null =>
+      answer,
+    _ => null,
+  };
+
+  /// What stops a prepayment being saved: no answer given yet (D145).
+  String? get prepayProblem => prepaid != null && prepay == null && !plainRepay
+      ? LoanFormWords.prepayAsk
+      : null;
 
   /// Whether the transfer is a repayment into a loan.
   bool get repaysLoan =>
@@ -67,36 +102,42 @@ extension TransferFields on ComposeForm {
   /// a new repayment prepays the loan (D145): then it asks whether that
   /// shortens the term or lowers the payment. Null otherwise, and for a
   /// repayment opened again, already counted in the loan.
+  ///
+  /// Read as each change of the form is shown: once nothing is prepaid,
+  /// an answer given is let go, so a prepayment again asks again (review
+  /// 82, 6).
   int? get prepaid {
     final period = loanPeriod;
-    if (!repaysLoan || period == null || editing != null) return null;
-    return ledger.balanceService
-        .loanProgress(ledger.account(to))
-        .prepaidBy(amount, period);
+    final extra = !repaysLoan || period == null || editing != null
+        ? null
+        : ledger.balanceService
+              .loanProgress(ledger.account(to))
+              .prepaidBy(amount, period);
+    if (extra == null) _prepayOf[this] = null;
+    return extra;
   }
 
   /// The loan's terms once this repayment's prepayment is saved as
-  /// [prepay] chose (D145): shortened, fewer months at the payment kept;
-  /// lowered, the same months. Null when nothing is prepaid or chosen.
+  /// [prepay] chose (D145): the choice kept, the months as they are
+  /// (review 82, 3). Null when nothing is prepaid or chosen, and for
+  /// 一般還款.
   LoanTerms? get prepaidTerms {
     final kind = prepay;
-    final period = loanPeriod;
-    if (kind == null || period == null || prepaid == null) return null;
-    final loan = ledger.account(to);
-    final after = ledger.balanceService
-        .loanProgress(loan)
-        .afterPrepay(kind, principal: amount, period: period, day: date);
-    if (after == null) return null;
+    if (kind == null || prepaid == null) return null;
+    final choice = ledger.balanceService
+        .loanProgress(ledger.account(to))
+        .prepayChoice(kind, date);
+    if (choice == null) return null;
     final kept = ledger.loanOf(to);
     return LoanTerms(
       rate: kept?.rate,
-      months: after.months,
+      months: kept?.months,
       repay: kept?.repay,
       payFrom: kept?.payFrom,
       start: kept?.start,
-      changedOn: after.months == kept?.months ? kept?.changedOn : date,
+      changedOn: kept?.changedOn,
       anchor: kept?.anchor,
-      prepay: after.choice,
+      prepay: choice,
     );
   }
 
@@ -133,6 +174,9 @@ extension TransferFields on ComposeForm {
   void setTo(String id) {
     to = id;
     received = null;
+    // Another loan counts its own periods (review 82, 6).
+    _loanOf[this] = null;
+    _prepayOf[this] = null;
   }
 }
 
@@ -155,9 +199,15 @@ extension TransferFields on ComposeForm {
   today: today,
 );
 
-/// A repayment's period and prepayment choice as the person set them on
-/// a form.
-final _loanOf = Expando<({int? period, LoanPrepay? prepay})>();
+/// A repayment's period as the person set it on a form, by the loan.
+final _loanOf = Expando<({String loan, int? period})>();
+
+/// A prepayment's answer as the person gave it on a form, by the loan
+/// and the amount it was given for.
+final _prepayOf =
+    Expando<
+      ({String loan, int amount, ({LoanPrepay? kind, bool plain}) answer})
+    >();
 
 /// The interest pick of a form, by the loan it was worked out for: the
 /// book does not change while the form is open, so a rebuild does not
