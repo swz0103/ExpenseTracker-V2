@@ -22,8 +22,8 @@ void main() {
     );
   });
 
-  test('review 78, 6: a change day and a prepayment kept for other terms '
-      'are unknown', () {
+  test('review 78, 6: a prepayment kept for other terms is unknown; the '
+      'change day is not sealed (review 82, 5)', () {
     final day = DateTime.utc(2026, 3, 1);
     final terms = LoanTerms(
       rate: 215,
@@ -40,7 +40,7 @@ void main() {
     expect(terms.sealedAs(null), same(terms));
     expect(terms.sealedAs('215/240/even'), same(terms));
     final stale = terms.sealedAs('200/240/even');
-    expect((stale.changedOn, stale.prepay), (null, null));
+    expect((stale.changedOn, stale.prepay), (day, null));
     expect(
       (stale.rate, stale.months, stale.repay, stale.payFrom, stale.start),
       (215, 240, LoanRepay.even, 'bank', day),

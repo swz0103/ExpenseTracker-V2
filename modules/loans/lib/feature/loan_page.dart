@@ -38,6 +38,7 @@ LoanProgress progressOf(BookAccount loan, int owed, DateTime today) =>
         _ => null,
       },
       marks: loan.marks,
+      unmarked: loan.unmarked,
       paid: loan.paid,
       whole: loan.paidWhole,
       since: loan.changedOn,
@@ -149,8 +150,10 @@ class LoanPage extends StatelessWidget {
           _shown.money(principal - owed < 0 ? 0 : principal - owed),
         ),
       ],
-      if ((loan.paidPeriods, loan.months) case (final int _, final int months))
-        LoansWords.periodsPaid('${progress.periodsPaid}', '$months'),
+      // A shortened term's months are what its balance leaves (review 82,
+      // 3).
+      if ((loan.paidPeriods, progress.term) case (final int _, final int term))
+        LoansWords.periodsPaid('${progress.periodsPaid}', '$term'),
       // What is still owed over the months left, once there is a count;
       // before it, the loan as taken out (review 53, 2).
       if (progress.plan ??

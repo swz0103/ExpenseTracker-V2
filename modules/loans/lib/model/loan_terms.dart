@@ -38,14 +38,15 @@ final class LoanTerms {
   final LoanAnchor? anchor;
   final LoanPrepayChoice? prepay;
 
-  /// What [changedOn] and [prepay] were kept for (review 78, 6): the
-  /// rate, months and way of paying back, as one word. Read back beside
-  /// terms an older app changed without knowing of them, it differs, and
-  /// both are then unknown.
+  /// What [prepay] was kept for (review 78, 6): the rate, months and way
+  /// of paying back, as one word. Read back beside terms an older app
+  /// changed without knowing of it, it differs, and the choice is then
+  /// unknown. [changedOn] is not sealed (review 82, 5): an app that
+  /// knows it but not the seal writes it right.
   String get seal => '${rate ?? ''}/${months ?? ''}/${repay?.name ?? ''}';
 
-  /// These terms, with [changedOn] and [prepay] dropped as unknown when
-  /// [kept], the [seal] they were written with, is not theirs.
+  /// These terms, with [prepay] dropped as unknown when [kept], the
+  /// [seal] they were written with, is not theirs.
   LoanTerms sealedAs(String? kept) => kept == null || kept == seal
       ? this
       : LoanTerms(
@@ -54,6 +55,7 @@ final class LoanTerms {
           repay: repay,
           payFrom: payFrom,
           start: start,
+          changedOn: changedOn,
           anchor: anchor,
         );
 
