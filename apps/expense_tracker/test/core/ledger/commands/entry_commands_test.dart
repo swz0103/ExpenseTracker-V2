@@ -619,10 +619,17 @@ void main() {
             .having((p) => p.count, 'count', 1)
             .having((p) => p.marks, 'marks', 0),
       );
-      // One with a mark of its own keeps it, and its undo leaves it.
+      // One with a mark of its own keeps it, and its undo leaves it; it
+      // is not told as marked (review 97, R97-5).
       final invoice = l.entries.byId('old')!.withLinks(mark: EntryMark.invoice);
       l.entryCommands.replace(invoice);
-      undo = l.entryCommands.addAll(const [], marking: [marked(invoice)]);
+      var told = -1;
+      undo = l.entryCommands.addAll(
+        const [],
+        marking: [marked(invoice)],
+        marked: (count) => told = count,
+      );
+      expect(told, 0);
       expect(l.entries.byId('old')!.mark, EntryMark.invoice);
       undo();
       expect(l.entries.byId('old')!.mark, EntryMark.invoice);

@@ -220,18 +220,21 @@ class _ImportPageState extends State<ImportPage> {
     // What the ledger refuses, such as a sale of shares not held by then,
     // is said here and nothing is added.
     late final void Function() undo;
+    // The marks the book took: one gone or marked meanwhile is not
+    // (review 97, R97-5).
+    var marked = 0;
     if (!widget.book.looks.refusalShown(
       context,
-      () => undo = addImport(widget.book.reads, chosen),
+      () => undo = addImport(
+        widget.book.reads,
+        chosen,
+        marked: (count) => marked = count,
+      ),
     )) {
       return;
     }
     // Told with 復原, which takes the import back, not asked first (D82).
-    showUndo(
-      context,
-      importDoneWords(chosen.entries.length, chosen.marking.length),
-      undo,
-    );
+    showUndo(context, importDoneWords(chosen.entries.length, marked), undo);
     Navigator.of(context).pop();
   }
 
