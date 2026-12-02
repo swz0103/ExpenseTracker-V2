@@ -705,6 +705,17 @@ final class ImportReader {
     return null;
   }
 
+  /// [written], entries in the order written, oldest day first; of a
+  /// day's, in the order written.
+  static List<Entry> _byDay(List<Entry> written) {
+    final placed = [...written.indexed]
+      ..sort((a, b) {
+        final byDay = a.$2.date.compareTo(b.$2.date);
+        return byDay != 0 ? byDay : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, e) in placed) e];
+  }
+
   /// Spending a refund may take back.
   static bool _isSpending(Entry e) =>
       e.type == EntryType.expense && !e.isRefund;
@@ -787,11 +798,13 @@ final class ImportReader {
     final interest = fee > 0 && target.kind == AccountKind.loan
         ? loanInterestAmong(
             book.categoryNamed,
-            // Exception to as-of-today: the latest interest of any day.
-            _withFees ??= [
+            // Exception to as-of-today: the latest interest of any day. By
+            // day, the order written breaking a tie: the latest dated, not
+            // the latest written (review 91, R91-7).
+            _withFees ??= _byDay([
               for (final e in book.entries)
                 if (e.feeAs != null) e,
-            ],
+            ]),
             _categories,
             loan: target.id,
             today: book.today,
