@@ -1,36 +1,23 @@
-import 'package:flutter/material.dart';
-
-import 'package:design/sizes.dart';
-
-import '../../../core/messages/installment_messages.dart' show nextInstalment;
-import '../forms/account_editor.dart';
-import '../forms/reconcile_sheet.dart';
-import '../model/card_summary.dart';
-import 'account_action.dart';
-import '../../../core/widgets/pickers.dart';
-import '../../../core/widgets/problem_note.dart';
-
-import 'package:design/display/amount.dart';
-
-import '../../../../design_system/display/status.dart';
-
-import 'package:design/glyphs.dart';
-
-import '../../../core/widgets/icons.dart';
-
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/entry_tile.dart';
-import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/shown_amounts.dart';
-
+import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
+import 'package:design/display/shown.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
-import 'package:design/words/words.dart';
+import 'package:design/theme.dart';
 import 'package:design/words/progress_words.dart';
+import 'package:design/words/status_words.dart';
+import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
+import 'package:ledger_entries/model.dart';
+import 'package:shell/book.dart';
+
+import '../calc/card_summary.dart';
+import '../model/card_book.dart';
+import '../model/words.dart';
+import 'cards_looks.dart';
 
 /// A credit card: the last statement and when it is due, with 繳卡款;
 /// what has been spent since, the credit left, purchases paid in
@@ -39,31 +26,40 @@ import 'package:design/words/progress_words.dart';
 class CardPage extends StatelessWidget {
   const CardPage({
     super.key,
-    required this.ledger,
-    required this.nav,
+    required this.page,
+    required this.book,
+    required this.looks,
     required this.accountId,
   });
 
-  final Ledger ledger;
-  final Nav nav;
+  /// The page's book, its changes and its frame.
+  final PageContext page;
+
+  /// What the page reads of the book.
+  final CardBook book;
+  final CardsLooks looks;
   final String accountId;
+
+  ShellNav get nav => page.nav;
+
+  String _money(int value) => Shown(book.amountsHidden).money(value);
 
   /// Lets the person move the next close by up to a week, as banks do
   /// around holidays.
   Future<void> _moveClose(BuildContext context, CardSummary card) async {
     final scheduled = card.scheduledClose;
-    final picked = await pickDate(
+    final picked = await looks.pickDate(
       context,
-      title: '這期改在哪天結帳',
+      title: CardWords.moveCloseTitle,
       selected: card.nextClose,
       latest: scheduled.add(const Duration(days: 7)),
       marked: {scheduled},
     );
     if (picked == null || !context.mounted) return;
     // A day the card cannot close on is said as the ledger refuses it.
-    refusalShown(
+    looks.refusalShown(
       context,
-      () => ledger.accountCommands.moveClose(card.card.id, scheduled, picked),
+      () => book.moveClose(card.card.id, scheduled, picked),
     );
   }
 
@@ -71,24 +67,21 @@ class CardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       // The card, its statements and charges, their categories' icons.
-      listenable: ledger.watch(const {
-        Topic.entries,
-        Topic.accounts,
-        Topic.categories,
+      listenable: page.book.watch(const {
+        BookTopic.entries,
+        BookTopic.accounts,
+        BookTopic.categories,
       }),
       builder: (context, _) {
         // Gone by another way, such as a restore: nothing to show.
-        if (!ledger.accounts.contains(accountId)) {
+        if (!book.contains(accountId)) {
           WidgetsBinding.instance.addPostFrameCallback((_) => nav.back());
           return const SizedBox.shrink();
         }
         final card = CardSummary.of(
-          ledger.account(accountId),
-          statements: ledger.statementService,
-          balances: ledger.balanceService,
-          entries: ledger.entries,
-          accounts: ledger.accounts,
-          today: ledger.today,
+          book.account(accountId),
+          book: book,
+          today: book.today,
         );
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
@@ -98,10 +91,10 @@ class CardPage extends StatelessWidget {
             actions: [
               TextButton(
                 onPressed: () async {
-                  final gone = await editAccount(
+                  final gone = await looks.editAccount(
                     context,
-                    ledger,
-                    account: card.card,
+                    page.book,
+                    card.card.id,
                   );
                   // Deleted or archived: back to the accounts.
                   if (gone) nav.back();
@@ -121,9 +114,9 @@ class CardPage extends StatelessWidget {
                 key: Keys.moveClose,
                 color: Palette.violet,
                 icon: Glyph.calendar,
-                label: '下次結帳',
+                label: CardWords.nextClose,
                 value: _day(card.nextClose),
-                sub: '遇假日可以前後調整 7 天內',
+                sub: CardWords.moveCloseHint,
                 trailing: const GlyphIcon(Glyph.edit, size: 16),
                 onTap: () => _moveClose(context, card),
               ),
@@ -131,7 +124,7 @@ class CardPage extends StatelessWidget {
             _extras(card),
             if (card.plans.isNotEmpty) ..._plans(card),
             ..._unbilled(card),
-            const SectionTitle('設定'),
+            const SectionTitle(CardWords.settings),
             _settings(card),
           ],
         );
@@ -145,11 +138,11 @@ class CardPage extends StatelessWidget {
     final payment = card.payment;
     return HeroFigure(
       icon: Glyph.card,
-      label: '本期帳單 · ${_day(card.start)}–${_day(card.end)}',
+      label: CardWords.statement(_day(card.start), _day(card.end)),
       trailing: Pill(owed == 0 ? StatusWords.paid : StatusWords.billed),
-      value: ledger.money(owed),
+      value: _money(owed),
       valueColor: owed > 0 ? AppColors.negative : AppColors.positive,
-      sub: cardBillWords(
+      sub: looks.billWords(
         card.billStatus,
         postponed: postponedTo(card.due, card.payBy),
       ),
@@ -165,7 +158,7 @@ class CardPage extends StatelessWidget {
                   minimumSize: Size.fromHeight(Space.target),
                   radius: Radii.medium,
                 ),
-                child: const Text('繳卡款'),
+                child: const Text(CardWords.pay),
               ),
             ),
     );
@@ -177,20 +170,21 @@ class CardPage extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: AccountAction(
+          child: looks.action(
             icon: Glyph.add,
-            label: '記一筆',
-            onTap: () => nav.compose(draft: card.spending),
+            label: CardWords.record,
+            onTap: () =>
+                nav.compose(type: EntryType.expense, draft: card.spending),
           ),
         ),
         // 對帳 needs NT$: another currency would need a rate.
         if (!card.card.foreign) ...[
           const SizedBox(width: Space.s2),
           Expanded(
-            child: AccountAction(
+            child: looks.action(
               icon: Glyph.calculator,
-              label: '對帳',
-              onTap: () => reconcileAccount(context, ledger, card.card),
+              label: CardWords.reconcile,
+              onTap: () => page.edits.reconcile(context, card.card.id),
             ),
           ),
         ],
@@ -207,9 +201,12 @@ class CardPage extends StatelessWidget {
       FigureCard(
         color: Palette.orange,
         icon: Glyph.calendar,
-        label: '本期${StatusWords.notBilled}',
-        value: ledger.money(card.spentSince),
-        sub: '第 ${card.daysGone} / ${countOf(card.cycleDays, CountUnit.days)}',
+        label: CardWords.unbilled,
+        value: _money(card.spentSince),
+        sub: CardWords.dayOf(
+          card.daysGone,
+          countOf(card.cycleDays, CountUnit.days),
+        ),
         child: Padding(
           padding: const EdgeInsets.only(top: Space.s2),
           child: LinearProgressIndicator(
@@ -227,13 +224,15 @@ class CardPage extends StatelessWidget {
       FigureCard(
         color: Palette.teal,
         icon: Glyph.budget,
-        label: '可用額度',
-        value: available == null ? '—' : ledger.money(available),
+        label: CardWords.available,
+        value: available == null ? '—' : _money(available),
         sub: limit == null
-            ? '未設定額度'
+            ? CardWords.noLimit
             : card.pending == 0
-            ? '總額度 ${ledger.orDots(shortAmount(limit))}'
-            : '含分期未繳 ${ledger.money(card.pending)}',
+            ? CardWords.limit(
+                Shown(book.amountsHidden).orDots(shortAmount(limit)),
+              )
+            : CardWords.withPending(_money(card.pending)),
         // How much of the limit is taken, the instalments still to be
         // billed included.
         child: used == null
@@ -255,7 +254,7 @@ class CardPage extends StatelessWidget {
                       backgroundColor: AppColors.accentTrack,
                     ),
                     const SizedBox(height: Space.s1),
-                    Text('已用 ${card.usedPercent}%', style: mutedSmall),
+                    Text(CardWords.used(card.usedPercent), style: mutedSmall),
                   ],
                 ),
               ),
@@ -268,10 +267,12 @@ class CardPage extends StatelessWidget {
     FigureCard(
       color: AppColors.positive,
       icon: Glyph.sparkle,
-      label: '今年回饋',
-      value: ledger.money(card.markedThisYear(EntryMark.reward)),
+      label: CardWords.rewardThisYear,
+      value: _money(card.markedThisYear(EntryMark.reward)),
       valueColor: AppColors.positive,
-      sub: '本期 ${ledger.money(card.markedSinceClose(EntryMark.reward))}',
+      sub: CardWords.sinceClose(
+        _money(card.markedSinceClose(EntryMark.reward)),
+      ),
       trailing: const GlyphIcon(Glyph.add, size: 16),
       onTap: () => nav.compose(
         type: EntryType.income,
@@ -281,8 +282,8 @@ class CardPage extends StatelessWidget {
     FigureCard(
       color: AppColors.negative,
       icon: Glyph.ticket,
-      label: '今年年費',
-      value: ledger.money(card.markedThisYear(EntryMark.annualFee)),
+      label: CardWords.feeThisYear,
+      value: _money(card.markedThisYear(EntryMark.annualFee)),
       trailing: const GlyphIcon(Glyph.add, size: 16),
       onTap: () => nav.compose(
         type: EntryType.expense,
@@ -294,7 +295,7 @@ class CardPage extends StatelessWidget {
   /// The purchases still being paid in instalments.
   List<Widget> _plans(CardSummary card) => [
     SectionTitle(
-      '分期中',
+      CardWords.plans,
       trailing: Text(
         countOf(card.plans.length, CountUnit.entries),
         style: mutedSmall,
@@ -322,14 +323,14 @@ class CardPage extends StatelessWidget {
   /// The entries since the close.
   List<Widget> _unbilled(CardSummary card) => [
     SectionTitle(
-      '本期${StatusWords.notBilled}',
+      CardWords.unbilled,
       trailing: Text(
-        '${_day(card.end.add(const Duration(days: 1)))} 起',
+        CardWords.from(_day(card.end.add(const Duration(days: 1)))),
         style: mutedSmall,
       ),
     ),
     if (card.unbilled.isEmpty)
-      const EmptyState.inline('還沒有新的刷卡')
+      const EmptyState.inline(CardWords.noneSince)
     else
       GroupBox(
         // None: a row's 編輯 and 刪除 reach the card's edges.
@@ -337,9 +338,9 @@ class CardPage extends StatelessWidget {
         child: Column(
           children: [
             for (final e in card.unbilled)
-              EntryRow(
-                ledger: ledger,
-                entry: e,
+              looks.entryRow(
+                page.book,
+                e,
                 onOpen: nav.showEntry,
                 divider: !identical(e, card.unbilled.last),
               ),
@@ -358,11 +359,14 @@ class CardPage extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _setting('結帳日', '每月 ${card.closingDay} 日'),
+          _setting(CardWords.closingDay, CardWords.monthly(card.closingDay)),
           const Divider(height: 1),
-          _setting('繳款日', '每月 ${card.dueDay} 日'),
+          _setting(CardWords.dueDay, CardWords.monthly(card.dueDay)),
           const Divider(height: 1),
-          _setting('信用額度', limit == null ? '未設定' : ledger.money(limit)),
+          _setting(
+            CardWords.creditLimit,
+            limit == null ? CardWords.notSet : _money(limit),
+          ),
         ],
       ),
     );
@@ -373,13 +377,13 @@ class CardPage extends StatelessWidget {
   /// An instalment purchase: [periods] of its periods billed, [next] what
   /// the next statement bills of it, and [left] still to bill.
   Widget _plan(Entry e, int periods, int next, int left) {
-    final category = ledger.category(e.category);
+    final category = book.category(e.category);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.s2),
       child: Row(
         children: [
           RoundIcon(
-            iconFor(category.icon),
+            looks.glyphOf(category.icon),
             shownColor(Color(category.color)),
             size: IconTile.small,
           ),
@@ -397,7 +401,7 @@ class CardPage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      nextInstalment(ledger.money(next)),
+                      CardWords.nextInstalment(_money(next)),
                       style: const TextStyle(
                         fontSize: TextSize.body,
                         fontWeight: FontWeight.w700,
@@ -417,8 +421,11 @@ class CardPage extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.s1),
                 Text(
-                  '第 $periods / ${countOf(e.installments, CountUnit.periods)} · '
-                  '剩 ${ledger.money(left)}',
+                  CardWords.planLine(
+                    periods,
+                    countOf(e.installments, CountUnit.periods),
+                    _money(left),
+                  ),
                   style: mutedSmall,
                 ),
               ],
