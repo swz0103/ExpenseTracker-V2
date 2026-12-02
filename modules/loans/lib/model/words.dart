@@ -66,6 +66,9 @@ abstract final class LoansWords {
   /// How many periods are paid (D144), as the person's count has it.
   static String periodsPaid(String paid, String months) => '已繳 $paid／$months 期';
 
+  /// The periods paid ahead and held for their payment days (D151).
+  static String paidAhead(int periods) => '預繳 $periods 期';
+
   /// A loan with no count of its own (D144): what the page asks.
   static const askPeriods = '填入目前已繳期數，計算會更準';
   static const reconcile = '對帳';
