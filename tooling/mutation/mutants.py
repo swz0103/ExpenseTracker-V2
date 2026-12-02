@@ -317,10 +317,9 @@ M('domain',IN,'total - each * (count - 1)','total - each * count')
 M('domain',IN,'if (count < 1 || total < 0) {','if (count < 2 || total < 0) {')
 M('domain',IN,'if (count < 1 || total < 0) {','if (count < 1 || total <= 0) {')
 M('domain',IN,'for (var i = 1; i < count; i++) each','for (var i = 1; i <= count; i++) each')
-M('domain',IN,'closingDay <= lastDay ? closingDay : lastDay','closingDay < lastDay ? closingDay : lastDay')
-M('domain',IN,'shiftMonth(first.year, first.month, index)','shiftMonth(first.year, first.month, index + 1)')
-M('domain',IN,'final lastDay = daysInMonth(year, month);','final lastDay = daysInMonth(year, month) - 1;')
-M('domain',IN,'return (first, schedule.closingDayOn(first));','return (first, schedule.closingDay);')
+M('domain',IN,'for (var k = 0; k < count; k++) {','for (var k = 1; k < count; k++) {')
+M('domain',IN,'day = close.addDays(1);','day = close.addDays(2);')
+M('domain',IN,'final close = schedule.cycleFor(day).closesOn;','final close = schedule.cycleFor(day).scheduledClose;')
 CB = 'packages/domain/lib/src/credit_cards/card_billing.dart'
 CR = 'packages/domain/lib/src/credit_cards/card_rules.dart'
 M('domain',CR,'if (left > 0) return BillDue(dueOn, left);','if (left >= 0) return BillDue(dueOn, left);')

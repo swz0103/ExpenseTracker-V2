@@ -13,14 +13,23 @@ void main() {
   });
 
   test('installments close monthly on the closing day or month end', () {
-    final closes = installmentCloses(BusinessDate(2028, 1, 31), 31, 3);
+    final schedule = CardSchedule(closingDay: 31, dueDay: 15);
+    final closes = installmentBillingDays(
+      schedule,
+      BusinessDate(2028, 1, 31),
+      3,
+    );
     expect(closes.map((close) => close.toString()), [
       '2028-01-31',
       '2028-02-29',
       '2028-03-31',
     ]);
     // The nominal 31st comes back after a leap February.
-    final fromFebruary = installmentCloses(BusinessDate(2028, 2, 29), 31, 3);
+    final fromFebruary = installmentBillingDays(
+      schedule,
+      BusinessDate(2028, 2, 29),
+      3,
+    );
     expect(fromFebruary.map((close) => close.toString()), [
       '2028-02-29',
       '2028-03-31',
@@ -30,14 +39,13 @@ void main() {
 
   test('the first installment is the close of the purchase cycle', () {
     final schedule = CardSchedule(closingDay: 25, dueDay: 10);
-    expect(installmentStart(schedule, BusinessDate(2028, 3, 25)), (
+    expect(installmentBillingDays(schedule, BusinessDate(2028, 3, 25), 1), [
       BusinessDate(2028, 3, 25),
-      25,
-    ));
-    expect(installmentStart(schedule, BusinessDate(2028, 3, 26)), (
+    ]);
+    expect(installmentBillingDays(schedule, BusinessDate(2028, 3, 26), 1), [
       BusinessDate(2028, 4, 25),
-      25,
-    ));
+    ]);
+    expect(installmentBillingDays(schedule, BusinessDate(2028, 3, 26), 0), []);
   });
 
   test('instalments are billed on the days their statements close', () {
@@ -127,11 +135,11 @@ void main() {
     expect(installmentShares(0, 3), [0, 0, 0]);
   });
 
-  test('instalments keep the closing day in effect when they start, '
-      'not today\'s (mutation review 11)', () {
+  test('instalments bill on the days in effect at each close, one a '
+      'statement, across a change of billing days (review 104 #3)', () {
     // Closing on the 25th until the close of 2028-06-10, on the 10th
-    // since: a purchase of 2028-03-05 starts on the close of 03-25 and
-    // keeps the 25th.
+    // since: a purchase of 2028-03-05 starts on the close of 03-25, keeps
+    // the 25th while it holds, then bills on the 10th.
     final schedule = CardSchedule(
       closingDay: 10,
       dueDay: 25,
@@ -143,9 +151,31 @@ void main() {
         ),
       ],
     );
-    expect(installmentStart(schedule, BusinessDate(2028, 3, 5)), (
+    expect(installmentBillingDays(schedule, BusinessDate(2028, 3, 5), 5), [
       BusinessDate(2028, 3, 25),
-      25,
-    ));
+      BusinessDate(2028, 4, 25),
+      BusinessDate(2028, 5, 25),
+      BusinessDate(2028, 6, 10),
+      BusinessDate(2028, 7, 10),
+    ]);
+    // 31 to 30 from the close of 2028-04-30: each statement bills one,
+    // none is skipped and none bills two.
+    final thirty = CardSchedule(
+      closingDay: 30,
+      dueDay: 15,
+      history: [
+        CardScheduleChange(
+          until: BusinessDate(2028, 4, 30),
+          closingDay: 31,
+          dueDay: 15,
+        ),
+      ],
+    );
+    expect(installmentBillingDays(thirty, BusinessDate(2028, 3, 10), 4), [
+      BusinessDate(2028, 3, 31),
+      BusinessDate(2028, 4, 30),
+      BusinessDate(2028, 5, 30),
+      BusinessDate(2028, 6, 30),
+    ]);
   });
 }
