@@ -11,7 +11,7 @@ export 'package:ledger_budgets/model/budget.dart';
 
 export 'package:ledger_accounts/model/category.dart';
 
-export 'holding.dart';
+export 'package:domain/investments.dart' show Holding, Lot;
 
 export 'package:ledger_recurring/model/recurring.dart';
 
