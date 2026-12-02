@@ -190,6 +190,18 @@ jobs:
                       f"掉格 {value.get('missed_frame_build_budget_count', 0)}/"
                       f"{value.get('frame_count', 0)} |"
                   )
+                  # The save frame: the figures above are medians over
+                  # several saves (bench_test.dart, saveFrames); each
+                  # save's build, contended ones marked *.
+                  if 'run_build_ms' in value:
+                      each = '、'.join(
+                          f"{ms:.1f}{'*' if busy else ''}"
+                          for ms, busy in zip(value['run_build_ms'], value.get('run_contended', []))
+                      )
+                      lines.append(
+                          f"| {key} 每次 | build {each} ms；"
+                          f"中位數取自 {value.get('judged_on', '?')}（{value.get('clean_runs', 0)}/{value.get('runs', 0)} 次乾淨） |"
+                      )
           text = '\n'.join(lines)
           print(text)
           import os
