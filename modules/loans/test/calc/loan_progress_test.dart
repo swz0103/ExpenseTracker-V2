@@ -682,6 +682,185 @@ void main() {
       }
     });
 
+    test('R89-1: an old catch-up keeps both its periods once a choice is '
+        'made', () {
+      // Period 10 missed, then paid with 11 on 11's day; all else on time.
+      final paid = <LoanPayment>[
+        for (var i = 0; i < 30; i++)
+          if (i == 10)
+            (day: dueOn(10), amount: bank[9].principal + bank[10].principal)
+          else if (i != 9)
+            (day: dueOn(i), amount: bank[i].principal),
+      ];
+      final owed30 = bank[29].balance;
+      final today = _plus(dueOn(29), 5);
+      final before = at(owed: owed30, noAnchor: true, paid: paid, today: today);
+      expect((before.periodsPaid, before.overdue), (30, 0));
+      final day = dueOn(30);
+      final choice = before.prepayChoice(LoanPrepay.lower, day);
+      final withChoice = at(
+        owed: owed30,
+        noAnchor: true,
+        paid: paid,
+        today: today,
+        prepay: choice,
+      );
+      expect(withChoice.periodsPaid, 30);
+      final principal = before.thisPeriod!.principal + 2000000;
+      final after = at(
+        owed: owed30 - principal,
+        noAnchor: true,
+        paid: [...paid, (day: day, amount: principal)],
+        marks: [(day: day, period: 31)],
+        today: _plus(day, 3),
+        prepay: choice,
+      );
+      expect((after.periodsPaid, after.overdue), (31, 0));
+      // Next month's, booked with no period.
+      final next = after.thisPeriod!.principal;
+      final later = at(
+        owed: owed30 - principal - next,
+        noAnchor: true,
+        paid: [
+          ...paid,
+          (day: day, amount: principal),
+          (day: dueOn(31), amount: next),
+        ],
+        marks: [(day: day, period: 31)],
+        today: _plus(dueOn(31), 3),
+        prepay: choice,
+      );
+      expect((later.periodsPaid, later.overdue), (32, 0));
+    });
+
+    test('R89-4, D149: a lump sum with no answer is one period, the rest '
+        'lowering what is left', () {
+      final paid = <LoanPayment>[
+        for (var i = 0; i < 30; i++) (day: dueOn(i), amount: bank[i].principal),
+      ];
+      final owed30 = bank[29].balance;
+      final day = dueOn(30);
+      final lump = bank[30].principal + 2000000;
+      final imported = at(
+        owed: owed30 - lump,
+        noAnchor: true,
+        paid: [...paid, (day: day, amount: lump)],
+        today: _plus(day, 3),
+      );
+      expect((imported.periodsPaid, imported.overdue), (31, 0));
+      // 降低月付金: what is left over the months left.
+      final lowered = loanSchedule(
+        amount: owed30 - lump,
+        rate: 200,
+        months: 240 - 31,
+        repay: LoanRepay.even,
+      )!.first;
+      expect(imported.thisPeriod!.payment, closeTo(lowered.payment, 2));
+      final later = at(
+        owed: owed30 - lump - lowered.principal,
+        noAnchor: true,
+        paid: [
+          ...paid,
+          (day: day, amount: lump),
+          (day: dueOn(31), amount: lowered.principal),
+        ],
+        today: _plus(dueOn(31), 3),
+      );
+      expect((later.periodsPaid, later.overdue), (32, 0));
+    });
+
+    test('review 89: random loans with no count of their own, catch-ups, '
+        'lump sums with no answer and a later choice, count the truth', () {
+      final rng = Random(89);
+      var lumps = 0;
+      var catchUps = 0;
+      for (var trial = 0; trial < 200; trial++) {
+        final repay = rng.nextBool() ? LoanRepay.even : LoanRepay.principal;
+        final p = 500000 + rng.nextInt(9500000);
+        final rate = rng.nextInt(400);
+        final months = 120 + rng.nextInt(180);
+        int? keep;
+        LoanPrepayChoice? choice;
+        var balance = p;
+        LoanPeriod bankAt(int amount, int from) => loanSchedule(
+          amount: amount,
+          rate: rate,
+          months: keep == null ? months - from : max(months - from, 600),
+          repay: repay,
+          keep: keep,
+        )!.first;
+        final paid = <LoanPayment>[];
+        final marks = <LoanMark>[];
+        LoanProgress progress(DateTime today) => LoanProgress(
+          owed: balance,
+          rate: rate,
+          months: months,
+          repay: repay,
+          start: dueOn(0),
+          today: today,
+          marks: marks,
+          paid: paid,
+          borrowed: p,
+          prepay: choice,
+        );
+        var truth = 0;
+        final n = 6 + rng.nextInt(40);
+        var i = 0;
+        while (i < n && months - i > 4) {
+          final period = bankAt(balance, i);
+          final pattern = rng.nextInt(12);
+          if (i > 0 && pattern == 0) {
+            // Missed, then caught up with the next on its day.
+            final next = bankAt(period.balance, i + 1);
+            final amount = period.principal + next.principal;
+            paid.add((day: dueOn(i + 1), amount: amount));
+            balance -= amount;
+            truth += 2;
+            i += 2;
+            catchUps++;
+            continue;
+          }
+          if (i > 0 && pattern == 1 && balance > period.principal * 6) {
+            // A lump sum with no answer: its period, the rest principal.
+            final amount = period.principal * 2 + rng.nextInt(balance ~/ 3);
+            paid.add((day: dueOn(i), amount: amount));
+            balance -= amount;
+            truth++;
+            i++;
+            lumps++;
+            continue;
+          }
+          if (i > 0 &&
+              pattern == 2 &&
+              choice == null &&
+              balance > period.principal * 6) {
+            // A prepayment answered: 縮短年限 or 降低月付金.
+            final kind = rng.nextBool() ? LoanPrepay.shorten : LoanPrepay.lower;
+            final made = progress(_plus(dueOn(i), -1))
+                .prepayChoice(kind, dueOn(i));
+            final amount = period.principal * 2 + rng.nextInt(balance ~/ 3);
+            paid.add((day: dueOn(i), amount: amount));
+            marks.add((day: dueOn(i), period: i + 1));
+            balance -= amount;
+            choice = made;
+            keep = made?.keep;
+            truth++;
+            i++;
+            continue;
+          }
+          paid.add((day: dueOn(i), amount: period.principal));
+          balance -= period.principal;
+          truth++;
+          i++;
+        }
+        final today = _plus(dueOn(i - 1), 3);
+        final now = progress(today);
+        expect(now.periodsPaid, truth, reason: 'trial $trial');
+      }
+      expect(lumps, greaterThan(50));
+      expect(catchUps, greaterThan(50));
+    });
+
     test('R84-4: 一般還款 of two periods steps the count by two', () {
       final base = at(today: DateTime.utc(2022, 6, 20));
       final overdue = base.overdue;
