@@ -6,6 +6,8 @@ import 'package:domain/data_exchange.dart' show FileText;
 import 'package:ledger_import_export/feature/import_looks.dart'
     show ImportLooks;
 import 'package:ledger_import_export/model/import_reads.dart' show ImportFiles;
+import 'package:ledger_cards/feature/cards_looks.dart' show CardsLooks;
+import 'package:ledger_cards/feature/cards_module.dart';
 import 'package:ledger_loans/feature/loans_module.dart';
 import 'package:ledger_recurring/feature/recurring_looks.dart'
     show RecurringLooks;
@@ -19,17 +21,20 @@ import '../core/messages/amount_messages.dart' show boardTooOldWords;
 import '../core/messages/problem_messages.dart';
 import '../core/platform/picked_file.dart';
 import '../../design_system/display/status.dart'
-    show budgetFigure, budgetLead, budgetLook;
+    show budgetFigure, budgetLead, budgetLook, cardBillWords;
 import '../core/widgets/calculator.dart';
 import '../core/widgets/entry_tile.dart';
 import '../core/widgets/icons.dart';
 import '../core/widgets/pickers.dart';
 import '../core/widgets/problem_note.dart';
-import '../features/accounts/forms/account_editor.dart' show ensureAccount;
+import '../features/accounts/forms/account_editor.dart'
+    show editAccount, ensureAccount;
+import '../features/accounts/ui/account_action.dart';
 import '../features/backup/model/backup_manager.dart';
 import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
 import 'ledger_budgets.dart';
+import 'ledger_cards.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
 import 'ledger_recurring.dart';
 import 'ledger_import_reads.dart';
@@ -62,6 +67,31 @@ void installModules(Contributions contributions, ModuleHost host) {
         reports: ledger.reportService,
       );
     },
+  );
+  CardsModule.install(
+    contributions,
+    host,
+    // The pages are given the app's book, LedgerBook (module_pages.dart).
+    reads: (book) => LedgerCards((book as LedgerBook).ledger),
+    looks: CardsLooks(
+      glyphOf: iconFor,
+      action: ({required icon, required label, required onTap}) =>
+          AccountAction(icon: icon, label: label, onTap: onTap),
+      entryRow: (book, entry, {required onOpen, required divider}) => EntryRow(
+        ledger: (book as LedgerBook).ledger,
+        entry: entry,
+        onOpen: onOpen,
+        divider: divider,
+      ),
+      billWords: cardBillWords,
+      pickDate: pickDate,
+      refusalShown: refusalShown,
+      // The app's form, as an account is written through the ledger.
+      editAccount: (context, book, id) {
+        final ledger = (book as LedgerBook).ledger;
+        return editAccount(context, ledger, account: ledger.account(id));
+      },
+    ),
   );
   BudgetsModule.install(
     contributions,

@@ -20,7 +20,6 @@ import 'phone_broker.dart';
 import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
-import '../features/accounts/ui/card_page.dart';
 import '../features/categories/ui/categories_page.dart';
 import '../features/investments/ui/holding_page.dart';
 import '../features/investments/ui/investments.dart';
@@ -318,7 +317,7 @@ class _AppShellState extends State<AppShell> {
     // Gone, such as after a restore: back to the tab.
     AccountRoute(:final id) when !ledger.accounts.contains(id) => _gone(),
     // An account a module draws the page of (money paid for someone,
-    // loans), wherever it is opened from.
+    // loans, cards), wherever it is opened from.
     AccountRoute(:final id)
         when _modules.accountPage(ledger.account(id).kind) != null =>
       _modules.build(
@@ -330,20 +329,12 @@ class _AppShellState extends State<AppShell> {
           _gone(),
     ModuleRoute(page: final key, :final id) =>
       _modules.build(ledger, _nav, key, id) ?? _gone(),
-    AccountRoute(:final id) =>
-      ledger.account(id).kind == AccountKind.card
-          ? CardPage(
-              key: ValueKey(page),
-              ledger: ledger,
-              nav: _nav,
-              accountId: id,
-            )
-          : AccountPage(
-              key: ValueKey(page),
-              ledger: ledger,
-              nav: _nav,
-              accountId: id,
-            ),
+    AccountRoute(:final id) => AccountPage(
+      key: ValueKey(page),
+      ledger: ledger,
+      nav: _nav,
+      accountId: id,
+    ),
     TagRoute(:final name, :final merchant) => TagPage(
       key: ValueKey(page),
       ledger: ledger,
