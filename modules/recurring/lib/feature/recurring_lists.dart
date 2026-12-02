@@ -132,6 +132,16 @@ class RecurringSubscriptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      // The items, what they booked (an item edited from its row), their
+      // accounts and categories, the rates their year is valued at and
+      // 隱藏金額 (R87-2), as 管理 and 已暫停 do.
+      listenable: scope.watch(market: true),
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final totals = RecurringTotals(scope.book, today: scope.today);
     final rows = totals.yearlyRows;
     final total = totals.yearly;

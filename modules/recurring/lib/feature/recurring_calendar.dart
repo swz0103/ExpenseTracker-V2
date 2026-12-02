@@ -116,10 +116,10 @@ class RecurringCalendar extends StatelessWidget {
     final past = day.isBefore(todayDay);
     final items = plan[d] ?? const <Due>[];
     final allBooked = items.isNotEmpty && items.every((x) => x.settled);
-    final due = items.any(
-      (x) => x.statusOn(todayDay) == RecurringPeriodStatus.due,
-    );
-    final single = items.length == 1 && !allBooked;
+    final due = items.any((x) => x.dueOn(todayDay));
+    // Nothing left to do: booked, let go, or not asked for (R87-1).
+    final quiet = items.every((x) => !x.open);
+    final single = items.length == 1 && !quiet;
     final (glyph, color) = single
         ? scope.markOf(items.first.item)
         : (Glyph.other, AppColors.muted);
@@ -238,7 +238,7 @@ class RecurringCalendar extends StatelessWidget {
             height: 6,
             margin: const EdgeInsets.symmetric(horizontal: 1.5),
             decoration: BoxDecoration(
-              color: !x.settled ? scope.markOf(x.item).$2 : AppColors.faint,
+              color: x.open ? scope.markOf(x.item).$2 : AppColors.faint,
               shape: BoxShape.circle,
             ),
           ),
@@ -326,8 +326,11 @@ class _DayItemsState extends State<RecurringDayItems> {
     final items = widget.items;
     final away = day.difference(todayDay).inDays;
     final allSettled = items.isNotEmpty && items.every((x) => x.settled);
-    final overdue = items.any((x) => !x.settled) && away < 0;
-    final total = RecurringTotals(scope.book, today: scope.today).onDay(items);
+    final overdue = items.any((x) => x.open) && away < 0;
+    final totals = RecurringTotals(scope.book, today: scope.today);
+    String? sum(bool income) => items.any((x) => x.item.income == income)
+        ? scope.shown.money(totals.onDay(items, income: income))
+        : null;
     final when = away == 0
         ? Words.today
         : away > 0
@@ -340,7 +343,7 @@ class _DayItemsState extends State<RecurringDayItems> {
         : overdue
         ? when
         : items.length > 1
-        ? RecurringWords.withTotal(when, scope.shown.money(total))
+        ? RecurringWords.dayFigures(when, spent: sum(false), income: sum(true))
         : when;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -459,13 +462,15 @@ class _DayItemsState extends State<RecurringDayItems> {
     final booked = x.booked;
     final (glyph, markColor) = scope.markOf(item);
     final skipped = x.skipped;
-    final color = x.settled ? AppColors.faint : markColor;
+    final color = x.open ? markColor : AppColors.faint;
     final status = x.statusOn(todayDay);
-    final due = status == RecurringPeriodStatus.due;
+    final due = x.dueOn(todayDay);
     final words = recurringLook(status).words;
     final away = x.day.difference(todayDay).inDays;
     final account = scope.book.accountOf(item.account).name;
     final line = switch (status) {
+      // Before the first open month: nothing reminds of it or books it.
+      _ when !x.asked && !x.settled => '$account · ${RecurringWords.notAsked}',
       RecurringPeriodStatus.skipped => RecurringWords.notAgain(words),
       RecurringPeriodStatus.booked => '$words · ${formatMd(booked!.date)}',
       RecurringPeriodStatus.due => '$account · $words',
@@ -485,7 +490,7 @@ class _DayItemsState extends State<RecurringDayItems> {
     );
     final row = Row(
       children: [
-        !x.settled
+        x.open
             ? SquareIcon(glyph, color, size: IconTile.row)
             : Container(
                 width: 40,
