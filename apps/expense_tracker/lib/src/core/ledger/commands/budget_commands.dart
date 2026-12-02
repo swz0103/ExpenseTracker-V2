@@ -22,6 +22,7 @@ final class BudgetCommands {
   /// share outside 1% to 100% throws a [RecordRefused].
   void setBudget(String category, int limit, {int? warning, bool? carry}) {
     final old = _budgets.forCategory(category);
+    final kept = _budgets.all.any((b) => b.category == category);
     final issues = budgetIssues(limit: limit, warning: warning ?? old.warning);
     if (issues.isNotEmpty) throw RecordRefused(issues);
     final month = DateTime.utc(_context.today.year, _context.today.month);
@@ -31,7 +32,7 @@ final class BudgetCommands {
       warning: warning ?? old.warning,
       carry: carry ?? old.carry,
       since: old.since ?? month,
-      earlier: _earlierLimits(old, limit, month),
+      earlier: kept ? _earlierLimits(old, limit, month) : const [],
     );
     _budgets.put(budget);
     _context.changed(const {Topic.budgets});
@@ -40,8 +41,9 @@ final class BudgetCommands {
 
   /// [old]'s earlier limits once its limit is [limit] from [month] on
   /// (D128): the months before keep the limit they had, this month and
-  /// those after take the new one. A limit set this month, or of a budget
-  /// that did not count before it, leaves no step of its own.
+  /// those after take the new one, a limit of 0 like any other (review 81
+  /// #3). A limit set this month, or of a budget that did not count
+  /// before it, leaves no step of its own.
   static List<BudgetStep> _earlierLimits(
     Budget old,
     int limit,
@@ -51,7 +53,7 @@ final class BudgetCommands {
       for (final step in old.earlier)
         if (!step.until.isAfter(month)) step,
     ];
-    if (old.limit == limit || old.limit == 0) return kept;
+    if (old.limit == limit) return kept;
     final since = old.since;
     if (since != null && !since.isBefore(month)) return kept;
     final from = kept.isEmpty ? null : kept.last.until;

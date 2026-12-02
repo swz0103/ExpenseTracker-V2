@@ -133,4 +133,30 @@ void main() {
     final lines = of(10).lines;
     expect([for (final l in lines) (l.spent, l.allowance)], [(200, 1000)]);
   });
+
+  test("a month's lines take that month's limit (review 81 #3)", () {
+    // 交通 had 1,000 in September and has 0 from October.
+    final ledger = _book(
+      [_spend('s', '交通', 400, month: 9), _spend('o', '交通', 200)],
+      [
+        Budget(
+          '交通',
+          0,
+          since: DateTime.utc(2026, 9),
+          earlier: [BudgetStep(DateTime.utc(2026, 10), 1000)],
+        ),
+      ],
+    );
+    BudgetMonth of(int month) => BudgetMonth.of(
+      YearMonth(2026, month),
+      reports: ledger.reportService,
+      budgets: ledger.budgets,
+      service: ledger.budgetService,
+    );
+    expect(
+      [for (final l in of(9).lines) (l.budget.category, l.spent, l.allowance)],
+      [('交通', 400, 1000)],
+    );
+    expect(of(10).lines, isEmpty);
+  });
 }

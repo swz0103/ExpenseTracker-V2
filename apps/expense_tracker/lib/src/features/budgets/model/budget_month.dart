@@ -76,16 +76,15 @@ final class BudgetMonth {
       ? spent
       : _service.spentAgainst(budget, _year, _month);
 
-  /// Each category's and tag's budget with a limit that counts this
-  /// month ([Budget.countsIn]), overspent first, then by the share used.
+  /// Each category's and tag's budget that allows something this month:
+  /// the limit it had then (review 81 #3), from the month it counts on
+  /// ([Budget.countsIn]); overspent first, then by the share used.
   late final List<BudgetLine> lines = [
     for (final b in _budgets.all)
-      if (b.category != allSpending && b.limit > 0 && b.countsIn(_year, _month))
-        BudgetLine(
-          b,
-          _service.spentAgainst(b, _year, _month),
-          _service.allowance(b, _year, _month),
-        ),
+      if (b.category != allSpending)
+        if (_service.allowance(b, _year, _month) case final allowed
+            when allowed > 0)
+          BudgetLine(b, _service.spentAgainst(b, _year, _month), allowed),
   ]..sort((a, b) => b.share.compareTo(a.share));
 }
 
