@@ -55,6 +55,12 @@ enum EntryMark {
   /// A spending read from an e-invoice, scanned or imported: what finds
   /// an invoice already in the book.
   invoice,
+
+  /// A positive 支出 of a signed file the person booked as spending
+  /// (D147, 改記成支出): what tells a later import of that line that it is
+  /// in the book already, not a refund of it (review 83, 2). Spending
+  /// typed in or imported otherwise never has it.
+  readAsSpending,
 }
 
 /// One line of the book, in the smallest unit of its account's currency:
