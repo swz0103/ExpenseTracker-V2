@@ -66,7 +66,8 @@ class _RecurringPageState extends State<RecurringPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: scope.watch(),
+      // The rates too: its sums are worth NT$ at today's rate (R87-3).
+      listenable: scope.watch(market: true),
       builder: (context, _) {
         final (year, month) = _month;
         final today = scope.today;
