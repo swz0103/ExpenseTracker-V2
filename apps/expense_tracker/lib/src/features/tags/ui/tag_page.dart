@@ -258,9 +258,11 @@ class _VisitsCard extends StatelessWidget {
       for (final e in visits)
         if (e.type == EntryType.expense && countsOn(e.date, today)) e,
     ];
+    // Only spending ahead is a visit to come: a 預定 income is none
+    // (review 100, R100-6).
     final ahead = [
       for (final e in visits)
-        if (!countsOn(e.date, today)) e,
+        if (e.type == EntryType.expense && !countsOn(e.date, today)) e,
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -315,6 +317,7 @@ class _VisitsCard extends StatelessWidget {
                 const SizedBox(height: Space.s2),
                 Text(
                   visitsLine(
+                    today: today,
                     latest: been.firstOrNull?.date,
                     first: been.lastOrNull?.date,
                     next: ahead.lastOrNull?.date,
