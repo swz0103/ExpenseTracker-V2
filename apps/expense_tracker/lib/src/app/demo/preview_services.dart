@@ -32,7 +32,7 @@ previewServices(Preferences preferences, {Ledger Function()? ledger}) => (
 
 /// Keys and backups that keep nothing: every export is cancelled, the
 /// password is only remembered while the page is open.
-final class DemoBackupManager implements BackupManager {
+final class DemoBackupManager implements KeepsNoFiles {
   var _password = false;
 
   @override
