@@ -3,6 +3,8 @@
 // periods overdue, the next period and 每月約), as one table. A probe
 // that came out wrong once stays here, so no later rule can bring it
 // back.
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
@@ -34,6 +36,7 @@ LoanProgress loan(
   LoanAnchor? anchor,
   int? owed,
   LoanPrepayChoice? prepay,
+  DateTime? since,
 }) => LoanProgress(
   owed: owed ?? principal - pays.fold(0, (sum, p) => sum + p.amount),
   rate: rate,
@@ -60,6 +63,7 @@ LoanProgress loan(
   ],
   borrowed: principal,
   prepay: prepay,
+  since: since,
 );
 
 /// What a probe should read: the periods paid and overdue, and 每月約's
@@ -368,6 +372,122 @@ final List<Probe> corpus = [
     ),
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
+  // Review 99.
+  (
+    name: 'R99-1 A2: 預繳 paid as two transfers, 3/15 and 3/17',
+    loan: () => loan([
+      ...onTime(0, 3),
+      pay(d(2, 10), 10000),
+      pay(d(2, 12), 10000),
+    ], today: d(2, 13)),
+    truth: (paid: 3, overdue: 0, first: 10000, left: 9),
+  ),
+  (
+    name: 'R99-1 A2: then by 5/6 both settled on their days',
+    loan: () => loan([
+      ...onTime(0, 3),
+      pay(d(2, 10), 10000),
+      pay(d(2, 12), 10000),
+    ], today: d(4, 1)),
+    truth: (paid: 5, overdue: 0, first: 10000, left: 7),
+  ),
+  (
+    name: 'R99-1 A3: the same 20,000 in one transfer',
+    loan: () => loan([...onTime(0, 3), pay(d(2, 10), 20000)], today: d(2, 13)),
+    truth: (paid: 3, overdue: 0, first: 10000, left: 9),
+  ),
+  (
+    name: 'R99-1 K2: two transfers ahead under the person\'s count',
+    loan: () => loan(
+      [pay(d(2, 10), 10000), pay(d(2, 12), 10000)],
+      today: d(2, 13),
+      anchor: (periods: 3, asOf: d(2, 1)),
+      owed: 70000,
+    ),
+    truth: (paid: 3, overdue: 0, first: 10000, left: 9),
+  ),
+  (
+    name: 'R99-2 B: 30,000 paid off five days before period 10',
+    loan: () => loan([...onTime(0, 9), pay(d(9, -5), 30000)], today: d(9, -4)),
+    truth: (paid: 12, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R99-2 B: and past the term, nothing overdue',
+    loan: () => loan([...onTime(0, 9), pay(d(9, -5), 30000)], today: d(12, 1)),
+    truth: (paid: 12, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R99-2 B2: paid off twenty days before period 10',
+    loan: () =>
+        loan([...onTime(0, 9), pay(d(9, -20), 30000)], today: d(9, -19)),
+    truth: (paid: 12, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R99-2 B3: 預繳 1, then 20,000 that pays it off',
+    loan: () => loan([
+      ...onTime(0, 9),
+      pay(d(9, -20), 10000),
+      pay(d(9, -15), 20000),
+    ], today: d(9, -14)),
+    truth: (paid: 12, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R99-2 B4: the last two periods, twenty days early',
+    loan: () =>
+        loan([...onTime(0, 10), pay(d(10, -20), 20000)], today: d(10, -19)),
+    truth: (paid: 12, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R99-3 D1: two kept payments ahead on a 縮短年限 loan',
+    loan: () => loan(
+      [...onTime(0, 2), pay(d(2), 40000, period: 3), pay(d(2, 11), 20000)],
+      today: d(2, 12),
+      prepay: (kind: LoanPrepay.shorten, on: d(2), keep: 10000),
+    ),
+    truth: (paid: 3, overdue: 0, first: 10000, left: 6),
+  ),
+  (
+    name: 'R99-3 D2: and on 4/6, one taken, one still held',
+    loan: () => loan(
+      [...onTime(0, 2), pay(d(2), 40000, period: 3), pay(d(2, 11), 20000)],
+      today: d(3, 1),
+      prepay: (kind: LoanPrepay.shorten, on: d(2), keep: 10000),
+    ),
+    truth: (paid: 4, overdue: 0, first: 10000, left: 5),
+  ),
+  (
+    name: 'R99-4 C: the terms changed after a 預繳: it pays period 4',
+    loan: () => loan(
+      [...onTime(0, 3), pay(d(2, 10), 10000)],
+      today: d(3, 5),
+      since: d(2, 20),
+    ),
+    truth: (paid: 4, overdue: 0, first: 10000, left: 8),
+  ),
+  (
+    name: 'R99-6 E: 19,000 ahead holds one period; 9,000 is a prepayment',
+    loan: () => loan([...onTime(0, 3), pay(d(2, 10), 19000)], today: d(2, 11)),
+    truth: (paid: 3, overdue: 0, first: 9000, left: 9),
+  ),
+  (
+    name: 'R99-7 F: overpaid by 10,000 three days before period 11',
+    loan: () =>
+        loan([...onTime(0, 10), pay(d(10, -3), 30000)], today: d(10, -2)),
+    truth: (paid: 12, overdue: 0, first: null, left: null),
+  ),
+  (
+    name: 'R99-9 Z: a kept payment below the interest settles no period',
+    loan: () => loan(
+      [pay(d(5), 100)],
+      today: d(5, 1),
+      rate: 1200,
+      repay: LoanRepay.even,
+      anchor: (periods: 3, asOf: d(2, 1)),
+      owed: 90000,
+      prepay: (kind: LoanPrepay.shorten, on: d(2, 1), keep: 100),
+    ),
+    truth: (paid: 3, overdue: 3, first: null, left: null),
+  ),
   // Review 82.
   (
     name:
@@ -418,7 +538,23 @@ final List<Probe> corpus = [
 
 /// The periods paid ahead and held (預繳) a probe reads; none for the
 /// rest.
+/// The probes of a loan paid off: no 每月約 (review 99, 2).
+const paidOffNames = {
+  'R99-2 B: 30,000 paid off five days before period 10',
+  'R99-2 B: and past the term, nothing overdue',
+  'R99-2 B2: paid off twenty days before period 10',
+  'R99-2 B3: 預繳 1, then 20,000 that pays it off',
+  'R99-2 B4: the last two periods, twenty days early',
+  'R99-7 F: overpaid by 10,000 three days before period 11',
+};
+
 const aheadOf = {
+  'R99-1 A2: 預繳 paid as two transfers, 3/15 and 3/17': 2,
+  'R99-1 A3: the same 20,000 in one transfer': 2,
+  'R99-1 K2: two transfers ahead under the person\'s count': 2,
+  'R99-3 D1: two kept payments ahead on a 縮短年限 loan': 2,
+  'R99-3 D2: and on 4/6, one taken, one still held': 1,
+  'R99-6 E: 19,000 ahead holds one period; 9,000 is a prepayment': 1,
   'R84-6: two periods at once, unmarked: one, and one paid ahead': 1,
   'D151: two periods ahead are held; three are a prepayment': 2,
   'R82-1 P1: 第8期, then a plain 10,000 the same day: 第9期 paid ahead, '
@@ -431,12 +567,17 @@ void main() {
     test(probe.name, () {
       final progress = probe.loan();
       final t = probe.truth;
-      expect(progress.paidAhead, aheadOf[probe.name] ?? 0, reason: '預繳');
+      final ahead = aheadOf[probe.name] ?? 0;
+      expect(progress.paidAhead, ahead, reason: '預繳');
+      // The next period is past those paid ahead (review 99, 5).
       expect(
         (progress.periodsPaid, progress.overdue, progress.nextPeriod),
-        (t.paid, t.overdue, t.paid + 1),
+        (t.paid, t.overdue, t.paid + ahead + 1),
         reason: 'paid, overdue, next',
       );
+      if (paidOffNames.contains(probe.name)) {
+        expect((progress.plan, progress.schedule), (null, null));
+      }
       if (t.first case final first?) {
         expect(progress.plan?.first, first, reason: '每月約');
       }
@@ -445,4 +586,104 @@ void main() {
       }
     });
   }
+
+  test('review 99: random loans paid on time, ahead in separate transfers, '
+      'with a 縮短年限 prepayment, a change of terms and an early payoff, '
+      'count what the bank holds and takes', () {
+    final rng = Random(99);
+    var aheadSeen = 0;
+    var payoffs = 0;
+    var changes = 0;
+    for (var trial = 0; trial < 300; trial++) {
+      const share = 10000;
+      final months = 12 + rng.nextInt(25);
+      final pays = <Pay>[];
+      // The period each repayment pays, by its payment day's index.
+      final paidFor = <int>[];
+      var owed = share * months;
+      var term = months;
+      LoanPrepayChoice? prepay;
+      DateTime? since;
+      var paidOff = false;
+      var i = 0;
+      while (i < term) {
+        final pattern = rng.nextInt(8);
+        if (pattern == 0 && i > 0 && i + 2 < term) {
+          // Two periods ahead, two transfers, three weeks early.
+          pays
+            ..add(pay(d(i, -21), share))
+            ..add(pay(d(i, -19), share));
+          paidFor.addAll([i, i + 1]);
+          owed -= 2 * share;
+          i += 2;
+          aheadSeen++;
+        } else if (pattern == 1 && i > 0) {
+          // One period ahead, three weeks early.
+          pays.add(pay(d(i, -20), share));
+          paidFor.add(i);
+          owed -= share;
+          i++;
+        } else if (pattern == 2 && prepay == null && i + 6 < term) {
+          // Its period and two more as principal, answered 縮短年限.
+          pays.add(pay(d(i), 3 * share, period: i + 1));
+          paidFor.add(i);
+          prepay = (kind: LoanPrepay.shorten, on: d(i), keep: share);
+          owed -= 3 * share;
+          term -= 2;
+          i++;
+        } else if (pattern == 3 && i > 0 && rng.nextInt(4) == 0) {
+          // Paid off twenty days before the next payment day.
+          pays.add(pay(d(i, -20), owed));
+          owed = 0;
+          paidOff = true;
+          payoffs++;
+          break;
+        } else {
+          pays.add(pay(d(i), share));
+          paidFor.add(i);
+          owed -= share;
+          i++;
+        }
+        if (since == null && i > 2 && rng.nextInt(6) == 0) {
+          // The terms changed (the same terms typed again) a day later.
+          since = pays.last.day.add(const Duration(days: 1));
+          changes++;
+        }
+      }
+      final today = paidOff
+          ? pays.last.day.add(const Duration(days: 1))
+          : d(i - 1, 1 + rng.nextInt(10));
+      final progress = loan(
+        pays,
+        today: today,
+        months: months,
+        principal: share * months,
+        prepay: prepay,
+        since: since != null && since.isAfter(today) ? null : since,
+      );
+      final reason = 'trial $trial';
+      if (paidOff) {
+        expect(
+          (progress.periodsPaid, progress.paidAhead, progress.plan),
+          (prepay == null ? months : progress.periodsPaid, 0, null),
+          reason: reason,
+        );
+        continue;
+      }
+      final settled = paidFor.where((k) => !d(k).isAfter(today)).length;
+      final ahead = paidFor.length - settled;
+      expect(
+        (progress.periodsPaid, progress.paidAhead, progress.overdue),
+        (settled, ahead, 0),
+        reason: reason,
+      );
+      expect(progress.nextPeriod, settled + ahead + 1, reason: reason);
+      if (progress.plan case final plan?) {
+        expect(plan.first, share, reason: reason);
+      }
+    }
+    expect(aheadSeen, greaterThan(50));
+    expect(payoffs, greaterThan(20));
+    expect(changes, greaterThan(20));
+  });
 }
