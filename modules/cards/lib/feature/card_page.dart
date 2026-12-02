@@ -45,14 +45,19 @@ class CardPage extends StatelessWidget {
   String _money(int value) => Shown(book.amountsHidden).money(value);
 
   /// Lets the person move the next close by up to a week, as banks do
-  /// around holidays.
+  /// around holidays, and only between the closes before and after it
+  /// (review 96 #2): the days the book allows.
   Future<void> _moveClose(BuildContext context, CardSummary card) async {
     final scheduled = card.scheduledClose;
+    final (earliest, latest) =
+        book.closeMoveRange(card.card, scheduled) ??
+        (card.nextClose, card.nextClose);
     final picked = await looks.pickDate(
       context,
       title: CardWords.moveCloseTitle,
       selected: card.nextClose,
-      latest: scheduled.add(const Duration(days: 7)),
+      earliest: earliest,
+      latest: latest,
       marked: {scheduled},
     );
     if (picked == null || !context.mounted) return;

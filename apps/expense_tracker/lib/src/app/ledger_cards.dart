@@ -87,6 +87,10 @@ final class LedgerCards implements CardBook {
   Entry? byId(String id) => ledger.entries.byId(id);
 
   @override
+  (DateTime, DateTime)? closeMoveRange(Account card, DateTime scheduled) =>
+      card.closeMoveRange(scheduled);
+
+  @override
   void moveClose(String card, DateTime scheduled, DateTime closesOn) =>
       ledger.accountCommands.moveClose(card, scheduled, closesOn);
 

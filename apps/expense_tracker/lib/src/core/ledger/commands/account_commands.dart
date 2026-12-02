@@ -154,7 +154,7 @@ final class AccountCommands {
     if (open.isBefore(from) &&
         from.difference(open) <= mergedCloseGap &&
         !changed.closes.containsKey(open) &&
-        changed.canMoveClose(open, from)) {
+        changed.canMergeClose(open, from)) {
       return changed.copyWith(closes: {...changed.closes, open: from});
     }
     return changed;
@@ -188,14 +188,14 @@ final class AccountCommands {
   }
 
   /// Moves the close of [cardId]'s statement scheduled on [scheduled] to
-  /// [closesOn], up to a week either way, as a bank does around a holiday.
+  /// [closesOn], up to a week either way, as a bank does around a holiday,
+  /// and strictly between the closes before and after it (review 96 #2).
   void moveClose(String cardId, DateTime scheduled, DateTime closesOn) {
     final card = _accounts.byId(cardId);
     if (card == null) return;
-    if (!card.canMoveClose(scheduled, closesOn)) {
-      throw RecordRefused(const [CloseMoveRefused()]);
-    }
-    final moved = card.copyWith(closes: {...card.closes, scheduled: closesOn});
+    final closes = card.closesMoved(scheduled, closesOn);
+    if (closes == null) throw RecordRefused(const [CloseMoveRefused()]);
+    final moved = card.copyWith(closes: closes);
     _accounts.replace(moved);
     _context.changed(Topic.all);
     _context.keep(WriteBatch(accounts: [moved]));

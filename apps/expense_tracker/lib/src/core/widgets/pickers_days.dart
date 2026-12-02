@@ -19,6 +19,7 @@ class DayChoices extends StatefulWidget {
   const DayChoices({
     super.key,
     required this.selected,
+    this.earliest,
     required this.latest,
     required this.onPick,
     this.marked = const {},
@@ -28,6 +29,9 @@ class DayChoices extends StatefulWidget {
   });
 
   final DateTime selected;
+
+  /// The first day that may be chosen; null for any before [latest].
+  final DateTime? earliest;
   final DateTime latest;
   final ValueChanged<DateTime> onPick;
   final Set<DateTime> marked;
@@ -57,6 +61,11 @@ class _DayChoicesState extends State<DayChoices> {
     final atEnd =
         monthIndex(first.year, first.month) >=
         monthIndex(latest.year, latest.month);
+    final earliest = widget.earliest;
+    final atStart =
+        earliest != null &&
+        monthIndex(first.year, first.month) <=
+            monthIndex(earliest.year, earliest.month);
     // The days written down most: picked at once, without the calendar.
     final today = widget.today;
     final quick = [
@@ -93,9 +102,11 @@ class _DayChoicesState extends State<DayChoices> {
           nextLabel: Words.nextMonth,
           iconSize: 20,
           expand: true,
-          onPrevious: () => setState(() {
-            _month = monthStart(first, -1);
-          }),
+          onPrevious: atStart
+              ? null
+              : () => setState(() {
+                  _month = monthStart(first, -1);
+                }),
           onNext: atEnd
               ? null
               : () => setState(() {
@@ -114,7 +125,10 @@ class _DayChoicesState extends State<DayChoices> {
   }
 
   Widget _day(DateTime day, Set<DateTime> marked) {
-    final future = day.isAfter(widget.latest);
+    final earliest = widget.earliest;
+    final future =
+        day.isAfter(widget.latest) ||
+        (earliest != null && day.isBefore(earliest));
     final picked = day == widget.selected;
     // Only the chosen day is filled; a day with entries has a dot.
     final ink = picked
