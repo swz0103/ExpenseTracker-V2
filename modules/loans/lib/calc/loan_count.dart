@@ -33,7 +33,8 @@ typedef LoanCount = ({int settled, int ahead, int held});
 ///   the terms last changed), as [paymentsMade] works them out.
 /// * A repayment that says its period (記一筆還款, or 一般還款 of
 ///   several periods, which says the last it pays) settles every period
-///   up to it: what it says is the count from then on, not a floor. What
+///   up to it (those held ahead for it first: their money pays them): what
+///   it says is the count from then on, not a floor. What
 ///   it paid beyond those periods' principal is principal paid ahead,
 ///   as its answer chose (縮短年限 or 降低月付金, D145); one that says a
 ///   period already settled pays principal only.
@@ -115,6 +116,12 @@ LoanCount settledPeriods({
     final day = dayOf(r.day);
     takeAhead(day);
     if (r.period case final said?) {
+      // The periods held ahead up to the one it says are paid by what was
+      // held for them, not again by this (review 103, 1).
+      while (ahead.isNotEmpty && settled < said) {
+        owed -= ahead.removeAt(0);
+        settled++;
+      }
       // Its interest, for each period it settles, when booked whole.
       final period = next(day);
       final periods = max(1, said - settled);
