@@ -90,6 +90,11 @@ class _ImportPageState extends State<_ImportPage> {
   /// import. The lines the person decides on (D147) start here.
   final _left = <int>{};
 
+  /// The places of [_left] D147 unticked on the latest read, the person
+  /// not having touched them since: a flip of the reading drops them, as
+  /// its lines are flagged anew (review 80, 5).
+  final _leftAsDoubtful = <int>{};
+
   /// The lines decided on (D147), by entry id, booked as spending.
   final _otherWay = <String>{};
 
@@ -130,10 +135,17 @@ class _ImportPageState extends State<_ImportPage> {
           );
     if (!mounted || reading != _reading) return;
     setState(() {
-      if (!keepLeft) _left.clear();
+      if (keepLeft) {
+        _left.removeAll(_leftAsDoubtful);
+      } else {
+        _left.clear();
+      }
+      _leftAsDoubtful.clear();
       _otherWay.clear();
       for (final (i, e) in found.entries.indexed) {
-        if (found.doubtful.containsKey(e.id)) _left.add(i);
+        if (found.doubtful.containsKey(e.id) && _left.add(i)) {
+          _leftAsDoubtful.add(i);
+        }
       }
       _found = found;
     });
@@ -228,6 +240,7 @@ class _ImportPageState extends State<_ImportPage> {
   }
 
   void _toggle(int index) => setState(() {
+    _leftAsDoubtful.remove(index);
     if (!_left.remove(index)) _left.add(index);
   });
 
@@ -235,6 +248,7 @@ class _ImportPageState extends State<_ImportPage> {
   void _flipLine(String id, int index) => setState(() {
     if (!_otherWay.remove(id)) _otherWay.add(id);
     _left.remove(index);
+    _leftAsDoubtful.remove(index);
   });
 
   void _skipped(Import found) => showSkippedLines(context, found, _color);
