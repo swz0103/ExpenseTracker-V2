@@ -54,6 +54,15 @@ void main() {
     tax: tax,
   );
 
+  test('R98-1: a zero-fee buy valued at what it cost today has no rate', () {
+    // One share at 10 with no fee, no close yet: the holding is worth what
+    // it cost, the flows cancel out on one day, and 年化 is not shown.
+    final ledger = book([trade('b', day, EntryType.buy, 10, shares: 1)]);
+    expect(ledger.holdings.all.single.value, 10);
+    expect(returnsOf(ledger).rate(), isNull);
+    expect(returnsOf(ledger).rate(code: '0056'), isNull);
+  });
+
   test('XIRR as a spreadsheet gives it', () {
     final start = DateTime.utc(2025);
     expect(

@@ -11,13 +11,16 @@ import '../model/trade_reads.dart';
 /// The yearly rate at which [flows] (money in positive, money out
 /// negative, by day) come to nothing: the money-weighted return, as
 /// spreadsheets' XIRR gives it. Null when there is no such rate: flows of
-/// one sign only, or fewer than two.
+/// one sign only, fewer than two, or all on one day, where no time passed
+/// for a rate to work over (review 98, R98-1: a zero-fee buy valued at
+/// what it cost read 年化 +4950%).
 double? xirr(List<(DateTime, int)> flows) {
   if (flows.length < 2) return null;
   if (!flows.any((f) => f.$2 < 0) || !flows.any((f) => f.$2 > 0)) {
     return null;
   }
   final first = flows.map((f) => f.$1).reduce((a, b) => a.isBefore(b) ? a : b);
+  if (flows.every((f) => f.$1.difference(first).inDays == 0)) return null;
   double worth(double rate) {
     var sum = 0.0;
     for (final (day, amount) in flows) {

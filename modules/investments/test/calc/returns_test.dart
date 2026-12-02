@@ -14,6 +14,11 @@ void main() {
     // Ten per cent over a year.
     final rate = xirr([(day, -1000), (DateTime.utc(2027), 1100)])!;
     expect(rate, closeTo(0.1, 1e-6));
+    // All on one day, no time for a rate: none, even when the flows
+    // cancel out (R98-1), or a fee keeps them apart.
+    expect(xirr([(day, -1000), (day, 1000)]), isNull);
+    expect(xirr([(day, -1020), (day, 1000)]), isNull);
+    expect(xirr([(day, -10), (day.add(const Duration(hours: 5)), 10)]), isNull);
   });
 
   group('over a book of one stock', () {
