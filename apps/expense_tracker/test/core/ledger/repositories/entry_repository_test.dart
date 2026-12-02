@@ -669,6 +669,53 @@ void main() {
     }
   });
 
+  test('an account\'s changes since a version, in order, while followed '
+      '(R93-1)', () {
+    Entry at(String id, String account, {String? to, int amount = 100}) =>
+        Entry(
+          id: id,
+          date: _day(10, 1),
+          type: to == null ? EntryType.expense : EntryType.transfer,
+          amount: amount,
+          account: account,
+          to: to,
+        );
+    String said(List<EntryChange>? changes) => [
+      for (final (:entry, :added) in changes!)
+        '${added ? '+' : '-'}${entry.id}${entry.amount}',
+    ].join(' ');
+    final x = at('x', 'a');
+    final entries = EntryRepository([x]);
+    final a = entries.versionOf('a');
+    final b = entries.versionOf('b');
+    expect(entries.changesOf('a', a), isEmpty);
+
+    entries.add(at('y', 'a'));
+    entries[0] = at('x', 'a', amount: 7);
+    entries.add(at('t', 'b', to: 'a'));
+    entries.removeAt(1);
+    expect(said(entries.changesOf('a', a)), '+y100 -x100 +x7 +t100 -y100');
+    // A transfer is followed at both ends, and only there.
+    expect(said(entries.changesOf('b', b)), '+t100');
+    expect(entries.changesOf('c', entries.versionOf('c')), isEmpty);
+    // A version not of this account's changes.
+    expect(entries.changesOf('b', entries.versionOf('a')), isNull);
+
+    // Too many changes ago to be followed.
+    final c = entries.versionOf('a');
+    for (var i = 0; i < 200; i++) {
+      entries.add(at('n$i', 'a'));
+    }
+    expect(entries.changesOf('a', c), isNull);
+    final d = entries.versionOf('a');
+    entries.add(at('z', 'a'));
+    expect(said(entries.changesOf('a', d)), '+z100');
+
+    // A change not followed entry by entry.
+    entries.addAll([for (var i = 0; i < 65; i++) at('m$i', 'a')]);
+    expect(entries.changesOf('a', d), isNull);
+  });
+
   group('order written', () {
     test('D75: each entry keeps its place, read as kept or in turn', () {
       final kept = EntryRepository(
