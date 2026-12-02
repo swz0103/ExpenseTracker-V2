@@ -19,13 +19,22 @@ void main() {
   const limit = 0.045;
 
   /// 100,000 lines, a category of its own every fifth one (the slow path
-  /// review 12 found: categories looked for line by line).
-  final text = StringBuffer('日期,類型,金額,帳戶,分類,備註\n');
+  /// review 12 found: categories looked for line by line); every tenth a
+  /// refund with no 退款對象 and every fiftieth a transfer into the loan
+  /// with interest (review 86 R86-2: each was a pass over the book and
+  /// the lines read so far).
+  final text = StringBuffer('日期,類型,金額,帳戶,轉入帳戶,分類,商家,備註,手續費\n');
   for (var i = 0; i < 100000; i++) {
-    text.write(
-      '2026-${1 + i % 9}-${1 + i % 28},支出,${1 + i % 900},隨身現金,'
-      '分類${i ~/ 5},第 $i 筆\n',
-    );
+    final day = '2026-${1 + i % 9}-${1 + i % 28}';
+    text.write(switch (i) {
+      _ when i % 10 == 3 =>
+        '$day,退款,${1 + i % 40},隨身現金,,,店${(i + 1) % 30},第 $i 筆,\n',
+      _ when i % 50 == 7 =>
+        '$day,轉帳,${1000 + i % 900},日常銀行,車貸,,,第 $i 筆,${10 + i % 90}\n',
+      _ =>
+        '$day,支出,${1 + i % 900},隨身現金,,分類${i ~/ 5},店${i % 30},'
+            '第 $i 筆,\n',
+    });
   }
   final csv = text.toString();
 
