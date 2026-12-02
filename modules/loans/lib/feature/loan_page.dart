@@ -155,6 +155,9 @@ class LoanPage extends StatelessWidget {
       // 3).
       if ((loan.paidPeriods, progress.term) case (final int _, final int term))
         LoansWords.periodsPaid('${progress.periodsPaid}', '$term'),
+      // Paid ahead, held for its payment days (D151).
+      if (progress.paidAhead case final ahead when ahead > 0)
+        LoansWords.paidAhead(ahead),
       // What is still owed over the months left, once there is a count;
       // before it, the loan as taken out (review 53, 2).
       if (progress.plan ??

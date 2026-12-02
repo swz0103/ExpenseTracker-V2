@@ -62,7 +62,6 @@ final class LoanProgress extends LoanStanding {
   /// balance ends ([shortened]).
   int get periodsPaid {
     final day = dayOf(today);
-    final tagged = _tagged;
     var said = 0;
     for (final m in marks) {
       final on = dayOf(m.day);
@@ -70,20 +69,33 @@ final class LoanProgress extends LoanStanding {
       if (anchor != null && on.isBefore(dayOf(anchor!.asOf))) continue;
       said = max(said, m.period);
     }
+    return _capped(max(_count.settled, said));
+  }
+
+  /// The periods paid ahead and held for their payment days (預繳, D151):
+  /// each is settled once its payment day comes.
+  int get paidAhead => _count.ahead;
+
+  /// [settledPeriods] of this loan: with an [anchor], from it; without,
+  /// as [loanCount] reads it.
+  LoanCount get _count {
+    final day = dayOf(today);
+    final tagged = _tagged;
     final from = anchor == null ? null : dayOf(anchor!.asOf);
-    if (from == null) return _capped(max(_inferred(tagged), said));
+    if (from == null) return _inferred(tagged);
     if (repay == LoanRepay.interest) {
-      return _capped(max(anchor!.periods, said));
+      return (settled: anchor!.periods, ahead: 0, held: 0);
     }
     final repayments = [
       for (final r in tagged)
         if (!r.day.isBefore(from) && !r.day.isAfter(day)) r,
     ];
-    final count = settledPeriods(
+    return settledPeriods(
       count: anchor!.periods,
       owing: (owedTruly ?? 0) + repayments.fold(0, (sum, r) => sum + r.amount),
       repayments: repayments,
       due: _dueBy,
+      today: day,
       rate: rate,
       months: months ?? 0,
       repay: repay,
@@ -91,7 +103,6 @@ final class LoanProgress extends LoanStanding {
       keep: shortened ? prepay!.keep : null,
       paidOff: (owed ?? 1) <= 0,
     );
-    return _capped(max(count, said));
   }
 
   int _capped(int count) =>
@@ -131,6 +142,18 @@ final class LoanProgress extends LoanStanding {
     for (final periods in said.values) {
       periods.sort();
     }
+    // Of the repayments alike on a day, those beyond the ones that say
+    // none say a period.
+    final saying = <(DateTime, int, bool), int>{};
+    for (final (list, isWhole) in [(paid, false), (whole, true)]) {
+      for (final p in list) {
+        final key = (dayOf(p.day), p.amount, isWhole);
+        saying[key] = (saying[key] ?? 0) + 1;
+      }
+    }
+    for (final MapEntry(:key, :value) in plain.entries) {
+      saying[key] = (saying[key] ?? 0) - value;
+    }
     final tagged = <LoanRepayment>[];
     for (final (list, isWhole) in [(paid, false), (whole, true)]) {
       for (final p in list) {
@@ -138,15 +161,16 @@ final class LoanProgress extends LoanStanding {
         if (on.isAfter(day)) continue;
         final key = (on, p.amount, isWhole);
         int? period;
-        if ((plain[key] ?? 0) > 0) {
-          plain[key] = plain[key]! - 1;
-        } else if (said[on] case final periods? when periods.isNotEmpty) {
-          period = periods.removeAt(0);
+        if ((saying[key] ?? 0) > 0) {
+          if (said[on] case final periods? when periods.isNotEmpty) {
+            saying[key] = saying[key]! - 1;
+            period = periods.removeAt(0);
+          }
         }
         tagged.add((day: on, amount: p.amount, whole: isWhole, period: period));
       }
     }
-    // Stable: a day's repayments keep the book's order.
+    // By day, a day's periods said first: the next period follows them.
     return _byDay(tagged);
   }
 
@@ -176,11 +200,11 @@ final class LoanProgress extends LoanStanding {
     return max(1, n);
   }
 
-  int _inferred(List<LoanRepayment> tagged) {
+  LoanCount _inferred(List<LoanRepayment> tagged) {
     final first = start;
     final term = months;
-    if (first == null || term == null) return 0;
-    return paymentsMade(
+    if (first == null || term == null) return (settled: 0, ahead: 0, held: 0);
+    return loanCount(
       first,
       today,
       paid: [
@@ -274,11 +298,13 @@ final class LoanProgress extends LoanStanding {
       ? periodsPaid + (schedule?.length ?? 0)
       : months;
 
-  /// The months from here: what is still owed ([owedTruly]) over the
-  /// months not yet paid; with a shortened term ([shortened], D145) at
+  /// The months from here: what is still owed ([owedTruly]), and the
+  /// principal held for periods paid ahead ([paidAhead], which a bank
+  /// takes off only on their payment days), over the months not yet
+  /// paid; with a shortened term ([shortened], D145) at
   /// the payment the bank keeps, until it is paid off. Null while a term
   /// is missing, or once it is over.
-  List<LoanPeriod>? get schedule => _scheduleAfter(periodsPaid);
+  List<LoanPeriod>? get schedule => _scheduleAfter(periodsPaid, _count.held);
 
   List<LoanPeriod>? _scheduleAfter(int paid, [int plus = 0]) {
     final term = months;
@@ -350,12 +376,16 @@ final class LoanProgress extends LoanStanding {
 /// longer pays its interest would never end.
 const _longest = 600;
 
-/// [repayments] by day, those of one day in the order given.
+/// [repayments] by day, on one day those that say a period first, else
+/// in the order given.
 List<LoanRepayment> _byDay(List<LoanRepayment> repayments) {
   final indexed = [...repayments.indexed]
     ..sort((a, b) {
       final byDay = a.$2.day.compareTo(b.$2.day);
-      return byDay != 0 ? byDay : a.$1 - b.$1;
+      if (byDay != 0) return byDay;
+      final said =
+          (a.$2.period == null ? 1 : 0) - (b.$2.period == null ? 1 : 0);
+      return said != 0 ? said : a.$1 - b.$1;
     });
   return [for (final (_, r) in indexed) r];
 }

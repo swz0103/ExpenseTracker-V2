@@ -214,6 +214,7 @@ void main() {
     int owed = 120000,
     int? paidPeriods,
     List<({DateTime day, int period})> marks = const [],
+    List<({DateTime day, int amount, bool whole})> unmarked = const [],
     ({String kind, DateTime on, int? keep})? prepay,
     int months = 12,
   }) => FakeBook(
@@ -232,6 +233,7 @@ void main() {
         paidPeriods: paidPeriods,
         paidAsOf: paidPeriods == null ? null : DateTime.utc(2026, 9, 10),
         marks: marks,
+        unmarked: unmarked,
         prepay: prepay,
       ),
     ],
@@ -267,6 +269,25 @@ void main() {
     expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
     await tester.tap(find.text('記一筆還款'));
     expect((b.drafted!.amount, b.drafted!.loanPeriod), (10000, 7));
+  });
+
+  testWidgets('D151: a period paid ahead is held, and the page says so', (
+    tester,
+  ) async {
+    final day = DateTime.utc(2026, 9, 20);
+    final b = car(
+      owed: 50000,
+      paidPeriods: 5,
+      paid: [(day: day, amount: 10000), (day: day, amount: 10000)],
+      marks: [(day: day, period: 6)],
+      unmarked: [(day: day, amount: 10000, whole: false)],
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    expect(find.text('已繳 6／12 期'), findsOneWidget);
+    expect(find.text('預繳 1 期'), findsOneWidget);
+    expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
   });
 
   testWidgets('a loan with no terms drafts a payment to fill in', (

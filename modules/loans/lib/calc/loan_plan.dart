@@ -282,6 +282,33 @@ int paymentsMade(
   int? borrowed,
   DateTime? prepaidOn,
   int? keep,
+}) => loanCount(
+  start,
+  today,
+  paid: paid,
+  whole: whole,
+  paidPeriods: paidPeriods,
+  wholePeriods: wholePeriods,
+  terms: terms,
+  since: since,
+  borrowed: borrowed,
+  prepaidOn: prepaidOn,
+  keep: keep,
+).settled;
+
+/// [paymentsMade], with the periods paid ahead and held (D151).
+LoanCount loanCount(
+  DateTime start,
+  DateTime today, {
+  Iterable<LoanPayment> paid = const [],
+  Iterable<LoanPayment> whole = const [],
+  List<int?>? paidPeriods,
+  List<int?>? wholePeriods,
+  LoanOwing? terms,
+  DateTime? since,
+  int? borrowed,
+  DateTime? prepaidOn,
+  int? keep,
 }) {
   final day = dayOf(today);
   final first = dayOf(start);
@@ -304,7 +331,7 @@ int paymentsMade(
   ]..sort((a, b) => a.day.compareTo(b.day));
   final calendar = before;
   if (booked.isEmpty || terms == null || terms.repay == LoanRepay.interest) {
-    return calendar;
+    return (settled: calendar, ahead: 0, held: 0);
   }
   final changed = since == null ? null : dayOf(since);
   final fromChange = changed != null && changed.isAfter(booked.first.day);
@@ -327,7 +354,7 @@ int paymentsMade(
           ),
     terms.months,
   );
-  var made = settledPeriods(
+  final reckoned = settledPeriods(
     count: earlier,
     owing: terms.owed + back,
     repayments: counted,
@@ -335,12 +362,18 @@ int paymentsMade(
     rate: terms.rate,
     months: terms.months,
     repay: terms.repay,
+    today: day,
     keepFrom: prepaidOn,
     keep: keep,
     paidOff: terms.owed <= 0,
   );
-  if (terms.owed > 0) made = min(made, terms.months - 1);
-  return made;
+  return (
+    settled: terms.owed > 0
+        ? min(reckoned.settled, terms.months - 1)
+        : reckoned.settled,
+    ahead: reckoned.ahead,
+    held: reckoned.held,
+  );
 }
 
 /// The index of the payment day the first payment booked, on [paidOn],
