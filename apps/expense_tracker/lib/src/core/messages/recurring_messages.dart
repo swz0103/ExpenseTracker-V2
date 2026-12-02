@@ -3,8 +3,6 @@ import '../ledger/ledger.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 
-export 'package:ledger_recurring/model/words.dart' show rhythmOf;
-
 import 'amount_messages.dart' show boardTooOldWords;
 import 'validation_messages.dart';
 
