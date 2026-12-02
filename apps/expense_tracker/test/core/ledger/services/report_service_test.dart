@@ -465,4 +465,18 @@ void main() {
       expect(book.reports.dividends(2026, 10), 490);
     });
   });
+
+  test('review 97, R97-2: the merchants are those spent at, then those '
+      'only on 預定 entries; one only on income is none', () {
+    final book = Book(
+      entries: [
+        entry('a', merchant: '麵店'),
+        entry('b', type: EntryType.income, category: '薪資', merchant: '公司'),
+        entry('c', type: EntryType.income, category: '其他', merchant: '退貨店'),
+        entry('d', merchant: '牙醫', date: DateTime.utc(2026, 10, 9)),
+      ],
+    );
+    expect(book.reports.merchantStats, [('麵店', 1, 100)]);
+    expect(book.reports.merchants, ['麵店', '牙醫']);
+  });
 }
