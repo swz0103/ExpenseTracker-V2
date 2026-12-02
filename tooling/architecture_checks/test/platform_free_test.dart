@@ -18,6 +18,8 @@ const platformFree = [
   'modules/reports/lib/model',
   'modules/import_export/lib/calc',
   'modules/import_export/lib/model',
+  'modules/recurring/lib/calc',
+  'modules/recurring/lib/model',
   'packages/ledger/postings/lib',
   'packages/ledger/trade_costs/lib',
 ];
