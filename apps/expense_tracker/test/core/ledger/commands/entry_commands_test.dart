@@ -628,6 +628,31 @@ void main() {
       expect(l.entries.byId('old')!.mark, EntryMark.invoice);
     });
 
+    test('review 94, R94-4: a tag renamed or merged keeps its place, and '
+        'the cover with it', () {
+      final l = plain();
+      final old = l.entries.byId('old')!;
+      l.entryCommands.replace(old.withLabels(tags: const ['旅行', '家用']));
+      expect(l.reportService.latestTag, '旅行');
+      l.entryCommands.renameTag('旅行', '日本');
+      expect(l.entries.byId('old')!.tags, ['日本', '家用']);
+      expect(l.reportService.latestTag, '日本');
+      // Merged into one already there: once, where first.
+      l.entryCommands.renameTag('家用', '日本');
+      expect(l.entries.byId('old')!.tags, ['日本']);
+      l.entryCommands.replace(
+        l.entries.byId('old')!.withLabels(tags: const ['家用', '日本']),
+      );
+      l.entryCommands.renameTag('日本', '家用');
+      expect(l.entries.byId('old')!.tags, ['家用']);
+      // Taken off: the others keep their order.
+      l.entryCommands.replace(
+        l.entries.byId('old')!.withLabels(tags: const ['a', 'b', 'c']),
+      );
+      l.entryCommands.renameTag('b', '');
+      expect(l.entries.byId('old')!.tags, ['a', 'c']);
+    });
+
     test('an import of nothing gives an undo of nothing', () {
       final l = plain();
       l.entryCommands.addAll(const [])();
