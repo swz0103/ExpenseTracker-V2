@@ -485,6 +485,20 @@ void main() {
     expect(loan.feeAs, '利息');
     expect(loan.recurring, 'r1');
     expect(found.categories.map((c) => c.name), contains('利息'));
+    // Kept through a choice of lines: only() counts the fee's category
+    // as result() does (review 91, R91-3).
+    final onlyLoan = found.only({found.entries.indexOf(loan)});
+    expect(onlyLoan.categories.map((c) => c.name), contains('利息'));
+    // Every line kept: the very categories result() gave.
+    expect(
+      [
+        for (final c in found.only({
+          for (var i = 0; i < found.entries.length; i++) i,
+        }).categories)
+          c.name,
+      ],
+      [for (final c in found.categories) c.name],
+    );
     final dollars = found.entries.firstWhere((e) => e.account == 'usd');
     expect(found.estimated[dollars.id], FoundOn.todayEarlierTooOld);
   });

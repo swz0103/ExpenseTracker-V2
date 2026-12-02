@@ -152,10 +152,13 @@ final class Import {
     final accountsUsed = {
       for (final e in chosen) ...[e.account, ?e.to],
     };
+    // Every name an entry books to: its category, its split's, and a
+    // loan payment's fee category (review 91, R91-3), as result() counts.
     final categoriesUsed = {
       for (final e in chosen) ...[
         e.category,
         for (final (name, _) in e.parts) name,
+        ?e.feeAs,
       ],
     };
     return Import(
