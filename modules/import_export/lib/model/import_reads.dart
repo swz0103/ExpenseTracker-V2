@@ -45,9 +45,12 @@ abstract interface class ImportFiles {
   Future<bool> exportFile(String name, String text);
 }
 
+/// What takes an import back.
+typedef ImportUndo = void Function();
+
 /// Adds what [found] holds to [book], its new accounts and categories
 /// with its entries, as one change; the call returned takes it back (D82).
-void Function() addImport(ImportWrites book, Import found) => book.addAll(
+ImportUndo addImport(ImportWrites book, Import found) => book.addAll(
   found.entries,
   accounts: found.accounts,
   categories: found.categories,

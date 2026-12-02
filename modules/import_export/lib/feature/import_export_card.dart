@@ -194,6 +194,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       final saved = await files.exportFile(_name(_span), text);
       if (saved) note('已下載$what');
     } on Object catch (error) {
+      // Kept in the app's error log by looks.record (ErrorLog.record).
       looks.record('下載匯出檔', error);
       note(looks.problemNote('下載失敗', error));
     }

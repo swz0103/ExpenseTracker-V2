@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
+import '../support/places.dart';
 
 /// Saves files into a list instead of the phone's Downloads, or fails.
 final class _SavingBackupManager implements BackupManager {
