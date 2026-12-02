@@ -19,6 +19,7 @@ final class BookSettingsCommands {
     if (!_settings.setBroker(broker)) return;
     _context.keep(WriteBatch(broker: broker));
     _context.signal();
+    _settings.tell();
   }
 
   /// Brings the broker terms kept on the phone, [phone], into the book:
@@ -34,6 +35,7 @@ final class BookSettingsCommands {
     if (!_settings.setBroker(phone)) return false;
     _context.keep(WriteBatch(broker: phone));
     _context.signal();
+    _settings.tell();
     return true;
   }
 }
