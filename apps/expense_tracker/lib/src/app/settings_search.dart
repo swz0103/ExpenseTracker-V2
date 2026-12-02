@@ -6,27 +6,51 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 
+import 'package:kernel/kernel.dart' show Contributions;
+import 'package:shell/points.dart'
+    show SettingsItem, SettingsPageKey, ShellPoints;
 import 'package:shell/setting_topic.dart';
 
 import '../core/navigation/nav.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/entries/ui/trash_section.dart';
-import '../features/import_export/ui/import_export_section.dart';
 import '../features/lock/ui/security_section.dart';
 import '../features/reminders/ui/reminders_section.dart';
 import '../features/settings/ui/preferences_section.dart';
 import 'about_section.dart';
+import 'module_pages.dart';
 import 'platform_services.dart';
 
 /// A setting search found, and the page it is on.
 typedef FoundSetting = ({SettingTopic topic, SettingsDestination page});
 
+/// The page of 設定 [page] is to the modules ([SettingsItem.page]).
+SettingsPageKey settingsPageOf(SettingsDestination page) =>
+    SettingsPageKey(page.name);
+
+/// The settings the modules of [contributions] add to [page], in their
+/// order: each module declares its words beside the cards it builds.
+List<SettingTopic> _contributedTo(
+  SettingsDestination page,
+  Contributions contributions,
+) => [
+  for (final item in contributions.sorted(ShellPoints.settings))
+    if (item.page == settingsPageOf(page)) ...item.topics,
+];
+
 /// Every setting [page] can show, whatever the phone: each section
-/// declares its settings' words beside the cards it builds (N8);
+/// declares its settings' words beside the cards it builds (N8), and
+/// each module's item of [contributions] its own;
 /// settings_search_rules_test fails on a card built without one.
-List<SettingTopic> topicsOn(SettingsDestination page) => switch (page) {
+List<SettingTopic> topicsOn(
+  SettingsDestination page, [
+  Contributions? contributions,
+]) => switch (page) {
   SettingsDestination.backup => BackupSection.topics,
-  SettingsDestination.importExport => ImportExportSection.topics,
+  SettingsDestination.importExport => _contributedTo(
+    page,
+    contributions ?? _installed,
+  ),
   SettingsDestination.reminders => RemindersSection.topics,
   SettingsDestination.security => SecuritySection.topics,
   SettingsDestination.appearance => AppearanceSection.topics,
@@ -39,13 +63,14 @@ List<SettingTopic> topicsOn(SettingsDestination page) => switch (page) {
 /// settings_search_rules_test fails on a topic offered but not built.
 List<SettingTopic> offeredOn(
   SettingsDestination page,
-  PlatformServices services,
-) => switch (page) {
+  PlatformServices services, [
+  Contributions? contributions,
+]) => switch (page) {
   SettingsDestination.backup =>
     services.backupManager == null
         ? const []
         : BackupSection.offered(drive: services.drive, phone: services.phone),
-  SettingsDestination.importExport => ImportExportSection.topics,
+  SettingsDestination.importExport => topicsOn(page, contributions),
   SettingsDestination.reminders => RemindersSection.offered(
     notifier: services.notifier,
     calendar: services.calendar,
@@ -61,6 +86,10 @@ List<SettingTopic> offeredOn(
   SettingsDestination.trash => TrashSection.topics,
 };
 
+/// The modules as `installModules` installs them, for the settings of
+/// every phone ([settingTopics]).
+final Contributions _installed = ModulePages.installed().contributions;
+
 /// Every setting, page by page, so one four taps away is found by typing
 /// a word of it.
 final List<FoundSetting> settingTopics = [
@@ -68,10 +97,16 @@ final List<FoundSetting> settingTopics = [
     for (final topic in topicsOn(page)) (topic: topic, page: page),
 ];
 
-/// The settings shown with [services], page by page.
-List<FoundSetting> offeredTopics(PlatformServices services) => [
+/// The settings shown with [services] and the modules of
+/// [contributions] (as `installModules` installs them when null), page
+/// by page.
+List<FoundSetting> offeredTopics(
+  PlatformServices services, [
+  Contributions? contributions,
+]) => [
   for (final page in SettingsDestination.values)
-    for (final topic in offeredOn(page, services)) (topic: topic, page: page),
+    for (final topic in offeredOn(page, services, contributions))
+      (topic: topic, page: page),
 ];
 
 /// The settings of [among] (every one when null) whose name or other
@@ -91,11 +126,16 @@ class SettingsSearch extends StatefulWidget {
     required this.child,
     required this.onOpen,
     required this.services,
+    this.contributions,
   });
 
   /// What this phone and build offer: search lists only the settings
   /// shown with them.
   final PlatformServices services;
+
+  /// What the modules add, their settings with it; null for those
+  /// `installModules` installs.
+  final Contributions? contributions;
 
   /// The first page, shown while nothing is typed.
   final List<Widget> child;
@@ -118,7 +158,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
   Widget build(BuildContext context) {
     final found = findSettings(
       _text.text,
-      among: offeredTopics(widget.services),
+      among: offeredTopics(widget.services, widget.contributions),
     );
     final searching = _text.text.trim().isNotEmpty;
     return Column(

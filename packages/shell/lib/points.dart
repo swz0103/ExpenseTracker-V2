@@ -6,9 +6,9 @@
 /// ([ShellPoints.accountPages]), with the balance sheet's rows
 /// ([sheetClaims]) and [valuers], which the core reads and the kernel
 /// therefore declares. The shape of settings and search items
-/// ([ShellPoints.settings]) is fixed (P4-3c); 設定 reads it once the
-/// import and export card moves. Proved by the prototypes, no user yet:
-/// settings items, overview blocks, the composer's kinds and fields
+/// ([ShellPoints.settings]) is fixed (P4-3c); 設定 draws its cards and
+/// search finds its topics (P4-3d, 匯入與匯出). Proved by the prototypes,
+/// no user yet: overview blocks, the composer's kinds and fields
 /// (design D, Amenders). The rest are declared for the modules still to
 /// move; each item's shape is provisional until its first user
 /// (docs/architecture.md, 模組).

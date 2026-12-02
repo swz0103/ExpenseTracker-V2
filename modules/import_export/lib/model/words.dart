@@ -166,6 +166,11 @@ const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記
 /// purchase of the same shop for it to give back.
 const importPositiveSpendingWords = '正數支出，找不到同商家消費';
 
+/// Such a line when the book would refuse it as spending, saying [why]:
+/// it stays income, with nothing offered (review 80, 6).
+String importSpendingRefusedWords(String why) =>
+    '$importPositiveSpendingWords；不能記成支出：$why';
+
 /// The offer, under such a line, to book it the other way: as spending
 /// ([spending]) or back as income.
 String importReadAsWords({required bool spending}) =>

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:ledger_import_export/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
+import '../support/places.dart';
 
 /// D82: an import is not asked about first; the note says how many came
 /// in, and its 復原 takes all of it back, the accounts and categories it
@@ -214,6 +214,21 @@ void main() {
       await go(tester, ['測試小舖', '匯入 4 筆']);
       expect(booked(ledger)?.type, EntryType.income);
       expect(booked(ledger)?.amount, 45);
+    });
+
+    testWidgets('read plain after a flip of the file, it is ticked as the '
+        'spending it then is, and flagged again flipped back (review 80, '
+        '5)', (tester) async {
+      await pasted(tester);
+      expect(find.text('匯入 3 筆'), findsOneWidget);
+      await tester.tap(find.byKey(Keys.importFlipSigns));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(importPositiveSpendingWords), findsNothing);
+      expect(find.text('匯入 4 筆'), findsOneWidget);
+      await tester.tap(find.byKey(Keys.importFlipSigns));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(importPositiveSpendingWords), findsOneWidget);
+      expect(find.text('匯入 3 筆'), findsOneWidget);
     });
 
     testWidgets('改記成支出 ticks it and books it as spending', (tester) async {
