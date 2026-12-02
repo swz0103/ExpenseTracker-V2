@@ -215,7 +215,7 @@ final class ComposeForm {
     price = entry.shares == 0 ? 0 : entry.amount / entry.shares;
     note = entry.note;
     merchant = entry.merchant;
-    tags = [...entry.tags];
+    tags = [...entry.tags.toSet()]; // Each once (review 88, R88-6).
     more =
         entry.merchant.isNotEmpty ||
         entry.tags.isNotEmpty ||
