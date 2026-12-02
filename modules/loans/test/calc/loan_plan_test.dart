@@ -580,8 +580,12 @@ void main() {
         made(start, d(2, 25), [d(1, 10), half(d(2, 1)), half(d(2, 20))]),
         2,
       );
-      // And a whole second payment, however soon, is the next period's.
-      expect(made(start, d(2, 25), [d(1, 10), d(2, 10), d(2, 13)]), 3);
+      // A whole second payment within half a month of the next payment
+      // day is that day's period; weeks ahead, it is paid ahead and held
+      // until that day (D151).
+      expect(made(start, d(3, 2), [d(1, 10), d(2, 10), d(3, 1)]), 3);
+      expect(made(start, d(2, 25), [d(1, 10), d(2, 10), d(2, 13)]), 2);
+      expect(made(start, d(3, 11), [d(1, 10), d(2, 10), d(2, 13)]), 3);
       // A payment a little short (rounding) still makes its period.
       expect(made(start, d(1, 20), [(day: d(1, 10), amount: 9500)]), 1);
     });
@@ -727,8 +731,11 @@ void main() {
     test('R73-2a: Jan late (1/24), then Feb early (1/31): 2 by 2/20', () {
       expect(made(start, d(2, 20), [d(1, 24), d(1, 31)]), 2);
     });
-    test('R73-2b: Jan on time, then Feb in advance (1/15): 2 by 2/20', () {
+    test('R73-2b, D151: Jan on time, then Feb paid weeks ahead (1/15): '
+        'held, and settled on its day: 1 by 2/1, 2 by 2/20', () {
+      expect(made(start, d(2, 1), [d(1, 10), d(1, 15)]), 1);
       expect(made(start, d(2, 20), [d(1, 10), d(1, 15)]), 2);
+      expect(made(start, d(2, 20), [d(1, 10), d(1, 28)]), 2);
     });
     test('R73-2c: a split payment (1/10 + 1/12) is still 1 by 1/20', () {
       expect(
