@@ -25,6 +25,8 @@ dependencies:
     path: ../../packages/ledger/accounts
   ledger_entries:
     path: ../../packages/ledger/entries
+  ledger_budgets:
+    path: ../../modules/budgets
   ledger_import_export:
     path: ../../modules/import_export
   ledger_loans:

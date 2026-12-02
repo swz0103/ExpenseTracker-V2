@@ -401,7 +401,7 @@ void main() {
       id: 'car',
     );
     expect(page.id, 'car');
-    expect(BookTopic.values, hasLength(4));
+    expect(BookTopic.values, hasLength(5));
   });
 }
 

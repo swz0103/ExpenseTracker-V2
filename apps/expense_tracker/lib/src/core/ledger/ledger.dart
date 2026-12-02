@@ -33,7 +33,10 @@ import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
 import 'services/balance_service.dart';
-import 'services/budget_service.dart';
+
+import 'package:ledger_budgets/calc/budget_service.dart';
+
+import 'services/ledger_budget_spending.dart';
 import 'services/entry_query_service.dart';
 import 'services/entry_validator.dart';
 import 'services/integrity_service.dart';
@@ -51,8 +54,9 @@ export 'package:ledger_entries/rules.dart';
 export 'services/integrity_service.dart'
     show IntegrityProblem, MissingAccount, MissingRefundOriginal, RecordKind;
 export 'models/models.dart';
-export 'rules/budget_rules.dart';
-export 'rules/whole_budget.dart';
+
+export 'package:ledger_budgets/calc/budget_status.dart';
+
 export 'rules/recurring_rules.dart';
 // The narrow parts a model takes in place of the whole ledger
 // (docs/adr/0013-models-take-what-they-use.md).
@@ -78,14 +82,16 @@ export 'repositories/book_settings_repository.dart' show BookSettingsReader;
 export 'commands/book_settings_commands.dart' show BookSettingsCommands;
 export 'repositories/recurring_repository.dart' show RecurringReader;
 export 'services/balance_service.dart' show BalanceService, NetWorth;
-export 'services/budget_service.dart'
+
+export 'package:ledger_budgets/calc/budget_service.dart'
     show BudgetService, BudgetPace, CurrentPace, PastPace;
+
 export 'services/entry_query_service.dart' show EntryQueryService;
 export 'services/entry_validator.dart' show EntryValidator;
 export 'services/recurring_service.dart' show RecurringService;
-export 'services/statement_service.dart' show StatementService, payByOf;
-export 'repositories/entry_repository.dart'
-    show EntryReader, entriesAfter, newestFirst;
+export 'services/statement_service.dart'
+    show StatementService, entriesAfter, payByOf;
+export 'repositories/entry_repository.dart' show EntryReader, newestFirst;
 export 'repositories/holding_repository.dart'
     show HoldingReader, HoldingsByStatus;
 export 'repositories/market_data_repository.dart' show MarketDataReader;
@@ -368,11 +374,14 @@ final class Ledger extends ChangeNotifier {
     today: _clock,
   );
   late final budgetService = BudgetService(
-    entries: _entries,
-    categories: _categories,
-    budgets: _budgets,
-    reportService: reportService,
-    today: _clock,
+    LedgerBudgetSpending(
+      entries: _entries,
+      categories: _categories,
+      budgets: _budgets,
+      reports: reportService,
+      today: _clock,
+      revision: () => revision,
+    ),
   );
   late final recurringService = RecurringService(
     entries: _entries,
