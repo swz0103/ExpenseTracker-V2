@@ -169,3 +169,32 @@ final class PendingChanges {
   final added = Set<Entry>.identity();
   final removed = Set<Entry>.identity();
 }
+
+/// Where an entry put back with its [kept] place goes among [orders],
+/// the places of the entries in order: at [index] when the place lies
+/// between those of its neighbours there, as an undo's does; else where
+/// it fits (review 102, R102-5). So the places stay in order along the
+/// list, and a stock's trades by place (`HoldingRepository`, per stock)
+/// stand in the same order as along the list (`Portfolio.replay`, every
+/// trade): a day's sale never comes before its purchase in one and after
+/// it in the other.
+int fittingIndex(List<int> orders, int index, int? kept) {
+  if (kept == null) return index;
+  final lower = index > 0 ? orders[index - 1] : null;
+  final upper = index < orders.length ? orders[index] : null;
+  if ((lower == null || lower < kept) && (upper == null || kept < upper)) {
+    return index;
+  }
+  var low = 0;
+  var high = orders.length;
+  while (low < high) {
+    final middle = (low + high) >> 1;
+    if (orders[middle] < kept) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  // A place another entry holds: left where it was asked for.
+  return low < orders.length && orders[low] == kept ? index : low;
+}

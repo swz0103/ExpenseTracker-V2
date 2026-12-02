@@ -175,7 +175,6 @@ final class EntryRepository implements EntryReader {
   /// [versionOf] changes with it.
   var _generation = 0;
 
-  /// The changes followed one by one since.
   final _log = EntryChangeLog();
 
   /// Notes that [e] was [added] or taken away.
@@ -463,10 +462,11 @@ final class EntryRepository implements EntryReader {
     }
   }
 
-  /// Puts [element] at [index], before the entry there, as an undo puts
-  /// back what it took: at the place it kept, or one between its
-  /// neighbours'.
+  /// Puts [element] before the entry at [index] (or where its kept place
+  /// fits among the places, [fittingIndex]), as an undo puts back what it
+  /// took: at the place it kept, or one between its neighbours'.
   void insert(int index, Entry element) {
+    index = fittingIndex(_orders, index, _kept[element.id]);
     final upper = index < _orders.length ? _orders[index] : null;
     final lower = index > 0 ? _orders[index - 1] : null;
     var place = _kept.remove(element.id);
