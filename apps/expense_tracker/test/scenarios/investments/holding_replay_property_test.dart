@@ -8,54 +8,89 @@ import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.
 import 'package:flutter_test/flutter_test.dart';
 
 /// A trade's save replays the stocks whose entries changed, not every
-/// stock (`HoldingRepository.replayChanged`, review 93, R93-2). Over
-/// random sequences of trades added, edited (another day, stock, kind or
-/// count of shares), deleted, undone and put back, splits, stock
-/// dividends and reductions among them, an old book's short sale
-/// tolerated, trades dated ahead and the day moving on, the holdings are
-/// exactly those of a replay of every trade: the same stocks in the same
-/// order, lots, counts on every day, trades left out, and the same trade
-/// refused as short, or none.
+/// stock (`HoldingRepository.replayChanged`, review 93, R93-2). Against a
+/// shadow repository given the same calls that always replays every
+/// entry, the holdings are exactly alike: the same stocks in the same
+/// order, lots, totals, counts on every week, trades left out, and the
+/// same trade refused as short, or none (review 102, R102-4, from its
+/// probe). Over random runs of eight stocks, a third starting position
+/// or not, buys, sales (first lots or average), cash and stock
+/// dividends, reductions, splits and entries that name no stock:
+/// - trades added, edited (another stock, kind or day), deleted, put
+///   back, one to five saves between two replays;
+/// - the day moving on, with a replay or without;
+/// - a lenient replay midway (the day checked, a reload), new starting
+///   positions;
+/// - a batch of more than the entries follow one by one.
 void main() {
-  const codes = ['1101', '1102', '1103', '1104', '1105'];
-  const start = [
-    Holding('1101', '台泥', shares: 1000, price: 40, cost: 40000, change: 0),
-    Holding('1103', '嘉泥', shares: 0, price: 20, cost: 0, change: 0),
+  const codes = [
+    '1101',
+    '1102',
+    '1103',
+    '1104',
+    '1105',
+    '2330',
+    '0050',
+    '9999',
+  ];
+  List<Holding> startOf(Random r) => [
+    const Holding(
+      '1101',
+      '台泥',
+      shares: 1000,
+      price: 40,
+      cost: 40000,
+      change: 0,
+    ),
+    const Holding('1103', '嘉泥', shares: 0, price: 20, cost: 0, change: 0),
+    if (r.nextBool())
+      Holding(
+        '2330',
+        '台積',
+        shares: 10 + r.nextInt(100),
+        price: 600,
+        cost: 50000,
+        change: 0,
+      ),
   ];
   final first = DateTime.utc(2026, 1, 1);
 
-  /// Everything a reader of the holdings sees.
   String read(HoldingRepository h) {
     final b = StringBuffer()
       ..writeln([for (final x in h.every) _said(x)].join(' | '))
       ..writeln([for (final x in h.all) _said(x)].join(' | '))
-      ..writeln(h.leftOut.join(','));
+      ..writeln(h.leftOut.join(','))
+      ..writeln(
+        '${h.marketValue} ${h.costBasis} ${h.realizedGain} ${h.dividends}',
+      );
     for (final code in codes) {
       b.writeln(
         '$code ${[for (final l in h.lotsOf(code)) '${l.date} ${l.units} ${l.cost}'].join(';')}'
         ' ${h.reshapedBy(code, null)} ${h.reshapedBy(code, DateTime.utc(2026, 3, 1))}'
-        ' ${_costOf(() => h.saleCost(code, 7))}'
-        ' ${_costOf(() => h.saleCost(code, 7, average: true))}',
+        ' ${_costOf(() => h.saleCost(code, 7))} ${_costOf(() => h.saleCost(code, 7, average: true))}',
       );
-      for (var d = 0; d < 400; d += 9) {
+      for (var d = 0; d < 420; d += 7) {
         final day = first.add(Duration(days: d));
-        b.write(' ${h.sharesOn(code, day)}/${h.sharesCountedOn(code, day)}');
+        b.write(
+          ' ${h.sharesOn(code, day)}/${h.sharesCountedOn(code, day)}'
+          '/${h.inTodaysShares(code, day, 100)}',
+        );
       }
       b.writeln();
     }
     return b.toString();
   }
 
-  for (final seed in [1, 2, 3, 4, 5, 6, 7, 8]) {
-    test('seed $seed: replayed by stock as by the whole book', () {
+  for (var seed = 1; seed <= 10; seed++) {
+    test('seed $seed', () {
       final r = Random(seed);
       var today = DateTime.utc(2026, 9, 1);
       var n = 0;
       Entry trade([String? id]) {
         id ??= 't${n++}';
         final code = codes[r.nextInt(codes.length)];
-        final date = first.add(Duration(days: r.nextInt(300)));
-        final kind = r.nextInt(12);
+        final date = first.add(Duration(days: r.nextInt(320)));
+        final kind = r.nextInt(14);
         return switch (kind) {
           < 5 => Entry(
             id: id,
@@ -94,7 +129,7 @@ void main() {
             holding: code,
             shares: r.nextBool() ? 5 + r.nextInt(50) : -(1 + r.nextInt(20)),
           ),
-          _ => Entry(
+          11 => Entry(
             id: id,
             date: date,
             type: EntryType.dividend,
@@ -104,103 +139,112 @@ void main() {
             shares: 10 + r.nextInt(100),
             split: true,
           ),
+          _ => Entry(
+            id: id,
+            date: date,
+            type: EntryType.expense,
+            amount: 50,
+            account: 'bank',
+          ),
         };
       }
 
-      // An old book, perhaps with a sale short of shares, read leniently.
-      final opened = [
-        for (var i = 0; i < 30; i++) trade(),
-        // Some spending between, which names no stock.
-        for (var i = 0; i < 10; i++)
-          Entry(
-            id: 's$i',
-            date: first.add(Duration(days: i * 20)),
-            type: EntryType.expense,
-            amount: 100,
-            account: 'bank',
-          ),
-      ];
+      final opened = [for (var i = 0; i < 40; i++) trade()];
+      var start = startOf(r);
       final entries = EntryRepository(opened);
-      final kept = HoldingRepository(start, moveOf: (_) => null)
+      final inc = HoldingRepository(start, moveOf: (_) => 0.5)
+        ..replay(opened, today: today, lenient: true);
+      final full = HoldingRepository(start, moveOf: (_) => 0.5)
         ..replay(opened, today: today, lenient: true);
 
-      /// The whole replay of every entry, from the book as opened.
-      (HoldingRepository, String?) whole() {
-        final h = HoldingRepository(start, moveOf: (_) => null)
-          ..replay(opened, today: today, lenient: true);
+      String? viaInc() {
         try {
-          h.replay(entries.all, today: today);
-          return (h, null);
-        } on OversoldTrade catch (short) {
-          return (h, short.entry.id);
+          inc.replayChanged(entries, today: today);
+          return null;
+        } on OversoldTrade catch (s) {
+          return s.entry.id;
         }
       }
 
-      String? replayed() {
+      String? viaFull() {
         try {
-          kept.replayChanged(entries, today: today);
+          full.replay(entries.all, today: today);
           return null;
-        } on OversoldTrade catch (short) {
-          return short.entry.id;
+        } on OversoldTrade catch (s) {
+          return s.entry.id;
         }
       }
 
       final gone = <(int, Entry)>[];
       var refused = 0;
       for (var step = 0; step < 150; step++) {
-        final op = r.nextInt(12);
         final undo = <void Function()>[];
-        if (op < 4 || entries.isEmpty) {
-          final e = trade();
-          entries.add(e);
-          undo.add(() => entries.remove(e));
-        } else if (op < 7) {
-          final i = r.nextInt(entries.length);
-          final old = entries[i];
-          entries[i] = trade(old.id);
-          undo.add(() => entries[i] = old);
-        } else if (op < 9) {
-          final i = r.nextInt(entries.length);
-          final e = entries.removeAt(i);
-          gone.add((i, e));
-          undo.add(() => entries.insert(i, e));
-        } else if (op < 11 && gone.isNotEmpty) {
-          // Put back, as an undo or a restore from the trash.
-          final (i, e) = gone.removeLast();
-          final at = min(i, entries.length);
-          entries.insert(at, e);
-          undo.add(() => entries.remove(e));
-        } else {
-          // The day moves on.
-          today = today.add(Duration(days: 1 + r.nextInt(20)));
+        final saves = r.nextInt(4) == 0 ? 2 + r.nextInt(4) : 1;
+        var replayNow = true;
+        for (var s = 0; s < saves; s++) {
+          final op = r.nextInt(16);
+          if (op < 4 || entries.isEmpty) {
+            final e = trade();
+            entries.add(e);
+            undo.add(() => entries.remove(e));
+          } else if (op < 7) {
+            final i = r.nextInt(entries.length);
+            final old = entries[i];
+            entries[i] = trade(old.id);
+            undo.add(() => entries[i] = old);
+          } else if (op < 9) {
+            final i = r.nextInt(entries.length);
+            final e = entries.removeAt(i);
+            gone.add((i, e));
+            undo.add(() => entries.insert(min(i, entries.length), e));
+          } else if (op < 10 && gone.isNotEmpty) {
+            final (i, e) = gone.removeLast();
+            entries.insert(min(i, entries.length), e);
+            undo.add(() => entries.remove(e));
+          } else if (op == 10) {
+            today = today.add(Duration(days: 1 + r.nextInt(20)));
+          } else if (op == 11) {
+            // checkDay / reload: a lenient replay of both.
+            inc.replay(entries.all, today: today, lenient: true);
+            full.replay(entries.all, today: today, lenient: true);
+          } else if (op == 12) {
+            start = startOf(r);
+            inc.replaceStart(start);
+            full.replaceStart(start);
+            inc.replay(entries.all, today: today, lenient: true);
+            full.replay(entries.all, today: today, lenient: true);
+          } else if (op == 13) {
+            final batch = [for (var i = 0; i < 70; i++) trade()];
+            final count = entries.length;
+            entries.addAll(batch);
+            undo.add(() => entries.removeRange(count, entries.length));
+          } else {
+            // A day passes and nothing is replayed until the next save.
+            today = today.add(const Duration(days: 1));
+            replayNow = false;
+          }
         }
-        final (reference, short) = whole();
-        final got = replayed();
-        expect(got, short, reason: 'step $step: the trade refused');
+        if (!replayNow && r.nextBool()) continue;
+        final want = viaFull();
+        final got = viaInc();
+        expect(got, want, reason: 'step $step: refused');
         if (got != null) {
           refused++;
-          // Undone, as the save that made it is (`replayOrUndo`).
           for (final u in undo.reversed) {
             u();
           }
-          expect(replayed(), isNull, reason: 'step $step: undone');
-          final (back, none) = whole();
-          expect(none, isNull);
-          expect(read(kept), read(back), reason: 'step $step: undone');
-          continue;
+          expect(viaInc(), viaFull(), reason: 'step $step: undone');
         }
-        expect(read(kept), read(reference), reason: 'step $step');
+        expect(read(inc), read(full), reason: 'step $step');
       }
-      expect(refused, greaterThan(0), reason: 'some change refused as short');
-    });
+      expect(refused, greaterThan(0));
+    }, timeout: const Timeout(Duration(minutes: 5)));
   }
 }
 
 String _said(Holding h) =>
-    '${h.code} ${h.shares} ${h.price} ${h.cost} ${h.change} ${h.dividends} '
-    '${h.realized}';
+    '${h.code} ${h.shares} ${h.price} ${h.cost} ${h.change} ${h.dividends} ${h.realized}';
 
-/// What [cost] gives, or that fewer shares are held.
 String _costOf(int Function() cost) {
   try {
     return '${cost()}';
