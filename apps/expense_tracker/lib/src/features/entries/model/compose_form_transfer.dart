@@ -96,7 +96,10 @@ extension TransferFields on ComposeForm {
   /// period proposed for it.
   bool get plainRepay => _answer?.plain ?? false;
   set plainRepay(bool plain) {
-    if (plain && repaysLoan && editing == null) {
+    // A period the person typed for this loan stays (review 92, R92-7).
+    final kept = _loanOf[this];
+    final typed = kept != null && kept.loan == to && kept.forAmount == null;
+    if (plain && repaysLoan && editing == null && !typed) {
       final progress = LoanProgress.of(
         ledger.balanceService.loanStanding(ledger.account(to)),
       );

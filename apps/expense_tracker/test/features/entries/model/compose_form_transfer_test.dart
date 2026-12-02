@@ -1,5 +1,7 @@
-/// Review 82's probes, with the values they should read: a repayment that
-/// says no period still pays the next (R82-1), a prepayment's choice keeps
+/// The app's loan probes of reviews 82, 84 and 89, with the values they
+/// should read under D151: a repayment the composer books says the next
+/// period (R82-1), one with none settles only a period due, else is
+/// principal paid ahead; a prepayment's choice keeps
 /// the months so deleting, reducing or undoing it changes the end with it
 /// (R82-2, R82-3), 一般還款 leaves the terms as they are (R82-4), the
 /// change day is not sealed (R82-5), and the form asks again for another
@@ -82,8 +84,8 @@ void _sameInKernel(Ledger ledger) {
     _today,
   );
   expect(
-    (kernel.periodsPaid, kernel.plan, kernel.term),
-    (app.periodsPaid, app.plan, app.term),
+    (kernel.periodsPaid, kernel.plan, kernel.term, kernel.paidAhead),
+    (app.periodsPaid, app.plan, app.term, app.paidAhead),
   );
 }
 
@@ -97,27 +99,47 @@ void _save(ComposeForm form, {Iterable<String> replacing = const []}) =>
     );
 
 void main() {
-  test('P1: a plain transfer after period 8 pays period 9', () {
+  test('P1, D151: a transfer after period 8 pays period 9 as the composer '
+      'books it; booked with no period and nothing due, it is held for '
+      'period 9\'s day', () {
+    // As the composer books it: the next period proposed and said.
+    final booked = _book();
+    booked.entryCommands.save([_paid('a', 10000, period: 8)]);
+    final draft = ComposeForm(
+      booked,
+      type: EntryType.transfer,
+      draft: booked.transferDrafts.payInto('car', amount: 10000),
+    );
+    expect(draft.loanPeriod, 9);
+    _save(draft);
+    final car9 = _car(booked);
+    expect((car9.periodsPaid, car9.nextPeriod, car9.overdue), (9, 10, 0));
+    expect(car9.plan, (first: 10000, last: 10000, interest: 0));
+    _sameInKernel(booked);
+    // With no period (an import, or an older app). The person's count, 7
+    // by 9/1, is a period ahead of the calendar, so today, 10/4, is
+    // period 9's day: the transfer settles it.
     final ledger = _book();
     ledger.entryCommands.save([_paid('a', 10000, period: 8)]);
     ledger.entryCommands.save([_paid('b', 10000)]);
     final car = _car(ledger);
     expect((car.periodsPaid, car.nextPeriod, car.overdue), (9, 10, 0));
+    expect(car.paidAhead, 0);
     expect(car.plan, (first: 10000, last: 10000, interest: 0));
     expect(car.schedule!.length, 3);
     _sameInKernel(ledger);
-    // A small extra says no period and pays none.
-    ledger.entryCommands.save([_paid('c', 1000)]);
-    expect(_car(ledger).periodsPaid, 9);
+    // Another 10,000 a month before period 10's day: held for it (預繳
+    // 1 期), what is owed not lowered before then.
+    ledger.entryCommands.save([_paid('d', 10000)]);
+    final ahead = _car(ledger);
+    expect((ahead.periodsPaid, ahead.paidAhead), (9, 1));
+    expect(ahead.plan, (first: 10000, last: 10000, interest: 0));
     _sameInKernel(ledger);
-    // The composer proposes the next period for a plain transfer into
-    // the loan (R82-1a), and none for a repayment opened again.
-    final form = ComposeForm(
-      ledger,
-      type: EntryType.transfer,
-      draft: ledger.transferDrafts.payInto('car', amount: 9000),
-    );
-    expect(form.loanPeriod, 10);
+    // A small extra says no period and pays none: principal paid ahead.
+    ledger.entryCommands.save([_paid('c', 1000)]);
+    expect((_car(ledger).periodsPaid, _car(ledger).paidAhead), (9, 1));
+    _sameInKernel(ledger);
+    // A repayment opened again proposes none.
     final again = ComposeForm(
       ledger,
       type: EntryType.transfer,
@@ -459,6 +481,26 @@ void main() {
     _save(form);
     final terms = ledger.loanOf('car')!;
     expect((terms.months, terms.changedOn), (10, before));
+    _sameInKernel(ledger);
+  });
+
+  test('R92-7: 一般還款 keeps a period the person typed', () {
+    final ledger = _book();
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.repay(
+        'car',
+        principal: 30000,
+        interest: 0,
+        period: 8,
+      ),
+    )..loanPeriod = 9;
+    expect(form.prepaid, isNotNull);
+    form.plainRepay = true;
+    expect(form.loanPeriod, 9);
+    _save(form);
+    expect(ledger.entries.all.single.loanPeriod, 9);
     _sameInKernel(ledger);
   });
 }
