@@ -259,6 +259,8 @@ final class RecurringForm {
     byHand: old?.byHand ?? const {},
     openFrom: old?.openFrom,
     firstDue: old?.firstDue,
+    // Worked out from its bookings, never chosen here (R83-1).
+    movedBack: old?.movedBack,
   );
 
   /// How often it comes, such as 每月 5 日.

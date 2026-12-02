@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/settings_page.dart';
 import 'package:expense_tracker/src/app/shell.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/keys.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
@@ -133,5 +134,46 @@ void main() {
     await show(tester, PlatformServices(quick: quick));
     expect(find.byKey(Keys.save), findsOneWidget);
     expect(quick.value, isNull, reason: 'taken');
+  });
+
+  testWidgets('FIX-R53e: an entry saved tells nothing that follows the '
+      "book's settings and builds the shell no more", (tester) async {
+    final ledger = demoLedger();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: AppShell(ledger: ledger),
+      ),
+    );
+    await tester.pumpAndSettle();
+    var told = 0;
+    ledger.settings.changes.addListener(() => told++);
+    var shells = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is AppShell) shells++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    for (var i = 0; i < 3; i++) {
+      ledger.entryCommands.add(
+        Entry(
+          id: 'save$i',
+          date: ledger.today,
+          type: EntryType.expense,
+          amount: 50,
+          account: ledger.accounts.main,
+          category: ledger.categories.forEntries(income: false).first.name,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+    debugOnRebuildDirtyWidget = null;
+    expect(told, 0, reason: 'PhoneBroker.keepInStep follows only these');
+    expect(shells, 0);
+    // The settings changing, or the book read again, still tell it.
+    ledger.settingsCommands.setBroker(const BrokerSettings(discount: 2800));
+    expect(told, 1);
+    ledger.resetTo(demoLedger());
+    expect(told, 2);
+    await tester.pumpAndSettle();
   });
 }
