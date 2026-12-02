@@ -9,6 +9,11 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../model/compose_form.dart';
+import '../../../core/ledger/ledger.dart' show LoanPrepay;
+import '../../../core/messages/validation_messages.dart';
+
+import 'package:ledger_loans/model/words.dart' show prepayName;
+
 import '../../../core/messages/installment_messages.dart';
 
 import 'package:design/display/date.dart';
@@ -157,6 +162,7 @@ extension ComposerFields on ComposerState {
                   : const SizedBox.shrink(),
               dateCard(),
             ),
+          if (form.repaysLoan) ..._loanRows(),
           _noteRow(),
         ];
       case ComposeMode.lend:
@@ -164,6 +170,46 @@ extension ComposerFields on ComposerState {
       case ComposeMode.investment:
         return InvestmentFields(this).build(context);
     }
+  }
+
+  /// A repayment into a loan: the period it pays (D144), proposed by the
+  /// draft and changed here; and, when it pays more principal than its
+  /// periods ask, whether that shortens the term or lowers the payment
+  /// (D145), asked until chosen.
+  List<Widget> _loanRows() {
+    final period = form.loanPeriod;
+    return [
+      const SizedBox(height: Space.s3),
+      PickCard(
+        icon: Glyph.hourglass,
+        label: LoanFormWords.period,
+        value: period == null ? '—' : LoanFormWords.periodOf(period),
+        onTap: () async {
+          final value = await askAmount(LoanFormWords.period, period ?? 1);
+          if (value != null) {
+            update(() {
+              form.loanPeriod = value > 0 ? value : null;
+            });
+          }
+        },
+      ),
+      if (form.prepaid != null) ...[
+        const SizedBox(height: Space.s3),
+        Text(LoanFormWords.prepay, style: mutedBody),
+        const SizedBox(height: Space.s1),
+        Wrap(
+          spacing: Space.s2,
+          children: [
+            for (final kind in LoanPrepay.values)
+              ChoicePill(
+                label: prepayName(kind),
+                selected: form.prepay == kind,
+                onTap: () => update(() => form.prepay = kind),
+              ),
+          ],
+        ),
+      ],
+    ];
   }
 
   /// The two accounts of a transfer side by side, each with what it will
