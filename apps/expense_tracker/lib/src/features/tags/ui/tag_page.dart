@@ -61,11 +61,13 @@ class TagPage extends StatelessWidget {
     );
   }
 
+  /// The others to merge into: every tag, those only on 預定 entries too
+  /// (review 88, R88-5).
   List<String> _others() => [
-    for (final (other, _, _)
+    for (final other
         in merchant
-            ? ledger.reportService.merchantStats
-            : ledger.reportService.tagStats)
+            ? [for (final (m, _, _) in ledger.reportService.merchantStats) m]
+            : ledger.reportService.tags)
       if (other != name) other,
   ];
 
