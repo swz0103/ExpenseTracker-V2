@@ -211,7 +211,8 @@ void main() {
     );
   });
 
-  test('R76-3 (E/F): with no count of its own, a lump sum counts ahead', () {
+  test('R76-3 (E/F), D149: with no count of its own, a lump sum pays its '
+      'period and lowers what is left', () {
     const p = 1000000, rate = 200, months = 240;
     final s = loanSchedule(
       amount: p,
@@ -234,7 +235,8 @@ void main() {
       paid: paid,
       terms: (owed: owed, rate: rate, months: months, repay: LoanRepay.even),
     );
-    expect(count, greaterThan(60));
+    // The lump sum is one period, not dozens (review 89, 4).
+    expect(count, 13);
     final plan = currentLoanPlan(
       owed: owed,
       rate: rate,
@@ -244,8 +246,15 @@ void main() {
       today: today,
       paid: paid,
     )!;
-    // The shortened term's payment, the one the bank keeps (縮短年限).
-    expect(plan.first, inInclusiveRange(s[12].payment - 10, s[12].payment));
+    // 降低月付金, the bank's usual reading of a lump sum with no answer:
+    // what is left over the months left.
+    final lowered = loanSchedule(
+      amount: owed,
+      rate: rate,
+      months: months - 13,
+      repay: LoanRepay.even,
+    )!.first.payment;
+    expect(plan.first, inInclusiveRange(lowered - 10, lowered + 10));
     // A late payer catching up two months in one payment.
     expect(
       paymentsMade(
@@ -283,14 +292,15 @@ void main() {
       );
       expect(r.made, r.truth, reason: 'after $n');
     }
-    // One beyond its period's payment is a prepayment, all principal.
+    // One beyond its period's payment pays its period; the rest is
+    // principal paid ahead, no period (D149).
     final count = paymentsMade(
       _start,
       due(0).add(const Duration(days: 1)),
       whole: [(day: due(0), amount: 30000)],
       terms: (owed: 90000, rate: 0, months: 12, repay: LoanRepay.principal),
     );
-    expect(count, 3);
+    expect(count, 1);
   });
 
   test('R76-5 (H): a last period paid nine tenths leaves a last plan', () {
