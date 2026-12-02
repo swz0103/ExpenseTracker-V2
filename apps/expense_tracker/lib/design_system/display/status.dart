@@ -16,7 +16,8 @@ import 'package:design/status_look.dart';
 import 'package:design/theme.dart';
 
 import '../../src/core/ledger/rules/budget_rules.dart';
-import '../../src/core/ledger/rules/recurring_rules.dart';
+
+import 'package:ledger_recurring/calc/period_status.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';

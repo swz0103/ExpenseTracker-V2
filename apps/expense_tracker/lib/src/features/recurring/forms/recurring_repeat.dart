@@ -6,7 +6,9 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
-import '../model/recurring_schedule.dart';
+
+import 'package:ledger_recurring/calc/recurring_schedule.dart';
+
 import '../model/recurring_form.dart';
 
 import 'package:design/display/date.dart';

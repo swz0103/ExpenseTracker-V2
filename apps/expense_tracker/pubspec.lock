@@ -231,6 +231,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ledger_recurring:
+    dependency: "direct main"
+    description:
+      path: "../../modules/recurring"
+      relative: true
+    source: path
+    version: "0.1.0"
   ledger_reports:
     dependency: "direct main"
     description:

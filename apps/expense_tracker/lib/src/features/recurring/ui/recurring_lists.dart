@@ -19,7 +19,9 @@ import 'package:design/words/words.dart';
 
 import '../../../core/messages/recurring_messages.dart'
     show pausedHint, unratedItemsWords;
-import '../model/subscriptions.dart' show perMonth;
+
+import 'package:ledger_recurring/calc/subscriptions.dart' show perMonth;
+
 import 'recurring_rows.dart';
 import 'recurring_page.dart';
 

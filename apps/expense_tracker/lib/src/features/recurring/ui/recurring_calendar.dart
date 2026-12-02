@@ -1,3 +1,5 @@
+import '../model/ledger_recurring.dart';
+
 import 'package:core/time/utc_days.dart';
 import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
@@ -13,8 +15,10 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
 import '../../../core/widgets/problem_note.dart';
-import '../model/recurring_schedule.dart';
-import '../model/recurring_totals.dart';
+
+import 'package:ledger_recurring/calc/recurring_schedule.dart';
+import 'package:ledger_recurring/calc/recurring_totals.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
@@ -333,8 +337,7 @@ class _DayItemsState extends State<RecurringDayItems> {
     final allSettled = items.isNotEmpty && items.every((x) => x.settled);
     final overdue = items.any((x) => !x.settled) && away < 0;
     final total = RecurringTotals(
-      ledger.recurring,
-      ledger.recurringService,
+      LedgerRecurring(ledger),
       today: ledger.today,
     ).onDay(items);
     final when = away == 0

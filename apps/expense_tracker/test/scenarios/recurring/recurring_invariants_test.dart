@@ -2,10 +2,12 @@
 // yearly; paused, ended; some with past bookings) in a book whose "today" is
 // 2026-11-24; every invariant is checked for each seed and a failure is cut
 // down to a minimal item set.
+import 'package:expense_tracker/src/features/recurring/model/ledger_recurring.dart';
+
 import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/recurring/model/recurring_schedule.dart';
+import 'package:ledger_recurring/calc/recurring_schedule.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
     show reminderBookOf;
 import 'package:flutter_test/flutter_test.dart';
@@ -320,7 +322,7 @@ void main() {
             );
           }
           for (var m = 8; m <= 12; m++) {
-            final plan = monthPlan(l.recurring, l.recurringService, 2026, m);
+            final plan = monthPlan(LedgerRecurring(l), 2026, m);
             for (final k in plan.keys.toList()..sort()) {
               for (final x in plan[k]!) {
                 b.write(
@@ -451,7 +453,7 @@ void main() {
         final l = bookOf(items, history);
         for (final item in l.recurring.all) {
           for (var m = 3; m <= 12; m++) {
-            final plan = monthPlan(l.recurring, l.recurringService, 2026, m);
+            final plan = monthPlan(LedgerRecurring(l), 2026, m);
             final shown = <String>{
               for (final k in plan.keys)
                 for (final x in plan[k]!)
@@ -495,7 +497,7 @@ void main() {
         final l = bookOf(items, history);
         for (final item in l.recurring.where2()) {
           for (var m = 1; m <= 10; m++) {
-            final plan = monthPlan(l.recurring, l.recurringService, 2026, m);
+            final plan = monthPlan(LedgerRecurring(l), 2026, m);
             for (final k in plan.keys.toList()..sort()) {
               for (final x in plan[k]!) {
                 if (x.item.id != item.id || x.settled || x.day.isAfter(today)) {

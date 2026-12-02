@@ -1,0 +1,23 @@
+name: ledger_recurring
+description: "The recurring module: when an item falls due (its schedule and where each day stands), what the fixed spending comes to a year and a month, and the pages of 定期交易."
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.4
+dependencies:
+  flutter:
+    sdk: flutter
+  core:
+    path: ../../packages/core
+  design:
+    path: ../../packages/design
+  kernel:
+    path: ../../packages/kernel
+  ledger_entries:
+    path: ../../packages/ledger/entries
+  shell:
+    path: ../../packages/shell
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
