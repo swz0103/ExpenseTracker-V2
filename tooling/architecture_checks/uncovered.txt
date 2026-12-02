@@ -14,5 +14,4 @@ src/app/demo/launch.dart::_HomeHandle
 src/app/demo/launch.dart::_HomeScreen
 src/app/demo/launch.dart::_OtherApp
 src/app/demo/launch.dart::_PreviewLaunchState
-src/features/budgets/ui/budgets.dart::_NoBudget
 src/features/recurring/ui/recurring_lists.dart::RecurringPaused
