@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:ledger_recurring/model/recurring.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
@@ -76,7 +77,7 @@ void main() {
     );
     await showMain(tester, book);
     await tapDay(tester, 9);
-    expect(find.text('銀行 · 第一期之前，不用記'), findsOneWidget);
+    expect(find.text('銀行 · 開始記這筆之前，不用記'), findsOneWidget);
     expect(find.text('美元 · 到期'), findsOneWidget);
     expect(find.text('入帳'), findsOneWidget);
     expect(find.text('略過'), findsOneWidget);
@@ -87,7 +88,9 @@ void main() {
     await tapDay(tester, 9);
     expect(find.text('到期'), findsNothing);
     expect(find.text('入帳'), findsNothing);
-    expect(find.text('過了 11 天'), findsOneWidget);
+    // Nothing to book: not 過了 11 天 (R90-4).
+    expect(find.text('不用記'), findsOneWidget);
+    expect(find.text('過了 11 天'), findsNothing);
   });
 
   testWidgets('R87-4: a day\'s 合計 is its spending, its income apart', (
@@ -115,5 +118,75 @@ void main() {
     await tapDay(tester, 5);
     expect(find.text('16 天後 · 合計 12,000 · 收入 50,000'), findsOneWidget);
     expect(find.textContaining('62,000'), findsNothing);
+  });
+
+  testWidgets('R90-2: an item that ended before it was added, and a start '
+      'set back, are not said to be before their first period', (tester) async {
+    big(tester);
+    Recurring item(String id, {DateTime? end}) => Recurring(
+      id: id,
+      name: id,
+      amount: 100,
+      day: 9,
+      account: 'bank',
+      category: id,
+      start: DateTime.utc(2026, 1, 9),
+      end: end,
+    );
+    final book = FakeBook(
+      [item('ended', end: DateTime.utc(2026, 9, 30)), item('back')],
+      opens: {
+        'ended': DateTime.utc(2026, 10, 1),
+        'back': DateTime.utc(2026, 10, 1),
+      },
+    );
+    await showMain(tester, book);
+    await tester.tap(find.byTooltip(Words.previousMonth));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 9);
+    expect(find.text('銀行 · 開始記這筆之前，不用記'), findsNWidgets(2));
+    expect(find.textContaining('第一期'), findsNothing);
+  });
+
+  testWidgets('R90-4: a day with nothing to book says so, not how long ago '
+      'nor what it comes to', (tester) async {
+    big(tester);
+    Recurring item(String id, int amount) => Recurring(
+      id: id,
+      name: id,
+      amount: amount,
+      day: 5,
+      account: 'bank',
+      category: id,
+      start: DateTime.utc(2026, 1, 5),
+    );
+    final a = item('a', 800);
+    final b = item('b', 1200);
+    final opens = {
+      'a': DateTime.utc(2026, 10, 1),
+      'b': DateTime.utc(2026, 10, 1),
+    };
+    await showMain(tester, FakeBook([a, b], opens: opens));
+    await tester.tap(find.byTooltip(Words.previousMonth));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 5);
+    expect(find.text('不用記'), findsOneWidget);
+    expect(find.textContaining('過了'), findsNothing);
+    expect(find.textContaining('合計'), findsNothing);
+    // Booked mixed with not asked for: the booked one's words.
+    final mixed = FakeBook(
+      [a, b],
+      opens: {'b': DateTime.utc(2026, 10, 1)},
+      booked: {
+        'a': {DateTime.utc(2026, 9, 5): bookingOf(a, DateTime.utc(2026, 9, 5))},
+      },
+    );
+    await tester.pumpWidget(const SizedBox());
+    await showMain(tester, mixed);
+    await tester.tap(find.byTooltip(Words.previousMonth));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 5);
+    expect(find.text('已入帳'), findsOneWidget);
+    expect(find.textContaining('合計'), findsNothing);
   });
 }

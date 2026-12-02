@@ -109,4 +109,25 @@ void main() {
     expect(find.text('4,800'), findsOneWidget);
     expect(find.text('3,840'), findsNothing);
   });
+
+  testWidgets('R90-5: a month of another year says its year', (tester) async {
+    big(tester);
+    await showMain(tester);
+    for (var i = 0; i < 12; i++) {
+      await tester.tap(find.byTooltip(Words.previousMonth));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('2025 年 10 月'), findsOneWidget);
+    expect(find.text('2025 年 10 月要扣'), findsOneWidget);
+    await tester.tap(find.text('回到今天'));
+    await tester.pumpAndSettle();
+    expect(find.text('10 月'), findsOneWidget);
+    expect(find.textContaining('2026'), findsNothing);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byTooltip(Words.nextMonth));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('2027 年 1 月'), findsOneWidget);
+    expect(find.text('2027 年 1 月要扣'), findsOneWidget);
+  });
 }

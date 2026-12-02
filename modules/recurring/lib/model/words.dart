@@ -19,10 +19,14 @@ abstract final class RecurringWords {
   static const addFirst = '新增固定交易';
 
   // The month and its cells.
-  static String month(int month) => '$month 月';
+  /// The month shown, with its year when it is not this year (R90-5):
+  /// 「10 月」, 「2025 年 10 月」.
+  static String month(int month, {int? year}) =>
+      year == null ? '$month 月' : '$year 年 $month 月';
   static const backToToday = '回到今天';
   static const notYetTaken = '還沒扣';
-  static String takenIn(int month) => '$month 月要扣';
+  static String takenIn(int month, {int? year}) =>
+      '${RecurringWords.month(month, year: year)}要扣';
   static const yearlyCell = '固定支出/年 ›';
   static String opens(String label) => '$label ›';
 
@@ -48,9 +52,15 @@ abstract final class RecurringWords {
   static String notAgain(String words) => '$words · 不會再記';
   static const book = '入帳';
 
-  /// A day before an item's first open month: nothing reminds of it or
-  /// books it (R87-1).
-  static const notAsked = '第一期之前，不用記';
+  /// A day before the first month the book asks for an item's days in
+  /// (R87-1): before the item was added, or before its first booking was
+  /// written in a book kept from before. Not 「第一期之前」: a start set
+  /// back, or an item that ended before it was added, has periods there
+  /// (R90-2).
+  static const notAsked = '開始記這筆之前，不用記';
+
+  /// Over a day whose items are all not asked for (R90-4).
+  static const nothingToBook = '不用記';
 
   /// Beside 入帳 on a day due: let the day go without booking it.
   static const skipDay = '略過';
