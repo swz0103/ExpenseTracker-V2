@@ -11,6 +11,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/visit_messages.dart';
 
 import 'package:design/words/done_messages.dart';
 
@@ -183,7 +184,12 @@ class TagPage extends StatelessWidget {
               )
             else ...[
               if (merchant)
-                _VisitsCard(name: name, visits: entries, menu: menu)
+                _VisitsCard(
+                  name: name,
+                  visits: entries,
+                  today: ledger.today,
+                  menu: menu,
+                )
               else
                 TagSummaryCard(ledger: ledger, project: project!, menu: menu),
               Padding(
@@ -226,24 +232,35 @@ class TagPage extends StatelessWidget {
   }
 }
 
-/// A merchant's card: 去過 N 次, when last and first.
+/// A merchant's card: 去過 N 次, when last and first, of the spending
+/// that counts [today], as the 商家 list counts it (review 97, R97-3); a
+/// 預定 visit and income at the shop are listed below, not counted. With
+/// none yet: 還沒去過, and the next 預定 day when there is one.
 class _VisitsCard extends StatelessWidget {
   const _VisitsCard({
     required this.name,
     required this.visits,
+    required this.today,
     required this.menu,
   });
 
   final String name;
   final List<Entry> visits;
+  final DateTime today;
   final Widget menu;
 
   @override
   Widget build(BuildContext context) {
     final color = nameColor(name);
     final ink = deepOf(color);
-    final last = visits.first.date;
-    final first = visits.last.date;
+    final been = [
+      for (final e in visits)
+        if (e.type == EntryType.expense && countsOn(e.date, today)) e,
+    ];
+    final ahead = [
+      for (final e in visits)
+        if (!countsOn(e.date, today)) e,
+    ];
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Space.s5,
@@ -278,7 +295,7 @@ class _VisitsCard extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '${visits.length}',
+                        text: '${been.length}',
                         style: const TextStyle(
                           fontSize: TextSize.hero,
                           fontWeight: FontWeight.w800,
@@ -296,8 +313,11 @@ class _VisitsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.s2),
                 Text(
-                  '最近 ${formatMd(last)} · '
-                  '第一次 ${formatYMd(first)}',
+                  visitsLine(
+                    latest: been.firstOrNull?.date,
+                    first: been.lastOrNull?.date,
+                    next: ahead.lastOrNull?.date,
+                  ),
                   style: TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w700,
@@ -336,7 +356,12 @@ class _RenameSheetState extends State<_RenameSheet> {
   }
 
   void _done() {
-    final typed = _text.text.trim().replaceFirst(RegExp('^#'), '');
+    // A tag's # is how it is shown, not its name; a merchant's is its own
+    // (「#1 咖啡」, review 97, R97-6).
+    final trimmed = _text.text.trim();
+    final typed = widget.merchant
+        ? trimmed
+        : trimmed.replaceFirst(RegExp('^#'), '');
     EditGuard.close(context, typed.isEmpty ? null : typed);
   }
 

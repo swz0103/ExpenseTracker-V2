@@ -289,6 +289,14 @@ void main() {
     await go(tester, ['更多', '標籤與商家', '商家', '台電']);
     expect(find.text('紀錄'), findsWidgets);
     expect(find.textContaining('1,800'), findsWidgets);
+    // Not been yet: 0 visits and the day it is planned for (R97-3).
+    expect(
+      find.text(
+        '還沒去過 · 預定 ${formatMd(ledger.today.add(const Duration(days: 20)))}',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('0 次', findRichText: true), findsOneWidget);
     // Another renamed to it: merged, and said so.
     await go(tester, ['~返回']);
     await go(tester, ['星巴克']);
@@ -296,5 +304,20 @@ void main() {
     await rename(tester, '台電');
     expect(at('台電'), both);
     expect(find.text('已把「星巴克」合併到「台電」'), findsOneWidget);
+  });
+
+  testWidgets('review 97, R97-6: a merchant\'s leading # is its own: 完成 '
+      'unchanged renames nothing', (tester) async {
+    ledger = book();
+    ledger.entryCommands.renameMerchant('星巴克', '#1 咖啡');
+    final mine = at('#1 咖啡');
+    expect(mine, isNotEmpty);
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家', '商家', '#1 咖啡']);
+    await go(tester, ['~更多選項', '改名']);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(at('#1 咖啡'), mine);
+    expect(at('1 咖啡'), isEmpty);
   });
 }

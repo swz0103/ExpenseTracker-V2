@@ -164,7 +164,7 @@ void main() {
     await open(tester, backups: _SavingBackupManager(fails: true));
     await export(tester, monthCount());
     // A StateError is nothing the person can act on: failureNote's words.
-    expect(find.text('下載失敗，可在診斷匯出詳細資料'), findsOneWidget);
+    expect(find.text('匯出失敗，可在診斷匯出詳細資料'), findsOneWidget);
   });
 
   testWidgets('匯入 offers a CSV file and e-invoices', (tester) async {
