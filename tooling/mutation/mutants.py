@@ -562,8 +562,8 @@ M('cardsummary',CSM,'if (!e.date.isBefore(year)) thisYear += part;','if (e.date.
 M('cardsummary',CSM,'if (e.mark == mark) return e.amount;','if (e.mark == mark) return -e.amount;')  # 19
 M('cardsummary',CSM,'if (e.date.isAfter(end)) sinceClose += part;','if (!e.date.isBefore(end)) sinceClose += part;')  # 20
 M('cardsummary',CSM,'late final int debt = -_balances.balance(card.id);','late final int debt = _balances.balance(card.id);')
-M('cardsummary',CSM,'int get closingDay => card.schedule.closingDayOn(BusinessDate.of(today));','int get closingDay => card.schedule.closingDay;')
-M('cardsummary',CSM,'int get dueDay => card.schedule.dueDayOn(BusinessDate.of(today));','int get dueDay => card.schedule.dueDay;')
+M('cardsummary',CSM,'int get closingDay => card.schedule.closingDay;','int get closingDay => card.closingDay ?? 1;')
+M('cardsummary',CSM,'int get dueDay => card.schedule.dueDay;','int get dueDay => card.schedule.dueDayOn(BusinessDate.of(today));')
 M('cardsummary',CSM,'reward ? otherIncomeCategory : feeCategory','reward ? feeCategory : otherIncomeCategory')
 M('cardsummary',CSM,'late final int pending = plans.fold(0, (sum, e) => sum + unbilledOf(e));','late final int pending = plans.fold(0, (sum, e) => sum - unbilledOf(e));')
 M('cardsummary',CSM,'if (e.account != card.id) return 0;','')
