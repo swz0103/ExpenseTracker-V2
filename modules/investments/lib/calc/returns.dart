@@ -121,27 +121,6 @@ final class Returns {
     return xirr(flows);
   }
 
-  /// The shares of [code] held on the eve of [day]: those held now, less
-  /// every change from [day] on that counts [today], as the holdings take
-  /// them.
-  int sharesBefore(String code, DateTime day) =>
-      _sharesBefore(code, countedOn(book.tradesInBookOrder(code), today), day);
-
-  /// [sharesBefore], from [counted], the trades of [code] that count.
-  int _sharesBefore(String code, Iterable<Entry> counted, DateTime day) {
-    var shares = book.holding(code)?.shares ?? 0;
-    for (final e in counted) {
-      if (e.date.isBefore(day)) continue;
-      shares -= switch (e.type) {
-        EntryType.buy => e.shares,
-        EntryType.sell => -e.shares,
-        EntryType.dividend => e.shares,
-        _ => 0,
-      };
-    }
-    return shares;
-  }
-
   /// The cash dividends expected in the next twelve months: each one paid in
   /// the last twelve, per share then, times the shares held now, a year on.
   /// A guess from the book alone, not from what the companies announced.

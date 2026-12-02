@@ -43,20 +43,6 @@ final class WholeBookReturns {
     return xirr(flows);
   }
 
-  int sharesBefore(String code, DateTime day) {
-    var shares = ledger.holdings.byCode(code)?.shares ?? 0;
-    for (final e in countedOn(tradesOf(code), today)) {
-      if (e.date.isBefore(day)) continue;
-      shares -= switch (e.type) {
-        EntryType.buy => e.shares,
-        EntryType.sell => -e.shares,
-        EntryType.dividend => e.shares,
-        _ => 0,
-      };
-    }
-    return shares;
-  }
-
   List<DividendGuess> expectedDividends() {
     final since = yearBefore(today);
     final found = <DividendGuess>[];

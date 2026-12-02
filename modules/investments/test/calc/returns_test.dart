@@ -105,13 +105,6 @@ void main() {
       expect(returns.nextDividend('0056')?.month, DateTime.utc(2027));
       expect(returns.nextDividend('2330'), isNull);
     });
-
-    test('the shares held on the eve of a day', () {
-      final returns = Returns(book, today: book.today);
-      expect(returns.sharesBefore('0056', DateTime.utc(2025, 10, 1)), 0);
-      expect(returns.sharesBefore('0056', DateTime.utc(2026, 1, 15)), 2000);
-      expect(returns.sharesBefore('9999', DateTime.utc(2026)), 0);
-    });
   });
 
   group("R98-2: this month's dividend, once booked, is not expected", () {
@@ -215,7 +208,6 @@ void main() {
     final returns = Returns(book, today: book.today);
     expect(returns.rate(code: '2330'), isNull);
     expect(returns.rate(), isNull);
-    expect(returns.sharesBefore('2330', DateTime.utc(2026)), 1);
   });
 
   test('a sold-out stock is expected to pay nothing', () {
