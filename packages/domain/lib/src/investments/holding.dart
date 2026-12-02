@@ -1,6 +1,11 @@
-import 'package:domain/investments.dart' show unitsPerShare;
 import 'package:core/money/price.dart' show timesPrice;
 
+import 'lot_math.dart' show unitsPerShare;
+
+/// A stock as the trades leave it: the shares still held, what they cost
+/// and are worth at the reference close, the day's change, the dividends
+/// it paid and what selling made. The book replays it; the investments
+/// module reads it.
 final class Holding {
   const Holding(
     this.code,

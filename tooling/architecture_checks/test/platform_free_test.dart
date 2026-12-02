@@ -24,6 +24,8 @@ const platformFree = [
   'modules/recurring/lib/model',
   'modules/cards/lib/calc',
   'modules/cards/lib/model',
+  'modules/investments/lib/calc',
+  'modules/investments/lib/model',
   'packages/ledger/postings/lib',
   'packages/ledger/trade_costs/lib',
 ];

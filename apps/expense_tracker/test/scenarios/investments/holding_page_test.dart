@@ -4,9 +4,10 @@ library;
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
-import 'package:expense_tracker/src/features/investments/ui/holding_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/investments_pages.dart';
 
 void main() {
   testWidgets('INV-03: a close of 128.5 is shown as 128.5, not 129', (
@@ -41,15 +42,15 @@ void main() {
       MaterialApp(
         theme: appTheme(),
         home: Scaffold(
-          body: HoldingPage(
-            ledger: ledger,
-            code: '2330',
-            nav: Nav(
+          body: holdingPage(
+            ledger,
+            Nav(
               open: (_) {},
               back: () {},
               compose: ({type = EntryType.expense, entry, draft}) async {},
               showEntry: (_) {},
             ),
+            '2330',
           ),
         ),
       ),
@@ -104,15 +105,15 @@ void main() {
       MaterialApp(
         theme: appTheme(),
         home: Scaffold(
-          body: HoldingPage(
-            ledger: ledger,
-            code: '2330',
-            nav: Nav(
+          body: holdingPage(
+            ledger,
+            Nav(
               open: (_) {},
               back: () {},
               compose: ({type = EntryType.expense, entry, draft}) async {},
               showEntry: (_) {},
             ),
+            '2330',
           ),
         ),
       ),
@@ -162,15 +163,15 @@ void main() {
         MaterialApp(
           theme: appTheme(),
           home: Scaffold(
-            body: HoldingPage(
-              ledger: ledger,
-              code: '2330',
-              nav: Nav(
+            body: holdingPage(
+              ledger,
+              Nav(
                 open: (_) {},
                 back: () {},
                 compose: ({type = EntryType.expense, entry, draft}) async {},
                 showEntry: (_) {},
               ),
+              '2330',
             ),
           ),
         ),
@@ -294,15 +295,15 @@ void main() {
       MaterialApp(
         theme: appTheme(),
         home: Scaffold(
-          body: HoldingPage(
-            ledger: ledger,
-            code: '1101',
-            nav: Nav(
+          body: holdingPage(
+            ledger,
+            Nav(
               open: (_) {},
               back: () {},
               compose: ({type = EntryType.expense, entry, draft}) async {},
               showEntry: (_) {},
             ),
+            '1101',
           ),
         ),
       ),

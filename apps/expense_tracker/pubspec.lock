@@ -231,6 +231,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ledger_investments:
+    dependency: "direct main"
+    description:
+      path: "../../modules/investments"
+      relative: true
+    source: path
+    version: "0.1.0"
   ledger_loans:
     dependency: "direct main"
     description:

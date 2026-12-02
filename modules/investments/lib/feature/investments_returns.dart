@@ -8,22 +8,20 @@ import 'package:design/paint.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/shown_amounts.dart';
-
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
-import '../model/dividend_outlook.dart';
-import 'investments.dart';
+import '../calc/dividend_outlook.dart';
+import '../model/investments_book.dart';
+import '../model/words.dart';
 
 /// 預計配息: the next twelve months as bars, each stacked by holding, the
 /// monthly average dashed across; a tap on a month lists what it holds.
 /// Guessed from the past year's dividends and the shares held now.
 class InvestReturns extends StatefulWidget {
-  const InvestReturns({super.key, required this.ledger});
+  const InvestReturns({super.key, required this.book});
 
-  final Ledger ledger;
+  final InvestmentsBook book;
 
   @override
   State<InvestReturns> createState() => _ReturnsState();
@@ -71,7 +69,7 @@ class _ReturnsState extends State<InvestReturns> {
     Map<String, Color> colour,
     int picked,
   ) => Semantics(
-    label: '預計配息長條圖，點一個月份看那個月',
+    label: InvestWords.outlookChart,
     child: LayoutBuilder(
       builder: (context, box) => GestureDetector(
         onTapDown: (d) => setState(
@@ -92,7 +90,7 @@ class _ReturnsState extends State<InvestReturns> {
             sums: outlook.sums,
             average: outlook.total / 12,
             picked: picked,
-            hidden: widget.ledger.amounts.hidden,
+            hidden: widget.book.amountsHidden,
             words: AppColors.muted,
             rule: AppColors.line,
             band: tintOf(Palette.gold, 0.18),
@@ -104,19 +102,19 @@ class _ReturnsState extends State<InvestReturns> {
 
   @override
   Widget build(BuildContext context) {
-    final ledger = widget.ledger;
-    final guesses = returnsOf(ledger).expectedDividends();
+    final book = widget.book;
+    final guesses = book.returns.expectedDividends();
     if (guesses.isEmpty) {
       return const Padding(
         padding: EdgeInsets.only(top: Space.s4),
         child: EmptyState(
           glyph: Glyph.dividend,
           color: Palette.gold,
-          message: '記下領到的股息後，這裡會推估接下來 12 個月的配息',
+          message: InvestWords.noOutlook,
         ),
       );
     }
-    final outlook = DividendOutlook.of(guesses, ledger.today);
+    final outlook = DividendOutlook.of(guesses, book.today);
     final months = outlook.months;
     final colour = {
       for (final (i, code) in outlook.order.indexed)
@@ -129,7 +127,7 @@ class _ReturnsState extends State<InvestReturns> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Space.s4),
-        _ReturnsHeading(ledger: ledger, outlook: outlook),
+        _ReturnsHeading(book: book, outlook: outlook),
         const SizedBox(height: Space.s2),
         _chart(outlook, colour, picked),
         const SizedBox(height: Space.s1),
@@ -139,17 +137,20 @@ class _ReturnsState extends State<InvestReturns> {
           spacing: 14,
           children: [
             Text(
-              '- - - 每月平均 ${ledger.money(average.round())}',
+              InvestWords.monthlyAverage(book.money(average.round())),
               style: mutedSmall,
             ),
             if (first >= 0)
-              Text('${months[first].month} 月是下一次', style: mutedSmall),
+              Text(
+                InvestWords.nextMonth(months[first].month),
+                style: mutedSmall,
+              ),
           ],
         ),
         if (picked >= 0 && outlook.sums[picked] > 0) ...[
           const SizedBox(height: Space.s2),
           _MonthChips(
-            ledger: ledger,
+            book: book,
             outlook: outlook,
             colour: colour,
             month: picked,
@@ -157,7 +158,7 @@ class _ReturnsState extends State<InvestReturns> {
         ],
         const Padding(
           padding: EdgeInsets.only(top: Space.s3, left: Space.half),
-          child: Text('依去年同月的配息推估，實際以公司公告為準', style: mutedSmall),
+          child: Text(InvestWords.guessNote, style: mutedSmall),
         ),
       ],
     );
@@ -167,9 +168,9 @@ class _ReturnsState extends State<InvestReturns> {
 /// 預計配息's heading: the months it covers on the left, 合計約 the twelve
 /// months' total on the right.
 class _ReturnsHeading extends StatelessWidget {
-  const _ReturnsHeading({required this.ledger, required this.outlook});
+  const _ReturnsHeading({required this.book, required this.outlook});
 
-  final Ledger ledger;
+  final InvestmentsBook book;
   final DividendOutlook outlook;
 
   @override
@@ -184,15 +185,18 @@ class _ReturnsHeading extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                '預計配息',
+                InvestWords.outlook,
                 style: TextStyle(
                   fontSize: TextSize.heading,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               Text(
-                '${months.first.month} 月 – '
-                '${last.year == ledger.today.year ? '' : '明年 '}${last.month} 月',
+                InvestWords.span(
+                  months.first.month,
+                  last.month,
+                  nextYear: last.year != book.today.year,
+                ),
                 style: mutedSmall,
               ),
             ],
@@ -201,9 +205,9 @@ class _ReturnsHeading extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Text('合計約', style: mutedSmall),
+            const Text(InvestWords.aboutInAll, style: mutedSmall),
             Text(
-              ledger.money(outlook.total),
+              book.money(outlook.total),
               style: TextStyle(
                 fontSize: TextSize.large,
                 fontWeight: FontWeight.w800,
@@ -220,13 +224,13 @@ class _ReturnsHeading extends StatelessWidget {
 /// The picked month's chips: its total, then what each holding pays in it.
 class _MonthChips extends StatelessWidget {
   const _MonthChips({
-    required this.ledger,
+    required this.book,
     required this.outlook,
     required this.colour,
     required this.month,
   });
 
-  final Ledger ledger;
+  final InvestmentsBook book;
   final DividendOutlook outlook;
 
   /// Each holding's colour in the stacks, by its code.
@@ -241,14 +245,16 @@ class _MonthChips extends StatelessWidget {
     runSpacing: 8,
     children: [
       _Chip(
-        '${outlook.months[month].month} 月 · 約 '
-        '${ledger.money(outlook.sums[month])}',
+        InvestWords.monthAbout(
+          outlook.months[month].month,
+          book.money(outlook.sums[month]),
+        ),
         bold: true,
       ),
       for (final code in outlook.order)
         if (outlook.byMonth[month][code] case final v?)
           _Chip(
-            '${outlook.names[code]}  ${ledger.money(v)}',
+            '${outlook.names[code]}  ${book.money(v)}',
             color: colour[code],
           ),
     ],
