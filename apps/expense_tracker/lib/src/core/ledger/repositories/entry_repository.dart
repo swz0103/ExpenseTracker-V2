@@ -89,6 +89,17 @@ abstract interface class EntryReader {
   /// followed entry by entry, or too many changes ago), so the figure is
   /// worked out again.
   List<EntryChange>? changesOf(String account, int since);
+
+  /// A number that changes whenever an entry naming a stock is added,
+  /// taken away or changed, and whenever the book changes in a way not
+  /// followed entry by entry.
+  int get holdingsVersion;
+
+  /// The stocks an entry of which was added, taken away or changed since
+  /// [holdingsVersion] was [since]: those whose holdings a replay must
+  /// work out again. Null when the book changed in a way not followed
+  /// entry by entry since.
+  Set<String>? holdingsChangedSince(int since);
 }
 
 /// An entry added to the book or taken away from it
@@ -276,8 +287,29 @@ final class EntryRepository implements EntryReader {
   /// How many changes of an account [changesOf] can at least follow.
   static const _logged = 64;
 
+  /// Changes to the entries naming a stock, counted.
+  var _holdingChanges = 0;
+
+  /// The count of [_holdingChanges] each stock's entries last changed at.
+  final _holdingChanged = <String, int>{};
+
+  @override
+  int get holdingsVersion => _generation << 32 | _holdingChanges;
+
+  @override
+  Set<String>? holdingsChangedSince(int since) {
+    if (since >> 32 != _generation) return null;
+    final from = since & 0xffffffff;
+    if (from == _holdingChanges) return const {};
+    return {
+      for (final MapEntry(:key, :value) in _holdingChanged.entries)
+        if (value > from) key,
+    };
+  }
+
   /// Notes that [e] was [added] or taken away.
   void _touch(Entry e, {required bool added}) {
+    if (e.holding case final code?) _holdingChanged[code] = ++_holdingChanges;
     for (final account in _accountsOf(e)) {
       final count = (_changes[account] ?? 0) + 1;
       _changes[account] = count;
