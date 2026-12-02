@@ -25,7 +25,7 @@ void main() {
         BookTopic.market,
       });
       await tapDay(tester, 25);
-      expect(find.text('5 天後 · 合計 50,999'), findsOneWidget);
+      expect(find.text('5 天後 · 合計 999 · 收入 50,000'), findsOneWidget);
       expect(find.text('銀行 · 5 天後'), findsNWidgets(2));
     });
 

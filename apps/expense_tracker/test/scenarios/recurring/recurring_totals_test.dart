@@ -74,8 +74,9 @@ void main() {
       5: [Due(netflix, day5, null)],
     };
     expect(totalsOf(l).toCome(settled), 480);
-    // A day's items, income too: 480 + 50,000.
-    expect(totalsOf(l).onDay(plan[5]!), 50480);
+    // A day's spending, its income apart (R87-4): 480, and 50,000.
+    expect(totalsOf(l).onDay(plan[5]!, income: false), 480);
+    expect(totalsOf(l).onDay(plan[5]!, income: true), 50000);
   });
 
   test('a year of each spending item; one with no rate is left out of the '
