@@ -5,8 +5,9 @@
 (written by `integration_test/bench_test.dart`) and fails the emulator
 workflow when one is exceeded or missing. Keys are the bench's report keys:
 `10k_` / `100k_` prefix the 10,000 and 100,000 entry runs, none means 3,600.
-A dotted key reads a field of a nested frame-timing report (`save` is the
-`watchPerformance` summary taken while one entry is saved).
+A dotted key reads a field of a nested frame-timing report (`save` holds
+each `watchPerformance` field's median over seven saves, one timeline
+each; see "The save frame (CI-3)" below).
 
 ## Source of the numbers
 
@@ -57,6 +58,37 @@ other three 48–89 ms with the host busy. The limit stays 60.
 Which `save` field the "frame build after save" figure came from was not
 recorded with the measurements; the average frame build time is assumed (the
 worst frame would be a flakier gate). Check against a real run.
+
+### The save frame (CI-3)
+
+A save draws one frame, so until CI-3 `save.average_frame_build_time_millis`
+was one sample (「掉格 0/1」 in the job's table). Run 46788812933 (6b5c3e7)
+failed with 5.48 ms > 4 (`save`) and 5.30 ms > 5 (`10k_save`); the same code
+gave 2.1 and 2.0 ms at f728b17, and 1.6 and 1.7 ms at 34469f1. One frame on
+a shared runner's emulator is noise, not a regression.
+
+Now `saveFrames` (integration_test/bench_test.dart) saves seven times per
+book (`saveRuns`), each in its own `watchPerformance` timeline, and reads
+the host in the two quiet windows around each, as `timeHeld` does (PSI and
+steal from `/proc` where the app can read them, else the timed loop; not
+`timeHeld` itself, whose 1 ms timer would run on the isolate whose frame is
+measured). The runs go through `mediansOf`, as `returns_gate` does: each
+field of `save` is its median over the saves the witness did not mark
+contended; with fewer than three clean, up to eleven saves are taken, and
+if still fewer than three are clean the median is over all of them
+(`judged_on: all`). A busy emulator therefore still gives a figure that
+`check_bench.dart` gates against the same limit, never a skip. The counts
+(`frame_count`, missed frames, collections) are summed, the frame lists
+joined, and `run_build_ms` / `run_contended` keep each save's build time
+and verdict in order (the job's table prints them). `save_shown_us` and
+`save_kept_us` stay the first save's, as before.
+
+The limits stay 4 / 5 / 13 ms. The single samples of good runs (1.6–2.1 ms
+at 3.6k and 10k) are what the median of seven estimates, and the limits are
+about twice them, as everywhere above. A change that makes every save's
+frame slower moves the median as it moved the one sample, so what the gate
+caught it still catches; what it no longer fails on is one slow frame among
+seven. Lower the limits once a few runs give the medians.
 
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory
