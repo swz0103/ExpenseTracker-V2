@@ -235,11 +235,24 @@ class _ImportPageState extends State<ImportPage> {
     Navigator.of(context).pop();
   }
 
-  /// Ticks the entry at [index], or unticks it, by its line.
+  /// Ticks the entry at [index], or unticks it, by its line. A purchase
+  /// of the file unticked unticks its refunds in the file; a refund
+  /// ticked ticks its purchase: one is not booked without the other
+  /// (review 91, R91-4).
   void _toggle(int index) => setState(() {
-    final line = _found!.lineOf(index);
+    final found = _found!;
+    final line = found.lineOf(index);
     _leftAsDoubtful.remove(line);
-    if (!_left.remove(line)) _left.add(line);
+    if (_left.remove(line)) {
+      if (found.purchaseOfPlace(index) case final purchase?) {
+        _left.remove(found.lineOf(purchase));
+      }
+    } else {
+      _left.add(line);
+      for (final refund in found.refundsOfPlace(index)) {
+        _left.add(found.lineOf(refund));
+      }
+    }
   });
 
   /// Books the line of [id] the other way, and ticks it (D147).

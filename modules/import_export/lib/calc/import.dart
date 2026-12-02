@@ -141,9 +141,36 @@ final class Import {
     };
   }
 
+  /// The places of [entries] that are refunds of the entry at [place]
+  /// (review 91, R91-4).
+  Set<int> refundsOfPlace(int place) => {
+    for (final (i, e) in entries.indexed)
+      if (e.refundOf == entries[place].id) i,
+  };
+
+  /// The place of the purchase in [entries] the refund at [place] takes
+  /// back; null when it takes back one of the book, or is no refund.
+  int? purchaseOfPlace(int place) {
+    final of = entries[place].refundOf;
+    if (of == null) return null;
+    final i = entries.indexWhere((e) => e.id == of);
+    return i < 0 ? null : i;
+  }
+
   /// This import with only the entries at [kept] (their places in
-  /// [entries]), and only the new accounts and categories those use.
+  /// [entries]), and only the new accounts and categories those use. A
+  /// refund of a purchase of this import left out is left out with it
+  /// (review 91, R91-4): booked, it would take back nothing the book
+  /// holds. The preview unticks it with its purchase.
   Import only(Set<int> kept) {
+    final dropped = {
+      for (final (i, e) in entries.indexed)
+        if (!kept.contains(i)) e.id,
+    };
+    kept = {
+      for (final i in kept)
+        if (!dropped.contains(entries[i].refundOf)) i,
+    };
     final chosen = [
       for (final (i, e) in entries.indexed)
         if (kept.contains(i)) e,
