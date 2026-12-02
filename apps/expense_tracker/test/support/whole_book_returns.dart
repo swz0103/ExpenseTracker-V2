@@ -65,14 +65,14 @@ final class WholeBookReturns {
       // A month up to this one whose cash dividend is booked is paid
       // (R98-2).
       final paid = {
-        for (final e in tradesOf(h.code))
+        for (final e in countedOn(tradesOf(h.code), today))
           if (e.type == EntryType.dividend &&
               !e.isReduction &&
               e.dividendNet > 0 &&
               !monthStart(e.date).isAfter(monthStart(today)))
             monthStart(e.date),
       };
-      for (final e in tradesOf(h.code)) {
+      for (final e in countedOn(tradesOf(h.code), today)) {
         if (e.type != EntryType.dividend || e.isReduction) continue;
         if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
         final then = ledger.holdings.sharesOn(
@@ -99,7 +99,7 @@ final class WholeBookReturns {
   List<int> payingMonths(String code) {
     final since = monthsAfter(today, -24);
     return {
-      for (final e in tradesOf(code))
+      for (final e in countedOn(tradesOf(code), today))
         if (e.type == EntryType.dividend &&
             !e.isReduction &&
             e.dividendNet > 0 &&

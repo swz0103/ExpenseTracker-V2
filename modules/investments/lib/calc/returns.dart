@@ -172,7 +172,9 @@ final class Returns {
   List<DividendGuess> _guessed(Holding h) {
     final since = yearBefore(today);
     final thisMonth = monthStart(today);
-    final trades = book.tradesOf(h.code);
+    // Only what counts today: a dividend an old book dated later is not
+    // yet paid, so nothing to expect a year on (review 98, R98-3).
+    final trades = countedOn(book.tradesOf(h.code), today).toList();
     // The months up to this one whose cash dividend is already in the book:
     // their guess is paid, not to come (review 98, R98-2), so 下次 names
     // what 預計配息 shows next.
@@ -221,12 +223,9 @@ final class Returns {
     final since = monthsAfter(today, -24);
     return List<int>.unmodifiable(
       {
-        for (final e in book.tradesInBookOrder(code))
-          if (e.type == EntryType.dividend &&
-              !e.isReduction &&
-              e.dividendNet > 0 &&
-              e.date.isAfter(since))
-            e.date.month,
+        // Only what counts today, as the guesses (R98-3).
+        for (final e in countedOn(book.tradesInBookOrder(code), today))
+          if (_isCash(e) && e.date.isAfter(since)) e.date.month,
       }.toList()..sort(),
     );
   }();
