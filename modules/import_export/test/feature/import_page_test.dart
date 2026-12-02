@@ -401,5 +401,41 @@ void main() {
       );
       expect(book.entries.where((e) => e.refundOf == 'f'), isEmpty);
     });
+
+    testWidgets('R94-2: with only answers to keep, the button and the note '
+        'say so, not 匯入 0 筆', (tester) async {
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
+      );
+      book.entries.add(held);
+      // Tall enough for every line to be drawn.
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pasted(tester, signed);
+      // Every line left out: the three purchases and the asked one.
+      final ticks = find.byType(TickSwitch);
+      expect(ticks, findsNWidgets(4));
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(ticks.at(i));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('沒有勾選的紀錄'), findsNothing);
+      await tap(tester, importMarkOnlyWords(1));
+      expect(find.text(importDoneWords(0, 1)), findsOneWidget);
+      expect(find.text('已記下 1 筆消費是改記的'), findsOneWidget);
+      expect(book.entries.single.mark, EntryMark.readAsSpending);
+    });
+  });
+
+  test('R94-2: the note names what was added and what was noted', () {
+    expect(importDoneWords(3, 0), '已匯入 3 筆紀錄');
+    expect(importDoneWords(3, 1), '已匯入 3 筆紀錄，並記下 1 筆消費是改記的');
+    expect(importMarkOnlyWords(2), '記下 2 筆是改記的');
   });
 }

@@ -1,6 +1,8 @@
 import 'package:core/fx/dated_figures.dart' show FoundOn;
-import 'package:design/display/amount.dart' show currencyName, groupDigits;
+import 'package:design/display/amount.dart'
+    show CountUnit, countOf, currencyName, groupDigits;
 import 'package:design/display/date.dart' show formatMd, formatYMd;
+import 'package:design/words/done_messages.dart';
 import 'package:design/words/words.dart';
 import 'package:domain/data_exchange.dart'
     show
@@ -182,6 +184,22 @@ String importMaybeBookedWords(Entry held) =>
     '正數支出，帳上有同一筆消費（${formatMd(held.date)} ${held.merchant}）：'
     '勾選記成它的退款；'
     '若那筆就是這行改記成的支出，取消勾選，那筆會記下是改記的';
+
+/// The import's button when nothing is ticked but [marked] asked lines
+/// were left out: what tapping it does, keep those answers (review 94,
+/// R94-2). Backing out is the page's back, which keeps nothing.
+String importMarkOnlyWords(int marked) =>
+    '記下 ${countOf(marked, CountUnit.entries)}是改記的';
+
+/// What the note says once the import is kept: the [entries] added and
+/// the [marked] purchases noted as booked from a line (review 94, R94-2).
+String importDoneWords(int entries, int marked) => switch ((entries, marked)) {
+  (_, 0) => DoneWords.imported(entries),
+  (0, _) => '已記下 ${countOf(marked, CountUnit.entries)}消費是改記的',
+  _ =>
+    '${DoneWords.imported(entries)}，'
+        '並記下 ${countOf(marked, CountUnit.entries)}消費是改記的',
+};
 
 /// The offer, under such a line, to book it the other way: as spending
 /// ([spending]) or back as income.
