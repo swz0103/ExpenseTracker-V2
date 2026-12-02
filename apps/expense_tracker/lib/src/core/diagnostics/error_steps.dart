@@ -33,6 +33,10 @@ abstract final class ErrorSteps {
   /// written: the network is asked instead.
   static const marketCache = '行情快取';
 
+  /// The bank's rate board came back but could not be read (F22): the
+  /// rates kept stay.
+  static const rateBoard = '讀取匯率牌告';
+
   /// The phone's copy of past closing prices could not be read or
   /// written: fetched again.
   static const priceHistory = '歷史股價快取';
