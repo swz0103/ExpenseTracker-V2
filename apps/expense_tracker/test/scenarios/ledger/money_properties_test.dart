@@ -4,7 +4,8 @@
 // subcategories (D54), a refund that mirrors its purchase (D65), a
 // month-end forecast never below nothing (D64).
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/accounts/model/card_summary.dart';
+import 'package:expense_tracker/src/app/ledger_cards.dart';
+import 'package:ledger_cards/calc/card_summary.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,10 +84,7 @@ void main() {
         now = d;
         final s = CardSummary.of(
           l.account('card'),
-          statements: l.statementService,
-          balances: l.balanceService,
-          entries: l.entries,
-          accounts: l.accounts,
+          book: LedgerCards(l),
           today: d,
         );
         if (s.debt + s.pending != bought) {

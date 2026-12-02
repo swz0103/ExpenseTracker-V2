@@ -30,6 +30,9 @@ $checks = @(
     @{ Path = 'modules/import_export'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The recurring module: Flutter for its pages; booking stays with the app.
     @{ Path = 'modules/recurring'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The cards module: Flutter for the card's page; paying a statement
+    # and booking instalments stay with the app.
+    @{ Path = 'modules/cards'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'packages/ledger/postings'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'packages/ledger/trade_costs'; Dirs = @('lib', 'test'); Coverage = $true },
     # The screens' contribution points: a Flutter package without timing gates.
