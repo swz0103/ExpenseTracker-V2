@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:design/dialogs.dart' show confirm;
+import 'package:design/dialogs.dart' show ChoiceTone, DialogBlock, DialogChoice;
+import 'package:design/keys.dart';
+import 'package:design/components/panels.dart' show showPanel;
+import 'package:design/words/words.dart';
 import 'package:design/feedback.dart' show showNote;
 
 import '../../../core/ledger/ledger.dart';
@@ -26,8 +29,9 @@ final class HeldBookings {
     BuildContext context,
     RecurringCommands commands,
     int booked,
-    List<HeldBooking> held,
-  ) async {
+    List<HeldBooking> held, {
+    DateTime? today,
+  }) async {
     if (booked > 0) showNote(context, autoBooked(booked));
     final fresh = [
       for (final h in held)
@@ -42,24 +46,58 @@ final class HeldBookings {
         if (!h.confirmable) h,
     ];
     if (asked.isNotEmpty && context.mounted) {
-      final ok = await confirm(
-        context,
-        heldTitle,
-        heldConfirm,
-        body: heldBody(asked),
-      );
-      if (ok) {
+      final answer = await _ask(context, heldBody(asked, today: today));
+      final waiting = asked.fold(0, (sum, h) => sum + h.days.length);
+      if (answer == _Answer.book) {
         var count = 0;
         for (final h in asked) {
           count += commands.bookDays(h.item, h.days);
         }
         if (context.mounted && count > 0) {
-          showNote(context, heldBooked(count));
+          showNote(context, heldBooked(count, left: waiting - count));
         }
+      } else if (answer == _Answer.skip) {
+        for (final h in asked) {
+          commands.skipAll(h.item, h.days);
+        }
+        if (context.mounted) showNote(context, heldSkipped(waiting));
       }
     }
     if (refused.isNotEmpty && context.mounted) {
-      await notice(heldRefusedTitle, refused.map(heldLine).join('\n'));
+      await notice(
+        heldRefusedTitle,
+        refused.map((h) => heldLine(h, today: today)).join('\n'),
+      );
     }
   }
 }
+
+/// The answers to [heldTitle].
+enum _Answer { book, skip }
+
+/// Asks [heldTitle] over [body]: 全部入帳, 全部略過 (R95-4), or neither.
+Future<_Answer?> _ask(BuildContext context, String body) => showPanel<_Answer>(
+  context,
+  (context) => DialogBlock(
+    title: heldTitle,
+    body: body,
+    choices: [
+      DialogChoice(
+        Words.cancel,
+        key: Keys.confirmCancel,
+        onTap: () => Navigator.of(context).pop(),
+      ),
+      DialogChoice(
+        heldSkipAll,
+        key: Keys.heldSkipAll,
+        onTap: () => Navigator.of(context).pop(_Answer.skip),
+      ),
+      DialogChoice(
+        heldConfirm,
+        key: Keys.confirm,
+        tone: ChoiceTone.main,
+        onTap: () => Navigator.of(context).pop(_Answer.book),
+      ),
+    ],
+  ),
+);
