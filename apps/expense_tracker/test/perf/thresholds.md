@@ -439,6 +439,28 @@ judged"; the figures below are of the former least of three).
 
 What is left held is the garbage collection of the 100,000 entries made.
 
+## A CSV export on the computer (`export_block`, review 86 R86-1)
+
+Not an emulator figure: `test/perf/export_gate_test.dart` runs in the
+ordinary `flutter test`. It exports 全部 of the demo book with 100,000
+entries more (a transfer every tenth, a split every seventh) twice: once
+at once, as the sheet did before (`toCsv` on the main isolate), and once as
+the sheet does now (`exportOf` takes the entries and the accounts they
+name; `writeApart` sends them to a worker isolate 1,000 entries at a time,
+the screen drawn whenever 8 ms are spent, and the worker writes the file
+and hands it back whole). It gates the longest time the main isolate was
+held, as a share of the export at once, with the batch writes' limit
+(judged as above, "How a timing gate is judged").
+
+| measured (9 pairs, Linux host under other agents' load, 2026-12-02) | limit |
+|---|---|
+| at once: held 1,198–1,491 ms; apart: held 19–82 ms; share 0.015–0.065, median 0.027 | 0.045 (the batch writes') |
+
+Sent to the worker in one message, the 100,000 entries held the main isolate
+about 220–400 ms while they were copied; hence the chunks. What is left held
+is taking the accounts (one pass over the entries) and the collections the
+worker's writing causes in the heap the isolates share.
+
 ## A backup's read on the computer (`backup_read_block`, D41)
 
 Not an emulator figure: `test/perf/backup_read_gate_test.dart` runs in the

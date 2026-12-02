@@ -131,6 +131,7 @@ void installModules(Contributions contributions, ModuleHost host) {
           error is PickedFileTooLarge ? error.maxBytes : null,
       readApart: readApart,
       sliceDue: sliceDue,
+      writeApart: writeApart,
     ),
   );
 }
