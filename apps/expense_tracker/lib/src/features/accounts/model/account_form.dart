@@ -6,6 +6,7 @@
 
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
+import 'package:core/percent/percent.dart' show rateText;
 import 'package:domain/credit_cards.dart' show CardSchedule;
 
 import 'package:design/display/amount.dart';
