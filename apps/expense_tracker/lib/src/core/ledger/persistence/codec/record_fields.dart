@@ -5,7 +5,7 @@
 // are when the record is written again, so a record edited here does not
 // lose what a later version put in it.
 
-import 'record_json.dart' show prepayUnread;
+import 'record_json.dart' show markUnread, prepayUnread;
 
 /// The fields read of each collection's records, by collection name;
 /// `_v` and `_at`, the row's own version and time, are the data source's.
@@ -123,6 +123,7 @@ const recordFields = <String, Set<String>>{
 final _unread = <String, bool Function(Map<String, Object?>)>{
   'loanPrepay': (json) => prepayUnread(json['loanPrepay']),
   'loanTermsSeal': (json) => prepayUnread(json['loanPrepay']),
+  'mark': (json) => markUnread(json['mark']),
 };
 
 /// The row's own fields, kept by the data source beside each record.

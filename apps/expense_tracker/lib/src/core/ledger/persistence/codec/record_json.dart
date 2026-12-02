@@ -326,6 +326,11 @@ Entry entryFromJson(
 /// entry read).
 final _marks = EntryMark.values.asNameMap();
 
+/// Whether a kept entry `mark` is one this version does not know (R84-9):
+/// it is then read as none, and kept as a later version wrote it, so an
+/// edit here does not drop it (as an app before this one drops 改記支出).
+bool markUnread(Object? value) => value != null && !_marks.containsKey(value);
+
 String _same(SameValues? same, String text) =>
     same == null ? text : same.text(text);
 
