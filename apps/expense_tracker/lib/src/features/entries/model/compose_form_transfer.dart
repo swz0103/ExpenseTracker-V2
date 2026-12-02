@@ -175,7 +175,9 @@ extension TransferFields on ComposeForm {
       repay: kept?.repay,
       payFrom: kept?.payFrom,
       start: kept?.start,
-      changedOn: months == kept?.months ? kept?.changedOn : date,
+      // The shortened term written as the months is bookkeeping, not the
+      // bank changing its terms: the change day stays (review 89, 3).
+      changedOn: kept?.changedOn,
       anchor: kept?.anchor,
       prepay: choice,
     );
