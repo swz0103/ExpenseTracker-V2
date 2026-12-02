@@ -6,10 +6,11 @@ import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_card.dart';
-import 'package:expense_tracker/src/features/accounts/ui/card_page.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/card_due_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../support/card_page.dart';
 
 /// A card closing on the 25th, due on the 15th, with 25,000 spent on 9/20:
 /// billed by the statement closing 9/25, due Thursday 10/15 (a business
@@ -79,10 +80,7 @@ void main() {
   testWidgets('the card page says it is overdue', (tester) async {
     await _show(
       tester,
-      SizedBox(
-        height: 2400,
-        child: CardPage(ledger: late, accountId: 'card', nav: _nav),
-      ),
+      SizedBox(height: 2400, child: cardPage(late, _nav, 'card')),
     );
     expect(find.text(overdue), findsOneWidget);
   });
@@ -131,10 +129,8 @@ void main() {
   });
 
   group('D22: the days left read the same on the card page and the list', () {
-    Widget page(Ledger book) => SizedBox(
-      height: 2400,
-      child: CardPage(ledger: book, accountId: 'card', nav: _nav),
-    );
+    Widget page(Ledger book) =>
+        SizedBox(height: 2400, child: cardPage(book, _nav, 'card'));
     Widget card(Ledger book) =>
         AccountCard(ledger: book, account: book.account('card'));
 
