@@ -8,11 +8,26 @@ final class Budget {
   const Budget(
     this.category,
     this.limit, {
-    this.warning = 80,
+    this.warning = defaultWarning,
     this.carry = false,
     this.since,
     this.earlier = const [],
   });
+
+  /// The share a budget warns at unless it is set otherwise.
+  static const defaultWarning = 80;
+
+  /// The shares the budget form offers to warn at; the writing rule
+  /// (`budgetIssues`) takes any from 1% to 100%.
+  static const warningChoices = [70, 80, 90, 100];
+
+  /// The shares the form shows for a budget that warns at [warning]:
+  /// [warningChoices], with [warning] in its place among them when it is
+  /// none of them, as a budget restored or imported may be (review 81 #5).
+  static List<int> warningChoicesWith(int warning) =>
+      warningChoices.contains(warning)
+      ? warningChoices
+      : ([...warningChoices, warning]..sort());
 
   /// A category name, [allSpending] for the total, or `#` and a
   /// tag for the spending carrying it, such as `#旅遊`.
