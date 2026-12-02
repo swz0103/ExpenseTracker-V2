@@ -6,8 +6,8 @@ import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
-import 'package:ledger_import_export/calc/import_file.dart';
-import 'package:ledger_import_export/model/words.dart';
+import '../calc/import_file.dart';
+import '../model/words.dart';
 
 /// What the import preview says of how a file was read: the lines it
 /// left out, and the way its 支出 were read.

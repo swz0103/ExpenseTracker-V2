@@ -4,8 +4,6 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';

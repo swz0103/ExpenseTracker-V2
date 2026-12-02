@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:ledger_import_export/calc/import_file.dart'
     show CsvRead, Import, readCsvText, sliceDueOn;
 import 'package:ledger_import_export/model/import_book.dart';
+import 'package:ledger_import_export/model/import_reads.dart'
+    as reads
+    show addImport;
+import 'package:ledger_import_export/model/import_reads.dart' hide addImport;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/services/entry_validator.dart' show TradeRun;
@@ -155,13 +159,60 @@ final class _Trades implements TradeCheck {
   void add(Entry entry) => _run.add(entry);
 }
 
-/// Adds what [found] holds with [commands], its new accounts and categories
-/// with its entries, as one change; the [Undo] takes it back (D82).
-Undo addImport(EntryCommands commands, Import found) => commands.addAll(
-  found.entries,
-  accounts: found.accounts,
-  categories: found.categories,
+/// What an import reads of [ledger] ([LedgerImports]): its readers,
+/// services and rules, and the entries lately deleted.
+LedgerImports importBookOf(Ledger ledger) => LedgerImports(
+  accountReader: ledger.accounts,
+  categoryReader: ledger.categories,
+  entryReader: ledger.entries,
+  queries: ledger.entryQueryService,
+  validator: ledger.entryValidator,
+  marketData: ledger.marketData,
+  recurring: ledger.recurring,
+  trashed: [for (final t in ledger.trash.all) t.entry],
+  today: ledger.today,
+  newId: ledger.newId,
 );
+
+/// What 匯入與匯出 reads and changes of [ledger] ([ImportReads]): an
+/// import's reads made anew for each read ([importBookOf]), the open
+/// accounts, the one change through the entries' commands, and [files]
+/// (the backup manager's, when the phone has one: modules.dart).
+final class LedgerImportReads extends LedgerImportWrites
+    implements ImportReads {
+  LedgerImportReads(this.ledger, {this.files}) : super(ledger.entryCommands);
+
+  final Ledger ledger;
+
+  @override
+  final ImportFiles? files;
+
+  @override
+  ImportBook importBook() => importBookOf(ledger);
+
+  @override
+  List<Account> get openAccounts => ledger.accounts.open;
+}
+
+/// The entries' [commands] as an import adds to them ([ImportWrites]).
+class LedgerImportWrites implements ImportWrites {
+  LedgerImportWrites(this.commands);
+
+  final EntryCommands commands;
+
+  @override
+  Undo addAll(
+    List<Entry> entries, {
+    List<Account> accounts = const [],
+    List<Category> categories = const [],
+  }) => commands.addAll(entries, accounts: accounts, categories: categories);
+}
+
+/// Adds what [found] holds with [commands] (the module's `addImport`), its
+/// new accounts and categories with its entries, as one change; the
+/// [Undo] takes it back (D82).
+Undo addImport(EntryCommands commands, Import found) =>
+    reads.addImport(LedgerImportWrites(commands), found);
 
 /// [readCsvText] on a worker isolate, as the import page reads a long
 /// file (`importCsvApart`'s `apart`).
