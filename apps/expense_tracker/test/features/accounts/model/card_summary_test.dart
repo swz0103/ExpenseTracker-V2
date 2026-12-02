@@ -732,4 +732,37 @@ void main() {
       expect((card.closingDay, card.dueDay), (10, 28));
     });
   });
+
+  test('marked entries are read from this year or the close on, whichever '
+      'is first (review 81 #7)', () {
+    Entry reward(String id, DateTime date, int amount) => Entry(
+      id: id,
+      date: date,
+      type: EntryType.income,
+      amount: amount,
+      account: 'card',
+      category: '回饋',
+      mark: EntryMark.reward,
+    );
+    final entries = [
+      reward('old', DateTime.utc(2025, 6, 1), 1),
+      reward('before', DateTime.utc(2026, 12, 15), 10),
+      reward('after', DateTime.utc(2026, 12, 22), 100),
+      reward('new', DateTime.utc(2027, 1, 5), 1000),
+    ];
+    // In January the last close (20 December) is before the year.
+    final january = _summary(
+      entries: entries,
+      today: DateTime.utc(2027, 1, 10),
+    );
+    expect(january.markedThisYear(EntryMark.reward), 1000);
+    expect(january.markedSinceClose(EntryMark.reward), 1100);
+    // In late December the year began before the close.
+    final december = _summary(
+      entries: entries.take(3).toList(),
+      today: DateTime.utc(2026, 12, 28),
+    );
+    expect(december.markedThisYear(EntryMark.reward), 110);
+    expect(december.markedSinceClose(EntryMark.reward), 100);
+  });
 }

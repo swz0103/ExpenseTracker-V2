@@ -84,7 +84,8 @@ export 'services/entry_query_service.dart' show EntryQueryService;
 export 'services/entry_validator.dart' show EntryValidator;
 export 'services/recurring_service.dart' show RecurringService;
 export 'services/statement_service.dart' show StatementService, payByOf;
-export 'repositories/entry_repository.dart' show EntryReader, newestFirst;
+export 'repositories/entry_repository.dart'
+    show EntryReader, entriesAfter, newestFirst;
 export 'repositories/holding_repository.dart'
     show HoldingReader, HoldingsByStatus;
 export 'repositories/market_data_repository.dart' show MarketDataReader;
