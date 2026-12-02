@@ -88,10 +88,23 @@ void main() {
       );
     });
 
-    test('merged under it, the kept limits stand', () {
+    test('merged under it, the kept limits and start stand (review 85 '
+        '#3)', () {
       final m = kept.mergedWith(from, within: true);
       expect(m.limit, 2000);
       expect(m.earlier, kept.earlier);
+      expect(m.since, kept.since);
+      // A child that began earlier does not move the parent's start back.
+      final parent = Budget(
+        '飲食',
+        5000,
+        carry: true,
+        since: DateTime.utc(2026, 12),
+      );
+      final child = Budget('早餐', 1000, since: DateTime.utc(2026, 6));
+      final merged = parent.mergedWith(child, within: true);
+      expect((merged.since, merged.limit), (DateTime.utc(2026, 12), 5000));
+      expect(merged.countsIn(2026, 8), isFalse);
     });
 
     test('a start not known counts from the first month', () {
