@@ -399,8 +399,8 @@ items:
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
-      - apps/expense_tracker/lib/src/features/recurring/model/recurring_schedule.dart
-    target: packages/ledger/recurring/lib/calc/
+      - modules/recurring/lib/calc/recurring_schedule.dart
+    target: modules/recurring/lib/calc/
     status: scattered
     plan: "recurring_schedule.dart's due periods move into recurring_service (then packages/ledger/recurring); the editor asks it."
   - id: duplicate-detection

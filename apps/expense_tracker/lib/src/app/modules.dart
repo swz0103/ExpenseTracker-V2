@@ -5,6 +5,9 @@ import 'package:ledger_import_export/feature/import_looks.dart'
     show ImportLooks;
 import 'package:ledger_import_export/model/import_reads.dart' show ImportFiles;
 import 'package:ledger_loans/feature/loans_module.dart';
+import 'package:ledger_recurring/feature/recurring_looks.dart'
+    show RecurringLooks;
+import 'package:ledger_recurring/feature/recurring_module.dart';
 import 'package:ledger_reports/feature/report_book.dart' show ReportsLooks;
 import 'package:ledger_reports/feature/reports_module.dart';
 
@@ -21,6 +24,8 @@ import '../features/accounts/forms/account_editor.dart' show ensureAccount;
 import '../features/backup/model/backup_manager.dart';
 import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
+import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
+import '../features/recurring/model/ledger_recurring.dart';
 import 'ledger_import_reads.dart';
 import 'ledger_reports.dart';
 import 'ledger_book.dart';
@@ -51,6 +56,23 @@ void installModules(Contributions contributions, ModuleHost host) {
         reports: ledger.reportService,
       );
     },
+  );
+  RecurringModule.install(
+    contributions,
+    host,
+    // The pages are given the app's book, LedgerBook (module_pages.dart).
+    reads: (book) => LedgerRecurring((book as LedgerBook).ledger),
+    looks: RecurringLooks(
+      glyphOf: iconFor,
+      refusalShown: refusalShown,
+      // The app's form, as an item is booked through the ledger; first
+      // making sure there is an account to book it to.
+      edit: (context, book, {item, on}) async {
+        final ledger = (book as LedgerBook).ledger;
+        if (!await ensureAccount(context, ledger) || !context.mounted) return;
+        await editRecurring(context, ledger, item: item, on: on);
+      },
+    ),
   );
   ReportsModule.install(
     contributions,
