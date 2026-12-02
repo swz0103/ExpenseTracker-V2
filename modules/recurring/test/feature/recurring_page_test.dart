@@ -1,5 +1,7 @@
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_recurring/feature/recurring_page.dart';
+import 'package:ledger_recurring/model/recurring.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_reads.dart';
@@ -20,6 +22,7 @@ void main() {
         BookTopic.recurring,
         BookTopic.accounts,
         BookTopic.categories,
+        BookTopic.market,
       });
       await tapDay(tester, 25);
       expect(find.text('5 天後 · 合計 50,999'), findsOneWidget);
@@ -78,5 +81,32 @@ void main() {
       await tester.tap(find.text('新增固定交易'));
       expect(book.asked, ['edit null null']);
     });
+  });
+
+  testWidgets('R87-3: a rate that arrives redraws the sums at it', (
+    tester,
+  ) async {
+    big(tester);
+    final nf = Recurring(
+      id: 'nf',
+      name: 'Netflix',
+      amount: 1000,
+      day: 25,
+      account: 'usd',
+      category: 'fun',
+      start: DateTime.utc(2026, 1, 25),
+    );
+    // US$10.00 at 32, then at 40.
+    final worths = {'nf': 320};
+    final book = FakeBook([nf], worths: worths);
+    await tester.pumpWidget(onPhone(RecurringPage(scope: book.scope())));
+    expect(find.text('320'), findsOneWidget);
+    expect(find.text('3,840'), findsOneWidget);
+    worths['nf'] = 400;
+    book.changes.notifyListeners();
+    await tester.pump();
+    expect(find.text('400'), findsOneWidget);
+    expect(find.text('4,800'), findsOneWidget);
+    expect(find.text('3,840'), findsNothing);
   });
 }
