@@ -79,8 +79,21 @@ final class RecurringCommands {
   /// save, so the months it was paused are not asked for (review 47 1);
   /// today's and later days are due as usual, and each day let go can be
   /// brought back one by one ([unskip]).
+  ///
+  /// An item never booked is asked for from this month instead (R95-6):
+  /// its first month moves up, as a first save gives it, and only this
+  /// month's days gone by are let go; the days before stay 不用記, not
+  /// hundreds of days written into [Recurring.skipped].
   void resume(Recurring item) {
-    final on = item.copyWith(active: true);
+    var on = item.copyWith(active: true);
+    if (on.movedBack == null && _recurringService.bookingsOf(on).isEmpty) {
+      final today = _context.today;
+      final first = _firstFrom(on, DateTime.utc(today.year, today.month));
+      final kept = on.firstDue;
+      if (kept == null || kept.isBefore(first)) {
+        on = on.copyWith(firstDue: first);
+      }
+    }
     final yesterday = _context.today.subtract(const Duration(days: 1));
     final missed = _recurringService.unpostedDates(
       on,

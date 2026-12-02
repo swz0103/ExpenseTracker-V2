@@ -288,6 +288,61 @@ void main() {
       );
     });
   });
+
+  group('R95-6: resuming an item never booked', () {
+    test('asks for it from this month; the days before stay 不用記, not '
+        'written into skipped', () {
+      now = day(2026, 12, 2);
+      final tea = Recurring(
+        id: 'tea',
+        name: '早餐',
+        amount: 50,
+        day: 1,
+        unit: RepeatUnit.day,
+        account: 'bank',
+        category: '居家',
+        active: false,
+        start: DateTime.utc(2025, 6, 1),
+        firstDue: DateTime.utc(2025, 6, 1),
+      );
+      final l = book(recurring: [tea]);
+      l.recurringCommands.resume(tea);
+      final item = l.recurring.all.single;
+      expect(item.active, isTrue);
+      expect(item.firstDue, day(2026, 12, 1));
+      expect(item.skipped, {day(2026, 12, 1)});
+      expect(l.recurringService.pendingDate(item), day(2026, 12, 2));
+      final november = monthPlan(LedgerRecurring(l), 2026, 11);
+      expect(november.values.expand((d) => d).every((x) => !x.asked), isTrue);
+    });
+
+    test('an item booked lets its missed days go as before', () {
+      now = day(2026, 12, 2);
+      final rent = Recurring(
+        id: 'rent',
+        name: '房租',
+        amount: 12000,
+        day: 5,
+        account: 'bank',
+        category: '居家',
+        active: false,
+        start: DateTime.utc(2026, 8, 5),
+        firstDue: DateTime.utc(2026, 8, 1),
+      );
+      final l = book(recurring: [rent]);
+      l.entryCommands.add(
+        l.recurringService.booking(rent, day: day(2026, 8, 5)).withId('aug'),
+      );
+      l.recurringCommands.resume(l.recurring.all.single);
+      final item = l.recurring.all.single;
+      expect(item.firstDue, day(2026, 8, 1));
+      expect(item.skipped, {
+        day(2026, 9, 5),
+        day(2026, 10, 5),
+        day(2026, 11, 5),
+      });
+    });
+  });
 }
 
 extension on Recurring {
