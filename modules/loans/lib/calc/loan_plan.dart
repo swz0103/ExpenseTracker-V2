@@ -1,4 +1,4 @@
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
 import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
@@ -236,6 +236,14 @@ int _duesBefore(DateTime first, DateTime day) {
 ///   principal of the period it pays, capped at its amount; one beyond
 ///   that period's payment by more than a tenth is a prepayment, all
 ///   principal.
+/// * Prepayments ([prepays], review 84, 3): on a loan whose repayments
+///   were answered 縮短年限, 降低月付金 or 一般還款 (D145), a payment of
+///   more than one and a half of its period (its principal; its payment
+///   when booked whole) is a prepayment, not periods paid ahead. It pays
+///   its period, and what it pays beyond lowers what is owed: the
+///   schedule from it on is that of what is left, at [keep] a month for
+///   a shortened term, else over the months left. Without [prepays] a
+///   payment counts for every period it covers, as before D145.
 /// * While anything is owed the last period is never made, so a last
 ///   payment a little short leaves a last period to pay.
 /// * With no payment booked, no [terms], or a loan paying interest only
@@ -258,6 +266,8 @@ int paymentsMade(
   LoanOwing? terms,
   DateTime? since,
   int? borrowed,
+  bool prepays = false,
+  int? keep,
 }) {
   final day = dayOf(today);
   final first = dayOf(start);
@@ -297,28 +307,55 @@ int paymentsMade(
   );
   var made = earlier;
   if (counted.isNotEmpty) {
-    final schedule = loanSchedule(
-      amount: terms.owed + back,
+    var owing = terms.owed + back;
+    final first = loanSchedule(
+      amount: owing,
       rate: terms.rate,
       months: terms.months - earlier,
       repay: terms.repay,
     );
-    if (schedule == null) return calendar;
+    if (first == null) return calendar;
+    var schedule = first;
     var covered = 0;
+    // The periods covered before [schedule] was worked out again.
+    var base = 0;
     var credit = 0;
     var asked = 0;
     for (final p in counted) {
-      final period = covered < schedule.length ? schedule[covered] : null;
+      final at = covered - base;
+      final period = at < schedule.length ? schedule[at] : null;
+      if (prepays &&
+          period != null &&
+          (p.whole ? period.payment : period.principal) * 3 < p.amount * 2) {
+        // A prepayment: its period, and what is left from it on.
+        owing -= credit + (p.whole ? p.amount - period.interest : p.amount);
+        covered++;
+        base = covered;
+        credit = 0;
+        asked = 0;
+        schedule =
+            loanSchedule(
+              amount: owing,
+              rate: terms.rate,
+              months: keep == null
+                  ? terms.months - earlier - covered
+                  : max(terms.months - earlier - covered, 600),
+              repay: terms.repay,
+              keep: keep,
+            ) ??
+            const [];
+        continue;
+      }
       credit +=
           p.whole &&
               period != null &&
               p.amount <= period.payment + period.payment ~/ 10
           ? min(p.amount, period.principal)
           : p.amount;
-      while (covered < schedule.length &&
-          credit + schedule[covered].principal ~/ 10 >=
-              asked + schedule[covered].principal) {
-        asked += schedule[covered].principal;
+      while (covered - base < schedule.length &&
+          credit + schedule[covered - base].principal ~/ 10 >=
+              asked + schedule[covered - base].principal) {
+        asked += schedule[covered - base].principal;
         covered++;
       }
     }
