@@ -71,4 +71,10 @@ void main() {
       [('保險', 12000), ('Netflix', 390 * 12)],
     );
   });
+
+  test('每月 is one rule, rounded half away from zero (review 81 #2)', () {
+    expect(perMonth(1200), 100);
+    expect(perMonth(1206), 101);
+    expect(perMonth(1205), 100);
+  });
 }

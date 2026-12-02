@@ -151,7 +151,8 @@ final class Preferences {
     final discount = json.whole('brokerDiscount');
     final minimumFee = json.whole('minimumFee');
     final oddLotFee = json.whole('oddLotMinimumFee');
-    _legacyBroker = discount == null && minimumFee == null && oddLotFee == null
+    _brokerFromBook = json.flag('brokerFromBook') ?? false;
+    _phoneBroker = discount == null && minimumFee == null && oddLotFee == null
         ? null
         : BrokerSettings.standard.copyWith(
             discount: discount,
@@ -354,17 +355,16 @@ final class Preferences {
   AutoLock get autoLock => _autoLock;
   var _autoLock = AutoLock.standard;
 
-  /// The broker's terms an earlier version kept on this phone (券商手續費
-  /// 折扣, D136's least fees); null when it kept none, or once brought
-  /// into the book ([forgetLegacyBroker]). Read only for that: the book
-  /// keeps them now, so a backup carries them (D146).
-  BrokerSettings? get legacyBroker => _legacyBroker;
-  BrokerSettings? _legacyBroker;
-
-  /// Forgets [legacyBroker], once the book keeps the broker's terms.
-  void forgetLegacyBroker() {
-    if (_legacyBroker == null) return;
-    _change(() => _legacyBroker = null);
+  /// The broker's terms in an earlier version's keys, never cleared, and
+  /// whether [keepBrokerFromBook] put them, until an older app rewrites.
+  BrokerSettings? get phoneBroker => _phoneBroker;
+  BrokerSettings? _phoneBroker;
+  bool get brokerFromBook => _brokerFromBook;
+  var _brokerFromBook = false;
+  void keepBrokerFromBook(BrokerSettings broker) {
+    if (_brokerFromBook && _phoneBroker == broker) return;
+    _brokerFromBook = true;
+    _change(() => _phoneBroker = broker);
   }
 
   /// A notification when a budget reaches its warning share, and again
@@ -562,10 +562,10 @@ final class Preferences {
         'updateCheckedAt': _updateCheckedAt?.toUtc().toIso8601String(),
         'updateLaterUntil': _updateLaterUntil?.toUtc().toIso8601String(),
         'updateSkipped': _updateSkipped,
-        // Kept until the book takes them over (D146).
-        'brokerDiscount': ?_legacyBroker?.discount,
-        'minimumFee': ?_legacyBroker?.minimums.boardLot,
-        'oddLotMinimumFee': ?_legacyBroker?.minimums.oddLot,
+        'brokerDiscount': ?_phoneBroker?.discount,
+        'minimumFee': ?_phoneBroker?.minimums.boardLot,
+        'oddLotMinimumFee': ?_phoneBroker?.minimums.oddLot,
+        'brokerFromBook': _brokerFromBook,
         'autoLock': _autoLock.name,
       },
       private: _privateFields,

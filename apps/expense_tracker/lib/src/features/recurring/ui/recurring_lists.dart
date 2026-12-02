@@ -18,6 +18,7 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/messages/recurring_messages.dart' show pausedHint;
+import '../model/subscriptions.dart' show perMonth;
 import 'recurring_rows.dart';
 import 'recurring_page.dart';
 
@@ -185,7 +186,7 @@ class RecurringSubscriptions extends StatelessWidget {
               onTap: () => onEdit(item: item),
               lines: [
                 '一年 ${ledger.money(yearly)}',
-                '每月 ${ledger.money(divideRounded(yearly, 12))} · '
+                '每月 ${ledger.money(perMonth(yearly))} · '
                     '佔 ${wholePercent(yearly, total)}',
               ],
             ),
@@ -210,28 +211,31 @@ class RecurringSubscriptions extends StatelessWidget {
         fontWeight: FontWeight.w800,
       ),
     ),
-    Text('平均每月 ${ledger.money(total ~/ 12)}', style: mutedSmall),
+    Text('平均每月 ${ledger.money(perMonth(total))}', style: mutedSmall),
     const SizedBox(height: Space.s4),
-    ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.small),
-      child: SizedBox(
-        height: 12,
-        child: Row(
-          children: [
-            for (final (i, (item, yearly)) in rows.indexed) ...[
-              if (i > 0) const SizedBox(width: Space.half),
-              Expanded(
-                flex: (yearly * 1000 ~/ total).clamp(1, 1000),
-                child: ColoredBox(
-                  color: recurringMark(ledger, item).$2,
-                  child: const SizedBox.expand(),
+    // Rows worth nothing are left out ([yearlyCosts]); guarded all the
+    // same, as the bar shares out [total].
+    if (total > 0)
+      ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.small),
+        child: SizedBox(
+          height: 12,
+          child: Row(
+            children: [
+              for (final (i, (item, yearly)) in rows.indexed) ...[
+                if (i > 0) const SizedBox(width: Space.half),
+                Expanded(
+                  flex: (yearly * 1000 ~/ total).clamp(1, 1000),
+                  child: ColoredBox(
+                    color: recurringMark(ledger, item).$2,
+                    child: const SizedBox.expand(),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
   ];
 }
 

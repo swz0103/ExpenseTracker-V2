@@ -16,6 +16,7 @@ import '../core/widgets/entry_tile.dart' show deleteEntries;
 import '../core/widgets/problem_note.dart';
 import '../core/platform/quick_action.dart';
 import '../core/widgets/tour.dart';
+import 'phone_broker.dart';
 import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
@@ -127,6 +128,7 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     widget.ledger.problem.addListener(_report);
     _bringBrokerIntoBook();
+    _brokerWatch.addListener(_bringBrokerIntoBook);
     widget.services.quick?.addListener(_quickAction);
     // An action the app was opened with waits for the first frame; so
     // does answering every stock's holdings, a step between frames, which
@@ -139,21 +141,23 @@ class _AppShellState extends State<AppShell> {
 
   final _betweenFrames = BetweenFrames();
 
-  /// Brings the broker's terms an earlier version kept on this phone into
-  /// the book, once (D146): from then on the book is their one source,
-  /// and the phone forgets them.
-  void _bringBrokerIntoBook() {
-    final preferences = widget.services.preferences;
-    final phone = preferences?.legacyBroker;
-    if (phone == null) return;
-    widget.ledger.settingsCommands.adoptFromPhone(phone);
-    preferences!.forgetLegacyBroker();
-  }
+  /// Keeps the book's broker terms and the phone's copy in step (D146).
+  late final _phoneBroker = PhoneBroker(
+    widget.ledger,
+    widget.services.preferences,
+  );
+  void _bringBrokerIntoBook() => _phoneBroker.keepInStep();
+
+  /// What changes the broker terms: a settings change is told as a
+  /// display change, and a reload or restore as every topic, so one topic
+  /// is enough to hear both without following every change.
+  late final _brokerWatch = widget.ledger.watch(const {Topic.accounts});
 
   @override
   void dispose() {
     _betweenFrames.stop();
     widget.services.quick?.removeListener(_quickAction);
+    _brokerWatch.removeListener(_bringBrokerIntoBook);
     widget.ledger.problem.removeListener(_report);
     super.dispose();
   }

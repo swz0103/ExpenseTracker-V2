@@ -21,12 +21,17 @@ final class BookSettingsCommands {
     _context.signal();
   }
 
-  /// Brings the phone's old preference [phone] into a book that keeps no
-  /// broker terms yet, the first time it is opened with this version; a
-  /// book with its own keeps them. Whether it was brought over.
-  bool adoptFromPhone(BrokerSettings? phone) {
-    if (phone == null || _settings.brokerKept) return false;
-    _settings.setBroker(phone);
+  /// Brings the broker terms kept on the phone, [phone], into the book:
+  /// into a book that keeps none, as when first opened with this version
+  /// or restored from a backup made before D146; or over the book's own
+  /// when [changedElsewhere], that is an older app changed the phone's
+  /// copy after the book's was last put there (FIX-R53: the newer change
+  /// wins). Otherwise the book's own terms win. Whether they were brought
+  /// over; safe to ask after every load and restore.
+  bool adoptFromPhone(BrokerSettings? phone, {bool changedElsewhere = false}) {
+    if (phone == null) return false;
+    if (_settings.brokerKept && !changedElsewhere) return false;
+    if (!_settings.setBroker(phone)) return false;
     _context.keep(WriteBatch(broker: phone));
     _context.signal();
     return true;

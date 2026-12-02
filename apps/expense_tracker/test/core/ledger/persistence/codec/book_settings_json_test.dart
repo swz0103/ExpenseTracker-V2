@@ -3,12 +3,14 @@ import 'dart:io';
 
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
+import 'package:expense_tracker/src/app/phone_broker.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/trading.dart'
     show BrokerMinimums;
 import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
+import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
@@ -174,5 +176,137 @@ void main() {
       isFalse,
     );
     expect(again.settings.broker, mine);
+  });
+
+  group('the phone keeps a copy (FIX-R53)', () {
+    Future<Preferences> phone([String? kept]) async {
+      final prefs = File('${directory.path}/preferences.json');
+      if (kept != null) prefs.writeAsStringSync(kept);
+      final opened = await Preferences.open(prefs);
+      addTearDown(() => opened.saved);
+      return opened;
+    }
+
+    /// Writes a backup of the open book and restores it into a new one.
+    Future<Ledger> backupThen(Future<void> Function() meanwhile) async {
+      final keys = (await KeyringCodec(
+        kdf: PasswordKdf.insecureForTests,
+      ).create('backup password')).unlocked;
+      final backup = File('${directory.path}/old.etbk');
+      await LedgerBackup.write(
+        store: store!,
+        keys: keys,
+        file: backup,
+        backupId: 'old',
+        createdAt: now,
+      );
+      await meanwhile();
+      final into = EncryptedDatabase.open(
+        File('${directory.path}/into.db'),
+        StorageKey.random(),
+      );
+      addTearDown(into.close);
+      await LedgerBackup.restore(
+        file: backup,
+        keys: keys,
+        into: into,
+        accept: SqlLedgerDataSource.check,
+      );
+      SqlLedgerDataSource.checkRestored(into);
+      return SqlLedgerDataSource(into, clock: clock()).load();
+    }
+
+    test('R80-P1: restoring a backup made before the move keeps the '
+        "phone's terms, not 6折", () async {
+      final ledger = await reopen();
+      final prefs = await phone(
+        '{"brokerDiscount": 2800, "minimumFee": 10, "oddLotMinimumFee": 0}',
+      );
+      final restored = await backupThen(() async {
+        PhoneBroker(ledger, prefs).keepInStep();
+        expect(ledger.settings.broker, mine);
+        await reopen(ledger);
+      });
+      expect(restored.settings.brokerKept, isFalse);
+      // The phone still has them, as the book's copy.
+      expect(prefs.phoneBroker, mine);
+      expect(prefs.brokerFromBook, isTrue);
+      PhoneBroker(restored, prefs).keepInStep();
+      expect(restored.settings.broker, mine);
+      expect(restored.settings.brokerKept, isTrue);
+    });
+
+    test("a change made in the book is copied to the phone; a restored "
+        "book's own terms win over the phone's copy", () async {
+      final ledger = await reopen();
+      ledger.settingsCommands.setBroker(mine);
+      final prefs = await phone();
+      final restored = await backupThen(() async {
+        final step = PhoneBroker(ledger, prefs)..keepInStep();
+        expect(prefs.phoneBroker, mine);
+        ledger.settingsCommands.setBroker(mine.copyWith(discount: 5000));
+        step.keepInStep();
+        expect(prefs.phoneBroker?.discount, 5000);
+        await reopen(ledger);
+      });
+      PhoneBroker(restored, prefs).keepInStep();
+      expect(restored.settings.broker, mine);
+      expect(prefs.phoneBroker, mine);
+    });
+
+    test('R80 #7: terms an older app changed on the phone win when this '
+        'version opens again', () async {
+      final ledger = await reopen();
+      ledger.settingsCommands.setBroker(mine);
+      final prefs = await phone();
+      PhoneBroker(ledger, prefs).keepInStep();
+      await prefs.saved;
+      // The older app rewrites the preferences with the keys it knows.
+      final older = await phone('{"brokerDiscount": 2000, "minimumFee": 10}');
+      expect(older.brokerFromBook, isFalse);
+      PhoneBroker(ledger, older).keepInStep();
+      expect(ledger.settings.broker.discount, 2000);
+      expect(older.brokerFromBook, isTrue);
+      final again = await reopen(ledger);
+      expect(again.settings.broker.discount, 2000);
+      // Unchanged in the older app: the book's own stay.
+      expect(
+        again.settingsCommands.adoptFromPhone(
+          older.phoneBroker,
+          changedElsewhere: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('the same terms are brought into a book once per opening', () async {
+      final ledger = Ledger(
+        today: DateTime(2026, 12),
+        accounts: const [],
+        categories: const [],
+        entries: const [],
+        holdings: const [],
+        budgets: const [],
+        recurring: const [],
+      );
+      final prefs = await phone('{"brokerDiscount": 2800, "minimumFee": 10}');
+      final step = PhoneBroker(ledger, prefs)..keepInStep();
+      expect(ledger.settings.broker.discount, 2800);
+      ledger.resetTo(
+        Ledger(
+          today: DateTime(2026, 12),
+          accounts: const [],
+          categories: const [],
+          entries: const [],
+          holdings: const [],
+          budgets: const [],
+          recurring: const [],
+        ),
+      );
+      step.keepInStep();
+      expect(ledger.settings.brokerKept, isFalse);
+      PhoneBroker(ledger, null).keepInStep();
+      expect(ledger.settings.brokerKept, isFalse);
+    });
   });
 }
