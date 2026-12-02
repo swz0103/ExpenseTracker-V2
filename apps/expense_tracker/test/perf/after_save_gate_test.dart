@@ -149,7 +149,7 @@ void main() {
       },
       limits: const {
         'balance': _balanceMost,
-        'netWorth': _balanceMost,
+        'netWorth': _worthMost,
         'trade': _tradeMost,
         'usual': _usualMost,
       },
@@ -166,13 +166,21 @@ const _small = 3600;
 /// How many tries of each a run takes the least of.
 const _tries = 7;
 
-/// The largest ratio a first balance or net-worth read after a save may
-/// take, 100k against 3.6k (thresholds.md).
-const _balanceMost = 1000.0;
+/// The largest ratio a first balance read after a save may take, 100k
+/// against 3.6k: about twice the largest measured (thresholds.md; it
+/// was 50–85 when every save built the account's balance again).
+const _balanceMost = 3.0;
+
+/// The largest ratio a first net-worth read after a save may take: about
+/// twice the largest measured (55–81 before).
+const _worthMost = 5.0;
 
 /// The largest share of one whole replay of the holdings a sale saved,
-/// edited and deleted may take.
-const _tradeMost = 1000.0;
+/// edited and deleted may take: about twice the largest measured (4.6–7.3
+/// before, when each replayed every stock twice).
+const _tradeMost = 0.6;
 
-/// The largest ratio `usual()` after a save may take.
-const _usualMost = 1000.0;
+/// The largest ratio `usual()` after a save may take: about twice the
+/// largest measured. It reads the last 90 days, so it grows with how many
+/// entries they hold (R93-12); the limit keeps it from growing further.
+const _usualMost = 45.0;
