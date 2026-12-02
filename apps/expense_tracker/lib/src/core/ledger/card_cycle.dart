@@ -38,15 +38,8 @@ final class ScheduleBilling implements BillingPolicy {
       statementOf(card, card.closingOn(day));
 
   @override
-  List<int> instalments(int total, int count) =>
-      installmentAmounts(total, count);
-
-  @override
   int billedPeriods(Account card, Entry e, DateTime at) =>
       card.billedPeriods(e, at);
-
-  @override
-  int billed(Account card, Entry e, DateTime at) => card.billed(e, at);
 }
 
 /// A card's billing cycle, by the ledger's own schedule: when its

@@ -79,13 +79,7 @@ final class _Odd implements BillingPolicy {
       statementOf(card, day.subtract(const Duration(days: 28)));
 
   @override
-  List<int> instalments(int total, int count) => [total];
-
-  @override
   int billedPeriods(Account card, Entry e, DateTime at) => 0;
-
-  @override
-  int billed(Account card, Entry e, DateTime at) => 0;
 }
 
 void main() {
@@ -131,7 +125,7 @@ void main() {
       ));
     });
 
-    test('instalments are split and billed as the card bills them', () {
+    test('instalments are billed as the card bills them', () {
       final card = _cards[1];
       final e = Entry(
         id: 'tv',
@@ -141,11 +135,8 @@ void main() {
         account: card.id,
         installments: 6,
       );
-      expect(policy.instalments(10001, 6), installmentAmounts(10001, 6));
-      expect(policy.instalments(500, 1), [500]);
       for (final day in _days(DateTime.utc(2026, 3, 1), 300)) {
         expect(policy.billedPeriods(card, e, day), card.billedPeriods(e, day));
-        expect(policy.billed(card, e, day), card.billed(e, day));
       }
     });
   });
