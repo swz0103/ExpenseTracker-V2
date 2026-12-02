@@ -58,8 +58,8 @@ abstract interface class CardBook {
   /// What the account [id] holds today.
   int balance(String id);
 
-  /// What [e] put on the account [id].
-  int effect(Entry e, String id);
+  /// What [e] put on the account [id] by today, or by the end of [at].
+  int effect(Entry e, String id, {DateTime? at});
 
   /// What the next statement bills of [e].
   int nextBilled(Entry e);
