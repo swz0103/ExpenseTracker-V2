@@ -1,4 +1,5 @@
 import 'package:design/words/words.dart';
+import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';
@@ -57,7 +58,9 @@ extension TransferFields on ComposeForm {
       }
     }
     if (editing != null || !repaysLoan) return null;
-    final progress = ledger.balanceService.loanProgress(ledger.account(to));
+    final progress = LoanProgress.of(
+      ledger.balanceService.loanStanding(ledger.account(to)),
+    );
     return progress.paysAPeriod(amount) ? progress.nextPeriod : null;
   }
 
@@ -81,7 +84,9 @@ extension TransferFields on ComposeForm {
   bool get plainRepay => _answer?.plain ?? false;
   set plainRepay(bool plain) {
     if (plain && repaysLoan && editing == null) {
-      final progress = ledger.balanceService.loanProgress(ledger.account(to));
+      final progress = LoanProgress.of(
+        ledger.balanceService.loanStanding(ledger.account(to)),
+      );
       final periods = progress.periodsCoveredBy(amount);
       if (periods > 1) loanPeriod = progress.periodsPaid + periods;
     }
@@ -125,9 +130,9 @@ extension TransferFields on ComposeForm {
     final period = loanPeriod;
     final extra = !repaysLoan || period == null || editing != null
         ? null
-        : ledger.balanceService
-              .loanProgress(ledger.account(to))
-              .prepaidBy(amount, period);
+        : LoanProgress.of(
+            ledger.balanceService.loanStanding(ledger.account(to)),
+          ).prepaidBy(amount, period);
     if (extra == null) _prepayOf[this] = null;
     return extra;
   }
@@ -141,7 +146,9 @@ extension TransferFields on ComposeForm {
   LoanTerms? get prepaidTerms {
     final kind = prepay;
     if (kind == null || prepaid == null) return null;
-    final progress = ledger.balanceService.loanProgress(ledger.account(to));
+    final progress = LoanProgress.of(
+      ledger.balanceService.loanStanding(ledger.account(to)),
+    );
     final choice = progress.prepayChoice(kind, date);
     if (choice == null) return null;
     final kept = ledger.loanOf(to);
