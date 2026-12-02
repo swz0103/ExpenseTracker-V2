@@ -116,10 +116,11 @@ void main() {
 
   testWidgets('D145: a prepayment asks shorten, lower or neither, and the '
       'answer keeps the months (review 82, 3 and 4)', (tester) async {
-    for (final (kind, payment, choice) in [
-      ('縮短年限', 10000, LoanPrepay.shorten),
-      ('降低月付金', 5000, LoanPrepay.lower),
-      ('一般還款', 5000, null),
+    for (final (kind, payment, choice, period) in [
+      ('縮短年限', 10000, LoanPrepay.shorten, 8),
+      ('降低月付金', 5000, LoanPrepay.lower, 8),
+      // 30,000 pays periods 8 to 10 in full (review 84, 4).
+      ('一般還款', 10000, null, 10),
     ]) {
       final ledger = book();
       await open(
@@ -139,14 +140,15 @@ void main() {
       expect(ledger.entries.all, isEmpty);
       await go(tester, [kind]);
       await save(tester);
-      expect(ledger.entries.all.single.loanPeriod, 8);
+      expect(ledger.entries.all.single.loanPeriod, period, reason: kind);
       final terms = ledger.loanOf('car')!;
       expect(terms.months, 12, reason: kind);
       expect(terms.prepay?.kind, choice, reason: kind);
       expect(terms.prepay?.on, choice == null ? null : today);
       expect(terms.anchor?.periods, 7);
       // 20,000 left after period 8: shortened, 2 months at 10,000;
-      // lowered or neither, the 4 months left at 5,000.
+      // lowered, the 4 months left at 5,000; neither, periods 8 to 10
+      // paid, the 2 left at 10,000.
       final plan = ledger.balanceService
           .loanProgress(ledger.account('car'))
           .plan!;

@@ -67,7 +67,7 @@ final class BookAccount {
 
   /// The repayments that say no period (review 82, 1): each its day and
   /// the principal it paid back.
-  final List<({DateTime day, int amount})> unmarked;
+  final List<({DateTime day, int amount, bool whole})> unmarked;
   final ({String kind, DateTime on, int? keep})? prepay;
 }
 
