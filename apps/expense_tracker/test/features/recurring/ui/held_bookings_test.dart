@@ -103,4 +103,68 @@ void main() {
     expect(find.text('已自動記下 1 筆定期交易'), findsOneWidget);
     expect(notices, ['定期交易未自動入帳|「房租」的帳戶已封存，11/1 起沒有自動入帳']);
   });
+
+  testWidgets('R95-4: 全部略過 lets every day asked about go', (tester) async {
+    final ledger = book();
+    final due = ledger.recurringCommands.bookDue();
+    final context = await host(tester);
+    final asking = HeldBookings(notice: (title, text) async {})
+        .tell(context, ledger.recurringCommands, due.booked, due.held);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全部略過'));
+    await tester.pumpAndSettle();
+    await asking;
+    expect(ledger.entries.length, 1);
+    expect(ledger.recurring.all.single.skipped, {
+      DateTime.utc(2026, 9, 1),
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 11, 1),
+    });
+    expect(ledger.recurringService.due, isEmpty);
+    expect(find.text('已略過 3 期，可在月曆上恢復'), findsOneWidget);
+  });
+
+  testWidgets('R95-4: a daily item with 550 days waiting says it books 62 at '
+      'once, and how many are left', (tester) async {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 12, 2),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 500000)],
+      categories: [Category('居家', 'home', 0xFF5B8DB0)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: [
+        Recurring(
+          id: 'tea',
+          name: '早餐',
+          amount: 50,
+          day: 1,
+          unit: RepeatUnit.day,
+          account: 'bank',
+          category: '居家',
+          auto: true,
+          start: DateTime.utc(2025, 6, 1),
+          firstDue: DateTime.utc(2025, 6, 1),
+        ),
+      ],
+    );
+    final due = ledger.recurringCommands.bookDue();
+    expect(due.held.single.days, hasLength(550));
+    final context = await host(tester);
+    final asking = HeldBookings(notice: (title, text) async {}).tell(
+      context,
+      ledger.recurringCommands,
+      due.booked,
+      due.held,
+      today: ledger.today,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('「早餐」550 期（2025/6/1–12/2）'), findsOneWidget);
+    expect(find.textContaining('每項一次最多記 62 期'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    await asking;
+    expect(ledger.entries.length, 62);
+    expect(find.text('已記下 62 筆定期交易，還有 488 期下次開啟時再問'), findsOneWidget);
+  });
 }
