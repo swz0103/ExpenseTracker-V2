@@ -19,7 +19,10 @@ typedef LoanMark = ({DateTime day, int period});
 
 /// What the last prepayment chose (D145): from `on`, `kind`; for
 /// [LoanPrepay.shorten] the payment ([LoanRepay.even]) or the principal
-/// a month ([LoanRepay.principal]) the bank keeps, `keep`.
+/// a month ([LoanRepay.principal]) the bank keeps, `keep`, always more
+/// than nothing. The months are never cut with it (review 82, 3): the
+/// term ends when the balance at `keep` a month does, so deleting,
+/// reducing or undoing the prepayment's entry changes the end with it.
 typedef LoanPrepayChoice = ({LoanPrepay kind, DateTime on, int? keep});
 
 /// Where a loan stands today: how many of its periods are paid, what is
@@ -36,6 +39,7 @@ final class LoanProgress {
     required this.today,
     this.anchor,
     this.marks = const [],
+    this.unmarked = const [],
     this.paid = const [],
     this.whole = const [],
     this.since,
@@ -63,6 +67,11 @@ final class LoanProgress {
   /// The repayments that say which period they pay (D144).
   final List<LoanMark> marks;
 
+  /// The repayments that say no period (review 82, 1): each its day and
+  /// the principal it paid back. A plain 轉帳 into the loan, an import, a
+  /// CSV row or one booked by an older app.
+  final List<LoanPayment> unmarked;
+
   /// The payments booked, for the fallback count ([paymentsMade]) and
   /// for what the payments booked whole hid ([owedTruly]).
   final List<LoanPayment> paid;
@@ -76,27 +85,93 @@ final class LoanProgress {
   /// How many periods are paid by [today] (D144). The design:
   ///
   /// * With an [anchor], the count is the person's: the periods they said
-  ///   were paid on its day, or the highest period a repayment on or after
-  ///   that day says it paid, whichever is more. Nothing is guessed from
-  ///   days or amounts, so a late, early, split, whole or prepaid payment,
-  ///   a rate change or a book opened mid-loan counts as it was said.
+  ///   were paid on its day, then each repayment since in the order of
+  ///   its day. One that says its period counts up to it (a period below
+  ///   the count changes nothing); one that says none (review 82, 1)
+  ///   pays the next period, unless its principal is under half of what
+  ///   one period asked before such repayments ([_least]): that is a
+  ///   small extra, not a period, but for the last that pays it off. Nothing else is guessed from days or amounts, so a late,
+  ///   early, split, whole or prepaid payment, a rate change or a book
+  ///   opened mid-loan counts as it was said; a split payment says its
+  ///   period on each part.
   /// * Without one (a book before D144), the count is still inferred from
   ///   the payment days and amounts ([paymentsMade]), with any period a
   ///   repayment says it paid as a floor; the loan's page asks for the
   ///   count (填入目前已繳期數，計算會更準).
   ///
-  /// Never more than [months].
+  /// Never more than [months], but for a shortened term, which the
+  /// balance ends ([shortened]).
   int get periodsPaid {
     final day = dayOf(today);
     final from = anchor == null ? null : dayOf(anchor!.asOf);
-    var said = 0;
-    for (final m in marks) {
-      final on = dayOf(m.day);
-      if (on.isAfter(day) || (from != null && on.isBefore(from))) continue;
-      said = max(said, m.period);
+    final said = [
+      for (final m in marks)
+        if (!dayOf(m.day).isAfter(day) &&
+            (from == null || !dayOf(m.day).isBefore(from)))
+          m,
+    ];
+    if (from == null) {
+      var count = _inferred;
+      for (final m in said) {
+        count = max(count, m.period);
+      }
+      return _capped(count);
     }
-    final count = max(anchor?.periods ?? _inferred, said);
-    return months == null ? count : min(count, months!);
+    final plain = [
+      for (final p in unmarked)
+        if (dayOf(p.day).isAfter(from) && !dayOf(p.day).isAfter(day)) p,
+    ];
+    final least = _least(said, plain);
+    final steps = <({DateTime day, int? period, bool small, int at})>[
+      for (final m in said)
+        (day: dayOf(m.day), period: m.period, small: false, at: 0),
+      for (final (i, p) in plain.indexed)
+        (
+          day: dayOf(p.day),
+          period: null,
+          small: p.amount * 2 < least,
+          at: i + 1,
+        ),
+    ];
+    // By day, and on one day the periods said first: the next period
+    // follows them.
+    steps.sort((a, b) {
+      final byDay = a.day.compareTo(b.day);
+      return byDay != 0 ? byDay : a.at - b.at;
+    });
+    // The last repayment of a loan paid off pays its last period, small
+    // or not.
+    final paidOff = (owedTruly ?? 1) <= 0;
+    var count = anchor!.periods;
+    for (final s in steps) {
+      count = switch (s.period) {
+        final period? => max(count, period),
+        null when !s.small || (paidOff && identical(s, steps.last)) =>
+          count + 1,
+        null => count,
+      };
+    }
+    return _capped(count);
+  }
+
+  int _capped(int count) =>
+      months == null || shortened ? count : min(count, months!);
+
+  /// The principal one period asks by the anchor and the periods [said],
+  /// of what was owed before the repayments that say none ([plain]) since
+  /// the last that says one: such a repayment counts from half of it.
+  int _least(List<LoanMark> said, List<LoanPayment> plain) {
+    var count = anchor?.periods ?? 0;
+    DateTime? last;
+    for (final m in said) {
+      count = max(count, m.period);
+      if (last == null || m.day.isAfter(last)) last = dayOf(m.day);
+    }
+    var before = 0;
+    for (final p in plain) {
+      if (last == null || dayOf(p.day).isAfter(last)) before += p.amount;
+    }
+    return _scheduleAfter(_capped(count), before)?.first.principal ?? 0;
   }
 
   int get _inferred {
@@ -164,21 +239,36 @@ final class LoanProgress {
   /// person's own count.
   bool get counted => start != null || anchor != null;
 
+  /// Whether the last prepayment shortened the term (縮短年限, D145): the
+  /// loan then ends when what is owed at the payment kept does, whatever
+  /// [months] say, so months an earlier version cut for it are passed
+  /// over (review 82, 3).
+  bool get shortened =>
+      prepay?.kind == LoanPrepay.shorten && (prepay?.keep ?? 0) > 0;
+
+  /// The months the loan runs as it stands: [months], or for a shortened
+  /// term the periods paid and those [schedule] has left (剩餘期數).
+  int? get term => shortened && months != null
+      ? periodsPaid + (schedule?.length ?? 0)
+      : months;
+
   /// The months from here: what is still owed ([owedTruly]) over the
-  /// months not yet paid; with a
-  /// shortened term (D145) at the payment the bank keeps. Null while a
-  /// term is missing, or once it is over.
-  List<LoanPeriod>? get schedule {
+  /// months not yet paid; with a shortened term ([shortened], D145) at
+  /// the payment the bank keeps, until it is paid off. Null while a term
+  /// is missing, or once it is over.
+  List<LoanPeriod>? get schedule => _scheduleAfter(periodsPaid);
+
+  List<LoanPeriod>? _scheduleAfter(int paid, [int plus = 0]) {
     final term = months;
+    final owing = owedTruly;
     if (term == null) return null;
-    final amount = owedTruly;
-    final choice = prepay;
+    final short = shortened;
     return loanSchedule(
-      amount: amount,
+      amount: owing == null ? null : owing + plus,
       rate: rate,
-      months: term - periodsPaid,
+      months: short ? max(term - paid, _longest) : term - paid,
       repay: repay,
-      keep: choice?.kind == LoanPrepay.shorten ? choice?.keep : null,
+      keep: short ? prepay!.keep : null,
     );
   }
 
@@ -219,34 +309,21 @@ final class LoanProgress {
     return extra > asked ~/ 10 && extra > 0 ? extra : null;
   }
 
-  /// The loan's months and the choice to keep once a repayment of
-  /// [principal] for [period], on [day], is prepaid as [kind] (D145):
-  /// shortened, the payment of now kept and the months cut to when what
-  /// is left is paid off; lowered, the months as they are.
-  ({int months, LoanPrepayChoice choice})? afterPrepay(
-    LoanPrepay kind, {
-    required int principal,
-    required int period,
-    required DateTime day,
-  }) {
-    final term = months;
+  /// The choice to keep once a repayment on [day] is prepaid as [kind]
+  /// (D145): shortened, the payment of now kept, which ends the loan
+  /// sooner; lowered, what is owed spread over the months left. The
+  /// months are never changed (review 82, 3). Null without a payment of
+  /// now to keep.
+  LoanPrepayChoice? prepayChoice(LoanPrepay kind, DateTime day) {
     final now = thisPeriod;
-    final amount = owedTruly;
-    if (term == null || now == null || amount == null) return null;
-    if (kind == LoanPrepay.lower) {
-      return (months: term, choice: (kind: kind, on: day, keep: null));
-    }
+    if (months == null || now == null) return null;
+    if (kind == LoanPrepay.lower) return (kind: kind, on: day, keep: null);
     final keep = repay == LoanRepay.principal ? now.principal : now.payment;
-    final rest = loanSchedule(
-      amount: amount - principal,
-      rate: rate,
-      months: max(1, term - period),
-      repay: repay,
-      keep: keep,
-    );
-    return (
-      months: period + (rest?.length ?? 0),
-      choice: (kind: kind, on: day, keep: keep),
-    );
+    if (keep <= 0) return null;
+    return (kind: kind, on: day, keep: keep);
   }
 }
+
+/// The most months a shortened term runs: one whose payment kept no
+/// longer pays its interest would never end.
+const _longest = 600;
