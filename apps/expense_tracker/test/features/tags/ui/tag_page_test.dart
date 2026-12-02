@@ -320,4 +320,26 @@ void main() {
     expect(at('#1 咖啡'), mine);
     expect(at('1 咖啡'), isEmpty);
   });
+
+  testWidgets('review 100, R100-5: a rename into a merchant only on income '
+      'is told as the merge it is', (tester) async {
+    ledger = book();
+    ledger.entryCommands.add(
+      Entry(
+        id: 'pay',
+        date: ledger.today,
+        type: EntryType.income,
+        amount: 50000,
+        account: 'bank',
+        category: ledger.categories.forEntries(income: true).first.name,
+        merchant: '公司',
+      ),
+    );
+    final both = {...at('星巴克'), ...at('公司')};
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家', '商家', '星巴克']);
+    await rename(tester, '公司');
+    expect(at('公司'), both);
+    expect(find.text('已把「星巴克」合併到「公司」'), findsOneWidget);
+  });
 }
