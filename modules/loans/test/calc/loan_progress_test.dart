@@ -1,11 +1,10 @@
 // D144 and D145 as properties: with the person's count and each
 // repayment saying its period, the count is the truth whatever the
 // payments did, and 每月約 is the bank's.
-import 'package:ledger_accounts/model/loan_terms.dart';
-
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
 import 'package:ledger_loans/calc/loan_progress.dart';
 
