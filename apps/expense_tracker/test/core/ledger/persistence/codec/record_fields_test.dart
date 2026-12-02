@@ -135,6 +135,7 @@ void main() {
       byHand: {day},
       openFrom: day,
       firstDue: day,
+      movedBack: day,
     );
     allKnown('recurring', recurringToJson(recurring));
     allKnown('recurring', recurringToJson(recurring, refs));

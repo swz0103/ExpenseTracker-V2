@@ -60,7 +60,7 @@ final class RecurringService {
   DateTime _firstOpenMonth(Recurring item) {
     final booked = _bookings()[item.id];
     var from =
-        item.firstDue ??
+        item.firstMonth ??
         (booked == null || booked.isEmpty ? _today() : booked.first.date);
     final back = item.openFrom;
     if (back != null && back.isBefore(from)) from = back;
@@ -160,6 +160,10 @@ final class RecurringService {
     }
     return best;
   }
+
+  /// Every entry booking [item], oldest day first.
+  List<Entry> bookingsOf(Recurring item) =>
+      _bookings()[item.id] ?? const <Entry>[];
 
   /// The days [item] falls due that a booking settles, each with it.
   Map<DateTime, Entry> bookedDays(Recurring item) {

@@ -162,4 +162,64 @@ void main() {
     }
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
+
+  test('R80-P3: a booking moved before the first month and back, then a '
+      'walk of bookDue, books no month twice', () {
+    final failures = <String>[];
+    for (var seed = 0; seed < 100; seed++) {
+      final rnd = Random(seed);
+      final day = 1 + rnd.nextInt(28);
+      // Paid early in the month, before the day it falls due.
+      var now = DateTime.utc(2026, 3, 1 + rnd.nextInt(day));
+      final ledger = Ledger(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 5000000)],
+        categories: [Category('居家', 'home', 0xFF5B8DB0)],
+        entries: const [],
+        holdings: const [],
+        budgets: const [],
+        recurring: [
+          Recurring(
+            id: 'it',
+            name: 'it',
+            amount: 500,
+            day: day,
+            account: 'bank',
+            category: '居家',
+          ),
+        ],
+      );
+      Entry paid(DateTime on) => Entry(
+        id: 'first',
+        date: on,
+        type: EntryType.expense,
+        amount: 500,
+        account: 'bank',
+        category: '居家',
+        recurring: 'it',
+      );
+      final first = now;
+      ledger.entryCommands.add(paid(first));
+      final before = first.subtract(Duration(days: first.day + rnd.nextInt(3)));
+      ledger.entryCommands.save([paid(before)], replacing: ['first']);
+      ledger.entryCommands.save([paid(first)], replacing: ['first']);
+      for (var step = 0; step < 12; step++) {
+        now = now.add(Duration(days: 1 + rnd.nextInt(20)));
+        ledger.checkDay();
+        ledger.recurringCommands.bookDue();
+      }
+      final months = <String>{};
+      final settled = ledger.recurringService.settled(
+        ledger.recurring.all.single,
+      );
+      for (final d in settled.values) {
+        final month = '${d.year}-${d.month}';
+        if (d.isBefore(DateTime.utc(2026, 3)) || !months.add(month)) {
+          failures.add('seed $seed day=$day first=$first: settles $d');
+        }
+      }
+    }
+    expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
+  });
 }
