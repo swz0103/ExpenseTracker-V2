@@ -135,11 +135,13 @@ final class CardSummary {
     return nextClose;
   }
 
-  /// The billing days in force [today], as the card's schedule takes
-  /// them (its defaults when unset, its history before a change): the
-  /// one place they are resolved (review 81 #6).
-  int get closingDay => card.schedule.closingDayOn(BusinessDate.of(today));
-  int get dueDay => card.schedule.dueDayOn(BusinessDate.of(today));
+  /// The billing days of the statement under way, as the card's schedule
+  /// resolves them (its defaults when unset): a change takes effect from
+  /// the next close (`until`), so the bill being counted toward is due by
+  /// the new days (review 85 #4). The statement and 我的帳戶 read the
+  /// same.
+  int get closingDay => card.schedule.closingDay;
+  int get dueDay => card.schedule.dueDay;
 
   /// What entries on the card marked [mark] (D52: by their mark, never a
   /// tag's words) came to this year, of those that count [today]

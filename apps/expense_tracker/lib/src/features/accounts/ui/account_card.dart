@@ -174,7 +174,8 @@ class AccountCard extends StatelessWidget {
         AccountKind.card => (
           '目前欠款',
           ledger.money(-shown),
-          account.dueDay == null ? '' : '每月 ${account.dueDay} 日繳款',
+          // The card's schedule, as its page and statement read it.
+          account.dueDay == null ? '' : '每月 ${account.schedule.dueDay} 日繳款',
         ),
         AccountKind.loan => ('尚欠', ledger.money(-shown), ''),
         _ => ('餘額', ledger.moneyIn(shown, account.currency), ''),
