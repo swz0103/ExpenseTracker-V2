@@ -9,6 +9,7 @@ import '../repositories/entry_repository.dart';
 import '../repositories/holding_repository.dart';
 import '../repositories/market_data_repository.dart';
 import 'dated_worth.dart';
+import 'running_balance.dart';
 
 import 'package:core/foundation_values.dart' show BusinessDate, startOfWeek;
 import 'package:core/time/utc_days.dart';
@@ -270,15 +271,15 @@ final class BalanceService {
     );
   }
 
-  /// Each account's [_Running] as last built, with the account and the
+  /// Each account's [RunningBalance] as last built, with the account and the
   /// version of its entries it was built from ([EntryReader.versionOf]).
   /// Any change to the entries throws away the cached answers of every
   /// account; this keeps those of the accounts the change did not touch,
   /// so a save costs the accounts it moves, not every account's entries
   /// again (with 100,000 entries, every account was rebuilt per save).
-  final _built = <String, (int, Account, _Running)>{};
+  final _built = <String, (int, Account, RunningBalance)>{};
 
-  /// [_Running] for [id], only for an account asked about: built from
+  /// [RunningBalance] for [id], only for an account asked about: built from
   /// its entries already in date order the first time, then brought up
   /// to date with each change of them ([EntryReader.changesOf]), a change
   /// costing the changes dated after it rather than every entry of the
@@ -286,7 +287,7 @@ final class BalanceService {
   /// again when the changes were not followed, or one of them is a
   /// purchase in instalments or a card's refund, billed apart
   /// ([_buildRunning]).
-  _Running _runningOf(String id) {
+  RunningBalance _runningOf(String id) {
     final own = _accounts.resolve(id);
     final version = _entries.versionOf(id);
     if (_built[id] case (final was, final from, final kept)
@@ -310,7 +311,7 @@ final class BalanceService {
   /// instalments, a card's refund, which may cancel some) or its effect
   /// is not found to take away: [running] is built again then.
   bool _patch(
-    _Running running,
+    RunningBalance running,
     List<EntryChange> changes,
     String id,
     Account own,
@@ -350,14 +351,14 @@ final class BalanceService {
     return true;
   }
 
-  _Running _buildRunning(String id, Account own) {
+  RunningBalance _buildRunning(String id, Account own) {
     final days = <int>[];
     final changes = <int>[];
     // Instalments, each billed when its statement closes: few, and out of
     // the entries' order, so sorted apart and merged in.
     final steps = <(int, int)>[];
     // Exception to as-of-today: every change is kept on its day; a balance
-    // counts those that count on its own ([_Running.until]).
+    // counts those that count on its own ([RunningBalance.until]).
     for (final e in _entries.ofAccount(id)) {
       final from = e.account == id;
       final into = e.type == EntryType.transfer && e.to == id;
@@ -385,7 +386,7 @@ final class BalanceService {
       changes.add(_effectOn(own, e, id, e.date));
     }
     steps.sort((a, b) => a.$1.compareTo(b.$1));
-    final running = _Running();
+    final running = RunningBalance();
     var total = 0;
     var i = 0;
     var k = 0;
@@ -574,100 +575,4 @@ final class NetWorth {
 
   /// What is held less what is owed.
   int get net => held - owed;
-}
-
-/// One account's changes in date order with the balance up to each of
-/// them, so a balance on any day is one search. A purchase in instalments
-/// is a change on each day one of its statements closes.
-final class _Running {
-  /// Each change's day, as microseconds since the epoch, in order.
-  final days = <int>[];
-  final totals = <int>[];
-
-  /// Each change's day and amount from [first] to [last], both days
-  /// included, in order: found by a search, not a pass over every change.
-  Iterable<(DateTime, int)> changesIn(DateTime first, DateTime last) sync* {
-    final from = _firstAtOrAfter(first.microsecondsSinceEpoch);
-    final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);
-    for (var i = from; i < to; i++) {
-      yield (
-        DateTime.fromMicrosecondsSinceEpoch(days[i], isUtc: true),
-        totals[i] - (i == 0 ? 0 : totals[i - 1]),
-      );
-    }
-  }
-
-  /// Adds a change of [change] on [day] (microseconds), after those
-  /// already on that day, and returns what takes it away again.
-  void Function() add(int day, int change) {
-    final at = _firstAtOrAfter(day + 1);
-    days.insert(at, day);
-    totals.insert(at, (at == 0 ? 0 : totals[at - 1]) + change);
-    _shift(at + 1, change);
-    return () {
-      days.removeAt(at);
-      totals.removeAt(at);
-      _shift(at, -change);
-    };
-  }
-
-  /// Takes away a change of [change] on [day] (microseconds), the last of
-  /// that day's, and returns what puts it back; null when that day has
-  /// none.
-  void Function()? take(int day, int change) {
-    final first = _firstAtOrAfter(day);
-    for (var at = _firstAtOrAfter(day + 1) - 1; at >= first; at--) {
-      if (totals[at] - (at == 0 ? 0 : totals[at - 1]) != change) continue;
-      days.removeAt(at);
-      totals.removeAt(at);
-      _shift(at, -change);
-      return () {
-        days.insert(at, day);
-        totals.insert(at, (at == 0 ? 0 : totals[at - 1]) + change);
-        _shift(at + 1, change);
-      };
-    }
-    return null;
-  }
-
-  /// Adds [change] to every total from [from] on.
-  void _shift(int from, int change) {
-    if (change == 0) return;
-    for (var i = from; i < totals.length; i++) {
-      totals[i] += change;
-    }
-  }
-
-  /// The place of the first change on or after [day] (microseconds).
-  int _firstAtOrAfter(int day) {
-    var low = 0;
-    var high = days.length;
-    while (low < high) {
-      final middle = (low + high) >> 1;
-      if (days[middle] < day) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return low;
-  }
-
-  /// The change of the entries that count on [day] ([countsOn]): those
-  /// on or before it, so a balance as of today leaves 預定 entries out
-  /// until their day (D25).
-  int until(DateTime day) {
-    var low = 0;
-    var high = days.length;
-    while (low < high) {
-      final middle = (low + high) >> 1;
-      final at = DateTime.fromMicrosecondsSinceEpoch(days[middle], isUtc: true);
-      if (!countsOn(at, day)) {
-        high = middle;
-      } else {
-        low = middle + 1;
-      }
-    }
-    return low == 0 ? 0 : totals[low - 1];
-  }
 }

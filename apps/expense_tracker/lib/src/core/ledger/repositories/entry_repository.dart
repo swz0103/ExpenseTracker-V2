@@ -5,114 +5,13 @@
 import 'dart:collection';
 
 import '../models/models.dart';
+import 'entry_change_log.dart';
 import 'entry_lists.dart';
+import 'entry_reader.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
-/// What the screens and queries may ask of the entries: no way to change
-/// them.
-abstract interface class EntryReader {
-  /// Every entry in the order written; the list cannot be changed. An
-  /// entry brought back from the trash or by an undo is back in its own
-  /// place (D75), so this order is the entries' history, whatever was
-  /// done since.
-  List<Entry> get all;
-
-  /// Where the entry [id] stands in the order written: its place, kept
-  /// while it is in the trash. Every tie between entries of a day is
-  /// broken by it (D76), never by where an entry happens to be held.
-  int orderOf(String id);
-
-  int get length;
-
-  bool get isEmpty;
-
-  /// The entry with [id], if it is still in the book.
-  Entry? byId(String id);
-
-  /// Entries in [year]/[month], newest day first; within a day the most
-  /// recently recorded first. The list cannot be changed.
-  List<Entry> inMonth(int year, int month);
-
-  /// Entries on [day], in [inMonth] order.
-  List<Entry> onDay(DateTime day);
-
-  /// Every entry, the oldest day first and within a day in the order
-  /// written: read from the month index, with nothing to sort.
-  Iterable<Entry> get byDate;
-
-  /// Each month's entries in [inMonth] order, the newest month first:
-  /// every entry newest first, a month at a time.
-  Iterable<List<Entry>> get newestMonths;
-
-  /// The entries paid from or into [account], in [byDate] order. The list
-  /// cannot be changed.
-  List<Entry> ofAccount(String account);
-
-  /// The entries written as one under [group], in the order written. The
-  /// list cannot be changed.
-  List<Entry> inGroup(String group);
-
-  /// The entries of the stock [code] (its trades and dividends), in the
-  /// order written. The list cannot be changed, and the same list is
-  /// handed out until an entry of [code] changes.
-  List<Entry> ofHolding(String code);
-
-  /// Every stock an entry names ([ofHolding]); one whose entries are all
-  /// gone may still be among them, with none.
-  Iterable<String> get holdingCodes;
-
-  /// [some] of the entries in the order they were written.
-  List<Entry> written(Iterable<Entry> some);
-
-  /// The day of the first entry; null when there is none.
-  DateTime? get firstDate;
-
-  /// How much of the entry with [id] has been refunded by entries that
-  /// refund it.
-  int refundedTotal(String id);
-
-  /// The entries that refund the entry with [id].
-  List<Entry> refundsOf(String id);
-
-  /// A number that changes whenever an entry paid from or into [account]
-  /// is added, taken away or changed, and whenever the book changes in a
-  /// way not followed entry by entry: what was worked out for [account]
-  /// alone still holds while it stays the same.
-  int versionOf(String account);
-
-  /// The entries of [account] added and taken away since its
-  /// [versionOf] was [since], in the order it happened (a change in
-  /// place is the old entry taken away, then the new one added): what a
-  /// figure kept for [account] alone is brought up to date by. Null when
-  /// they were not followed one by one (the book changed in a way not
-  /// followed entry by entry, or too many changes ago), so the figure is
-  /// worked out again.
-  List<EntryChange>? changesOf(String account, int since);
-
-  /// A number that changes whenever an entry naming a stock is added,
-  /// taken away or changed, and whenever the book changes in a way not
-  /// followed entry by entry.
-  int get holdingsVersion;
-
-  /// The stocks an entry of which was added, taken away or changed since
-  /// [holdingsVersion] was [since]: those whose holdings a replay must
-  /// work out again. Null when the book changed in a way not followed
-  /// entry by entry since.
-  Set<String>? holdingsChangedSince(int since);
-}
-
-/// An entry added to the book or taken away from it
-/// ([EntryReader.changesOf]).
-typedef EntryChange = ({Entry entry, bool added});
-
-/// The order every list of entries is shown in, newest first: by day,
-/// then the later written first (D76), as [EntryReader.orderOf] keeps it.
-/// The one tie-break, whatever the entries' place in memory.
-Comparator<Entry> newestFirst(EntryReader book) => (a, b) {
-  final byDay = b.date.compareTo(a.date);
-  return byDay != 0 ? byDay : book.orderOf(b.id).compareTo(book.orderOf(a.id));
-};
+export 'entry_reader.dart';
 
 /// Every entry of the book, in the order written, with what is asked of
 /// them again and again (by month, by account, by id, refunds, groups,
@@ -276,69 +175,33 @@ final class EntryRepository implements EntryReader {
   /// [versionOf] changes with it.
   var _generation = 0;
 
-  /// Changes to the entries of each account, followed one by one.
-  final _changes = <String, int>{};
-
-  /// The latest changes to the entries of each account, each with the
-  /// count of [_changes] it made: at least [_logged] of them, for
-  /// [changesOf].
-  final _logs = <String, List<(int, EntryChange)>>{};
-
-  /// How many changes of an account [changesOf] can at least follow.
-  static const _logged = 64;
-
-  /// Changes to the entries naming a stock, counted.
-  var _holdingChanges = 0;
-
-  /// The count of [_holdingChanges] each stock's entries last changed at.
-  final _holdingChanged = <String, int>{};
-
-  @override
-  int get holdingsVersion => _generation << 32 | _holdingChanges;
-
-  @override
-  Set<String>? holdingsChangedSince(int since) {
-    if (since >> 32 != _generation) return null;
-    final from = since & 0xffffffff;
-    if (from == _holdingChanges) return const {};
-    return {
-      for (final MapEntry(:key, :value) in _holdingChanged.entries)
-        if (value > from) key,
-    };
-  }
+  /// The changes followed one by one since.
+  final _log = EntryChangeLog();
 
   /// Notes that [e] was [added] or taken away.
-  void _touch(Entry e, {required bool added}) {
-    if (e.holding case final code?) _holdingChanged[code] = ++_holdingChanges;
-    for (final account in _accountsOf(e)) {
-      final count = (_changes[account] ?? 0) + 1;
-      _changes[account] = count;
-      final log = _logs[account] ??= [];
-      log.add((count, (entry: e, added: added)));
-      if (log.length >= 2 * _logged) log.removeRange(0, log.length - _logged);
-    }
-  }
+  void _touch(Entry e, {required bool added}) =>
+      _log.note(e, _accountsOf(e), added: added);
 
   @override
-  int versionOf(String account) => _generation << 32 | (_changes[account] ?? 0);
+  int versionOf(String account) => _generation << 32 | _log.countOf(account);
 
   @override
-  List<EntryChange>? changesOf(String account, int since) {
-    if (since >> 32 != _generation) return null;
-    final from = since & 0xffffffff;
-    final now = _changes[account] ?? 0;
-    if (from == now) return const [];
-    final log = _logs[account];
-    if (from > now || log == null || log.first.$1 > from + 1) return null;
-    return [
-      for (final (count, change) in log)
-        if (count > from) change,
-    ];
-  }
+  List<EntryChange>? changesOf(String account, int since) =>
+      since >> 32 != _generation ? null : _log.since(account, since & _low);
+
+  @override
+  int get holdingsVersion => _generation << 32 | _log.stockCount;
+
+  @override
+  Set<String>? holdingsChangedSince(int since) =>
+      since >> 32 != _generation ? null : _log.stocksSince(since & _low);
+
+  /// The count within a version, below its generation.
+  static const _low = 0xffffffff;
 
   void _discard() {
     _generation++;
-    _logs.clear();
+    _log.forget();
     _seqs = null;
     _months = null;
     _accounts = null;
