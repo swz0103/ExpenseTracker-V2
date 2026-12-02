@@ -709,6 +709,7 @@ final class ImportReader {
     final days = byDay.keys.toList()..sort();
     yield null;
     final kept = <Entry>[];
+    final keptLines = <int>[];
     // Each trade checked after the book and those read before it.
     final trades = book.tradeRun();
     final used = <String>{};
@@ -726,6 +727,7 @@ final class ImportReader {
         trades.add(e);
       }
       kept.add(e);
+      keptLines.add(line);
       used.add(e.account);
       if (e.to case final to?) used.add(to);
       cats.add(e.category);
@@ -756,6 +758,7 @@ final class ImportReader {
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
       doubtful: {for (final e in kept) e.id: ?_doubtful[e.id]},
+      lines: keptLines,
     );
   }
 }
