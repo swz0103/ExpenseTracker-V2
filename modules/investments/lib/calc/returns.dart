@@ -91,26 +91,26 @@ final class Returns {
       _rates.containsKey(code) ? _rates[code] : (_rates[code] = _rate(code));
 
   double? _rate(String? code) {
-    // The investments that count, in the order written: those of [code]
-    // from its own list, those of every stock from the whole book.
-    final invested = [
-      for (final e in countedOn(
-        code == null ? book.entries : book.tradesInBookOrder(code),
-        today,
-      ))
-        if (e.isInvestment) e,
-    ];
-    final codes = code == null ? {for (final e in invested) e.holding} : {code};
+    // The investments that count, by stock, each from its own list in the
+    // order written: those of [code], or of every stock an entry names
+    // that has one. Never the whole book, which a save of any entry would
+    // have read again (review 101, R101-6); the flows have no order.
+    final invested = <String, List<Entry>>{
+      for (final c in code == null ? book.codes : [code])
+        c: [
+          for (final e in countedOn(book.tradesInBookOrder(c), today))
+            if (e.isInvestment) e,
+        ],
+    };
+    if (code == null) invested.removeWhere((_, trades) => trades.isEmpty);
+    final codes = invested.keys.toSet();
     // A stock held from before the book began, sold since or not: what
     // its starting shares cost, and when, is not among the flows, so a
     // sale of them would count as money made from nothing (review 52 #1).
-    for (final c in codes) {
-      if (c == null) continue;
-      if (book.startedWith(c)) return null;
-    }
+    if (codes.any(book.startedWith)) return null;
     final flows = <(DateTime, int)>[
-      for (final e in invested)
-        if (codes.contains(e.holding))
+      for (final trades in invested.values)
+        for (final e in trades)
           if (e.settlement case final cash when cash != 0) (e.date, cash),
     ];
     final held = [
