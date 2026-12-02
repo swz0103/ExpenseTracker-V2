@@ -106,8 +106,11 @@ final class StatementService {
 
   List<Entry> _unbilled(Account card) {
     final (_, end, _) = statement(card);
+    // A transfer paid from the card (a top-up, a cash advance) is on the
+    // next statement as a purchase is (review 104 #5); one paying the
+    // card in is the payer's, never the card's own.
     bool posted(Entry e) => switch (e.type) {
-      EntryType.income => true,
+      EntryType.income || EntryType.transfer => true,
       EntryType.expense => e.installments < 2,
       _ => false,
     };

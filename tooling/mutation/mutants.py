@@ -469,7 +469,7 @@ M('statement',SS,'return max(0, -_balances.balance(card.id, until: end) - paid);
 M('statement',SS,'return max(0, -_balances.balance(card.id, until: end) - paid);','return max(0, -_balances.balance(card.id) - paid);')
 M('statement',SS,'paid += e.arrived;','paid += e.amount;')
 M('statement',SS,'for (final e in countedOn(_after(card, end), _today())) {','for (final e in _after(card, end)) {')  # 08 paid as of today
-M('statement',SS,'EntryType.income => true,','EntryType.income => false,')
+M('statement',SS,'EntryType.income || EntryType.transfer => true,','EntryType.income => true,')
 M('statement',SS,'EntryType.expense => e.installments < 2,','EntryType.expense => e.installments < 3,')
 M('statement',SS,'EntryType.expense => e.installments < 2,','EntryType.expense => e.installments < 1,')
 M('statement',SS,'for (final e in countedOn(_after(card, end), _today()))\n        if','for (final e in _after(card, end))\n        if')  # 12 unbilled as of today
