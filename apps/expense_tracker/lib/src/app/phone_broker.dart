@@ -2,8 +2,8 @@ import '../core/ledger/ledger.dart';
 import '../core/platform/preferences.dart';
 
 /// Keeps the book's broker terms and the phone's copy of them in step
-/// (D146, FIX-R53), asked on opening and after every change, reload and
-/// restore of the ledger.
+/// (D146, FIX-R53), asked on opening and when the book's settings change
+/// or it is read again (`BookSettingsReader.changes`), never on a save.
 ///
 /// - A book that keeps no terms takes the phone's: a backup made before
 ///   D146 restores none, and the phone still has them.
