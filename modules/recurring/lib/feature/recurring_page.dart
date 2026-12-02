@@ -92,7 +92,7 @@ class _RecurringPageState extends State<RecurringPage> {
           header: header,
           children: [
             _MonthBar(
-              month: month,
+              title: RecurringWords.month(month, year: _yearShown(year)),
               current: current,
               onToday: () => setState(() {
                 _month = _now;
@@ -122,7 +122,7 @@ class _RecurringPageState extends State<RecurringPage> {
               ),
             ],
             const SizedBox(height: Space.s4),
-            _cells(plan, month: month, current: current),
+            _cells(plan, year: year, month: month, current: current),
           ],
         );
       },
@@ -145,10 +145,14 @@ class _RecurringPageState extends State<RecurringPage> {
     ],
   );
 
+  /// [year], when the month shown is not of this year (R90-5).
+  int? _yearShown(int year) => year == scope.today.year ? null : year;
+
   /// The three cells under the calendar: what is still to be spent in
   /// [month] of [plan], 固定支出/年 and 已暫停.
   Widget _cells(
     Map<int, List<Due>> plan, {
+    required int year,
     required int month,
     required bool current,
   }) {
@@ -164,7 +168,7 @@ class _RecurringPageState extends State<RecurringPage> {
       RecurringFigureCell(
         label: current
             ? RecurringWords.notYetTaken
-            : RecurringWords.takenIn(month),
+            : RecurringWords.takenIn(month, year: _yearShown(year)),
         value: scope.shown.money(toCome),
       ),
       RecurringFigureCell(
@@ -195,13 +199,14 @@ class _RecurringPageState extends State<RecurringPage> {
 /// month is shown, and the arrows to the month before and after.
 class _MonthBar extends StatelessWidget {
   const _MonthBar({
-    required this.month,
+    required this.title,
     required this.current,
     required this.onToday,
     required this.onStep,
   });
 
-  final int month;
+  /// The month shown, with its year when not this year.
+  final String title;
 
   /// Whether the month shown is this month, when 回到今天 is not needed.
   final bool current;
@@ -215,7 +220,7 @@ class _MonthBar extends StatelessWidget {
     return Row(
       children: [
         Text(
-          RecurringWords.month(month),
+          title,
           style: const TextStyle(
             fontSize: TextSize.big,
             fontWeight: FontWeight.w800,
