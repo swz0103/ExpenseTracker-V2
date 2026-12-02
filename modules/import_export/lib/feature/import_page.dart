@@ -234,7 +234,13 @@ class _ImportPageState extends State<ImportPage> {
       return;
     }
     // Told with 復原, which takes the import back, not asked first (D82).
-    showUndo(context, importDoneWords(chosen.entries.length, marked), undo);
+    if (chosen.entries.isEmpty && marked == 0) {
+      // Nothing changed: said so, with no 復原 that would do nothing
+      // (review 100, R100-7).
+      showNote(context, importNothingMarkedWords);
+    } else {
+      showUndo(context, importDoneWords(chosen.entries.length, marked), undo);
+    }
     Navigator.of(context).pop();
   }
 
