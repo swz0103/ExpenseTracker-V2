@@ -267,9 +267,14 @@ int dueDaysBy(DateTime first, DateTime day) =>
 /// (no principal a period to count by), the calendar decides: every
 /// payment day passed counts.
 ///
+/// What was paid ahead before [since] and held for a payment day after it
+/// is carried in on that day and measured again on the terms of now
+/// (review 99, 4).
+///
 /// Its limits, as stated: payment days before where the count starts are
 /// not checked (one missed there stays hidden); a rate the bank changed
-/// before [since] was kept counts the repayments between by the new rate.
+/// before [since] was kept counts the repayments between by the new rate,
+/// and what was held before it is measured on the terms of now.
 int paymentsMade(
   DateTime start,
   DateTime today, {
@@ -340,7 +345,41 @@ LoanCount loanCount(
           for (final p in booked)
             if (!p.day.isBefore(changed)) p,
         ]
-      : booked;
+      : [...booked];
+  // What was paid ahead before the change and held for a payment day
+  // after it (review 99, 4): carried in, to be measured again on the terms
+  // of now, from the change day.
+  final carried = fromChange
+      ? settledPeriods(
+          count: _firstPeriod(
+            first,
+            booked.first.day,
+            terms,
+            terms.owed + booked.fold(0, (sum, p) => sum + p.amount),
+            borrowed,
+          ),
+          owing: terms.owed + booked.fold(0, (sum, p) => sum + p.amount),
+          repayments: [
+            for (final p in booked)
+              if (p.day.isBefore(changed)) p,
+          ],
+          due: (on) => dueDaysBy(first, on),
+          rate: terms.rate,
+          months: terms.months,
+          repay: terms.repay,
+          today: changed.subtract(const Duration(days: 1)),
+          keepFrom: prepaidOn,
+          keep: keep,
+        ).held
+      : 0;
+  if (carried > 0) {
+    counted.insert(0, (
+      day: changed!,
+      amount: carried,
+      whole: false,
+      period: null,
+    ));
+  }
   final back = counted.fold(0, (sum, p) => sum + p.amount);
   final earlier = min(
     fromChange

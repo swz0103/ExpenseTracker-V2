@@ -107,7 +107,7 @@ extension TransferFields on ComposeForm {
       if (periods > 1) {
         _loanOf[this] = (
           loan: to,
-          period: progress.periodsPaid + periods,
+          period: progress.nextPeriod - 1 + periods,
           forAmount: amount,
         );
       }
