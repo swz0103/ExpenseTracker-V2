@@ -544,7 +544,7 @@ M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) contin
 # The card's sums are the cards module's (modules/cards/lib/calc), read
 # over the app's ledger by the app's card tests.
 CSM = 'modules/cards/lib/calc/card_summary.dart'
-M('cardsummary',CSM,'(sum, e) => sum - _book.effect(e, card.id),','(sum, e) => sum + _book.effect(e, card.id),')
+M('cardsummary',CSM,'(sum, e) => sum - _book.effect(e, card.id, at: e.date),','(sum, e) => sum + _book.effect(e, card.id, at: e.date),')
 M('cardsummary',CSM,'_book.billedPeriods(e, today);','_book.billedPeriods(e, today.subtract(const Duration(days: 1)));')
 M('cardsummary',CSM,'int unbilledOf(Entry e) => _book.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03
 M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l == null ? null : l - debt + pending;')

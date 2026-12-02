@@ -176,7 +176,7 @@ final class FakeCards implements CardBook {
   int balance(String id) => -debt;
 
   @override
-  int effect(Entry e, String id) =>
+  int effect(Entry e, String id, {DateTime? at}) =>
       e.type == EntryType.income ? e.amount : -e.amount;
 
   @override

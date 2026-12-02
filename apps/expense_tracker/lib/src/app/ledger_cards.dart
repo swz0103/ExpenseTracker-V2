@@ -69,7 +69,8 @@ final class LedgerCards implements CardBook {
   int balance(String id) => ledger.balanceService.balance(id);
 
   @override
-  int effect(Entry e, String id) => ledger.balanceService.effect(e, id);
+  int effect(Entry e, String id, {DateTime? at}) =>
+      ledger.balanceService.effect(e, id, at: at);
 
   @override
   int nextBilled(Entry e) => ledger.balanceService.nextBilled(e);

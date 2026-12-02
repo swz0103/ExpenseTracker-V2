@@ -68,7 +68,8 @@ final class BookCards implements CardBook {
   int balance(String id) => book.balances.balance(id);
 
   @override
-  int effect(Entry e, String id) => book.balances.effect(e, id);
+  int effect(Entry e, String id, {DateTime? at}) =>
+      book.balances.effect(e, id, at: at);
 
   @override
   int nextBilled(Entry e) => book.balances.nextBilled(e);
