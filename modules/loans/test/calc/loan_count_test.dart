@@ -488,6 +488,63 @@ final List<Probe> corpus = [
     ),
     truth: (paid: 3, overdue: 3, first: null, left: null),
   ),
+  // Review 103.
+  (
+    name: 'R103-1 L1: 預繳 1, then 記一筆還款 第5期 10,000',
+    loan: () => loan([
+      ...onTime(0, 3),
+      pay(d(2, 10), 10000),
+      pay(d(2, 13), 10000, period: 5),
+    ], today: d(2, 14)),
+    truth: (paid: 5, overdue: 0, first: 10000, left: 7),
+  ),
+  (
+    name: 'R103-1 L1: on 6/6, period 6 unpaid',
+    loan: () => loan([
+      ...onTime(0, 3),
+      pay(d(2, 10), 10000),
+      pay(d(2, 13), 10000, period: 5),
+    ], today: d(5, 1)),
+    truth: (paid: 5, overdue: 1, first: 10000, left: 7),
+  ),
+  (
+    name: 'R103-1 L1: on 7/6, two unpaid',
+    loan: () => loan([
+      ...onTime(0, 3),
+      pay(d(2, 10), 10000),
+      pay(d(2, 13), 10000, period: 5),
+    ], today: d(6, 1)),
+    truth: (paid: 5, overdue: 2, first: 10000, left: 7),
+  ),
+  (
+    name: 'R103-1 L2: 預繳 1, then 一般還款 20,000 said 第6期',
+    loan: () => loan([
+      ...onTime(0, 3),
+      pay(d(2, 10), 10000),
+      pay(d(2, 13), 20000, period: 6),
+    ], today: d(2, 14)),
+    truth: (paid: 6, overdue: 0, first: 10000, left: 6),
+  ),
+  (
+    name: 'R103-1 L6: L1 under the person\'s count',
+    loan: () => loan(
+      [pay(d(2, 10), 10000), pay(d(2, 13), 10000, period: 5)],
+      today: d(2, 14),
+      anchor: (periods: 3, asOf: d(2, 1)),
+      owed: 70000,
+    ),
+    truth: (paid: 5, overdue: 0, first: 10000, left: 7),
+  ),
+  (
+    name: 'R103-1 L2: under the person\'s count',
+    loan: () => loan(
+      [pay(d(2, 10), 10000), pay(d(2, 13), 20000, period: 6)],
+      today: d(2, 14),
+      anchor: (periods: 3, asOf: d(2, 1)),
+      owed: 60000,
+    ),
+    truth: (paid: 6, overdue: 0, first: 10000, left: 6),
+  ),
   // Review 82.
   (
     name:
