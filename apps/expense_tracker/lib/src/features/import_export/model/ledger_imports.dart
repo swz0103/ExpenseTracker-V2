@@ -90,6 +90,11 @@ final class LedgerImports implements ImportBook {
       entryReader.all;
 
   @override
+  Iterable<List<Entry>> get newestMonths =>
+      // Exception to as-of-today: an export of every day.
+      entryReader.newestMonths;
+
+  @override
   List<Entry> inGroup(String group) =>
       // Exception to as-of-today: a group of any day is one not to join.
       entryReader.inGroup(group);

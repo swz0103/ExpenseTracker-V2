@@ -431,6 +431,35 @@ void main() {
       );
     });
 
+    testWidgets('R100-7: answers only, each gone stale by the tap: nothing '
+        'changed is said, with no 復原', (tester) async {
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
+      );
+      book.entries.add(held);
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pasted(tester, signed);
+      final ticks = find.byType(TickSwitch);
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(ticks.at(i));
+        await tester.pumpAndSettle();
+      }
+      book.entries[book.entries.indexOf(held)] = held.withLinks(
+        mark: EntryMark.invoice,
+      );
+      await tap(tester, importMarkOnlyWords(1));
+      expect(find.text(importNothingMarkedWords), findsOneWidget);
+      expect(find.text('復原'), findsNothing);
+      expect(book.entries.single.mark, EntryMark.invoice);
+    });
+
     testWidgets('R94-2: with only answers to keep, the button and the note '
         'say so, not 匯入 0 筆', (tester) async {
       final held = Entry(
@@ -505,5 +534,45 @@ void main() {
     await tester.tap(refund);
     await tester.pumpAndSettle();
     expect(find.text('匯入 4 筆'), findsOneWidget);
+  });
+
+  testWidgets('review 100, R100-2: after a flip of the signs, a refund of a '
+      'purchase left out shows unticked, as it is not booked', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    clipboard(
+      tester,
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-01,支出,-300,現金,飲食日常,早餐店\n'
+      '2026-10-02,支出,-80,現金,飲食日常,早餐店\n'
+      '2026-10-03,支出,30,現金,飲食日常,全聯\n'
+      '2026-10-04,支出,-10,現金,飲食日常,全聯\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    Finder rowOf(String amount) =>
+        find.ancestor(of: find.text(amount), matching: find.byType(QuoteRow));
+    bool ticked(String amount) => tester
+        .widget<TickSwitch>(
+          find.descendant(of: rowOf(amount), matching: find.byType(TickSwitch)),
+        )
+        .value;
+    // The positive 支出 asked about: ticked, then unticked again.
+    await tester.tap(rowOf('30 TWD'));
+    await tester.pumpAndSettle();
+    await tester.tap(rowOf('30 TWD'));
+    await tester.pumpAndSettle();
+    expect(ticked('30 TWD'), isFalse);
+    // Read plain: 30 is a purchase, left out; -10 its refund, left out too.
+    await tester.tap(find.byKey(Keys.importFlipSigns));
+    await tester.pumpAndSettle();
+    expect(ticked('30 TWD'), isFalse);
+    expect(ticked('10 TWD'), isFalse);
+    // Ticked, the refund ticks its purchase.
+    await tester.tap(rowOf('10 TWD'));
+    await tester.pumpAndSettle();
+    expect(ticked('30 TWD'), isTrue);
+    expect(ticked('10 TWD'), isTrue);
   });
 }
