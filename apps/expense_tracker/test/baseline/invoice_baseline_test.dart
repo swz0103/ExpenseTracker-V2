@@ -3,7 +3,7 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/data_exchange.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:expense_tracker/src/app/ledger_import_reads.dart';
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 

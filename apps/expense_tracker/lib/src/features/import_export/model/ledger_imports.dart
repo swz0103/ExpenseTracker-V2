@@ -159,41 +159,6 @@ final class _Trades implements TradeCheck {
   void add(Entry entry) => _run.add(entry);
 }
 
-/// What an import reads of [ledger] ([LedgerImports]): its readers,
-/// services and rules, and the entries lately deleted.
-LedgerImports importBookOf(Ledger ledger) => LedgerImports(
-  accountReader: ledger.accounts,
-  categoryReader: ledger.categories,
-  entryReader: ledger.entries,
-  queries: ledger.entryQueryService,
-  validator: ledger.entryValidator,
-  marketData: ledger.marketData,
-  recurring: ledger.recurring,
-  trashed: [for (final t in ledger.trash.all) t.entry],
-  today: ledger.today,
-  newId: ledger.newId,
-);
-
-/// What 匯入與匯出 reads and changes of [ledger] ([ImportReads]): an
-/// import's reads made anew for each read ([importBookOf]), the open
-/// accounts, the one change through the entries' commands, and [files]
-/// (the backup manager's, when the phone has one: modules.dart).
-final class LedgerImportReads extends LedgerImportWrites
-    implements ImportReads {
-  LedgerImportReads(this.ledger, {this.files}) : super(ledger.entryCommands);
-
-  final Ledger ledger;
-
-  @override
-  final ImportFiles? files;
-
-  @override
-  ImportBook importBook() => importBookOf(ledger);
-
-  @override
-  List<Account> get openAccounts => ledger.accounts.open;
-}
-
 /// The entries' [commands] as an import adds to them ([ImportWrites]).
 class LedgerImportWrites implements ImportWrites {
   LedgerImportWrites(this.commands);
