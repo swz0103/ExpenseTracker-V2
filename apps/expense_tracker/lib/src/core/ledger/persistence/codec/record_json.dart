@@ -100,7 +100,7 @@ LoanTerms? loanTermsFromJson(Map<String, Object?> json) {
 /// ([prepayUnread]).
 LoanPrepayChoice? _prepay(Map<String, Object?>? json) {
   if (json == null || prepayUnread(json)) return null;
-  final kind = LoanPrepay.values.byName(json['kind']! as String);
+  final kind = LoanPrepay.values.asNameMap()[json['kind']]!;
   final keep = _maybe(json['keep']);
   if (keep != null && keep <= 0) return null;
   if (kind == LoanPrepay.shorten && keep == null) return null;
