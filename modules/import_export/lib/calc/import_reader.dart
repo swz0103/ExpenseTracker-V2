@@ -245,9 +245,11 @@ final class ImportReader {
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
     final note = cell(ExchangeColumn.note);
-    // A positive 支出 an earlier import booked as spending (D147) is in
-    // the book as that spending: left out as already there, not read as a
-    // refund of the spending it made (review 80, 1).
+    // A positive 支出 an earlier import booked as spending (D147, marked
+    // EntryMark.readAsSpending) is in the book as that spending: left out
+    // as already there, not read as a refund of the spending it made
+    // (review 80, 1). Spending without the mark, typed in or imported
+    // otherwise, is a purchase the line may take back (review 83, 2).
     if (kind == LineKind.refund &&
         named == LineKind.expense &&
         signs == SpendingSigns.signed &&
@@ -301,17 +303,21 @@ final class ImportReader {
     };
     if (entry is! Entry) return entry as String;
     final recurring = cell(ExchangeColumn.recurring);
-    Entry linked(Entry e) => e.withLinks(
+    Entry linked(Entry e, {EntryMark? marked}) => e.withLinks(
       group: _groupNamed(cell(ExchangeColumn.group)),
       // A link to an item the book does not have is no link.
       recurring: !book.holdsRecurring(recurring) ? null : recurring,
-      mark: entryMarkOf(mark),
+      mark: marked ?? entryMarkOf(mark),
       dayTrade: dayTrade,
     );
     final made = linked(entry);
-    // D147: the same line read as spending, for the person to choose.
+    // D147: the same line read as spending, for the person to choose;
+    // marked so a later import of the line finds it in the book (review
+    // 83, 2), whatever mark the file gives the line.
     final spent = _spentReading;
-    final other = spent == null ? null : linked(spent);
+    final other = spent == null
+        ? null
+        : linked(spent, marked: EntryMark.readAsSpending);
     // Checked as one typed in would be, with the accounts this file adds;
     // the shares its trades take are checked together when it is added.
     final original = made.refundOf == null
@@ -368,10 +374,12 @@ final class ImportReader {
   }
 
   /// Whether the book holds the line of [day], [account], [amount] and
-  /// [note] read as spending, one not already matched to a line before
-  /// it ([sameEntryKey]); it is then matched to this one. Spending the
-  /// book holds a refund of is a purchase taken back, so it is left for
-  /// the refund this line is read as.
+  /// [note] as the spending an earlier import booked it as (D147: marked
+  /// [EntryMark.readAsSpending]), one not already matched to a line before
+  /// it ([sameEntryKey]); it is then matched to this one. Only that mark
+  /// says so: an unmarked purchase of the same key is one this line may
+  /// take back (review 83, 2), and one the book holds a refund of is
+  /// taken back already.
   bool _bookedAsSpending(
     DateTime day,
     String account,
@@ -392,7 +400,10 @@ final class ImportReader {
       // Exception to as-of-today: a duplicate check looks at every entry
       // written.
       for (final e in book.inMonth(day.year, day.month))
-        if (sameEntryKey(e) == key && book.refundsOf(e.id).isEmpty) e,
+        if (e.mark == EntryMark.readAsSpending &&
+            sameEntryKey(e) == key &&
+            book.refundsOf(e.id).isEmpty)
+          e,
     ].length;
     final matched = _matched[key] ?? 0;
     if (matched >= held) return false;
@@ -698,6 +709,7 @@ final class ImportReader {
     final days = byDay.keys.toList()..sort();
     yield null;
     final kept = <Entry>[];
+    final keptLines = <int>[];
     // Each trade checked after the book and those read before it.
     final trades = book.tradeRun();
     final used = <String>{};
@@ -715,6 +727,7 @@ final class ImportReader {
         trades.add(e);
       }
       kept.add(e);
+      keptLines.add(line);
       used.add(e.account);
       if (e.to case final to?) used.add(to);
       cats.add(e.category);
@@ -745,6 +758,7 @@ final class ImportReader {
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
       doubtful: {for (final e in kept) e.id: ?_doubtful[e.id]},
+      lines: keptLines,
     );
   }
 }

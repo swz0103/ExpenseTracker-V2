@@ -8,6 +8,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/trading.dart'
     show BrokerMinimums;
 import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
@@ -266,8 +267,10 @@ void main() {
       expect(older.brokerFromBook, isFalse);
       PhoneBroker(ledger, older).keepInStep();
       expect(ledger.settings.broker.discount, 2000);
-      expect(older.brokerFromBook, isTrue);
+      // Marked the book's copy only once the book's write is kept.
+      expect(older.brokerFromBook, isFalse);
       final again = await reopen(ledger);
+      expect(older.brokerFromBook, isTrue);
       expect(again.settings.broker.discount, 2000);
       // Unchanged in the older app: the book's own stay.
       expect(
@@ -279,34 +282,89 @@ void main() {
       );
     });
 
-    test('the same terms are brought into a book once per opening', () async {
-      final ledger = Ledger(
-        today: DateTime(2026, 12),
-        accounts: const [],
-        categories: const [],
-        entries: const [],
-        holdings: const [],
-        budgets: const [],
-        recurring: const [],
-      );
+    test('R83-5: terms brought in again after a reset once their write '
+        'was kept; a refused write is not tried again', () async {
+      final disk = _Disk();
+      final ledger = disk.empty();
       final prefs = await phone('{"brokerDiscount": 2800, "minimumFee": 10}');
-      final step = PhoneBroker(ledger, prefs)..keepInStep();
-      expect(ledger.settings.broker.discount, 2800);
-      ledger.resetTo(
-        Ledger(
-          today: DateTime(2026, 12),
-          accounts: const [],
-          categories: const [],
-          entries: const [],
-          holdings: const [],
-          budgets: const [],
-          recurring: const [],
-        ),
-      );
+      final step = PhoneBroker(ledger, prefs);
+      ledger.settings.changes.addListener(step.keepInStep);
       step.keepInStep();
+      expect(await ledger.keptAll(), isTrue);
+      expect(disk.brokers, [2800]);
+      // A reset (重設範例資料) leaves the book without terms: brought again.
+      ledger.resetTo(disk.empty());
+      expect(ledger.settings.broker.discount, 2800);
+      expect(await ledger.keptAll(), isTrue);
+      expect(disk.brokers, [2800, 2800]);
+      // A refused write reads the book again, without terms: not tried
+      // again this opening, and the phone keeps its copy.
+      disk.refuse = 1;
+      ledger.resetTo(disk.empty());
+      expect(await ledger.keptAll(), isFalse);
       expect(ledger.settings.brokerKept, isFalse);
+      expect(await ledger.keptAll(), isTrue);
+      expect(disk.brokers, [2800, 2800]);
+      expect(prefs.phoneBroker?.discount, 2800);
       PhoneBroker(ledger, null).keepInStep();
       expect(ledger.settings.brokerKept, isFalse);
     });
+
+    test("R83-5: an older app's change whose write is refused stays on the "
+        'phone', () async {
+      final disk = _Disk();
+      final ledger = disk.empty(broker: mine);
+      final prefs = await phone('{"brokerDiscount": 2000, "minimumFee": 10}');
+      expect(prefs.brokerFromBook, isFalse);
+      disk.refuse = 1;
+      final step = PhoneBroker(ledger, prefs);
+      ledger.settings.changes.addListener(step.keepInStep);
+      step.keepInStep();
+      expect(await ledger.keptAll(), isFalse);
+      // Read again: the book's own terms, and the phone still the older
+      // app's, to be brought in at the next opening.
+      expect(ledger.settings.broker, mine);
+      expect(prefs.phoneBroker?.discount, 2000);
+      expect(prefs.brokerFromBook, isFalse);
+      final next = disk.empty(broker: mine);
+      PhoneBroker(next, prefs).keepInStep();
+      expect(next.settings.broker.discount, 2000);
+    });
   });
+}
+
+/// Keeps the broker terms written, refusing the next [refuse] writes; a
+/// book read again holds the terms it was made with.
+final class _Disk implements LedgerDataSource {
+  final brokers = <int>[];
+  var refuse = 0;
+  BrokerSettings? _reads;
+
+  Ledger empty({BrokerSettings? broker}) {
+    _reads = broker;
+    return Ledger(
+      today: DateTime(2026, 12),
+      accounts: const [],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      broker: broker,
+      dataSource: this,
+    );
+  }
+
+  @override
+  Future<void> keep(WriteBatch batch) async {
+    await Future<void>.delayed(Duration.zero);
+    if (refuse > 0) {
+      refuse--;
+      throw const DataSourceException('disk full');
+    }
+    if (batch.broker case final b?) brokers.add(b.discount);
+  }
+
+  @override
+  Future<Ledger> load() async => empty(broker: _reads);
 }

@@ -502,6 +502,7 @@ final class Ledger extends ChangeNotifier {
     _day = fresh.today;
     _holdings.replay(_entries.all, today: today, lenient: true);
     notifyListeners();
+    _settings.tell();
   }
 }
 

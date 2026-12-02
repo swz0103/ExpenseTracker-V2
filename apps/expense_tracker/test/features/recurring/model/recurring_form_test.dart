@@ -1,5 +1,8 @@
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/category_refs.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/record_fields.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/features/recurring/model/recurring_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -226,5 +229,46 @@ void main() {
       expect(form.day, 10);
       expect(form.rhythm, '每月 10 日');
     });
+  });
+
+  test('R83-1: an item saved through its form with nothing touched keeps '
+      'every field it is kept with', () {
+    final day = DateTime.utc(2026, 3, 5);
+    final every = Recurring(
+      id: 'r',
+      name: '房租',
+      amount: 1200,
+      day: 5,
+      account: 'bank',
+      category: '居家',
+      active: false,
+      unit: RepeatUnit.year,
+      every: 2,
+      start: day,
+      end: DateTime.utc(2027, 3, 5),
+      income: true,
+      merchant: '房東',
+      auto: true,
+      skipped: {DateTime.utc(2026, 5, 5)},
+      byHand: {DateTime.utc(2026, 7, 5)},
+      openFrom: day,
+      firstDue: DateTime.utc(2026, 3),
+      movedBack: DateTime.utc(2026, 2),
+    );
+    final refs = CategoryRefs(book().categories.all);
+    final kept = recurringToJson(every, refs);
+    // Every field a recurring item is kept with is set above, so one added
+    // later fails here until it is set, and then until the form keeps it.
+    expect(
+      recordFields['recurring']!.difference({
+        ...kept.keys,
+        ...recurringToJson(every).keys,
+      }),
+      isEmpty,
+      reason: 'set every field in this test',
+    );
+    final saved = RecurringForm(book(), old: every).build();
+    expect(recurringToJson(saved, refs), kept);
+    expect(recurringToJson(saved), recurringToJson(every));
   });
 }
