@@ -3,11 +3,11 @@ import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
-import 'package:expense_tracker/src/features/investments/ui/holding_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
+import '../support/investments_pages.dart';
 
 Ledger book(List<Entry> entries) => ledgerOf(
   today: day(2026, 10, 10),
@@ -110,15 +110,15 @@ void main() {
         MaterialApp(
           theme: appTheme(),
           home: Scaffold(
-            body: HoldingPage(
-              ledger: ledger,
-              code: '2330',
-              nav: Nav(
+            body: holdingPage(
+              ledger,
+              Nav(
                 open: (_) {},
                 back: () {},
                 compose: ({type = EntryType.expense, entry, draft}) async {},
                 showEntry: (_) {},
               ),
+              '2330',
             ),
           ),
         ),

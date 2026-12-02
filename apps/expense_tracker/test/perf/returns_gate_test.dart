@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/investments/ui/investments.dart';
+import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';

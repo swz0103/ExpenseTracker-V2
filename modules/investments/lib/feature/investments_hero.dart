@@ -7,51 +7,53 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/shown_amounts.dart';
-
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
 import 'investments.dart';
 
+import 'package:domain/investments.dart' show Holding;
+
+import '../model/investments_book.dart';
+import '../model/words.dart';
+
 /// 市值 big with today's move beside the label, and under a rule three
 /// even columns, thin lines between: unrealized, realized, and the
 /// yearly return, each a label, a figure and one short line.
 class InvestHero extends StatelessWidget {
-  const InvestHero({super.key, required this.ledger});
+  const InvestHero({super.key, required this.book});
 
-  final Ledger ledger;
+  final InvestmentsBook book;
 
   @override
   Widget build(BuildContext context) {
-    final value = ledger.holdings.marketValue;
-    final cost = ledger.holdings.costBasis;
+    final value = book.marketValue;
+    final cost = book.costBasis;
     final gain = value - cost;
-    final day = ledger.holdings.dayChange;
+    final day = book.dayChange;
     final before = value - day;
-    final rate = returnsOf(ledger).rate();
+    final rate = book.returns.rate();
     final figures = [
       _HeroFigure(
-        '未實現',
-        ledger.orDots(signed(gain)),
+        InvestWords.unrealized,
+        book.orDots(signed(gain)),
         AppColors.ofMarket(gain),
         percentOf(gain, cost),
-        spoken: ledger.spoken(gain),
+        spoken: book.spoken(gain),
       ),
       _HeroFigure(
-        '已實現',
-        ledger.orDots(signed(ledger.holdings.realizedGain)),
-        AppColors.ofMarket(ledger.holdings.realizedGain),
-        '已賣出',
-        spoken: ledger.spoken(ledger.holdings.realizedGain),
+        InvestWords.realizedHead,
+        book.orDots(signed(book.realizedGain)),
+        AppColors.ofMarket(book.realizedGain),
+        InvestWords.soldShares,
+        spoken: book.spoken(book.realizedGain),
       ),
       _HeroFigure(
-        '年化',
+        InvestWords.yearly,
         rate == null ? '—' : yearlyRate(rate),
         AppColors.ofMarket(rate ?? 0),
-        rate == null ? '資料不足' : '含股息',
+        rate == null ? InvestWords.tooLittle : InvestWords.withDividends,
       ),
     ];
     return HeroCard(
@@ -68,7 +70,7 @@ class InvestHero extends StatelessWidget {
             children: [
               const SquareIcon(Glyph.pie, Palette.indigo, size: IconTile.small),
               const SizedBox(width: Space.s2),
-              const Text('市值', style: accentLabel),
+              const Text(InvestWords.marketValue, style: accentLabel),
             ],
           ),
           const SizedBox(height: Space.s2),
@@ -80,20 +82,20 @@ class InvestHero extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                ledger.money(value),
+                book.money(value),
                 style: const TextStyle(
                   fontSize: TextSize.big,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
                 ),
               ),
-              if (ledger.marketData.quotedOn case final quoted?)
+              if (book.quotedOn case final quoted?)
                 Pill(
-                  '${tradingDayWord(quoted, today: ledger.today)} '
-                  '${ledger.orDots(signed(day))}'
+                  '${tradingDayWord(quoted, today: book.today)} '
+                  '${book.orDots(signed(day))}'
                   '${before == 0 ? '' : ' · ${percentOf(day, before)}'}',
                   amount: day,
-                  hidden: ledger.amounts.hidden,
+                  hidden: book.amountsHidden,
                   color: AppColors.ofMarket(day),
                 ),
             ],
@@ -198,18 +200,18 @@ class _HeroFigures extends StatelessWidget {
 class HoldingRow extends StatelessWidget {
   const HoldingRow({
     super.key,
-    required this.ledger,
+    required this.book,
     required this.held,
     required this.onTap,
   });
 
-  final Ledger ledger;
+  final InvestmentsBook book;
   final Holding held;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final quoted = ledger.holdings.hasQuote(held.code);
+    final quoted = book.hasQuote(held.code);
     final before = held.value - held.change;
     final up = held.change >= 0;
     final perShare = held.shares == 0 ? 0.0 : held.change / held.shares;
@@ -224,11 +226,13 @@ class HoldingRow extends StatelessWidget {
       // as a broker's app lists it.
       title: held.name.isEmpty ? held.code : held.name,
       detail:
-          '${held.name.isEmpty ? '' : '${held.code} · '}'
-          '${ledger.shares(held.shares)} 股 · 損益 '
-          '${ledger.orDots(signed(gain))}',
+          (held.name.isEmpty ? '' : '${held.code} · ') +
+          InvestWords.sharesAndGain(
+            book.shares(held.shares),
+            book.orDots(signed(gain)),
+          ),
       detailAmount: gain,
-      hidden: ledger.amounts.hidden,
+      hidden: book.amountsHidden,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

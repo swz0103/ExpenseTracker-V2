@@ -1,0 +1,139 @@
+import 'package:domain/investments.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_entries/model.dart';
+import 'package:ledger_investments/calc/returns.dart';
+
+import '../support/fake_investments.dart';
+
+void main() {
+  test('xirr: none for fewer than two flows or flows of one sign', () {
+    final day = DateTime.utc(2026);
+    expect(xirr([(day, -100)]), isNull);
+    expect(xirr([(day, -100), (day.add(const Duration(days: 1)), -1)]), isNull);
+    expect(xirr([(day, 100), (day.add(const Duration(days: 1)), 1)]), isNull);
+    // Ten per cent over a year.
+    final rate = xirr([(day, -1000), (DateTime.utc(2027), 1100)])!;
+    expect(rate, closeTo(0.1, 1e-6));
+  });
+
+  group('over a book of one stock', () {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding(
+          '0056',
+          '高股息',
+          shares: 1999,
+          price: 40,
+          cost: 70000,
+          change: 0,
+          dividends: 3000,
+        ),
+      ],
+      entries: [
+        trade(
+          'b1',
+          EntryType.buy,
+          DateTime.utc(2025, 10, 1),
+          70000,
+          code: '0056',
+          shares: 2000,
+        ),
+        trade(
+          'd1',
+          EntryType.dividend,
+          DateTime.utc(2026, 1, 15),
+          1000,
+          code: '0056',
+        ),
+        trade(
+          'd2',
+          EntryType.dividend,
+          DateTime.utc(2026, 7, 15),
+          2000,
+          code: '0056',
+        ),
+        // A reduction pays back, but is no dividend to expect again.
+        trade(
+          'r',
+          EntryType.dividend,
+          DateTime.utc(2026, 8, 1),
+          500,
+          code: '0056',
+          shares: -1,
+        ),
+        // Planned for later: not counted today.
+        trade(
+          'later',
+          EntryType.buy,
+          DateTime.utc(2026, 12, 1),
+          10000,
+          code: '0056',
+          shares: 100,
+        ),
+      ],
+    );
+
+    test('the rate of the stock is the rate of everything', () {
+      final returns = Returns(book, today: book.today);
+      final rate = returns.rate(code: '0056');
+      expect(rate, isNotNull);
+      expect(returns.rate(), closeTo(rate!, 1e-9));
+      // Kept: asked again, the same answer.
+      expect(identical(returns.rate(code: '0056'), rate), isTrue);
+      expect(returns.today, book.today);
+      expect(returns.book, book);
+    });
+
+    test('the dividends of the last year, a year on, by month', () {
+      final returns = Returns(book, today: book.today);
+      expect(returns.payingMonths('0056'), [1, 7]);
+      expect(
+        identical(returns.payingMonths('0056'), returns.payingMonths('0056')),
+        isTrue,
+      );
+      final guesses = returns.expectedDividends();
+      expect(
+        [for (final g in guesses) g.month],
+        [DateTime.utc(2027, 1), DateTime.utc(2027, 7)],
+      );
+      expect(returns.nextDividend('0056')?.month, DateTime.utc(2027));
+      expect(returns.nextDividend('2330'), isNull);
+    });
+
+    test('the shares held on the eve of a day', () {
+      final returns = Returns(book, today: book.today);
+      expect(returns.sharesBefore('0056', DateTime.utc(2025, 10, 1)), 0);
+      expect(returns.sharesBefore('0056', DateTime.utc(2026, 1, 15)), 2000);
+      expect(returns.sharesBefore('9999', DateTime.utc(2026)), 0);
+    });
+  });
+
+  test('a stock held from before the book began has no rate', () {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding('2330', '台積電', shares: 1, price: 1, cost: 1, change: 0),
+      ],
+      entries: [
+        trade('b', EntryType.buy, DateTime.utc(2026), 100, shares: 1),
+        trade('s', EntryType.sell, DateTime.utc(2026, 2), 200, shares: 1),
+      ],
+      started: {'2330'},
+    );
+    final returns = Returns(book, today: book.today);
+    expect(returns.rate(code: '2330'), isNull);
+    expect(returns.rate(), isNull);
+    expect(returns.sharesBefore('2330', DateTime.utc(2026)), 1);
+  });
+
+  test('a sold-out stock is expected to pay nothing', () {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding('2330', '台積電', shares: 0, price: 1, cost: 0, change: 0),
+      ],
+      entries: [trade('d', EntryType.dividend, DateTime.utc(2026, 3), 100)],
+    );
+    final returns = Returns(book, today: book.today);
+    expect(returns.expectedDividends(), isEmpty);
+    expect(returns.nextDividend('2330'), isNull);
+  });
+}

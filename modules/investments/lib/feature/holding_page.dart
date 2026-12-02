@@ -3,17 +3,12 @@ import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
 
-import '../../../../design_system/display/status.dart';
-
 import 'package:design/display/amount_text.dart' show AmountText;
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/navigation/nav.dart';
-import '../model/returns.dart';
-import '../../../core/widgets/shown_amounts.dart';
+import '../calc/returns.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -23,62 +18,69 @@ import 'package:design/words/words.dart';
 import 'holding_bento.dart';
 import 'holding_price_chart.dart';
 
+import 'package:design/words/status_words.dart';
+import 'package:domain/investments.dart' show Holding, Lot;
+import 'package:ledger_entries/model.dart' show Entry, EntryType;
+import 'package:shell/book.dart' show BookTopic, BookView, ShellNav;
+
+import '../model/investments_book.dart';
+import '../model/words.dart';
+
 /// One holding: its market value and profit, today's move and the
 /// dividends it paid, the lots still held against what they are worth
 /// now, and every trade of it.
 class HoldingPage extends StatelessWidget {
   const HoldingPage({
     super.key,
-    required this.ledger,
+    required this.book,
+    required this.view,
     required this.nav,
     required this.code,
   });
 
-  final Ledger ledger;
-  final Nav nav;
+  final InvestmentsBook book;
+
+  /// The book as the shell shows it, whose changes the page follows.
+  final BookView view;
+  final ShellNav nav;
   final String code;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       // The holding's trades and lots, and its quotes.
-      listenable: ledger.watch(const {
-        Topic.entries,
-        Topic.accounts,
-        Topic.market,
+      listenable: view.watch(const {
+        BookTopic.entries,
+        BookTopic.accounts,
+        BookTopic.market,
       }),
       builder: (context, _) {
-        final held = ledger.holding(code);
-        final trades = ledger.entryQueryService.tradesOf(code);
+        final held = book.holding(code);
+        final trades = book.tradesOf(code);
         if (held == null ||
             holdingStatus(held.shares) == HoldingStatus.soldOut) {
           return HeadedList(
             padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
             header: CenterHeader(code, onBack: nav.back),
             children: [
-              _SoldOut(ledger: ledger, code: code),
-              _TradeBoard(
-                ledger: ledger,
-                nav: nav,
-                trades: trades,
-                lots: const [],
-              ),
+              _SoldOut(book: book, code: code),
+              _TradeBoard(book: book, nav: nav, trades: trades, lots: const []),
             ],
           );
         }
-        final quoted = ledger.holdings.hasQuote(code);
-        final lots = ledger.holdings.lotsOf(code);
+        final quoted = book.hasQuote(code);
+        final lots = book.lotsOf(code);
         final average = held.shares == 0 ? 0 : held.cost / held.shares;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
           header: CenterHeader('${held.name} $code', onBack: nav.back),
           children: [
-            _PriceCard(ledger: ledger, held: held, quoted: quoted),
+            _PriceCard(book: book, held: held, quoted: quoted),
             const SizedBox(height: Space.s3),
             HoldingPriceChart(
-              today: ledger.today,
-              price: ledger.holding(code)?.price,
-              nav: nav,
+              today: book.today,
+              price: book.holding(code)?.price,
+              prices: book.prices,
               code: code,
               average: average.toDouble(),
               buys: [
@@ -88,11 +90,11 @@ class HoldingPage extends StatelessWidget {
             ),
             const SizedBox(height: Space.s3),
             Builder(
-              builder: (context) => holdingBento(ledger, code, held, quoted),
+              builder: (context) => holdingBento(book, code, held, quoted),
             ),
             const SizedBox(height: Space.s3),
             _tradeButtons(),
-            _TradeBoard(ledger: ledger, nav: nav, trades: trades, lots: lots),
+            _TradeBoard(book: book, nav: nav, trades: trades, lots: lots),
           ],
         );
       },
@@ -103,9 +105,9 @@ class HoldingPage extends StatelessWidget {
   Widget _tradeButtons() => Row(
     children: [
       for (final (i, (type, label, color)) in const [
-        (EntryType.buy, '＋ 買進', _buyColor),
-        (EntryType.sell, '賣出', _sellColor),
-        (EntryType.dividend, '記股息', _dividendColor),
+        (EntryType.buy, InvestWords.addBuy, _buyColor),
+        (EntryType.sell, InvestWords.sell, _sellColor),
+        (EntryType.dividend, InvestWords.addDividend, _dividendColor),
       ].indexed) ...[
         if (i > 0) const SizedBox(width: Space.s2),
         Expanded(
@@ -115,10 +117,10 @@ class HoldingPage extends StatelessWidget {
               type: type,
               draft: Entry(
                 id: '',
-                date: ledger.today,
+                date: book.today,
                 type: type,
                 amount: 0,
-                account: ledger.accounts.main,
+                account: book.mainAccount,
                 category: '',
                 holding: code,
               ),
@@ -141,14 +143,14 @@ const _dividendColor = Palette.gold;
 class HoldingDividendCard extends StatelessWidget {
   const HoldingDividendCard({
     super.key,
-    required this.ledger,
+    required this.book,
     required this.total,
     required this.next,
     required this.months,
     required this.realized,
   });
 
-  final Ledger ledger;
+  final InvestmentsBook book;
   final int total;
   final DividendGuess? next;
   final List<int> months;
@@ -172,9 +174,9 @@ class HoldingDividendCard extends StatelessWidget {
           _totalAndNext(ink),
           if (realized != 0)
             AmountText.within(
-              '已實現 ${ledger.orDots(signed(realized))}',
+              InvestWords.realized(book.orDots(signed(realized))),
               realized,
-              hidden: ledger.amounts.hidden,
+              hidden: book.amountsHidden,
               style: TextStyle(fontSize: TextSize.caption, color: ink),
             ),
           if (months.isNotEmpty) ...[
@@ -206,7 +208,7 @@ class HoldingDividendCard extends StatelessWidget {
                 ),
               ),
               Text(
-                ledger.money(total),
+                book.money(total),
                 style: const TextStyle(
                   fontSize: TextSize.large,
                   fontWeight: FontWeight.w800,
@@ -220,14 +222,14 @@ class HoldingDividendCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '下次 ${coming.month.month} 月',
+                InvestWords.nextIn(coming.month.month),
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
               Text(
                 // Exception to amounts with their currency: a guess, not
                 // an entry, and the dividend card is in NT\$ throughout
                 // (its total and 已實現 too).
-                '約 ${ledger.money(coming.amount)}',
+                InvestWords.about(book.money(coming.amount)),
                 style: TextStyle(fontSize: TextSize.caption, color: ink),
               ),
             ],
@@ -238,7 +240,7 @@ class HoldingDividendCard extends StatelessWidget {
 
   /// The twelve months, those it pays in filled.
   Widget _payingMonths() => Semantics(
-    label: '配息月份 ${months.join('、')} 月',
+    label: InvestWords.payingMonths(months),
     child: ExcludeSemantics(
       child: Row(
         children: [
@@ -266,14 +268,14 @@ class HoldingDividendCard extends StatelessWidget {
 /// shares and price, and what was held from the start, newest first.
 class _TradeBoard extends StatelessWidget {
   const _TradeBoard({
-    required this.ledger,
+    required this.book,
     required this.nav,
     required this.trades,
     required this.lots,
   });
 
-  final Ledger ledger;
-  final Nav nav;
+  final InvestmentsBook book;
+  final ShellNav nav;
   final List<Entry> trades;
   final List<Lot> lots;
 
@@ -283,7 +285,7 @@ class _TradeBoard extends StatelessWidget {
       for (final l in lots)
         if (l.isOpening) l,
     ];
-    final shown = [...trades]..sort(newestFirst(ledger.entries));
+    final shown = [...trades]..sort(book.newestFirst);
     final count = shown.length + opening.length;
     if (count == 0) return const SizedBox.shrink();
     String day(DateTime d) => formatYMd(d);
@@ -301,22 +303,24 @@ class _TradeBoard extends StatelessWidget {
             _ => _buyColor,
           },
           title: switch (e.type) {
-            EntryType.buy => '買進',
-            EntryType.sell => '賣出',
-            _ when e.isReduction => '減資',
-            _ when e.shares > 0 => '配股',
+            EntryType.buy => InvestWords.buy,
+            EntryType.sell => InvestWords.sell,
+            _ when e.isReduction => InvestWords.reduction,
+            _ when e.shares > 0 => InvestWords.stockDividend,
             _ => Words.dividend,
           },
           when: e.type == EntryType.dividend ? formatMd(e.date) : day(e.date),
           detail: e.shares != 0 && e.type != EntryType.dividend
-              ? '${groupDigits(e.shares)} 股 × '
-                    '${_price(e.amount / e.shares.abs())}'
+              ? InvestWords.sharesAt(
+                  groupDigits(e.shares),
+                  _price(e.amount / e.shares.abs()),
+                )
               : e.shares != 0
-              ? '${groupDigits(e.shares.abs())} 股'
+              ? InvestWords.sharesOf(groupDigits(e.shares.abs()))
               : null,
           // What reached or left the account, as the balances count it.
-          amount: ledger.orDots(signed(e.settlement)),
-          spoken: ledger.spoken(e.settlement),
+          amount: book.orDots(signed(e.settlement)),
+          spoken: book.spoken(e.settlement),
           amountColor: e.type == EntryType.buy
               ? AppColors.ink
               : AppColors.positive,
@@ -326,10 +330,10 @@ class _TradeBoard extends StatelessWidget {
         _TradeRow(
           glyph: Glyph.add,
           color: _buyColor,
-          title: '期初持有',
+          title: InvestWords.opening,
           when: '',
-          detail: '${ledger.shares(l.shares)} 股',
-          amount: '成本 ${ledger.money(l.cost)}',
+          detail: InvestWords.sharesOf(book.shares(l.shares)),
+          amount: InvestWords.cost(book.money(l.cost)),
           amountColor: AppColors.ink,
         ),
     ];
@@ -338,9 +342,9 @@ class _TradeBoard extends StatelessWidget {
       children: [
         const SizedBox(height: Space.s5),
         TitleRow(
-          '交易紀錄',
+          InvestWords.trades,
           trailing: Text(
-            '共 ${countOf(count, CountUnit.entries)}',
+            InvestWords.inAll(countOf(count, CountUnit.entries)),
             style: mutedSmall,
           ),
         ),
@@ -451,14 +455,14 @@ class _TradeRow extends StatelessWidget {
 /// reduction's cash included), and under it the realised part and the
 /// dividends it paid.
 class _SoldOut extends StatelessWidget {
-  const _SoldOut({required this.ledger, required this.code});
+  const _SoldOut({required this.book, required this.code});
 
-  final Ledger ledger;
+  final InvestmentsBook book;
   final String code;
 
   @override
   Widget build(BuildContext context) {
-    final held = ledger.holdings.everByCode(code);
+    final held = book.everHeld(code);
     final settled = held?.realized ?? 0;
     final dividends = held?.dividends ?? 0;
     final made = held?.made ?? 0;
@@ -474,7 +478,7 @@ class _SoldOut extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            holdingLook(HoldingStatus.soldOut).words,
+            StatusWords.soldOut,
             style: const TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w800,
@@ -482,8 +486,8 @@ class _SoldOut extends StatelessWidget {
             ),
           ),
           Text(
-            ledger.orDots(signed(made)),
-            semanticsLabel: ledger.spoken(made),
+            book.orDots(signed(made)),
+            semanticsLabel: book.spoken(made),
             style: TextStyle(
               fontSize: TextSize.big,
               fontWeight: FontWeight.w800,
@@ -491,8 +495,10 @@ class _SoldOut extends StatelessWidget {
             ),
           ),
           Text(
-            '已實現 ${ledger.orDots(signed(settled))}'
-            '${dividends == 0 ? '' : ' · 股息 ${ledger.money(dividends)}'}',
+            InvestWords.realized(book.orDots(signed(settled))) +
+                (dividends == 0
+                    ? ''
+                    : InvestWords.dividendsAfter(book.money(dividends))),
             style: mutedSmall,
           ),
         ],
@@ -504,12 +510,12 @@ class _SoldOut extends StatelessWidget {
 /// The close in big figures with today's move on a solid block.
 class _PriceCard extends StatelessWidget {
   const _PriceCard({
-    required this.ledger,
+    required this.book,
     required this.held,
     required this.quoted,
   });
 
-  final Ledger ledger;
+  final InvestmentsBook book;
   final Holding held;
   final bool quoted;
 
@@ -540,9 +546,9 @@ class _PriceCard extends StatelessWidget {
                   ),
                 ),
                 if (!quoted)
-                  Text('尚無收盤價，以成本估算', style: mutedSmall)
-                else if (ledger.marketData.quotedOn case final d?)
-                  Text('${formatMd(d)} 收盤', style: mutedSmall),
+                  const Text(InvestWords.noClose, style: mutedSmall)
+                else if (book.quotedOn case final d?)
+                  Text(InvestWords.closeOn(formatMd(d)), style: mutedSmall),
               ],
             ),
           ),

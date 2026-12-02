@@ -4,6 +4,7 @@ import 'package:shell/book.dart';
 import '../core/ledger/ledger.dart';
 import '../core/messages/validation_messages.dart';
 import '../core/navigation/nav.dart';
+import '../core/platform/sync_job.dart';
 import '../features/accounts/forms/account_editor.dart' as accounts;
 import '../features/accounts/forms/reconcile_sheet.dart';
 import '../features/backup/model/backup_manager.dart';
@@ -192,4 +193,8 @@ final class AppShellNav implements ShellNav {
   @override
   Future<bool> Function(String name, List<int> bytes)? get saveFile =>
       _nav.saveFile;
+
+  /// The app's closes and rates, for the investments module's pages; none
+  /// in the preview.
+  SyncJob? get market => _nav.market;
 }
