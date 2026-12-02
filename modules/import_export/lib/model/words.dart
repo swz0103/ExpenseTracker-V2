@@ -201,6 +201,11 @@ String importDoneWords(int entries, int marked) => switch ((entries, marked)) {
         '並記下 ${countOf(marked, CountUnit.entries)}消費是改記的',
 };
 
+/// What the note says when an import that only marks found nothing left
+/// to mark at the tap, each purchase gone or marked meanwhile (review
+/// 100, R100-7): nothing changed, and nothing to take back.
+const importNothingMarkedWords = '沒有需要記下的：那幾筆消費已不在帳上，或已有標記';
+
 /// The offer, under such a line, to book it the other way: as spending
 /// ([spending]) or back as income.
 String importReadAsWords({required bool spending}) =>

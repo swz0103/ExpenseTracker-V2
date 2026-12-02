@@ -431,6 +431,35 @@ void main() {
       );
     });
 
+    testWidgets('R100-7: answers only, each gone stale by the tap: nothing '
+        'changed is said, with no 復原', (tester) async {
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
+      );
+      book.entries.add(held);
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pasted(tester, signed);
+      final ticks = find.byType(TickSwitch);
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(ticks.at(i));
+        await tester.pumpAndSettle();
+      }
+      book.entries[book.entries.indexOf(held)] = held.withLinks(
+        mark: EntryMark.invoice,
+      );
+      await tap(tester, importMarkOnlyWords(1));
+      expect(find.text(importNothingMarkedWords), findsOneWidget);
+      expect(find.text('復原'), findsNothing);
+      expect(book.entries.single.mark, EntryMark.invoice);
+    });
+
     testWidgets('R94-2: with only answers to keep, the button and the note '
         'say so, not 匯入 0 筆', (tester) async {
       final held = Entry(
