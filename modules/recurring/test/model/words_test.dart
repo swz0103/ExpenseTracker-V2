@@ -12,7 +12,12 @@ void main() {
     expect(RecurringWords.dayLabel(10, 5), '10 月 5 日');
     expect(RecurringWords.daysAhead(3), '3 天後');
     expect(RecurringWords.daysPast(2), '過了 2 天');
-    expect(RecurringWords.withTotal('今天', '1,200'), '今天 · 合計 1,200');
+    expect(
+      RecurringWords.dayFigures('今天', spent: '12,000', income: '50,000'),
+      '今天 · 合計 12,000 · 收入 50,000',
+    );
+    expect(RecurringWords.dayFigures('今天', spent: '1,200'), '今天 · 合計 1,200');
+    expect(RecurringWords.dayFigures('今天', income: '5'), '今天 · 收入 5');
     expect(RecurringWords.notAgain('已略過'), '已略過 · 不會再記');
     expect(
       RecurringWords.skipped('已略過', DateTime.utc(2026, 10, 5)),
