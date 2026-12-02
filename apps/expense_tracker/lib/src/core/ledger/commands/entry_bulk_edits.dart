@@ -111,12 +111,14 @@ final class EntryBulkEdits {
       if (removed) unit.registerDeleted(Collection.budget, '#$from');
       if (moved != null) unit.registerDirty(moved);
     }
+    // In place, so the order written stays and with it the cover (the
+    // first tag of the latest entry); merged into one there, once, where
+    // first (review 94, R94-4).
     Entry? retagged(Entry e) => e.tags.contains(from)
         ? e.withLabels(
             tags: {
               for (final t in e.tags)
-                if (t != from) t,
-              if (to.isNotEmpty) to,
+                if (t != from) t else if (to.isNotEmpty) to,
             }.toList(),
           )
         : null;
