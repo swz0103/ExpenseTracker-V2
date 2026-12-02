@@ -3,7 +3,7 @@ import 'package:core/foundation_values.dart' show BusinessDate, weekdayIndex;
 import 'package:ledger_entries/model.dart';
 
 /// What a report sums of a stretch of days, in one pass over its entries
-/// (review 45 3): kept a month at a time (`ReportService.tallyBetween`),
+/// (review 45 3): kept a month at a time (`ReportReads.tallyBetween`),
 /// so a year is twelve month tallies added up, and a save works out
 /// again only the month it touched.
 final class PeriodTally {
