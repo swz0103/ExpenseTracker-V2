@@ -1,5 +1,6 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
+import 'package:ledger_accounts/billing.dart';
 
 import 'models/models.dart';
 
@@ -8,6 +9,45 @@ import 'models/models.dart';
 /// Taiwan's card issuers bill it; all of it at once below two.
 List<int> installmentAmounts(int total, int count) =>
     count < 2 ? [total] : installmentShares(total, count);
+
+/// How the app bills a card ([BillingPolicy]), by the card's own
+/// schedule ([CardBilling]): the one policy the statements, a card's page
+/// and 我的帳戶 read.
+final class ScheduleBilling implements BillingPolicy {
+  const ScheduleBilling();
+
+  @override
+  BillingDays billingDays(Account card, {DateTime? close}) {
+    final schedule = card.schedule;
+    if (close == null) {
+      return (closing: schedule.closingDay, due: schedule.dueDay);
+    }
+    final day = _day(close);
+    return (closing: schedule.closingDayOn(day), due: schedule.dueDayOn(day));
+  }
+
+  @override
+  (DateTime, DateTime, DateTime) statementOf(Account card, DateTime day) {
+    final end = _utc(card.schedule.cycleFor(_day(day)).closesOn);
+    final (start, due) = card.cycleEnding(end);
+    return (start, end, due);
+  }
+
+  @override
+  (DateTime, DateTime, DateTime) closedBy(Account card, DateTime day) =>
+      statementOf(card, card.closingOn(day));
+
+  @override
+  List<int> instalments(int total, int count) =>
+      installmentAmounts(total, count);
+
+  @override
+  int billedPeriods(Account card, Entry e, DateTime at) =>
+      card.billedPeriods(e, at);
+
+  @override
+  int billed(Account card, Entry e, DateTime at) => card.billed(e, at);
+}
 
 /// A card's billing cycle, by the ledger's own schedule: when its
 /// statements close, moved closes and earlier billing days included, and

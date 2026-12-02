@@ -1,10 +1,11 @@
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
 import 'package:ledger_budgets/calc/budget_service.dart'
     show CurrentPace, PastPace;
-import 'package:expense_tracker/src/features/accounts/model/card_summary.dart';
+import 'package:ledger_cards/calc/card_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/book.dart';
+import '../../support/book_cards.dart';
 
 // As of today (D25): an entry dated tomorrow is 預定 and changes no figure
 // any read method shows today. Each kind of entry below is added, dated
@@ -176,14 +177,8 @@ Book _book(List<Entry> entries) => Book(
   entries: entries,
 );
 
-CardSummary _summary(Book b) => CardSummary.of(
-  _card,
-  statements: b.statements,
-  balances: b.balances,
-  entries: b.entries,
-  accounts: b.accounts,
-  today: b.today,
-);
+CardSummary _summary(Book b) =>
+    CardSummary.of(_card, book: BookCards(b), today: b.today);
 
 /// Every read method, by name, as a value that compares by content.
 final _readers = <String, Object? Function(Book)>{

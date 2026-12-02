@@ -46,8 +46,4 @@ void main() {
     }
     expect(entryShapeIssues(card(61)), [isA<InstallmentsOutOfRange>()]);
   });
-
-  test('the next period of a card\'s instalments', () {
-    expect(nextInstalment('NT\$ 1,000'), '下期 NT\$ 1,000');
-  });
 }

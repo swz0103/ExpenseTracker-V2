@@ -307,13 +307,17 @@ items:
   # instalments amender both ask it. The cycle itself is still in two.
   # What a refund cancels of a purchase in instalments is domain's
   # refundedInstalments alone (the card cycle's cancelledBy, the journal's
-  # cancelled-instalments amender).
+  # cancelled-instalments amender). P4-6: what the statements, a card's
+  # page and 我的帳戶 read of a card's days, its statements and its
+  # instalments is BillingPolicy (ledger_accounts); the app's
+  # ScheduleBilling in card_cycle.dart is the one implementation.
   - id: installments-billing-cycle
     what: 分期排程與帳單週期
     layer: ledger
     owner:
       - packages/domain/lib/src/credit_cards/installments.dart
       - packages/domain/lib/src/credit_cards/card_billing.dart
+      - packages/ledger/accounts/lib/model/billing_policy.dart
       - apps/expense_tracker/lib/src/core/ledger/card_cycle.dart
     target: packages/ledger/installments/lib/calc/ + packages/ledger/card_cycles/lib/calc/
     status: scattered
