@@ -1,5 +1,6 @@
 import 'dart:math' show max, min;
 
+import 'package:core/time/month_arithmetic.dart' show monthIndex;
 import 'package:core/time/utc_days.dart' show dayOf;
 
 import 'loan_plan.dart';
@@ -141,7 +142,7 @@ final class LoanProgress {
         <int, ({DateTime first, DateTime last, BigInt whole, BigInt apart})>{};
     for (final p in plain) {
       final on = dayOf(p.day);
-      final key = on.year * 12 + on.month;
+      final key = monthIndex(on.year, on.month);
       final was = months[key];
       final amount = BigInt.from(p.amount);
       months[key] = (
