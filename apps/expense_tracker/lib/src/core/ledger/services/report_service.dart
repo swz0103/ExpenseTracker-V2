@@ -283,15 +283,17 @@ final class ReportService {
       _tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));
 
   /// The tag first on the latest entry that has one and counts today
-  /// ([countsOn]): 標籤與商家's cover. A 預定 entry is not the latest; of
-  /// a day's, the first written. Read from the month counts, as
+  /// ([countsOn]): 標籤與商家's cover. A 預定 entry is not the latest, nor
+  /// a refund, which carries its purchase's tags (review 88, R88-4); of a
+  /// day's, the first written. Read from the month counts, as
   /// [tagStats] (review 86, R86-3).
   String? get latestTag => _cache.remember((
     'latestTag',
     _today(),
   ), () => _tallies.latestTag(_today()));
 
-  /// Each tag in use under the year of its latest entry, latest years
+  /// Each tag in use under the year of its latest entry (a refund's only
+  /// for a tag on refunds alone, review 88, R88-4), latest years
   /// first and, in a year, latest tags first; of a day's, the first
   /// written first. Exception to as-of-today: an index of every tag, to
   /// open each; a tag only on 預定 entries sits under their year.
