@@ -21,8 +21,6 @@ import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
 import '../features/categories/ui/categories_page.dart';
-import '../features/investments/ui/holding_page.dart';
-import '../features/investments/ui/investments.dart';
 import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
@@ -181,7 +179,7 @@ class _AppShellState extends State<AppShell> {
     showProblem(context, error);
   }
 
-  /// Where back leads from the open page: a holding returns to 投資.
+  /// Where back leads from the open page: a holding returns to 投資與股息.
   AppRoute? get _parent => _page?.parent;
 
   /// Opens [page] over the current tab, which back returns to.
@@ -280,7 +278,6 @@ class _AppShellState extends State<AppShell> {
 
   /// A page under 更多.
   Widget _morePage(Ledger ledger, MoreDestination page) => switch (page) {
-    MoreDestination.investments => InvestmentsPage(ledger: ledger, nav: _nav),
     MoreDestination.categories => CategoriesPage(ledger: ledger, nav: _nav),
     MoreDestination.tags => TagsPage(ledger: ledger, nav: _nav),
     MoreDestination.settings => SettingsPage(
@@ -350,12 +347,6 @@ class _AppShellState extends State<AppShell> {
       part: part,
       sought: sought,
       modules: _modules,
-    ),
-    HoldingRoute(:final code) => HoldingPage(
-      key: ValueKey(page),
-      ledger: ledger,
-      nav: _nav,
-      code: code,
     ),
     MerchantsRoute() => TagsPage(ledger: ledger, nav: _nav, merchants: true),
     SectionRoute(:final section) => _morePage(ledger, section),

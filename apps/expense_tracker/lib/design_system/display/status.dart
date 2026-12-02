@@ -10,7 +10,6 @@ library;
 
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
-import 'package:domain/investments.dart' show HoldingStatus;
 
 import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
@@ -125,20 +124,4 @@ String budgetLead(BudgetStatus status) =>
 int budgetFigure(BudgetStatus status) => switch (status) {
   BudgetWithin(:final left) || BudgetNear(:final left) => left,
   BudgetOver(:final by) => by,
-};
-
-/// A holding on screen: held, or 已賣光.
-StatusLook holdingLook(HoldingStatus status) => switch (status) {
-  HoldingStatus.held => const StatusLook(
-    id: 'held',
-    words: StatusWords.held,
-    color: AppColors.ink,
-    glyph: Glyph.pie,
-  ),
-  HoldingStatus.soldOut => const StatusLook(
-    id: 'soldOut',
-    words: StatusWords.soldOut,
-    color: AppColors.muted,
-    glyph: Glyph.check,
-  ),
 };

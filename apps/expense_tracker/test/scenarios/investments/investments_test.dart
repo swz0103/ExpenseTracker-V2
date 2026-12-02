@@ -1,10 +1,9 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/investments/ui/investments.dart'
-    show returnsOf;
+import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
-import '../../../support/seeded_book.dart' show emptyBook;
+import '../../support/places.dart';
+import '../../support/seeded_book.dart' show emptyBook;
 
 /// 投資與股息's holdings, grouped: 個股 and ETF (codes starting 00), none
 /// sold out counted in either (review 16: the 個股／ETF groups).
