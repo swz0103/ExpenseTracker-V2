@@ -41,6 +41,10 @@ abstract final class RecurringWords {
   static String notAgain(String words) => '$words · 不會再記';
   static const book = '入帳';
 
+  /// A day before an item's first open month: nothing reminds of it or
+  /// books it (R87-1).
+  static const notAsked = '第一期之前，不用記';
+
   /// Beside 入帳 on a day due: let the day go without booking it.
   static const skipDay = '略過';
 

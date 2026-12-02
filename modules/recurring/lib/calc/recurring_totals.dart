@@ -15,12 +15,12 @@ final class RecurringTotals {
   final DateTime today;
 
   /// What the spending of [plan] (a month's days, [monthPlan]) not yet
-  /// booked or let go comes to: 還沒扣, or N 月要扣 for another month.
+  /// booked or let go, and asked for, comes to: 還沒扣, or N 月要扣 for another month.
   int toCome(Map<int, List<Due>> plan) {
     var sum = 0;
     for (final list in plan.values) {
       for (final d in list) {
-        if (!d.settled && !d.item.income) sum += _book.worth(d.item);
+        if (d.open && !d.item.income) sum += _book.worth(d.item);
       }
     }
     return sum;

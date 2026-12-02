@@ -23,6 +23,10 @@ final class LedgerRecurring implements RecurringBook {
   int worth(Recurring item) => ledger.recurringService.worth(item);
 
   @override
+  DateTime firstOpen(Recurring item) =>
+      ledger.recurringService.firstOpenMonth(item);
+
+  @override
   bool rated(Recurring item) => ledger.recurringService.rated(item);
 
   @override

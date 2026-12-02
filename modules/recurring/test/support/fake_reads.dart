@@ -19,6 +19,7 @@ class FakeReads implements RecurringReads {
     Map<String, Map<DateTime, Entry>>? booked,
     this.worths = const {},
     this.unrated = const {},
+    this.opens = const {},
   }) : booked = booked ?? {};
 
   @override
@@ -27,6 +28,13 @@ class FakeReads implements RecurringReads {
   final Map<String, Map<DateTime, Entry>> booked;
   final Map<String, int> worths;
   final Set<String> unrated;
+
+  /// The first open month of each item by its id; asked for from always
+  /// when not named.
+  final Map<String, DateTime> opens;
+
+  @override
+  DateTime firstOpen(Recurring item) => opens[item.id] ?? DateTime.utc(1);
 
   @override
   Map<DateTime, Entry> bookedDays(Recurring item) => booked[item.id] ?? {};
@@ -60,6 +68,7 @@ final class FakeBook extends FakeReads
     super.booked,
     super.worths,
     super.unrated,
+    super.opens,
     this.hidden = false,
     this.refuse = false,
     DateTime? today,
