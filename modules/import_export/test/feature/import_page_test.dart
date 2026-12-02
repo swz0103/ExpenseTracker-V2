@@ -252,6 +252,47 @@ void main() {
     });
   });
 
+  testWidgets('a flip that makes an entry of a line read before keeps '
+      'the lines left out by their line, not their place (review 83, 3)', (
+    tester,
+  ) async {
+    book = FakeBook(
+      entries: [
+        Entry(
+          id: 'b',
+          date: DateTime.utc(2026, 10, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'cash',
+          category: '飲食日常',
+          merchant: '早餐店',
+        ),
+      ],
+    );
+    // Read plain, the −500 is a refund of more than the 100 spent: left
+    // out. Read signed, it is spending, before the two incomes.
+    clipboard(
+      tester,
+      '日期,類型,金額,帳戶,分類,商家,退款對象\n'
+      '2026-10-02,支出,-500,現金,飲食日常,早餐店,b\n'
+      '2026-10-03,收入,120,現金,薪資收入,甲公司,\n'
+      '2026-10-04,收入,90,現金,薪資收入,乙公司,\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.text('略過 1 行 ⓘ'), findsOneWidget);
+    await tap(tester, '甲公司');
+    expect(find.text('匯入 1 筆'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.importFlipSigns));
+    await tester.pumpAndSettle();
+    expect(find.text('略過 1 行 ⓘ'), findsNothing);
+    await tap(tester, '匯入 2 筆');
+    expect([
+      for (final e in book.entries) e.merchant,
+    ], unorderedEquals(['早餐店', '早餐店', '乙公司']));
+  });
+
   group('D147: a positive 支出 of a signed file', () {
     const signed =
         '日期,類型,金額,帳戶,分類,商家\n'
