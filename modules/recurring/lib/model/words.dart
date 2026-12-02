@@ -35,7 +35,9 @@ abstract final class RecurringWords {
   static String unrated(int count) => '$count 項沒有匯率，未計入';
 
   // The day chosen.
-  static String dayLabel(int month, int day) => '$month 月 $day 日';
+  /// A day of the calendar, with its year when not this year (R95-3).
+  static String dayLabel(int month, int day, {int? year}) =>
+      '${RecurringWords.month(month, year: year)} $day 日';
   static const separator = '，';
   static String daysAhead(int days) => '${countOf(days, CountUnit.days)}後';
   static String daysPast(int days) => '過了 ${countOf(days, CountUnit.days)}';

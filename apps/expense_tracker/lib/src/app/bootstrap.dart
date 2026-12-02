@@ -421,8 +421,9 @@ class _OpenedLedgerState extends State<OpenedLedger>
 
   /// What the automatic booking did and left, told once (D61).
   late final _held = HeldBookings(notice: _notice);
-  void _tellBooked(Ledger l, int booked, List<HeldBooking> held) =>
-      unawaited(_held.tell(context, l.recurringCommands, booked, held));
+  void _tellBooked(Ledger l, int booked, List<HeldBooking> held) => unawaited(
+    _held.tell(context, l.recurringCommands, booked, held, today: l.today),
+  );
 
   Future<void> _notice(String title, String text) => tell(context, title, text);
 

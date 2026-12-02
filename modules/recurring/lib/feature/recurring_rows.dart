@@ -39,7 +39,7 @@ class RecurringRow extends StatelessWidget {
     final next = grey || lines != null
         ? ''
         : switch (scope.book.nextDate(item)) {
-            final d? => formatMd(d),
+            final d? => formatDay(d, today: scope.today),
             null => '',
           };
     final sub =
