@@ -9,9 +9,10 @@ import 'package:core/time/utc_days.dart' show dayOf;
 import 'package:ledger_entries/model.dart'
     show Entry, EntryMark, EntryType, homeCode;
 import 'package:ledger_entries/rules.dart' show refundShare;
-import 'package:ledger_recurring/model/recurring.dart';
+
 import 'package:storage/storage.dart';
 
+import '../models/models.dart' show Recurring, RepeatUnit;
 import 'codec/category_refs.dart';
 import 'codec/row_decoding.dart';
 import 'ledger_data_source.dart' show Collection;
