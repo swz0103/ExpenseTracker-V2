@@ -4,6 +4,7 @@ import 'package:ledger_accounts/model.dart' show Account;
 import 'package:ledger_entries/model.dart' show Entry;
 import 'package:shell/book.dart';
 
+import '../calc/export_file.dart' show CsvExport;
 import '../calc/import_file.dart' show CsvRead;
 import '../model/import_book.dart';
 import '../model/import_reads.dart';
@@ -28,6 +29,7 @@ final class ImportLooks {
     required this.fileTooLarge,
     required this.readApart,
     required this.sliceDue,
+    required this.writeApart,
   });
 
   /// Whether `book` has an account to import into, after offering to
@@ -89,6 +91,10 @@ final class ImportLooks {
   /// A check, started now, of whether a slice of reading is spent
   /// (`importCsvApart`'s `due`).
   final bool Function() Function() sliceDue;
+
+  /// Writes an export's CSV off the screen's isolate (`writeExport` on a
+  /// worker, review 86 R86-1), given only its plain values.
+  final Future<String> Function(CsvExport export) writeApart;
 }
 
 /// The book as 匯入與匯出 reads and changes it: its [reads], the shell's

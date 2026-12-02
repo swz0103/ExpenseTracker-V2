@@ -3,6 +3,7 @@ import 'package:domain/data_exchange.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
+import 'package:ledger_import_export/calc/export_file.dart';
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:ledger_import_export/feature/import_looks.dart';
 import 'package:ledger_import_export/model/import_book.dart';
@@ -144,5 +145,6 @@ final class FakeLooks {
     readApart: (text) async => readCsvText(text),
     sliceDue: () =>
         () => false,
+    writeApart: (export) async => writeExport(export),
   );
 }

@@ -426,7 +426,9 @@ emulator bench: a phone figure needs a run there.
 
 Not an emulator figure: `test/perf/import_gate_test.dart` runs in the
 ordinary `flutter test`. It imports a CSV of 100,000 lines into the demo
-book twice: once at once (`importCsv`), and once as the import page does
+book (since review 86 R86-2, a tenth of them refunds with no 退款對象 and a
+fiftieth transfers into the loan with interest, each of which was a pass
+over the book and the lines read so far) twice: once at once (`importCsv`), and once as the import page does
 (`importCsvApart`: a long file read as CSV on a worker isolate, its lines
 and what is found 8 ms at a time with the screen drawn between). It gates
 the longest time the main isolate was held, as a share of the import at
@@ -436,8 +438,31 @@ judged"; the figures below are of the former least of three).
 | measured (4 runs, Linux host, 2026-11-24) | limit |
 |---|---|
 | at once: held 2,101–2,768 ms; apart: held 17–26 ms; share 0.008–0.011 | 0.045 (the batch writes') |
+| with refunds and loan interest (9 pairs, host under other agents' load, 2026-12-02): at once held 3,156–3,739 ms; apart held 25–178 ms; share 0.007–0.048, median 0.013 | 0.045 |
 
 What is left held is the garbage collection of the 100,000 entries made.
+
+## A CSV export on the computer (`export_block`, review 86 R86-1)
+
+Not an emulator figure: `test/perf/export_gate_test.dart` runs in the
+ordinary `flutter test`. It exports 全部 of the demo book with 100,000
+entries more (a transfer every tenth, a split every seventh) twice: once
+at once, as the sheet did before (`toCsv` on the main isolate), and once as
+the sheet does now (`exportOf` takes the entries and the accounts they
+name; `writeApart` sends them to a worker isolate 1,000 entries at a time,
+the screen drawn whenever 8 ms are spent, and the worker writes the file
+and hands it back whole). It gates the longest time the main isolate was
+held, as a share of the export at once, with the batch writes' limit
+(judged as above, "How a timing gate is judged").
+
+| measured (9 pairs, Linux host under other agents' load, 2026-12-02) | limit |
+|---|---|
+| at once: held 1,198–1,491 ms; apart: held 19–82 ms; share 0.015–0.065, median 0.027 | 0.045 (the batch writes') |
+
+Sent to the worker in one message, the 100,000 entries held the main isolate
+about 220–400 ms while they were copied; hence the chunks. What is left held
+is taking the accounts (one pass over the entries) and the collections the
+worker's writing causes in the heap the isolates share.
 
 ## A backup's read on the computer (`backup_read_block`, D41)
 
