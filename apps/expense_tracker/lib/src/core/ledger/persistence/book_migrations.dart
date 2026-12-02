@@ -5,6 +5,7 @@ import 'dart:math' show max;
 
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:core/time/calendar_day.dart' show BusinessDate;
+import 'package:core/time/utc_days.dart' show dayOf;
 import 'package:ledger_entries/model.dart'
     show Entry, EntryMark, EntryType, homeCode;
 import 'package:ledger_entries/rules.dart' show refundShare;
@@ -503,14 +504,15 @@ DateTime? _firstMonthOf(Map<String, Object?> json) {
 /// The day kept as [text] (2026-11-05), at midnight UTC; null for none,
 /// or one that cannot be read.
 DateTime? _dayOf(Object? text) {
-  if (text is! String) return null;
-  try {
-    return BusinessDate.parse(text).asUtcMidnight;
-  } on FormatException {
-    // A day this app cannot read: the row is left as it is.
-    return null;
-  }
+  if (text is! String || !_keptDay.hasMatch(text)) return null;
+  return switch (DateTime.tryParse(text)) {
+    final day? => dayOf(day),
+    null => null,
+  };
 }
+
+/// How a day is kept: 2026-11-05.
+final _keptDay = RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
 
 /// Step 6 (D131, review 53, 2): a loan with terms keeps the day of its
 /// first payment, the first transfer into it, so its months gone are
