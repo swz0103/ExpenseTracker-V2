@@ -310,6 +310,29 @@ void main() {
       expect(ledger.settings.brokerKept, isFalse);
     });
 
+    test('R85-5: terms changed while the first adoption is written are '
+        'kept, and the phone takes them', () async {
+      final disk = _Disk();
+      final ledger = disk.empty();
+      final prefs = await phone('{"brokerDiscount": 2800, "minimumFee": 10}');
+      expect(prefs.brokerFromBook, isFalse);
+      final step = PhoneBroker(ledger, prefs);
+      ledger.settings.changes.addListener(step.keepInStep);
+      step.keepInStep();
+      expect(ledger.settings.broker.discount, 2800);
+      // Before the adoption's write is kept, the person sets their own.
+      ledger.settingsCommands.setBroker(mine);
+      expect(await ledger.keptAll(), isTrue);
+      expect(await ledger.keptAll(), isTrue);
+      expect(ledger.settings.broker, mine);
+      expect(prefs.phoneBroker, mine);
+      expect(prefs.brokerFromBook, isTrue);
+      // Opened again: the book's, not the phone's old 2800.
+      final next = disk.empty(broker: mine);
+      PhoneBroker(next, prefs).keepInStep();
+      expect(next.settings.broker, mine);
+    });
+
     test("R83-5: an older app's change whose write is refused stays on the "
         'phone', () async {
       final disk = _Disk();
