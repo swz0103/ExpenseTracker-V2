@@ -150,11 +150,11 @@ void main() {
     expect((cell.read('魔法') as KindUnknown).words, '魔法');
   });
 
-  test('marks (D52): 回饋, 年費, 發票 or none', () {
+  test('marks (D52): 回饋, 年費, 發票, 改記支出 or none', () {
     const cell = MarkCell();
     expect(
       [for (final m in LineMark.values) cell.write(m)],
-      ['回饋', '年費', '發票'],
+      ['回饋', '年費', '發票', '改記支出'],
     );
     expect(cell.write(null), '');
     for (final mark in LineMark.values) {
