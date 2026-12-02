@@ -20,6 +20,12 @@ final class _Transport implements MarketTransport {
   Future<MarketResponse> get(Uri uri) async => MarketResponse(200, body);
 }
 
+final class _Offline implements MarketTransport {
+  @override
+  Future<MarketResponse> get(Uri uri) async =>
+      throw const SocketException('offline');
+}
+
 /// The bank's rate board as CSV, with one buying rate per row.
 String board(List<String> rows) {
   final days = [10, 30, 60, 90, 120, 150, 180];
@@ -100,9 +106,31 @@ void main() {
       expect(changed, isFalse);
       // The failure is on record, not silent.
       expect(ErrorLog.instance.count, greaterThan(before));
+      expect(ErrorLog.instance.text, contains('讀取匯率牌告'));
     },
-    skip: knownDefect('F22', '2.5'),
   );
+
+  test('F22: no board had at all (offline) is not written there', () async {
+    final dir = Directory.systemTemp.createTempSync('p2-5-');
+    final db = EncryptedDatabase.open(
+      File('${dir.path}/l.db'),
+      StorageKey.random(),
+    );
+    addTearDown(() {
+      db.close();
+      dir.deleteSync(recursive: true);
+    });
+    final gateway = MarketDataGateway(
+      transport: _Offline(),
+      clock: () => DateTime.utc(2026, 10, 2, 4),
+    );
+    final before = ErrorLog.instance.count;
+    expect(
+      await SqlLedgerDataSource(db, market: gateway).refreshRates(),
+      isFalse,
+    );
+    expect(ErrorLog.instance.count, before);
+  });
 
   test(
     'INV-02: a dividend expected later this month is in the 12-month outlook',
