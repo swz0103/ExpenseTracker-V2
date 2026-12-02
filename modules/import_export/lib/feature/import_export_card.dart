@@ -1,5 +1,5 @@
 import 'package:core/foundation_values.dart' show BusinessDate, YearMonth;
-import 'package:core/time/utc_days.dart' show dayOf, monthStart;
+import 'package:core/time/utc_days.dart' show monthStart;
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ledger_entries/model.dart';
 
-import '../calc/import_file.dart';
+import '../calc/export_file.dart';
 import '../model/import_book.dart';
 import '../model/words.dart';
 import 'import_looks.dart';
@@ -108,9 +108,6 @@ class ImportExportSection extends StatelessWidget {
   }
 }
 
-/// How much to export.
-enum _Span { month, year, all, custom }
-
 /// 匯出多少: four choices in a row; 自訂 adds a strip with the first and
 /// last day, each tapped to change; then 匯出 N 筆.
 class _ExportSheet extends StatefulWidget {
@@ -126,7 +123,7 @@ class _ExportSheetState extends State<_ExportSheet> {
   /// The colour of CSV across the sheet.
   static const _color = SettingsColors.csv;
 
-  var _span = _Span.month;
+  var _span = ExportSpan.month;
   late DateTime _from = monthStart(_today);
   late DateTime _to = _today;
 
@@ -134,56 +131,38 @@ class _ExportSheetState extends State<_ExportSheet> {
   late final ImportBook _book = widget.book.importBook();
   DateTime get _today => _book.today;
 
-  /// The entries [span] covers, oldest first as the ledger keeps them.
-  List<Entry> _entries(_Span span) {
-    final t = _today;
-    // Days, not instants: the entry's, [from]'s and [to]'s own fields.
-    bool within(DateTime d, DateTime from, DateTime to) {
-      final day = dayOf(d);
-      return !day.isBefore(dayOf(from)) && !day.isAfter(dayOf(to));
-    }
+  /// The entries [span] covers ([exportEntries]).
+  List<Entry> _entries(ExportSpan span) =>
+      exportEntries(_book, span, today: _today, from: _from, to: _to);
 
-    // An export takes every entry written, 預定 ones too.
-    return switch (span) {
-      // Exception to as-of-today: an export.
-      _Span.month => _book.inMonth(t.year, t.month),
-      _Span.year => [
-        // Exception to as-of-today: an export.
-        for (final e in _book.entries)
-          if (e.date.year == t.year) e,
-      ],
-      // Exception to as-of-today: an export.
-      _Span.all => _book.entries.toList(),
-      _Span.custom => [
-        // Exception to as-of-today: an export.
-        for (final e in _book.entries)
-          if (within(e.date, _from, _to)) e,
-      ],
-    };
-  }
-
-  String _name(_Span span) {
+  String _name(ExportSpan span) {
     String day(DateTime d) => BusinessDate.of(d).compact;
     final t = _today;
     return switch (span) {
-      _Span.month => '記帳本-${YearMonth.of(t)}.csv',
-      _Span.year => '記帳本-${t.year}.csv',
-      _Span.all => '記帳本-全部.csv',
-      _Span.custom => '記帳本-${day(_from)}-${day(_to)}.csv',
+      ExportSpan.month => '記帳本-${YearMonth.of(t)}.csv',
+      ExportSpan.year => '記帳本-${t.year}.csv',
+      ExportSpan.all => '記帳本-全部.csv',
+      ExportSpan.custom => '記帳本-${day(_from)}-${day(_to)}.csv',
     };
   }
 
+  /// Writes the file apart ([ImportLooks.writeApart]): the sheet closes
+  /// at once, and only the entries and their accounts are taken from the
+  /// book on the screen's isolate (review 86, R86-1).
   Future<void> _export() async {
     final entries = _entries(_span);
-    final text = toCsv(_book.account, entries);
+    final name = _name(_span);
     final what = ' ${countOf(entries.length, CountUnit.entries)}紀錄的 CSV';
     final files = widget.book.reads.files;
     final looks = widget.book.looks;
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final export = exportOf(_book, entries);
     Navigator.of(context).pop();
     void note(String words) {
       if (messenger != null) showNoteOn(messenger, words);
     }
+
+    final text = await looks.writeApart(export);
 
     if (files == null) {
       await Clipboard.setData(ClipboardData(text: text));
@@ -191,7 +170,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       return;
     }
     try {
-      final saved = await files.exportFile(_name(_span), text);
+      final saved = await files.exportFile(name, text);
       if (saved) note('已下載$what');
     } on Object catch (error) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
@@ -223,23 +202,23 @@ class _ExportSheetState extends State<_ExportSheet> {
   /// 這個月, 今年, 全部 and 自訂 side by side, each with what it covers.
   Widget _spans() {
     final t = _today;
-    String sub(_Span span) => switch (span) {
-      _Span.month => '${t.month} 月',
-      _Span.year => t.month == 1 ? '1 月' : '1–${t.month} 月',
-      _Span.all => '${groupDigits(_book.entries.length)} 筆',
-      _Span.custom => '選日期',
+    String sub(ExportSpan span) => switch (span) {
+      ExportSpan.month => '${t.month} 月',
+      ExportSpan.year => t.month == 1 ? '1 月' : '1–${t.month} 月',
+      ExportSpan.all => '${groupDigits(_book.entries.length)} 筆',
+      ExportSpan.custom => '選日期',
     };
     const names = {
-      _Span.month: '這個月',
-      _Span.year: '今年',
-      _Span.all: '全部',
-      _Span.custom: '自訂',
+      ExportSpan.month: '這個月',
+      ExportSpan.year: '今年',
+      ExportSpan.all: '全部',
+      ExportSpan.custom: '自訂',
     };
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, span) in _Span.values.indexed) ...[
+          for (final (i, span) in ExportSpan.values.indexed) ...[
             if (i > 0) const SizedBox(width: Space.s2),
             Expanded(
               child: _SpanChoice(
@@ -303,7 +282,9 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final count = _entries(_span).length;
+    final count = _span == ExportSpan.all
+        ? _book.entries.length
+        : _entries(_span).length;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s5),
       child: Column(
@@ -321,7 +302,7 @@ class _ExportSheetState extends State<_ExportSheet> {
           ),
           const SizedBox(height: Space.s4),
           _spans(),
-          if (_span == _Span.custom) ...[
+          if (_span == ExportSpan.custom) ...[
             const SizedBox(height: Space.s3),
             _customDays(),
           ],
