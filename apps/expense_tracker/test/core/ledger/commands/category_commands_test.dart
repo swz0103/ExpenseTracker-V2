@@ -207,4 +207,36 @@ void main() {
       expect(l.category('交通').archived, isFalse);
     });
   });
+
+  test("a child merged into its parent keeps the parent's start and "
+      'allowance (review 85 #3)', () {
+    Entry breakfast(String id, int month, int amount) => entryOf(
+      id,
+      day(2026, month, 5),
+      EntryType.expense,
+      amount,
+      'bank',
+      category: '早餐',
+    );
+    final l = ledgerOf(
+      today: day(2026, 12, 2),
+      categories: [
+        Category('飲食', 'food', 0xFF111111),
+        Category('早餐', 'food', 0xFF555555, parent: '飲食'),
+      ],
+      entries: [breakfast('a', 8, 900), breakfast('n', 11, 200)],
+      budgets: [
+        Budget('飲食', 5000, carry: true, since: day(2026, 12, 1)),
+        Budget('早餐', 1000, since: day(2026, 6, 1)),
+      ],
+    );
+    final s = l.budgetService;
+    expect(s.allowance(l.budgets.forCategory('飲食'), 2026, 12), 5000);
+    expect(l.categoryCommands.mergeCategory('早餐', '飲食'), isA<Merged>());
+    final b = l.budgets.forCategory('飲食');
+    expect((b.since, b.limit), (day(2026, 12, 1), 5000));
+    expect(s.allowance(b, 2026, 12), 5000);
+    // August is before 飲食 began: nothing allowed, no line.
+    expect(s.allowance(b, 2026, 8), 0);
+  });
 }

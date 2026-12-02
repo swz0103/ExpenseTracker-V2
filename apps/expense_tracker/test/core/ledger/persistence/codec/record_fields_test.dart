@@ -249,8 +249,10 @@ void main() {
       'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
     };
     expect(loanTermsFromJson(later82)!.prepay, isNull);
+    // With the seal it was kept for (review 84, 10).
     expect(unknownFields('account', later82), {
       'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
+      'loanTermsSeal': '200/120/',
     });
     expect(unknownFields('account', json), isNull);
     // A payment kept of nothing, or a shortened term without one, is
@@ -319,5 +321,25 @@ void main() {
       },
     );
     expect(unknownFields('market', {'odd': 1}), isNull);
+  });
+
+  test('R84-9: a mark a later version knows reads as none and is kept as '
+      'written; one this version knows is read', () {
+    final json = entryToJson(
+      Entry(
+        id: 'e',
+        date: DateTime.utc(2026, 10, 3),
+        type: EntryType.expense,
+        amount: 80,
+        account: 'cash',
+        mark: EntryMark.readAsSpending,
+      ),
+    );
+    expect(unknownFields('entry', json), isNull);
+    expect(entryFromJson(json).mark, EntryMark.readAsSpending);
+    final later = {...json, 'mark': 'later'};
+    expect(entryFromJson(later).mark, isNull);
+    expect(unknownFields('entry', later), {'mark': 'later'});
+    expect(unknownFields('entry', {...json}..remove('mark')), isNull);
   });
 }

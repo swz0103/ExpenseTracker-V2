@@ -2,7 +2,7 @@
 /// colour, its glyph, what a screen reader says, and a stable id for the
 /// home widget. The only place status words are written; whether a state
 /// holds is decided by the rules (`packages/domain` for cards and
-/// holdings, `src/core/ledger/rules/` for budgets),
+/// holdings, `modules/budgets` for budgets),
 /// never here and never on a screen. A module's statuses are shown by
 /// the module (the loans module's advances, the recurring module's
 /// periods), in the same [StatusLook].
@@ -16,7 +16,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
 import 'package:design/theme.dart';
 
-import '../../src/core/ledger/rules/budget_rules.dart';
+import 'package:ledger_budgets/calc/budget_status.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';

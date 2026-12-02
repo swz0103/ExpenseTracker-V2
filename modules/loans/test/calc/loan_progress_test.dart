@@ -224,6 +224,7 @@ void main() {
       LoanPrepayChoice? choice;
       var rateChanged = false;
       var anyWhole = false;
+      var wholeSplit = false;
       List<LoanPeriod> bank(int balance, int from) => loanSchedule(
         amount: balance,
         rate: rate,
@@ -242,7 +243,7 @@ void main() {
       var owed = balance;
       final paid = <LoanPayment>[];
       final whole = <LoanPayment>[];
-      final unmarked = <LoanPayment>[];
+      final unmarked = <LoanUnmarked>[];
       final marks = <LoanMark>[
         // Said before the book's count: the anchor wins.
         if (k > 1) (day: due(k - 2), period: k + 5),
@@ -266,15 +267,16 @@ void main() {
       final n = 1 + rng.nextInt(24);
       for (var i = k; i < k + n && months - i >= 3 && balance > 0; i++) {
         if (rng.nextInt(10) == 0) {
-          // The bank changes the rate and works the months left out again;
-          // the form saves it, which drops a prepayment's choice.
+          // The bank changes the rate. A shortened term keeps its payment
+          // and its shortening, now the loan's months (review 84, 1);
+          // any other works the months left out again.
+          final was = progress(due(i));
+          if (was.shortened) months = was.term!;
           rate = rng.nextInt(400);
           rateChanged = true;
-          keep = null;
-          choice = null;
         }
         final period = bank(balance, i).first;
-        final pattern = rng.nextInt(6);
+        final pattern = rng.nextInt(7);
         final day = switch (pattern) {
           1 => _plus(due(i), 1 + rng.nextInt(15)),
           2 => _plus(due(i), -1 - rng.nextInt(7)),
@@ -286,16 +288,55 @@ void main() {
           marks.add((day: day, period: i + 1));
           owed -= period.payment;
           balance -= period.principal;
+        } else if (pattern == 3 && rng.nextInt(3) == 0) {
+          // A payment booked whole in two transfers that say no period
+          // (review 84, 6): one period. What is owed as the bank has it
+          // is estimated with a month's interest in each part, so the
+          // plan is not checked against the bank's after one.
+          anyWhole = true;
+          wholeSplit = true;
+          final first = period.payment * (3 + rng.nextInt(5)) ~/ 10;
+          for (final (on, amount) in [
+            (day, first),
+            (_plus(day, 3), period.payment - first),
+          ]) {
+            whole.add((day: on, amount: amount));
+            unmarked.add((day: on, amount: amount, whole: true));
+          }
+          owed -= period.payment;
+          balance -= period.principal;
         } else if (pattern == 3) {
-          final first = period.principal ~/ 2;
-          paid
-            ..add((day: day, amount: first))
-            ..add((day: _plus(day, 3), amount: period.principal - first));
-          marks
-            ..add((day: day, period: i + 1))
-            ..add((day: _plus(day, 3), period: i + 1));
+          // Split in two, said or not (review 84, 5 and 6): one period.
+          final first = period.principal * (3 + rng.nextInt(5)) ~/ 10;
+          final said = rng.nextBool();
+          for (final (on, amount) in [
+            (day, first),
+            (_plus(day, 3), period.principal - first),
+          ]) {
+            paid.add((day: on, amount: amount));
+            if (said) {
+              marks.add((day: on, period: i + 1));
+            } else {
+              unmarked.add((day: on, amount: amount, whole: false));
+            }
+          }
           owed -= period.principal;
           balance -= period.principal;
+        } else if (pattern == 6 && months - i >= 4 && balance > 0) {
+          // 一般還款 of two periods at once (review 84, 4): the period it
+          // says is the last it pays.
+          final next = bank(period.balance, i + 1).first;
+          final principal = period.principal + next.principal;
+          // The kernel reads two in full where its schedule is the bank's.
+          expect(
+            progress(day).periodsCoveredBy(principal),
+            inInclusiveRange(1, 3),
+          );
+          paid.add((day: day, amount: principal));
+          marks.add((day: day, period: i + 2));
+          owed -= principal;
+          balance -= principal;
+          i++;
         } else if (pattern == 5 && balance > period.principal * 4) {
           final principal =
               period.principal * 2 +
@@ -315,6 +356,11 @@ void main() {
           owed -= principal;
           balance -= principal;
           if (kind != null) {
+            // A 降低月付金 over a shortened term keeps the shortening as
+            // the loan's months (review 84, 1).
+            if (kind == LoanPrepay.lower && before.shortened) {
+              months = before.term!;
+            }
             choice = after;
             keep = after!.keep;
           }
@@ -323,7 +369,7 @@ void main() {
           // Said, or not (review 82, 1): a plain 轉帳, an import or a
           // CSV row pays the next period all the same.
           if (rng.nextInt(3) == 0) {
-            unmarked.add((day: day, amount: period.principal));
+            unmarked.add((day: day, amount: period.principal, whole: false));
           } else {
             marks.add((day: day, period: i + 1));
           }
@@ -333,7 +379,7 @@ void main() {
             // A small extra beside it, saying no period: no period.
             final extra = 1 + rng.nextInt(max(1, period.principal ~/ 50));
             paid.add((day: _plus(day, 1), amount: extra));
-            unmarked.add((day: _plus(day, 1), amount: extra));
+            unmarked.add((day: _plus(day, 1), amount: extra, whole: false));
             owed -= extra;
             balance -= extra;
           }
@@ -350,7 +396,7 @@ void main() {
         max(0, paymentsMade(_start, today) - truth),
         reason: 'trial $trial',
       );
-      if (rateChanged && anyWhole) continue;
+      if ((rateChanged && anyWhole) || wholeSplit) continue;
       if (months - truth < 1 || balance <= 0) continue;
       checkedPlans++;
       expect(
@@ -377,6 +423,7 @@ void main() {
       LoanPrepayChoice? choice;
       var next = 0;
       var last = day0;
+      var prepaid = false;
       LoanProgress now() => LoanProgress(
         owed: 200000 - book.fold(0, (sum, r) => sum + r.amount),
         rate: 0,
@@ -389,9 +436,10 @@ void main() {
           for (final r in book)
             if (r.period case final period?) (day: r.day, period: period),
         ],
+        paid: [for (final r in book) (day: r.day, amount: r.amount)],
         unmarked: [
           for (final r in book)
-            if (r.period == null) (day: r.day, amount: r.amount),
+            if (r.period == null) (day: r.day, amount: r.amount, whole: false),
         ],
         prepay: choice,
       );
@@ -411,8 +459,16 @@ void main() {
         final before = now();
         final owed = before.owed!;
         final op = rng.nextInt(10);
-        if (op < 6 && owed > 60000) {
-          last = _plus(last, 1 + rng.nextInt(20));
+        if (op < 6 && owed > 60000 && (op != 1 || !prepaid)) {
+          // One repayment a month (the count reads those that say none by
+          // the month), and one prepayment a loan, so a period's worth
+          // stays near the share each paid.
+          // The first perhaps on the anchor's own day (review 84, 7),
+          // which counts as any after it.
+          last = next == 0 && rng.nextBool()
+              ? day0
+              : DateTime.utc(day0.year, day0.month + next + 1, 10);
+          if (op == 1) prepaid = true;
           final share = before.thisPeriod!.principal;
           final (amount, said) = switch (op) {
             // A small extra: no period.
@@ -439,10 +495,11 @@ void main() {
         } else if (op < 8 && book.isNotEmpty) {
           gone.add(book.removeAt(rng.nextInt(book.length)));
         } else if (op == 8 && book.isNotEmpty) {
-          // Edited: the period dropped, or the amount a tenth less.
+          // Edited: the period dropped (but a prepayment's, which says
+          // more than a period's worth), or the amount a tenth less.
           final at = rng.nextInt(book.length);
           final r = book[at];
-          book[at] = rng.nextBool()
+          book[at] = rng.nextBool() && r.amount < 15000
               ? (id: r.id, day: r.day, amount: r.amount, period: null)
               : (
                   id: r.id,
@@ -480,6 +537,244 @@ void main() {
         }
       }
     }
+  });
+
+  group('review 84: 10M at 2% over 240 months, 24 paid by 2022/1/10', () {
+    final first = DateTime.utc(2020, 1, 10);
+    DateTime dueOn(int i) => DateTime.utc(2020, 1 + i, 10);
+    final asOf = dueOn(24);
+    final bank = loanSchedule(
+      amount: 10000000,
+      rate: 200,
+      months: 240,
+      repay: LoanRepay.even,
+    )!;
+    final owed24 = bank[23].balance;
+    LoanProgress at({
+      int? owed,
+      int rate = 200,
+      int months = 240,
+      LoanRepay repay = LoanRepay.even,
+      DateTime? today,
+      LoanAnchor? anchor,
+      bool noAnchor = false,
+      List<LoanMark> marks = const [],
+      List<LoanUnmarked> unmarked = const [],
+      List<LoanPayment> paid = const [],
+      List<LoanPayment> whole = const [],
+      LoanPrepayChoice? prepay,
+    }) => LoanProgress(
+      owed: owed ?? owed24,
+      rate: rate,
+      months: months,
+      repay: repay,
+      start: first,
+      today: today ?? DateTime.utc(2022, 2, 20),
+      anchor: noAnchor ? null : anchor ?? (periods: 24, asOf: asOf),
+      marks: marks,
+      unmarked: unmarked,
+      paid: paid,
+      whole: whole,
+      borrowed: 10000000,
+      prepay: prepay,
+    );
+
+    test('R84-1: a shortened term holds through a rate edit and a later '
+        '降低月付金', () {
+      final base = at();
+      final keep = base.thisPeriod!.payment;
+      final day = dueOn(25);
+      final choice = base.prepayChoice(LoanPrepay.shorten, day)!;
+      expect(choice.keep, keep);
+      const principal = 2000000;
+      final mark = <LoanMark>[(day: day, period: 25)];
+      final short = at(
+        owed: owed24 - principal,
+        marks: mark,
+        paid: [(day: day, amount: principal)],
+        prepay: choice,
+      );
+      // The term the balance leaves at the payment kept.
+      int termAt(int rate) =>
+          25 +
+          loanSchedule(
+            amount: owed24 - principal,
+            rate: rate,
+            months: 600,
+            repay: LoanRepay.even,
+            keep: keep,
+          )!.length;
+      expect(short.term, termAt(200));
+      expect(short.term, inInclusiveRange(180, 190));
+      expect(short.plan!.first, keep);
+      // The rate goes to 2.5%: the form keeps the choice and writes the
+      // shortened term as the months; the payment holds, the term grows
+      // with what the rate takes.
+      final edited = at(
+        owed: owed24 - principal,
+        rate: 250,
+        months: short.term!,
+        marks: mark,
+        paid: [(day: day, amount: principal)],
+        prepay: choice,
+      );
+      expect((edited.term, edited.plan!.first), (termAt(250), keep));
+      expect(edited.term, greaterThan(short.term!));
+      expect(edited.term, lessThan(240));
+      // A later 降低月付金 of 1M: the months are the shortened term, and
+      // the payment is lowered over what is left of it.
+      final day2 = dueOn(26);
+      final lowered = at(
+        owed: owed24 - principal - 1000000 - edited.thisPeriod!.principal,
+        rate: 250,
+        months: edited.term!,
+        marks: [...mark, (day: day2, period: 26)],
+        today: DateTime.utc(2022, 3, 20),
+        prepay: edited.prepayChoice(LoanPrepay.lower, day2),
+      );
+      expect(lowered.term, edited.term);
+      expect(lowered.schedule!.length, edited.term! - 26);
+      expect(lowered.plan!.first, lessThan(keep));
+    });
+
+    test('R84-3: without an anchor, a prepayment is one period, not 54', () {
+      final paid = <LoanPayment>[
+        for (var i = 0; i < 30; i++) (day: dueOn(i), amount: bank[i].principal),
+      ];
+      final owed30 = bank[29].balance;
+      final before = at(
+        owed: owed30,
+        noAnchor: true,
+        paid: paid,
+        today: _plus(dueOn(29), 5),
+      );
+      expect((before.periodsPaid, before.nextPeriod), (30, 31));
+      for (final kind in LoanPrepay.values) {
+        final day = dueOn(30);
+        final principal = before.thisPeriod!.principal + 2000000;
+        final after = at(
+          owed: owed30 - principal,
+          noAnchor: true,
+          paid: [...paid, (day: day, amount: principal)],
+          marks: [(day: day, period: 31)],
+          today: _plus(day, 3),
+          prepay: before.prepayChoice(kind, day),
+        );
+        expect(
+          (after.periodsPaid, after.nextPeriod),
+          (31, 32),
+          reason: '$kind',
+        );
+        // And the month after, one more.
+        final next = after.thisPeriod!.principal;
+        final later = at(
+          owed: owed30 - principal - next,
+          noAnchor: true,
+          paid: [
+            ...paid,
+            (day: day, amount: principal),
+            (day: dueOn(31), amount: next),
+          ],
+          today: _plus(dueOn(31), 3),
+          prepay: before.prepayChoice(kind, day),
+        );
+        expect(later.periodsPaid, 32, reason: '$kind');
+      }
+    });
+
+    test('R84-4: 一般還款 of two periods steps the count by two', () {
+      final base = at(today: DateTime.utc(2022, 6, 20));
+      final overdue = base.overdue;
+      expect(overdue, greaterThan(2));
+      final two = bank[24].principal + bank[25].principal;
+      expect(base.prepaidBy(two, base.nextPeriod), isNotNull);
+      final n = base.periodsCoveredBy(two);
+      expect(n, 2);
+      final paid = at(
+        owed: owed24 - two,
+        today: DateTime.utc(2022, 6, 20),
+        marks: [(day: DateTime.utc(2022, 6, 20), period: 24 + n)],
+      );
+      expect(paid.overdue, overdue - 2);
+      expect(base.periodsCoveredBy(1000), 1);
+    });
+
+    test('R84-5, R84-6: a small extra is no period; a payment in two '
+        'transfers is one, booked whole or not', () {
+      final base = at();
+      expect(base.paysAPeriod(5000), isFalse);
+      expect(base.paysAPeriod((bank[24].principal + 1) ~/ 2), isTrue);
+      final day = dueOn(25);
+      final extra = at(
+        owed: owed24 - 5000,
+        unmarked: [(day: day, amount: 5000, whole: false)],
+        paid: [(day: day, amount: 5000)],
+      );
+      expect(extra.periodsPaid, 24);
+      final payment = bank[24].payment;
+      final halves = [
+        (day: day, amount: payment ~/ 2),
+        (day: _plus(day, 2), amount: payment - payment ~/ 2),
+      ];
+      final wholeHalves = at(
+        owed: owed24 - payment,
+        unmarked: [
+          for (final h in halves) (day: h.day, amount: h.amount, whole: true),
+        ],
+        whole: halves,
+      );
+      expect(wholeHalves.periodsPaid, 25);
+      final principal = bank[24].principal;
+      final parts = [
+        (day: day, amount: principal * 6 ~/ 10),
+        (day: _plus(day, 2), amount: principal - principal * 6 ~/ 10),
+      ];
+      final split = at(
+        owed: owed24 - principal,
+        unmarked: [
+          for (final p in parts) (day: p.day, amount: p.amount, whole: false),
+        ],
+        paid: parts,
+      );
+      expect(split.periodsPaid, 25);
+      // Two periods paid at once, said not: two.
+      final both = bank[24].principal + bank[25].principal;
+      final double = at(
+        owed: owed24 - both,
+        unmarked: [(day: day, amount: both, whole: false)],
+        paid: [(day: day, amount: both)],
+      );
+      expect(double.periodsPaid, 26);
+    });
+
+    test('R84-7: on the anchor\'s day a repayment counts, said or not', () {
+      final principal = bank[24].principal;
+      final said = at(
+        owed: owed24 - principal,
+        marks: [(day: asOf, period: 25)],
+        paid: [(day: asOf, amount: principal)],
+      );
+      final plain = at(
+        owed: owed24 - principal,
+        unmarked: [(day: asOf, amount: principal, whole: false)],
+        paid: [(day: asOf, amount: principal)],
+      );
+      expect((said.periodsPaid, plain.periodsPaid), (25, 25));
+    });
+
+    test('R84-8: on a loan paying interest only, principal paid back that '
+        'says no period is no period', () {
+      final interestOnly = at(
+        owed: 900000,
+        repay: LoanRepay.interest,
+        anchor: (periods: 3, asOf: asOf),
+        unmarked: [(day: dueOn(25), amount: 100000, whole: false)],
+        paid: [(day: dueOn(25), amount: 100000)],
+      );
+      expect(interestOnly.periodsPaid, 3);
+      expect(interestOnly.paysAPeriod(0), isTrue);
+      expect(interestOnly.periodsCoveredBy(100000), 1);
+    });
   });
 }
 

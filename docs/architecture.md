@@ -15,15 +15,17 @@ flowchart TB
   design["packages/design<br/>設計系統：顏色、字級、元件、金額與日期的寫法、共用用詞"]
   loans["modules/loans<br/>貸款與代墊模組"]
   reports["modules/reports<br/>報表模組"]
+  budgets["modules/budgets<br/>預算模組"]
   recurring["modules/recurring<br/>定期交易模組"]
   postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   accounts["packages/ledger/accounts<br/>帳戶是什麼（D142）"]
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & recurring
+  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring
   design --> shell & core
   loans --> kernel & shell & design
   reports --> kernel & shell & design
+  budgets --> kernel & shell & design & accounts
   recurring --> kernel & shell & design
   shell --> kernel
   vault --> storage
@@ -96,7 +98,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | 2 | `cards`：信用卡帳期、分期、帳單 | 修訂者（分期）、`composerFields`、`sheetClaims`（未出帳分期，見缺口）、`reminders`（繳款日）、`entryMarks`、`pages`、`accountPages` |
 | 3 | `investments`：持股、買賣、股利 | `valuers`、`sheetClaims`、`composerKinds`（買進、賣出、股利）、`editors`（分割、減資）、`formDefaults`（手續費與稅）、`overview`、`pages`、`moreEntries` |
 | 4（頁面已搬） | `recurring`：定期交易 | `pages`、`moreEntries` 已用：`lib/model/recurring.dart` 是定期項目 `Recurring`（App 的 `models.dart` 照舊轉出），`lib/calc` 有每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）；頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕在 `lib/feature/`，經 `RecurringBook`（`lib/model/recurring_reads.dart`）讀帳本，App 依自己的計算實作（`app/ledger_recurring.dart` 的 `LedgerRecurring`：配對、折合台幣、下一期、入帳草稿都是 `RecurringService` 的，略過、恢復是 `RecurringCommands` 的）；類別圖示、被拒絕的說法與編輯表單由 `RecurringLooks` 交給模組。入帳會經帳本寫紀錄，所以留在 App：`RecurringService`、`RecurringCommands`、`entry_bookkeeping.dart`、開帳時自動入帳與 `held_bookings` 的詢問、項目的表單（`recurring_editor` 等）。還沒用：`reminders`、`backupSections`、`settings`、`overview`（啟動時產生紀錄的擴充點，見缺口） |
-| 5 | `budgets`：預算 | `budgetScopes`、`reminders`、`overview`、`backupSections`、`pages`、`moreEntries` |
+| 5（已搬） | `budgets`：預算 | `pages`、`moreEntries` 已接上；`budgetScopes`、`reminders`、`overview`、`backupSections` 等這些擴充點定形時再接。`lib/model` 有 `Budget`（每月額度 `limitIn`、從哪個月起算 `countsIn`（評審 81 #2，`since` 唯一被讀的地方）、合併 `mergedWith`、提醒成數的選項 `warningChoices`）、讀取介面 `BudgetSpending`（預算數字讀帳本的窄介面：預算、某月支出與紀錄、分類的上層）與 `BudgetBook`（預算管理頁另外要的：分類、標籤、設定與刪除額度）；`lib/calc` 有 `BudgetService`（花了多少、結轉、月底預估、每日可花，同一帳本版本與同一天內記住每個預算每月花了多少，評審 81 #7）、`BudgetMonth`、`budgetStatus`；`lib/feature` 有預算管理頁、額度表單、選月份與新增額度。App 的 `Ledger.budgetService` 用 `core/ledger/services/ledger_budget_spending.dart` 接上（總覽、提醒、桌面小工具、存檔後超支的震動都讀它）；頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給 |
 | 6 | `reports`：報表 | `overview`、`settings`、`pages`、`moreEntries` |
 | 7（匯入已搬） | `import_export`：匯入匯出 | `importColumns`、`backupSections`、`settings`；`lib/calc` 有匯入的行（帳戶種類、支出正負號 D139/D140、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`；`lib/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）；用詞在 `lib/model/words.dart`。`importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。匯入頁、預覽、`import_read_notes` 與「匯入與匯出」設定卡仍在 App（下一步：經 `ShellPoints.settings`，其形狀 P4-3c 已定：`key`、`topics`、`build(BuildContext, PageContext)`） |
 
@@ -108,8 +110,8 @@ flowchart TB
   subgraph app["app/：組裝"]
     boot[bootstrap · shell · 設定與更多入口 · android 轉接 · demo 預覽]
   end
-  subgraph features["features/：15 個功能，各分 model · forms · ui"]
-    f[accounts backup budgets categories debts entries import_export<br/>investments lock overview recurring reminders reports settings tags]
+  subgraph features["features/：14 個功能，各分 model · forms · ui"]
+    f[accounts backup categories debts entries import_export<br/>investments lock overview recurring reminders reports settings tags]
   end
   subgraph core["core/：共用"]
     widgets --> navigation & messages & platform & charts
@@ -177,6 +179,10 @@ flowchart LR
 
 - 每列 JSON 帶 `_v`；新欄位一律選填、有預設值。改存法時寫升級函式，開帳時在**一個交易**裡完成，失敗整個還原。
 - 帳本自己的設定放在 `setting` 架上（目前只有 `broker`：券商折扣與最低手續費，D146），跟紀錄一樣帶 `_v`、保留新版 App 寫的欄位，所以隨備份走；手機偏好裡留一份副本，從不清除（FIX-R53）：帳本沒有自己的條件時（第一次開帳、或還原 D146 之前的備份）就取手機的；帳本改了就抄回手機，並記下「這份是帳本的」；舊版 App 重寫偏好時會丟掉這個記號，所以記號不見而副本又和帳本不同，表示是在舊版裡改的，取較新的那份、不另外詢問。每次載入、重讀與還原後都會再對一次（`app/phone_broker.dart`）。
+- 紀錄的 `mark`（例如 D148 的「改記支出」`readAsSpending`）遇到這一版不認得的值時讀成沒有、原樣保留（R84-9），所以之後的新標記在這一版編輯後也還在。已發布的舊版做不到，屬於已知的舊版限制：
+  - 舊版 App 編輯過「改記支出」的那筆支出，標記就掉了；之後再匯入同一個簽號檔，那一行會被當成這筆支出的退款（等於 R80-1 再現），不過下一條的提問也會攔下它。
+  - 舊版 App 匯入這一版匯出、帶「改記支出」的 CSV 時，那幾行會以「標記看不懂」略過並列出；要完整匯回，請用這一版或更新的 App。
+  - D147 早期組建（09e3077 之前）改記成支出的紀錄沒有標記。再匯入同一個簽號檔時，與帳上沒有標記、沒有退款的消費同日、同額、同帳戶、同備註的正數支出，不會悄悄記成退款：預覽照退款讀法先勾選，並說明它也可能就是那筆支出，由人取消勾選（手動記的消費加上同一筆退款，R83-2，照舊記成退款）。
 - 版本 2 起紀錄、預算、定期、回收區、拆帳以**分類 id** 存放，分類改名只寫一列（`category_id_migration.dart`）。
 - 每個版本留一份它寫出的帳本與備份，每次變更都用密碼打開、還原、比對（ADR-0010）。
 

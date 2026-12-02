@@ -17,6 +17,7 @@ const strictPackages = [
   'packages/ledger/accounts',
   'modules/loans',
   'modules/reports',
+  'modules/budgets',
   'modules/import_export',
   'modules/recurring',
   'packages/ledger/postings',

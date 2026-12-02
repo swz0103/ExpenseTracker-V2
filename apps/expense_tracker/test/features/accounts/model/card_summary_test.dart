@@ -1,6 +1,6 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, Verified, WeekendsOnly;
-import 'package:domain/credit_cards.dart' show BillDue;
+import 'package:domain/credit_cards.dart' show BillDue, CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/accounts/model/card_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -683,5 +683,119 @@ void main() {
         (3, 1000, 3000),
       );
     });
+  });
+
+  group('the billing days are read from the schedule (review 81 #6)', () {
+    CardSummary of(Account card) {
+      final ledger = Ledger(
+        today: _today,
+        accounts: [card],
+        categories: const [],
+        entries: const [],
+        holdings: const [],
+        budgets: const [],
+        recurring: const [],
+      );
+      return CardSummary.of(
+        ledger.account(card.id),
+        statements: ledger.statementService,
+        balances: ledger.balanceService,
+        entries: ledger.entries,
+        accounts: ledger.accounts,
+        today: ledger.today,
+      );
+    }
+
+    test('unset: the defaults the ledger bills by', () {
+      final card = of(const Account('card', '卡', AccountKind.card, 0));
+      expect((card.closingDay, card.dueDay), (1, 15));
+    });
+
+    test('changed from the next close on: the days the statement under way '
+        'uses (review 85 #4)', () {
+      final card = of(
+        Account(
+          'card',
+          '卡',
+          AccountKind.card,
+          0,
+          closingDay: 20,
+          dueDay: 5,
+          history: [
+            CardScheduleChange(
+              until: BusinessDate(2026, 12, 20),
+              closingDay: 10,
+              dueDay: 28,
+            ),
+          ],
+        ),
+      );
+      // The bill being counted toward closes 12/20 on the new days.
+      expect((card.closingDay, card.dueDay), (20, 5));
+    });
+  });
+
+  test('marked entries are read from this year or the close on, whichever '
+      'is first (review 81 #7)', () {
+    Entry reward(String id, DateTime date, int amount) => Entry(
+      id: id,
+      date: date,
+      type: EntryType.income,
+      amount: amount,
+      account: 'card',
+      category: '回饋',
+      mark: EntryMark.reward,
+    );
+    final entries = [
+      reward('old', DateTime.utc(2025, 6, 1), 1),
+      reward('before', DateTime.utc(2026, 12, 15), 10),
+      reward('after', DateTime.utc(2026, 12, 22), 100),
+      reward('new', DateTime.utc(2027, 1, 5), 1000),
+    ];
+    // In January the last close (20 December) is before the year.
+    final january = _summary(
+      entries: entries,
+      today: DateTime.utc(2027, 1, 10),
+    );
+    expect(january.markedThisYear(EntryMark.reward), 1000);
+    expect(january.markedSinceClose(EntryMark.reward), 1100);
+    // In late December the year began before the close.
+    final december = _summary(
+      entries: entries.take(3).toList(),
+      today: DateTime.utc(2026, 12, 28),
+    );
+    expect(december.markedThisYear(EntryMark.reward), 110);
+    expect(december.markedSinceClose(EntryMark.reward), 100);
+  });
+
+  test('a due day changed today: the page, the statement and 我的帳戶 say '
+      'the new day (review 85 #4)', () {
+    var now = DateTime.utc(2026, 12, 2);
+    final ledger = Ledger(
+      today: now,
+      clock: () => now,
+      accounts: const [
+        Account('card', '卡', AccountKind.card, 0, closingDay: 25, dueDay: 15),
+      ],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    final old = ledger.account('card');
+    ledger.accountCommands.updateAccount(old.copyWith(dueDay: 5));
+    final card = ledger.account('card');
+    final summary = CardSummary.of(
+      card,
+      statements: ledger.statementService,
+      balances: ledger.balanceService,
+      entries: ledger.entries,
+      accounts: ledger.accounts,
+      today: ledger.today,
+    );
+    expect((summary.closingDay, summary.dueDay), (25, 5));
+    expect(card.dueDay, 5);
+    expect(summary.nextClose, DateTime.utc(2026, 12, 25));
   });
 }

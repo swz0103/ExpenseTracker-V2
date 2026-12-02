@@ -156,6 +156,9 @@ final class CardSchedule {
   /// The closing day in effect on [date].
   int closingDayOn(BusinessDate date) => _daysOn(date).$1;
 
+  /// The due day in effect on [date].
+  int dueDayOn(BusinessDate date) => _daysOn(date).$2;
+
   BusinessDate _nominalClose(BusinessDate date) {
     final (closing, _) = _daysOn(date);
     return _day(date.year, date.month, closing);

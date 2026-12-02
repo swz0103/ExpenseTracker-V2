@@ -43,7 +43,8 @@ final class AccountForm {
       principal = '${old?.principal ?? ''}',
       color = old?.color,
       rate = rateText(_termsOf(ledger, old)?.rate),
-      months = '${_termsOf(ledger, old)?.months ?? ''}',
+      months =
+          '${monthsAsTheyStand(_termsOf(ledger, old), () => ledger.balanceService.loanProgress(old!)) ?? ''}',
       repay = _termsOf(ledger, old)?.repay ?? LoanRepay.even,
       payFrom = _termsOf(ledger, old)?.payFrom,
       start = old == null ? null : ledger.balanceService.loanStart(old),
@@ -201,33 +202,26 @@ final class AccountForm {
     return loan && n != null && n > 0 ? n : null;
   }
 
-  /// The loan's terms as typed; null for any other account.
+  /// The loan's terms as typed, the months as kept while unchanged
+  /// (review 84, 1); null for any other account.
   LoanTerms? get loanTerms => loan
       ? LoanTerms(
           rate: typedRate,
-          months: typedMonths,
+          months: loanTermsChanged || old == null
+              ? typedMonths
+              : _termsOf(ledger, old)?.months,
           repay: repay,
           payFrom: payFrom,
           start: _keptStart,
           changedOn: _changedOn,
           anchor: keptAnchor,
-          // A prepayment's choice holds while the terms it was made on do.
-          prepay: _termsChanged
-              ? null
-              : old == null
-              ? null
-              : ledger.loanOf(old!.id)?.prepay,
+          prepay: choiceKept(
+            _termsOf(ledger, old),
+            changed: loanTermsChanged,
+            rateOnly: typedMonths == monthsStanding && sameRepay,
+          ),
         )
       : null;
-
-  bool get _termsChanged {
-    final account = old;
-    if (account == null) return false;
-    final kept = ledger.loanOf(account.id);
-    return kept?.rate != typedRate ||
-        kept?.months != typedMonths ||
-        (kept?.repay ?? LoanRepay.even) != repay;
-  }
 
   /// The day the loan's terms last changed (review 76, 2): today when
   /// its rate, months or way of paying back differ from those kept, else
@@ -235,7 +229,9 @@ final class AccountForm {
   DateTime? get _changedOn {
     final account = old;
     if (account == null) return null;
-    return _termsChanged ? ledger.today : ledger.loanOf(account.id)?.changedOn;
+    return loanTermsChanged
+        ? ledger.today
+        : ledger.loanOf(account.id)?.changedOn;
   }
 
   /// What the loan as typed costs; null while something is missing.

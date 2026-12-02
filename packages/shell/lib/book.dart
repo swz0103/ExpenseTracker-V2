@@ -14,8 +14,9 @@ extension type const PageKey(String value) implements Object {}
 /// The parts of the book a page follows, so it is rebuilt when they
 /// change and only then.
 ///
-/// `recurring` is the recurring items, which 定期交易's pages follow.
-enum BookTopic { entries, accounts, categories, market, recurring }
+/// `budgets` is the budgets, which 預算管理 follows; `recurring` is the
+/// recurring items, which 定期交易's pages follow.
+enum BookTopic { entries, accounts, categories, market, budgets, recurring }
 
 /// An account as a module's page reads it: its [id], [name] and [kind],
 /// the [currency] its balance counts the smallest unit of, and for a loan
@@ -69,7 +70,7 @@ final class BookAccount {
 
   /// The repayments that say no period (review 82, 1): each its day and
   /// the principal it paid back.
-  final List<({DateTime day, int amount})> unmarked;
+  final List<({DateTime day, int amount, bool whole})> unmarked;
   final ({String kind, DateTime on, int? keep})? prepay;
 }
 

@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/core/platform/sync_job.dart';
 import 'package:expense_tracker/src/core/ledger/trading.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
+import 'package:shell/book.dart' show PageKey;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Fails on demand, and says what it was asked to say.
@@ -89,6 +90,6 @@ void main() {
     expect(AppRoutes.account('a'), isNot(AppRoutes.account('b')));
     expect(AppRoutes.holding('2330').parent, AppRoutes.investments);
     expect(AppRoutes.account('a').parent, isNull);
-    expect(AppRoutes.budgets, const SectionRoute(MoreDestination.budgets));
+    expect(AppRoutes.budgets, const ModuleRoute(PageKey('budgets.budgets')));
   });
 }

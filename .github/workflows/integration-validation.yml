@@ -204,6 +204,7 @@ jobs:
           ./tooling/run-host-checks.ps1 -Package packages/design
           ./tooling/run-host-checks.ps1 -Package modules/loans
           ./tooling/run-host-checks.ps1 -Package modules/reports
+          ./tooling/run-host-checks.ps1 -Package modules/budgets
           ./tooling/run-host-checks.ps1 -Package modules/import_export
           ./tooling/run-host-checks.ps1 -Package modules/recurring
           ./tooling/run-host-checks.ps1 -Package apps/expense_tracker
@@ -218,7 +219,7 @@ jobs:
           (cd ../../tooling/architecture_checks && dart pub get --enforce-lockfile)
           dart run ../../tooling/architecture_checks/bin/status.dart
           dart run ../../tooling/architecture_checks/bin/declaration_coverage.dart
-          dart run ../../tooling/architecture_checks/bin/check_coverage.dart apps/expense_tracker packages/shell packages/design modules/loans modules/reports modules/import_export modules/recurring
+          dart run ../../tooling/architecture_checks/bin/check_coverage.dart apps/expense_tracker packages/shell packages/design modules/loans modules/reports modules/budgets modules/import_export modules/recurring
       - name: Screenshots
         # Every page, light and dark, at 360 dp (tool/screenshots), kept
         # with the run to look at a page without a phone.

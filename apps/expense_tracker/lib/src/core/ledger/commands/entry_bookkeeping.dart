@@ -233,8 +233,10 @@ final class EntryBookkeeping {
   /// The month a booking of [item] dated before its [Recurring.firstDue]
   /// moves its first month back to (FIX-R51): that of the earliest one
   /// not paid early for its first day due from [Recurring.firstDue] on,
-  /// that is more than [RecurringService.slipDays] before it, so it
-  /// settles its own month's day; null when none is. Worked out from the
+  /// that is more than [RecurringService.slipDays] before it, or whose
+  /// first day is already stood for by a booking of the first month on
+  /// (review 85 #1), so it settles its own month's day; null when none
+  /// is. Worked out from the
   /// bookings and [Recurring.firstDue] alone: never from an earlier move
   /// back, so a booking moved before the first month and back again
   /// leaves no month before it asked for (review 80 #3); nor from today,
@@ -246,15 +248,37 @@ final class EntryBookkeeping {
       final month = monthStart(first, k);
       due = item.dueIn(month.year, month.month).firstOrNull;
     }
-    for (final e in _recurringService.bookingsOf(item)) {
+    final bookings = _recurringService.bookingsOf(item);
+    // A booking of the first month on stands for [due] already: one paid
+    // before it cannot be paid early for it (review 85 #1).
+    final firstDay = due;
+    final taken =
+        firstDay != null &&
+        bookings.any(
+          (b) => !b.date.isBefore(first) && _standsFor(item, b, firstDay),
+        );
+    for (final e in bookings) {
       final month = DateTime.utc(e.date.year, e.date.month);
       if (!month.isBefore(first)) break;
       final early =
           due != null &&
+          !taken &&
           due.difference(e.date).inDays <= RecurringService.slipDays;
       if (!early) return month;
     }
     return null;
+  }
+
+  /// Whether [b], a booking of [item], stands for its due day [due], as
+  /// [RecurringService.settled] reads it, whatever the day today: dated
+  /// on it; or, not dated on a due day of its own, in its month, or in the
+  /// next at most [RecurringService.slipDays] after it.
+  static bool _standsFor(Recurring item, Entry b, DateTime due) {
+    if (b.date == due) return true;
+    if (item.dueIn(b.date.year, b.date.month).contains(b.date)) return false;
+    if (b.date.year == due.year && b.date.month == due.month) return true;
+    return monthStart(b.date, -1) == DateTime.utc(due.year, due.month) &&
+        b.date.difference(due).inDays <= RecurringService.slipDays;
   }
 
   /// The day each trashed entry of [ids] let go when it was deleted.

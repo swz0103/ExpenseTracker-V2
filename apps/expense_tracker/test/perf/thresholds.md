@@ -555,6 +555,8 @@ Linux host, 2026-11-25, load 2.1–3.2 on four cores, PSI `some` avg10
 | a holding's next dividend alone after a save | 19.2–21.6 ms | 18–32 µs | 0.0016 | 0.003 |
 | `whole_book_reads_gate_test.dart`, 記一筆's five reads after a save | 19.3–33.1 ms | 2.5–2.9 ms | 0.139 | 0.28 |
 | all eight whole-book reads after a save | 36.9–62.2 ms | 3.3–5.8 ms | 0.142 | 0.27 |
+| `tag_reads_gate_test.dart`, 標籤與商家's three tag reads after a save (review 86, R86-3; 3 runs, 2026-12-02) | 12.8–35.1 ms | 0.88–1.49 ms | 0.117 | 0.25 |
+| the same, a build with nothing changed (kept) | | 5 µs | 0.0004 | 0.001 |
 
 The two whole-book rows were measured again after the month counts
 were kept in small mutable records rather than nested Dart records (a

@@ -50,6 +50,9 @@ final class ImportReader {
   /// The lines the person decides on (D147), by entry id.
   final _doubtful = <String, DoubtfulLine>{};
 
+  /// Those of [_doubtful] the preview starts ticked (R84-9).
+  final _ticked = <String>{};
+
   /// The entries read by their 編號 in the file, for a later refund.
   final _byFileId = <String, Entry>{};
 
@@ -375,6 +378,16 @@ final class ImportReader {
       _matched[same] = matched + 1;
       return ImportLineWords.inBook;
     }
+    // A reversal of a purchase the book holds as this very line, with no
+    // mark and no refund, may be that line booked as spending by a D147
+    // build before the mark (R84-9): still read as the refund, ticked,
+    // and asked about, never left silent.
+    final maybeBooked =
+        made.isRefund &&
+        named == LineKind.expense &&
+        signs == SpendingSigns.signed &&
+        cell(ExchangeColumn.refundOf).isEmpty &&
+        _heldUnmarked(day, account, amount, note);
     if (made.isRefund) {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
       (_refundsRead[made.refundOf!] ??= []).add(made);
@@ -382,6 +395,10 @@ final class ImportReader {
     _found.add((_line, made));
     if (_spendingIndex case final index? when _isSpending(made)) {
       _place(index, made);
+    }
+    if (maybeBooked) {
+      _doubtful[made.id] = (reason: importMaybeBookedWords, other: null);
+      _ticked.add(made.id);
     }
     if (other != null) {
       _doubtful[made.id] = otherFailure == null
@@ -432,6 +449,33 @@ final class ImportReader {
     if (matched >= held) return false;
     _matched[key] = matched + 1;
     return true;
+  }
+
+  /// Whether the book holds spending of [day], [account], [amount] and
+  /// [note] ([sameEntryKey]) with no mark, nothing given back of it in the
+  /// book or by a line before (R84-9).
+  bool _heldUnmarked(DateTime day, String account, int amount, String note) {
+    final key = sameEntryKey(
+      Entry(
+        id: '',
+        date: day,
+        type: EntryType.expense,
+        amount: amount,
+        account: account,
+        note: note,
+      ),
+    );
+    // Exception to as-of-today: a duplicate check looks at every entry
+    // written.
+    return book
+        .inMonth(day.year, day.month)
+        .any(
+          (e) =>
+              e.mark == null &&
+              sameEntryKey(e) == key &&
+              book.refundsOf(e.id).isEmpty &&
+              (_refunded[e.id] ?? 0) == 0,
+        );
   }
 
   /// The line being read as spending, beside its reading as income, when
@@ -821,6 +865,10 @@ final class ImportReader {
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
       doubtful: {for (final e in kept) e.id: ?_doubtful[e.id]},
+      ticked: {
+        for (final e in kept)
+          if (_ticked.contains(e.id)) e.id,
+      },
       lines: keptLines,
     );
   }

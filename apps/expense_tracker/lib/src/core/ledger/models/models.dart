@@ -7,7 +7,7 @@ export 'package:ledger_loans/model/loan_terms.dart'
 
 export 'package:ledger_accounts/model.dart';
 
-export 'budget.dart';
+export 'package:ledger_budgets/model/budget.dart';
 
 export 'package:ledger_accounts/model/category.dart';
 

@@ -120,6 +120,37 @@ final class MonthTallies {
   List<String> tagsWritten(DateTime today) =>
       _inOrder(_merged(today, (t) => t.known));
 
+  /// Every tag written, on any entry, in the order first written, with
+  /// the day of the latest entry that carries it.
+  Map<String, DateTime> tagsLastWritten(DateTime today) {
+    final merged = _merged(today, (t) => t.known);
+    return {for (final tag in _inOrder(merged)) tag: merged[tag]!.last!};
+  }
+
+  /// Every entry carrying [tag], 預定 ones too, the newest months first.
+  Iterable<Entry> tagged(String tag, DateTime today) sync* {
+    for (final tally in _months(today).reversed) {
+      yield* tally.tagged[tag] ?? const <Entry>[];
+    }
+  }
+
+  /// Every entry naming [merchant], 預定 ones too, the newest months
+  /// first.
+  Iterable<Entry> visits(String merchant, DateTime today) sync* {
+    for (final tally in _months(today).reversed) {
+      yield* tally.visits[merchant] ?? const <Entry>[];
+    }
+  }
+
+  /// The tag first on the latest entry that carries one and counts
+  /// [today]; of a day's, the first written.
+  String? latestTag(DateTime today) {
+    for (final tally in _months(today).reversed) {
+      if (tally.latestTagged case final e?) return e.tags.first;
+    }
+    return null;
+  }
+
   /// Spending by merchant among the entries that count [today], with how
   /// many times each was paid: each merchant as a read of the months,
   /// oldest first and each in its own order, first finds it.
@@ -261,16 +292,54 @@ final class _Tally {
     return found;
   }();
 
-  /// Each tag's first use, of every entry.
+  /// Each tag's first use and latest day, of every entry.
   late final Map<String, _Seen> known = () {
     final found = <String, _Seen>{};
     for (var i = 0; i < _month.length; i++) {
-      final tags = _month[i].tags;
-      for (var k = 0; k < tags.length; k++) {
-        _meet(found, tags[k], i, k);
+      final e = _month[i];
+      for (var k = 0; k < e.tags.length; k++) {
+        _meet(found, e.tags[k], i, k).day(e.date);
       }
     }
     return found;
+  }();
+
+  /// The entries carrying each tag, of every entry, in the month's order.
+  late final Map<String, List<Entry>> tagged = () {
+    final found = <String, List<Entry>>{};
+    for (final e in _month) {
+      for (final tag in e.tags.toSet()) {
+        (found[tag] ??= []).add(e);
+      }
+    }
+    return found;
+  }();
+
+  /// The entries naming each merchant, of every entry, in the month's
+  /// order.
+  late final Map<String, List<Entry>> visits = () {
+    final found = <String, List<Entry>>{};
+    for (final e in _month) {
+      if (e.merchant.isNotEmpty) (found[e.merchant] ??= []).add(e);
+    }
+    return found;
+  }();
+
+  /// The latest entry with a tag, of those counted: of the latest day,
+  /// the first written.
+  late final Entry? latestTagged = () {
+    Entry? latest;
+    var place = 0;
+    for (var i = 0; i < _month.length; i++) {
+      final e = _month[i];
+      if (e.tags.isEmpty || !_counts(e)) continue;
+      final later = latest == null ? 1 : e.date.compareTo(latest.date);
+      if (later > 0 || (later == 0 && _places[i] < place)) {
+        latest = e;
+        place = _places[i];
+      }
+    }
+    return latest;
   }();
 
   /// Spending and payments at each merchant, of the entries counted, in

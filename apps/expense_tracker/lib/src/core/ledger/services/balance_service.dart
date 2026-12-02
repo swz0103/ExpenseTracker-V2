@@ -216,13 +216,14 @@ final class BalanceService {
   ];
 
   /// The repayments into [loan] that say no period (review 82, 1): each
-  /// its day and the principal it paid back, which the count reads as
-  /// the next period, or as an extra when under half of one.
-  List<({DateTime day, int amount})> loanUnmarked(String loan) => [
+  /// its day, what it paid back, and whether it was booked whole, its
+  /// interest inside (no fee apart, review 84, 6); the count reads them
+  /// by the month, a period for each period's worth.
+  List<({DateTime day, int amount, bool whole})> loanUnmarked(String loan) => [
     // Exception to as-of-today: the count passes over one dated ahead.
     for (final e in _entries.ofAccount(loan))
       if (e.to == loan && e.loanPeriod == null)
-        (day: e.date, amount: e.received ?? e.amount),
+        (day: e.date, amount: e.received ?? e.amount, whole: e.feeAs == null),
   ];
 
   List<({DateTime day, int amount})> _loanPaid(

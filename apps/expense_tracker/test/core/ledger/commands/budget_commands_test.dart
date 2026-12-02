@@ -87,4 +87,56 @@ void main() {
   test('nothing to take away gives no undo', () {
     expect(book().budgetCommands.removeBudget('娛樂'), isNull);
   });
+
+  test('a limit of 0 is a step like any other (review 81 #3)', () {
+    var now = day(2026, 10, 4);
+    final l = ledgerOf(today: now, clock: () => now);
+    l.budgetCommands.setBudget('飲食', 5000);
+    now = day(2026, 11, 4);
+    l.checkDay();
+    l.budgetCommands.setBudget('飲食', 0);
+    now = day(2026, 12, 4);
+    l.checkDay();
+    l.budgetCommands.setBudget('飲食', 3000);
+    final b = l.budgets.forCategory('飲食');
+    expect(b.earlier, [
+      BudgetStep(day(2026, 11, 1), 5000),
+      BudgetStep(day(2026, 12, 1), 0),
+    ]);
+    // October 5,000, November nothing, December on 3,000.
+    expect(
+      [
+        for (final m in [10, 11, 12]) b.limitIn(2026, m),
+      ],
+      [5000, 0, 3000],
+    );
+  });
+
+  test('a budget kept without a start keeps none when its share is '
+      'changed (review 85 #2)', () {
+    Entry food(String id, int month, int amount) => entryOf(
+      id,
+      day(2026, month, 5),
+      EntryType.expense,
+      amount,
+      'bank',
+      category: '飲食',
+    );
+    final l = ledgerOf(
+      today: day(2026, 12, 2),
+      entries: [food('o', 10, 1500), food('n', 11, 300)],
+      budgets: const [Budget('飲食', 1000, carry: true)],
+    );
+    int allowance(int month) =>
+        l.budgetService.allowance(l.budgets.forCategory('飲食'), 2026, month);
+    expect([allowance(10), allowance(11), allowance(12)], [2000, 1000, 1700]);
+    l.budgetCommands.setBudget('飲食', 1000, warning: 90);
+    final b = l.budgets.forCategory('飲食');
+    expect((b.since, b.warning), (null, 90));
+    // November's 700 still carried in; October and November still shown.
+    expect([allowance(10), allowance(11), allowance(12)], [2000, 1000, 1700]);
+    // A new budget starts this month.
+    l.budgetCommands.setBudget('交通', 500);
+    expect(l.budgets.forCategory('交通').since, day(2026, 12, 1));
+  });
 }

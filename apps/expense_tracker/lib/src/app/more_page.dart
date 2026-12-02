@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
 
-import '../../design_system/display/status.dart';
-
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -101,25 +99,10 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  /// 預算管理 with what is left this month; the modules' (定期交易 with
-  /// what is due or next, 代墊與借貸) after it.
-  Widget _plans(BuildContext context) {
-    final today = ledger.today;
-    final status = ledger.budgetService.wholeStatus(today.year, today.month);
-    return _ToolRow(
-      _tools(context, MoreGroup.plans, [
-        ToolButton(
-          glyph: Glyph.gauge,
-          color: ToolColors.budgets,
-          label: '預算管理',
-          detail: status == null
-              ? '還沒設定'
-              : '${budgetLead(status)} ${groupDigits(budgetFigure(status))}',
-          onTap: () => nav.open(AppRoutes.budgets),
-        ),
-      ]),
-    );
-  }
+  /// The modules' plans: 預算管理 with what is left this month, then
+  /// 定期交易 with what is due or next, then 代墊與借貸.
+  Widget _plans(BuildContext context) =>
+      _ToolRow(_tools(context, MoreGroup.plans, const []));
 
   /// 分類, 標籤與商家 and 設定, each with how many or what it holds.
   Widget _setup(BuildContext context) => _ToolRow(

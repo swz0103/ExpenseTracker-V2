@@ -272,14 +272,14 @@ void main() {
     });
 
     test('a tag as a project sums what counts and lists every entry', () {
-      final trip = tagSummaryOf(book.entries, '旅行', today)!;
+      final trip = tagSummaryOf(book.reportService, '旅行', today)!;
       expect(trip.spent, 1000);
       expect(
         (trip.from, trip.to),
         (DateTime.utc(2026, 11, 20), DateTime.utc(2026, 11, 20)),
       );
       expect([for (final e in trip.entries) e.id], ['p', 'a']);
-      expect(latestTag(book.entries, today), '旅行');
+      expect(book.reportService.latestTag, '旅行');
     });
 
     test("the card's unbilled purchases leave the 預定 one out", () {

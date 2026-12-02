@@ -234,4 +234,45 @@ void main() {
       expect(b.statements.statementDue(usdCard), 10000);
     });
   });
+
+  test('instalments still being billed: only those recent enough to have '
+      'one left are read (review 81 #7)', () {
+    final b = book([
+      // 3 billed long ago; 60 from four years ago still billing; 6 last
+      // month.
+      entry(
+        'old',
+        account: 'card',
+        amount: 300,
+        installments: 3,
+        date: DateTime.utc(2024, 1, 5),
+      ),
+      entry(
+        'long',
+        account: 'card',
+        amount: 6000,
+        installments: 60,
+        date: DateTime.utc(2022, 11, 20),
+      ),
+      entry(
+        'recent',
+        account: 'card',
+        amount: 600,
+        installments: 6,
+        date: DateTime.utc(2026, 9, 3),
+      ),
+      // 60 from more than five years ago: all billed.
+      entry(
+        'done',
+        account: 'card',
+        amount: 6000,
+        installments: 60,
+        date: DateTime.utc(2021, 8, 1),
+      ),
+    ]);
+    expect(b.statements.instalmentsOn(_card).map((e) => e.id), [
+      'long',
+      'recent',
+    ]);
+  });
 }

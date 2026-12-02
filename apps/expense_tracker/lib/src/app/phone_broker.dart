@@ -75,7 +75,16 @@ final class PhoneBroker {
     final kept = await _ledger.keptAll();
     if (_pending != brought) return;
     _waiting = false;
-    if (kept) _pending = null;
+    if (kept) {
+      _pending = null;
+      // The person changed the terms while the write was under way: the
+      // newer change, so the phone takes it rather than bringing the old
+      // terms back over it (review 85 #5).
+      final book = _ledger.settings;
+      if (book.brokerKept && book.broker != brought) {
+        _preferences?.keepBrokerFromBook(book.broker);
+      }
+    }
     keepInStep();
   }
 }
