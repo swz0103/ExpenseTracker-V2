@@ -29,6 +29,9 @@ const recordFields = <String, Set<String>>{
     'payFrom',
     'loanStart',
     'loanChangedOn',
+    'loanAnchor',
+    'loanPrepay',
+    'loanTermsSeal',
     'brokerDiscount',
     'closes',
     'history',
@@ -74,6 +77,7 @@ const recordFields = <String, Set<String>>{
     'settles',
     'feeAs',
     'feeAsId',
+    'loanPeriod',
   },
   'budget': {
     'category',

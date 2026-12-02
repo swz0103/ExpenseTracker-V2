@@ -6,6 +6,8 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
 
+import '../support/progress.dart';
+
 final _start = DateTime.utc(2020, 1, 5);
 
 /// The [i]th payment day of a loan first paid on [_start].
@@ -21,7 +23,6 @@ typedef Booked = ({
   LoanPlan? plan,
   LoanPeriod? period,
   int bank,
-  bool lumpSum,
 });
 
 /// A book opened after [k] payments (what is owed then its 期初欠款), then
@@ -57,7 +58,7 @@ Booked book({
   if (today.isBefore(last)) today = last;
   final split = whole ? const <LoanPayment>[] : paid;
   final unsplit = whole ? paid : const <LoanPayment>[];
-  final count = loanCount(
+  final count = paymentsMade(
     _start,
     today,
     paid: split,
@@ -67,7 +68,7 @@ Booked book({
     borrowed: borrowed,
   );
   return (
-    made: count.made,
+    made: count,
     truth: k + n,
     plan: currentLoanPlan(
       owed: owed,
@@ -94,7 +95,6 @@ Booked book({
       borrowed: borrowed,
     ),
     bank: k + n < months ? s[k + n].payment : 0,
-    lumpSum: count.lumpSum,
   );
 }
 
@@ -211,7 +211,7 @@ void main() {
     );
   });
 
-  test('R76-3 (E/F, D143): a lump sum shortens the term, and says so', () {
+  test('R76-3 (E/F): with no count of its own, a lump sum counts ahead', () {
     const p = 1000000, rate = 200, months = 240;
     final s = loanSchedule(
       amount: p,
@@ -228,26 +228,13 @@ void main() {
     ];
     final owed = s[11].balance - 200000;
     final today = due(11).add(const Duration(days: 10));
-    final count = loanCount(
+    final count = paymentsMade(
       _start,
       today,
       paid: paid,
       terms: (owed: owed, rate: rate, months: months, repay: LoanRepay.even),
     );
-    expect(count.made, greaterThan(60));
-    expect(count.lumpSum, isTrue);
-    expect(
-      loanPrepaid(
-        owed: owed,
-        rate: rate,
-        months: months,
-        repay: LoanRepay.even,
-        start: _start,
-        today: today,
-        paid: paid,
-      ),
-      isTrue,
-    );
+    expect(count, greaterThan(60));
     final plan = currentLoanPlan(
       owed: owed,
       rate: rate,
@@ -259,22 +246,9 @@ void main() {
     )!;
     // The shortened term's payment, the one the bank keeps (縮短年限).
     expect(plan.first, inInclusiveRange(s[12].payment - 10, s[12].payment));
-    // Without the lump sum, nothing is prepaid.
+    // A late payer catching up two months in one payment.
     expect(
-      loanPrepaid(
-        owed: s[11].balance,
-        rate: rate,
-        months: months,
-        repay: LoanRepay.even,
-        start: _start,
-        today: today,
-        paid: regular,
-      ),
-      isFalse,
-    );
-    // Nor is a late payer catching up two months in one payment.
-    expect(
-      loanCount(
+      paymentsMade(
         _start,
         due(2).add(const Duration(days: 15)),
         paid: [
@@ -283,18 +257,7 @@ void main() {
         ],
         terms: (owed: 90000, rate: 0, months: 12, repay: LoanRepay.principal),
       ),
-      (made: 3, lumpSum: false),
-    );
-    expect(
-      loanPrepaid(
-        owed: 1,
-        rate: 0,
-        months: null,
-        repay: LoanRepay.even,
-        start: _start,
-        today: today,
-      ),
-      isFalse,
+      3,
     );
   });
 
@@ -321,13 +284,13 @@ void main() {
       expect(r.made, r.truth, reason: 'after $n');
     }
     // One beyond its period's payment is a prepayment, all principal.
-    final count = loanCount(
+    final count = paymentsMade(
       _start,
       due(0).add(const Duration(days: 1)),
       whole: [(day: due(0), amount: 30000)],
       terms: (owed: 90000, rate: 0, months: 12, repay: LoanRepay.principal),
     );
-    expect(count, (made: 3, lumpSum: true));
+    expect(count, 3);
   });
 
   test('R76-5 (H): a last period paid nine tenths leaves a last plan', () {

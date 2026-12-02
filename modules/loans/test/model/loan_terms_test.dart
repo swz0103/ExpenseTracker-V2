@@ -9,5 +9,42 @@ void main() {
     expect(const LoanTerms(repay: LoanRepay.even).isEmpty, isFalse);
     expect(const LoanTerms(payFrom: 'bank').isEmpty, isFalse);
     expect(LoanTerms(start: DateTime.utc(2026)).isEmpty, isFalse);
+    expect(LoanTerms(changedOn: DateTime.utc(2026)).isEmpty, isFalse);
+    expect(
+      LoanTerms(anchor: (periods: 3, asOf: DateTime.utc(2026))).isEmpty,
+      isFalse,
+    );
+    expect(
+      LoanTerms(
+        prepay: (kind: LoanPrepay.lower, on: DateTime.utc(2026), keep: null),
+      ).isEmpty,
+      isFalse,
+    );
+  });
+
+  test('review 78, 6: a change day and a prepayment kept for other terms '
+      'are unknown', () {
+    final day = DateTime.utc(2026, 3, 1);
+    final terms = LoanTerms(
+      rate: 215,
+      months: 240,
+      repay: LoanRepay.even,
+      payFrom: 'bank',
+      start: day,
+      changedOn: day,
+      anchor: (periods: 4, asOf: day),
+      prepay: (kind: LoanPrepay.shorten, on: day, keep: 5000),
+    );
+    expect(terms.seal, '215/240/even');
+    expect(const LoanTerms().seal, '//');
+    expect(terms.sealedAs(null), same(terms));
+    expect(terms.sealedAs('215/240/even'), same(terms));
+    final stale = terms.sealedAs('200/240/even');
+    expect((stale.changedOn, stale.prepay), (null, null));
+    expect(
+      (stale.rate, stale.months, stale.repay, stale.payFrom, stale.start),
+      (215, 240, LoanRepay.even, 'bank', day),
+    );
+    expect(stale.anchor, (periods: 4, asOf: day));
   });
 }

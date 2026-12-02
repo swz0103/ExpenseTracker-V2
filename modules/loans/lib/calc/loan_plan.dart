@@ -1,4 +1,4 @@
-import 'dart:math' show max, min;
+import 'dart:math' show min;
 
 import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
@@ -62,12 +62,19 @@ final _monthly = BigInt.from(120000);
 ///   are the steps of the exact interest so far, rounded: they add up to
 ///   the exact interest of the term.
 ///
+/// With [keep] (a term shortened by a prepayment, 縮短年限, D145), the
+/// payment ([LoanRepay.even]) or the principal a month
+/// ([LoanRepay.principal]) is that, as the bank keeps it, and [months]
+/// is the most the schedule runs: it ends with the month that pays the
+/// loan off.
+///
 /// All in whole numbers, so no figure depends on floating point.
 List<LoanPeriod>? loanSchedule({
   required int? amount,
   required int? rate,
   required int? months,
   required LoanRepay repay,
+  int? keep,
 }) {
   if (amount == null || amount <= 0) return null;
   if (months == null || months <= 0) return null;
@@ -80,9 +87,9 @@ List<LoanPeriod>? loanSchedule({
   ).toInt();
 
   final level = repay == LoanRepay.even
-      ? _levelPayment(amount, yearly, months)
+      ? keep ?? _levelPayment(amount, yearly, months)
       : 0;
-  final share = amount ~/ months;
+  final share = keep ?? amount ~/ months;
   final periods = <LoanPeriod>[];
   var owed = amount;
   for (var k = 1; k <= months; k++) {
@@ -106,6 +113,7 @@ List<LoanPeriod>? loanSchedule({
       principal: principal,
       balance: owed,
     ));
+    if (keep != null && owed == 0) break;
   }
   return periods;
 }
@@ -178,12 +186,6 @@ typedef LoanPayment = ({DateTime day, int amount});
 /// [paymentsMade] to work out the principal each period asks.
 typedef LoanOwing = ({int owed, int? rate, int months, LoanRepay repay});
 
-/// What [loanCount] finds: the payments `made`, and whether one payment
-/// paid two or more periods at once and put the loan ahead of its
-/// calendar (`lumpSum`), which the count reads as a shortened term
-/// (縮短年限, D143).
-typedef LoanCount = ({int made, bool lumpSum});
-
 /// The [i]th payment day of a loan first paid on [first], counted from
 /// 0: [first]'s day of the month, or the month's last day when it has
 /// fewer.
@@ -203,26 +205,6 @@ int _duesBefore(DateTime first, DateTime day) {
   }
   return _due(first, i).isBefore(day) ? i + 1 : i;
 }
-
-/// How many of a loan's payments, the first due on [start] and one each
-/// month on its day after, are made by [today] ([loanCount]).
-int paymentsMade(
-  DateTime start,
-  DateTime today, {
-  Iterable<LoanPayment> paid = const [],
-  Iterable<LoanPayment> whole = const [],
-  LoanOwing? terms,
-  DateTime? since,
-  int? borrowed,
-}) => loanCount(
-  start,
-  today,
-  paid: paid,
-  whole: whole,
-  terms: terms,
-  since: since,
-  borrowed: borrowed,
-).made;
 
 /// How many of a loan's payments, the first due on [start] and one each
 /// month on its day after, are made by [today] (review 62, 1; review 69,
@@ -254,8 +236,6 @@ int paymentsMade(
 ///   principal of the period it pays, capped at its amount; one beyond
 ///   that period's payment by more than a tenth is a prepayment, all
 ///   principal.
-/// * A lump sum shortens the term (縮短年限, D143): the periods it covers
-///   are made, and the payment stays the bank's.
 /// * While anything is owed the last period is never made, so a last
 ///   payment a little short leaves a last period to pay.
 /// * With no payment booked, no [terms], or a loan paying interest only
@@ -266,9 +246,11 @@ int paymentsMade(
 /// (one missed there stays hidden); a rate the bank changed before
 /// [since] was kept counts the payments between by the new rate; a
 /// payment made early, before [since], for a payment day after it is not
-/// counted; and a prepayment that lowered the payment instead
-/// (降低月付金) reads as a shortened term.
-LoanCount loanCount(
+/// counted.
+///
+/// This is the fallback of a loan with no count of its own (D144:
+/// `LoanProgress.periodsPaid`); one with an anchor never reads it.
+int paymentsMade(
   DateTime start,
   DateTime today, {
   Iterable<LoanPayment> paid = const [],
@@ -288,7 +270,7 @@ LoanCount loanCount(
         if (!dayOf(p.day).isAfter(day))
           (day: dayOf(p.day), amount: p.amount, whole: isWhole),
   ]..sort((a, b) => a.day.compareTo(b.day));
-  final calendar = (made: before, lumpSum: false);
+  final calendar = before;
   if (booked.isEmpty || terms == null || terms.repay == LoanRepay.interest) {
     return calendar;
   }
@@ -314,7 +296,6 @@ LoanCount loanCount(
     terms.months,
   );
   var made = earlier;
-  var lumpSum = false;
   if (counted.isNotEmpty) {
     final schedule = loanSchedule(
       amount: terms.owed + back,
@@ -327,7 +308,6 @@ LoanCount loanCount(
     var credit = 0;
     var asked = 0;
     for (final p in counted) {
-      final at = covered;
       final period = covered < schedule.length ? schedule[covered] : null;
       credit +=
           p.whole &&
@@ -341,16 +321,15 @@ LoanCount loanCount(
         asked += schedule[covered].principal;
         covered++;
       }
-      if (covered - at >= 2) lumpSum = true;
     }
     made += covered;
   }
   if (terms.owed > 0) made = min(made, terms.months - 1);
-  return (made: made, lumpSum: lumpSum && made > before);
+  return made;
 }
 
 /// The index of the payment day the first payment booked, on [paidOn],
-/// paid ([loanCount]): the payments before it are those made before the
+/// paid ([paymentsMade]): the payments before it are those made before the
 /// book. Of the payment day passed and the next, the one after which the
 /// loan [borrowed] owes [owedThen]; without [borrowed], or when that
 /// does not tell them apart, the nearer, a tie read as late.
@@ -383,136 +362,3 @@ int _firstPeriod(
   final untilEarly = _due(first, early).difference(paidOn);
   return untilEarly < sinceLate ? early : late;
 }
-
-/// The payment days of a loan first paid on [start] that have come by
-/// [today] and that the payments booked ([paymentsMade]) do not cover.
-int paymentsOverdue(
-  DateTime start,
-  DateTime today, {
-  Iterable<LoanPayment> paid = const [],
-  Iterable<LoanPayment> whole = const [],
-  LoanOwing? terms,
-  DateTime? since,
-  int? borrowed,
-}) {
-  final calendar = paymentsMade(start, today);
-  final made = paymentsMade(
-    start,
-    today,
-    paid: paid,
-    whole: whole,
-    terms: terms,
-    since: since,
-    borrowed: borrowed,
-  );
-  return max(0, calendar - made);
-}
-
-/// The plan of what is still [owed] on a loan of [months] first paid on
-/// [start], at [rate] and paid back by [repay], over the months left by
-/// [today] ([paymentsMade], from the payments booked, [paid] and
-/// [whole], the terms last changed on [since], of [borrowed] taken out;
-/// D131, review 53, 2): a payment, early repayment or rate change shows
-/// in it, as the bank works it out. Null without a start, or once the
-/// term is over.
-LoanPlan? currentLoanPlan({
-  required int? owed,
-  required int? rate,
-  required int? months,
-  required LoanRepay repay,
-  required DateTime? start,
-  required DateTime today,
-  Iterable<LoanPayment> paid = const [],
-  Iterable<LoanPayment> whole = const [],
-  DateTime? since,
-  int? borrowed,
-}) {
-  if (start == null || months == null) return null;
-  return loanPlan(
-    amount: owed,
-    rate: rate,
-    months:
-        months -
-        paymentsMade(
-          start,
-          today,
-          paid: paid,
-          whole: whole,
-          terms: _terms(owed, rate, months, repay),
-          since: since,
-          borrowed: borrowed,
-        ),
-    repay: repay,
-  );
-}
-
-/// This month's payment of a loan, split into its interest and its
-/// principal (D131): the first period of what is still [owed] over the
-/// months left by [today] ([paymentsMade] from the first payment on
-/// [start], from the payments booked, [paid] and [whole], the terms last
-/// changed on [since], of [borrowed] taken out; the whole term before
-/// it). Null while a term is missing, or once it is over.
-LoanPeriod? currentLoanPeriod({
-  required int? owed,
-  required int? rate,
-  required int? months,
-  required LoanRepay repay,
-  required DateTime? start,
-  required DateTime today,
-  Iterable<LoanPayment> paid = const [],
-  Iterable<LoanPayment> whole = const [],
-  DateTime? since,
-  int? borrowed,
-}) {
-  if (months == null) return null;
-  final left = start == null
-      ? months
-      : months -
-            paymentsMade(
-              start,
-              today,
-              paid: paid,
-              whole: whole,
-              terms: _terms(owed, rate, months, repay),
-              since: since,
-              borrowed: borrowed,
-            );
-  return loanSchedule(
-    amount: owed,
-    rate: rate,
-    months: left,
-    repay: repay,
-  )?.first;
-}
-
-/// Whether a lump sum paid into a loan put it ahead of its calendar
-/// ([loanCount]), so its payment is shown as worked out on a shortened
-/// term (依縮短年限計, D143).
-bool loanPrepaid({
-  required int? owed,
-  required int? rate,
-  required int? months,
-  required LoanRepay repay,
-  required DateTime? start,
-  required DateTime today,
-  Iterable<LoanPayment> paid = const [],
-  Iterable<LoanPayment> whole = const [],
-  DateTime? since,
-  int? borrowed,
-}) =>
-    start != null &&
-    months != null &&
-    loanCount(
-      start,
-      today,
-      paid: paid,
-      whole: whole,
-      terms: _terms(owed, rate, months, repay),
-      since: since,
-      borrowed: borrowed,
-    ).lumpSum;
-
-LoanOwing? _terms(int? owed, int? rate, int months, LoanRepay repay) =>
-    owed == null
-    ? null
-    : (owed: owed, rate: rate, months: months, repay: repay);

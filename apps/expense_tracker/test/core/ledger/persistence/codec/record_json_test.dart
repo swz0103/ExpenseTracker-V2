@@ -454,7 +454,11 @@ void main() {
     expect(loanTermsFromJson(older)?.rate, 200);
     // Only the day kept is still a loan's terms.
     expect(
-      loanTermsFromJson({...json}..remove('rate'))?.changedOn,
+      loanTermsFromJson(
+        {...json}
+          ..remove('rate')
+          ..remove('loanTermsSeal'),
+      )?.changedOn,
       DateTime.utc(2026, 6, 1),
     );
   });
