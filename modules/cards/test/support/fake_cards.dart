@@ -44,13 +44,7 @@ final class FixedBilling implements BillingPolicy {
       statementOf(card, DateTime.utc(2026, 10, 20));
 
   @override
-  List<int> instalments(int total, int count) => [total];
-
-  @override
   int billedPeriods(Account card, Entry e, DateTime at) => 1;
-
-  @override
-  int billed(Account card, Entry e, DateTime at) => e.amount;
 }
 
 /// A spending on the card.

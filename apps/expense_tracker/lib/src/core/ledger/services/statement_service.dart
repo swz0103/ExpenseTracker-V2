@@ -44,11 +44,6 @@ final class StatementService {
   /// every answer about a card rests on the accounts as well.
   static const _cardTopics = {Topic.accounts};
 
-  /// How much of [e] has reached its card's statements by [at]: all of
-  /// it, or the instalments billed so far.
-  int billed(Entry e, DateTime at) =>
-      billing.billed(_accounts.resolve(e.account), e, at);
-
   /// How many instalments of [e] have been billed by [at].
   int billedPeriods(Entry e, DateTime at) =>
       billing.billedPeriods(_accounts.resolve(e.account), e, at);
