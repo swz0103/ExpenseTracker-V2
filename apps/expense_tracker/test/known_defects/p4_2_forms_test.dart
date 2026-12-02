@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 Ledger book(List<Entry> entries) => ledgerOf(
   today: day(2026, 10, 4),
@@ -156,7 +155,15 @@ void main() {
       // Saving the same 1,000 again leaves the balances as they are.
       expect(form.fromAfter, 99000);
       expect(form.toAfter, 3000);
+      // Changed to 1,500: the preview moves by the 500 more only.
+      form.setAmount(1500);
+      expect((form.fromAfter, form.toAfter), (98500, 3500));
+      // A new transfer of 1,000 still counts against today's balances.
+      final fresh = ComposeForm(ledger, type: EntryType.transfer)
+        ..setFrom('bank')
+        ..setTo('cash')
+        ..setAmount(1000);
+      expect((fresh.fromAfter, fresh.toAfter), (98000, 4000));
     },
-    skip: knownDefect('ENT-06', '4.2'),
   );
 }
