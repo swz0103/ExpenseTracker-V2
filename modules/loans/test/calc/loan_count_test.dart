@@ -30,6 +30,7 @@ LoanProgress loan(
   int months = 12,
   LoanRepay repay = LoanRepay.principal,
   DateTime? start,
+  bool noStart = false,
   LoanAnchor? anchor,
   int? owed,
   LoanPrepayChoice? prepay,
@@ -38,7 +39,7 @@ LoanProgress loan(
   rate: rate,
   months: months,
   repay: repay,
-  start: start ?? d(0),
+  start: noStart ? null : start ?? d(0),
   today: today,
   anchor: anchor,
   marks: [
@@ -343,6 +344,19 @@ final List<Probe> corpus = [
       owed: 20000,
     ),
     truth: (paid: 3, overdue: 0, first: null, left: null),
+  ),
+  (
+    name:
+        'D151: with a count and no first payment day, the payment days '
+        'run on a month from its day',
+    loan: () => loan(
+      [pay(d(3), 10000)],
+      today: d(3, 1),
+      noStart: true,
+      anchor: (periods: 3, asOf: d(2)),
+      owed: 80000,
+    ),
+    truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   // Review 82.
   (
