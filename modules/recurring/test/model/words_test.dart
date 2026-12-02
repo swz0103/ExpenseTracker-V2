@@ -12,6 +12,7 @@ void main() {
     expect(RecurringWords.opens('已暫停'), '已暫停 ›');
     expect(RecurringWords.unrated(2), '2 項沒有匯率，未計入');
     expect(RecurringWords.dayLabel(10, 5), '10 月 5 日');
+    expect(RecurringWords.dayLabel(10, 5, year: 2025), '2025 年 10 月 5 日');
     expect(RecurringWords.daysAhead(3), '3 天後');
     expect(RecurringWords.daysPast(2), '過了 2 天');
     expect(

@@ -82,7 +82,7 @@ abstract final class RecurringModule {
               color: recurringColor,
               label: RecurringWords.title,
               // What is due shows here, not as a tile of its own.
-              detail: moreDetail(reads(more.book)),
+              detail: moreDetail(reads(more.book), today: more.book.today),
               onTap: () => more.open(RecurringPages.main),
             ),
           ),
@@ -90,14 +90,15 @@ abstract final class RecurringModule {
   }
 
   /// 定期交易's line on 更多: how many are due, else the next day one
-  /// falls due, else that none is.
-  static String moreDetail(RecurringBook book) {
+  /// falls due (with its year when not this year, R95-3), else that none
+  /// is.
+  static String moreDetail(RecurringBook book, {required DateTime today}) {
     final due = book.due;
     if (due.isNotEmpty) return RecurringWords.dueOnMore(due.length);
     final upcoming = book.upcoming;
     if (upcoming.isEmpty) return Words.noDue;
     return RecurringWords.nextOnMore(switch (book.nextDate(upcoming.first)) {
-      final d? => formatMd(d),
+      final d? => formatDay(d, today: today),
       null => '',
     });
   }

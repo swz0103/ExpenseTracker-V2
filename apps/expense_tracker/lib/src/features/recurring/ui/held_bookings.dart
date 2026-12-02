@@ -26,8 +26,9 @@ final class HeldBookings {
     BuildContext context,
     RecurringCommands commands,
     int booked,
-    List<HeldBooking> held,
-  ) async {
+    List<HeldBooking> held, {
+    DateTime? today,
+  }) async {
     if (booked > 0) showNote(context, autoBooked(booked));
     final fresh = [
       for (final h in held)
@@ -46,7 +47,7 @@ final class HeldBookings {
         context,
         heldTitle,
         heldConfirm,
-        body: heldBody(asked),
+        body: heldBody(asked, today: today),
       );
       if (ok) {
         var count = 0;
@@ -59,7 +60,10 @@ final class HeldBookings {
       }
     }
     if (refused.isNotEmpty && context.mounted) {
-      await notice(heldRefusedTitle, refused.map(heldLine).join('\n'));
+      await notice(
+        heldRefusedTitle,
+        refused.map((h) => heldLine(h, today: today)).join('\n'),
+      );
     }
   }
 }
