@@ -355,31 +355,16 @@ final class Preferences {
   AutoLock get autoLock => _autoLock;
   var _autoLock = AutoLock.standard;
 
-  /// The broker's terms kept on this phone (券商手續費折扣, D136's least
-  /// fees), in the keys an earlier version reads and writes; null when
-  /// none are. The book keeps the terms a fee is suggested at (D146);
-  /// this copy is never cleared (FIX-R53): it is what a book restored
-  /// from a backup made before D146 takes them from, and what an older
-  /// app's 設定 changes.
+  /// The broker's terms in an earlier version's keys, never cleared, and
+  /// whether [keepBrokerFromBook] put them, until an older app rewrites.
   BrokerSettings? get phoneBroker => _phoneBroker;
   BrokerSettings? _phoneBroker;
-
-  /// Whether [phoneBroker] is the book's own copy, put here by
-  /// [keepBrokerFromBook]; false once an earlier version rewrites the
-  /// preferences, since it keeps only the keys it knows. A copy that is
-  /// not the book's and differs from it was then changed in that older
-  /// app, after the book's last copy: the newer change (FIX-R53).
   bool get brokerFromBook => _brokerFromBook;
   var _brokerFromBook = false;
-
-  /// Copies the book's terms [broker] to the phone, so an older app opened
-  /// on this phone shows them and a change made there can be told apart.
   void keepBrokerFromBook(BrokerSettings broker) {
     if (_brokerFromBook && _phoneBroker == broker) return;
-    _change(() {
-      _phoneBroker = broker;
-      _brokerFromBook = true;
-    });
+    _brokerFromBook = true;
+    _change(() => _phoneBroker = broker);
   }
 
   /// A notification when a budget reaches its warning share, and again
@@ -577,8 +562,6 @@ final class Preferences {
         'updateCheckedAt': _updateCheckedAt?.toUtc().toIso8601String(),
         'updateLaterUntil': _updateLaterUntil?.toUtc().toIso8601String(),
         'updateSkipped': _updateSkipped,
-        // The book's terms, copied for an older app and for a restored
-        // book with none (D146, FIX-R53).
         'brokerDiscount': ?_phoneBroker?.discount,
         'minimumFee': ?_phoneBroker?.minimums.boardLot,
         'oddLotMinimumFee': ?_phoneBroker?.minimums.oddLot,
