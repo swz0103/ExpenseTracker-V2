@@ -4,6 +4,7 @@
 // that came out wrong once stays here, so no later rule can bring it
 // back.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
 import 'package:ledger_loans/calc/loan_progress.dart';
 

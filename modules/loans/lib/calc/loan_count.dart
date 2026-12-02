@@ -1,6 +1,7 @@
 import 'dart:math' show max, min;
 
 import 'package:core/time/utc_days.dart' show dayOf;
+import 'package:ledger_accounts/model/loan_terms.dart' show LoanRepay;
 
 import 'loan_plan.dart';
 

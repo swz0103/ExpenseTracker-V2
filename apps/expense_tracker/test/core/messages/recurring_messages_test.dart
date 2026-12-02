@@ -1,3 +1,4 @@
+import 'package:ledger_recurring/model/words.dart' show rhythmOf;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/recurring_messages.dart';
 import 'package:flutter_test/flutter_test.dart';

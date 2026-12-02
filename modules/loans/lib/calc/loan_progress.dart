@@ -2,92 +2,53 @@ import 'dart:math' show max, min;
 
 import 'package:core/time/utc_days.dart' show dayOf;
 
+import 'package:ledger_accounts/model/loan_terms.dart';
+
 import 'loan_count.dart';
 import 'loan_plan.dart';
 
 export 'loan_count.dart' show LoanRepayment;
 
-/// What a prepayment does to what is left (D145): the same payment over
-/// fewer months ([shorten], 縮短年限), or the same months at a lower
-/// payment ([lower], 降低月付金).
-enum LoanPrepay { shorten, lower }
-
-/// The periods of a loan paid as the person counted them (D144, 目前已繳
-/// 幾期): `periods` paid on `asOf`.
-typedef LoanAnchor = ({int periods, DateTime asOf});
-
-/// A repayment that says which period it pays (D144): its day, and the
-/// period, counted from 1.
-typedef LoanMark = ({DateTime day, int period});
-
-/// A repayment that says no period (review 82, 1): its day, what it
-/// paid back, and whether it was booked whole, its interest inside
-/// (review 84, 6: a plain 轉帳, an import, a CSV row).
-typedef LoanUnmarked = ({DateTime day, int amount, bool whole});
-
-/// What the last prepayment chose (D145): from `on`, `kind`; for
-/// [LoanPrepay.shorten] the payment ([LoanRepay.even]) or the principal
-/// a month ([LoanRepay.principal]) the bank keeps, `keep`, always more
-/// than nothing. The months are never cut with it (review 82, 3): the
-/// term ends when the balance at `keep` a month does, so deleting,
-/// reducing or undoing the prepayment's entry changes the end with it.
-typedef LoanPrepayChoice = ({LoanPrepay kind, DateTime on, int? keep});
-
 /// Where a loan stands today: how many of its periods are paid, what is
 /// still due and what each month asks from here. Every figure of a loan
 /// (每月約, the 記一筆還款 draft, the account form's preview, 尚欠-based
 /// plans) is read from one of these, so they all count the same.
-final class LoanProgress {
+final class LoanProgress extends LoanStanding {
   const LoanProgress({
-    required this.owed,
-    required this.rate,
-    required this.months,
-    required this.repay,
-    required this.start,
-    required this.today,
-    this.anchor,
-    this.marks = const [],
-    this.unmarked = const [],
-    this.paid = const [],
-    this.whole = const [],
-    this.since,
-    this.borrowed,
-    this.prepay,
+    required super.owed,
+    required super.rate,
+    required super.months,
+    required super.repay,
+    required super.start,
+    required super.today,
+    super.anchor,
+    super.marks = const [],
+    super.unmarked = const [],
+    super.paid = const [],
+    super.whole = const [],
+    super.since,
+    super.borrowed,
+    super.prepay,
   });
 
-  /// What the book says is still owed today.
-  final int? owed;
-
-  /// The yearly rate in hundredths of a percent; null is no interest.
-  final int? rate;
-
-  /// The months the loan runs, as its terms keep them now.
-  final int? months;
-  final LoanRepay repay;
-
-  /// The day of the first payment, from which payment days are counted.
-  final DateTime? start;
-  final DateTime today;
-
-  /// The count the person gave, if any (D144).
-  final LoanAnchor? anchor;
-
-  /// The repayments that say which period they pay (D144).
-  final List<LoanMark> marks;
-
-  /// The repayments that say no period (review 82, 1): a plain 轉帳 into
-  /// the loan, an import, a CSV row or one booked by an older app.
-  final List<LoanUnmarked> unmarked;
-
-  /// The payments booked, for the fallback count ([paymentsMade]) and
-  /// for what the payments booked whole hid ([owedTruly]).
-  final List<LoanPayment> paid;
-  final List<LoanPayment> whole;
-  final DateTime? since;
-  final int? borrowed;
-
-  /// What the last prepayment chose (D145); null when none did.
-  final LoanPrepayChoice? prepay;
+  /// Where a loan stands from what [s] says of it.
+  LoanProgress.of(LoanStanding s)
+    : this(
+        owed: s.owed,
+        rate: s.rate,
+        months: s.months,
+        repay: s.repay,
+        start: s.start,
+        today: s.today,
+        anchor: s.anchor,
+        marks: s.marks,
+        unmarked: s.unmarked,
+        paid: s.paid,
+        whole: s.whole,
+        since: s.since,
+        borrowed: s.borrowed,
+        prepay: s.prepay,
+      );
 
   /// How many periods are paid by [today]: the payment days the person
   /// has settled (D151, [settledPeriods]). With an [anchor], from the

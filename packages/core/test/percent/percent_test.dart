@@ -47,4 +47,12 @@ void main() {
     expect(isOver(50000, 50000), isFalse);
     expect(isOver(49999, 50000), isFalse);
   });
+
+  test('rateText: a rate in hundredths as shown', () {
+    expect(rateText(215), '2.15');
+    expect(rateText(205), '2.05');
+    expect(rateText(210), '2.1');
+    expect(rateText(300), '3');
+    expect(rateText(null), '');
+  });
 }

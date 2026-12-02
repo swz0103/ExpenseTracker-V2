@@ -1,5 +1,4 @@
 import 'package:core/money/price.dart' show timesPrice;
-import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
 
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
@@ -176,18 +175,19 @@ final class BalanceService {
   List<({DateTime day, int amount})> loanPaidWhole(String loan) =>
       _loanPaid(loan, split: false);
 
-  /// Where [loan] stands today ([LoanProgress], D144): the one count its
+  /// What the book says of [loan] today ([LoanStanding], D144), from
+  /// which the loans module's `LoanProgress.of` makes the one count its
   /// page, its 每月約, the 記一筆還款 draft, the composer and the
   /// account form read. [terms], [start] and [borrowed] in place of the
   /// loan's own, as a form being filled in has them.
-  LoanProgress loanProgress(
+  LoanStanding loanStanding(
     Account loan, {
     LoanTerms? terms,
     DateTime? start,
     int? borrowed,
   }) {
     final kept = terms ?? _accounts.loanOf(loan.id);
-    return LoanProgress(
+    return LoanStanding(
       owed: -balance(loan.id),
       rate: kept?.rate,
       months: kept?.months,
