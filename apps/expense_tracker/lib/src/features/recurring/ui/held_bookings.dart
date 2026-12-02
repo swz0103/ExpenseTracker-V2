@@ -89,6 +89,7 @@ Future<_Answer?> _ask(BuildContext context, String body) => showPanel<_Answer>(
       ),
       DialogChoice(
         heldSkipAll,
+        key: Keys.heldSkipAll,
         onTap: () => Navigator.of(context).pop(_Answer.skip),
       ),
       DialogChoice(
