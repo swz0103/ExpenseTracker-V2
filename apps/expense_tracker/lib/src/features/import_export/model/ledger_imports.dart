@@ -170,7 +170,13 @@ class LedgerImportWrites implements ImportWrites {
     List<Entry> entries, {
     List<Account> accounts = const [],
     List<Category> categories = const [],
-  }) => commands.addAll(entries, accounts: accounts, categories: categories);
+    List<Entry> marking = const [],
+  }) => commands.addAll(
+    entries,
+    accounts: accounts,
+    categories: categories,
+    marking: marking,
+  );
 }
 
 /// Adds what [found] holds with [commands] (the module's `addImport`), its
