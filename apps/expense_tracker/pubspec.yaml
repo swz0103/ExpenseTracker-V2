@@ -35,6 +35,8 @@ dependencies:
     path: ../../modules/recurring
   ledger_cards:
     path: ../../modules/cards
+  ledger_investments:
+    path: ../../modules/investments
   ledger_reports:
     path: ../../modules/reports
   ledger_postings:

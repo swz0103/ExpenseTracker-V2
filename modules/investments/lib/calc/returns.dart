@@ -3,7 +3,10 @@ import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
 
 import 'dart:math';
 
-import '../../../core/ledger/ledger.dart';
+import 'package:domain/investments.dart' show Holding;
+import 'package:ledger_entries/model.dart';
+
+import '../model/trade_reads.dart';
 
 /// The yearly rate at which [flows] (money in positive, money out
 /// negative, by day) come to nothing: the money-weighted return, as
@@ -53,22 +56,15 @@ typedef DividendGuess = ({
 });
 
 /// What was made on investments, from the entries, the holdings and the
-/// trades of each, as of [today]: each answer worked out once, on the
-/// first ask, and kept with this object. A [Returns] is for the book as it
-/// was made; the screens take one kept until the entries, the market or
-/// the day change (`returnsOf`), so a rebuild, as on 隱藏金額, works
-/// nothing out again (review 32 1.1).
+/// trades of each ([book]), as of [today]: each answer worked out once, on
+/// the first ask, and kept with this object. A [Returns] is for the book
+/// as it was made; the screens take one the app keeps until the entries,
+/// the market or the day change (`InvestmentsBook.returns`), so a
+/// rebuild, as on 隱藏金額, works nothing out again (review 32 1.1).
 final class Returns {
-  Returns({
-    required this.entries,
-    required this.holdings,
-    required this.trades,
-    required this.today,
-  });
+  Returns(this.book, {required this.today});
 
-  final EntryReader entries;
-  final HoldingReader holdings;
-  final EntryQueryService trades;
+  final TradeReads book;
   final DateTime today;
 
   /// Each rate asked for, by stock; under null, that of everything.
@@ -95,7 +91,7 @@ final class Returns {
     // from its own list, those of every stock from the whole book.
     final invested = [
       for (final e in countedOn(
-        code == null ? entries.all : trades.tradesInBookOrder(code),
+        code == null ? book.entries : book.tradesInBookOrder(code),
         today,
       ))
         if (e.isInvestment) e,
@@ -106,7 +102,7 @@ final class Returns {
     // sale of them would count as money made from nothing (review 52 #1).
     for (final c in codes) {
       if (c == null) continue;
-      if (holdings.startedWith(c)) return null;
+      if (book.startedWith(c)) return null;
     }
     final flows = <(DateTime, int)>[
       for (final e in invested)
@@ -114,7 +110,7 @@ final class Returns {
           if (e.settlement case final cash when cash != 0) (e.date, cash),
     ];
     final held = [
-      for (final h in holdings.all)
+      for (final h in book.holdings)
         if (codes.contains(h.code)) h.value,
     ].fold(0, (sum, v) => sum + v);
     if (held > 0) flows.add((today, held));
@@ -124,15 +120,12 @@ final class Returns {
   /// The shares of [code] held on the eve of [day]: those held now, less
   /// every change from [day] on that counts [today], as the holdings take
   /// them.
-  int sharesBefore(String code, DateTime day) => _sharesBefore(
-    code,
-    countedOn(trades.tradesInBookOrder(code), today),
-    day,
-  );
+  int sharesBefore(String code, DateTime day) =>
+      _sharesBefore(code, countedOn(book.tradesInBookOrder(code), today), day);
 
   /// [sharesBefore], from [counted], the trades of [code] that count.
   int _sharesBefore(String code, Iterable<Entry> counted, DateTime day) {
-    var shares = holdings.byCode(code)?.shares ?? 0;
+    var shares = book.holding(code)?.shares ?? 0;
     for (final e in counted) {
       if (e.date.isBefore(day)) continue;
       shares -= switch (e.type) {
@@ -151,7 +144,7 @@ final class Returns {
   /// By month; those of one month in the order found (by stock as the
   /// holdings list them, each stock's newest first).
   late final List<DividendGuess> _expected = _byMonth([
-    for (final h in holdings.all) ..._guessesOf(h),
+    for (final h in book.holdings) ..._guessesOf(h),
   ]);
 
   List<DividendGuess> expectedDividends() => _expected;
@@ -175,14 +168,14 @@ final class Returns {
   List<DividendGuess> _guessed(Holding h) {
     final since = yearBefore(today);
     final found = <DividendGuess>[];
-    for (final e in trades.tradesOf(h.code)) {
+    for (final e in book.tradesOf(h.code)) {
       if (e.type != EntryType.dividend || e.isReduction) continue;
       if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
       // The shares held on its eve in today's shares: a split or a
       // reduction since changes what a share is paid, not what the
       // holding is (review 52 #2). Shares given since (配股) still add.
       final eve = e.date.subtract(const Duration(days: 1));
-      final then = holdings.sharesOn(h.code, eve);
+      final then = book.sharesOn(h.code, eve);
       if (then <= 0) continue;
       final next = DateTime.utc(e.date.year + 1, e.date.month);
       found.add((
@@ -198,7 +191,7 @@ final class Returns {
   /// The next dividend [code] is expected to pay, if any: its first in
   /// [expectedDividends], worked out from its own trades alone.
   DividendGuess? nextDividend(String code) {
-    final held = holdings.byCode(code);
+    final held = book.holding(code);
     if (held == null) return null;
     return _byMonth(_guessesOf(held)).firstOrNull;
   }
@@ -209,7 +202,7 @@ final class Returns {
     final since = monthsAfter(today, -24);
     return List<int>.unmodifiable(
       {
-        for (final e in trades.tradesInBookOrder(code))
+        for (final e in book.tradesInBookOrder(code))
           if (e.type == EntryType.dividend &&
               !e.isReduction &&
               e.dividendNet > 0 &&

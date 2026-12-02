@@ -8,6 +8,7 @@ import 'package:ledger_import_export/feature/import_looks.dart'
 import 'package:ledger_import_export/model/import_reads.dart' show ImportFiles;
 import 'package:ledger_cards/feature/cards_looks.dart' show CardsLooks;
 import 'package:ledger_cards/feature/cards_module.dart';
+import 'package:ledger_investments/feature/investments_module.dart';
 import 'package:ledger_loans/feature/loans_module.dart';
 import 'package:ledger_recurring/feature/recurring_looks.dart'
     show RecurringLooks;
@@ -38,6 +39,7 @@ import 'ledger_cards.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
 import 'ledger_recurring.dart';
 import 'ledger_import_reads.dart';
+import 'ledger_investments.dart';
 import 'ledger_reports.dart';
 import 'ledger_book.dart';
 
@@ -123,6 +125,17 @@ void installModules(Contributions contributions, ModuleHost host) {
         if (!await ensureAccount(context, ledger) || !context.mounted) return;
         await editRecurring(context, ledger, item: item, on: on);
       },
+    ),
+  );
+  InvestmentsModule.install(
+    contributions,
+    host,
+    // The pages are given the app's book, LedgerBook, and its frame,
+    // AppShellNav, with the market feed (module_pages.dart); 更多 gives
+    // no frame.
+    reads: (book, nav) => LedgerInvestments(
+      (book as LedgerBook).ledger,
+      market: nav is AppShellNav ? nav.market : null,
     ),
   );
   ReportsModule.install(

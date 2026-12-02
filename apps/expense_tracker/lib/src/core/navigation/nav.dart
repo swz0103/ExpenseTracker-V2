@@ -8,7 +8,7 @@ import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
-enum MoreDestination { investments, categories, settings, tags }
+enum MoreDestination { categories, settings, tags }
 
 /// The pages under 設定與資料, each with a back arrow to it.
 enum SettingsDestination {
@@ -25,9 +25,9 @@ enum SettingsDestination {
   final String label;
 }
 
-/// A page the app frame can open: a [MoreDestination], an account or a holding.
-/// Typed, so a page is told what it shows rather than parsing a key, and
-/// the frame can check the account or holding is still there.
+/// A page the app frame can open: a [MoreDestination], an account or a
+/// module's page. Typed, so a page is told what it shows rather than
+/// parsing a key, and the frame can check the account is still there.
 sealed class AppRoute {
   const AppRoute();
 
@@ -59,22 +59,6 @@ final class AccountRoute extends AppRoute {
 
   @override
   int get hashCode => Object.hash(AccountRoute, id);
-}
-
-/// A holding's page, which returns to 投資.
-final class HoldingRoute extends AppRoute {
-  const HoldingRoute(this.code);
-
-  final String code;
-
-  @override
-  AppRoute get parent => AppRoutes.investments;
-
-  @override
-  bool operator ==(Object other) => other is HoldingRoute && other.code == code;
-
-  @override
-  int get hashCode => Object.hash(HoldingRoute, code);
 }
 
 /// A page a module adds (`ShellPoints.pages`), on the record [id] when
@@ -146,7 +130,8 @@ final class SettingsRoute extends AppRoute {
 
 /// The places pages open, by name.
 abstract final class AppRoutes {
-  static const investments = SectionRoute(MoreDestination.investments);
+  /// 投資與股息, the investments module's page.
+  static const investments = ModuleRoute(PageKey(_investments));
 
   /// 預算管理, the budgets module's page (`BudgetsPages.budgets`).
   static const budgets = ModuleRoute(PageKey('budgets.budgets'));
@@ -158,7 +143,16 @@ abstract final class AppRoutes {
   static const tags = SectionRoute(MoreDestination.tags);
 
   static AppRoute account(String id) => AccountRoute(id);
-  static AppRoute holding(String code) => HoldingRoute(code);
+
+  /// A holding's page, the investments module's, which returns to
+  /// 投資與股息.
+  static AppRoute holding(String code) => ModuleRoute(
+    const PageKey('investments.holding'),
+    id: code,
+    up: const PageKey(_investments),
+  );
+
+  static const _investments = 'investments.investments';
   static AppRoute tag(String name) => TagRoute(name);
   static AppRoute merchant(String name) => TagRoute(name, merchant: true);
   static AppRoute settingsPart(

@@ -77,27 +77,10 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  /// 投資與股息 with the gain; the reports module's 財務報表 (with this
-  /// month's savings rate) before it.
-  Widget _reports(BuildContext context) {
-    return _ToolRow(
-      _tools(context, MoreGroup.reports, [
-        ToolButton(
-          glyph: Glyph.pie,
-          color: ToolColors.investments,
-          label: '投資與股息',
-          detail: signed(
-            ledger.holdings.marketValue - ledger.holdings.costBasis,
-          ),
-          spokenDetail: spokenAmount(
-            ledger.holdings.marketValue - ledger.holdings.costBasis,
-            sense: AmountSense.signed,
-          ),
-          onTap: () => nav.open(AppRoutes.investments),
-        ),
-      ]),
-    );
-  }
+  /// The modules' reports and investments: 財務報表 (with this month's
+  /// savings rate), then 投資與股息 with the gain.
+  Widget _reports(BuildContext context) =>
+      _ToolRow(_tools(context, MoreGroup.reports, const []));
 
   /// The modules' plans: 預算管理 with what is left this month, then
   /// 定期交易 with what is due or next, then 代墊與借貸.
