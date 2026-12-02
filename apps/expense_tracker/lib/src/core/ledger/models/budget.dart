@@ -40,6 +40,19 @@ final class Budget {
   /// was: [limit] then counts for every month.
   final List<BudgetStep> earlier;
 
+  /// Whether the budget counts in [year]/[month]: from the month of
+  /// [since] on, and every month when that is not known. Before it the
+  /// budget did not exist: it allows nothing and is not shown (review 81
+  /// #2). The one place that reads [since].
+  bool countsIn(int year, int month) {
+    final first = since;
+    return first == null ||
+        !DateTime.utc(
+          year,
+          month,
+        ).isBefore(DateTime.utc(first.year, first.month));
+  }
+
   /// The limit of [year]/[month]: the one it had then (D128).
   int limitIn(int year, int month) {
     final at = DateTime.utc(year, month);

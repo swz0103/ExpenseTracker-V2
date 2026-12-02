@@ -110,4 +110,27 @@ void main() {
     expect(month.spentOn(Budget('飲食', 1)), 300);
     expect(month.spentOn(Budget('#旅行', 1)), 50);
   });
+
+  test('a month before a budget was set lists nothing (review 81 #2)', () {
+    final october = DateTime.utc(2026, 10);
+    final ledger = _book(
+      [_spend('s', '交通', 4000, month: 9), _spend('o', '交通', 200)],
+      [
+        Budget('交通', 1000, since: october),
+        Budget(allSpending, 3000, since: october),
+      ],
+    );
+    BudgetMonth of(int month) => BudgetMonth.of(
+      YearMonth(2026, month),
+      reports: ledger.reportService,
+      budgets: ledger.budgets,
+      service: ledger.budgetService,
+    );
+    final september = of(9);
+    expect((september.spent, september.total), (4000, 0));
+    expect(september.status, isNull);
+    expect(september.lines, isEmpty);
+    final lines = of(10).lines;
+    expect([for (final l in lines) (l.spent, l.allowance)], [(200, 1000)]);
+  });
 }

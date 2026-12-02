@@ -266,14 +266,11 @@ final class CategoryCommands {
 /// The earlier limits (D128) of [a] and [b] merged into one budget:
 /// at each month either changed or began counting, the sum of the two
 /// limits in force the month before it, a budget not yet counting then
-/// ([Budget.since]) adding nothing, as `BudgetService.allowance` reads
+/// ([Budget.countsIn]) adding nothing, as `BudgetService.allowance` reads
 /// it. Steps no different from the next are left out.
 List<BudgetStep> _summedSteps(Budget a, Budget b) {
-  int of(Budget x, DateTime m) {
-    final since = x.since;
-    if (since != null && m.isBefore(since)) return 0;
-    return x.limitIn(m.year, m.month);
-  }
+  int of(Budget x, DateTime m) =>
+      x.countsIn(m.year, m.month) ? x.limitIn(m.year, m.month) : 0;
 
   final first = _earlier(a.since, b.since);
   final bounds = {
