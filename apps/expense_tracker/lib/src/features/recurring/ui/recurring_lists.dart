@@ -17,7 +17,8 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../../../core/messages/recurring_messages.dart' show pausedHint;
+import '../../../core/messages/recurring_messages.dart'
+    show pausedHint, unratedItemsWords;
 import '../model/subscriptions.dart' show perMonth;
 import 'recurring_rows.dart';
 import 'recurring_page.dart';
@@ -152,18 +153,22 @@ class RecurringSubscriptions extends StatelessWidget {
     final totals = recurringTotalsOf(ledger);
     final rows = totals.yearlyRows;
     final total = totals.yearly;
+    // Spending in a currency with no rate yet counts nothing, and is left
+    // out of the rows; said, so they are not missed (review 83 R83-4).
+    final waiting = totals.unrated.where((r) => !r.income).length;
     return _SubPage(
       nav: nav,
       title: '訂閱與固定支出',
       children: [
         if (rows.isEmpty)
-          const EmptyState(
+          EmptyState(
             glyph: Glyph.subscription,
             color: recurringColor,
-            message: '還沒有固定支出',
+            message: waiting > 0 ? unratedItemsWords(waiting) : '還沒有固定支出',
           )
         else ...[
           ..._yearTotal(rows, total),
+          if (waiting > 0) Text(unratedItemsWords(waiting), style: mutedSmall),
           const Padding(
             padding: EdgeInsets.fromLTRB(
               Space.s1,

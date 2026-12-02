@@ -222,4 +222,66 @@ void main() {
     }
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
+
+  test('R83-6: moved before the first month, then a hand booking for the '
+      'month written after its day: every booking settles its own month', () {
+    final failures = <String>[];
+    for (var seed = 0; seed < 100; seed++) {
+      final rnd = Random(seed);
+      final day = 12 + rnd.nextInt(17);
+      var now = DateTime.utc(2026, 3, 1 + rnd.nextInt(day - 10));
+      final ledger = Ledger(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 5000000)],
+        categories: [Category('居家', 'home', 0xFF5B8DB0)],
+        entries: const [],
+        holdings: const [],
+        budgets: const [],
+        recurring: [
+          Recurring(
+            id: 'it',
+            name: 'it',
+            amount: 500,
+            day: day,
+            account: 'bank',
+            category: '居家',
+          ),
+        ],
+      );
+      Entry paid(String id, DateTime on) => Entry(
+        id: id,
+        date: on,
+        type: EntryType.expense,
+        amount: 500,
+        account: 'bank',
+        category: '居家',
+        recurring: 'it',
+      );
+      ledger.entryCommands.add(paid('first', now));
+      // February's payment, dated in February.
+      final feb = DateTime.utc(2026, 2, 20 + rnd.nextInt(9));
+      ledger.entryCommands.save([paid('first', feb)], replacing: ['first']);
+      // March's, written by hand some days after its day, dated before it.
+      now = DateTime.utc(2026, 3, day + 1 + rnd.nextInt(3));
+      ledger.checkDay();
+      final march = DateTime.utc(2026, 3, day - 1 - rnd.nextInt(5));
+      ledger.entryCommands.add(paid('march', march));
+      final settled = ledger.recurringService.settled(
+        ledger.recurring.all.single,
+      );
+      final feb2 = settled['first'];
+      final mar2 = settled['march'];
+      if (feb2 == null ||
+          feb2.month != 2 ||
+          mar2 == null ||
+          mar2.month != 3 ||
+          ledger.recurringCommands.bookDue().booked != 0) {
+        failures.add(
+          'seed $seed day=$day feb=$feb march=$march at $now: $settled',
+        );
+      }
+    }
+    expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
+  });
 }
