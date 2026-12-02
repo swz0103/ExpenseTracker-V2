@@ -1,7 +1,7 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
-import 'package:design/display/amount.dart' show currencyName;
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/amount_messages.dart' show ratesStoppedWords;
 
 /// How many days old a kept rate may be before the accounts page says
 /// where it stopped: a week covers weekends and the usual holidays.
@@ -32,7 +32,6 @@ List<(String, BusinessDate)> staleRates(
 /// [stale] ([staleRates]); null for none.
 String? staleRatesNote(List<(String, BusinessDate)> stale) => stale.isEmpty
     ? null
-    : [
-        for (final (currency, of) in stale)
-          '${currencyName(currency)}匯率停在 ${of.month}/${of.day}',
-      ].join('、');
+    : ratesStoppedWords([
+        for (final (currency, of) in stale) (currency, of.month, of.day),
+      ]);
