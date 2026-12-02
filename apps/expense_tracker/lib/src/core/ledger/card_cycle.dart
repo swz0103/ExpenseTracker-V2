@@ -68,14 +68,25 @@ extension CardBilling on Account {
   /// close the schedule has, moved a week at most, still before the
   /// payment, and strictly between the closes before and after it, so no
   /// statement is lost (review 96 #2).
+  ///
+  /// A statement a change of billing days joined into the first close on
+  /// the new days (R59 #2) moves as one: every scheduled close of it
+  /// closes on [closesOn], so the move cannot split it again into a
+  /// statement of a few days (review 96 #1).
   Map<DateTime, DateTime>? closesMoved(DateTime scheduled, DateTime closesOn) {
     final plain = _plainOf(this);
-    if (_override(plain, scheduled, closesOn) == null) return null;
-    final moved = {...closes, scheduled: closesOn};
+    final joined = _joined(plain, scheduled);
+    final moved = {...closes};
+    for (final close in joined) {
+      if (_override(plain, close, closesOn) == null) return null;
+      moved[close] = closesOn;
+    }
     final after = _withCloses(plain, moved);
-    final before = plain.cycleFor(_day(scheduled)).scheduledStartsAfter;
+    final first = joined.reduce((a, b) => a.isBefore(b) ? a : b);
+    final last = joined.reduce((a, b) => a.isAfter(b) ? a : b);
+    final before = plain.cycleFor(_day(first)).scheduledStartsAfter;
     final next = plain
-        .cycleFor(_day(scheduled.add(const Duration(days: 1))))
+        .cycleFor(_day(last.add(const Duration(days: 1))))
         .scheduledClose;
     final day = _day(closesOn);
     if (after.datesOf(before).$1.compareTo(day) >= 0 ||
@@ -83,6 +94,21 @@ extension CardBilling on Account {
       return null;
     }
     return moved;
+  }
+
+  /// The scheduled closes of [plain] that close as one with [scheduled]:
+  /// it, those moved onto the same day, and the scheduled close that day
+  /// is, when it is one (R59 #2 joins the old days' close into it).
+  Set<DateTime> _joined(CardSchedule plain, DateTime scheduled) {
+    final on = closes[scheduled];
+    if (on == null) return {scheduled};
+    final day = _day(on);
+    return {
+      scheduled,
+      for (final MapEntry(:key, :value) in closes.entries)
+        if (value == on) key,
+      if (plain.lastCloseOn(day) == day) _utc(day),
+    };
   }
 
   /// The first and last day the statement scheduled to close on
