@@ -210,6 +210,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ledger_cards:
+    dependency: "direct main"
+    description:
+      path: "../../modules/cards"
+      relative: true
+    source: path
+    version: "0.1.0"
   ledger_entries:
     dependency: "direct main"
     description:

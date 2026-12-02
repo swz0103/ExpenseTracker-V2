@@ -17,16 +17,18 @@ flowchart TB
   reports["modules/reports<br/>報表模組"]
   budgets["modules/budgets<br/>預算模組"]
   recurring["modules/recurring<br/>定期交易模組"]
+  cards["modules/cards<br/>信用卡模組"]
   postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   accounts["packages/ledger/accounts<br/>帳戶是什麼（D142）"]
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring
+  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring & cards
   design --> shell & core
   loans --> kernel & shell & design
   reports --> kernel & shell & design
   budgets --> kernel & shell & design & accounts
   recurring --> kernel & shell & design
+  cards --> kernel & shell & design & accounts & domain
   shell --> kernel
   vault --> storage
   storage --> kernel
@@ -74,6 +76,8 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | `ShellPoints.composerKinds`、`composerFields`（`shell/composer.dart`）：記帳表單的種類與欄位（做法 D：`Slot`、`Draft`、修訂者）。`Slot.id`、`Amender.slot` 與紀錄的修訂鍵是同一個 `SlotId`；欄位只能用 `buildIn` 畫（型別跟著欄位） | `packages/shell` | 還沒有使用者：cards 的分期或 investments 的買賣搬時接上記帳表單；`test/app/modules_test.dart` 檢查每個修訂欄位都有修訂者 |
 | `entryMarks`、`editors`、`importColumns`（`ImportColumn.of`）、`formDefaults`（`FormDefault.of`）、`reminders`、`integrity`、`backupSections`、`budgetScopes` | `packages/shell` | 已宣告，第一個使用者出現時定形 |
 
+**卡片怎麼請款（BillingPolicy，P4-6）**：一張卡的結帳日與繳款日（某一期的，或進行中那期的：改日子從下次結帳起算，評審 85 #4）、某天（某筆紀錄）落在哪一期帳單、分期怎麼拆與到哪天請了幾期，都問同一個介面 `BillingPolicy`（`packages/ledger/accounts/lib/billing.dart`）。App 的預設是 `core/ledger/card_cycle.dart` 的 `ScheduleBilling`，照卡片自己的帳期答，與搬之前一字不差；`Ledger.billing` 交給帳單（`StatementService.statement`、`billed`、`billedPeriods`）、卡片頁（`CardSummary` 的結帳日、繳款日、下次結帳）與我的帳戶（新增卡片時的「每月 N 日繳款」）。`test/core/ledger/billing_policy_test.dart` 檢查三者一年半裡每天、每種卡（預設、改過日子、挪過結帳）都一致，換一個 policy 時三者一起跟著換。餘額（`BalanceService`）仍直接用 `CardBilling` 的請款步驟（評審 81 的 (a)：要讓餘額也經 policy，等快取與讀者搬進共用套件）。
+
 **已知的缺口**（評審 46，等對應模組搬時再定）：
 - 資產負債行只能整個帳戶認領，信用卡「未出帳分期」和已出帳金額在同一個負債帳戶，要嘛分期記在子帳戶，要嘛讓認領可以看分錄（#2，cards 搬之前決定）。
 - `reminders` 沒有 id、目標頁、金額與時間；`formDefaults` 不知道哪些欄位是使用者填的、彼此的先後；`backupSections` 是同步的、沒有還原順序與清空；定期交易沒有「啟動時產生紀錄」的擴充點（#11，cards、recurring 搬時定形）。
@@ -95,7 +99,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | 順序 | 模組 | 需要的擴充點 |
 | --- | --- | --- |
 | 1（已搬） | `loans`：貸款與代墊 | `sheetClaims`、`pages`、`moreEntries`、`accountPages`；還款拆本金與利息（D131）已做：轉帳的本金加手續費欄位記利息（`Entry.feeAs` = 「利息」），表單欄位日後可改走 `composerFields` |
-| 2 | `cards`：信用卡帳期、分期、帳單 | 修訂者（分期）、`composerFields`、`sheetClaims`（未出帳分期，見缺口）、`reminders`（繳款日）、`entryMarks`、`pages`、`accountPages` |
+| 2（頁面已搬） | `cards`：信用卡帳期、分期、帳單 | `pages`、`accountPages` 已用：卡片頁（`cards.card`）是每張信用卡的帳戶頁，從我的帳戶、搜尋、紀錄打開都一樣（路由仍是 `AccountRoute`）。`lib/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）；App 依自己的計算實作（`app/ledger_cards.dart` 的 `LedgerCards`：帳單是 `StatementService` 的，餘額、下期與未請款是 `BalanceService` 的，挪結帳日是 `AccountCommands.moveClose`）；用詞在 `lib/model/words.dart`；類別圖示、帳戶動作、紀錄列、帳單狀態的說法（`cardBillWords`，我的帳戶與總覽也用）、選日子、被拒絕的說法與帳戶表單由 `CardsLooks` 交給模組。寫紀錄的留在 App：繳卡款與記一筆經記帳表單寫入、分期入帳（`card_cycle.dart`、分錄的分期修訂者）、`StatementService`（總覽、提醒、比對也讀）、帳期的命令（`AccountCommands`）。還沒用：修訂者（分期）、`composerFields`、`sheetClaims`（未出帳分期，見缺口）、`reminders`（繳款日）、`entryMarks` |
 | 3 | `investments`：持股、買賣、股利 | `valuers`、`sheetClaims`、`composerKinds`（買進、賣出、股利）、`editors`（分割、減資）、`formDefaults`（手續費與稅）、`overview`、`pages`、`moreEntries` |
 | 4（頁面已搬） | `recurring`：定期交易 | `pages`、`moreEntries` 已用：`lib/model/recurring.dart` 是定期項目 `Recurring`（App 的 `models.dart` 照舊轉出），`lib/calc` 有每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）；頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕在 `lib/feature/`，經 `RecurringBook`（`lib/model/recurring_reads.dart`）讀帳本，App 依自己的計算實作（`app/ledger_recurring.dart` 的 `LedgerRecurring`：配對、折合台幣、下一期、入帳草稿都是 `RecurringService` 的，略過、恢復是 `RecurringCommands` 的）；類別圖示、被拒絕的說法與編輯表單由 `RecurringLooks` 交給模組。入帳會經帳本寫紀錄，所以留在 App：`RecurringService`、`RecurringCommands`、`entry_bookkeeping.dart`、開帳時自動入帳與 `held_bookings` 的詢問、項目的表單（`recurring_editor` 等）。還沒用：`reminders`、`backupSections`、`settings`、`overview`（啟動時產生紀錄的擴充點，見缺口） |
 | 5（已搬） | `budgets`：預算 | `pages`、`moreEntries` 已接上；`budgetScopes`、`reminders`、`overview`、`backupSections` 等這些擴充點定形時再接。`lib/model` 有 `Budget`（每月額度 `limitIn`、從哪個月起算 `countsIn`（評審 81 #2，`since` 唯一被讀的地方）、合併 `mergedWith`、提醒成數的選項 `warningChoices`）、讀取介面 `BudgetSpending`（預算數字讀帳本的窄介面：預算、某月支出與紀錄、分類的上層）與 `BudgetBook`（預算管理頁另外要的：分類、標籤、設定與刪除額度）；`lib/calc` 有 `BudgetService`（花了多少、結轉、月底預估、每日可花，同一帳本版本與同一天內記住每個預算每月花了多少，評審 81 #7）、`BudgetMonth`、`budgetStatus`；`lib/feature` 有預算管理頁、額度表單、選月份與新增額度。App 的 `Ledger.budgetService` 用 `core/ledger/services/ledger_budget_spending.dart` 接上（總覽、提醒、桌面小工具、存檔後超支的震動都讀它）；頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給 |

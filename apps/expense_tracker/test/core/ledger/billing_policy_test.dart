@@ -2,7 +2,8 @@ import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:design/theme.dart';
 import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/accounts/model/card_summary.dart';
+import 'package:expense_tracker/src/app/ledger_cards.dart';
+import 'package:ledger_cards/calc/card_summary.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,10 +52,7 @@ Ledger _ledger(DateTime today, {BillingPolicy? billing}) => Ledger(
 
 CardSummary _summary(Ledger ledger, String id) => CardSummary.of(
   ledger.account(id),
-  statements: ledger.statementService,
-  balances: ledger.balanceService,
-  entries: ledger.entries,
-  accounts: ledger.accounts,
+  book: LedgerCards(ledger),
   today: ledger.today,
 );
 

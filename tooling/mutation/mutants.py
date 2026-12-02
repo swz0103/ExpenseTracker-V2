@@ -18,8 +18,8 @@ AREAS = {
  'budget':  ('modules/budgets', 'flutter test'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
- 'cardcycle': flt('test/core/ledger/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/features/accounts/model/card_summary_test.dart', ASOF),
- 'cardsummary': flt('test/features/accounts/model/card_summary_test.dart', ASOF),
+ 'cardcycle': flt('test/core/ledger/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
+ 'cardsummary': flt('test/scenarios/cards/card_summary_test.dart', ASOF),
  'amount':  ('packages/design', 'flutter test test/display'),
 }
 # wide pass: for survivors, run a much broader app test set
@@ -540,10 +540,12 @@ M('cardcycle',CY,'_day(end.add(const Duration(days: 1)))','_day(end)')
 M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 19, review 61
 
 # ---------------- card summary ----------------
-CSM = APP + 'lib/src/features/accounts/model/card_summary.dart'
-M('cardsummary',CSM,'(sum, e) => sum - _balances.effect(e, card.id),','(sum, e) => sum + _balances.effect(e, card.id),')
-M('cardsummary',CSM,'_statements.billedPeriods(e, today);','_statements.billedPeriods(e, _statements.closedBy);')
-M('cardsummary',CSM,'int unbilledOf(Entry e) => _balances.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03
+# The card's sums are the cards module's (modules/cards/lib/calc), read
+# over the app's ledger by the app's card tests.
+CSM = 'modules/cards/lib/calc/card_summary.dart'
+M('cardsummary',CSM,'(sum, e) => sum - _book.effect(e, card.id),','(sum, e) => sum + _book.effect(e, card.id),')
+M('cardsummary',CSM,'_book.billedPeriods(e, today);','_book.billedPeriods(e, today.subtract(const Duration(days: 1)));')
+M('cardsummary',CSM,'int unbilledOf(Entry e) => _book.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03
 M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l == null ? null : l - debt + pending;')
 M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l == null ? null : l - debt;')
 M('cardsummary',CSM,'((debt + pending) / l).clamp(0, 1)','((debt + pending) / l).clamp(0, 2)')
@@ -561,13 +563,13 @@ M('cardsummary',CSM,'Entry? get payment => owed == 0\n      ? null','Entry? get 
 M('cardsummary',CSM,'if (!e.date.isBefore(year)) thisYear += part;','if (e.date.isAfter(year)) thisYear += part;')
 M('cardsummary',CSM,'if (e.mark == mark) return e.amount;','if (e.mark == mark) return -e.amount;')  # 19
 M('cardsummary',CSM,'if (e.date.isAfter(end)) sinceClose += part;','if (!e.date.isBefore(end)) sinceClose += part;')  # 20
-M('cardsummary',CSM,'late final int debt = -_balances.balance(card.id);','late final int debt = _balances.balance(card.id);')
+M('cardsummary',CSM,'late final int debt = -_book.balance(card.id);','late final int debt = _book.balance(card.id);')
 M('cardsummary',CSM,'int get closingDay => _days.closing;','int get closingDay => card.closingDay ?? 1;')
 M('cardsummary',CSM,'late final BillingDays _days = _billing.billingDays(card);','late final BillingDays _days = _billing.billingDays(card, close: today);')
 M('cardsummary',CSM,'reward ? otherIncomeCategory : feeCategory','reward ? feeCategory : otherIncomeCategory')
 M('cardsummary',CSM,'late final int pending = plans.fold(0, (sum, e) => sum + unbilledOf(e));','late final int pending = plans.fold(0, (sum, e) => sum - unbilledOf(e));')
 M('cardsummary',CSM,'if (e.account != card.id) return 0;','')
-M('cardsummary',CSM,'_entries.byId(of)?.mark == mark) return -e.amount;','_entries.byId(of)?.mark == mark) return e.amount;')
+M('cardsummary',CSM,'_book.byId(of)?.mark == mark) return -e.amount;','_book.byId(of)?.mark == mark) return e.amount;')
 M('cardsummary',CSM,'for (final e in countedOn(after, today)) {','for (final e in after) {')
 M('cardsummary',CSM,'if (e.date.isBefore(year) && !e.date.isAfter(end)) continue;','if (e.date.isBefore(year) && e.date.isAfter(end)) continue;')
 
