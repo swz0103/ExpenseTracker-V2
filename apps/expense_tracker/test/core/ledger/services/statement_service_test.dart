@@ -50,6 +50,31 @@ void main() {
     expect(b.statements.unbilled(_card).map((e) => e.id), ['later']);
   });
 
+  test('a transfer paid from the card is not billed yet, as a purchase '
+      '(review 104 #5)', () {
+    final b = book([
+      entry(
+        'top-up',
+        type: EntryType.transfer,
+        account: 'card',
+        amount: 2000,
+        to: 'bank',
+        date: DateTime.utc(2026, 10, 1),
+      ),
+      entry(
+        'pay',
+        type: EntryType.transfer,
+        amount: 300,
+        to: 'card',
+        date: DateTime.utc(2026, 10, 2),
+      ),
+    ]);
+    final unbilled = b.statements.unbilled(_card);
+    expect(unbilled.map((e) => e.id), ['top-up']);
+    // What it adds to the next statement, as its page adds it up.
+    expect(-b.balances.effect(unbilled.single, 'card'), 2000);
+  });
+
   test('a 預定 purchase is not unbilled nor in instalments yet (D25)', () {
     // Today is 10/4; the purchases of 10/7 are 預定.
     final b = book([
