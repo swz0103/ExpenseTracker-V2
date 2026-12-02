@@ -20,8 +20,10 @@ const holdAhead = 2;
 
 /// Where a loan's count stands ([settledPeriods]): the periods settled,
 /// and the periods paid ahead and held for their payment days (預繳),
-/// with the principal held for them.
-typedef LoanCount = ({int settled, int ahead, int held});
+/// with the principal held for them; and, while they are held, what the
+/// repayment that paid them ahead paid beyond them as a prepayment
+/// (`prepaid`, review 103, 5: 預繳 1 期，其餘 9,000 提前還本金).
+typedef LoanCount = ({int settled, int ahead, int held, int prepaid});
 
 /// D151, the count of a loan's periods paid. Periods paid are the
 /// payment days the person has settled. One rule, for a loan with the
@@ -91,6 +93,8 @@ LoanCount settledPeriods({
   var interestPaid = 0;
   // The principal of each period paid ahead, held for its payment day.
   final ahead = <int>[];
+  // What the repayment that last paid periods ahead paid beyond them.
+  var beside = 0;
   LoanPeriod? next(DateTime day) {
     final kept =
         keep != null && keepFrom != null && !day.isBefore(dayOf(keepFrom));
@@ -206,6 +210,7 @@ LoanCount settledPeriods({
       if (held.isNotEmpty && ahead.length + held.length <= holdAhead) {
         ahead.addAll(held);
         money = rest;
+        beside = rest;
       }
     }
     // The last repayment of a loan paid off pays its last period, what
@@ -226,5 +231,6 @@ LoanCount settledPeriods({
     settled: settled,
     ahead: ahead.length,
     held: ahead.fold(0, (sum, p) => sum + p),
+    prepaid: ahead.isEmpty ? 0 : beside,
   );
 }

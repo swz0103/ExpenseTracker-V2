@@ -98,6 +98,11 @@ final class LoanProgress extends LoanStanding {
         : min(ahead, max(0, term - periodsPaid));
   }
 
+  /// While periods are held ahead ([paidAhead]), what the repayment that
+  /// paid them ahead paid beyond them, counted as principal paid ahead
+  /// (降低月付金, review 103, 5); none otherwise.
+  int get prepaidBeside => paidAhead == 0 ? 0 : _count.prepaid;
+
   /// [settledPeriods] of this loan, worked out once for it (review 99, 9):
   /// it is immutable, and each figure of its page reads the count.
   LoanCount get _count => _counts[this] ??= _countNow;
@@ -118,6 +123,7 @@ final class LoanProgress extends LoanStanding {
         settled: max(anchor!.periods, _dueBy(yesterday)),
         ahead: 0,
         held: 0,
+        prepaid: 0,
       );
     }
     final repayments = [
@@ -238,7 +244,9 @@ final class LoanProgress extends LoanStanding {
   LoanCount _inferred(List<LoanRepayment> tagged) {
     final first = start;
     final term = months;
-    if (first == null || term == null) return (settled: 0, ahead: 0, held: 0);
+    if (first == null || term == null) {
+      return (settled: 0, ahead: 0, held: 0, prepaid: 0);
+    }
     return loanCount(
       first,
       today,

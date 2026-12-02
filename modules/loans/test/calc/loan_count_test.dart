@@ -841,4 +841,17 @@ void main() {
     expect(payoffs, greaterThan(20));
     expect(changes, greaterThan(20));
   });
+
+  test('R103-5: while held, what was paid beside the periods ahead is '
+      'known; once they are taken, it is not', () {
+    final held = loan([...onTime(0, 3), pay(d(2, 10), 19000)], today: d(2, 11));
+    expect((held.paidAhead, held.prepaidBeside), (1, 9000));
+    final taken = loan([...onTime(0, 3), pay(d(2, 10), 19000)], today: d(3, 1));
+    expect((taken.paidAhead, taken.prepaidBeside), (0, 0));
+    final whole = loan([
+      ...onTime(0, 3),
+      pay(d(2, 10), 20000),
+    ], today: d(2, 11));
+    expect((whole.paidAhead, whole.prepaidBeside), (2, 0));
+  });
 }
