@@ -2,7 +2,6 @@
 // whole state and reads eleven parts of the ledger (ADR-0013).
 
 import 'package:core/money/price.dart' show timesPrice;
-
 import 'package:design/display/amount.dart' show groupDigits;
 
 import '../../../core/ledger/ledger.dart';
@@ -162,14 +161,6 @@ final class ComposeForm {
   String? keptGroup;
   var fee = 0;
 
-  /// For a repayment into a loan: the period it pays (D144), as the
-  /// draft proposed it or the person changed it; null when not said.
-  int? loanPeriod;
-
-  /// For a repayment that prepays a loan: what the person chose it does
-  /// (D145); null until chosen.
-  LoanPrepay? prepay;
-
   /// What a foreign amount is worth in NT$, and what a transfer between
   /// currencies delivers, as typed; null works them out at today's rate.
   int? home;
@@ -231,7 +222,6 @@ final class ComposeForm {
         entry.note.isNotEmpty;
     parts = entry.parts.isEmpty ? null : [...entry.parts];
     fee = entry.type == EntryType.transfer ? entry.fee : 0;
-    loanPeriod = entry.loanPeriod;
     home = entry.home;
     received = entry.received;
     premium = entry.type == EntryType.dividend ? entry.tax : null;
@@ -460,8 +450,7 @@ final class ComposeForm {
       replacing: editing,
     );
     if (found != null) return validationMessage(found);
-    if (prepaid != null && prepay == null) return LoanFormWords.prepayAsk;
-    return _refundsProblem(build());
+    return prepayProblem ?? _refundsProblem(build());
   }
 
   /// Why the refunds of the spending being changed cannot follow [e]

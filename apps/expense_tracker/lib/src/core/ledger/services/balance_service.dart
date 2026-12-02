@@ -208,6 +208,7 @@ final class BalanceService {
   /// each its day and that period. Those dated ahead are left to the
   /// count, which passes over them.
   List<({DateTime day, int period})> loanMarks(String loan) => [
+    // Exception to as-of-today: the count passes over one dated ahead.
     for (final e in _entries.ofAccount(loan))
       if (e.to == loan && e.loanPeriod != null)
         (day: e.date, period: e.loanPeriod!),
