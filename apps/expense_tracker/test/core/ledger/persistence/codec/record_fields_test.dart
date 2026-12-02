@@ -249,8 +249,10 @@ void main() {
       'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
     };
     expect(loanTermsFromJson(later82)!.prepay, isNull);
+    // With the seal it was kept for (review 84, 10).
     expect(unknownFields('account', later82), {
       'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
+      'loanTermsSeal': '200/120/',
     });
     expect(unknownFields('account', json), isNull);
     // A payment kept of nothing, or a shortened term without one, is
