@@ -111,7 +111,7 @@ void main() {
     final asking = HeldBookings(notice: (title, text) async {})
         .tell(context, ledger.recurringCommands, due.booked, due.held);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('全部略過'));
+    await tester.tap(find.byKey(Keys.heldSkipAll));
     await tester.pumpAndSettle();
     await asking;
     expect(ledger.entries.length, 1);
