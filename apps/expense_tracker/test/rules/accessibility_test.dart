@@ -16,7 +16,8 @@ import '../support/places.dart';
 /// page holds with large text is layout_*_test.dart's.
 ///
 /// [unstyled] is used by test/core/widgets/tour_test.dart too.
-/// The places with a row of seven day cells (DAY-01).
+/// The places with a row of seven day cells (DAY-01): kept seven across
+/// by D107, at least 24 dp each (test/known_defects/r15_day_targets_test).
 const sevenAcross = {'總覽', '定期交易'};
 
 void main() {
@@ -42,7 +43,7 @@ void main() {
         }
         for (final guideline in [
           // Seven day cells across are narrower than 48 dp on a phone under
-          // about 376 dp: the owner's open decision (known defect DAY-01).
+          // about 376 dp, as D107 keeps them (DAY-01).
           if (!(width < 376 && sevenAcross.contains(place.name)))
             androidTapTargetGuideline,
           labeledTapTargetGuideline,
