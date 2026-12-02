@@ -218,7 +218,7 @@ final class EntryBookkeeping {
       if (first == null) {
         final day = settles ?? e.date;
         changed[id] = item.copyWith(
-          firstDue: DateTime.utc(day.year, day.month),
+          firstDue: _notAhead(DateTime.utc(day.year, day.month)),
         );
       } else {
         final back = _movedBack(item);
@@ -228,6 +228,16 @@ final class EntryBookkeeping {
       }
     }
     return changed.values.toList();
+  }
+
+  /// [month], the first month of a booking just written, no later than
+  /// this month, the first an item never booked is asked for from: a first
+  /// booking written ahead (預定) leaves the months up to it asked for
+  /// (R90-3).
+  DateTime _notAhead(DateTime month) {
+    final today = _context.today;
+    final latest = DateTime.utc(today.year, today.month);
+    return month.isAfter(latest) ? latest : month;
   }
 
   /// The month a booking of [item] dated before its [Recurring.firstDue]

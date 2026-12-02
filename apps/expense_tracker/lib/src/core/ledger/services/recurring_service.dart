@@ -51,12 +51,14 @@ final class RecurringService {
 
   /// The first month whose days [item] can still be due on: that of the
   /// day its first booking settled when it was written
-  /// ([Recurring.firstDue], review 50 2), else that of its earliest
-  /// booking, or this month when it has none, or that of a day 恢復
-  /// brought back before them ([Recurring.openFrom]). A day before it
-  /// was never asked for, and is not now; every day from it on that is
-  /// neither booked nor let go is, however long ago (a day 恢復 brings
-  /// back included, D66).
+  /// ([Recurring.firstDue], review 50 2), which an item saved since
+  /// FIX-R60 has from the day it was made and an item kept before is
+  /// given by book step 8 (R90-1), else that of its earliest booking,
+  /// else this month (an item read with neither, as a test's book or
+  /// the preview's makes it), or that of a day 恢復 brought back before
+  /// them ([Recurring.openFrom]). A day before it was never asked for,
+  /// and is not now; every day from it on that is neither booked nor let
+  /// go is, however long ago (a day 恢復 brings back included, D66).
   DateTime firstOpenMonth(Recurring item) {
     final booked = _bookings()[item.id];
     var from =
