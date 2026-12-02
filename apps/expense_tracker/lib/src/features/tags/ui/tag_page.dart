@@ -62,12 +62,13 @@ class TagPage extends StatelessWidget {
     );
   }
 
-  /// The others to merge into: every tag or merchant, those only on 預定
-  /// entries too (review 88, R88-5; review 94, R94-5).
+  /// The others to merge into: every tag, those only on 預定 entries too
+  /// (review 88, R88-5); every merchant written, whatever it is on, so a
+  /// rename into one is told as the merge it is (review 100, R100-5).
   List<String> _others() => [
     for (final other
         in merchant
-            ? ledger.reportService.merchants
+            ? ledger.reportService.merchantNames
             : ledger.reportService.tags)
       if (other != name) other,
   ];
@@ -257,9 +258,11 @@ class _VisitsCard extends StatelessWidget {
       for (final e in visits)
         if (e.type == EntryType.expense && countsOn(e.date, today)) e,
     ];
+    // Only spending ahead is a visit to come: a 預定 income is none
+    // (review 100, R100-6).
     final ahead = [
       for (final e in visits)
-        if (!countsOn(e.date, today)) e,
+        if (e.type == EntryType.expense && !countsOn(e.date, today)) e,
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -314,6 +317,7 @@ class _VisitsCard extends StatelessWidget {
                 const SizedBox(height: Space.s2),
                 Text(
                   visitsLine(
+                    today: today,
                     latest: been.firstOrNull?.date,
                     first: been.lastOrNull?.date,
                     next: ahead.lastOrNull?.date,

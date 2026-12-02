@@ -478,5 +478,27 @@ void main() {
     );
     expect(book.reports.merchantStats, [('麵店', 1, 100)]);
     expect(book.reports.merchants, ['麵店', '牙醫']);
+    expect(book.reports.merchantNames, ['麵店', '公司', '退貨店', '牙醫']);
+  });
+
+  test('review 100, R100-5: a merchant with income and a 預定 purchase is '
+      'listed; every name is one to merge into', () {
+    final book = Book(
+      entries: [
+        entry('a', merchant: '麵店'),
+        entry('b', type: EntryType.income, category: '薪資', merchant: '公司'),
+        // 預定 income alone is no visit to come.
+        entry(
+          'c',
+          type: EntryType.income,
+          category: '薪資',
+          merchant: '獎金',
+          date: DateTime.utc(2026, 11, 5),
+        ),
+        entry('d', merchant: '公司', date: DateTime.utc(2026, 10, 9)),
+      ],
+    );
+    expect(book.reports.merchants, ['麵店', '公司']);
+    expect(book.reports.merchantNames, ['麵店', '公司', '獎金']);
   });
 }

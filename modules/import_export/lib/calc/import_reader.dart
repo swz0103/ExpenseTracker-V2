@@ -90,6 +90,12 @@ final class ImportReader {
   /// from a positive 支出 (review 97, R97-1), counted apart.
   final _matchedMarked = <Object, int>{};
 
+  /// The plain purchase lines left out on a marked entry, there being no
+  /// unmarked one left, by what makes them the same: a positive line read
+  /// later takes the marked entry from the latest of them (review 100,
+  /// R100-1).
+  final _heldBack = <Object, List<({int line, Entry made, String id})>>{};
+
   /// The group each 群組 written in the file is kept under in the book.
   final _groupOf = <String, String>{};
   final _problems = <String>[];
@@ -380,7 +386,10 @@ final class ImportReader {
     // The book's entries marked as booked from a positive 支出 are kept
     // apart for those lines to claim (review 97, R97-1): a purchase line
     // takes an unmarked one first, a line itself marked a marked one
-    // first, whatever order the lines come in.
+    // first. A plain purchase line that falls back on a marked one only
+    // holds it until a positive line of the file claims it, which then
+    // gives the purchase line back as one to add (review 100, R100-1): the
+    // positive lines have it first, whatever order the lines come in.
     final same = sameEntryKey(made);
     final held = sameEntriesIn(book.inMonth, made);
     final marked = _markedIn(made);
@@ -393,6 +402,10 @@ final class ImportReader {
       final matched = counts[same] ?? 0;
       if (matched < of) {
         counts[same] = matched + 1;
+        if (identical(counts, _matchedMarked) &&
+            made.mark != EntryMark.readAsSpending) {
+          (_heldBack[same] ??= []).add((line: _line, made: made, id: fileId));
+        }
         return ImportLineWords.inBook;
       }
     }
@@ -470,8 +483,23 @@ final class ImportReader {
           e,
     ].length;
     final matched = _matchedMarked[key] ?? 0;
-    if (matched >= held) return false;
-    _matchedMarked[key] = matched + 1;
+    if (matched < held) {
+      _matchedMarked[key] = matched + 1;
+      return true;
+    }
+    // Held by a plain purchase line before: this line has it, and that
+    // line is one to add after all (review 100, R100-1).
+    final back = _heldBack[key];
+    if (back == null || back.isEmpty) return false;
+    final (:line, :made, :id) = back.removeLast();
+    _skipped--;
+    _problems.remove(ImportLineWords.skipped(line, ImportLineWords.inBook));
+    _found.add((line, made));
+    if (_spendingIndex case final index? when _isSpending(made)) {
+      _place(index, made);
+    }
+    _byId[made.id] = made;
+    if (id.isNotEmpty) _byFileId[id] = made;
     return true;
   }
 
@@ -634,6 +662,14 @@ final class ImportReader {
     final Entry? linked = named.isEmpty
         ? null
         : _byFileId[named] ?? book.entry(named);
+    // A 退款對象 written and not found is left out, said why, never taken
+    // back from the latest purchase instead (review 100, R100-3).
+    if (named.isNotEmpty && linked == null) {
+      return importRefundTargetMissingWords(
+        named,
+        trashed: book.inTrash(named),
+      );
+    }
     final Entry original;
     if (linked != null) {
       // What is left of it to give back is weighed by the write rules,
