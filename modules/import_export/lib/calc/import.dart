@@ -11,8 +11,9 @@ import 'import_lines.dart' show SpendingSigns;
 
 /// A line the person decides on (D147): read one way, the preview shows
 /// it unticked with `reason`; `other` is the same line read the other way
-/// (as spending for one read as income, and back).
-typedef DoubtfulLine = ({String reason, Entry other});
+/// (as spending for one read as income, and back), or null when the book
+/// would refuse it read that way, `reason` then saying why (review 80, 6).
+typedef DoubtfulLine = ({String reason, Entry? other});
 
 /// What an import found: the entries to add, the accounts and categories
 /// they name that the book does not have yet, and the lines left out, as
@@ -55,7 +56,7 @@ final class Import {
       signs: signs,
       doubtful: {
         for (final MapEntry(key: id, value: d) in doubtful.entries)
-          id: ids.contains(id) && byId[id] != null
+          id: ids.contains(id) && d.other != null && byId[id] != null
               ? (reason: d.reason, other: byId[id]!)
               : d,
       },
