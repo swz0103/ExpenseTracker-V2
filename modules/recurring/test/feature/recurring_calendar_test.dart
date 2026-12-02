@@ -189,4 +189,29 @@ void main() {
     expect(find.text('已入帳'), findsOneWidget);
     expect(find.textContaining('合計'), findsNothing);
   });
+
+  testWidgets('R95-5: a day\'s 合計 leaves out an item let go, as 本月合計 '
+      'does', (tester) async {
+    big(tester);
+    Recurring on9(String id, int amount, {Set<DateTime> skipped = const {}}) =>
+        Recurring(
+          id: id,
+          name: id,
+          amount: amount,
+          day: 9,
+          account: 'bank',
+          category: id,
+          start: DateTime.utc(2026, 1, 9),
+          skipped: skipped,
+        );
+    final book = FakeBook([
+      on9('a', 800),
+      on9('b', 500, skipped: {DateTime.utc(2026, 11, 9)}),
+    ]);
+    await showMain(tester, book);
+    await tester.tap(find.byTooltip(Words.nextMonth));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 9);
+    expect(find.text('20 天後 · 合計 800'), findsOneWidget);
+  });
 }

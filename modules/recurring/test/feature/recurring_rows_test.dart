@@ -104,6 +104,23 @@ void main() {
     expect(find.textContaining('下次'), findsNothing);
   });
 
+  testWidgets('R95-3: a next day of another year says its year', (
+    tester,
+  ) async {
+    final tax = Recurring(
+      id: 'tax',
+      name: '牌照稅',
+      amount: 100,
+      day: 1,
+      unit: RepeatUnit.year,
+      account: 'bank',
+      category: '稅',
+      start: DateTime.utc(2027, 4, 1),
+    );
+    await show(tester, tax, grey: false);
+    expect(find.text('下次 2027/4/1'), findsOneWidget);
+  });
+
   testWidgets('a tag and a figure cell', (tester) async {
     big(tester);
     await tester.pumpWidget(

@@ -146,7 +146,11 @@ class RecurringCalendar extends StatelessWidget {
       selected: isChosen,
       label:
           [
-            RecurringWords.dayLabel(month, d),
+            RecurringWords.dayLabel(
+              month,
+              d,
+              year: year == todayDay.year ? null : year,
+            ),
             if (items.isNotEmpty) countOf(items.length, CountUnit.entries),
           ].join(RecurringWords.separator) +
           (due ? RecurringWords.separator + StatusWords.due : ''),
@@ -335,7 +339,7 @@ class _DayItemsState extends State<RecurringDayItems> {
     final overdue = items.any((x) => x.open) && away < 0;
     final totals = RecurringTotals(scope.book, today: scope.today);
     String? sum(bool income) =>
-        items.any((x) => x.asked && x.item.income == income)
+        items.any((x) => x.asked && !x.skipped && x.item.income == income)
         ? scope.shown.money(totals.onDay(items, income: income))
         : null;
     final when = away == 0
@@ -482,7 +486,8 @@ class _DayItemsState extends State<RecurringDayItems> {
       // or books it.
       _ when !x.asked && !x.settled => '$account · ${RecurringWords.notAsked}',
       RecurringPeriodStatus.skipped => RecurringWords.notAgain(words),
-      RecurringPeriodStatus.booked => '$words · ${formatMd(booked!.date)}',
+      RecurringPeriodStatus.booked =>
+        '$words · ${formatDay(booked!.date, today: todayDay)}',
       RecurringPeriodStatus.due => '$account · $words',
       _ =>
         '$account · ${away == 0 ? Words.today : RecurringWords.daysAhead(away)}',
