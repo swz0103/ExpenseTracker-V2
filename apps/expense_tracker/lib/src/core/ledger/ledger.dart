@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show ChangeNotifier, Listenable, ValueNotifier;
 
 import 'amount_visibility.dart';
+import 'card_cycle.dart' show ScheduleBilling;
 import 'cache/query_cache.dart';
 import 'cache/topic.dart';
 import 'cache/topic_notifier.dart';
@@ -34,6 +35,7 @@ import 'repositories/trash_repository.dart';
 import 'models/models.dart';
 import 'services/balance_service.dart';
 
+import 'package:ledger_accounts/billing.dart' show BillingPolicy;
 import 'package:ledger_budgets/calc/budget_service.dart';
 
 import 'services/ledger_budget_spending.dart';
@@ -45,6 +47,9 @@ import 'services/report_service.dart';
 import 'services/statement_service.dart';
 
 export 'card_cycle.dart';
+
+export 'package:ledger_accounts/billing.dart';
+
 export 'journal/review.dart' show NeedsReview;
 export 'cache/topic.dart';
 export 'commands/command_exceptions.dart';
@@ -126,6 +131,7 @@ final class Ledger extends ChangeNotifier {
     Map<String, String> drafts = const {},
     BrokerSettings? broker,
     ReadHoldings? readHoldings,
+    this.billing = const ScheduleBilling(),
   }) : _clock = clock ?? (() => today),
        _drafts = DraftRepository(drafts),
        _settings = BookSettingsRepository(broker: broker),
@@ -345,6 +351,10 @@ final class Ledger extends ChangeNotifier {
   // What is worked out from the records, and what writes them: built on
   // first use, all on the same repositories and cache.
 
+  /// How a card bills: the one policy the statements, a card's page and
+  /// 我的帳戶 read; the card's own schedule unless a test gives another.
+  final BillingPolicy billing;
+
   late final balanceService = BalanceService(
     entries: _entries,
     accounts: _accounts,
@@ -357,6 +367,7 @@ final class Ledger extends ChangeNotifier {
     entries: _entries,
     accounts: _accounts,
     balanceService: balanceService,
+    billing: billing,
     cache: _cache,
     today: _clock,
   );

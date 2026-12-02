@@ -18,7 +18,7 @@ AREAS = {
  'budget':  ('modules/budgets', 'flutter test'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
- 'cardcycle': flt('test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/features/accounts/model/card_summary_test.dart', ASOF),
+ 'cardcycle': flt('test/core/ledger/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/features/accounts/model/card_summary_test.dart', ASOF),
  'cardsummary': flt('test/features/accounts/model/card_summary_test.dart', ASOF),
  'amount':  ('packages/design', 'flutter test test/display'),
 }
@@ -477,7 +477,7 @@ M('statement',SS,'_balances.stillToBill(e) > 0)','_balances.stillToBill(e) >= 0)
 M('statement',SS,'e.installments > 1 &&\n            monthStart(','e.installments >= 1 &&\n            monthStart(')  # 15
 M('statement',SS,'payBy: payByOf(due).value,','payBy: null,')
 M('statement',SS,'today: BusinessDate.of(today),','today: BusinessDate.of(today.add(const Duration(days: 1))),')
-M('statement',SS,'final end = card.closingOn(closedBy);','final end = card.closingOn(_today());')
+M('statement',SS,'() => billing.closedBy(card, closedBy),','() => billing.closedBy(card, _today()),')
 M('statement',SS,'if (byDate[middle].date.isAfter(end)) {','if (!byDate[middle].date.isBefore(end)) {')
 M('statement',SS,')..sort((a, b) => b.date.compareTo(a.date));',')..sort((a, b) => a.date.compareTo(b.date));')
 M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, closedBy),")
@@ -552,7 +552,7 @@ M('cardsummary',CSM,'return percent(debt + pending, l);','return percent(debt, l
 M('cardsummary',CSM,'(debt + pending) * 100 >= l * nearLimitPercent','(debt + pending) * 100 > l * nearLimitPercent')
 M('cardsummary',CSM,'static const nearLimitPercent = 80;','static const nearLimitPercent = 90;')
 M('cardsummary',CSM,'l != null && l > 0 && (debt','l != null && (debt')
-M('cardsummary',CSM,'late final DateTime nextClose = card.closeAfter(end);','late final DateTime nextClose = card.closeAfter(end.add(const Duration(days: 1)));')  # 12
+M('cardsummary',CSM,'.statementOf(card, end.add(const Duration(days: 1)))','.statementOf(card, end.add(const Duration(days: 2)))')  # 12
 M('cardsummary',CSM,'int get cycleDays => nextClose.difference(end).inDays;','int get cycleDays => end.difference(nextClose).inDays;')  # 13
 M('cardsummary',CSM,'int get daysGone => today.difference(end).inDays;','int get daysGone => end.difference(today).inDays;')
 M('cardsummary',CSM,'    }\n    return nextClose;\n  }','    }\n    return end;\n  }')  # 15
@@ -562,8 +562,8 @@ M('cardsummary',CSM,'if (!e.date.isBefore(year)) thisYear += part;','if (e.date.
 M('cardsummary',CSM,'if (e.mark == mark) return e.amount;','if (e.mark == mark) return -e.amount;')  # 19
 M('cardsummary',CSM,'if (e.date.isAfter(end)) sinceClose += part;','if (!e.date.isBefore(end)) sinceClose += part;')  # 20
 M('cardsummary',CSM,'late final int debt = -_balances.balance(card.id);','late final int debt = _balances.balance(card.id);')
-M('cardsummary',CSM,'int get closingDay => card.schedule.closingDay;','int get closingDay => card.closingDay ?? 1;')
-M('cardsummary',CSM,'int get dueDay => card.schedule.dueDay;','int get dueDay => card.schedule.dueDayOn(BusinessDate.of(today));')
+M('cardsummary',CSM,'int get closingDay => _days.closing;','int get closingDay => card.closingDay ?? 1;')
+M('cardsummary',CSM,'late final BillingDays _days = _billing.billingDays(card);','late final BillingDays _days = _billing.billingDays(card, close: today);')
 M('cardsummary',CSM,'reward ? otherIncomeCategory : feeCategory','reward ? feeCategory : otherIncomeCategory')
 M('cardsummary',CSM,'late final int pending = plans.fold(0, (sum, e) => sum + unbilledOf(e));','late final int pending = plans.fold(0, (sum, e) => sum - unbilledOf(e));')
 M('cardsummary',CSM,'if (e.account != card.id) return 0;','')

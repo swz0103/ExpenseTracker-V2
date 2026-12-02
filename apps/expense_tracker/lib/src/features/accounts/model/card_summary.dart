@@ -125,7 +125,9 @@ final class CardSummary {
   /// cycle under way, the cycle that starts the day after [end]. Never
   /// found by stepping [end]'s day a month on (a close held to 28
   /// February would step to a day before the real next close).
-  late final DateTime nextClose = card.closeAfter(end);
+  late final DateTime nextClose = _billing
+      .statementOf(card, end.add(const Duration(days: 1)))
+      .$2;
 
   /// The day [nextClose] was due before it was moved, if it was.
   DateTime get scheduledClose {
@@ -140,8 +142,12 @@ final class CardSummary {
   /// the next close (`until`), so the bill being counted toward is due by
   /// the new days (review 85 #4). The statement and 我的帳戶 read the
   /// same.
-  int get closingDay => card.schedule.closingDay;
-  int get dueDay => card.schedule.dueDay;
+  int get closingDay => _days.closing;
+  int get dueDay => _days.due;
+
+  late final BillingDays _days = _billing.billingDays(card);
+
+  BillingPolicy get _billing => _statements.billing;
 
   /// What entries on the card marked [mark] (D52: by their mark, never a
   /// tag's words) came to this year, of those that count [today]
