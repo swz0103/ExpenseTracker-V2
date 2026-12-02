@@ -79,16 +79,17 @@ final class Budget {
 
   /// This budget and [other] as one, kept under this one's name, its
   /// warning share and carry, as when [other]'s category is merged into
-  /// this one's (D60): counting from the earlier start; [within] (the
-  /// merged category was under this one) keeps this one's limits as they
-  /// were, else each month's limit is the two limits of then (review 66
-  /// 4, [_summedSteps]).
+  /// this one's (D60). [within] (the merged category was under this one,
+  /// whose spending it already counted) keeps this one as it was, its
+  /// start and its limits (review 85 #3); else it counts from the earlier
+  /// start, each month's limit the two limits of then (review 66 4,
+  /// [_summedSteps]).
   Budget mergedWith(Budget other, {required bool within}) => Budget(
     category,
     within ? limit : limit + other.limit,
     warning: warning,
     carry: carry,
-    since: _earlier(since, other.since),
+    since: within ? since : _earlier(since, other.since),
     earlier: within ? earlier : _summedSteps(this, other),
   );
 
