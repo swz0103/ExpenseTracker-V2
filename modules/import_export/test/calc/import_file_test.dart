@@ -4,10 +4,12 @@ import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:ledger_import_export/model/import_book.dart';
+import 'package:ledger_import_export/model/import_reads.dart';
 import 'package:ledger_import_export/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_book.dart';
+import '../support/fake_reads.dart';
 
 Import _csv(FakeBook book, String text, {SpendingSigns? signs}) =>
     importCsv(book, text, fallback: 'cash', signs: signs);
@@ -110,9 +112,10 @@ void main() {
     // The same as the purchase, unmarked (R84-9): asked about, but read
     // as its refund and ticked.
     expect(found.doubtful[back.id], (
-      reason: importMaybeBookedWords,
+      reason: importMaybeBookedWords(bought),
       other: null,
     ));
+    expect(found.doubtful[back.id]!.reason, contains('10/3 別家）'));
     expect(found.ticked, {back.id});
   });
 
@@ -128,13 +131,18 @@ void main() {
     final again = _csv(book, text, signs: SpendingSigns.signed);
     final odd = again.entries.singleWhere((e) => e.amount == 80);
     expect(odd.refundOf, 'f');
-    expect(again.doubtful[odd.id]!.reason, importMaybeBookedWords);
+    expect(again.doubtful[odd.id]!.reason, importMaybeBookedWords(flipped));
     expect(again.ticked, {odd.id});
     // Only that line: the other is plain spending.
     expect(again.doubtful, hasLength(1));
     // Kept through a choice of lines, and dropped with its line.
     expect(again.only({again.entries.indexOf(odd)}).ticked, {odd.id});
     expect(again.only({}).ticked, isEmpty);
+    // Left out, the purchase is marked as that line (review 88, R88-1);
+    // kept, nothing is marked.
+    expect(again.only({}).marking.single.mark, EntryMark.readAsSpending);
+    expect(again.only({}).marking.single.id, 'f');
+    expect(again.only({again.entries.indexOf(odd)}).marking, isEmpty);
     expect(again.readOtherWay({odd.id}).ticked, {odd.id});
     // A note or an amount apart, or a 退款對象 named, is no such line.
     for (final (entries, line) in [
@@ -163,6 +171,126 @@ void main() {
     );
     expect(marked.entries.single.amount, 30);
     expect(marked.skipped, 1);
+  });
+
+  test('review 88, R88-1: left out, the purchase is marked with the '
+      'import, and the line is not asked again', () {
+    final flipped = _spent('f', 80, shop: '別家', note: '退貨');
+    const text =
+        '日期,類型,金額,帳戶,分類,商家,備註\n'
+        '2026-10-03,支出,80,現金,飲食日常,別家,退貨\n';
+    final reads = FakeReads(FakeBook(entries: [flipped]));
+    final first = _csv(reads.book, text, signs: SpendingSigns.signed);
+    final undo = addImport(reads, first.only({}));
+    expect(reads.book.entries.single.mark, EntryMark.readAsSpending);
+    final again = _csv(reads.book, text, signs: SpendingSigns.signed);
+    expect(again.entries, isEmpty);
+    expect(again.skipped, 1);
+    // Taken back with the import.
+    undo();
+    expect(reads.book.entries.single.mark, isNull);
+    expect(
+      _csv(reads.book, text, signs: SpendingSigns.signed).ticked,
+      hasLength(1),
+    );
+  });
+
+  test('review 88, R88-2: a file holding the purchase too asks nothing, '
+      'in either order and with two purchases', () {
+    for (final lines in [
+      ['2026-10-03,支出,-80,現金,飲食日常,別家', '2026-10-03,支出,80,現金,飲食日常,別家'],
+      ['2026-10-03,支出,80,現金,飲食日常,別家', '2026-10-03,支出,-80,現金,飲食日常,別家'],
+    ]) {
+      final found = _csv(
+        FakeBook(entries: [_spent('b', 80, shop: '別家')]),
+        '日期,類型,金額,帳戶,分類,商家\n${lines.join('\n')}\n',
+        signs: SpendingSigns.signed,
+      );
+      expect(found.skipped, 1, reason: '$lines');
+      expect(found.entries.single.refundOf, 'b', reason: '$lines');
+      expect(found.doubtful, isEmpty, reason: '$lines');
+    }
+    // Two held, one of them in the file: still asked.
+    final two = _csv(
+      FakeBook(
+        entries: [
+          _spent('a', 80, shop: '別家'),
+          _spent('b', 80, shop: '別家'),
+        ],
+      ),
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-03,支出,-80,現金,飲食日常,別家\n'
+      '2026-10-03,支出,80,現金,飲食日常,別家\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(two.ticked, hasLength(1));
+  });
+
+  test('review 88, R88-3: only the purchase the line refunds is asked '
+      'about, and named', () {
+    final other = _spent('q', 80, shop: '全聯');
+    final older = Entry(
+      id: 'b',
+      date: DateTime.utc(2026, 10, 1),
+      type: EntryType.expense,
+      amount: 80,
+      account: 'cash',
+      category: '飲食日常',
+      merchant: '別家',
+    );
+    final found = _csv(
+      FakeBook(entries: [older, other]),
+      '日期,類型,金額,帳戶,分類,商家\n2026-10-03,支出,80,現金,飲食日常,別家\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(found.entries.single.refundOf, 'b');
+    expect(found.doubtful, isEmpty);
+  });
+
+  test('review 94, R94-1: the exact twin is taken back and asked about, '
+      'whatever was written before it that day', () {
+    final big = _spent('big', 200, shop: '別家', note: '飲料');
+    final twin = _spent('twin', 80, shop: '別家', note: '午餐');
+    final marked = _spent(
+      'q',
+      80,
+      shop: '別家',
+      note: '午餐',
+    ).withLinks(mark: EntryMark.readAsSpending);
+    // The marked one is the first line, in the book; the second line is
+    // the twin's.
+    for (final (entries, lines) in [
+      ([big, twin], 1),
+      ([twin, big], 1),
+      ([marked, twin], 2),
+    ]) {
+      final found = _csv(
+        FakeBook(entries: entries),
+        '日期,類型,金額,帳戶,分類,商家,備註\n'
+        '2026-10-03,支出,-30,現金,飲食日常,全聯,\n'
+        '${'2026-10-03,支出,80,現金,飲食日常,別家,午餐\n' * lines}',
+        signs: SpendingSigns.signed,
+      );
+      final back = found.entries.singleWhere((e) => e.isRefund);
+      final order = [for (final e in entries) e.id];
+      expect(back.refundOf, 'twin', reason: '$order');
+      expect(found.ticked, {back.id}, reason: '$order');
+      expect(
+        found.doubtful[back.id]!.reason,
+        importMaybeBookedWords(twin),
+        reason: '$order',
+      );
+    }
+    // No twin: the purchase picked as before, and nothing asked.
+    final found = _csv(
+      FakeBook(entries: [big]),
+      '日期,類型,金額,帳戶,分類,商家,備註\n'
+      '2026-10-03,支出,-30,現金,飲食日常,全聯,\n'
+      '2026-10-03,支出,80,現金,飲食日常,別家,午餐\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(found.entries.singleWhere((e) => e.isRefund).refundOf, 'big');
+    expect(found.doubtful, isEmpty);
   });
 
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '

@@ -111,12 +111,14 @@ final class EntryBulkEdits {
       if (removed) unit.registerDeleted(Collection.budget, '#$from');
       if (moved != null) unit.registerDirty(moved);
     }
+    // In place, so the order written stays and with it the cover (the
+    // first tag of the latest entry); merged into one there, once, where
+    // first (review 94, R94-4).
     Entry? retagged(Entry e) => e.tags.contains(from)
         ? e.withLabels(
             tags: {
               for (final t in e.tags)
-                if (t != from) t,
-              if (to.isNotEmpty) to,
+                if (t != from) t else if (to.isNotEmpty) to,
             }.toList(),
           )
         : null;
@@ -177,5 +179,81 @@ final class EntryBulkEdits {
       _recurring.replaceExisting(back);
       _putBack(UnitOfWork()..registerAllDirty(back), book, trash);
     };
+  }
+
+  /// Marks the entry of each of [marking]'s ids as booked from a line
+  /// read as spending (review 88, R88-1): only the mark, on the entry as
+  /// the book holds it now, not as it was read (review 94, R94-3); one
+  /// already marked is left. Each marked, with what it replaced.
+  List<(Entry, Entry)> mark(List<Entry> marking) => [
+    for (final e in marking)
+      if (_entries.indexWhere((x) => x.id == e.id) case final i
+          when i >= 0 && _entries[i].mark == null)
+        (
+          _entries[i],
+          _entries[i] = _entries[i].withLinks(
+            group: _entries[i].group,
+            recurring: _entries[i].recurring,
+            mark: EntryMark.readAsSpending,
+            dayTrade: _entries[i].dayTrade,
+          ),
+        ),
+  ];
+
+  /// Puts back what [mark] replaced, where the book still holds the
+  /// entry as marked; how many still marked it leaves, changed since (one
+  /// taken away since is in the trash with its mark, and leaves with it).
+  int unmark(List<(Entry, Entry)> marked) {
+    final back = <Entry>[];
+    var stayed = 0;
+    for (final (was, now) in marked) {
+      final i = _entries.indexWhere((x) => x.id == now.id);
+      if (i < 0) continue;
+      if (!identical(_entries[i], now)) {
+        stayed++;
+        continue;
+      }
+      _entries[i] = was;
+      back.add(was);
+    }
+    if (back.isNotEmpty) {
+      _told.changed(const {Topic.entries});
+      _context.keep(WriteBatch(entries: back));
+    }
+    return stayed;
+  }
+
+  /// Takes away those of [accounts] and [categories] that no entry, in
+  /// the book or the trash, and no recurring item names.
+  void dropUnnamed(List<Account> accounts, List<Category> categories) {
+    if (accounts.isEmpty && categories.isEmpty) return;
+    final named = <String>{};
+    void note(Entry e) => named.addAll([
+      e.account,
+      ?e.to,
+      e.category,
+      for (final (name, _) in e.parts) name,
+    ]);
+    // Exception to as-of-today: an entry of any day may name them.
+    _entries.all.forEach(note);
+    for (final t in _trash.all) {
+      note(t.entry);
+    }
+    for (final r in _recurring.all) {
+      named.addAll([r.account, r.category]);
+    }
+    final dropped = <(Collection, String)>[];
+    for (final a in accounts) {
+      if (named.contains(a.id) || _accounts.remove(a.id) == null) continue;
+      dropped.add((Collection.account, a.id));
+    }
+    for (final c in categories) {
+      if (named.contains(c.name)) continue;
+      final (:removed, freed: _) = _categories.removeMerged(c.name);
+      if (removed != null) dropped.add((Collection.category, removed.id));
+    }
+    if (dropped.isEmpty) return;
+    _told.changed(Topic.all);
+    _context.keep(WriteBatch(dropped: dropped));
   }
 }

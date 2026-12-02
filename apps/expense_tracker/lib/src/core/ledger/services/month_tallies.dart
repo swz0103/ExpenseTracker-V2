@@ -121,10 +121,15 @@ final class MonthTallies {
       _inOrder(_merged(today, (t) => t.known));
 
   /// Every tag written, on any entry, in the order first written, with
-  /// the day of the latest entry that carries it.
+  /// the day of the latest entry that carries it: a refund's only when
+  /// no other carries it, as a refund days later is no later use of a
+  /// trip (review 88, R88-4).
   Map<String, DateTime> tagsLastWritten(DateTime today) {
     final merged = _merged(today, (t) => t.known);
-    return {for (final tag in _inOrder(merged)) tag: merged[tag]!.last!};
+    return {
+      for (final tag in _inOrder(merged))
+        tag: merged[tag]!.last ?? merged[tag]!.lastRefund!,
+    };
   }
 
   /// Every entry carrying [tag], 預定 ones too, the newest months first.
@@ -194,15 +199,24 @@ final class _Seen {
     }
   }
 
+  /// The latest day of a refund met, for a name met on refunds only.
+  DateTime? lastRefund;
+
   void day(DateTime date) {
     final had = last;
     if (had == null || date.isAfter(had)) last = date;
   }
 
+  void refundDay(DateTime date) {
+    final had = lastRefund;
+    if (had == null || date.isAfter(had)) lastRefund = date;
+  }
+
   _Seen copy() => _Seen(place, index)
     ..count = count
     ..sum = sum
-    ..last = last;
+    ..last = last
+    ..lastRefund = lastRefund;
 
   /// Takes [other]'s in as well.
   void join(_Seen other) {
@@ -210,6 +224,7 @@ final class _Seen {
     count += other.count;
     sum += other.sum;
     if (other.last case final date?) day(date);
+    if (other.lastRefund case final date?) refundDay(date);
   }
 
   int compareTo(_Seen other) {
@@ -292,13 +307,15 @@ final class _Tally {
     return found;
   }();
 
-  /// Each tag's first use and latest day, of every entry.
+  /// Each tag's first use and latest day, of every entry; a refund's day
+  /// kept apart (review 88, R88-4).
   late final Map<String, _Seen> known = () {
     final found = <String, _Seen>{};
     for (var i = 0; i < _month.length; i++) {
       final e = _month[i];
       for (var k = 0; k < e.tags.length; k++) {
-        _meet(found, e.tags[k], i, k).day(e.date);
+        final seen = _meet(found, e.tags[k], i, k);
+        e.isRefund ? seen.refundDay(e.date) : seen.day(e.date);
       }
     }
     return found;
@@ -325,14 +342,15 @@ final class _Tally {
     return found;
   }();
 
-  /// The latest entry with a tag, of those counted: of the latest day,
-  /// the first written.
+  /// The latest entry with a tag, of those counted and not a refund (a
+  /// refund carries its purchase's tags, review 88, R88-4): of the latest
+  /// day, the first written.
   late final Entry? latestTagged = () {
     Entry? latest;
     var place = 0;
     for (var i = 0; i < _month.length; i++) {
       final e = _month[i];
-      if (e.tags.isEmpty || !_counts(e)) continue;
+      if (e.tags.isEmpty || e.isRefund || !_counts(e)) continue;
       final later = latest == null ? 1 : e.date.compareTo(latest.date);
       if (later > 0 || (later == 0 && _places[i] < place)) {
         latest = e;

@@ -25,12 +25,15 @@ abstract interface class ImportReads implements ImportWrites {
 
 /// The one change an import makes to a book.
 abstract interface class ImportWrites {
-  /// Adds [entries], with the [accounts] and [categories] they bring, as
-  /// one change; the call returned takes all of it back (D82).
+  /// Adds [entries], with the [accounts] and [categories] they bring, and
+  /// puts each of [marking] in place of the entry of its id (an import's
+  /// answer, review 88, R88-1), as one change; the call returned takes
+  /// all of it back (D82).
   void Function() addAll(
     List<Entry> entries, {
     List<Account> accounts,
     List<Category> categories,
+    List<Entry> marking,
   });
 }
 
@@ -54,4 +57,5 @@ ImportUndo addImport(ImportWrites book, Import found) => book.addAll(
   found.entries,
   accounts: found.accounts,
   categories: found.categories,
+  marking: found.marking,
 );
