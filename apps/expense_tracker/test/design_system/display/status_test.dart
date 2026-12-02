@@ -4,7 +4,6 @@ import 'package:domain/investments.dart' show HoldingStatus;
 import 'package:expense_tracker/design_system/display/status.dart';
 import 'package:design/theme.dart';
 import 'package:ledger_budgets/calc/budget_status.dart';
-import 'package:expense_tracker/src/core/ledger/rules/recurring_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -53,22 +52,7 @@ void main() {
     expect(budgetLook(const BudgetOver(1)).id, 'over');
   });
 
-  test('holdings and recurring periods', () {
+  test('holdings', () {
     expect(holdingLook(HoldingStatus.soldOut).words, '已賣光');
-    expect(recurringLook(RecurringPeriodStatus.booked).words, '已入帳');
-    expect(recurringLook(RecurringPeriodStatus.skipped).words, '已略過');
-    expect(recurringLook(RecurringPeriodStatus.paused).words, '已暫停');
-  });
-
-  test('a day all let go is 已略過, not 已入帳 (F84)', () {
-    expect(settledDayWords([RecurringPeriodStatus.skipped]), '已略過');
-    expect(settledDayWords([RecurringPeriodStatus.booked]), '已入帳');
-    expect(
-      settledDayWords([
-        RecurringPeriodStatus.booked,
-        RecurringPeriodStatus.skipped,
-      ]),
-      '已入帳 · 已略過',
-    );
   });
 }

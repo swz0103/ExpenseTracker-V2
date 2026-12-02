@@ -30,7 +30,6 @@ import '../features/entries/ui/entries_page.dart';
 import 'more_page.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
-import '../features/recurring/ui/recurring_page.dart';
 import 'settings_page.dart';
 import '../core/widgets/shown_amounts.dart';
 import 'between_frames.dart';
@@ -283,7 +282,6 @@ class _AppShellState extends State<AppShell> {
   /// A page under 更多.
   Widget _morePage(Ledger ledger, MoreDestination page) => switch (page) {
     MoreDestination.investments => InvestmentsPage(ledger: ledger, nav: _nav),
-    MoreDestination.recurring => RecurringPage(ledger: ledger, nav: _nav),
     MoreDestination.categories => CategoriesPage(ledger: ledger, nav: _nav),
     MoreDestination.tags => TagsPage(ledger: ledger, nav: _nav),
     MoreDestination.settings => SettingsPage(
@@ -367,12 +365,6 @@ class _AppShellState extends State<AppShell> {
       ledger: ledger,
       nav: _nav,
       code: code,
-    ),
-    RecurringRoute(:final view) => RecurringViewPage(
-      key: ValueKey(page),
-      ledger: ledger,
-      nav: _nav,
-      view: view,
     ),
     MerchantsRoute() => TagsPage(ledger: ledger, nav: _nav, merchants: true),
     SectionRoute(:final section) => _morePage(ledger, section),

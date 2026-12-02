@@ -1,27 +1,19 @@
-import 'package:flutter/material.dart';
-
-import 'package:design/display/amount.dart';
-
-import '../../../../design_system/display/status.dart';
-
-import 'package:design/glyphs.dart';
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/problem_note.dart';
-import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/shown_amounts.dart';
-
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
 
-import '../../../core/messages/recurring_messages.dart'
-    show pausedHint, unratedItemsWords;
-import '../model/subscriptions.dart' show perMonth;
+import '../calc/recurring_totals.dart';
+import '../calc/subscriptions.dart' show perMonth;
+import '../model/recurring.dart';
+import '../model/words.dart';
+import 'recurring_looks.dart';
 import 'recurring_rows.dart';
-import 'recurring_page.dart';
 
 // 管理固定項目, 訂閱與固定支出 and 已暫停.
 
@@ -29,20 +21,20 @@ import 'recurring_page.dart';
 class _SubPage extends StatelessWidget {
   const _SubPage({
     required this.title,
-    required this.nav,
+    required this.scope,
     required this.children,
     this.actions = const [],
   });
 
   final String title;
-  final Nav nav;
+  final RecurringScope scope;
   final List<Widget> children;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => HeadedList(
     padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
-    header: CenterHeader(title, onBack: nav.back, actions: actions),
+    header: CenterHeader(title, onBack: scope.nav.back, actions: actions),
     children: [...children],
   );
 }
@@ -50,38 +42,28 @@ class _SubPage extends StatelessWidget {
 /// 管理固定項目: every active item as a square, 支出 then 收入, each
 /// side with how many and what they come to a month.
 class RecurringManage extends StatelessWidget {
-  const RecurringManage({
-    super.key,
-    required this.ledger,
-    required this.nav,
-    required this.onEdit,
-  });
+  const RecurringManage({super.key, required this.scope});
 
-  final Ledger ledger;
-  final Nav nav;
-  final Future<void> Function({Recurring? item, DateTime? on}) onEdit;
+  final RecurringScope scope;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       // The items, what they booked, their accounts and categories, and the
       // rates their yearly cost is valued at.
-      listenable: ledger.watch(const {
-        Topic.recurring,
-        Topic.entries,
-        Topic.accounts,
-        Topic.categories,
-        Topic.market,
-      }),
+      listenable: scope.watch(market: true),
       builder: (context, _) {
         List<Widget> side(bool income) {
           final items = [
-            for (final r in ledger.recurring.all)
+            for (final r in scope.book.items)
               if (r.active && r.income == income) r,
           ];
           if (items.isEmpty) return const [];
           // 本月合計, the days let go left out.
-          final monthly = recurringTotalsOf(ledger).thisMonth(income: income);
+          final monthly = RecurringTotals(
+            scope.book,
+            today: scope.today,
+          ).thisMonth(income: income);
           return [
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -101,7 +83,10 @@ class RecurringManage extends StatelessWidget {
                   // past the edge.
                   Expanded(
                     child: Text(
-                      '${items.length} 項 · 本月合計 ${ledger.money(monthly)}',
+                      RecurringWords.sideCount(
+                        items.length,
+                        scope.shown.money(monthly),
+                      ),
                       textAlign: TextAlign.end,
                       style: mutedSmall,
                     ),
@@ -111,9 +96,9 @@ class RecurringManage extends StatelessWidget {
             ),
             for (final r in items) ...[
               RecurringRow(
-                ledger: ledger,
+                scope: scope,
                 item: r,
-                onTap: () => onEdit(item: r),
+                onTap: () => scope.edit(context, item: r),
               ),
               const SizedBox(height: Space.s2),
             ],
@@ -121,10 +106,14 @@ class RecurringManage extends StatelessWidget {
         }
 
         return _SubPage(
-          nav: nav,
-          title: '管理固定項目',
+          scope: scope,
+          title: RecurringWords.manageTitle,
           actions: [
-            HeaderButton(glyph: Glyph.add, label: Words.add, onTap: onEdit),
+            HeaderButton(
+              glyph: Glyph.add,
+              label: Words.add,
+              onTap: () => scope.edit(context),
+            ),
           ],
           children: [...side(false), ...side(true)],
         );
@@ -137,38 +126,34 @@ class RecurringManage extends StatelessWidget {
 /// a bar of each item's share, and each item's year, month and share,
 /// the dearest first.
 class RecurringSubscriptions extends StatelessWidget {
-  const RecurringSubscriptions({
-    super.key,
-    required this.ledger,
-    required this.nav,
-    required this.onEdit,
-  });
+  const RecurringSubscriptions({super.key, required this.scope});
 
-  final Ledger ledger;
-  final Nav nav;
-  final Future<void> Function({Recurring? item, DateTime? on}) onEdit;
+  final RecurringScope scope;
 
   @override
   Widget build(BuildContext context) {
-    final totals = recurringTotalsOf(ledger);
+    final totals = RecurringTotals(scope.book, today: scope.today);
     final rows = totals.yearlyRows;
     final total = totals.yearly;
     // Spending in a currency with no rate yet counts nothing, and is left
     // out of the rows; said, so they are not missed (review 83 R83-4).
     final waiting = totals.unrated.where((r) => !r.income).length;
     return _SubPage(
-      nav: nav,
-      title: '訂閱與固定支出',
+      scope: scope,
+      title: RecurringWords.subscriptionsTitle,
       children: [
         if (rows.isEmpty)
           EmptyState(
             glyph: Glyph.subscription,
             color: recurringColor,
-            message: waiting > 0 ? unratedItemsWords(waiting) : '還沒有固定支出',
+            message: waiting > 0
+                ? RecurringWords.unrated(waiting)
+                : RecurringWords.noFixedSpending,
           )
         else ...[
           ..._yearTotal(rows, total),
-          if (waiting > 0) Text(unratedItemsWords(waiting), style: mutedSmall),
+          if (waiting > 0)
+            Text(RecurringWords.unrated(waiting), style: mutedSmall),
           const Padding(
             padding: EdgeInsets.fromLTRB(
               Space.s1,
@@ -178,21 +163,25 @@ class RecurringSubscriptions extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Expanded(child: Text('每一項一年多少', style: _sectionTitle)),
+                Expanded(
+                  child: Text(RecurringWords.eachYear, style: _sectionTitle),
+                ),
                 SizedBox(width: Space.s2),
-                Text('依金額', style: mutedSmall),
+                Text(RecurringWords.byAmount, style: mutedSmall),
               ],
             ),
           ),
           for (final (item, yearly) in rows) ...[
             RecurringRow(
-              ledger: ledger,
+              scope: scope,
               item: item,
-              onTap: () => onEdit(item: item),
+              onTap: () => scope.edit(context, item: item),
               lines: [
-                '一年 ${ledger.money(yearly)}',
-                '每月 ${ledger.money(perMonth(yearly))} · '
-                    '佔 ${wholePercent(yearly, total)}',
+                RecurringWords.aYear(scope.shown.money(yearly)),
+                RecurringWords.aMonthAndShare(
+                  scope.shown.money(perMonth(yearly)),
+                  wholePercent(yearly, total),
+                ),
               ],
             ),
             const SizedBox(height: Space.s2),
@@ -206,17 +195,20 @@ class RecurringSubscriptions extends StatelessWidget {
   /// and each one's share of [total] as a bar in its colour.
   List<Widget> _yearTotal(List<(Recurring, int)> rows, int total) => [
     const Text(
-      '一年下來',
+      RecurringWords.yearTotal,
       style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w700),
     ),
     Text(
-      ledger.money(total),
+      scope.shown.money(total),
       style: const TextStyle(
         fontSize: TextSize.hero,
         fontWeight: FontWeight.w800,
       ),
     ),
-    Text('平均每月 ${ledger.money(perMonth(total))}', style: mutedSmall),
+    Text(
+      RecurringWords.monthAverage(scope.shown.money(perMonth(total))),
+      style: mutedSmall,
+    ),
     const SizedBox(height: Space.s4),
     // Rows worth nothing are left out ([yearlyCosts]); guarded all the
     // same, as the bar shares out [total].
@@ -232,7 +224,7 @@ class RecurringSubscriptions extends StatelessWidget {
                 Expanded(
                   flex: (yearly * 1000 ~/ total).clamp(1, 1000),
                   child: ColoredBox(
-                    color: recurringMark(ledger, item).$2,
+                    color: scope.markOf(item).$2,
                     child: const SizedBox.expand(),
                   ),
                 ),
@@ -246,58 +238,45 @@ class RecurringSubscriptions extends StatelessWidget {
 
 /// 已暫停: what pausing means, then each paused item in grey with 恢復.
 class RecurringPaused extends StatelessWidget {
-  const RecurringPaused({
-    super.key,
-    required this.ledger,
-    required this.nav,
-    required this.onEdit,
-  });
+  const RecurringPaused({super.key, required this.scope});
 
-  final Ledger ledger;
-  final Nav nav;
-  final Future<void> Function({Recurring? item, DateTime? on}) onEdit;
+  final RecurringScope scope;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       // As the active items above.
-      listenable: ledger.watch(const {
-        Topic.recurring,
-        Topic.entries,
-        Topic.accounts,
-        Topic.categories,
-        Topic.market,
-      }),
+      listenable: scope.watch(market: true),
       builder: (context, _) {
         final paused = [
-          for (final r in ledger.recurring.all)
+          for (final r in scope.book.items)
             if (!r.active) r,
         ];
         return _SubPage(
-          nav: nav,
+          scope: scope,
           title: StatusWords.paused,
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(Space.s1, 0, Space.s1, Space.s4),
-              child: Text(pausedHint, style: mutedSmall),
+              child: Text(RecurringWords.pausedHint, style: mutedSmall),
             ),
             if (paused.isEmpty)
               const EmptyState(
                 glyph: Glyph.cycleCalendar,
                 color: recurringColor,
-                message: '沒有暫停的項目',
+                message: RecurringWords.nonePaused,
               )
             else
               for (final r in paused) ...[
                 RecurringRow(
-                  ledger: ledger,
+                  scope: scope,
                   item: r,
                   grey: true,
-                  onTap: () => onEdit(item: r),
+                  onTap: () => scope.edit(context, item: r),
                   trailing: FilledButton(
-                    onPressed: () => refusalShown(
+                    onPressed: () => scope.looks.refusalShown(
                       context,
-                      () => ledger.recurringCommands.resume(r),
+                      () => scope.book.resume(r),
                     ),
                     style: solidButton(
                       AppColors.white,

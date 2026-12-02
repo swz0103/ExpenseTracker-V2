@@ -134,6 +134,7 @@ void main() {
         'modules/reports',
         'modules/import_export',
         'modules/budgets',
+        'modules/recurring',
       ]),
     );
     final offenders = <String>[

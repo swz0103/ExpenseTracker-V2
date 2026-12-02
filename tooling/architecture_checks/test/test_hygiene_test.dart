@@ -19,6 +19,7 @@ const strictPackages = [
   'modules/reports',
   'modules/budgets',
   'modules/import_export',
+  'modules/recurring',
   'packages/ledger/postings',
   'packages/ledger/trade_costs',
   'packages/shell',

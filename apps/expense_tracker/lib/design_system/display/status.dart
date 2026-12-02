@@ -2,10 +2,10 @@
 /// colour, its glyph, what a screen reader says, and a stable id for the
 /// home widget. The only place status words are written; whether a state
 /// holds is decided by the rules (`packages/domain` for cards and
-/// holdings, `modules/budgets` for budgets, `src/core/ledger/rules/` for
-/// recurring items),
+/// holdings, `modules/budgets` for budgets),
 /// never here and never on a screen. A module's statuses are shown by
-/// the module (the loans module's advances), in the same [StatusLook].
+/// the module (the loans module's advances, the recurring module's
+/// periods), in the same [StatusLook].
 library;
 
 import 'package:core/foundation_values.dart' show BusinessDate;
@@ -17,8 +17,6 @@ import 'package:design/status_look.dart';
 import 'package:design/theme.dart';
 
 import 'package:ledger_budgets/calc/budget_status.dart';
-
-import '../../src/core/ledger/rules/recurring_rules.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
@@ -144,48 +142,3 @@ StatusLook holdingLook(HoldingStatus status) => switch (status) {
     glyph: Glyph.check,
   ),
 };
-
-/// One period of a recurring item on screen.
-StatusLook recurringLook(RecurringPeriodStatus status) => switch (status) {
-  RecurringPeriodStatus.upcoming => const StatusLook(
-    id: 'upcoming',
-    words: StatusWords.upcoming,
-    color: AppColors.muted,
-    glyph: Glyph.calendar,
-  ),
-  RecurringPeriodStatus.due => const StatusLook(
-    id: 'due',
-    words: StatusWords.due,
-    color: AppColors.accent,
-    glyph: Glyph.bell,
-  ),
-  RecurringPeriodStatus.booked => const StatusLook(
-    id: 'booked',
-    words: StatusWords.booked,
-    color: AppColors.positive,
-    glyph: Glyph.check,
-  ),
-  RecurringPeriodStatus.skipped => const StatusLook(
-    id: 'skipped',
-    words: StatusWords.skipped,
-    color: AppColors.faint,
-    glyph: Glyph.next,
-  ),
-  RecurringPeriodStatus.paused => const StatusLook(
-    id: 'paused',
-    words: StatusWords.paused,
-    color: AppColors.faint,
-    glyph: Glyph.hourglass,
-  ),
-};
-
-/// The words of a day of recurring items once each is booked or let go:
-/// 已入帳, 已略過, or both when the day has some of each.
-String settledDayWords(Iterable<RecurringPeriodStatus> statuses) {
-  final booked = statuses.contains(RecurringPeriodStatus.booked);
-  final skipped = statuses.contains(RecurringPeriodStatus.skipped);
-  return [
-    if (booked) StatusWords.booked,
-    if (skipped) StatusWords.skipped,
-  ].join(' · ');
-}

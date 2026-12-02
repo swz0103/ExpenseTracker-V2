@@ -1,8 +1,5 @@
 /// Where one period of a recurring item stands: the one place that
 /// decides booked, skipped, due, still to come or paused.
-///
-/// Lives here until recurring items have a package of their own
-/// (`packages/ledger/recurring/rules/`).
 library;
 
 import 'package:core/time/utc_days.dart';
