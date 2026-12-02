@@ -1,4 +1,7 @@
 import '../../../core/ledger/ledger.dart';
+
+import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
+
 import '../../../core/messages/validation_messages.dart';
 import 'account_form.dart';
 
@@ -70,6 +73,27 @@ final class LoanPeriods {
   };
 }
 
+/// The months a loan kept as [kept] runs as it stands: as kept, or for a
+/// term a 縮短年限 shortened, the shortened term ([progress]'s `term`,
+/// review 84, 1 and 2), which the form shows and counts 剩餘期數 against,
+/// and which becomes the loan's months when its terms are changed.
+int? monthsAsTheyStand(LoanTerms? kept, LoanProgress Function() progress) =>
+    kept?.prepay?.kind == LoanPrepay.shorten
+    ? progress().term ?? kept?.months
+    : kept?.months;
+
+/// The prepayment's choice the form keeps with the terms: as kept while
+/// the terms it was made on are not [changed]; a shortened term's also
+/// across a change of the rate alone ([rateOnly], review 84, 1), the bank
+/// keeping the payment and the term following what is owed.
+LoanPrepayChoice? choiceKept(
+  LoanTerms? kept, {
+  required bool changed,
+  required bool rateOnly,
+}) => !changed || (rateOnly && kept?.prepay?.kind == LoanPrepay.shorten)
+    ? kept?.prepay
+    : null;
+
 extension LoanPeriodsFields on AccountForm {
   LoanPeriods get _state => _periodsOf[this] ??= LoanPeriods(
     balances: ledger.balanceService,
@@ -106,6 +130,34 @@ extension LoanPeriodsFields on AccountForm {
 
   /// The count kept with the terms ([LoanPeriods.anchor]).
   LoanAnchor? get keptAnchor => _state.anchor(typedMonths);
+
+  /// [monthsAsTheyStand] of the loan opened; null for a new one.
+  int? get monthsStanding => switch (old) {
+    final old? => monthsAsTheyStand(
+      ledger.loanOf(old.id),
+      () => ledger.balanceService.loanProgress(old),
+    ),
+    null => null,
+  };
+
+  /// Whether the loan's rate, months (against [monthsStanding]) or way of
+  /// paying back differ from those kept; never for a new loan.
+  bool get loanTermsChanged {
+    final account = old;
+    if (account == null) return false;
+    return ledger.loanOf(account.id)?.rate != typedRate ||
+        monthsStanding != typedMonths ||
+        !sameRepay;
+  }
+
+  /// Whether the way of paying back is the one kept.
+  bool get sameRepay =>
+      (switch (old) {
+            final old? => ledger.loanOf(old.id)?.repay,
+            null => null,
+          } ??
+          LoanRepay.even) ==
+      repay;
 }
 
 /// The count's field of each form, kept beside it.
