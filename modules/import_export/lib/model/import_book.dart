@@ -44,7 +44,8 @@ abstract interface class ImportBook {
   /// The entry [id], if the book has it.
   Entry? entry(String id);
 
-  /// Every entry, oldest first (as of any day).
+  /// Every entry, in the order written (D75), not by day (as of any day;
+  /// review 91, R91-7).
   List<Entry> get entries;
 
   /// The entries of [group].

@@ -204,21 +204,33 @@ final class EntryBulkEdits {
   /// entry as marked; how many still marked it leaves, changed since (one
   /// taken away since is in the trash with its mark, and leaves with it).
   int unmark(List<(Entry, Entry)> marked) {
-    final back = <Entry>[];
+    final back = UnitOfWork();
     var stayed = 0;
     for (final (was, now) in marked) {
       final i = _entries.indexWhere((x) => x.id == now.id);
-      if (i < 0) continue;
-      if (!identical(_entries[i], now)) {
-        stayed++;
+      if (i >= 0) {
+        if (!identical(_entries[i], now)) {
+          stayed++;
+          continue;
+        }
+        _entries[i] = was;
+        back.registerDirty(was);
         continue;
       }
-      _entries[i] = was;
-      back.add(was);
+      // Deleted since: unmarked in the trash too, so a restore brings it
+      // back as it was (review 97, R97-4); one changed there is told.
+      final trashed = _trash.changeEntries(
+        (e) => identical(e, now) ? was : null,
+      );
+      if (trashed.isNotEmpty) {
+        back.registerAllDirty(trashed);
+      } else if (_trash.all.any((t) => t.entry.id == now.id)) {
+        stayed++;
+      }
     }
-    if (back.isNotEmpty) {
+    if (!back.isEmpty) {
       _told.changed(const {Topic.entries});
-      _context.keep(WriteBatch(entries: back));
+      _context.keep(back.batch);
     }
     return stayed;
   }

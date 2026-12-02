@@ -153,8 +153,8 @@ final class Category {
 
 /// [loanInterestCategory] of [loan] for an import: the categories
 /// [byName] finds (one with no id is none) or [adding] already holds,
-/// the entries [entries] oldest first; a category to make is added to
-/// [adding].
+/// the entries [entries] oldest day first (by day, not as written); a
+/// category to make is added to [adding].
 String? loanInterestAmong(
   Category Function(String name) byName,
   List<Entry> entries,
