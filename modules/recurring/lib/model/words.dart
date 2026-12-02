@@ -35,11 +35,22 @@ abstract final class RecurringWords {
   static const separator = '，';
   static String daysAhead(int days) => '${countOf(days, CountUnit.days)}後';
   static String daysPast(int days) => '過了 ${countOf(days, CountUnit.days)}';
-  static String withTotal(String when, String total) => '$when · 合計 $total';
+
+  /// A day of several items: when, what its spending comes to (合計) and
+  /// its income apart (收入), each only when the day has some (R87-4).
+  static String dayFigures(String when, {String? spent, String? income}) => [
+    when,
+    if (spent != null) '合計 $spent',
+    if (income != null) '收入 $income',
+  ].join(' · ');
   static const nothingThatDay = '這天沒有固定交易';
   static const addOnDay = '＋ 新增';
   static String notAgain(String words) => '$words · 不會再記';
   static const book = '入帳';
+
+  /// A day before an item's first open month: nothing reminds of it or
+  /// books it (R87-1).
+  static const notAsked = '第一期之前，不用記';
 
   /// Beside 入帳 on a day due: let the day go without booking it.
   static const skipDay = '略過';

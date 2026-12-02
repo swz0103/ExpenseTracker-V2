@@ -1,3 +1,4 @@
+import 'package:ledger_recurring/model/recurring.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,5 +64,56 @@ void main() {
       await showMain(tester);
       expect(find.text('有線電視'), findsOneWidget);
     });
+  });
+
+  testWidgets('R87-1: a day before the first open month offers nothing to '
+      'book and is not 到期', (tester) async {
+    big(tester);
+    final book = FakeBook(
+      [nf, mag],
+      worths: {'nf': 480},
+      opens: {'mag': DateTime.utc(2026, 11, 1)},
+    );
+    await showMain(tester, book);
+    await tapDay(tester, 9);
+    expect(find.text('銀行 · 第一期之前，不用記'), findsOneWidget);
+    expect(find.text('美元 · 到期'), findsOneWidget);
+    expect(find.text('入帳'), findsOneWidget);
+    expect(find.text('略過'), findsOneWidget);
+    // 還沒扣: Netflix only.
+    expect(find.text('480'), findsWidgets);
+    final only = FakeBook([mag], opens: {'mag': DateTime.utc(2026, 11, 1)});
+    await showMain(tester, only);
+    await tapDay(tester, 9);
+    expect(find.text('到期'), findsNothing);
+    expect(find.text('入帳'), findsNothing);
+    expect(find.text('過了 11 天'), findsOneWidget);
+  });
+
+  testWidgets('R87-4: a day\'s 合計 is its spending, its income apart', (
+    tester,
+  ) async {
+    big(tester);
+    Recurring on5(String id, String name, int amount, {bool income = false}) =>
+        Recurring(
+          id: id,
+          name: name,
+          amount: amount,
+          day: 5,
+          income: income,
+          account: 'bank',
+          category: id,
+          start: DateTime.utc(2026, 1, 5),
+        );
+    final book = FakeBook([
+      on5('pay', '薪水', 50000, income: true),
+      on5('rent', '房租', 12000),
+    ]);
+    await showMain(tester, book);
+    await tester.tap(find.byTooltip(Words.nextMonth));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 5);
+    expect(find.text('16 天後 · 合計 12,000 · 收入 50,000'), findsOneWidget);
+    expect(find.textContaining('62,000'), findsNothing);
   });
 }

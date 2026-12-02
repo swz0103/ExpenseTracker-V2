@@ -57,7 +57,7 @@ final class RecurringService {
   /// was never asked for, and is not now; every day from it on that is
   /// neither booked nor let go is, however long ago (a day 恢復 brings
   /// back included, D66).
-  DateTime _firstOpenMonth(Recurring item) {
+  DateTime firstOpenMonth(Recurring item) {
     final booked = _bookings()[item.id];
     var from =
         item.firstMonth ??
@@ -85,7 +85,7 @@ final class RecurringService {
   Map<String, DateTime> _settled(Recurring item) {
     final booked = _bookings()[item.id] ?? const <Entry>[];
     if (booked.isEmpty) return const {};
-    final first = _firstOpenMonth(item);
+    final first = firstOpenMonth(item);
     final latest = booked.last.date.isAfter(_today())
         ? booked.last.date
         : _today();
@@ -185,7 +185,7 @@ final class RecurringService {
     () {
       if (!item.active) return null;
       final end = monthEnd(_today().year, _today().month);
-      final days = unpostedDates(item, from: _firstOpenMonth(item), to: end);
+      final days = unpostedDates(item, from: firstOpenMonth(item), to: end);
       return days.isEmpty ? null : days.first;
     },
     // The item comes in as an argument: its own changes are not read.
@@ -204,7 +204,7 @@ final class RecurringService {
     required DateTime to,
   }) {
     if (!item.active) return const [];
-    final open = _firstOpenMonth(item);
+    final open = firstOpenMonth(item);
     final booked = settled(item).values.toSet();
     final found = <DateTime>[];
     for (final month in monthStarts(from.isBefore(open) ? open : from, to)) {
@@ -290,7 +290,7 @@ final class RecurringService {
   /// first open month up to [to] ([enteredByHand]), earliest first: what
   /// `RecurringCommands.bookDue` links to it (review 66 3).
   List<Entry> enteredByHandUpTo(Recurring item, DateTime to) => [
-    for (final month in monthStarts(_firstOpenMonth(item), to))
+    for (final month in monthStarts(firstOpenMonth(item), to))
       for (final d in item.dueIn(month.year, month.month))
         if (!d.isAfter(to)) ?enteredByHand(item, d),
   ];

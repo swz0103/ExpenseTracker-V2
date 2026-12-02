@@ -15,12 +15,12 @@ final class RecurringTotals {
   final DateTime today;
 
   /// What the spending of [plan] (a month's days, [monthPlan]) not yet
-  /// booked or let go comes to: 還沒扣, or N 月要扣 for another month.
+  /// booked or let go, and asked for, comes to: 還沒扣, or N 月要扣 for another month.
   int toCome(Map<int, List<Due>> plan) {
     var sum = 0;
     for (final list in plan.values) {
       for (final d in list) {
-        if (!d.settled && !d.item.income) sum += _book.worth(d.item);
+        if (d.open && !d.item.income) sum += _book.worth(d.item);
       }
     }
     return sum;
@@ -38,9 +38,13 @@ final class RecurringTotals {
     return sum;
   }
 
-  /// What the items due on one day come to, income and spending alike.
-  int onDay(List<Due> items) =>
-      items.fold(0, (sum, x) => sum + _book.worth(x.item));
+  /// What the [income] or spending items due on one day come to: a
+  /// day's 合計 is its spending, its 收入 apart, never the two added
+  /// together (R87-4).
+  int onDay(List<Due> items, {required bool income}) => items.fold(
+    0,
+    (sum, x) => x.item.income == income ? sum + _book.worth(x.item) : sum,
+  );
 
   /// 訂閱總覽's rows: each active spending item with what it costs over
   /// the next twelve months, the dearest first ([yearlyCosts]).
