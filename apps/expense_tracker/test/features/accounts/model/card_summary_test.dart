@@ -1,6 +1,6 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, Verified, WeekendsOnly;
-import 'package:domain/credit_cards.dart' show BillDue;
+import 'package:domain/credit_cards.dart' show BillDue, CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/accounts/model/card_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -682,6 +682,54 @@ void main() {
         (c.periodsBilled(e), c.nextBilled(e), c.unbilledOf(e)),
         (3, 1000, 3000),
       );
+    });
+  });
+
+  group('the billing days are read from the schedule (review 81 #6)', () {
+    CardSummary of(Account card) {
+      final ledger = Ledger(
+        today: _today,
+        accounts: [card],
+        categories: const [],
+        entries: const [],
+        holdings: const [],
+        budgets: const [],
+        recurring: const [],
+      );
+      return CardSummary.of(
+        ledger.account(card.id),
+        statements: ledger.statementService,
+        balances: ledger.balanceService,
+        entries: ledger.entries,
+        accounts: ledger.accounts,
+        today: ledger.today,
+      );
+    }
+
+    test('unset: the defaults the ledger bills by', () {
+      final card = of(const Account('card', '卡', AccountKind.card, 0));
+      expect((card.closingDay, card.dueDay), (1, 15));
+    });
+
+    test('changed from a later close on: the days in force today', () {
+      final card = of(
+        Account(
+          'card',
+          '卡',
+          AccountKind.card,
+          0,
+          closingDay: 20,
+          dueDay: 5,
+          history: [
+            CardScheduleChange(
+              until: BusinessDate(2026, 12, 20),
+              closingDay: 10,
+              dueDay: 28,
+            ),
+          ],
+        ),
+      );
+      expect((card.closingDay, card.dueDay), (10, 28));
     });
   });
 }

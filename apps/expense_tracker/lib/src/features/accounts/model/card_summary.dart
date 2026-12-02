@@ -1,7 +1,7 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, BusinessDayAnswer;
 import 'package:core/percent/percent.dart' show percent;
-import 'package:domain/credit_cards.dart' show CardBillStatus, CardSchedule;
+import 'package:domain/credit_cards.dart' show CardBillStatus;
 
 import 'package:design/words/words.dart';
 
@@ -135,9 +135,11 @@ final class CardSummary {
     return nextClose;
   }
 
-  /// The billing days, as set or as the ledger takes them unset.
-  int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay;
-  int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay;
+  /// The billing days in force [today], as the card's schedule takes
+  /// them (its defaults when unset, its history before a change): the
+  /// one place they are resolved (review 81 #6).
+  int get closingDay => card.schedule.closingDayOn(BusinessDate.of(today));
+  int get dueDay => card.schedule.dueDayOn(BusinessDate.of(today));
 
   /// What entries on the card marked [mark] (D52: by their mark, never a
   /// tag's words) came to this year, of those that count [today]
