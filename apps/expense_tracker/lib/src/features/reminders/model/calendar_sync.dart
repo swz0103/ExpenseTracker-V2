@@ -190,8 +190,16 @@ final class CalendarSync {
   /// Kept as a third line of the file.
   bool get amounts => _read().amounts;
 
-  /// The file, read once: the calendar chosen and whether amounts show.
-  ({(int, String)? chosen, bool amounts}) _read() {
+  /// The file, read once, on the first ask: the calendar chosen and
+  /// whether amounts show. Every write and delete of the file goes
+  /// through this class and drops what was read, for the next ask to read
+  /// it again; a build of 設定 or 通知與提醒 reads no file (review 86,
+  /// R86-9).
+  ({(int, String)? chosen, bool amounts}) _read() => _kept ??= _readFile();
+
+  ({(int, String)? chosen, bool amounts})? _kept;
+
+  ({(int, String)? chosen, bool amounts}) _readFile() {
     if (!_file.existsSync()) return (chosen: null, amounts: false);
     final lines = _file.readAsLinesSync();
     final id = lines.isEmpty ? null : int.tryParse(lines.first);
@@ -230,12 +238,18 @@ final class CalendarSync {
     await sync(book);
   }
 
-  Future<void> _write(int id, String name, {required bool amounts}) {
+  Future<void> _write(int id, String name, {required bool amounts}) async {
     _written = null;
-    return _file.writeAsString(
-      '$id\n$name${amounts ? '\n$_amountsOn' : ''}',
-      flush: true,
-    );
+    try {
+      await _file.writeAsString(
+        '$id\n$name${amounts ? '\n$_amountsOn' : ''}',
+        flush: true,
+      );
+    } finally {
+      // Read again on the next ask, as written (or as left by a write
+      // that failed half way).
+      _kept = null;
+    }
   }
 
   /// Takes the app's events from [from] on off [calendar].
@@ -273,7 +287,11 @@ final class CalendarSync {
       ErrorLog.instance.record(ErrorSteps.calendarClear, error);
       return false;
     } finally {
-      if (_file.existsSync()) await _file.delete();
+      try {
+        if (_file.existsSync()) await _file.delete();
+      } finally {
+        _kept = null;
+      }
     }
   }
 
