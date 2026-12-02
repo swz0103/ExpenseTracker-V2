@@ -28,12 +28,14 @@ abstract interface class ImportWrites {
   /// Adds [entries], with the [accounts] and [categories] they bring, and
   /// puts each of [marking] in place of the entry of its id (an import's
   /// answer, review 88, R88-1), as one change; the call returned takes
-  /// all of it back (D82).
+  /// all of it back (D82). [marked] is told how many of [marking] were
+  /// marked: one gone or marked meanwhile is not (review 97, R97-5).
   void Function() addAll(
     List<Entry> entries, {
     List<Account> accounts,
     List<Category> categories,
     List<Entry> marking,
+    void Function(int marked)? marked,
   });
 }
 
@@ -53,9 +55,15 @@ typedef ImportUndo = void Function();
 
 /// Adds what [found] holds to [book], its new accounts and categories
 /// with its entries, as one change; the call returned takes it back (D82).
-ImportUndo addImport(ImportWrites book, Import found) => book.addAll(
+/// [marked] is told how many purchases it marked (review 97, R97-5).
+ImportUndo addImport(
+  ImportWrites book,
+  Import found, {
+  void Function(int marked)? marked,
+}) => book.addAll(
   found.entries,
   accounts: found.accounts,
   categories: found.categories,
   marking: found.marking,
+  marked: marked,
 );

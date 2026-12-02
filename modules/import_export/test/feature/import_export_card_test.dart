@@ -153,7 +153,16 @@ void main() {
     files = FakeFiles(saveError: const FormatException('disk full'));
     await open(tester);
     await tap(tester, '匯出 2 筆');
-    expect(find.textContaining('下載失敗：'), findsOneWidget);
+    expect(find.textContaining('匯出失敗：'), findsOneWidget);
+    expect(looks.log, contains('record 下載匯出檔'));
+  });
+
+  testWidgets('review 91, R91-1: a write apart that fails, the sheet '
+      'closed, says so and is recorded', (tester) async {
+    looks.writeError = StateError('匯出檔沒有寫成');
+    await open(tester);
+    await tap(tester, '匯出 2 筆');
+    expect(find.textContaining('匯出失敗：'), findsOneWidget);
     expect(looks.log, contains('record 下載匯出檔'));
   });
 

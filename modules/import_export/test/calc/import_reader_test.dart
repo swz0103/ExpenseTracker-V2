@@ -222,4 +222,38 @@ void main() {
     );
     expect([for (final e in found.entries) e.feeAs], ['房貸利息', null, '房貸利息']);
   });
+
+  test('review 91, R91-7: the latest dated interest, not the latest '
+      'written', () {
+    Entry paid(String id, DateTime day, String feeAs) => Entry(
+      id: id,
+      date: day,
+      type: EntryType.transfer,
+      amount: 1000,
+      account: 'cash',
+      to: 'loan',
+      fee: 10,
+      feeAs: feeAs,
+      category: '',
+    );
+    final book = FakeBook(
+      categories: [
+        Category('房貸利息', 'other', 1),
+        Category('舊利息', 'other', 1),
+        Category(feeCategory, 'other', 1),
+      ],
+      entries: [
+        paid('late', DateTime.utc(2026, 9, 1), '房貸利息'),
+        // Written after, dated before: a payment typed in late.
+        paid('back', DateTime.utc(2026, 8, 1), '舊利息'),
+      ],
+    );
+    final found = importCsv(
+      book,
+      '日期,類型,金額,帳戶,轉入帳戶,手續費\n'
+      '2026-10-01,轉帳,1000,現金,房貸,12\n',
+      fallback: 'cash',
+    );
+    expect(found.entries.single.feeAs, '房貸利息');
+  });
 }
