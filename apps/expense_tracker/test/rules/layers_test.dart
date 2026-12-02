@@ -386,7 +386,7 @@ void main() {
       // Review 66 1: the per-file sign of 支出. D144/D145: the loan's own
       // count and its prepayment's choice kept with the terms (the count's
       // field itself is account_form_periods.dart).
-      'lib/src/features/accounts/model/account_form.dart': 636,
+      'lib/src/features/accounts/model/account_form.dart': 632,
       'lib/src/features/investments/ui/holding_price_chart.dart': 620,
     };
     final excused = <String>{};

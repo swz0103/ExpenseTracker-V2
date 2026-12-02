@@ -10,6 +10,8 @@ import 'package:expense_tracker/src/app/ledger_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
+import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
+import 'package:expense_tracker/src/features/accounts/model/account_form_periods.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
@@ -259,7 +261,106 @@ void main() {
     expect(ledger.loanOf('car')!.prepay, isNull);
     expect(ledger.loanOf('car')!.months, 12);
     final car = _car(ledger);
-    expect((car.periodsPaid, car.plan?.first), (8, 5000));
+    // 30,000 pays periods 8 to 10 in full (review 84, 4): 20,000 over
+    // the 2 left.
+    expect(ledger.entries.all.single.loanPeriod, 10);
+    expect((car.periodsPaid, car.plan?.first), (10, 10000));
     _sameInKernel(ledger);
+  });
+
+  /// The `car` loan after a 縮短年限 of 30,000 for period 8: 20,000 owed
+  /// at 10,000 a month, a term of 10.
+  Ledger shortened() {
+    final ledger = _book();
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.repay(
+        'car',
+        principal: 30000,
+        interest: 0,
+        period: 8,
+      ),
+    )..prepay = LoanPrepay.shorten;
+    _save(form);
+    expect(_car(ledger).term, 10);
+    return ledger;
+  }
+
+  test('R84-1, R84-2: a shortened loan\'s form shows its term, counts '
+      '剩餘期數 against it, and keeps the shortening through a rate edit', () {
+    final ledger = shortened();
+    final car = ledger.account('car');
+    final form = AccountForm(ledger, old: car);
+    expect(form.months, '10');
+    // Left as it is: the terms as kept, the choice live.
+    expect(form.loanTerms!.months, 12);
+    expect(form.loanTerms!.prepay?.kind, LoanPrepay.shorten);
+    expect(form.loanTerms!.changedOn, isNull);
+    // 剩餘期數: 2, as the page says; typed so, 8 paid.
+    expect(form.periods, '8');
+    form.turnPeriods();
+    expect(form.periods, '2');
+    form.periods = '2';
+    expect(form.keptAnchor?.periods, 8);
+    // The rate goes to 1%: the shortening is the months now, the payment
+    // kept: 10,000 a month, the interest the rate adds left for a third
+    // month of a few dollars (not 5,021 over 4).
+    final rated = AccountForm(ledger, old: car)..rate = '1';
+    expect(rated.loanTerms!.months, 10);
+    expect(rated.loanTerms!.prepay?.keep, 10000);
+    final plan = ledger.balanceService
+        .loanProgress(car, terms: rated.loanTerms)
+        .schedule!;
+    expect([plan[0].payment, plan[1].payment], [10000, 10000]);
+    expect(plan.length, 3);
+    expect(plan.last.payment, lessThan(100));
+    // The months changed by hand: as typed, the choice let go.
+    final typed = AccountForm(ledger, old: car)..months = '11';
+    expect((typed.loanTerms!.months, typed.loanTerms!.prepay), (11, null));
+  });
+
+  test('R84-1: a 降低月付金 after a 縮短年限 keeps the shortened term', () {
+    final ledger = shortened();
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.repay(
+        'car',
+        principal: 15000,
+        interest: 0,
+        period: 9,
+      ),
+    );
+    expect(form.prepaid, isNotNull);
+    form.prepay = LoanPrepay.lower;
+    _save(form);
+    final terms = ledger.loanOf('car')!;
+    expect((terms.months, terms.prepay?.kind), (10, LoanPrepay.lower));
+    final car = _car(ledger);
+    expect((car.term, car.periodsPaid, car.owed), (10, 9, 5000));
+    expect([for (final p in car.schedule!) p.payment], [5000]);
+    _sameInKernel(ledger);
+  });
+
+  test('R84-5: a small extra proposes no period and pays none', () {
+    final ledger = _book();
+    ledger.entryCommands.save([_paid('a', 10000, period: 8)]);
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.payInto('car', amount: 2000),
+    );
+    expect((form.loanPeriod, form.prepaid), (null, null));
+    _save(form);
+    expect(_car(ledger).periodsPaid, 8);
+    _sameInKernel(ledger);
+    // Half a period or more proposes the next.
+    final half = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.payInto('car', amount: 5000),
+    );
+    expect(half.loanPeriod, 9);
   });
 }

@@ -42,8 +42,11 @@ extension TransferFields on ComposeForm {
   /// person set it for this loan; else as the entry opened or the draft
   /// has it, while it goes to the same loan; else, for a new repayment,
   /// the loan's next period, as the 記一筆還款 draft proposes it (review
-  /// 82, 1). An entry opened again proposes none: the count reads it in
-  /// the order of its day.
+  /// 82, 1), when the amount pays one: half a period's principal or more
+  /// (review 84, 5). A small extra, or the second part of a split
+  /// payment, proposes none, so the count reads it as one that says none.
+  /// An entry opened again proposes none: the count reads it in the order
+  /// of its day.
   int? get loanPeriod {
     if (_loanOf[this] case (:final loan, :final period) when loan == to) {
       return period;
@@ -54,7 +57,8 @@ extension TransferFields on ComposeForm {
       }
     }
     if (editing != null || !repaysLoan) return null;
-    return ledger.balanceService.loanProgress(ledger.account(to)).nextPeriod;
+    final progress = ledger.balanceService.loanProgress(ledger.account(to));
+    return progress.paysAPeriod(amount) ? progress.nextPeriod : null;
   }
 
   set loanPeriod(int? period) => _loanOf[this] = (loan: to, period: period);
@@ -70,12 +74,23 @@ extension TransferFields on ComposeForm {
 
   /// Whether the person answered the prepayment's question 一般還款
   /// (review 82, 4): saved as a repayment, the loan's terms untouched.
+  /// Answered for an amount of several periods, the period becomes the
+  /// last it pays in full (review 84, 4: arrears caught up, or periods
+  /// paid ahead), and the count steps by them all; the period can still
+  /// be changed.
   bool get plainRepay => _answer?.plain ?? false;
-  set plainRepay(bool plain) => _prepayOf[this] = (
-    loan: to,
-    amount: amount,
-    answer: (kind: null, plain: plain),
-  );
+  set plainRepay(bool plain) {
+    if (plain && repaysLoan && editing == null) {
+      final progress = ledger.balanceService.loanProgress(ledger.account(to));
+      final periods = progress.periodsCoveredBy(amount);
+      if (periods > 1) loanPeriod = progress.periodsPaid + periods;
+    }
+    _prepayOf[this] = (
+      loan: to,
+      amount: amount,
+      answer: (kind: null, plain: plain),
+    );
+  }
 
   /// The answer to the prepayment's question, while it is asked of the
   /// same loan and amount it was given for (review 82, 6): a change of
@@ -119,23 +134,27 @@ extension TransferFields on ComposeForm {
 
   /// The loan's terms once this repayment's prepayment is saved as
   /// [prepay] chose (D145): the choice kept, the months as they are
-  /// (review 82, 3). Null when nothing is prepaid or chosen, and for
-  /// 一般還款.
+  /// (review 82, 3), but for a 降低月付金 over a shortened term, whose
+  /// shortening becomes the loan's months (review 84, 1: the bank lowers
+  /// the payment over the months the shortening left). Null when nothing
+  /// is prepaid or chosen, and for 一般還款.
   LoanTerms? get prepaidTerms {
     final kind = prepay;
     if (kind == null || prepaid == null) return null;
-    final choice = ledger.balanceService
-        .loanProgress(ledger.account(to))
-        .prepayChoice(kind, date);
+    final progress = ledger.balanceService.loanProgress(ledger.account(to));
+    final choice = progress.prepayChoice(kind, date);
     if (choice == null) return null;
     final kept = ledger.loanOf(to);
+    final months = kind == LoanPrepay.lower && progress.shortened
+        ? progress.term
+        : kept?.months;
     return LoanTerms(
       rate: kept?.rate,
-      months: kept?.months,
+      months: months,
       repay: kept?.repay,
       payFrom: kept?.payFrom,
       start: kept?.start,
-      changedOn: kept?.changedOn,
+      changedOn: months == kept?.months ? kept?.changedOn : date,
       anchor: kept?.anchor,
       prepay: choice,
     );
