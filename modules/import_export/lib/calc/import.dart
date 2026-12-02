@@ -28,9 +28,19 @@ final class Import {
     this.estimated = const {},
     this.signs = SpendingSigns.none,
     this.doubtful = const {},
+    this.lines = const [],
   });
 
   final List<Entry> entries;
+
+  /// The line of the file each of [entries] was read from, at the same
+  /// place: what a preview keys a line by, as a reading of the file the
+  /// other way may make more or fewer entries of it (review 83, 3). Empty
+  /// for an import that does not say, each entry then its own place.
+  final List<int> lines;
+
+  /// The line of the file the entry at [place] was read from.
+  int lineOf(int place) => lines.isEmpty ? place : lines[place];
 
   /// The entries, by id, the person decides on (D147): the preview leaves
   /// them unticked and says why. A tick books the entry as it stands in
@@ -54,6 +64,7 @@ final class Import {
       problems: problems,
       estimated: estimated,
       signs: signs,
+      lines: lines,
       doubtful: {
         for (final MapEntry(key: id, value: d) in doubtful.entries)
           id: ids.contains(id) && d.other != null && byId[id] != null
@@ -143,6 +154,11 @@ final class Import {
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
       signs: signs,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
+      lines: [
+        if (lines.isNotEmpty)
+          for (final (i, line) in lines.indexed)
+            if (kept.contains(i)) line,
+      ],
     );
   }
 }
