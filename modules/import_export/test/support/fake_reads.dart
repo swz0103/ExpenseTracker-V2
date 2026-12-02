@@ -40,12 +40,25 @@ final class FakeReads implements ImportReads {
     List<Entry> entries, {
     List<Account> accounts = const [],
     List<Category> categories = const [],
+    List<Entry> marking = const [],
   }) {
     if (refuse) throw StateError('refused');
     book.entries.addAll(entries);
     added.addAll([for (final a in accounts) a.name]);
     added.addAll([for (final c in categories) c.name]);
-    return () => book.entries.removeWhere(entries.contains);
+    final before = <int, Entry>{};
+    for (final e in marking) {
+      final i = book.entries.indexWhere((x) => x.id == e.id);
+      if (i < 0) continue;
+      before[i] = book.entries[i];
+      book.entries[i] = e;
+    }
+    return () {
+      book.entries.removeWhere(entries.contains);
+      for (final MapEntry(key: i, value: e) in before.entries) {
+        book.entries[i] = e;
+      }
+    };
   }
 }
 

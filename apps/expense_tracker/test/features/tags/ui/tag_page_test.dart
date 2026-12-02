@@ -238,4 +238,63 @@ void main() {
       expect(find.text('1,250'), findsNothing, reason: '$path');
     }
   });
+
+  testWidgets('review 88, R88-5: a tag only on 預定 entries is listed, '
+      'counted, opened and offered to merge into', (tester) async {
+    ledger = book();
+    for (final tag in ledger.reportService.tags) {
+      ledger.entryCommands.renameTag(tag, '');
+    }
+    ledger.entryCommands.add(
+      Entry(
+        id: 'plan',
+        date: ledger.today.add(const Duration(days: 30)),
+        type: EntryType.expense,
+        amount: 30000,
+        account: 'bank',
+        category: '交通通勤',
+        note: '機票',
+        tags: const ['日本'],
+      ),
+    );
+    expect(ledger.reportService.tagStats, isEmpty);
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家']);
+    expect(find.textContaining('同一趟旅行或計畫'), findsNothing);
+    expect(find.text('#日本'), findsOneWidget);
+    await go(tester, ['#日本']);
+    expect(find.text('紀錄 · 1 筆'), findsOneWidget);
+  });
+
+  testWidgets('review 94, R94-5: a merchant only on 預定 entries is listed, '
+      'opened and merged into', (tester) async {
+    ledger = book();
+    ledger.entryCommands.add(
+      Entry(
+        id: 'bill',
+        date: ledger.today.add(const Duration(days: 20)),
+        type: EntryType.expense,
+        amount: 1800,
+        account: 'bank',
+        category: '交通通勤',
+        merchant: '台電',
+      ),
+    );
+    expect(
+      ledger.reportService.merchantStats.any((m) => m.$1 == '台電'),
+      isFalse,
+    );
+    expect(ledger.reportService.merchants, contains('台電'));
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家', '商家', '台電']);
+    expect(find.text('紀錄'), findsWidgets);
+    expect(find.textContaining('1,800'), findsWidgets);
+    // Another renamed to it: merged, and said so.
+    await go(tester, ['~返回']);
+    await go(tester, ['星巴克']);
+    final both = {...at('星巴克'), ...at('台電')};
+    await rename(tester, '台電');
+    expect(at('台電'), both);
+    expect(find.text('已把「星巴克」合併到「台電」'), findsOneWidget);
+  });
 }

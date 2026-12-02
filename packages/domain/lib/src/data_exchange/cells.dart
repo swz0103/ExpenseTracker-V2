@@ -119,14 +119,18 @@ final class FlagCell extends CellCodec {
 
 /// Labels: written 家用、早餐; read split at 、 or ; when the cell has
 /// them, so a tag may hold a space, else at spaces, as typed by hand.
+/// A tag written twice is read once, where first written (review 88,
+/// R88-6), as an entry carries each tag once.
 final class TagsCell extends CellCodec {
   const TagsCell();
 
   List<String> read(String text) => [
-    for (final t in text.split(
-      RegExp(text.contains(RegExp('[;；、]')) ? r'[;；、]+' : r'\s+'),
-    ))
-      if (t.trim().isNotEmpty) t.trim(),
+    ...{
+      for (final t in text.split(
+        RegExp(text.contains(RegExp('[;；、]')) ? r'[;；、]+' : r'\s+'),
+      ))
+        if (t.trim().isNotEmpty) t.trim(),
+    },
   ];
 
   /// [tags] joined by 、; a single tag holding a space gets a 、 after it,
