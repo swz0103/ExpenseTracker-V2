@@ -2,6 +2,8 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/recurring_messages.dart'
+    show unratedItemsWords;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -183,6 +185,8 @@ void main() {
     await go(tester, ['更多', '定期交易', '固定支出/年 ›']);
     expect(tester.takeException(), isNull);
     expect(find.text('訂閱與固定支出'), findsWidgets);
-    expect(find.text('還沒有固定支出'), findsOneWidget);
+    // Not 「還沒有固定支出」: the item waits for a rate (R83-4).
+    expect(find.text('還沒有固定支出'), findsNothing);
+    expect(find.text(unratedItemsWords(1)), findsOneWidget);
   });
 }

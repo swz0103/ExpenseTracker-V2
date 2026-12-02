@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
+import 'package:expense_tracker/src/features/recurring/model/recurring_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
@@ -254,6 +255,40 @@ void main() {
       expect(json['movedBack'], '2026-02-01');
       expect(recurringFromJson(json).movedBack, d(2026, 2, 1));
       expect(recurringToJson(item).containsKey('movedBack'), isFalse);
+    });
+
+    test('R83-1: moved to 2/28, then the item renamed: March is still '
+        'booked on 3/25', () {
+      var now = d(2026, 3, 1);
+      final ledger = ledgerOf(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
+        categories: [Category('居家', 'home', 0xFF5C9A83)],
+        recurring: [rent(23)],
+      );
+      Entry paidOn(DateTime day) => Entry(
+        id: 'paid',
+        date: day,
+        type: EntryType.expense,
+        amount: 1000,
+        account: 'bank',
+        category: '居家',
+        recurring: 'r',
+      );
+      ledger.entryCommands.add(paidOn(d(2026, 3, 1)));
+      ledger.entryCommands.save([paidOn(d(2026, 2, 28))], replacing: ['paid']);
+      final form = RecurringForm(ledger, old: ledger.recurring.byId('r'))
+        ..name = '房租（新）';
+      ledger.recurringCommands.saveRecurring(form.build());
+      expect(ledger.recurring.byId('r')!.movedBack, d(2026, 2, 1));
+      now = d(2026, 3, 25);
+      ledger.checkDay();
+      expect(ledger.recurringCommands.bookDue().booked, 1);
+      expect([for (final e in ledger.entries.all) e.date]..sort(), [
+        d(2026, 2, 28),
+        d(2026, 3, 23),
+      ]);
     });
 
     test('11/1 charged a day early, 10/31: November is not booked again', () {
