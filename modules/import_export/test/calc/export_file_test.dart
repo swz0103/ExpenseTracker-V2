@@ -51,6 +51,37 @@ void main() {
     expect([for (final e in all) e.id], ['a']);
   });
 
+  test('全部 is the book\'s months held, read by day without a copy', () {
+    final all = exportEntries(
+      book,
+      ExportSpan.all,
+      today: book.today,
+      from: book.today,
+      to: book.today,
+    );
+    // Oldest day first, a day's in the order written: what toCsv writes
+    // from the entries as written.
+    expect([for (final e in all) e.id], ['a', 'b', 'c', 'd', 'e']);
+    expect(all.length, 5);
+    expect(
+      [for (var i = 0; i < all.length; i++) all[i].id],
+      ['a', 'b', 'c', 'd', 'e'],
+    );
+    expect([for (final e in all.sublist(1, 4)) e.id], ['b', 'c', 'd']);
+    // Every span of it, across months, as read one by one.
+    for (var from = 0; from <= all.length; from++) {
+      for (var to = from; to <= all.length; to++) {
+        expect(
+          [for (final e in all.sublist(from, to)) e.id],
+          [for (var i = from; i < to; i++) all[i].id],
+        );
+      }
+    }
+    expect(() => all[5], throwsRangeError);
+    expect(() => all[0] = all[1], throwsUnsupportedError);
+    expect(() => all.length = 0, throwsUnsupportedError);
+  });
+
   test('each span is read from the months it covers, a year whole, '
       '預定 entries too', () {
     expect(ids(ExportSpan.month), ['d']);

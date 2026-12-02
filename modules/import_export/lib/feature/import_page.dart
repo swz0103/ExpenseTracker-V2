@@ -234,29 +234,60 @@ class _ImportPageState extends State<ImportPage> {
       return;
     }
     // Told with 復原, which takes the import back, not asked first (D82).
-    showUndo(context, importDoneWords(chosen.entries.length, marked), undo);
+    if (chosen.entries.isEmpty && marked == 0) {
+      // Nothing changed: said so, with no 復原 that would do nothing
+      // (review 100, R100-7).
+      showNote(context, importNothingMarkedWords);
+    } else {
+      showUndo(context, importDoneWords(chosen.entries.length, marked), undo);
+    }
     Navigator.of(context).pop();
   }
 
-  /// Ticks the entry at [index], or unticks it, by its line. A purchase
-  /// of the file unticked unticks its refunds in the file; a refund
-  /// ticked ticks its purchase: one is not booked without the other
-  /// (review 91, R91-4).
-  void _toggle(int index) => setState(() {
-    final found = _found!;
-    final line = found.lineOf(index);
-    _leftAsDoubtful.remove(line);
-    if (_left.remove(line)) {
-      if (found.purchaseOfPlace(index) case final purchase?) {
-        _left.remove(found.lineOf(purchase));
+  /// Whether the entry at [index] is booked by 匯入: shown as what
+  /// [_chosen] keeps, so a refund whose purchase of the file is left out
+  /// never shows ticked, after a re-read or a flip of the file's signs
+  /// too (review 100, R100-2).
+  bool _ticked(int index) {
+    final ids = _tickedIds ??= {
+      for (final e in _chosen?.entries ?? const <Entry>[]) e.id,
+    };
+    return ids.contains(_found!.entries[index].id);
+  }
+
+  /// The ids [_chosen] keeps, worked out once a build: every change of
+  /// what is ticked goes through [setState], which drops them.
+  Set<String>? _tickedIds;
+
+  @override
+  void setState(VoidCallback fn) {
+    _tickedIds = null;
+    super.setState(fn);
+  }
+
+  /// Ticks the entry at [index], or unticks it, as shown. A purchase of
+  /// the file unticked unticks its refunds in the file; a refund ticked
+  /// ticks its purchase: one is not booked without the other (review 91,
+  /// R91-4).
+  void _toggle(int index) {
+    final ticked = _ticked(index);
+    setState(() {
+      final found = _found!;
+      final line = found.lineOf(index);
+      _leftAsDoubtful.remove(line);
+      if (ticked) {
+        _left.add(line);
+        for (final refund in found.refundsOfPlace(index)) {
+          _left.add(found.lineOf(refund));
+        }
+      } else {
+        _left.remove(line);
+        if (found.purchaseOfPlace(index) case final purchase?) {
+          _left.remove(found.lineOf(purchase));
+        }
       }
-    } else {
-      _left.add(line);
-      for (final refund in found.refundsOfPlace(index)) {
-        _left.add(found.lineOf(refund));
-      }
-    }
-  });
+    });
+  }
 
   /// Books the line of [id] the other way, and ticks it (D147).
   void _flipLine(String id, int index) => setState(() {
@@ -522,7 +553,7 @@ class _ImportPageState extends State<ImportPage> {
 
   Widget _row(Entry e, int i, {String? reason}) {
     final looks = widget.book.looks;
-    final ticked = !_left.contains(_found!.lineOf(i));
+    final ticked = _ticked(i);
     // Its category, and whether its worth at home is an estimate (D123).
     final detail = [
       ?reason,

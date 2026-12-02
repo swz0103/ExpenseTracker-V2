@@ -2,6 +2,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
 import 'package:design/display/date.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/visit_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -292,7 +293,10 @@ void main() {
     // Not been yet: 0 visits and the day it is planned for (R97-3).
     expect(
       find.text(
-        '還沒去過 · 預定 ${formatMd(ledger.today.add(const Duration(days: 20)))}',
+        visitsLine(
+          today: ledger.today,
+          next: ledger.today.add(const Duration(days: 20)),
+        ),
       ),
       findsOneWidget,
     );
@@ -319,5 +323,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(at('#1 咖啡'), mine);
     expect(at('1 咖啡'), isEmpty);
+  });
+
+  testWidgets('review 100, R100-5: a rename into a merchant only on income '
+      'is told as the merge it is', (tester) async {
+    ledger = book();
+    ledger.entryCommands.add(
+      Entry(
+        id: 'pay',
+        date: ledger.today,
+        type: EntryType.income,
+        amount: 50000,
+        account: 'bank',
+        category: ledger.categories.forEntries(income: true).first.name,
+        merchant: '公司',
+      ),
+    );
+    final both = {...at('星巴克'), ...at('公司')};
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家', '商家', '星巴克']);
+    await rename(tester, '公司');
+    expect(at('公司'), both);
+    expect(find.text('已把「星巴克」合併到「公司」'), findsOneWidget);
   });
 }
