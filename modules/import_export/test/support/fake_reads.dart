@@ -118,6 +118,9 @@ final class FakeLooks {
   String? account;
   DateTime? day;
 
+  /// What writing an export apart throws, when anything.
+  Error? writeError;
+
   ImportLooks get looks => ImportLooks(
     ensureAccount: (context, book) async {
       log.add('ensure');
@@ -158,6 +161,9 @@ final class FakeLooks {
     readApart: (text) async => readCsvText(text),
     sliceDue: () =>
         () => false,
-    writeApart: (export) async => writeExport(export),
+    writeApart: (export) async {
+      if (writeError case final error?) throw error;
+      return writeExport(export);
+    },
   );
 }
