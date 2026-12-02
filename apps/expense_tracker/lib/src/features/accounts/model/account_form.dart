@@ -43,7 +43,7 @@ final class AccountForm {
       principal = '${old?.principal ?? ''}',
       color = old?.color,
       rate = rateText(_termsOf(ledger, old)?.rate),
-      months = '${_termsOf(ledger, old)?.months ?? ''}',
+      months = '${_monthsOf(ledger, old) ?? ''}',
       repay = _termsOf(ledger, old)?.repay ?? LoanRepay.even,
       payFrom = _termsOf(ledger, old)?.payFrom,
       start = old == null ? null : ledger.balanceService.loanStart(old),
@@ -54,6 +54,18 @@ final class AccountForm {
   /// The terms [old]'s loan keeps (D142); null for a new account.
   static LoanTerms? _termsOf(Ledger ledger, Account? old) =>
       old == null ? null : ledger.loanOf(old.id);
+
+  /// The months [old]'s loan runs as it stands: as kept, or for a term a
+  /// 縮短年限 shortened, the shortened term (review 84, 1 and 2), which
+  /// the form shows and counts 剩餘期數 against, and which becomes the
+  /// loan's months when its terms are changed.
+  static int? _monthsOf(Ledger ledger, Account? old) {
+    final kept = _termsOf(ledger, old);
+    if (old == null || kept?.prepay?.kind != LoanPrepay.shorten) {
+      return kept?.months;
+    }
+    return ledger.balanceService.loanProgress(old).term ?? kept?.months;
+  }
 
   /// The balance as it was when the form opened: left so, saving neither
   /// adjusts it nor sets it.
@@ -201,31 +213,46 @@ final class AccountForm {
     return loan && n != null && n > 0 ? n : null;
   }
 
-  /// The loan's terms as typed; null for any other account.
+  /// The loan's terms as typed; null for any other account. Left as they
+  /// are, the months as kept; changed, as typed, so a shortened term
+  /// changed keeps its shortening as its months (review 84, 1).
   LoanTerms? get loanTerms => loan
       ? LoanTerms(
           rate: typedRate,
-          months: typedMonths,
+          months: _termsChanged || old == null
+              ? typedMonths
+              : ledger.loanOf(old!.id)?.months,
           repay: repay,
           payFrom: payFrom,
           start: _keptStart,
           changedOn: _changedOn,
           anchor: keptAnchor,
-          // A prepayment's choice holds while the terms it was made on do.
-          prepay: _termsChanged
-              ? null
-              : old == null
-              ? null
-              : ledger.loanOf(old!.id)?.prepay,
+          prepay: _keptPrepay,
         )
       : null;
+
+  /// A prepayment's choice holds while the terms it was made on do; a
+  /// shortened term's also across a change of rate alone (review 84, 1):
+  /// the bank keeps the payment, and the term follows what is owed.
+  LoanPrepayChoice? get _keptPrepay {
+    final account = old;
+    if (account == null) return null;
+    final kept = ledger.loanOf(account.id);
+    if (!_termsChanged) return kept?.prepay;
+    final rateOnly =
+        typedMonths == _monthsOf(ledger, account) &&
+        (kept?.repay ?? LoanRepay.even) == repay;
+    return rateOnly && kept?.prepay?.kind == LoanPrepay.shorten
+        ? kept?.prepay
+        : null;
+  }
 
   bool get _termsChanged {
     final account = old;
     if (account == null) return false;
     final kept = ledger.loanOf(account.id);
     return kept?.rate != typedRate ||
-        kept?.months != typedMonths ||
+        _monthsOf(ledger, account) != typedMonths ||
         (kept?.repay ?? LoanRepay.even) != repay;
   }
 
