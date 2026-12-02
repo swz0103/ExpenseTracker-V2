@@ -53,6 +53,21 @@ void main() {
         ),
       ],
     );
+    // The days in force: the old ones before the change, the new after.
+    expect(
+      (
+        changed.closingDayOn(BusinessDate(2028, 4, 4)),
+        changed.dueDayOn(BusinessDate(2028, 4, 4)),
+      ),
+      (25, 10),
+    );
+    expect(
+      (
+        changed.closingDayOn(BusinessDate(2028, 4, 5)),
+        changed.dueDayOn(BusinessDate(2028, 4, 5)),
+      ),
+      (5, 20),
+    );
     final march = changed.cycleFor(BusinessDate(2028, 3, 10));
     expect(march.startsAfter, BusinessDate(2028, 2, 25));
     expect(march.closesOn, BusinessDate(2028, 3, 25));
