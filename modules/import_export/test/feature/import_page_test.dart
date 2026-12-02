@@ -354,23 +354,22 @@ void main() {
 
     testWidgets('R84-9: one the same as a purchase kept with no mark starts '
         'ticked as its refund, with why', (tester) async {
-      book.entries.add(
-        Entry(
-          id: 'f',
-          date: DateTime.utc(2026, 10, 4),
-          type: EntryType.expense,
-          amount: 45,
-          account: 'cash',
-          category: '飲食日常',
-          merchant: '測試小舖',
-        ),
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
       );
+      book.entries.add(held);
       await pasted(tester, signed);
-      expect(find.textContaining(importMaybeBookedWords), findsOneWidget);
+      expect(find.textContaining(importMaybeBookedWords(held)), findsOneWidget);
       expect(find.text('匯入 4 筆'), findsOneWidget);
       expect(find.text(importReadAsWords(spending: true)), findsNothing);
       // Unticked, it is left: the purchase it may have been booked as.
-      final why = find.textContaining(importMaybeBookedWords);
+      final why = find.textContaining(importMaybeBookedWords(held));
       await tester.tap(why);
       await tester.pumpAndSettle();
       expect(find.text('匯入 3 筆'), findsOneWidget);
@@ -379,5 +378,64 @@ void main() {
       await tap(tester, '匯入 4 筆');
       expect(book.entries.where((e) => e.refundOf == 'f').single.amount, 45);
     });
+
+    testWidgets('R88-1: left out, the import marks the purchase as that '
+        'line', (tester) async {
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
+      );
+      book.entries.add(held);
+      await pasted(tester, signed);
+      await tester.tap(find.textContaining(importMaybeBookedWords(held)));
+      await tester.pumpAndSettle();
+      await tap(tester, '匯入 3 筆');
+      expect(
+        book.entries.singleWhere((e) => e.id == 'f').mark,
+        EntryMark.readAsSpending,
+      );
+      expect(book.entries.where((e) => e.refundOf == 'f'), isEmpty);
+    });
+
+    testWidgets('R94-2: with only answers to keep, the button and the note '
+        'say so, not 匯入 0 筆', (tester) async {
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
+      );
+      book.entries.add(held);
+      // Tall enough for every line to be drawn.
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pasted(tester, signed);
+      // Every line left out: the three purchases and the asked one.
+      final ticks = find.byType(TickSwitch);
+      expect(ticks, findsNWidgets(4));
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(ticks.at(i));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('沒有勾選的紀錄'), findsNothing);
+      await tap(tester, importMarkOnlyWords(1));
+      expect(find.text(importDoneWords(0, 1)), findsOneWidget);
+      expect(find.text('已記下 1 筆消費是改記的'), findsOneWidget);
+      expect(book.entries.single.mark, EntryMark.readAsSpending);
+    });
+  });
+
+  test('R94-2: the note names what was added and what was noted', () {
+    expect(importDoneWords(3, 0), '已匯入 3 筆紀錄');
+    expect(importDoneWords(3, 1), '已匯入 3 筆紀錄，並記下 1 筆消費是改記的');
+    expect(importMarkOnlyWords(2), '記下 2 筆是改記的');
   });
 }

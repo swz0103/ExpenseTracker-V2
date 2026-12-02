@@ -131,22 +131,36 @@ final class WholeBookReads {
   String? latestTag() {
     Entry? latest;
     for (final e in countedOn(all, today)) {
-      if (e.tags.isEmpty) continue;
+      if (e.tags.isEmpty || e.isRefund) continue;
       if (latest == null || e.date.isAfter(latest.date)) latest = e;
     }
     return latest?.tags.first;
   }
 
   List<(int, List<String>)> tagsByYear() {
+    // A refund's day only for a tag on refunds alone (review 88, R88-4).
     final last = <String, DateTime>{};
+    final refunded = <String, DateTime>{};
     for (final e in all) {
       for (final tag in e.tags) {
-        final seen = last[tag];
-        if (seen == null || e.date.isAfter(seen)) last[tag] = e.date;
+        final days = e.isRefund ? refunded : last;
+        last.putIfAbsent(tag, () => DateTime.utc(0));
+        final seen = days[tag];
+        if (seen == null || e.date.isAfter(seen)) days[tag] = e.date;
       }
     }
+    for (final tag in last.keys) {
+      if (last[tag] == DateTime.utc(0)) last[tag] = refunded[tag]!;
+    }
+    // Ties of days in the order first written (review 88, R88-7).
+    final written = [...last.keys];
     final tags = last.keys.toList()
-      ..sort((a, b) => last[b]!.compareTo(last[a]!));
+      ..sort((a, b) {
+        final byDay = last[b]!.compareTo(last[a]!);
+        return byDay != 0
+            ? byDay
+            : written.indexOf(a).compareTo(written.indexOf(b));
+      });
     final years = <int, List<String>>{};
     for (final tag in tags) {
       (years[last[tag]!.year] ??= []).add(tag);
@@ -162,7 +176,15 @@ final class WholeBookReads {
     ]..sort(newestFirst(ledger.entries));
     if (entries.isEmpty) return null;
     final counted = countedOn(entries, today).toList();
-    final span = counted.isEmpty ? entries : counted;
+    final bought = [
+      for (final e in counted)
+        if (!e.isRefund) e,
+    ];
+    final span = bought.isNotEmpty
+        ? bought
+        : counted.isNotEmpty
+        ? counted
+        : entries;
     var spent = 0;
     var income = 0;
     final byCategory = <String, int>{};

@@ -50,8 +50,10 @@ final class ImportReader {
   /// The lines the person decides on (D147), by entry id.
   final _doubtful = <String, DoubtfulLine>{};
 
-  /// Those of [_doubtful] the preview starts ticked (R84-9).
-  final _ticked = <String>{};
+  /// The refunds read of a purchase the book holds as this very line with
+  /// no mark (R84-9), by entry id: that purchase, asked about once the
+  /// whole file is read ([_stillMaybe]).
+  final _maybe = <String, Entry>{};
 
   /// The entries read by their 編號 in the file, for a later refund.
   final _byFileId = <String, Entry>{};
@@ -381,13 +383,22 @@ final class ImportReader {
     // A reversal of a purchase the book holds as this very line, with no
     // mark and no refund, may be that line booked as spending by a D147
     // build before the mark (R84-9): still read as the refund, ticked,
-    // and asked about, never left silent.
-    final maybeBooked =
+    // and asked about, never left silent. Only the purchase it refunds
+    // is that line (review 88, R88-3).
+    final twin =
         made.isRefund &&
-        named == LineKind.expense &&
-        signs == SpendingSigns.signed &&
-        cell(ExchangeColumn.refundOf).isEmpty &&
-        _heldUnmarked(day, account, amount, note);
+            named == LineKind.expense &&
+            signs == SpendingSigns.signed &&
+            cell(ExchangeColumn.refundOf).isEmpty
+        ? _heldUnmarked(
+            made.refundOf!,
+            day,
+            account,
+            amount,
+            note,
+            cell(ExchangeColumn.merchant),
+          )
+        : null;
     if (made.isRefund) {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
       (_refundsRead[made.refundOf!] ??= []).add(made);
@@ -396,10 +407,7 @@ final class ImportReader {
     if (_spendingIndex case final index? when _isSpending(made)) {
       _place(index, made);
     }
-    if (maybeBooked) {
-      _doubtful[made.id] = (reason: importMaybeBookedWords, other: null);
-      _ticked.add(made.id);
-    }
+    if (twin != null) _maybe[made.id] = twin;
     if (other != null) {
       _doubtful[made.id] = otherFailure == null
           ? (reason: importPositiveSpendingWords, other: other)
@@ -451,32 +459,44 @@ final class ImportReader {
     return true;
   }
 
-  /// Whether the book holds spending of [day], [account], [amount] and
-  /// [note] ([sameEntryKey]) with no mark, nothing given back of it in the
-  /// book or by a line before (R84-9).
-  bool _heldUnmarked(DateTime day, String account, int amount, String note) {
-    final key = sameEntryKey(
-      Entry(
-        id: '',
-        date: day,
-        type: EntryType.expense,
-        amount: amount,
-        account: account,
-        note: note,
-      ),
+  /// The purchase [id] a refund read takes back, when the book holds it
+  /// as the line of [day], [account], [amount], [note] and [shop] would
+  /// have been booked as spending ([sameEntryKey], the shop too), with no
+  /// mark and nothing given back of it in the book or by a line before
+  /// (R84-9, review 88, R88-3); else null.
+  Entry? _heldUnmarked(
+    String id,
+    DateTime day,
+    String account,
+    int amount,
+    String note,
+    String shop,
+  ) {
+    final held = book.entry(id);
+    if (held == null ||
+        held.mark != null ||
+        held.merchant != shop ||
+        book.refundsOf(id).isNotEmpty ||
+        (_refunded[id] ?? 0) != 0) {
+      return null;
+    }
+    final line = Entry(
+      id: '',
+      date: day,
+      type: EntryType.expense,
+      amount: amount,
+      account: account,
+      note: note,
     );
-    // Exception to as-of-today: a duplicate check looks at every entry
-    // written.
-    return book
-        .inMonth(day.year, day.month)
-        .any(
-          (e) =>
-              e.mark == null &&
-              sameEntryKey(e) == key &&
-              book.refundsOf(e.id).isEmpty &&
-              (_refunded[e.id] ?? 0) == 0,
-        );
+    return sameEntryKey(held) == sameEntryKey(line) ? held : null;
   }
+
+  /// Whether [twin] may still be a line booked as spending, the whole
+  /// file read: not when the file's own purchase lines were matched to
+  /// every entry of the book the same as it (review 88, R88-2), as then
+  /// the file holds that purchase and the line is its refund.
+  bool _stillMaybe(Entry twin) =>
+      (_matched[sameEntryKey(twin)] ?? 0) < sameEntriesIn(book.inMonth, twin);
 
   /// The line being read as spending, beside its reading as income, when
   /// the person decides which (D147); null for any other line.
@@ -596,7 +616,14 @@ final class ImportReader {
       final index = _spendingIndex ??= _indexSpending();
       Entry? latestOf(String? at) =>
           _latestRefundable(index[(account, at)], day, amount);
+      // A positive 支出 of a signed file takes back its exact twin first,
+      // the one the R84-9 question is about, whatever was written before
+      // it that day (review 94, R94-1).
+      final twin = sameShop && signs == SpendingSigns.signed
+          ? _twinOf(index[(account, shop)]?[day], day, account, amount, note)
+          : null;
       final found =
+          twin ??
           (shop.isEmpty ? null : latestOf(shop)) ??
           (sameShop ? null : latestOf(null));
       if (found == null) return importNoOriginalWords;
@@ -642,6 +669,40 @@ final class ImportReader {
       refundOf: original.id,
       home: home,
     );
+  }
+
+  /// Of [spent], one day's spending at a shop, the book's purchase the
+  /// line of [day], [account], [amount] and [note] would have been booked
+  /// as ([sameEntryKey]), with no mark and nothing given back of it yet:
+  /// the first written; null when none.
+  Entry? _twinOf(
+    List<Entry>? spent,
+    DateTime day,
+    String account,
+    int amount,
+    String note,
+  ) {
+    if (spent == null) return null;
+    final key = sameEntryKey(
+      Entry(
+        id: '',
+        date: day,
+        type: EntryType.expense,
+        amount: amount,
+        account: account,
+        note: note,
+      ),
+    );
+    for (final e in spent) {
+      if (e.mark == null &&
+          sameEntryKey(e) == key &&
+          book.entry(e.id) != null &&
+          book.refundsOf(e.id).isEmpty &&
+          (_refunded[e.id] ?? 0) == 0) {
+        return e;
+      }
+    }
+    return null;
   }
 
   /// Spending a refund may take back.
@@ -850,6 +911,11 @@ final class ImportReader {
         }
       }
     }
+    // Asked about once the whole file is read (review 88, R88-2).
+    final held = {
+      for (final e in kept)
+        if (_maybe[e.id] case final twin? when _stillMaybe(twin)) e.id: twin,
+    };
     yield Import(
       kept,
       _skipped,
@@ -864,11 +930,13 @@ final class ImportReader {
       problems: _problems,
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
-      doubtful: {for (final e in kept) e.id: ?_doubtful[e.id]},
-      ticked: {
+      doubtful: {
+        for (final e in kept) e.id: ?_doubtful[e.id],
         for (final e in kept)
-          if (_ticked.contains(e.id)) e.id,
+          if (held[e.id] case final twin?)
+            e.id: (reason: importMaybeBookedWords(twin), other: null),
       },
+      held: held,
       lines: keptLines,
     );
   }

@@ -36,6 +36,22 @@ void main() {
     dataSource: _Nowhere(),
   );
 
+  test('review 88, R88-6: an entry carrying a tag twice loads it once', () {
+    final form = ComposeForm(book(), type: EntryType.expense)
+      ..load(
+        Entry(
+          id: 'x',
+          date: DateTime.utc(2026, 9, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'bank',
+          category: '飲食',
+          tags: const ['旅行', '家用', '旅行'],
+        ),
+      );
+    expect(form.tags, ['旅行', '家用']);
+  });
+
   test('a new expense starts on the first account, today', () {
     final form = ComposeForm(book(), type: EntryType.expense);
     expect(form.mode, ComposeMode.expense);
