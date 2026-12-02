@@ -3,9 +3,8 @@
 // string and number is written out, none taken from the code or demo data.
 import 'package:domain/data_exchange.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/app/ledger_import_reads.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
 import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 

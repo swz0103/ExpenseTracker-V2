@@ -6,14 +6,19 @@ import '../core/messages/validation_messages.dart';
 import '../core/navigation/nav.dart';
 import '../features/accounts/forms/account_editor.dart' as accounts;
 import '../features/accounts/forms/reconcile_sheet.dart';
+import '../features/backup/model/backup_manager.dart';
 
 /// The book as a module's page reads and changes it ([BookView],
 /// [BookEdits]), over the app's [ledger]: the one place a module's page
 /// reaches the ledger, and only for what the shell's interfaces name.
 final class LedgerBook implements BookView, BookEdits {
-  const LedgerBook(this.ledger);
+  const LedgerBook(this.ledger, {this.files});
 
   final Ledger ledger;
+
+  /// Where files are read from and saved to, for 匯入與匯出; null where
+  /// the phone (or a preview) has none.
+  final BackupManager? files;
 
   BookAccount _view(Account a) {
     final terms = ledger.loanOf(a.id);
@@ -151,10 +156,13 @@ final class LedgerBook implements BookView, BookEdits {
   /// kept for it is kept across rebuilds (review 71, 1).
   @override
   bool operator ==(Object other) =>
-      other is LedgerBook && identical(other.ledger, ledger);
+      other is LedgerBook &&
+      identical(other.ledger, ledger) &&
+      identical(other.files, files);
 
   @override
-  int get hashCode => identityHashCode(ledger);
+  int get hashCode =>
+      Object.hash(identityHashCode(ledger), identityHashCode(files));
 }
 
 /// The app frame as a module's page asks it ([ShellNav]), over the app's
