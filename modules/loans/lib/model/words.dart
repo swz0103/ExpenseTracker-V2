@@ -69,6 +69,11 @@ abstract final class LoansWords {
   /// The periods paid ahead and held for their payment days (D151).
   static String paidAhead(int periods) => '預繳 $periods 期';
 
+  /// A repayment that paid [periods] ahead and more (review 103, 5): the
+  /// rest, [amount], counted as principal paid ahead.
+  static String paidAheadAndPrepaid(int periods, String amount) =>
+      '預繳 $periods 期，其餘 $amount 提前還本金（降低月付金）';
+
   /// A loan with no count of its own (D144): what the page asks.
   static const askPeriods = '填入目前已繳期數，計算會更準';
   static const reconcile = '對帳';
