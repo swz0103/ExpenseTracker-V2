@@ -62,6 +62,8 @@ final class LoanProgress extends LoanStanding {
   /// balance ends ([shortened]).
   int get periodsPaid {
     final day = dayOf(today);
+    // Paid off: every period is paid (review 99, 2); a shortened term's
+    // are those settled and those paid ahead.
     var said = 0;
     for (final m in marks) {
       final on = dayOf(m.day);
@@ -69,16 +71,35 @@ final class LoanProgress extends LoanStanding {
       if (anchor != null && on.isBefore(dayOf(anchor!.asOf))) continue;
       said = max(said, m.period);
     }
-    return _capped(max(_count.settled, said));
+    final count = _capped(max(_count.settled, said));
+    if (!paidOff) return count;
+    if (!shortened && months != null) return max(count, months!);
+    return count + _count.ahead;
   }
 
+  /// Whether nothing is owed (review 99, 2 and 7): what the book owes,
+  /// below nothing when overpaid, read as nothing.
+  bool get paidOff => owed != null && owed! <= 0;
+
   /// The periods paid ahead and held for their payment days (預繳, D151):
-  /// each is settled once its payment day comes.
-  int get paidAhead => _count.ahead;
+  /// each is settled once its payment day comes. None once paid off, and
+  /// never more than the periods left.
+  int get paidAhead {
+    if (paidOff) return 0;
+    final term = months;
+    final ahead = _count.ahead;
+    return term == null || shortened
+        ? ahead
+        : min(ahead, max(0, term - periodsPaid));
+  }
+
+  /// [settledPeriods] of this loan, worked out once for it (review 99, 9):
+  /// it is immutable, and each figure of its page reads the count.
+  LoanCount get _count => _counts[this] ??= _countNow;
 
   /// [settledPeriods] of this loan: with an [anchor], from it; without,
   /// as [loanCount] reads it.
-  LoanCount get _count {
+  LoanCount get _countNow {
     final day = dayOf(today);
     final tagged = _tagged;
     final from = anchor == null ? null : dayOf(anchor!.asOf);
@@ -101,7 +122,7 @@ final class LoanProgress extends LoanStanding {
       repay: repay,
       keepFrom: prepay?.on,
       keep: shortened ? prepay!.keep : null,
-      paidOff: (owed ?? 1) <= 0,
+      paidOff: paidOff,
     );
   }
 
@@ -186,13 +207,14 @@ final class LoanProgress extends LoanStanding {
 
   /// The periods from [nextPeriod] on a repayment of [principal], its
   /// interest apart, pays in full (review 84, 4), each with a tenth's
-  /// slack as [prepaidBy] allows; at least one.
+  /// slack as [prepaidBy] allows; at least one. Those paid ahead are
+  /// passed over (review 99, 5).
   int periodsCoveredBy(int principal) {
     final periods = schedule;
     if (periods == null || repay == LoanRepay.interest) return 1;
     var asked = 0;
     var n = 0;
-    for (final p in periods) {
+    for (final p in periods.skip(paidAhead)) {
       if (asked + p.principal > principal + p.principal ~/ 10) break;
       asked += p.principal;
       n++;
@@ -233,15 +255,19 @@ final class LoanProgress extends LoanStanding {
     );
   }
 
-  /// The period a repayment made now pays: the first not yet paid.
-  int get nextPeriod => periodsPaid + 1;
+  /// The period a repayment made now pays: the first not yet paid nor
+  /// paid ahead (review 99, 5).
+  int get nextPeriod => periodsPaid + paidAhead + 1;
 
   /// The payment days come before [today] that [periodsPaid] does not
-  /// cover; never below nothing.
+  /// cover; never below nothing, none once paid off, and none past the
+  /// term's last (review 99, 9).
   int get overdue {
     final yesterday = dayOf(today).subtract(const Duration(days: 1));
-    if (start == null && anchor == null) return 0;
-    return max(0, _dueBy(yesterday) - periodsPaid);
+    if ((start == null && anchor == null) || paidOff) return 0;
+    var due = _dueBy(yesterday);
+    if (months case final term? when !shortened) due = min(due, term);
+    return max(0, due - periodsPaid);
   }
 
   /// What is owed as the bank has it (review 78, 3): [owed], plus the
@@ -249,7 +275,9 @@ final class LoanProgress extends LoanStanding {
   /// it were principal, estimated month by month from what was owed
   /// before each.
   int? get owedTruly {
-    final now = owed;
+    // Overpaid reads as nothing owed, in the app and the kernel alike
+    // (review 99, 7).
+    final now = owed == null ? null : max(0, owed!);
     if (now == null || whole.isEmpty || repay == LoanRepay.interest) {
       return now;
     }
@@ -304,7 +332,8 @@ final class LoanProgress extends LoanStanding {
   /// paid; with a shortened term ([shortened], D145) at
   /// the payment the bank keeps, until it is paid off. Null while a term
   /// is missing, or once it is over.
-  List<LoanPeriod>? get schedule => _scheduleAfter(periodsPaid, _count.held);
+  List<LoanPeriod>? get schedule =>
+      paidOff ? null : _scheduleAfter(periodsPaid, _count.held);
 
   List<LoanPeriod>? _scheduleAfter(int paid, [int plus = 0]) {
     final term = months;
@@ -337,8 +366,13 @@ final class LoanProgress extends LoanStanding {
   }
 
   /// This month's payment, split into interest and principal (D131); the
-  /// first month of the loan before any count.
-  LoanPeriod? get thisPeriod => schedule?.first;
+  /// first month of the loan before any count. Past the periods paid ahead
+  /// (review 99, 5): the first a repayment made now pays.
+  LoanPeriod? get thisPeriod {
+    final periods = schedule;
+    if (periods == null || periods.isEmpty) return null;
+    return periods[min(paidAhead, periods.length - 1)];
+  }
 
   /// The principal beyond what [period] and the periods before it not yet
   /// paid ask, when a repayment of [principal] pays more than that by over
@@ -347,11 +381,13 @@ final class LoanProgress extends LoanStanding {
   int? prepaidBy(int principal, int period) {
     final periods = schedule;
     if (periods == null || repay == LoanRepay.interest) return null;
-    final paidBefore = periodsPaid;
+    // The periods paid ahead are paid (review 99, 5).
+    final paid = periodsPaid;
+    final paidBefore = paid + paidAhead;
     var asked = 0;
     for (var k = paidBefore; k < max(period, paidBefore + 1); k++) {
-      if (k - paidBefore >= periods.length) break;
-      asked += periods[k - paidBefore].principal;
+      if (k - paid >= periods.length) break;
+      asked += periods[k - paid].principal;
     }
     final extra = principal - asked;
     return extra > asked ~/ 10 && extra > 0 ? extra : null;
@@ -389,3 +425,6 @@ List<LoanRepayment> _byDay(List<LoanRepayment> repayments) {
     });
   return [for (final (_, r) in indexed) r];
 }
+
+/// The count of each [LoanProgress] read ([LoanProgress._count]).
+final _counts = Expando<LoanCount>();
