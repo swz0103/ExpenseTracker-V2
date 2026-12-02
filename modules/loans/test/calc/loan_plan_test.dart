@@ -1,3 +1,5 @@
+import 'package:ledger_accounts/model/loan_terms.dart';
+
 import 'dart:math' show Random;
 
 import 'package:flutter_test/flutter_test.dart';

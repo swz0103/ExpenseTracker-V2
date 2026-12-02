@@ -4,6 +4,7 @@
 library;
 
 import 'package:design/keys.dart';
+import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -89,7 +90,9 @@ void main() {
     tester,
   ) async {
     final ledger = book();
-    final progress = ledger.balanceService.loanProgress(ledger.account('car'));
+    final progress = LoanProgress.of(
+      ledger.balanceService.loanStanding(ledger.account('car')),
+    );
     expect(progress.nextPeriod, 8);
     await open(
       tester,
@@ -110,7 +113,9 @@ void main() {
     final paid = ledger.entries.all.single;
     expect((paid.to, paid.amount, paid.loanPeriod), ('car', 10000, 9));
     // The count follows what was said, and the next draft proposes on.
-    final after = ledger.balanceService.loanProgress(ledger.account('car'));
+    final after = LoanProgress.of(
+      ledger.balanceService.loanStanding(ledger.account('car')),
+    );
     expect((after.periodsPaid, after.nextPeriod), (9, 10));
   });
 
@@ -149,9 +154,9 @@ void main() {
       // 20,000 left after period 8: shortened, 2 months at 10,000;
       // lowered, the 4 months left at 5,000; neither, periods 8 to 10
       // paid, the 2 left at 10,000.
-      final plan = ledger.balanceService
-          .loanProgress(ledger.account('car'))
-          .plan!;
+      final plan = LoanProgress.of(
+        ledger.balanceService.loanStanding(ledger.account('car')),
+      ).plan!;
       expect(plan.first, payment, reason: kind);
       await tester.pumpWidget(const SizedBox.shrink());
     }
