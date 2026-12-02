@@ -41,6 +41,7 @@ import 'quarantine.dart';
 import 'record_version.dart';
 import 'upgrade_backup.dart';
 import 'codec/record_json.dart';
+import 'codec/book_settings_json.dart';
 import 'codec/record_shape.dart';
 import '../../diagnostics/performance_monitor.dart';
 import '../../diagnostics/error_log.dart';
@@ -388,6 +389,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       trash: book.trash,
       receipts: book.receipts,
       drafts: book.drafts,
+      broker: brokerSettingsKept(book.settings[brokerSettingId]),
       readHoldings: book.holdings,
       dataSource: this,
     );
@@ -867,6 +869,12 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       after.add(() => _noteNames(collection.name, id, null));
       yield null;
     }
+    if (batch.broker case final broker?) {
+      mayChange(settingShelf, brokerSettingId);
+      final kept = _store.row(settingShelf, brokerSettingId)?.body;
+      put(settingShelf, brokerSettingId, brokerSettingsBody(broker, kept, at));
+      yield null;
+    }
     for (final MapEntry(key: tab, value: json) in batch.drafts.entries) {
       if (json == null) {
         drop(_draft, tab);
@@ -919,6 +927,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     _market,
     _gone,
     _draft,
+    settingShelf,
   };
 
   /// Throws a [FormatException] naming the row, whatever its slip, for a

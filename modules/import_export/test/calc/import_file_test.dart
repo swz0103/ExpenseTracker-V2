@@ -58,6 +58,46 @@ void main() {
     expect(const Import([], 0).signsWords, isNull);
   });
 
+  test('D147: in a signed file, a positive 支出 no purchase of the same '
+      'shop takes back is left for the person, with why and both readings', () {
+    final book = FakeBook(entries: [_spent('old', 300, shop: '全聯')]);
+    const text =
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '2026-10-03,支出,-120,現金,飲食日常,全聯\n'
+        '2026-10-04,支出,-50,現金,飲食日常,全聯\n'
+        '2026-10-04,支出,-30,現金,飲食日常,別家\n'
+        '2026-10-05,支出,80,現金,文具,別家\n'
+        '2026-10-06,支出,40,現金,飲食日常,全聯\n';
+    final found = _csv(book, text);
+    expect(found.signs, SpendingSigns.signed);
+    // 全聯's 40 takes back the purchase kept; 別家's 80 has none.
+    final back = found.entries.singleWhere((e) => e.amount == 40);
+    expect(back.isRefund, isTrue);
+    expect(found.doubtful.keys, isNot(contains(back.id)));
+    final odd = found.entries.singleWhere((e) => e.amount == 80);
+    expect(odd.type, EntryType.income);
+    final doubt = found.doubtful[odd.id]!;
+    expect(doubt.reason, importPositiveSpendingWords);
+    expect(doubt.reason, '正數支出，找不到同商家消費');
+    expect(doubt.other.type, EntryType.expense);
+    expect(doubt.other.category, '文具');
+    // A tick books it as it stands; read the other way, as spending, at
+    // the same place, and back again.
+    final place = found.entries.indexOf(odd);
+    final spent = found.readOtherWay({odd.id});
+    expect(spent.entries[place].type, EntryType.expense);
+    expect(spent.doubtful[odd.id]!.other.type, EntryType.income);
+    expect(spent.readOtherWay({odd.id}).entries[place].type, EntryType.income);
+    expect(found.readOtherWay(const {}), same(found));
+    // Kept alone, the new spending category comes with it.
+    final only = spent.only({place});
+    expect(only.entries.single.type, EntryType.expense);
+    expect(only.doubtful.keys, [odd.id]);
+    expect([for (final c in only.categories) c.name], contains('文具'));
+    // Read plain, nothing is left for the person.
+    expect(_csv(book, text, signs: SpendingSigns.plain).doubtful, isEmpty);
+  });
+
   test('a line the book holds is left out once for each it holds; one '
       'with an id the book or the file has is left out', () {
     final book = FakeBook(entries: [_spent('e1', 120, note: '午餐')]);
@@ -278,5 +318,25 @@ void main() {
     final (none, why) = readCellAmount(book, cell, ExchangeColumn.tax);
     expect(none, isNull);
     expect(why, unreadableColumnWords('稅', 'amount:notANumber'));
+  });
+
+  test('review 79 #1: a slow frame does not eat the next slice', () {
+    var time = Duration.zero;
+    final due = sliceDueOn(() => time);
+    // Steps of 1 ms until a slice is spent, then a 12 ms frame drawn.
+    int stepsToSlice() {
+      var steps = 0;
+      do {
+        time += const Duration(milliseconds: 1);
+        steps++;
+      } while (!due());
+      time += const Duration(milliseconds: 12);
+      return steps;
+    }
+
+    // A whole slice of steps each time, not one step and a yield, as
+    // when the frame counted against the slice after it.
+    final slices = [for (var i = 0; i < 4; i++) stepsToSlice()];
+    expect(slices, everyElement(greaterThan(importSlice.inMilliseconds)));
   });
 }

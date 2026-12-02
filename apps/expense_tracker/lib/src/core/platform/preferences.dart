@@ -4,13 +4,12 @@ import 'dart:io';
 
 import 'package:core/foundation_values.dart' show NameSalt, PublicId;
 import 'package:flutter/foundation.dart';
-import 'package:ledger_trade_costs/calc/broker_discount.dart'
-    show BrokerDiscountRange;
-import 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
+
+import '../ledger/models/broker_settings.dart';
+
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
 import '../formatting/json_fields.dart';
-import '../ledger/trading.dart' show defaultBrokerDiscount;
 import 'app_files.dart';
 import 'memory_keystore.dart';
 import 'preference_choices.dart';
@@ -45,9 +44,6 @@ enum PreferenceTopic {
 
   /// [Preferences.autoLock].
   lock,
-
-  /// [Preferences.brokerDiscount], [Preferences.brokerMinimums].
-  trading,
 
   /// [Preferences.started], the first-start tour.
   start,
@@ -152,17 +148,16 @@ final class Preferences {
       (f) => f.name == json.text('widgetFigures'),
       orElse: () => WidgetFigures.off,
     );
-    _brokerDiscount = _discountIn(
-      json.whole('brokerDiscount') ?? defaultBrokerDiscount,
-    );
-    _brokerMinimums = BrokerMinimums(
-      boardLot: BrokerMinimums.clamp(
-        json.whole('minimumFee') ?? BrokerMinimums.standard.boardLot,
-      ),
-      oddLot: BrokerMinimums.clamp(
-        json.whole('oddLotMinimumFee') ?? BrokerMinimums.standard.oddLot,
-      ),
-    );
+    final discount = json.whole('brokerDiscount');
+    final minimumFee = json.whole('minimumFee');
+    final oddLotFee = json.whole('oddLotMinimumFee');
+    _legacyBroker = discount == null && minimumFee == null && oddLotFee == null
+        ? null
+        : BrokerSettings.standard.copyWith(
+            discount: discount,
+            minimumFee: minimumFee,
+            oddLotFee: oddLotFee,
+          );
     _autoLock = AutoLock.values.firstWhere(
       (a) => a.name == json.text('autoLock'),
       orElse: () => AutoLock.standard,
@@ -244,7 +239,6 @@ final class Preferences {
     PreferenceTopic.updates => [_updateChecks],
     PreferenceTopic.overview => [_overview == null, ...?_overview],
     PreferenceTopic.lock => [_autoLock],
-    PreferenceTopic.trading => [_brokerDiscount, _brokerMinimums],
     PreferenceTopic.start => [_started],
   };
 
@@ -360,21 +354,18 @@ final class Preferences {
   AutoLock get autoLock => _autoLock;
   var _autoLock = AutoLock.standard;
 
-  /// The broker's discount on the fee a trade suggests, in basis points of
-  /// the full fee: 6000 for 6折, 2800 for 2.8折, 10000 for none. The one
-  /// setting of it; 6折 until changed.
-  int get brokerDiscount => _brokerDiscount;
-  var _brokerDiscount = defaultBrokerDiscount;
+  /// The broker's terms an earlier version kept on this phone (券商手續費
+  /// 折扣, D136's least fees); null when it kept none, or once brought
+  /// into the book ([forgetLegacyBroker]). Read only for that: the book
+  /// keeps them now, so a backup carries them (D146).
+  BrokerSettings? get legacyBroker => _legacyBroker;
+  BrokerSettings? _legacyBroker;
 
-  /// The least fees the broker charges a trade suggested (D136): NT$20 a
-  /// board lot and NT$1 an odd lot until changed.
-  BrokerMinimums get brokerMinimums => _brokerMinimums;
-  var _brokerMinimums = BrokerMinimums.standard;
-
-  /// [basisPoints] held to a discount a fee can have: from 0.01% of the
-  /// fee to all of it.
-  static int _discountIn(int basisPoints) =>
-      BrokerDiscountRange.clamp(basisPoints);
+  /// Forgets [legacyBroker], once the book keeps the broker's terms.
+  void forgetLegacyBroker() {
+    if (_legacyBroker == null) return;
+    _change(() => _legacyBroker = null);
+  }
 
   /// A notification when a budget reaches its warning share, and again
   /// when it is used up. Off until the person turns it on, which asks the
@@ -508,9 +499,6 @@ final class Preferences {
     WidgetFigures? widgetFigures,
     bool? updateChecks,
     bool? budgetAlerts,
-    int? brokerDiscount,
-    int? minimumFee,
-    int? oddLotMinimumFee,
     AutoLock? autoLock,
   }) => _change(() {
     _appearance = appearance ?? _appearance;
@@ -530,11 +518,6 @@ final class Preferences {
     _widgetFigures = widgetFigures ?? _widgetFigures;
     _updateChecks = updateChecks ?? _updateChecks;
     _budgetAlerts = budgetAlerts ?? _budgetAlerts;
-    _brokerDiscount = _discountIn(brokerDiscount ?? _brokerDiscount);
-    _brokerMinimums = BrokerMinimums(
-      boardLot: BrokerMinimums.clamp(minimumFee ?? _brokerMinimums.boardLot),
-      oddLot: BrokerMinimums.clamp(oddLotMinimumFee ?? _brokerMinimums.oddLot),
-    );
     _autoLock = autoLock ?? _autoLock;
   });
 
@@ -579,9 +562,10 @@ final class Preferences {
         'updateCheckedAt': _updateCheckedAt?.toUtc().toIso8601String(),
         'updateLaterUntil': _updateLaterUntil?.toUtc().toIso8601String(),
         'updateSkipped': _updateSkipped,
-        'brokerDiscount': _brokerDiscount,
-        'minimumFee': _brokerMinimums.boardLot,
-        'oddLotMinimumFee': _brokerMinimums.oddLot,
+        // Kept until the book takes them over (D146).
+        'brokerDiscount': ?_legacyBroker?.discount,
+        'minimumFee': ?_legacyBroker?.minimums.boardLot,
+        'oddLotMinimumFee': ?_legacyBroker?.minimums.oddLot,
         'autoLock': _autoLock.name,
       },
       private: _privateFields,

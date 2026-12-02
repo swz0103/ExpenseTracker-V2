@@ -22,6 +22,7 @@ import '../../../core/messages/flow_messages.dart';
 
 import 'package:core/time/utc_days.dart';
 
+import '../model/stale_rates.dart';
 import 'sort_accounts.dart';
 import 'wallet.dart';
 
@@ -127,6 +128,15 @@ class _AccountsPageState extends State<AccountsPage> {
                   '暫不計入總額',
                   style: mutedSmall,
                 ),
+              ),
+            // Rates kept from long ago, said lightly (FIX-R51).
+            if (staleRatesNote(
+                  staleRates(accounts, ledger.marketData, ledger.today),
+                )
+                case final note?)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s2),
+                child: Text(note, style: mutedSmall),
               ),
             SectionTitle(
               Words.account,

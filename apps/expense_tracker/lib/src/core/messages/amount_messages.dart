@@ -48,6 +48,13 @@ String _side(bool selling) => selling ? '即期賣出' : '即期買入';
 /// is kept: the nearest is more than [doubtfulMoveKeptDays] older (D123).
 const boardTooOldWords = '最近的牌價早於當日 $doubtfulMoveKeptDays 天以上，不採用';
 
+/// On the accounts page, the currencies whose kept rate stopped long ago,
+/// each with the month and day it is of: 「美元匯率停在 9/1」.
+String ratesStoppedWords(List<(String, int, int)> stopped) => [
+  for (final (currency, month, day) in stopped)
+    '${currencyName(currency)}匯率停在 $month/$day',
+].join('、');
+
 /// Under a foreign amount's worth in NT$ on a day gone by whose nearest
 /// earlier board is too old to take (D123): [estimatedAtTodaysRate], with
 /// why.

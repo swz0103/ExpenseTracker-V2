@@ -9,6 +9,11 @@ import '../model/import_book.dart';
 import '../model/words.dart';
 import 'import_lines.dart' show SpendingSigns;
 
+/// A line the person decides on (D147): read one way, the preview shows
+/// it unticked with `reason`; `other` is the same line read the other way
+/// (as spending for one read as income, and back).
+typedef DoubtfulLine = ({String reason, Entry other});
+
 /// What an import found: the entries to add, the accounts and categories
 /// they name that the book does not have yet, and the lines left out, as
 /// already in the book or unusable.
@@ -21,9 +26,41 @@ final class Import {
     this.problems = const [],
     this.estimated = const {},
     this.signs = SpendingSigns.none,
+    this.doubtful = const {},
   });
 
   final List<Entry> entries;
+
+  /// The entries, by id, the person decides on (D147): the preview leaves
+  /// them unticked and says why. A tick books the entry as it stands in
+  /// [entries]: as income at first, or as spending once read the other
+  /// way ([readOtherWay]).
+  final Map<String, DoubtfulLine> doubtful;
+
+  /// This import with each entry of [ids] among [doubtful] read the other
+  /// way, at the same place: income becomes spending, and back.
+  Import readOtherWay(Set<String> ids) {
+    if (ids.isEmpty) return this;
+    final byId = {for (final e in entries) e.id: e};
+    return Import(
+      [
+        for (final e in entries)
+          if (ids.contains(e.id)) doubtful[e.id]?.other ?? e else e,
+      ],
+      skipped,
+      accounts: accounts,
+      categories: categories,
+      problems: problems,
+      estimated: estimated,
+      signs: signs,
+      doubtful: {
+        for (final MapEntry(key: id, value: d) in doubtful.entries)
+          id: ids.contains(id) && byId[id] != null
+              ? (reason: d.reason, other: byId[id]!)
+              : d,
+      },
+    );
+  }
 
   /// How the file writes its 支出 amounts (D139), as the preview says
   /// ([plainSpendingWords], [signedSpendingWords]).
@@ -104,6 +141,7 @@ final class Import {
       problems: problems,
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
       signs: signs,
+      doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
     );
   }
 }

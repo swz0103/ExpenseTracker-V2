@@ -20,7 +20,12 @@ final class WriteBatch {
     this.drafts = const {},
     this.putBack = false,
     this.loans = const {},
+    this.broker,
   });
+
+  /// The broker's terms the book keeps (D146), when changed: kept on the
+  /// settings shelf like the records, and carried by a backup.
+  final BrokerSettings? broker;
 
   /// The terms of the loans among [accounts], by account id: written with
   /// the account they belong to (D142). The ledger fills them in as it
@@ -42,6 +47,7 @@ final class WriteBatch {
           dropped: dropped,
           drafts: drafts,
           putBack: putBack,
+          broker: broker,
           loans: {for (final a in accounts) a.id: ?loanOf(a.id)},
         );
 
@@ -79,6 +85,7 @@ final class WriteBatch {
       recurring.isEmpty &&
       trash.isEmpty &&
       receipts.isEmpty &&
+      broker == null &&
       dropped.isEmpty;
 
   bool get isEmpty =>
@@ -90,5 +97,6 @@ final class WriteBatch {
       trash.isEmpty &&
       receipts.isEmpty &&
       dropped.isEmpty &&
+      broker == null &&
       drafts.isEmpty;
 }
