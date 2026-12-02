@@ -116,6 +116,28 @@ abstract final class LoanFormWords {
   /// A day after the first payment into the loan: that payment would be
   /// counted as one made early, and every period after it shifts.
   static const startAfterFirstPaid = '開始日不能晚於第一筆還款日，否則第一筆會被當成提前還款、之後每期都錯開一個月';
+
+  /// The loan's own count of periods paid (D144), and the same typed as
+  /// the periods left instead.
+  static const periods = '目前已繳幾期';
+  static const periodsLeft = '剩餘期數';
+  static const byLeft = '改填剩餘期數';
+  static const byPaid = '改填已繳期數';
+
+  /// The count while none is given: worked out from the payments.
+  static String periodsUnset(int inferred) => '未填（推算 $inferred 期）';
+
+  /// A count that is no whole number from nothing to the loan's months.
+  static const periodsBad = '期數要是 0 到總期數之間的整數';
+
+  /// A repayment's period (D144), on the composer.
+  static const period = '第幾期';
+  static String periodOf(int period) => '第 $period 期';
+
+  /// A repayment beyond the periods it pays (D145): the composer's
+  /// question, and what it says until it is answered.
+  static const prepay = '提前還款';
+  static const prepayAsk = '提前還款：請選縮短年限或降低月付金';
 }
 
 /// The words of an account's 期初餘額 on its form (D134).

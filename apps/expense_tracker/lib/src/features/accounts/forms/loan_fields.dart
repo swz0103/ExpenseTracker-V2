@@ -19,6 +19,7 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
+import '../model/account_form_periods.dart';
 import 'loan_cards.dart';
 import 'loan_blocks.dart';
 import 'account_editor_state.dart';
@@ -51,6 +52,7 @@ extension LoanFields on AccountEditorState {
             ? mutedBody
             : mutedBody.copyWith(color: AppColors.danger),
       ),
+      _periodsRow(color),
       const SizedBox(height: Space.s2),
       LoanEstimate(
         ledger: widget.ledger,
@@ -113,6 +115,68 @@ extension LoanFields on AccountEditorState {
       },
       onStart: pickStart,
     );
+  }
+
+  /// 目前已繳幾期 (D144), or 剩餘期數 typed instead: the loan's own count
+  /// of its periods paid, which its page's figures all read.
+  Widget _periodsRow(Color color) {
+    final typed = accountForm.periods.trim();
+    final title = accountForm.periodsAsLeft
+        ? LoanFormWords.periodsLeft
+        : LoanFormWords.periods;
+    final problem = accountForm.periodsProblem;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(title, style: mutedBody)),
+            SmallLink(
+              typed.isEmpty
+                  ? LoanFormWords.periodsUnset(accountForm.inferredPeriods)
+                  : countOf(accountForm.periodsTyped ?? 0, CountUnit.periods),
+              () => _periods(color, title),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: problem == null
+                  ? const SizedBox.shrink()
+                  : Text(
+                      problem,
+                      style: mutedBody.copyWith(color: AppColors.danger),
+                    ),
+            ),
+            SmallLink(
+              accountForm.periodsAsLeft
+                  ? LoanFormWords.byPaid
+                  : LoanFormWords.byLeft,
+              () => setFields(accountForm.turnPeriods),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// The panel to type the count in, [title] over it.
+  Future<void> _periods(Color color, String title) async {
+    final picked = await showPanel<String>(
+      context,
+      (context) => _NumberPanel(
+        glyph: Glyph.hourglass,
+        color: color,
+        title: title,
+        initial: accountForm.periods,
+        suffix: CountUnit.periods.word,
+        picks: const [],
+      ),
+    );
+    if (picked != null && mounted) {
+      setFields(() => accountForm.periods = picked.trim());
+    }
   }
 
   /// 從哪扣款, and 撥款到 for a new loan: the accounts it is paid from

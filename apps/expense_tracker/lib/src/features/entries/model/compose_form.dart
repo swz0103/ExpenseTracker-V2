@@ -2,7 +2,6 @@
 // whole state and reads eleven parts of the ledger (ADR-0013).
 
 import 'package:core/money/price.dart' show timesPrice;
-
 import 'package:design/display/amount.dart' show groupDigits;
 
 import '../../../core/ledger/ledger.dart';
@@ -451,7 +450,7 @@ final class ComposeForm {
       replacing: editing,
     );
     if (found != null) return validationMessage(found);
-    return _refundsProblem(build());
+    return prepayProblem ?? _refundsProblem(build());
   }
 
   /// Why the refunds of the spending being changed cannot follow [e]
@@ -585,6 +584,7 @@ final class ComposeForm {
           : const [],
       fee: kind == EntryType.transfer ? (takesFee ? fee : 0) : tradeFee,
       feeAs: kind == EntryType.transfer && takesFee && fee > 0 ? feeAs : null,
+      loanPeriod: repaysLoan ? loanPeriod : null,
       tax: kind == EntryType.dividend ? (reducing ? 0 : withheld) : tradeTax,
       refundOf: refunded?.id ?? editing?.refundOf,
       installments: onCard ? installments : 0,

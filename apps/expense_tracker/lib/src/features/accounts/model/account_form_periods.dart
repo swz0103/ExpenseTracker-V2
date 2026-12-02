@@ -1,0 +1,112 @@
+import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/validation_messages.dart';
+import 'account_form.dart';
+
+// A loan's own count of its periods paid on its form (D144): 目前已繳幾期,
+// or 剩餘期數 typed instead, kept with the terms from the day it is given.
+
+/// The count's field of the loan [loan] (none for a new one): it reads
+/// where the loan stands through [balances] (`loanProgress`), the count
+/// the loan keeps ([kept]) and the day ([today]), and nothing else of
+/// the book.
+final class LoanPeriods {
+  LoanPeriods({
+    required this.balances,
+    required this.loan,
+    required this.kept,
+    required this.today,
+  }) : atOpen = kept == null || loan == null
+           ? ''
+           : '${balances.loanProgress(loan).periodsPaid}' {
+    typed = atOpen;
+  }
+
+  final BalanceService balances;
+  final Account? loan;
+  final LoanAnchor? kept;
+  final DateTime today;
+
+  /// The count as the form opened with it: the loan's own as of today,
+  /// empty when it has none (its count then worked out from payments).
+  final String atOpen;
+
+  /// 目前已繳幾期 as typed, or the periods left when [asLeft]; empty
+  /// leaves the count to the payments.
+  late String typed;
+  bool asLeft = false;
+
+  /// The periods paid as typed against [months]; null while none is
+  /// typed or what is typed is no count from nothing to the months.
+  int? paid(int? months) {
+    final n = AccountForm.wholeOf(typed);
+    if (n == null || n < 0 || (months != null && n > months)) return null;
+    if (!asLeft) return n;
+    return months == null ? null : months - n;
+  }
+
+  /// Types the count the other way, turned while [months] is known.
+  void turn(int? months) {
+    final count = paid(months);
+    asLeft = !asLeft;
+    if (count != null && months != null) {
+      typed = '${asLeft ? months - count : count}';
+    }
+  }
+
+  /// The count kept with the terms: as it was when left as opened, none
+  /// once emptied, else the one typed, from [today].
+  LoanAnchor? anchor(int? months) {
+    if (!asLeft && typed.trim() == atOpen) return kept;
+    if (typed.trim().isEmpty) return null;
+    final count = paid(months);
+    return count == null ? kept : (periods: count, asOf: today);
+  }
+
+  /// The count the payments give on [terms] from [start].
+  int inferred(LoanTerms? terms, DateTime? start) => switch (loan) {
+    final loan? =>
+      balances.loanProgress(loan, terms: terms, start: start).periodsPaid,
+    null => 0,
+  };
+}
+
+extension LoanPeriodsFields on AccountForm {
+  LoanPeriods get _state => _periodsOf[this] ??= LoanPeriods(
+    balances: ledger.balanceService,
+    loan: old,
+    kept: switch (old) {
+      final old? => ledger.loanOf(old.id)?.anchor,
+      null => null,
+    },
+    today: ledger.today,
+  );
+
+  /// 目前已繳幾期 as typed ([LoanPeriods.typed]).
+  String get periods => _state.typed;
+  set periods(String typed) => _state.typed = typed;
+  bool get periodsAsLeft => _state.asLeft;
+
+  /// Types the count as the periods left instead, or back.
+  void turnPeriods() => _state.turn(typedMonths);
+
+  /// The count as typed, whichever way; null when it is no number.
+  int? get periodsTyped => AccountForm.wholeOf(periods);
+
+  /// The periods paid as typed ([LoanPeriods.paid]).
+  int? get typedPeriods => _state.paid(typedMonths);
+
+  /// What is wrong with the count as typed; null when it is fine or empty.
+  String? get periodsProblem =>
+      loan && periods.trim().isNotEmpty && typedPeriods == null
+      ? LoanFormWords.periodsBad
+      : null;
+
+  /// The count the payments give, shown while none is typed.
+  int get inferredPeriods => _state.inferred(loanTerms, start);
+
+  /// The count kept with the terms ([LoanPeriods.anchor]).
+  LoanAnchor? get keptAnchor => _state.anchor(typedMonths);
+}
+
+/// The count's field of each form, kept beside it.
+final _periodsOf = Expando<LoanPeriods>();

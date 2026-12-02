@@ -35,6 +35,17 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   'payFrom': ?loan?.payFrom,
   if (loan?.start case final start?) 'loanStart': _day(start),
   if (loan?.changedOn case final changed?) 'loanChangedOn': _day(changed),
+  if (loan?.anchor case final anchor?)
+    'loanAnchor': {'periods': anchor.periods, 'asOf': _day(anchor.asOf)},
+  if (loan?.prepay case final prepay?)
+    'loanPrepay': {
+      'kind': prepay.kind.name,
+      'on': _day(prepay.on),
+      'keep': ?prepay.keep,
+    },
+  // What the change day and the prepayment were kept for (review 78, 6).
+  if (loan != null && (loan.changedOn != null || loan.prepay != null))
+    'loanTermsSeal': loan.seal,
   'brokerDiscount': ?a.brokerDiscount,
   if (a.closes.isNotEmpty)
     'closes': {
@@ -71,8 +82,29 @@ LoanTerms? loanTermsFromJson(Map<String, Object?> json) {
       final String day => _date(day),
       null => null,
     },
-  );
+    anchor: switch (_object(json, 'loanAnchor')) {
+      {'periods': final int periods, 'asOf': final String day}
+          when periods >= 0 =>
+        (periods: periods, asOf: _date(day)),
+      null => null,
+      _ => throw const FormatException('loanAnchor'),
+    },
+    prepay: _prepay(_object(json, 'loanPrepay')),
+  ).sealedAs(_text(json, 'loanTermsSeal'));
   return terms.isEmpty ? null : terms;
+}
+
+/// A loan's last prepayment choice (D145); null when none is kept, or
+/// for a way a later version knows and this one does not.
+LoanPrepayChoice? _prepay(Map<String, Object?>? json) {
+  if (json == null) return null;
+  final kind = LoanPrepay.values.asNameMap()[json['kind']];
+  if (kind == null) return null;
+  return (
+    kind: kind,
+    on: _date(_words(json['on'])),
+    keep: _maybe(json['keep']),
+  );
 }
 
 /// An account's own broker discount; null when none is kept, or when
@@ -176,6 +208,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
     ],
   if (e.fee != 0) 'fee': e.fee,
   if (e.feeAs case final feeAs?) ..._ref('feeAs', feeAs, refs),
+  'loanPeriod': ?e.loanPeriod,
   if (e.tax != 0) 'tax': e.tax,
   'refundOf': ?e.refundOf,
   if (e.installments != 0) 'installments': e.installments,
@@ -269,6 +302,10 @@ Entry entryFromJson(
     // A mark a later version knows and this one does not reads as none.
     mark: _marks[json['mark']],
     feeAs: _refName(json, 'feeAs', refs),
+    loanPeriod: switch (_maybe(json['loanPeriod'])) {
+      final int period when period > 0 => period,
+      _ => null,
+    },
     settles: switch (_list(json, 'settles')) {
       null => const [],
       final ids => [
