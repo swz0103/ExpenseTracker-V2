@@ -87,4 +87,28 @@ void main() {
   test('nothing to take away gives no undo', () {
     expect(book().budgetCommands.removeBudget('娛樂'), isNull);
   });
+
+  test('a limit of 0 is a step like any other (review 81 #3)', () {
+    var now = day(2026, 10, 4);
+    final l = ledgerOf(today: now, clock: () => now);
+    l.budgetCommands.setBudget('飲食', 5000);
+    now = day(2026, 11, 4);
+    l.checkDay();
+    l.budgetCommands.setBudget('飲食', 0);
+    now = day(2026, 12, 4);
+    l.checkDay();
+    l.budgetCommands.setBudget('飲食', 3000);
+    final b = l.budgets.forCategory('飲食');
+    expect(b.earlier, [
+      BudgetStep(day(2026, 11, 1), 5000),
+      BudgetStep(day(2026, 12, 1), 0),
+    ]);
+    // October 5,000, November nothing, December on 3,000.
+    expect(
+      [
+        for (final m in [10, 11, 12]) b.limitIn(2026, m),
+      ],
+      [5000, 0, 3000],
+    );
+  });
 }
