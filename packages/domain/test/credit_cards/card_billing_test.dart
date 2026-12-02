@@ -177,6 +177,19 @@ void main() {
       );
     });
 
+    test('a close joined into the next moves two weeks at most (review 104 '
+        '#4)', () {
+      CardCycleOverride joined(int day) => CardCycleOverride(
+        scheduledClose: BusinessDate(2028, 3, 10),
+        closesOn: BusinessDate(2028, 3, day),
+        dueOn: BusinessDate(2028, 4, 1),
+        joined: true,
+      );
+      expect(joined(24).closesOn, BusinessDate(2028, 3, 24));
+      expect(() => joined(25), fails(CreditCardError.invalidInput));
+      expect(CardCycleOverride.maxShiftDays, 7);
+    });
+
     test('a due day equal to the closing day is due the next month', () {
       final schedule = CardSchedule(closingDay: 15, dueDay: 15);
       expect(schedule.datesOf(BusinessDate(2028, 3, 15)), (

@@ -70,8 +70,14 @@ extension CardBilling on Account {
     final plain = _plainOf(this);
     final joined = _joined(plain, scheduled);
     final moved = {...closes};
+    // A joined statement moves a week from its latest scheduled close,
+    // the first on the new days; the earlier ones go as far as it does
+    // (review 104 #4).
+    final latest = joined.reduce((a, b) => a.isAfter(b) ? a : b);
     for (final close in joined) {
-      if (_override(plain, close, closesOn) == null) return null;
+      if (_override(plain, close, closesOn, joined: close != latest) == null) {
+        return null;
+      }
       // Back on its own day: no move left to keep (review 104 #2).
       if (close == closesOn) {
         moved.remove(close);
@@ -109,13 +115,20 @@ extension CardBilling on Account {
     };
   }
 
+  /// The latest scheduled close of the statement [scheduled] closes as
+  /// one with ([_joined]): the day the bank schedules it on, which the
+  /// picker marks and a move is a week from (review 104 #4, #6).
+  DateTime _latestJoined(DateTime scheduled) =>
+      _joined(_plainOf(this), scheduled).reduce((a, b) => a.isAfter(b) ? a : b);
+
   /// The first and last day the statement scheduled to close on
   /// [scheduled] may close on ([closesMoved]); null when none.
   (DateTime, DateTime)? closeMoveRange(DateTime scheduled) {
+    final from = _latestJoined(scheduled);
     DateTime? first;
     DateTime? last;
     for (var shift = -_moveDays; shift <= _moveDays; shift++) {
-      final day = scheduled.add(Duration(days: shift));
+      final day = from.add(Duration(days: shift));
       if (closesMoved(scheduled, day) == null) continue;
       first ??= day;
       last = day;
@@ -321,7 +334,7 @@ CardSchedule _scheduleOf(Account a) => _withCloses(_plainOf(a), a.closes);
 
 /// How far a close may be moved either way: a week, as banks do around a
 /// holiday (`CardCycleOverride`).
-const _moveDays = 7;
+const _moveDays = CardCycleOverride.maxShiftDays;
 
 /// The card's billing days and their history, without its moved closes.
 CardSchedule _plainOf(Account a) {
@@ -346,9 +359,27 @@ CardSchedule _plainOf(Account a) {
 /// [plain] with the statements of [closes] (scheduled close to the day
 /// it closes on) moved; a change the schedule refuses is left out.
 CardSchedule _withCloses(CardSchedule plain, Map<DateTime, DateTime> closes) {
+  // A close is joined into a later one when it closes on that one's day,
+  // or on the day another close is moved to (R59 #2, review 96 #1).
+  bool joined(DateTime scheduled, DateTime closesOn) {
+    final day = _day(closesOn);
+    if (closesOn.isAfter(scheduled) && plain.lastCloseOn(day) == day) {
+      return true;
+    }
+    for (final MapEntry(:key, :value) in closes.entries) {
+      if (key.isAfter(scheduled) && value == closesOn) return true;
+    }
+    return false;
+  }
+
   final overrides = [
     for (final MapEntry(key: scheduled, value: closesOn) in closes.entries)
-      ?_override(plain, scheduled, closesOn),
+      ?_override(
+        plain,
+        scheduled,
+        closesOn,
+        joined: joined(scheduled, closesOn),
+      ),
   ];
   return overrides.isEmpty
       ? plain
@@ -365,14 +396,16 @@ CardSchedule _withCloses(CardSchedule plain, Map<DateTime, DateTime> closes) {
 CardCycleOverride? _override(
   CardSchedule plain,
   DateTime scheduled,
-  DateTime closesOn,
-) {
+  DateTime closesOn, {
+  bool joined = false,
+}) {
   try {
     final close = _day(scheduled);
     final override = CardCycleOverride(
       scheduledClose: close,
       closesOn: _day(closesOn),
       dueOn: plain.datesOf(close).$2,
+      joined: joined,
     );
     CardSchedule(
       closingDay: plain.closingDay,

@@ -329,7 +329,9 @@ M('domain',CR,'return BillOverdue(dueOn, -left);','return BillOverdue(dueOn, lef
 M('domain',CR,'final last = payBy ?? dueOn;','final last = dueOn;')
 M('domain',CR,'if (dueOn == null) return const BillNotYetBilled();','')
 M('domain',CR,'final left = today.daysUntil(last);','final left = today.daysUntil(last) - 1;')  # 38: retargeted
-M('domain',CB,'if (shift > 7 ||','if (shift >= 7 ||')
+M('domain',CB,'static const maxShiftDays = 7;','static const maxShiftDays = 6;')
+M('domain',CB,'static const maxJoinedShiftDays = 14;','static const maxJoinedShiftDays = 13;')
+M('domain',CB,'if (shift > (joined ? maxJoinedShiftDays : maxShiftDays) ||','if (shift > maxShiftDays ||')
 M('domain',CB,'closesOn.compareTo(dueOn) >= 0) {','closesOn.compareTo(dueOn) > 0) {')
 M('domain',CB,'if (date.compareTo(actual[i].$1) <= 0) {','if (date.compareTo(actual[i].$1) < 0) {')
 M('domain',CB,'if (due.compareTo(close) <= 0) {','if (due.compareTo(close) < 0) {')
