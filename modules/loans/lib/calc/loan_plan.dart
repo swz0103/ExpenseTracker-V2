@@ -127,8 +127,9 @@ LoanPeriod? loanFirstPeriod({
   required LoanRepay repay,
   int? keep,
 }) {
-  if (amount == null || amount <= 0) return null;
-  if (months == null || months <= 0) return null;
+  if (amount == null || months == null || amount < 1 || months < 1) {
+    return null;
+  }
   if (rate != null && rate < 0) return null;
   final yearly = BigInt.from(rate ?? 0);
   final interest = roundedQuotient(
@@ -144,7 +145,7 @@ LoanPeriod? loanFirstPeriod({
   };
   final principal = months == 1 ? amount : wanted.clamp(0, amount);
   return (
-    payment: interest + principal,
+    payment: principal + interest,
     interest: interest,
     principal: principal,
     balance: amount - principal,
