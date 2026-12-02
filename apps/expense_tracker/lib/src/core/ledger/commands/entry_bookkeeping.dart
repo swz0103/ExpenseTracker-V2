@@ -1,4 +1,4 @@
-import 'package:core/time/utc_days.dart' show dayOf;
+import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 import 'package:ledger_entries/rules.dart'
     show
         RecordIssue,
@@ -231,20 +231,28 @@ final class EntryBookkeeping {
   }
 
   /// The month a booking of [item] dated before its [Recurring.firstDue]
-  /// moves its first month back to: that of the earliest one settling no
-  /// day from [Recurring.firstDue] on, so it settles its own month's day
-  /// (FIX-R51); null when none does. Worked out from the bookings as they
-  /// stand, never from an earlier move back, so a booking moved before
-  /// the first month and back again leaves no month before it asked for
-  /// (FIX-R53, review 80 #3).
+  /// moves its first month back to (FIX-R51): that of the earliest one
+  /// not paid early for its first day due from [Recurring.firstDue] on,
+  /// that is more than [RecurringService.slipDays] before it, so it
+  /// settles its own month's day; null when none is. Worked out from the
+  /// bookings and [Recurring.firstDue] alone: never from an earlier move
+  /// back, so a booking moved before the first month and back again
+  /// leaves no month before it asked for (review 80 #3); nor from today,
+  /// so a booking written later does not move it (review 83 R83-6).
   DateTime? _movedBack(Recurring item) {
     final first = item.firstDue!;
-    final from = item.copyWith(movedBack: null);
-    final settled = _recurringService.settled(from);
+    DateTime? due;
+    for (var k = 0; k < 13 && due == null; k++) {
+      final month = monthStart(first, k);
+      due = item.dueIn(month.year, month.month).firstOrNull;
+    }
     for (final e in _recurringService.bookingsOf(item)) {
       final month = DateTime.utc(e.date.year, e.date.month);
       if (!month.isBefore(first)) break;
-      if (!settled.containsKey(e.id)) return month;
+      final early =
+          due != null &&
+          due.difference(e.date).inDays <= RecurringService.slipDays;
+      if (!early) return month;
     }
     return null;
   }
