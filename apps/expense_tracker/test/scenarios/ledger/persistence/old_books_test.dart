@@ -79,14 +79,14 @@ void main() {
         ) as Map<String, Object?>).map(
           (k, v) => MapEntry(k, [for (final s in v! as List) s as String]),
         );
-    // Through this version's own upgrade steps: a record whose shape
-    // changed since compares equal, and the kept file is never edited.
-    final expected = upgradeRecords(
-      written,
-      switch (written[recordVersionKey]) {
+    // Through this version's own upgrade steps, and book step 8's first
+    // months: a record whose shape changed since compares equal, and the
+    // kept file is never edited.
+    final expected = withFirstAskedMonths(
+      upgradeRecords(written, switch (written[recordVersionKey]) {
         [final v] => int.parse(v),
         _ => _recordVersionBefore[version]!,
-      },
+      }),
     );
 
     test('the book kept by $version opens with its password', () async {

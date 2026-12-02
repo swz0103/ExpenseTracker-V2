@@ -193,6 +193,20 @@ final class Recurring {
     return dates;
   }
 
+  /// The first day of the month of its first day due on or after
+  /// [from], let go or not; null when it never falls due from then on.
+  DateTime? firstMonthFrom(DateTime from) {
+    final first = datesFrom(from).firstOrNull;
+    return first == null ? null : DateTime.utc(first.year, first.month);
+  }
+
+  /// [firstMonthFrom] its start: the first month an item kept without
+  /// one is asked for from (R90-1); null without a start.
+  DateTime? get startMonth => switch (start) {
+    final day? => firstMonthFrom(day),
+    null => null,
+  };
+
   /// How many months apart its dates may lie: what a look ahead for its
   /// next date must cover (R3: a yearly item every three years is found).
   int get monthsApart => switch (unit) {
