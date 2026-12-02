@@ -26,6 +26,7 @@ final class Recurring {
     this.byHand = const {},
     this.openFrom,
     this.firstDue,
+    this.movedBack,
   });
 
   final String id;
@@ -54,6 +55,18 @@ final class Recurring {
   /// since. Null for an item never booked, or one of a book kept before
   /// (brought up by book step 7).
   final DateTime? firstDue;
+
+  /// The first day of a month before [firstDue] that a booking dated in
+  /// it moved the first month back to, as it settled no day from
+  /// [firstDue] on (FIX-R51); null when none did. Worked out again from
+  /// the item's bookings whenever one is written, so moving that booking
+  /// back to [firstDue]'s month leaves no month before it asked for
+  /// (FIX-R53, review 80 #3): [firstDue] itself never moves.
+  final DateTime? movedBack;
+
+  /// The first month its days are asked for from: [movedBack], else
+  /// [firstDue].
+  DateTime? get firstMonth => movedBack ?? firstDue;
 
   /// Booked by itself on its day, when the ledger is next opened, rather
   /// than confirmed each time.
@@ -96,6 +109,7 @@ final class Recurring {
     String? merchant,
     DateTime? openFrom,
     DateTime? firstDue,
+    Object? movedBack = _same,
   }) => Recurring(
     id: id,
     name: name ?? this.name,
@@ -115,7 +129,13 @@ final class Recurring {
     byHand: byHand ?? this.byHand,
     openFrom: openFrom ?? this.openFrom,
     firstDue: firstDue ?? this.firstDue,
+    movedBack: identical(movedBack, _same)
+        ? this.movedBack
+        : movedBack as DateTime?,
   );
+
+  /// [copyWith]'s mark for a field left as it is, so null can clear one.
+  static const _same = Object();
 
   /// The days of [year]/[month] it falls due and was not let go.
   List<DateTime> dueIn(int year, int month) => [

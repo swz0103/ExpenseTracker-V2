@@ -388,6 +388,7 @@ Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
     'byHand': [for (final d in r.byHand.toList()..sort()) _day(d)],
   if (r.openFrom case final from?) 'openFrom': _day(from),
   if (r.firstDue case final first?) 'firstDue': _day(first),
+  if (r.movedBack case final back?) 'movedBack': _day(back),
 };
 
 Recurring recurringFromJson(
@@ -426,6 +427,10 @@ Recurring recurringFromJson(
       _ => null,
     },
     firstDue: switch (json['firstDue']) {
+      final String day => _date(day),
+      _ => null,
+    },
+    movedBack: switch (json['movedBack']) {
       final String day => _date(day),
       _ => null,
     },

@@ -198,7 +198,9 @@ void main() {
         editing: ledger.entries.byId('paid')!,
       )..date = d(2026, 2, 28);
       ledger.entryCommands.save(form.buildAll(), replacing: form.openedIds);
-      expect(ledger.recurring.byId('r')!.firstDue, d(2026, 2, 1));
+      expect(ledger.recurring.byId('r')!.firstMonth, d(2026, 2, 1));
+      // The first month the booking was for is kept (FIX-R53).
+      expect(ledger.recurring.byId('r')!.firstDue, d(2026, 3, 1));
       expect(
         ledger.recurringService.dueDayOf(ledger.entries.byId('paid')!),
         d(2026, 2, 23),
@@ -211,6 +213,47 @@ void main() {
         d(2026, 2, 28),
         d(2026, 3, 23),
       ]);
+    });
+
+    test('R80-P3: moved to 2/28 and back to 3/1, February is not asked '
+        'for and March is not booked twice', () {
+      var now = d(2026, 3, 1);
+      final ledger = ledgerOf(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
+        categories: [Category('居家', 'home', 0xFF5C9A83)],
+        recurring: [rent(23)],
+      );
+      Entry paidOn(DateTime day) => Entry(
+        id: 'paid',
+        date: day,
+        type: EntryType.expense,
+        amount: 1000,
+        account: 'bank',
+        category: '居家',
+        recurring: 'r',
+      );
+      ledger.entryCommands.add(paidOn(d(2026, 3, 1)));
+      ledger.entryCommands.save([paidOn(d(2026, 2, 28))], replacing: ['paid']);
+      expect(ledger.recurring.byId('r')!.firstMonth, d(2026, 2, 1));
+      ledger.entryCommands.save([paidOn(d(2026, 3, 1))], replacing: ['paid']);
+      final item = ledger.recurring.byId('r')!;
+      expect(item.movedBack, isNull);
+      expect(item.firstMonth, d(2026, 3, 1));
+      expect(
+        ledger.recurringService.dueDayOf(ledger.entries.byId('paid')!),
+        d(2026, 3, 23),
+      );
+      now = d(2026, 3, 23);
+      ledger.checkDay();
+      expect(ledger.recurringCommands.bookDue().booked, 0);
+      expect([for (final e in ledger.entries.all) e.date], [d(2026, 3, 1)]);
+      // Kept and read back whole.
+      final json = recurringToJson(item.copyWith(movedBack: d(2026, 2, 1)));
+      expect(json['movedBack'], '2026-02-01');
+      expect(recurringFromJson(json).movedBack, d(2026, 2, 1));
+      expect(recurringToJson(item).containsKey('movedBack'), isFalse);
     });
 
     test('11/1 charged a day early, 10/31: November is not booked again', () {

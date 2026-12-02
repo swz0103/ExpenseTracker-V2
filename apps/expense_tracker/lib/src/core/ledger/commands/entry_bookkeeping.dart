@@ -204,10 +204,8 @@ final class EntryBookkeeping {
   /// The recurring items [written], just kept, give their first booking:
   /// each with [Recurring.firstDue], the month of the day it settles
   /// (review 50 2), so moving that booking later does not move the
-  /// item's first month. Items given it before are left, but for a
-  /// booking moved to a month before it that settles nothing there: the
-  /// first month moves back to the booking's, so it settles that month's
-  /// day (FIX-R51).
+  /// item's first month. Items given it before keep it, and have their
+  /// [Recurring.movedBack] worked out again ([_movedBack]).
   List<Recurring> firstBookings(List<Entry> written) {
     final changed = <String, Recurring>{};
     for (final e in written) {
@@ -217,17 +215,38 @@ final class EntryBookkeeping {
       if (item == null) continue;
       final settles = _recurringService.dueDayOf(e);
       final first = item.firstDue;
-      final month = DateTime.utc(e.date.year, e.date.month);
       if (first == null) {
         final day = settles ?? e.date;
         changed[id] = item.copyWith(
           firstDue: DateTime.utc(day.year, day.month),
         );
-      } else if (settles == null && month.isBefore(first)) {
-        changed[id] = item.copyWith(firstDue: month);
+      } else {
+        final back = _movedBack(item);
+        if (back != item.movedBack) {
+          changed[id] = item.copyWith(movedBack: back);
+        }
       }
     }
     return changed.values.toList();
+  }
+
+  /// The month a booking of [item] dated before its [Recurring.firstDue]
+  /// moves its first month back to: that of the earliest one settling no
+  /// day from [Recurring.firstDue] on, so it settles its own month's day
+  /// (FIX-R51); null when none does. Worked out from the bookings as they
+  /// stand, never from an earlier move back, so a booking moved before
+  /// the first month and back again leaves no month before it asked for
+  /// (FIX-R53, review 80 #3).
+  DateTime? _movedBack(Recurring item) {
+    final first = item.firstDue!;
+    final from = item.copyWith(movedBack: null);
+    final settled = _recurringService.settled(from);
+    for (final e in _recurringService.bookingsOf(item)) {
+      final month = DateTime.utc(e.date.year, e.date.month);
+      if (!month.isBefore(first)) break;
+      if (!settled.containsKey(e.id)) return month;
+    }
+    return null;
   }
 
   /// The day each trashed entry of [ids] let go when it was deleted.

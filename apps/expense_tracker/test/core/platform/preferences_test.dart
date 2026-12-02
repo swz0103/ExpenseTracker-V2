@@ -151,17 +151,17 @@ void main() {
     expect(again.nudgeHour, 22);
   });
 
-  test("D146: the broker's terms an earlier version kept on the phone "
-      'are read once, held to range, and forgotten when the book takes '
-      'them', () async {
-    expect((await open()).legacyBroker, isNull);
+  test("D146: the broker's terms kept on the phone are read, held to "
+      "range, never forgotten, and marked as the book's copy until an "
+      'older app rewrites them (FIX-R53)', () async {
+    expect((await open()).phoneBroker, isNull);
     file.writeAsStringSync(
       '{"brokerDiscount": 2800, "minimumFee": -5, '
       '"oddLotMinimumFee": ${highestMinimumFee + 1}}',
     );
     final preferences = await open();
     expect(
-      preferences.legacyBroker,
+      preferences.phoneBroker,
       const BrokerSettings(
         discount: 2800,
         minimums: BrokerMinimums(boardLot: 0, oddLot: highestMinimumFee),
@@ -170,15 +170,23 @@ void main() {
     // Kept as read until the book takes them over.
     preferences.update(appearance: Appearance.dark);
     await preferences.saved;
-    expect((await open()).legacyBroker?.discount, 2800);
+    expect((await open()).phoneBroker?.discount, 2800);
+    expect((await open()).brokerFromBook, isFalse);
     final again = await open();
-    again.forgetLegacyBroker();
+    const book = BrokerSettings(discount: 3000);
+    again.keepBrokerFromBook(book);
     await again.saved;
-    expect((await open()).legacyBroker, isNull);
+    expect((await open()).phoneBroker, book);
+    expect((await open()).brokerFromBook, isTrue);
+    // An older app keeps only the keys it knows, and so drops the mark.
+    final kept = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    expect(kept['brokerDiscount'], 3000);
+    file.writeAsStringSync('{"brokerDiscount": 2000}');
+    expect((await open()).brokerFromBook, isFalse);
     // One field alone is enough to bring over; the rest standard.
     file.writeAsStringSync('{"minimumFee": 10}');
     expect(
-      (await open()).legacyBroker,
+      (await open()).phoneBroker,
       const BrokerSettings(minimums: BrokerMinimums(boardLot: 10)),
     );
   });

@@ -5,6 +5,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../baseline/baseline_ledger.dart' show day, ledgerOf;
 import '../../../support/layout_checks.dart';
 import '../../../support/places.dart';
 import '../../../support/seeded_book.dart' show emptyBook;
@@ -155,5 +156,33 @@ void main() {
     expect(find.text('訂閱與固定支出'), findsWidgets);
     await go(tester, ['房租']);
     expect(editorOn('房租'), findsOneWidget);
+  });
+
+  testWidgets('R81-P3: 訂閱與固定支出 with only an item that has no rate yet '
+      'opens without dividing by zero', (tester) async {
+    final ledger = ledgerOf(
+      today: day(2026, 10, 4),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 0),
+        Account('usd', '美金', AccountKind.bank, 0, currency: 'USD'),
+      ],
+      categories: [Category('娛樂', 'other', 0xFF111111)],
+      recurring: [
+        Recurring(
+          id: 'nf',
+          name: 'Netflix',
+          amount: 1500,
+          day: 5,
+          account: 'usd',
+          category: '娛樂',
+          start: DateTime.utc(2026, 1, 5),
+        ),
+      ],
+    );
+    await show(tester, 360, 1, book: ledger);
+    await go(tester, ['更多', '定期交易', '固定支出/年 ›']);
+    expect(tester.takeException(), isNull);
+    expect(find.text('訂閱與固定支出'), findsWidgets);
+    expect(find.text('還沒有固定支出'), findsOneWidget);
   });
 }
