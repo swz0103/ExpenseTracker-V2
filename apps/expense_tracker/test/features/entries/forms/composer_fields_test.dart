@@ -114,11 +114,12 @@ void main() {
     expect((after.periodsPaid, after.nextPeriod), (9, 10));
   });
 
-  testWidgets('D145: a prepayment asks shorten or lower, and the answer '
-      'changes the loan\'s terms', (tester) async {
-    for (final (kind, months, payment) in [
-      ('縮短年限', 10, 10000),
-      ('降低月付金', 12, 5000),
+  testWidgets('D145: a prepayment asks shorten, lower or neither, and the '
+      'answer keeps the months (review 82, 3 and 4)', (tester) async {
+    for (final (kind, payment, choice) in [
+      ('縮短年限', 10000, LoanPrepay.shorten),
+      ('降低月付金', 5000, LoanPrepay.lower),
+      ('一般還款', 5000, null),
     ]) {
       final ledger = book();
       await open(
@@ -134,17 +135,18 @@ void main() {
       expect(find.text('提前還款'), findsOneWidget);
       await save(tester);
       // Not saved until answered.
-      expect(find.text('提前還款：請選縮短年限或降低月付金'), findsOneWidget);
+      expect(find.text('提前還款：請選縮短年限、降低月付金或一般還款'), findsOneWidget);
       expect(ledger.entries.all, isEmpty);
       await go(tester, [kind]);
       await save(tester);
       expect(ledger.entries.all.single.loanPeriod, 8);
       final terms = ledger.loanOf('car')!;
-      expect(terms.months, months, reason: kind);
-      expect(terms.prepay?.on, today);
+      expect(terms.months, 12, reason: kind);
+      expect(terms.prepay?.kind, choice, reason: kind);
+      expect(terms.prepay?.on, choice == null ? null : today);
       expect(terms.anchor?.periods, 7);
       // 20,000 left after period 8: shortened, 2 months at 10,000;
-      // lowered, the 4 months left at 5,000.
+      // lowered or neither, the 4 months left at 5,000.
       final plan = ledger.balanceService
           .loanProgress(ledger.account('car'))
           .plan!;

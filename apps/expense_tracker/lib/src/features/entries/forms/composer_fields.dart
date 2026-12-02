@@ -206,6 +206,13 @@ extension ComposerFields on ComposerState {
                 selected: form.prepay == kind,
                 onTap: () => update(() => form.prepay = kind),
               ),
+            // Neither: arrears caught up, or the bank takes it as the
+            // next period (review 82, 4).
+            ChoicePill(
+              label: LoanFormWords.plainRepay,
+              selected: form.plainRepay,
+              onTap: () => update(() => form.plainRepay = true),
+            ),
           ],
         ),
       ],

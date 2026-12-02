@@ -137,7 +137,11 @@ abstract final class LoanFormWords {
   /// A repayment beyond the periods it pays (D145): the composer's
   /// question, and what it says until it is answered.
   static const prepay = '提前還款';
-  static const prepayAsk = '提前還款：請選縮短年限或降低月付金';
+  static const prepayAsk = '提前還款：請選縮短年限、降低月付金或一般還款';
+
+  /// The answer that is neither (review 82, 4): a repayment as any other,
+  /// the loan's terms untouched.
+  static const plainRepay = '一般還款';
 }
 
 /// The words of an account's 期初餘額 on its form (D134).
