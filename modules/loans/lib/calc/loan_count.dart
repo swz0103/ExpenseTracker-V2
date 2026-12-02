@@ -62,7 +62,8 @@ typedef LoanCount = ({int settled, int ahead, int held});
 /// * On a loan paying interest only, principal paid back settles no
 ///   period: only a period said, or the calendar for a loan with no count
 ///   of its own.
-/// * The last repayment of a loan paid off pays its last period.
+/// * A loan paid off is paid: its last repayment pays every period left
+///   (`LoanProgress.periodsPaid`, review 99, 2).
 ///
 /// Returns the count from [count], what was owed then being [owing], by
 /// [repayments] in the order of their days, by [today]; [due] gives the
@@ -139,7 +140,9 @@ LoanCount settledPeriods({
           continue;
         }
         final period = next(day);
-        if (period == null) break;
+        // A period that asks no principal (a kept payment below the
+        // interest) is settled by none (review 99, 9).
+        if (period == null || period.principal <= 0) break;
         if (r.whole && interestPaid < period.interest) {
           final take = min(money, period.interest - interestPaid);
           interestPaid += take;
@@ -160,22 +163,31 @@ LoanCount settledPeriods({
           money = 0;
         }
       }
-      // Whole periods left, paid ahead: held, up to [holdAhead].
+      // Whole periods left, paid ahead: held, up to [holdAhead]. Each is
+      // measured as [next] measures a period: against what is owed beyond
+      // the periods already held (review 99, 1), at the payment kept for a
+      // shortened term (review 99, 3), and only whole: a fraction of a
+      // period is the prepayment's (review 99, 6). Past [holdAhead] the
+      // rest is a prepayment whatever it holds, so the walk stops there.
       final held = <int>[];
       var rest = money;
-      var base = owed;
-      while (rest > 0) {
+      var base = owed - ahead.fold<int>(0, (sum, p) => sum + p);
+      final kept =
+          keep != null && keepFrom != null && !day.isBefore(dayOf(keepFrom));
+      while (rest > 0 && ahead.length + held.length <= holdAhead) {
+        final left = months - settled - ahead.length - held.length;
         final period = loanFirstPeriod(
           amount: base,
           rate: rate,
-          months: months - settled - ahead.length - held.length,
+          months: kept ? max(left, 600) : left,
           repay: repay,
+          keep: kept ? keep : null,
         );
-        if (period == null) break;
+        if (period == null || period.principal <= 0) break;
         final worth = r.whole ? period.payment : period.principal;
-        if (worth <= 0 || rest + worth ~/ 10 < worth) break;
+        if (rest < worth) break;
         held.add(period.principal);
-        rest -= min(rest, worth);
+        rest -= worth;
         base -= period.principal;
       }
       if (held.isNotEmpty && ahead.length + held.length <= holdAhead) {

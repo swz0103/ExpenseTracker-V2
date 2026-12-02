@@ -119,6 +119,8 @@ void main() {
     }
     expect(find.text('2025 年 10 月'), findsOneWidget);
     expect(find.text('2025 年 10 月要扣'), findsOneWidget);
+    // R95-3: the days say their year too.
+    expect(find.bySemanticsLabel(RegExp('^2025 年 10 月 1 日')), findsOneWidget);
     await tester.tap(find.text('回到今天'));
     await tester.pumpAndSettle();
     expect(find.text('10 月'), findsOneWidget);
