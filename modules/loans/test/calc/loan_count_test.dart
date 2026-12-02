@@ -358,6 +358,18 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
+    name: 'R103-4 L4: interest only, the person\'s count, paid on time',
+    loan: () => loan(
+      [pay(d(3), 1000), pay(d(4), 1000)],
+      today: d(4, 1),
+      rate: 1000,
+      repay: LoanRepay.interest,
+      anchor: (periods: 3, asOf: d(2, 1)),
+      owed: 120000,
+    ),
+    truth: (paid: 5, overdue: 0, first: null, left: null),
+  ),
+  (
     name: 'R84-8 J: interest only, unmarked principal is no period',
     loan: () => loan(
       [pay(d(3), 100000)],

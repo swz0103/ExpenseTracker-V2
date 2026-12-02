@@ -61,8 +61,8 @@ typedef LoanCount = ({int settled, int ahead, int held});
 ///   after its day, so a loan whose first payment booked is not its
 ///   first payment counts on from the person's count.
 /// * On a loan paying interest only, principal paid back settles no
-///   period: only a period said, or the calendar for a loan with no count
-///   of its own.
+///   period: the count is the calendar's, from the person's count when
+///   given (review 103, 4), or a period said beyond it.
 /// * A loan paid off is paid: its last repayment pays every period left
 ///   (`LoanProgress.periodsPaid`, review 99, 2).
 ///

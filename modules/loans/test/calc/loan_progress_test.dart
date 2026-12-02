@@ -969,7 +969,14 @@ void main() {
         unmarked: [(day: dueOn(25), amount: 100000, whole: false)],
         paid: [(day: dueOn(25), amount: 100000)],
       );
-      expect(interestOnly.periodsPaid, 3);
+      // The calendar's count (review 103, 4), the principal adding none.
+      final none = at(
+        owed: 1000000,
+        repay: LoanRepay.interest,
+        anchor: (periods: 3, asOf: asOf),
+      );
+      expect(interestOnly.periodsPaid, none.periodsPaid);
+      expect(interestOnly.overdue, 0);
       expect(interestOnly.paysAPeriod(0), isTrue);
       expect(interestOnly.periodsCoveredBy(100000), 1);
     });

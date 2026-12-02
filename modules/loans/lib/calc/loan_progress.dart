@@ -109,8 +109,16 @@ final class LoanProgress extends LoanStanding {
     final tagged = _tagged;
     final from = anchor == null ? null : dayOf(anchor!.asOf);
     if (from == null) return _inferred(tagged);
+    // Interest only: the calendar, as without the person's count (review
+    // 103, 4; D151.8): principal paid back is no period, and a plain
+    // interest payment pays its day's.
     if (repay == LoanRepay.interest) {
-      return (settled: anchor!.periods, ahead: 0, held: 0);
+      final yesterday = day.subtract(const Duration(days: 1));
+      return (
+        settled: max(anchor!.periods, _dueBy(yesterday)),
+        ahead: 0,
+        held: 0,
+      );
     }
     final repayments = [
       for (final r in tagged)
