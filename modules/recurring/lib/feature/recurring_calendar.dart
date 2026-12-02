@@ -469,7 +469,8 @@ class _DayItemsState extends State<RecurringDayItems> {
     final away = x.day.difference(todayDay).inDays;
     final account = scope.book.accountOf(item.account).name;
     final line = switch (status) {
-      // Before the first open month: nothing reminds of it or books it.
+      // Before the first month the book asks for: nothing reminds of it
+      // or books it.
       _ when !x.asked && !x.settled => '$account · ${RecurringWords.notAsked}',
       RecurringPeriodStatus.skipped => RecurringWords.notAgain(words),
       RecurringPeriodStatus.booked => '$words · ${formatMd(booked!.date)}',
