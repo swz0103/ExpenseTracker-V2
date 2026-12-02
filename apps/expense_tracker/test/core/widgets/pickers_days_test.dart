@@ -62,10 +62,24 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('1'));
-    await tester.tap(find.text('2'));
-    await tester.tap(find.text('13'));
-    expect(picked, [DateTime.utc(2026, 4, 2)]);
+    // Whether the day [d] of April takes a tap.
+    bool open(String d) =>
+        tester
+            .widget<InkResponse>(
+              find.ancestor(
+                of: find.text(d),
+                matching: find.byType(InkResponse),
+              ),
+            )
+            .onTap !=
+        null;
+    expect(
+      [
+        for (final d in ['1', '2', '12', '13']) open(d),
+      ],
+      [false, true, true, false],
+    );
+    expect(picked, isEmpty);
     await tester.tap(find.byTooltip(Words.previousMonth));
     await tester.pump();
     expect(find.text('2026 年 4 月'), findsWidgets);
