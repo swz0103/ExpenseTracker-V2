@@ -1,6 +1,7 @@
+import 'package:expense_tracker/src/features/recurring/model/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/recurring/model/subscriptions.dart';
+import 'package:ledger_recurring/calc/subscriptions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Keeps nothing.
@@ -61,11 +62,7 @@ void main() {
       ],
       dataSource: _Nowhere(),
     );
-    final rows = yearlyCosts(
-      ledger.recurring,
-      ledger.recurringService,
-      today: ledger.today,
-    );
+    final rows = yearlyCosts(LedgerRecurring(ledger), today: ledger.today);
     expect(
       [for (final (r, yearly) in rows) (r.name, yearly)],
       [('保險', 12000), ('Netflix', 390 * 12)],

@@ -1,3 +1,5 @@
+import '../model/ledger_recurring.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../accounts/forms/account_editor.dart';
@@ -13,7 +15,9 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/navigation/nav.dart';
-import '../model/recurring_schedule.dart';
+
+import 'package:ledger_recurring/calc/recurring_schedule.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/shape.dart';
@@ -21,7 +25,8 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/messages/recurring_messages.dart' show unratedItemsWords;
-import '../model/recurring_totals.dart';
+
+import 'package:ledger_recurring/calc/recurring_totals.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
@@ -328,11 +333,8 @@ class _MonthBar extends StatelessWidget {
 
 /// [ledger]'s recurring items due in [month] of [year], by day.
 Map<int, List<Due>> monthPlanOf(Ledger ledger, int year, int month) =>
-    monthPlan(ledger.recurring, ledger.recurringService, year, month);
+    monthPlan(LedgerRecurring(ledger), year, month);
 
 /// What each active spending item of [ledger] costs over a year.
-RecurringTotals recurringTotalsOf(Ledger ledger) => RecurringTotals(
-  ledger.recurring,
-  ledger.recurringService,
-  today: ledger.today,
-);
+RecurringTotals recurringTotalsOf(Ledger ledger) =>
+    RecurringTotals(LedgerRecurring(ledger), today: ledger.today);

@@ -1,6 +1,7 @@
+import 'package:expense_tracker/src/features/recurring/model/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/recurring/model/recurring_schedule.dart';
-import 'package:expense_tracker/src/features/recurring/model/recurring_totals.dart';
+import 'package:ledger_recurring/calc/recurring_schedule.dart';
+import 'package:ledger_recurring/calc/recurring_totals.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Review 54 7: the recurring screens' sums, in NT$ at today's rate.
@@ -55,7 +56,7 @@ void main() {
   );
 
   RecurringTotals totalsOf(Ledger l) =>
-      RecurringTotals(l.recurring, l.recurringService, today: l.today);
+      RecurringTotals(LedgerRecurring(l), today: l.today);
 
   test('what is still to come counts spending not settled, foreign at '
       'today\'s rate', () {
@@ -102,7 +103,7 @@ void main() {
           rates: rates,
         );
     RecurringTotals totalsOf(Ledger l) =>
-        RecurringTotals(l.recurring, l.recurringService, today: l.today);
+        RecurringTotals(LedgerRecurring(l), today: l.today);
 
     test('1 (R67-3): 固定支出/年 and 本月合計 leave out the days let go', () {
       final nf = Recurring(
@@ -117,7 +118,7 @@ void main() {
       );
       final l = book([nf]);
       final t = totalsOf(l);
-      final plan = monthPlan(l.recurring, l.recurringService, 2026, 12);
+      final plan = monthPlan(LedgerRecurring(l), 2026, 12);
       expect(t.toCome(plan), 0);
       expect(t.yearly, 390 * 10);
       expect(t.thisMonth(income: false), 0);
