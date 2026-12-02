@@ -215,7 +215,9 @@ class _ImportPageState extends State<ImportPage> {
 
   void _add() {
     final chosen = _chosen;
-    if (chosen == null || chosen.entries.isEmpty) return;
+    if (chosen == null || chosen.entries.isEmpty && chosen.marking.isEmpty) {
+      return;
+    }
     // What the ledger refuses, such as a sale of shares not held by then,
     // is said here and nothing is added.
     late final void Function() undo;
@@ -551,7 +553,8 @@ class _ImportPageState extends State<ImportPage> {
       child: PanelButton(
         count == 0 ? '沒有勾選的紀錄' : '匯入 ${countOf(count, CountUnit.entries)}',
         color: count == 0 ? null : _color,
-        onTap: count == 0 ? null : _add,
+        // A line left out may still be an answer to keep (R88-1).
+        onTap: count == 0 && (_chosen?.marking.isEmpty ?? true) ? null : _add,
       ),
     );
   }

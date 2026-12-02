@@ -548,6 +548,41 @@ void main() {
       expect(l.categories.all.any((c) => c.name == '咖啡'), isTrue);
     });
 
+    test('review 88, R88-1: an import marks a purchase as booked from a '
+        'line, and its undo takes the mark back', () {
+      final l = plain();
+      final old = l.entries.byId('old')!;
+      Entry marked(Entry e) => e.withLinks(
+        group: e.group,
+        recurring: e.recurring,
+        mark: EntryMark.readAsSpending,
+        dayTrade: e.dayTrade,
+      );
+      var undo = l.entryCommands.addAll(
+        [imported('i1')],
+        marking: [marked(old), marked(imported('none'))],
+      );
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      expect(l.entries.byId('old')!.tags, ['家用']);
+      expect(l.entries.length, 2);
+      undo();
+      expect([for (final e in l.entries.all) e.id], ['old']);
+      expect(l.entries.byId('old')!.mark, isNull);
+      // A mark alone, nothing added, is still one change taken back.
+      undo = l.entryCommands.addAll(const [], marking: [marked(old)]);
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      undo();
+      expect(l.entries.byId('old')!.mark, isNull);
+      // Edited since, it is left as edited.
+      undo = l.entryCommands.addAll(const [], marking: [marked(old)]);
+      l.entryCommands.replace(
+        l.entries.byId('old')!.withLabels(merchant: '小七'),
+      );
+      undo();
+      expect(l.entries.byId('old')!.merchant, '小七');
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+    });
+
     test('an import of nothing gives an undo of nothing', () {
       final l = plain();
       l.entryCommands.addAll(const [])();

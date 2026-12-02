@@ -178,4 +178,62 @@ final class EntryBulkEdits {
       _putBack(UnitOfWork()..registerAllDirty(back), book, trash);
     };
   }
+
+  /// Puts each of [marking], an entry the import only marks (review 88,
+  /// R88-1: its mark alone differs), in place of the one of its id; each
+  /// put, with what it replaced. Those the book does not hold are left.
+  List<(Entry, Entry)> mark(List<Entry> marking) => [
+    for (final e in marking)
+      if (_entries.indexWhere((x) => x.id == e.id) case final i when i >= 0)
+        (_entries[i], _entries[i] = e),
+  ];
+
+  /// Puts back what [mark] replaced, where the book still holds the
+  /// entry as marked.
+  void unmark(List<(Entry, Entry)> marked) {
+    final back = <Entry>[];
+    for (final (was, now) in marked) {
+      final i = _entries.indexWhere((x) => x.id == now.id);
+      if (i < 0 || !identical(_entries[i], now)) continue;
+      _entries[i] = was;
+      back.add(was);
+    }
+    if (back.isEmpty) return;
+    _told.changed(const {Topic.entries});
+    _context.keep(WriteBatch(entries: back));
+  }
+
+  /// Takes away those of [accounts] and [categories] that no entry, in
+  /// the book or the trash, and no recurring item names.
+  void dropUnnamed(List<Account> accounts, List<Category> categories) {
+    if (accounts.isEmpty && categories.isEmpty) return;
+    final named = <String>{};
+    void note(Entry e) => named.addAll([
+      e.account,
+      ?e.to,
+      e.category,
+      for (final (name, _) in e.parts) name,
+    ]);
+    // Exception to as-of-today: an entry of any day may name them.
+    _entries.all.forEach(note);
+    for (final t in _trash.all) {
+      note(t.entry);
+    }
+    for (final r in _recurring.all) {
+      named.addAll([r.account, r.category]);
+    }
+    final dropped = <(Collection, String)>[];
+    for (final a in accounts) {
+      if (named.contains(a.id) || _accounts.remove(a.id) == null) continue;
+      dropped.add((Collection.account, a.id));
+    }
+    for (final c in categories) {
+      if (named.contains(c.name)) continue;
+      final (:removed, freed: _) = _categories.removeMerged(c.name);
+      if (removed != null) dropped.add((Collection.category, removed.id));
+    }
+    if (dropped.isEmpty) return;
+    _told.changed(Topic.all);
+    _context.keep(WriteBatch(dropped: dropped));
+  }
 }

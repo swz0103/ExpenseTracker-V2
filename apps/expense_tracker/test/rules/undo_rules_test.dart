@@ -48,8 +48,10 @@ const _actions = <String, Safety>{
   // The backup password taken off; new keys made.
   'removeBackupPassphrase': Safety.confirm,
   'resetKeys': Safety.confirm,
-  // What an undo runs.
+  // What an undo runs: an import's, its entries and then the accounts
+  // and categories it brought that nothing names.
   'takeBack': Safety.none,
+  'dropUnnamed': Safety.none,
   // The trash emptied of what is past its time, as the day turns.
   'expireTrash': Safety.none,
 };
