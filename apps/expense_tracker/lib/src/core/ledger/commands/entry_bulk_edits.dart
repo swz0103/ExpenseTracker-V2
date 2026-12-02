@@ -179,28 +179,46 @@ final class EntryBulkEdits {
     };
   }
 
-  /// Puts each of [marking], an entry the import only marks (review 88,
-  /// R88-1: its mark alone differs), in place of the one of its id; each
-  /// put, with what it replaced. Those the book does not hold are left.
+  /// Marks the entry of each of [marking]'s ids as booked from a line
+  /// read as spending (review 88, R88-1): only the mark, on the entry as
+  /// the book holds it now, not as it was read (review 94, R94-3); one
+  /// already marked is left. Each marked, with what it replaced.
   List<(Entry, Entry)> mark(List<Entry> marking) => [
     for (final e in marking)
-      if (_entries.indexWhere((x) => x.id == e.id) case final i when i >= 0)
-        (_entries[i], _entries[i] = e),
+      if (_entries.indexWhere((x) => x.id == e.id) case final i
+          when i >= 0 && _entries[i].mark == null)
+        (
+          _entries[i],
+          _entries[i] = _entries[i].withLinks(
+            group: _entries[i].group,
+            recurring: _entries[i].recurring,
+            mark: EntryMark.readAsSpending,
+            dayTrade: _entries[i].dayTrade,
+          ),
+        ),
   ];
 
   /// Puts back what [mark] replaced, where the book still holds the
-  /// entry as marked.
-  void unmark(List<(Entry, Entry)> marked) {
+  /// entry as marked; how many still marked it leaves, changed since (one
+  /// taken away since is in the trash with its mark, and leaves with it).
+  int unmark(List<(Entry, Entry)> marked) {
     final back = <Entry>[];
+    var stayed = 0;
     for (final (was, now) in marked) {
       final i = _entries.indexWhere((x) => x.id == now.id);
-      if (i < 0 || !identical(_entries[i], now)) continue;
+      if (i < 0) continue;
+      if (!identical(_entries[i], now)) {
+        stayed++;
+        continue;
+      }
       _entries[i] = was;
       back.add(was);
     }
-    if (back.isEmpty) return;
-    _told.changed(const {Topic.entries});
-    _context.keep(WriteBatch(entries: back));
+    if (back.isNotEmpty) {
+      _told.changed(const {Topic.entries});
+      _context.keep(WriteBatch(entries: back));
+    }
+    return stayed;
   }
 
   /// Takes away those of [accounts] and [categories] that no entry, in

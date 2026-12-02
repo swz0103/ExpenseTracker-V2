@@ -581,6 +581,51 @@ void main() {
       undo();
       expect(l.entries.byId('old')!.merchant, '小七');
       expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      // And the person is told (review 94, R94-3).
+      expect(
+        l.problem.value,
+        isA<StayedInBook>()
+            .having((p) => p.count, 'count', 0)
+            .having((p) => p.marks, 'marks', 1),
+      );
+    });
+
+    test('review 94, R94-3: only the mark is put on the entry as it is '
+        'now; one marked is left; an undo whose entries stay unmarks', () {
+      final l = plain();
+      Entry marked(Entry e) => e.withLinks(
+        group: e.group,
+        recurring: e.recurring,
+        mark: EntryMark.readAsSpending,
+        dayTrade: e.dayTrade,
+      );
+      // Read before the purchase changed: the change is kept.
+      final read = l.entries.byId('old')!;
+      l.entryCommands.replace(read.withLabels(merchant: '小七'));
+      var undo = l.entryCommands.addAll(
+        [imported('i1')],
+        marking: [marked(read)],
+      );
+      expect(l.entries.byId('old')!.merchant, '小七');
+      expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
+      // Every entry added edited since: they stay, the mark still goes.
+      l.entryCommands.replace(l.entries.byId('i1')!.withLabels(merchant: '全家'));
+      undo();
+      expect(l.entries.byId('i1'), isNotNull);
+      expect(l.entries.byId('old')!.mark, isNull);
+      expect(
+        l.problem.value,
+        isA<StayedInBook>()
+            .having((p) => p.count, 'count', 1)
+            .having((p) => p.marks, 'marks', 0),
+      );
+      // One with a mark of its own keeps it, and its undo leaves it.
+      final invoice = l.entries.byId('old')!.withLinks(mark: EntryMark.invoice);
+      l.entryCommands.replace(invoice);
+      undo = l.entryCommands.addAll(const [], marking: [marked(invoice)]);
+      expect(l.entries.byId('old')!.mark, EntryMark.invoice);
+      undo();
+      expect(l.entries.byId('old')!.mark, EntryMark.invoice);
     });
 
     test('an import of nothing gives an undo of nothing', () {
