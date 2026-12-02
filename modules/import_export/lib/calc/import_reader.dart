@@ -616,7 +616,14 @@ final class ImportReader {
       final index = _spendingIndex ??= _indexSpending();
       Entry? latestOf(String? at) =>
           _latestRefundable(index[(account, at)], day, amount);
+      // A positive 支出 of a signed file takes back its exact twin first,
+      // the one the R84-9 question is about, whatever was written before
+      // it that day (review 94, R94-1).
+      final twin = sameShop && signs == SpendingSigns.signed
+          ? _twinOf(index[(account, shop)]?[day], day, account, amount, note)
+          : null;
       final found =
+          twin ??
           (shop.isEmpty ? null : latestOf(shop)) ??
           (sameShop ? null : latestOf(null));
       if (found == null) return importNoOriginalWords;
@@ -662,6 +669,40 @@ final class ImportReader {
       refundOf: original.id,
       home: home,
     );
+  }
+
+  /// Of [spent], one day's spending at a shop, the book's purchase the
+  /// line of [day], [account], [amount] and [note] would have been booked
+  /// as ([sameEntryKey]), with no mark and nothing given back of it yet:
+  /// the first written; null when none.
+  Entry? _twinOf(
+    List<Entry>? spent,
+    DateTime day,
+    String account,
+    int amount,
+    String note,
+  ) {
+    if (spent == null) return null;
+    final key = sameEntryKey(
+      Entry(
+        id: '',
+        date: day,
+        type: EntryType.expense,
+        amount: amount,
+        account: account,
+        note: note,
+      ),
+    );
+    for (final e in spent) {
+      if (e.mark == null &&
+          sameEntryKey(e) == key &&
+          book.entry(e.id) != null &&
+          book.refundsOf(e.id).isEmpty &&
+          (_refunded[e.id] ?? 0) == 0) {
+        return e;
+      }
+    }
+    return null;
   }
 
   /// Spending a refund may take back.
