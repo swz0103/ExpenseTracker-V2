@@ -211,8 +211,8 @@ void main() {
     );
   });
 
-  test('R76-3 (E/F), D149: with no count of its own, a lump sum pays its '
-      'period and lowers what is left', () {
+  test('R76-3 (E/F), D151: with no count of its own, a lump sum after the '
+      'month\'s payment settles no period and lowers what is left', () {
     const p = 1000000, rate = 200, months = 240;
     final s = loanSchedule(
       amount: p,
@@ -235,8 +235,10 @@ void main() {
       paid: paid,
       terms: (owed: owed, rate: rate, months: months, repay: LoanRepay.even),
     );
-    // The lump sum is one period, not dozens (review 89, 4).
-    expect(count, 13);
+    // Not dozens (review 89, 4), nor one (review 92, 3).
+    // Period 12 was paid on its day: nothing is due when the lump comes,
+    // so it settles no period (review 92, 3), as the bank counts.
+    expect(count, 12);
     final plan = currentLoanPlan(
       owed: owed,
       rate: rate,
@@ -251,10 +253,10 @@ void main() {
     final lowered = loanSchedule(
       amount: owed,
       rate: rate,
-      months: months - 13,
+      months: months - 12,
       repay: LoanRepay.even,
     )!.first.payment;
-    expect(plan.first, inInclusiveRange(lowered - 10, lowered + 10));
+    expect(plan.first, lowered);
     // A late payer catching up two months in one payment.
     expect(
       paymentsMade(
