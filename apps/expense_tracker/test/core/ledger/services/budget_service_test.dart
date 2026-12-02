@@ -357,4 +357,61 @@ void main() {
     expect(pace.forecast, 3100);
     expect(pace.overBudget, isFalse);
   });
+
+  group('a budget counts from its since on (review 81 #2)', () {
+    // 交通 1,000 and 全部支出 3,000, both set in October; September had
+    // 4,000 on 交通 and August 500.
+    final october = DateTime.utc(2026, 10);
+    final budgets = [
+      Budget('交通', 1000, since: october),
+      Budget(allSpending, 3000, since: october),
+    ];
+    Book book() => Book(
+      budgets: budgets,
+      entries: [
+        entry(
+          's',
+          amount: 4000,
+          category: '交通',
+          date: DateTime.utc(2026, 9, 3),
+        ),
+        entry('a', amount: 500, category: '交通', date: DateTime.utc(2026, 8, 3)),
+        entry(
+          'o',
+          amount: 200,
+          category: '交通',
+          date: DateTime.utc(2026, 10, 2),
+        ),
+      ],
+    );
+
+    test('a month before it allows nothing and has no status', () {
+      final b = book();
+      expect(budgets[0].countsIn(2026, 9), isFalse);
+      expect(budgets[0].countsIn(2026, 10), isTrue);
+      expect(b.budgets.allowance(budgets[0], 2026, 9), 0);
+      expect(b.budgets.wholeBudget(2026, 9), isNull);
+      expect(b.budgets.wholeStatus(2026, 9), isNull);
+      // From October on, as before.
+      expect(b.budgets.allowance(budgets[0], 2026, 10), 1000);
+      expect(b.budgets.wholeStatus(2026, 10), const BudgetWithin(2800));
+    });
+
+    test('an entry of a month before it is never over', () {
+      final b = book();
+      expect(b.budgets.overAfter(b.entries.byId('a')!), isFalse);
+      expect(b.budgets.overAfter(b.entries.byId('s')!), isFalse);
+    });
+
+    test('a carry from a month before it adds nothing', () {
+      final carried = Budget('交通', 1000, carry: true, since: october);
+      expect(book().budgets.allowance(carried, 2026, 10), 1000);
+    });
+
+    test('a budget of a book kept before since was counts every month', () {
+      const old = Budget('交通', 1000);
+      expect(old.countsIn(1990, 1), isTrue);
+      expect(book().budgets.allowance(old, 2026, 9), 1000);
+    });
+  });
 }

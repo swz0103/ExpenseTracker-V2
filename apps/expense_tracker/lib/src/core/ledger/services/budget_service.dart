@@ -160,18 +160,19 @@ final class BudgetService {
     );
   }
 
-  /// [budget]'s limit for [year]/[month], the one it had then (D128):
+  /// [budget]'s limit for [year]/[month], the one it had then (D128);
+  /// nothing in a month before it counted ([Budget.countsIn]):
   /// with [Budget.carry], plus what was left of the month before's limit,
   /// when it counted then. Only the month before: a leftover does not
   /// pile up. What is left is at most that limit: a month whose refunds
   /// of older purchases came to more than it spent (D65) leaves its whole
   /// limit, not more (review 48 #5).
   int allowance(Budget budget, int year, int month) {
+    if (!budget.countsIn(year, month)) return 0;
     final limit = budget.limitIn(year, month);
     if (!budget.carry || limit == 0) return limit;
     final last = monthStart(DateTime.utc(year, month), -1);
-    final since = budget.since;
-    if (since != null && last.isBefore(since)) return limit;
+    if (!budget.countsIn(last.year, last.month)) return limit;
     final before = budget.limitIn(last.year, last.month);
     final left = before - spentAgainst(budget, last.year, last.month);
     return limit + left.clamp(0, before);

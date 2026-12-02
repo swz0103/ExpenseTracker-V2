@@ -76,11 +76,11 @@ final class BudgetMonth {
       ? spent
       : _service.spentAgainst(budget, _year, _month);
 
-  /// Each category's and tag's budget with a limit, overspent first,
-  /// then by the share used.
+  /// Each category's and tag's budget with a limit that counts this
+  /// month ([Budget.countsIn]), overspent first, then by the share used.
   late final List<BudgetLine> lines = [
     for (final b in _budgets.all)
-      if (b.category != allSpending && b.limit > 0)
+      if (b.category != allSpending && b.limit > 0 && b.countsIn(_year, _month))
         BudgetLine(
           b,
           _service.spentAgainst(b, _year, _month),
