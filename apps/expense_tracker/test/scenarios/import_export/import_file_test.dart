@@ -423,8 +423,9 @@ void main() {
     ]);
     expect(found.skipped, 2);
     expect(found.problems, hasLength(2));
-    expect(found.problems.first, contains('魔法'));
-    expect(found.problems.last, contains('超過'));
+    // In the file's order (review 105).
+    expect(found.problems.first, contains('超過'));
+    expect(found.problems.last, contains('魔法'));
     final [card, cash] = found.accounts;
     expect((card.name, card.kind), ('新信用卡', AccountKind.card));
     expect((cash.name, cash.kind), ('零錢包現金', AccountKind.cash));
