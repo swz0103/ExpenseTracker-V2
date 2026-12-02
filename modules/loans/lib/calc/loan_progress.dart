@@ -109,8 +109,8 @@ final class LoanProgress {
   ///   payment, a rate change or a book opened mid-loan counts as it was
   ///   said.
   /// * Without one (a book before D144), the count is still inferred from
-  ///   the payment days and amounts ([paymentsMade], a prepayment read as
-  ///   one period once the loan has a choice of D145), with any period a
+  ///   the payment days and amounts ([paymentsMade]: a lump sum is one
+  ///   period, the rest principal paid ahead, D149), with any period a
   ///   repayment says it paid as a floor; the loan's page asks for the
   ///   count (填入目前已繳期數，計算會更準).
   ///
@@ -290,7 +290,7 @@ final class LoanProgress {
           : (owed: owed!, rate: rate, months: term, repay: repay),
       since: since,
       borrowed: borrowed,
-      prepays: prepay != null,
+      prepaidOn: prepay?.on,
       keep: shortened ? prepay!.keep : null,
     );
   }
