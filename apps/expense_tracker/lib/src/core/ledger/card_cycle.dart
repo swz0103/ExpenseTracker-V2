@@ -116,15 +116,15 @@ extension CardBilling on Account {
   }
 
   /// The latest scheduled close of the statement [scheduled] closes as
-  /// one with ([_joined]): the day the bank schedules it on, which the
+  /// one with: the day the bank schedules it on, which the
   /// picker marks and a move is a week from (review 104 #4, #6).
-  DateTime _latestJoined(DateTime scheduled) =>
+  DateTime latestJoined(DateTime scheduled) =>
       _joined(_plainOf(this), scheduled).reduce((a, b) => a.isAfter(b) ? a : b);
 
   /// The first and last day the statement scheduled to close on
   /// [scheduled] may close on ([closesMoved]); null when none.
   (DateTime, DateTime)? closeMoveRange(DateTime scheduled) {
-    final from = _latestJoined(scheduled);
+    final from = latestJoined(scheduled);
     DateTime? first;
     DateTime? last;
     for (var shift = -_moveDays; shift <= _moveDays; shift++) {

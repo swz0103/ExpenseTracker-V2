@@ -46,19 +46,29 @@ class CardPage extends StatelessWidget {
 
   /// Lets the person move the next close by up to a week, as banks do
   /// around holidays, and only between the closes before and after it
-  /// (review 96 #2): the days the book allows.
+  /// (review 96 #2): the days the book allows, from today on. A close
+  /// moved to a day gone would close the statement at once, purchases
+  /// already made sliding to the next (review 104 #6). The day marked is
+  /// the one the bank schedules: for a statement joined across a change
+  /// of days, its close on the new days.
   Future<void> _moveClose(BuildContext context, CardSummary card) async {
     final scheduled = card.scheduledClose;
-    final (earliest, latest) =
-        book.closeMoveRange(card.card, scheduled) ??
-        (card.nextClose, card.nextClose);
+    final range = book.closeMoveRange(card.card, scheduled);
+    final today = book.today;
+    final (earliest, latest) = switch (range) {
+      (final first, final last) when !last.isBefore(today) => (
+        first.isBefore(today) ? today : first,
+        last,
+      ),
+      _ => (card.nextClose, card.nextClose),
+    };
     final picked = await looks.pickDate(
       context,
       title: CardWords.moveCloseTitle,
       selected: card.nextClose,
       earliest: earliest,
       latest: latest,
-      marked: {scheduled},
+      marked: {book.scheduledDay(card.card, scheduled)},
     );
     if (picked == null || !context.mounted) return;
     // A day the card cannot close on is said as the ledger refuses it.

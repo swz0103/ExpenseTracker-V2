@@ -138,7 +138,7 @@ void main() {
       await tester.tap(find.byKey(Keys.moveClose));
       await tester.pumpAndSettle();
       expect(cards.asked, [
-        'pick 這期改在哪天結帳 14-27',
+        'pick 這期改在哪天結帳 14-27 [21]',
         refuse ? 'refused' : 'move card 20 18',
       ]);
     }
@@ -150,7 +150,20 @@ void main() {
     await _show(tester, cards);
     await tester.tap(find.byKey(Keys.moveClose));
     await tester.pumpAndSettle();
-    expect(cards.asked.first, 'pick 這期改在哪天結帳 20-20');
+    expect(cards.asked.first, 'pick 這期改在哪天結帳 20-20 [21]');
+  });
+
+  testWidgets('no day before today is offered (review 104 #6)', (tester) async {
+    for (final (range, said) in [
+      ((DateTime.utc(2026, 10, 20), DateTime.utc(2026, 10, 30)), '25-30'),
+      ((DateTime.utc(2026, 10, 10), DateTime.utc(2026, 10, 20)), '20-20'),
+    ]) {
+      final cards = _cards()..range = range;
+      await _show(tester, cards);
+      await tester.tap(find.byKey(Keys.moveClose));
+      await tester.pumpAndSettle();
+      expect(cards.asked.first, 'pick 這期改在哪天結帳 $said [21]');
+    }
   });
 
   testWidgets('paid, with no limit, no plans and nothing since, on a card in '

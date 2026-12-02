@@ -79,6 +79,11 @@ abstract interface class CardBook {
   /// when it cannot be moved.
   (DateTime, DateTime)? closeMoveRange(Account card, DateTime scheduled);
 
+  /// The day the bank schedules the statement of [card] scheduled to
+  /// close on [scheduled]: itself, or for a statement joined across a
+  /// change of billing days, its close on the new days.
+  DateTime scheduledDay(Account card, DateTime scheduled);
+
   /// Moves the statement of [card] scheduled to close on [scheduled] to
   /// close on [closesOn]; throws the book's refusal when it cannot.
   void moveClose(String card, DateTime scheduled, DateTime closesOn);
