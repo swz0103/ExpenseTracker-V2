@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/features/recurring/model/ledger_recurring.dart';
+import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_recurring/calc/recurring_schedule.dart';
 import 'package:ledger_recurring/calc/recurring_totals.dart';
