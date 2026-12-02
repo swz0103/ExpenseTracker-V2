@@ -506,4 +506,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('匯入 4 筆'), findsOneWidget);
   });
+
+  testWidgets('review 100, R100-2: after a flip of the signs, a refund of a '
+      'purchase left out shows unticked, as it is not booked', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    clipboard(
+      tester,
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-01,支出,-300,現金,飲食日常,早餐店\n'
+      '2026-10-02,支出,-80,現金,飲食日常,早餐店\n'
+      '2026-10-03,支出,30,現金,飲食日常,全聯\n'
+      '2026-10-04,支出,-10,現金,飲食日常,全聯\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    Finder rowOf(String amount) =>
+        find.ancestor(of: find.text(amount), matching: find.byType(QuoteRow));
+    bool ticked(String amount) => tester
+        .widget<TickSwitch>(
+          find.descendant(of: rowOf(amount), matching: find.byType(TickSwitch)),
+        )
+        .value;
+    // The positive 支出 asked about: ticked, then unticked again.
+    await tester.tap(rowOf('30 TWD'));
+    await tester.pumpAndSettle();
+    await tester.tap(rowOf('30 TWD'));
+    await tester.pumpAndSettle();
+    expect(ticked('30 TWD'), isFalse);
+    // Read plain: 30 is a purchase, left out; -10 its refund, left out too.
+    await tester.tap(find.byKey(Keys.importFlipSigns));
+    await tester.pumpAndSettle();
+    expect(ticked('30 TWD'), isFalse);
+    expect(ticked('10 TWD'), isFalse);
+    // Ticked, the refund ticks its purchase.
+    await tester.tap(rowOf('10 TWD'));
+    await tester.pumpAndSettle();
+    expect(ticked('30 TWD'), isTrue);
+    expect(ticked('10 TWD'), isTrue);
+  });
 }
