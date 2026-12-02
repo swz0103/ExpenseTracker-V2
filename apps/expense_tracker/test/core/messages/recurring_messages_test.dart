@@ -110,6 +110,12 @@ void main() {
       expect(heldConfirm, '全部入帳');
       expect(heldBooked(3), '已記下 3 筆定期交易');
       expect(heldBooked(62, left: 488), '已記下 62 筆定期交易，還有 488 期下次開啟時再問');
+      // R103-6: none booked, and days within the 62 refused.
+      expect(heldBooked(0, left: 93), '沒有記下定期交易，還有 93 期下次開啟時再問');
+      expect(
+        heldBooked(60, left: 10, refused: 2),
+        '已記下 60 筆定期交易，2 期無法記下，還有 10 期下次開啟時再問',
+      );
       expect(heldSkipAll, '全部略過');
       expect(heldSkipped(3), '已略過 3 期，可在月曆上恢復');
     });

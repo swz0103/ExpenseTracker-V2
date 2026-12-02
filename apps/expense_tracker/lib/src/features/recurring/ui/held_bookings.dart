@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 
 import 'package:design/dialogs.dart' show ChoiceTone, DialogBlock, DialogChoice;
@@ -49,12 +51,21 @@ final class HeldBookings {
       final answer = await _ask(context, heldBody(asked, today: today));
       final waiting = asked.fold(0, (sum, h) => sum + h.days.length);
       if (answer == _Answer.book) {
+        // Booked at once, at most [RecurringCommands.bookedAtOnce] a
+        // time; those past it are asked again next time, and those within
+        // it refused (no rate for the day) are not (R103-6).
         var count = 0;
+        var left = 0;
+        var refused = 0;
         for (final h in asked) {
-          count += commands.bookDays(h.item, h.days);
+          final booked = commands.bookDays(h.item, h.days);
+          final tried = min(h.days.length, RecurringCommands.bookedAtOnce);
+          count += booked;
+          refused += tried - booked;
+          left += h.days.length - tried;
         }
-        if (context.mounted && count > 0) {
-          showNote(context, heldBooked(count, left: waiting - count));
+        if (context.mounted && (count > 0 || left > 0 || refused > 0)) {
+          showNote(context, heldBooked(count, left: left, refused: refused));
         }
       } else if (answer == _Answer.skip) {
         for (final h in asked) {
