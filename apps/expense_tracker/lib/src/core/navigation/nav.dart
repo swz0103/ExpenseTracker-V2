@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:ledger_recurring/model/page_ids.dart';
 import 'package:shell/book.dart' show PageKey;
 import 'package:shell/setting_topic.dart';
 
@@ -7,10 +8,7 @@ import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
-enum MoreDestination { investments, recurring, categories, settings, tags }
-
-/// The pages under 定期交易, each with a back arrow to it.
-enum RecurringView { manage, subscriptions, paused }
+enum MoreDestination { investments, categories, settings, tags }
 
 /// The pages under 設定與資料, each with a back arrow to it.
 enum SettingsDestination {
@@ -146,30 +144,15 @@ final class SettingsRoute extends AppRoute {
   int get hashCode => Object.hash(SettingsRoute, part, sought);
 }
 
-/// A page of 定期交易, which returns to it.
-final class RecurringRoute extends AppRoute {
-  const RecurringRoute(this.view);
-
-  final RecurringView view;
-
-  @override
-  AppRoute get parent => AppRoutes.recurring;
-
-  @override
-  bool operator ==(Object other) =>
-      other is RecurringRoute && other.view == view;
-
-  @override
-  int get hashCode => Object.hash(RecurringRoute, view);
-}
-
 /// The places pages open, by name.
 abstract final class AppRoutes {
   static const investments = SectionRoute(MoreDestination.investments);
 
   /// 預算管理, the budgets module's page (`BudgetsPages.budgets`).
   static const budgets = ModuleRoute(PageKey('budgets.budgets'));
-  static const recurring = SectionRoute(MoreDestination.recurring);
+
+  /// 定期交易, the recurring module's page.
+  static const recurring = ModuleRoute(PageKey(RecurringPageIds.main));
   static const categories = SectionRoute(MoreDestination.categories);
   static const settings = SectionRoute(MoreDestination.settings);
   static const tags = SectionRoute(MoreDestination.tags);
@@ -182,7 +165,6 @@ abstract final class AppRoutes {
     SettingsDestination part, {
     SettingTopic? sought,
   }) => SettingsRoute(part, sought: sought);
-  static AppRoute recurringView(RecurringView view) => RecurringRoute(view);
 }
 
 /// What a page may ask of the app frame.

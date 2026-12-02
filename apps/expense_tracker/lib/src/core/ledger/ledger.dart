@@ -57,7 +57,8 @@ export 'models/models.dart';
 
 export 'package:ledger_budgets/calc/budget_status.dart';
 
-export 'rules/recurring_rules.dart';
+export 'package:ledger_recurring/calc/period_status.dart';
+
 // The narrow parts a model takes in place of the whole ledger
 // (docs/adr/0013-models-take-what-they-use.md).
 export 'commands/category_commands.dart'

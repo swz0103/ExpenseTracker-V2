@@ -3,7 +3,7 @@ import '../ledger/ledger.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 
-import '../../../design_system/display/status_messages.dart' show StatusWords;
+export 'package:ledger_recurring/model/words.dart' show rhythmOf;
 
 import 'amount_messages.dart' show boardTooOldWords;
 import 'validation_messages.dart';
@@ -15,21 +15,6 @@ String repeatUnitLabel(RepeatUnit unit) => switch (unit) {
   RepeatUnit.month => '個月',
   RepeatUnit.year => '年',
 };
-
-/// How often [item] comes round: 「每月 5 日」「每 2 週 週五」「每年 3/15」.
-String rhythmOf(Recurring item) {
-  final first = item.start;
-  final every = item.every;
-  final n = every == 1 ? '' : ' $every ';
-  final weekday = first == null ? '' : ' ${formatE(first)}';
-  final date = first == null ? '' : ' ${formatMd(first)}';
-  return switch (item.unit) {
-    RepeatUnit.day => '每$n天',
-    RepeatUnit.week => '每$n週$weekday',
-    RepeatUnit.month => '每$n${every == 1 ? '月' : '個月'} ${item.day} 日',
-    RepeatUnit.year => '每$n年$date',
-  };
-}
 
 /// A confirmation from a notification that the ledger refused to book:
 /// 「房租」10/5 沒有入帳：還沒有匯率，請輸入折合台幣的金額.
@@ -76,17 +61,3 @@ String heldBooked(int count) => '已記下 ${countOf(count, CountUnit.entries)}�
 
 /// What could not be booked by itself, told once.
 const heldRefusedTitle = '定期交易未自動入帳';
-
-/// Beside 入帳 on a day due: let the day go without booking it.
-const skipDayWords = '略過';
-
-/// Told once a day due is let go: 已略過 10/5，可在月曆上恢復.
-String skippedDayWords(DateTime day) =>
-    '${StatusWords.skipped} ${formatMd(day)}，可在月曆上恢復';
-
-/// Over 暫停's list: what a paused item leaves out.
-const pausedHint = '暫停的項目不會出現在月曆上，也不算進每月固定支出';
-
-/// Under the recurring page's sums: how many running items are kept in a
-/// currency with no rate yet, so the sums leave them out (review 67 5).
-String unratedItemsWords(int count) => '$count 項沒有匯率，未計入';

@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/ledger/models/models.dart';
+import 'package:ledger_recurring/model/recurring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Recurring _item({

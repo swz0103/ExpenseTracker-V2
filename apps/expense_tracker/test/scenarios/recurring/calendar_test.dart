@@ -1,5 +1,6 @@
+import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/features/recurring/model/recurring_schedule.dart';
+import 'package:ledger_recurring/calc/recurring_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 定期交易's calendar: each day with what falls due, matched to its
@@ -8,12 +9,7 @@ void main() {
   test('a month lays every active item on its days, booked or not', () {
     final ledger = demoLedger();
     final today = ledger.today;
-    final plan = monthPlan(
-      ledger.recurring,
-      ledger.recurringService,
-      today.year,
-      today.month,
-    );
+    final plan = monthPlan(LedgerRecurring(ledger), today.year, today.month);
     final shown = [
       for (final list in plan.values)
         for (final d in list) d.item.id,
@@ -36,12 +32,7 @@ void main() {
   test('it opens on the next day with something to book', () {
     final ledger = demoLedger();
     final today = ledger.today;
-    final plan = monthPlan(
-      ledger.recurring,
-      ledger.recurringService,
-      today.year,
-      today.month,
-    );
+    final plan = monthPlan(LedgerRecurring(ledger), today.year, today.month);
     final day = firstShown(plan, today, today.year, today.month);
     expect(day, isNotNull);
     expect(plan[day]!.any((d) => d.booked == null), isTrue);

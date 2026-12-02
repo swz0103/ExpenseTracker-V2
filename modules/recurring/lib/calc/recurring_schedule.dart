@@ -1,4 +1,8 @@
-import '../../../core/ledger/ledger.dart';
+import 'package:ledger_entries/model.dart' show Entry;
+
+import '../model/recurring.dart';
+import '../model/recurring_reads.dart';
+import 'period_status.dart';
 
 /// One time a recurring item falls due on the calendar, and the entry
 /// that booked it, if one has.
@@ -27,17 +31,12 @@ final class Due {
 
 /// Each day of [year]/[month] with what falls due on it, the dearest
 /// first: every active item's dates that month, each with the booking
-/// that settles it, as `RecurringService.settled` matches them.
-Map<int, List<Due>> monthPlan(
-  RecurringReader recurring,
-  RecurringService service,
-  int year,
-  int month,
-) {
+/// that settles it, as the book matches them ([RecurringReads.bookedDays]).
+Map<int, List<Due>> monthPlan(RecurringReads book, int year, int month) {
   final days = <int, List<Due>>{};
-  for (final item in recurring.all) {
+  for (final item in book.items) {
     if (!item.active) continue;
-    final booked = service.bookedDays(item);
+    final booked = book.bookedDays(item);
     for (final day in item.datesIn(year, month)) {
       final skipped = item.skipped.contains(day);
       (days[day.day] ??= []).add(
@@ -46,7 +45,7 @@ Map<int, List<Due>> monthPlan(
     }
   }
   for (final list in days.values) {
-    list.sort((a, b) => service.worth(b.item).compareTo(service.worth(a.item)));
+    list.sort((a, b) => book.worth(b.item).compareTo(book.worth(a.item)));
   }
   return days;
 }

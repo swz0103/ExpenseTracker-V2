@@ -31,6 +31,8 @@ dependencies:
     path: ../../modules/import_export
   ledger_loans:
     path: ../../modules/loans
+  ledger_recurring:
+    path: ../../modules/recurring
   ledger_reports:
     path: ../../modules/reports
   ledger_postings:
