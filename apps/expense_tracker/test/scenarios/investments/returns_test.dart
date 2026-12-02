@@ -2,11 +2,13 @@ import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/investments/model/returns.dart';
+import 'package:expense_tracker/src/app/ledger_investments.dart'
+    show LedgerTrades;
+import 'package:ledger_investments/calc/returns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/fuzz.dart';
-import '../../../support/whole_book_returns.dart';
+import '../../support/fuzz.dart';
+import '../../support/whole_book_returns.dart';
 
 /// Keeps nothing.
 final class _Nowhere implements LedgerDataSource {
@@ -327,8 +329,6 @@ void main() {
 
 /// [ledger]'s returns, from the parts the model reads.
 Returns returnsOf(Ledger ledger) => Returns(
-  entries: ledger.entries,
-  holdings: ledger.holdings,
-  trades: ledger.entryQueryService,
+  LedgerTrades(ledger.entries, ledger.holdings, ledger.entryQueryService),
   today: ledger.today,
 );

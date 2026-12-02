@@ -1,6 +1,5 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
-import 'package:domain/investments.dart' show HoldingStatus;
 import 'package:expense_tracker/design_system/display/status.dart';
 import 'package:design/theme.dart';
 import 'package:ledger_budgets/calc/budget_status.dart';
@@ -50,9 +49,5 @@ void main() {
     expect(budgetLook(const BudgetNear(5)).words, '快用完');
     expect(budgetLook(const BudgetOver(1)).words, '超支');
     expect(budgetLook(const BudgetOver(1)).id, 'over');
-  });
-
-  test('holdings', () {
-    expect(holdingLook(HoldingStatus.soldOut).words, '已賣光');
   });
 }

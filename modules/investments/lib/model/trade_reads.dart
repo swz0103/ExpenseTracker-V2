@@ -1,0 +1,29 @@
+import 'package:domain/investments.dart' show Holding;
+import 'package:ledger_entries/model.dart' show Entry;
+
+/// What the returns read of the book: a narrow read the app implements
+/// over its own entries, holdings and trade lists, each the one place its
+/// answer is decided (the holdings replayed from the trades, a stock's
+/// trades in book order).
+abstract interface class TradeReads {
+  /// Every entry of the book, in the order written.
+  List<Entry> get entries;
+
+  /// The holdings, as the replay leaves them, with the day's change.
+  List<Holding> get holdings;
+
+  /// The holding of [code]; null when none is held or quoted.
+  Holding? holding(String code);
+
+  /// Whether [code] was held from before the book began.
+  bool startedWith(String code);
+
+  /// The shares of [code] held at the end of [day], in today's shares.
+  int sharesOn(String code, DateTime day);
+
+  /// The trades of [code], newest first.
+  List<Entry> tradesOf(String code);
+
+  /// The trades of [code], in the order written.
+  List<Entry> tradesInBookOrder(String code);
+}
