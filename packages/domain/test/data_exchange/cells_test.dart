@@ -111,6 +111,9 @@ void main() {
     expect(cell.read('出差 台北;家用'), ['出差 台北', '家用']);
     expect(cell.read('家用 早餐'), ['家用', '早餐']);
     expect(cell.read(''), isEmpty);
+    // Each once, where first written (review 88, R88-6).
+    expect(cell.read('旅行、家用、旅行'), ['旅行', '家用']);
+    expect(cell.read('旅行 旅行'), ['旅行']);
   });
 
   group('categories', () {

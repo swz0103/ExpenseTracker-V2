@@ -59,6 +59,14 @@ void main() {
       expect(a.account, b.account);
     });
 
+    test('review 88, R88-6: a tag kept twice reads once', () {
+      final e = entryFromJson({
+        ...row('a'),
+        'tags': ['旅行', '家用', '旅行'],
+      });
+      expect(e.tags, ['旅行', '家用']);
+    });
+
     test('with no tags or parts, have none', () {
       final e = entryFromJson({...row('a')}..remove('tags'));
       expect(e.tags, isEmpty);
