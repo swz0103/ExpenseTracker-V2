@@ -23,7 +23,11 @@ enum BookTopic { entries, accounts, categories, market }
 /// gives the way), the day of its first payment ([start]), the day its
 /// terms last changed ([changedOn], review 76, 2) and the payments into
 /// it booked by today: [paid] with their interest apart (review 69, 1),
-/// [paidWhole] with none (review 76, 4).
+/// [paidWhole] with none (review 76, 4); the periods the person said
+/// were paid ([paidPeriods] on [paidAsOf], D144), the repayments that
+/// say which period they paid ([marks]), and what the last prepayment
+/// chose ([prepay], D145: the name the loans module gives the way, from
+/// its day, with the payment kept).
 final class BookAccount {
   const BookAccount({
     required this.id,
@@ -38,6 +42,10 @@ final class BookAccount {
     this.changedOn,
     this.paid = const [],
     this.paidWhole = const [],
+    this.paidPeriods,
+    this.paidAsOf,
+    this.marks = const [],
+    this.prepay,
   });
 
   final String id;
@@ -52,6 +60,10 @@ final class BookAccount {
   final DateTime? changedOn;
   final List<({DateTime day, int amount})> paid;
   final List<({DateTime day, int amount})> paidWhole;
+  final int? paidPeriods;
+  final DateTime? paidAsOf;
+  final List<({DateTime day, int period})> marks;
+  final ({String kind, DateTime on, int? keep})? prepay;
 }
 
 /// What a module's page reads of the book.

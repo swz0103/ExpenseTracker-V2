@@ -3,6 +3,7 @@
 library;
 
 import '../calc/loan_plan.dart' show LoanRepay;
+import '../calc/loan_progress.dart' show LoanPrepay;
 
 /// The words of 代墊與借貸, of a person's page and of a loan's.
 abstract final class LoansWords {
@@ -57,9 +58,16 @@ abstract final class LoansWords {
   /// 本金平均攤還: each month's payment is smaller, so this month's.
   static String thisMonth(String repay, String amount) => '$repay · 本月 $amount';
 
-  /// After a lump sum (D143): the month's payment is worked out as the
-  /// bank does when it shortens the term, keeping the payment.
-  static String shortened(String line) => '$line（依縮短年限計）';
+  /// After a prepayment (D145): the month's payment as the choice made
+  /// then works it out, said with it.
+  static String prepaid(String line, LoanPrepay kind) =>
+      '$line（${prepayName(kind)}）';
+
+  /// How many periods are paid (D144), as the person's count has it.
+  static String periodsPaid(String paid, String months) => '已繳 $paid／$months 期';
+
+  /// A loan with no count of its own (D144): what the page asks.
+  static const askPeriods = '填入目前已繳期數，計算會更準';
   static const reconcile = '對帳';
   static const payments = '還款紀錄';
   static const pay = '記一筆還款';
@@ -80,4 +88,10 @@ String repayName(LoanRepay repay) => switch (repay) {
   LoanRepay.even => '本息平均',
   LoanRepay.principal => '本金平均',
   LoanRepay.interest => '只繳息',
+};
+
+/// [LoanPrepay] as the composer asks it and a loan's page says it (D145).
+String prepayName(LoanPrepay kind) => switch (kind) {
+  LoanPrepay.shorten => '縮短年限',
+  LoanPrepay.lower => '降低月付金',
 };

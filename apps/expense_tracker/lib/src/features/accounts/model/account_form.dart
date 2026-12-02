@@ -20,6 +20,7 @@ import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/messages/flow_messages.dart';
+import 'account_form_periods.dart';
 import 'reconcile.dart' show countedBalance, reconcile, reconcileNote;
 
 /// What the account form holds while it is filled in, and what saving
@@ -81,6 +82,8 @@ final class AccountForm {
     repay,
     payFrom,
     start,
+    periods,
+    periodsAsLeft,
     discount,
     fundInto,
   ];
@@ -190,8 +193,11 @@ final class AccountForm {
 
   int? get typedRate => loan ? rateOf(rate) : null;
 
+  /// A whole number as typed; null for anything else.
+  static int? wholeOf(String typed) => int.tryParse(typed.trim());
+
   int? get typedMonths {
-    final n = int.tryParse(months.trim());
+    final n = wholeOf(months);
     return loan && n != null && n > 0 ? n : null;
   }
 
@@ -204,8 +210,24 @@ final class AccountForm {
           payFrom: payFrom,
           start: _keptStart,
           changedOn: _changedOn,
+          anchor: keptAnchor,
+          // A prepayment's choice holds while the terms it was made on do.
+          prepay: _termsChanged
+              ? null
+              : old == null
+              ? null
+              : ledger.loanOf(old!.id)?.prepay,
         )
       : null;
+
+  bool get _termsChanged {
+    final account = old;
+    if (account == null) return false;
+    final kept = ledger.loanOf(account.id);
+    return kept?.rate != typedRate ||
+        kept?.months != typedMonths ||
+        (kept?.repay ?? LoanRepay.even) != repay;
+  }
 
   /// The day the loan's terms last changed (review 76, 2): today when
   /// its rate, months or way of paying back differ from those kept, else
@@ -213,12 +235,7 @@ final class AccountForm {
   DateTime? get _changedOn {
     final account = old;
     if (account == null) return null;
-    final kept = ledger.loanOf(account.id);
-    final changed =
-        kept?.rate != typedRate ||
-        kept?.months != typedMonths ||
-        (kept?.repay ?? LoanRepay.even) != repay;
-    return changed ? ledger.today : kept?.changedOn;
+    return _termsChanged ? ledger.today : ledger.loanOf(account.id)?.changedOn;
   }
 
   /// What the loan as typed costs; null while something is missing.
@@ -227,18 +244,17 @@ final class AccountForm {
     // (review 53, 2), the new rate applying to that.
     // From the 開始日 as chosen (D135), and from the day the terms change
     // as saving would keep it, as the loan's page counts (review 76, 2).
-    final old? when start != null => currentLoanPlan(
-      owed: -ledger.balanceService.balance(old.id),
-      rate: typedRate,
-      months: typedMonths,
-      repay: repay,
-      start: start,
-      today: ledger.today,
-      paid: ledger.balanceService.loanPaid(old.id),
-      whole: ledger.balanceService.loanPaidWhole(old.id),
-      since: _changedOn,
-      borrowed: typedPrincipal,
-    ),
+    // The count as typed (D144) or worked out, as the loan's page reads
+    // it.
+    final old? when start != null || keptAnchor != null =>
+      ledger.balanceService
+          .loanProgress(
+            old,
+            terms: loanTerms,
+            start: start,
+            borrowed: typedPrincipal,
+          )
+          .plan,
     _ => loanPlan(
       amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
       rate: typedRate,
@@ -390,6 +406,7 @@ final class AccountForm {
               openingProblem ??
               rateProblem ??
               startProblem ??
+              periodsProblem ??
               limitProblem ??
               discountProblem
         : validationMessage(found.first);

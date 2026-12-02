@@ -3,7 +3,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/calc/loan_progress.dart';
 
 /// Keeps nothing.
 final class _Nowhere implements LedgerDataSource {
@@ -731,7 +731,7 @@ void main() {
     final saved = book(DateTime.utc(2026, 10, 4));
     expect(
       form.plan,
-      currentLoanPlan(
+      LoanProgress(
         owed: 600000,
         rate: 300,
         months: 120,
@@ -740,7 +740,7 @@ void main() {
         today: saved.today,
         since: saved.loanOf('car')?.changedOn,
         borrowed: 1200000,
-      ),
+      ).plan,
     );
     // A new loan holds its terms from its start.
     expect(AccountForm(book(null)).loanTerms?.changedOn, isNull);

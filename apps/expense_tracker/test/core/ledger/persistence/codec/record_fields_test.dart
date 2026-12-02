@@ -40,6 +40,7 @@ void main() {
     mark: EntryMark.reward,
     settles: const ['s'],
     feeAs: '飲食',
+    loanPeriod: 3,
   );
   final refs = CategoryRefs([
     Category('飲食', 'food', 1, id: 'c1'),
@@ -90,6 +91,8 @@ void main() {
           payFrom: 'b',
           start: day,
           changedOn: day,
+          anchor: (periods: 3, asOf: day),
+          prepay: (kind: LoanPrepay.shorten, on: day, keep: 5000),
         ),
       ),
     );
@@ -173,6 +176,90 @@ void main() {
     );
     // Written back with it, this version reads the day again.
     expect(loanTermsFromJson(json)?.changedOn, day);
+  });
+
+  test('D144/D145: an older app keeps a loan\'s count, its prepayment '
+      'choice and a repayment\'s period as a later version\'s, and '
+      'changing the terms there leaves the choice unknown here', () {
+    final terms = LoanTerms(
+      rate: 200,
+      months: 120,
+      changedOn: day,
+      anchor: (periods: 7, asOf: day),
+      prepay: (kind: LoanPrepay.lower, on: day, keep: null),
+    );
+    final json = accountToJson(
+      Account('car', '車貸', AccountKind.loan, -120000),
+      terms,
+    );
+    final older = {...recordFields['account']!}
+      ..removeAll(['loanAnchor', 'loanPrepay', 'loanTermsSeal']);
+    final kept = {
+      for (final key in json.keys)
+        if (!older.contains(key)) key: json[key],
+    };
+    expect(kept, {
+      'loanAnchor': {'periods': 7, 'asOf': '2026-10-04'},
+      'loanPrepay': {'kind': 'lower', 'on': '2026-10-04'},
+      'loanTermsSeal': '200/120/',
+    });
+    // Written back unchanged: all read again.
+    final back = loanTermsFromJson(json)!;
+    expect(
+      (back.anchor, back.prepay, back.changedOn),
+      (terms.anchor, terms.prepay, day),
+    );
+    // The older app changed the rate and wrote the rest back as it was:
+    // the count holds, the day and the choice are unknown.
+    final changed = loanTermsFromJson({...json, 'rate': 250})!;
+    expect(
+      (changed.anchor, changed.prepay, changed.changedOn),
+      (terms.anchor, null, null),
+    );
+    // A book from before D144: no count, no choice, nothing to step up.
+    final before = {...json}
+      ..remove('loanAnchor')
+      ..remove('loanPrepay')
+      ..remove('loanTermsSeal');
+    expect(
+      (loanTermsFromJson(before)!.anchor, loanTermsFromJson(before)!.prepay),
+      (null, null),
+    );
+    // A way of prepaying a later version knows reads as none.
+    expect(
+      loanTermsFromJson({
+        ...json,
+        'loanPrepay': {'kind': 'later', 'on': '2026-10-04'},
+      })!.prepay,
+      isNull,
+    );
+    expect(
+      () => loanTermsFromJson({...json, 'loanAnchor': 'x'}),
+      throwsFormatException,
+    );
+    // A repayment's period: kept by an older app, read back here.
+    final paid = entryToJson(
+      Entry(
+        id: 'r',
+        date: day,
+        type: EntryType.transfer,
+        amount: 8812,
+        account: 'bank',
+        to: 'car',
+        loanPeriod: 8,
+      ),
+    );
+    final olderEntry = {...recordFields['entry']!}..remove('loanPeriod');
+    expect(
+      {
+        for (final key in paid.keys)
+          if (!olderEntry.contains(key)) key: paid[key],
+      },
+      {'loanPeriod': 8},
+    );
+    expect(entryFromJson(paid).loanPeriod, 8);
+    expect(entryFromJson({...paid}..remove('loanPeriod')).loanPeriod, isNull);
+    expect(entryFromJson({...paid, 'loanPeriod': 0}).loanPeriod, isNull);
   });
 
   test('only what this version does not read is kept', () {

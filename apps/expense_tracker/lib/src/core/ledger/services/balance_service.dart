@@ -1,4 +1,5 @@
 import 'package:core/money/price.dart' show timesPrice;
+import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
 
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
@@ -174,6 +175,44 @@ final class BalanceService {
   /// schedule.
   List<({DateTime day, int amount})> loanPaidWhole(String loan) =>
       _loanPaid(loan, split: false);
+
+  /// Where [loan] stands today ([LoanProgress], D144): the one count its
+  /// page, its 每月約, the 記一筆還款 draft, the composer and the
+  /// account form read. [terms], [start] and [borrowed] in place of the
+  /// loan's own, as a form being filled in has them.
+  LoanProgress loanProgress(
+    Account loan, {
+    LoanTerms? terms,
+    DateTime? start,
+    int? borrowed,
+  }) {
+    final kept = terms ?? _accounts.loanOf(loan.id);
+    return LoanProgress(
+      owed: -balance(loan.id),
+      rate: kept?.rate,
+      months: kept?.months,
+      repay: kept?.repay ?? LoanRepay.even,
+      start: start ?? loanStart(loan),
+      today: _today(),
+      anchor: kept?.anchor,
+      marks: loanMarks(loan.id),
+      paid: loanPaid(loan.id),
+      whole: loanPaidWhole(loan.id),
+      since: kept?.changedOn,
+      borrowed: borrowed ?? loan.principal,
+      prepay: kept?.prepay,
+    );
+  }
+
+  /// The repayments into [loan] that say which period they paid (D144):
+  /// each its day and that period. Those dated ahead are left to the
+  /// count, which passes over them.
+  List<({DateTime day, int period})> loanMarks(String loan) => [
+    // Exception to as-of-today: the count passes over one dated ahead.
+    for (final e in _entries.ofAccount(loan))
+      if (e.to == loan && e.loanPeriod != null)
+        (day: e.date, period: e.loanPeriod!),
+  ];
 
   List<({DateTime day, int amount})> _loanPaid(
     String loan, {

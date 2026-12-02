@@ -1,6 +1,7 @@
 import 'package:design/words/words.dart';
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/validation_messages.dart';
 import 'compose_form.dart';
 
 // A transfer: its two ends, and what each holds once it is made.
@@ -36,6 +37,76 @@ extension TransferFields on ComposeForm {
     _interestOf[this] = (to, pick);
     return pick;
   }
+
+  /// For a repayment into a loan: the period it pays (D144), as the
+  /// draft or the entry opened has it until the person changes it.
+  int? get loanPeriod => switch (_loanOf[this]) {
+    final kept? => kept.period,
+    null => (editing ?? draft)?.loanPeriod,
+  };
+  set loanPeriod(int? period) =>
+      _loanOf[this] = (period: period, prepay: _loanOf[this]?.prepay);
+
+  /// For a repayment that prepays a loan: what the person chose it does
+  /// (D145); null until chosen.
+  LoanPrepay? get prepay => _loanOf[this]?.prepay;
+  set prepay(LoanPrepay? kind) =>
+      _loanOf[this] = (period: loanPeriod, prepay: kind);
+
+  /// What stops a prepayment being saved: no choice made yet (D145).
+  String? get prepayProblem =>
+      prepaid != null && prepay == null ? LoanFormWords.prepayAsk : null;
+
+  /// Whether the transfer is a repayment into a loan.
+  bool get repaysLoan =>
+      mode == ComposeMode.transfer &&
+      ledger.accounts.contains(to) &&
+      ledger.account(to).kind == AccountKind.loan;
+
+  /// The principal beyond what the periods up to [loanPeriod] ask, when
+  /// a new repayment prepays the loan (D145): then it asks whether that
+  /// shortens the term or lowers the payment. Null otherwise, and for a
+  /// repayment opened again, already counted in the loan.
+  int? get prepaid {
+    final period = loanPeriod;
+    if (!repaysLoan || period == null || editing != null) return null;
+    return ledger.balanceService
+        .loanProgress(ledger.account(to))
+        .prepaidBy(amount, period);
+  }
+
+  /// The loan's terms once this repayment's prepayment is saved as
+  /// [prepay] chose (D145): shortened, fewer months at the payment kept;
+  /// lowered, the same months. Null when nothing is prepaid or chosen.
+  LoanTerms? get prepaidTerms {
+    final kind = prepay;
+    final period = loanPeriod;
+    if (kind == null || period == null || prepaid == null) return null;
+    final loan = ledger.account(to);
+    final after = ledger.balanceService
+        .loanProgress(loan)
+        .afterPrepay(kind, principal: amount, period: period, day: date);
+    if (after == null) return null;
+    final kept = ledger.loanOf(to);
+    return LoanTerms(
+      rate: kept?.rate,
+      months: after.months,
+      repay: kept?.repay,
+      payFrom: kept?.payFrom,
+      start: kept?.start,
+      changedOn: after.months == kept?.months ? kept?.changedOn : date,
+      anchor: kept?.anchor,
+      prepay: after.choice,
+    );
+  }
+
+  /// The loan whose terms the save changes with a prepayment's choice
+  /// ([prepaidTerms], D145), and the change; null when none is made.
+  Account? get prepaidLoan => prepaidTerms == null ? null : ledger.account(to);
+  ({LoanTerms? to})? get prepaidUpdate => switch (prepaidTerms) {
+    final terms? => (to: terms),
+    null => null,
+  };
 
   /// What the fee is called: 利息 on a payment into a loan, else 手續費.
   String get feeLabel => feeAs == null ? Words.fee : Words.interest;
@@ -83,6 +154,10 @@ extension TransferFields on ComposeForm {
   loan: loan,
   today: today,
 );
+
+/// A repayment's period and prepayment choice as the person set them on
+/// a form.
+final _loanOf = Expando<({int? period, LoanPrepay? prepay})>();
 
 /// The interest pick of a form, by the loan it was worked out for: the
 /// book does not change while the form is open, so a rebuild does not

@@ -88,6 +88,7 @@ final class Entry {
     this.mark,
     this.settles = const [],
     this.feeAs,
+    this.loanPeriod,
   });
 
   final String id;
@@ -173,6 +174,10 @@ final class Entry {
   /// [feeCategory]. A loan repayment books its interest this way, the
   /// transfer itself being the principal (D131: [interestCategory]).
   final String? feeAs;
+
+  /// For a repayment into a loan: the period it pays, counted from 1, as
+  /// the person said it (D144); null when not said.
+  final int? loanPeriod;
 
   bool get isRefund => refundOf != null;
 
@@ -281,6 +286,7 @@ final class Entry {
     mark: mark,
     settles: settles,
     feeAs: feeAs,
+    loanPeriod: loanPeriod,
   );
 
   /// This entry as one of those written together as [group] (none when
@@ -315,6 +321,7 @@ final class Entry {
     mark: mark,
     settles: settles,
     feeAs: feeAs,
+    loanPeriod: loanPeriod,
   );
 
   /// [home] for [part] of [amount].
@@ -364,6 +371,7 @@ final class Entry {
     mark: mark,
     settles: settles,
     feeAs: feeAs,
+    loanPeriod: loanPeriod,
   );
 
   /// This refund with what it gives back of its spending as that
@@ -403,6 +411,7 @@ final class Entry {
     mark: mark,
     settles: settles,
     feeAs: feeAs,
+    loanPeriod: loanPeriod,
   );
 
   /// This entry with its worth at [home] and what it delivers,
@@ -435,6 +444,7 @@ final class Entry {
     mark: mark,
     settles: settles,
     feeAs: feeAs,
+    loanPeriod: loanPeriod,
   );
 
   /// This entry under another [id], as the store knows it after an edit.
@@ -469,6 +479,7 @@ final class Entry {
     mark: mark,
     settles: settles,
     feeAs: category,
+    loanPeriod: loanPeriod,
   );
 
   /// This entry kept in [account] instead.

@@ -24,6 +24,7 @@ final class TransferDrafts {
     int fee = 0,
     int? received,
     String? feeAs,
+    int? loanPeriod,
   }) => Entry(
     id: id,
     date: date,
@@ -36,6 +37,7 @@ final class TransferDrafts {
     fee: fee,
     received: received,
     feeAs: feeAs,
+    loanPeriod: loanPeriod,
   );
 
   /// Money moved out of [account] into the main account, to fill in.
@@ -98,14 +100,19 @@ final class TransferDrafts {
 
   /// A loan repayment into [loan] (D131): [principal] off what is owed,
   /// and [interest] as the transfer's fee, spending under
-  /// [interestCategory].
-  Entry repay(String loan, {required int principal, required int interest}) =>
-      between(
-        date: today,
-        from: main,
-        to: loan,
-        amount: principal,
-        fee: interest,
-        feeAs: interestCategory,
-      );
+  /// [interestCategory], paying the loan's [period] (D144).
+  Entry repay(
+    String loan, {
+    required int principal,
+    required int interest,
+    int? period,
+  }) => between(
+    date: today,
+    from: main,
+    to: loan,
+    amount: principal,
+    fee: interest,
+    feeAs: interestCategory,
+    loanPeriod: period,
+  );
 }
