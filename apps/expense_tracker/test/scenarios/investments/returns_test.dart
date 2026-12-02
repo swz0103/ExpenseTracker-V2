@@ -108,10 +108,6 @@ void main() {
       trade('b2', DateTime.utc(2026, 3, 1), EntryType.buy, 36000, shares: 1000),
       trade('d2', DateTime.utc(2026, 7, 15), EntryType.dividend, 2000),
     ]);
-    expect(
-      returnsOf(ledger).sharesBefore('0056', DateTime.utc(2026, 1, 15)),
-      1000,
-    );
     final guesses = returnsOf(ledger).expectedDividends();
     expect(
       [for (final g in guesses) (g.month, g.amount)],
@@ -323,14 +319,6 @@ void main() {
         );
         expect(kept.nextDividend(code), before.nextDividend(code));
         expect(kept.payingMonths(code), before.payingMonths(code));
-        for (var k = 0; k < 5; k++) {
-          final day = someDay();
-          expect(
-            kept.sharesBefore(code, day),
-            before.sharesBefore(code, day),
-            reason: '$code $day',
-          );
-        }
       }
     });
   }

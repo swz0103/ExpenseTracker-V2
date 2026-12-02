@@ -131,7 +131,7 @@ final class SettingsRoute extends AppRoute {
 /// The places pages open, by name.
 abstract final class AppRoutes {
   /// 投資與股息, the investments module's page.
-  static const investments = ModuleRoute(PageKey(_investments));
+  static const investments = ModuleRoute(PageKey('investments.investments'));
 
   /// 預算管理, the budgets module's page (`BudgetsPages.budgets`).
   static const budgets = ModuleRoute(PageKey('budgets.budgets'));
@@ -144,15 +144,6 @@ abstract final class AppRoutes {
 
   static AppRoute account(String id) => AccountRoute(id);
 
-  /// A holding's page, the investments module's, which returns to
-  /// 投資與股息.
-  static AppRoute holding(String code) => ModuleRoute(
-    const PageKey('investments.holding'),
-    id: code,
-    up: const PageKey(_investments),
-  );
-
-  static const _investments = 'investments.investments';
   static AppRoute tag(String name) => TagRoute(name);
   static AppRoute merchant(String name) => TagRoute(name, merchant: true);
   static AppRoute settingsPart(
