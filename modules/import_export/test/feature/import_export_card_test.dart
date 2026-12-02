@@ -143,6 +143,45 @@ void main() {
     expect(find.text('已複製 2 筆紀錄的 CSV'), findsOneWidget);
   });
 
+  testWidgets('review 100, R100-4: without files, the copy is made in the '
+      'tap itself, as a browser asks; one refused says so', (tester) async {
+    files = null;
+    // A clipboard that, as a browser's, refuses a copy made once the
+    // person's gesture is over.
+    var inGesture = false;
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          if (!inGesture) {
+            throw PlatformException(code: 'copy_fail');
+          }
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await open(tester);
+    inGesture = true;
+    await tester.tap(find.text('匯出 2 筆'));
+    inGesture = false;
+    await tester.pumpAndSettle();
+    expect(copied!.trim().split('\n'), hasLength(3));
+    expect(find.text('已複製 2 筆紀錄的 CSV'), findsOneWidget);
+    // Refused: said, and recorded as a copy.
+    await open(tester);
+    await tap(tester, '匯出 2 筆');
+    expect(find.textContaining('複製失敗：'), findsOneWidget);
+    expect(looks.log, contains('record 複製匯出檔'));
+  });
+
   testWidgets('a save cancelled says nothing; one that fails says so', (
     tester,
   ) async {
