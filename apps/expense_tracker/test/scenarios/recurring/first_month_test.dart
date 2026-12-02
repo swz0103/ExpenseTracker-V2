@@ -243,6 +243,51 @@ void main() {
       expect(l.recurring.all.single.firstDue, booked.firstDue);
     });
   });
+
+  group('R95-2: an item still without a first month', () {
+    const old = Recurring(
+      id: 'old',
+      name: '管理費',
+      amount: 1500,
+      day: 20,
+      account: 'bank',
+      category: '居家',
+    );
+
+    test('one kept before items had a start is pinned at its first save, '
+        'to this month, and given a start keeps asking from it', () {
+      now = day(2026, 12, 2);
+      final l = book(recurring: [old]);
+      l.recurringCommands.saveRecurring(old.copyWith(name: '大樓管理費'));
+      expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+      l.recurringCommands.saveRecurring(
+        l.recurring.all.single.withStart(day(2026, 12, 2)),
+      );
+      expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+      now = day(2027, 1, 3);
+      l.checkDay();
+      expect(
+        l.recurringService.pendingDate(l.recurring.all.single),
+        day(2026, 12, 2),
+      );
+    });
+
+    test('one an older app added to a book step 8 had brought up is '
+        'pinned when the ledger first reads it, and no longer rolls', () {
+      now = day(2026, 12, 2);
+      final added = old.withStart(day(2026, 11, 25));
+      final l = book(recurring: [added]);
+      expect(l.recurringCommands.bookDue().booked, 0);
+      // From the later of its start and the 1st: its first day is 12/25.
+      expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+      now = day(2027, 1, 2);
+      l.checkDay();
+      expect(
+        l.recurringService.pendingDate(l.recurring.all.single),
+        day(2026, 12, 25),
+      );
+    });
+  });
 }
 
 extension on Recurring {
