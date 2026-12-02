@@ -372,6 +372,35 @@ void main() {
     expect(own.skipped, 2);
   });
 
+  test('review 100, R100-1: a positive line has the marked entry first, '
+      'in either line order', () {
+    final marked = _spent(
+      'm',
+      80,
+      shop: '別家',
+    ).withLinks(mark: EntryMark.readAsSpending);
+    for (final lines in [
+      ['2026-10-03,支出,-80,現金,飲食日常,別家', '2026-10-03,支出,80,現金,飲食日常,別家'],
+      ['2026-10-03,支出,80,現金,飲食日常,別家', '2026-10-03,支出,-80,現金,飲食日常,別家'],
+    ]) {
+      final again = _csv(
+        FakeBook(entries: [marked]),
+        '日期,類型,金額,帳戶,分類,商家\n${lines.join('\n')}\n',
+        signs: SpendingSigns.signed,
+      );
+      // The positive line is the marked entry; the purchase, not in the
+      // book, is one to add, never a refund of the marked one.
+      expect(again.skipped, 1, reason: '$lines');
+      expect(
+        [for (final e in again.entries) (e.type, e.refundOf)],
+        [(EntryType.expense, null)],
+        reason: '$lines',
+      );
+      expect(again.doubtful, isEmpty, reason: '$lines');
+      expect(again.problems, hasLength(1), reason: '$lines');
+    }
+  });
+
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '
       'and the mark is what a later import finds', () {
     final book = FakeBook();
