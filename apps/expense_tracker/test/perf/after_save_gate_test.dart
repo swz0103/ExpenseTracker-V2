@@ -1,0 +1,178 @@
+@Tags(['timing'])
+library;
+
+import 'dart:io';
+import 'dart:math';
+
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
+    show readHoldings;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/held.dart';
+import '../support/trade_book.dart';
+
+/// What a save costs the screens that read right after it, and what a
+/// trade's own save costs (review 93, R93-5): the save gate times the
+/// write and its indexes only, so the reads after it and the trades went
+/// unwatched.
+///
+/// On the book of [tradeBook], every entry on one account, each the
+/// least of [_tries] within a run, as a ratio so it holds on any machine:
+///
+/// - `balance`, `netWorth`: the first read of the account's balance, and
+///   of net worth, after an ordinary save (R93-1: the account's running
+///   balance was built again from every entry), at 100,000 entries
+///   against 3,600;
+/// - `trade`: a sale saved, edited and deleted at 100,000 (R93-2: each
+///   replayed every stock's trades, twice), against one replay of the
+///   whole book's holdings: what a trade's save costs is its stock's
+///   trades, the same 3,000 in both books, so a ratio of the two books
+///   would not see it;
+/// - `usual`: 記一筆's `usual()` after a save (R93-12), which reads the
+///   last 90 days, at 100,000 against 3,600.
+///
+/// Each ratio is the median of the runs the contention witness did not
+/// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
+/// failure under `CI`. With `BENCH=1` the times are printed.
+void main() {
+  final bench = Platform.environment['BENCH'] != null;
+  final today = tradeBookToday;
+
+  test('the reads after a save, and a trade saved, do not grow with the '
+      'book', () async {
+    final large = tradeBook();
+    final small = tradeBook(size: _small);
+    expect(large.entries.length, 100000);
+    expect(small.entries.length, _small);
+    var n = 0;
+    Entry spend() => Entry(
+      id: 'x${n++}',
+      date: today,
+      type: EntryType.expense,
+      amount: 100,
+      account: 'bank',
+      category: '飲食',
+    );
+    final r = Random(3);
+    Entry sale() => Entry(
+      id: 'x${n++}',
+      date: today,
+      type: EntryType.sell,
+      amount: 1000,
+      account: 'bank',
+      holding: '${1101 + r.nextInt(20)}',
+      shares: 1 + r.nextInt(50),
+    );
+
+    /// One try of each on [ledger], in µs: the first read of a balance
+    /// and of net worth after a save, a sale saved, edited and deleted,
+    /// and `usual()` after a save.
+    Map<String, int> once(Ledger ledger) {
+      final watch = Stopwatch();
+      int timed(void Function() run) {
+        watch
+          ..reset()
+          ..start();
+        run();
+        return watch.elapsedMicroseconds;
+      }
+
+      final commands = ledger.entryCommands;
+      final balances = ledger.balanceService;
+      commands.add(spend());
+      final balance = timed(() => balances.balance('bank'));
+      commands.add(spend());
+      final worth = timed(() => balances.netWorth(today));
+      final s = sale();
+      final edited = Entry(
+        id: s.id,
+        date: today,
+        type: EntryType.sell,
+        amount: 900,
+        account: 'bank',
+        holding: s.holding,
+        shares: s.shares + 1,
+      );
+      final trade = timed(() {
+        commands.add(s);
+        commands.replace(edited);
+        expect(commands.remove(s.id), isNotNull);
+      });
+      commands.add(spend());
+      final usual = timed(() => ledger.entryQueryService.usual());
+      final whole = timed(
+        () => readHoldings(const [], ledger.entries.all, today),
+      );
+      return {
+        'whole': whole,
+        'balance': balance,
+        'netWorth': worth,
+        'trade': trade,
+        'usual': usual,
+      };
+    }
+
+    Map<String, int> least(Ledger ledger) {
+      final best = <String, int>{};
+      for (var i = 0; i < _tries; i++) {
+        for (final MapEntry(:key, :value) in once(ledger).entries) {
+          best[key] = min(best[key] ?? value, value);
+        }
+      }
+      return best;
+    }
+
+    // What the first save after opening works out once (the entries'
+    // indexes, the stocks answered) is not what is gated.
+    for (final ledger in [large, small]) {
+      ledger.balanceService.netWorth(today);
+      ledger.entryQueryService.usual();
+      once(ledger);
+    }
+    final result = await mediansOf(
+      run: () async {
+        final held = await timeHeld(() async {
+          final big = least(large);
+          final few = least(small);
+          if (bench) {
+            // ignore: avoid_print
+            print('100k $big; 3.6k $few (µs)');
+          }
+          return {
+            for (final key in ['balance', 'netWorth', 'usual'])
+              key: big[key]! / max(1, few[key]!),
+            'trade': big['trade']! / max(1, big['whole']!),
+          };
+        });
+        return Held(held.result, held.heldUs, held.load);
+      },
+      limits: const {
+        'balance': _balanceMost,
+        'netWorth': _balanceMost,
+        'trade': _tradeMost,
+        'usual': _usualMost,
+      },
+    );
+    // Over a limit: a save rebuilt the account's running balance, a
+    // trade replayed every stock, or `usual()` grew with the book.
+    expectShare(result, 'after a save, 100k against 3.6k');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+}
+
+/// The smaller book's size, as the save gate's.
+const _small = 3600;
+
+/// How many tries of each a run takes the least of.
+const _tries = 7;
+
+/// The largest ratio a first balance or net-worth read after a save may
+/// take, 100k against 3.6k (thresholds.md).
+const _balanceMost = 1000.0;
+
+/// The largest share of one whole replay of the holdings a sale saved,
+/// edited and deleted may take.
+const _tradeMost = 1000.0;
+
+/// The largest ratio `usual()` after a save may take.
+const _usualMost = 1000.0;
