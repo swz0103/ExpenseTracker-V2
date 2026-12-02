@@ -69,11 +69,14 @@ class _ImportPageState extends State<ImportPage> {
   /// 70, 2); null for the way found from its lines.
   SpendingSigns? _signs;
 
-  /// The places in what was read of the lines unticked, left out of the
-  /// import. The lines the person decides on (D147) start here.
+  /// The lines of the file unticked, left out of the import, by their
+  /// line in the file ([Import.lineOf]): a reading the other way may make
+  /// more or fewer entries of the file, so a place would name another
+  /// line (review 83, 3). The lines the person decides on (D147) start
+  /// here.
   final _left = <int>{};
 
-  /// The places of [_left] D147 unticked on the latest read, the person
+  /// The lines of [_left] D147 unticked on the latest read, the person
   /// not having touched them since: a flip of the reading drops them, as
   /// its lines are flagged anew (review 80, 5).
   final _leftAsDoubtful = <int>{};
@@ -101,8 +104,8 @@ class _ImportPageState extends State<ImportPage> {
   var _reading = 0;
 
   /// Reads [_text] again; [keepLeft] keeps the lines the person unticked,
-  /// as a flip of the reading does (the same rows, read the other way:
-  /// review 73 #5).
+  /// as a flip of the reading does (the same lines, read the other way:
+  /// review 73 #5, by line: review 83, 3).
   Future<void> _read({bool keepLeft = false}) async {
     final book = widget.book.importBook();
     final looks = widget.book.looks;
@@ -127,8 +130,8 @@ class _ImportPageState extends State<ImportPage> {
       _leftAsDoubtful.clear();
       _otherWay.clear();
       for (final (i, e) in found.entries.indexed) {
-        if (found.doubtful.containsKey(e.id) && _left.add(i)) {
-          _leftAsDoubtful.add(i);
+        if (found.doubtful.containsKey(e.id) && _left.add(found.lineOf(i))) {
+          _leftAsDoubtful.add(found.lineOf(i));
         }
       }
       _found = found;
@@ -204,7 +207,7 @@ class _ImportPageState extends State<ImportPage> {
     if (found == null) return null;
     return found.only({
       for (var i = 0; i < found.entries.length; i++)
-        if (!_left.contains(i)) i,
+        if (!_left.contains(found.lineOf(i))) i,
     });
   }
 
@@ -225,16 +228,19 @@ class _ImportPageState extends State<ImportPage> {
     Navigator.of(context).pop();
   }
 
+  /// Ticks the entry at [index], or unticks it, by its line.
   void _toggle(int index) => setState(() {
-    _leftAsDoubtful.remove(index);
-    if (!_left.remove(index)) _left.add(index);
+    final line = _found!.lineOf(index);
+    _leftAsDoubtful.remove(line);
+    if (!_left.remove(line)) _left.add(line);
   });
 
   /// Books the line of [id] the other way, and ticks it (D147).
   void _flipLine(String id, int index) => setState(() {
     if (!_otherWay.remove(id)) _otherWay.add(id);
-    _left.remove(index);
-    _leftAsDoubtful.remove(index);
+    final line = _found!.lineOf(index);
+    _left.remove(line);
+    _leftAsDoubtful.remove(line);
   });
 
   void _skipped(Import found) => showSkippedLines(context, found, _color);
@@ -493,7 +499,7 @@ class _ImportPageState extends State<ImportPage> {
 
   Widget _row(Entry e, int i, {String? reason}) {
     final looks = widget.book.looks;
-    final ticked = !_left.contains(i);
+    final ticked = !_left.contains(_found!.lineOf(i));
     // Its category, and whether its worth at home is an estimate (D123).
     final detail = [
       ?reason,

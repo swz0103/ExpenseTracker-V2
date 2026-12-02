@@ -147,10 +147,9 @@ class _AppShellState extends State<AppShell> {
   );
   void _bringBrokerIntoBook() => _phoneBroker.keepInStep();
 
-  /// What changes the broker terms: a settings change is told as a
-  /// display change, and a reload or restore as every topic, so one topic
-  /// is enough to hear both without following every change.
-  late final _brokerWatch = widget.ledger.watch(const {Topic.accounts});
+  /// Follows the book's settings only: they change, or the book is read
+  /// again; an entry saved does not tell it (FIX-R53e).
+  late final _brokerWatch = widget.ledger.settings.changes;
 
   @override
   void dispose() {

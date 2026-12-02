@@ -94,6 +94,52 @@ void main() {
     expect(again.doubtful, isEmpty);
   });
 
+  test('review 83, 2: a same-day reversal of a purchase typed in by hand '
+      'is booked as its refund, not left out as in the book', () {
+    final bought = _spent('b', 80, shop: '別家');
+    final book = FakeBook(entries: [bought]);
+    final found = _csv(
+      book,
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-03,支出,80,現金,飲食日常,別家\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(found.skipped, 0);
+    final back = found.entries.single;
+    expect(back.refundOf, 'b');
+    expect(found.doubtful, isEmpty);
+  });
+
+  test('review 83, 2: the spending a positive 支出 is booked as is marked, '
+      'and the mark is what a later import finds', () {
+    final book = FakeBook();
+    final first = _csv(
+      book,
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-05,支出,80,現金,文具,別家\n',
+      signs: SpendingSigns.signed,
+    );
+    final odd = first.entries.single;
+    expect(odd.mark, isNull);
+    final spent = first.readOtherWay({odd.id}).entries.single;
+    expect(spent.type, EntryType.expense);
+    expect(spent.mark, EntryMark.readAsSpending);
+  });
+
+  test('review 83, 2: a purchase kept with no refund and a file of it and '
+      'its refund, the refund first, adds the refund only', () {
+    final book = FakeBook(entries: [_spent('b', 80, shop: '別家')]);
+    final found = _csv(
+      book,
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-03,支出,80,現金,飲食日常,別家\n'
+      '2026-10-03,支出,-80,現金,飲食日常,別家\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(found.skipped, 1);
+    expect(found.entries.single.refundOf, 'b');
+  });
+
   test('review 80, 1: a purchase and its refund kept are each left out '
       'when read again, in either order', () {
     for (final text in [
