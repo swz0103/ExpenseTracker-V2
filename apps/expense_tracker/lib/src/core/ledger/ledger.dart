@@ -55,10 +55,6 @@ export 'services/integrity_service.dart'
     show IntegrityProblem, MissingAccount, MissingRefundOriginal, RecordKind;
 export 'models/models.dart';
 
-export 'package:ledger_budgets/calc/budget_status.dart';
-
-export 'package:ledger_recurring/calc/period_status.dart';
-
 // The narrow parts a model takes in place of the whole ledger
 // (docs/adr/0013-models-take-what-they-use.md).
 export 'commands/category_commands.dart'
@@ -83,9 +79,6 @@ export 'repositories/book_settings_repository.dart' show BookSettingsReader;
 export 'commands/book_settings_commands.dart' show BookSettingsCommands;
 export 'repositories/recurring_repository.dart' show RecurringReader;
 export 'services/balance_service.dart' show BalanceService, NetWorth;
-
-export 'package:ledger_budgets/calc/budget_service.dart'
-    show BudgetService, BudgetPace, CurrentPace, PastPace;
 
 export 'services/entry_query_service.dart' show EntryQueryService;
 export 'services/entry_validator.dart' show EntryValidator;

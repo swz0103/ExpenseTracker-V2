@@ -73,7 +73,7 @@ Entry _paid(String id, int amount, {int? period}) => TransferDrafts.between(
 );
 
 LoanProgress _car(Ledger ledger) =>
-    ledger.balanceService.loanProgress(ledger.account('car'));
+    LoanProgress.of(ledger.balanceService.loanStanding(ledger.account('car')));
 
 /// The kernel's count of the loan page, through the book it reads.
 void _sameInKernel(Ledger ledger) {
@@ -324,9 +324,9 @@ void main() {
     final rated = AccountForm(ledger, old: car)..rate = '1';
     expect(rated.loanTerms!.months, 10);
     expect(rated.loanTerms!.prepay?.keep, 10000);
-    final plan = ledger.balanceService
-        .loanProgress(car, terms: rated.loanTerms)
-        .schedule!;
+    final plan = LoanProgress.of(
+      ledger.balanceService.loanStanding(car, terms: rated.loanTerms),
+    ).schedule!;
     expect([plan[0].payment, plan[1].payment], [10000, 10000]);
     expect(plan.length, 3);
     expect(plan.last.payment, lessThan(100));
