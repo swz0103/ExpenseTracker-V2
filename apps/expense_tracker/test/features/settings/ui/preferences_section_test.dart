@@ -35,8 +35,12 @@ void main() {
                 }),
                 ledger.watch(const {}),
               ]),
-              builder: (context, _) =>
-                  AppearanceSection(preferences: preferences, ledger: ledger),
+              builder: (context, _) => AppearanceSection(
+                preferences: preferences,
+                book: ledger.settings,
+                setBroker: ledger.settingsCommands.setBroker,
+                bookChanges: ledger.watch(const {}),
+              ),
             ),
           ),
         ),
