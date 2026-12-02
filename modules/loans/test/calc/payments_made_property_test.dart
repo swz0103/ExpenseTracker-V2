@@ -1,6 +1,8 @@
 // Review 76's probe of paymentsMade, kept as properties (FIX-R52): every
 // case the review found wrong, and 3,000 random schedules on which the
 // count must be what was paid, with and without the loan's amount.
+import 'package:ledger_accounts/model/loan_terms.dart';
+
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';

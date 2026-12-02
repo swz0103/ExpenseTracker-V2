@@ -1,7 +1,7 @@
+import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
 import 'package:ledger_loans/feature/loan_page.dart';
 import 'package:shell/book.dart';
 

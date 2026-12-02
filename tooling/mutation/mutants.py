@@ -72,6 +72,10 @@ M('core',P,'roundHalfAwayFromZero(ratio * 100, 1)','roundHalfAwayFromZero(ratio 
 M('core',P,'bool isOver(int part, int whole) => part > whole;','bool isOver(int part, int whole) => part >= whole;')
 M('core',P,'if (denominator == 0) {','if (denominator == 1) {')
 M('core',P,'int percent(int part, int whole) =>\n    whole == 0 ? 0','int percent(int part, int whole) =>\n    whole < 0 ? 0')
+# rateText moved here from the loans module (review 86, R86-4).
+M('core',P,'cents % 10 == 0','cents % 5 == 0')
+M('core',P,"padLeft(2, '0')}'","padLeft(1, '0')}'")
+M('core',P,'if (cents == 0) return','if (cents == 1) return')
 F = 'packages/core/lib/money/amount_format.dart'
 M('core',F,"return value < 0 ? '-$grouped' : grouped;","return value <= 0 ? '-$grouped' : grouped;")
 M('core',F,'(digits.length - i) % 3 == 0','(digits.length - i) % 3 == 1')
@@ -181,11 +185,8 @@ RA = 'modules/loans/lib/model/rate.dart'
 M('loans',RA,'(next >= 5 ? 1 : 0)','(next > 5 ? 1 : 0)')
 M('loans',RA,'hundredths <= maxLoanRate =>','hundredths < maxLoanRate =>')
 M('loans',RA,'whole * 100 + kept','whole * 10 + kept')
-M('loans',RA,'cents % 10 == 0','cents % 5 == 0')
 M('loans',RA,"|| !text.contains(RegExp(r'\\d'))",'|| false')
 M('loans',RA,'decimals.length > 2 ? int.parse(decimals[2]) : 0','decimals.length > 3 ? int.parse(decimals[2]) : 0')
-M('loans',RA,"padLeft(2, '0')}'","padLeft(1, '0')}'")
-M('loans',RA,'if (cents == 0) return','if (cents == 1) return')
 # D118: a rate past 100% and a rate below nothing are read as typed.
 M('loans',RA,'when hundredths >= 0 &&','when hundredths >= -1 &&')
 M('loans',RA,'RateRead(negative ? -hundredths : hundredths)','RateRead(hundredths)')

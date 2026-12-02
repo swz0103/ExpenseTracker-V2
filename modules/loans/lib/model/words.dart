@@ -2,8 +2,8 @@
 /// module), with the words of where an advance stands (rule B7).
 library;
 
-import '../calc/loan_plan.dart' show LoanRepay;
-import '../calc/loan_progress.dart' show LoanPrepay;
+import 'package:ledger_accounts/model/loan_terms.dart'
+    show LoanPrepay, LoanRepay;
 
 /// The words of 代墊與借貸, of a person's page and of a loan's.
 abstract final class LoansWords {

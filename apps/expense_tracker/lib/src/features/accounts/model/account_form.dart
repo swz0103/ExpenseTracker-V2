@@ -6,6 +6,7 @@
 
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
+import 'package:core/percent/percent.dart' show rateText;
 import 'package:domain/credit_cards.dart' show CardSchedule;
 
 import 'package:design/display/amount.dart';
@@ -15,6 +16,7 @@ import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 
 import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
 import 'package:ledger_loans/model/rate.dart';
 import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
@@ -44,7 +46,7 @@ final class AccountForm {
       color = old?.color,
       rate = rateText(_termsOf(ledger, old)?.rate),
       months =
-          '${monthsAsTheyStand(_termsOf(ledger, old), () => ledger.balanceService.loanProgress(old!)) ?? ''}',
+          '${monthsAsTheyStand(_termsOf(ledger, old), () => LoanProgress.of(ledger.balanceService.loanStanding(old!))) ?? ''}',
       repay = _termsOf(ledger, old)?.repay ?? LoanRepay.even,
       payFrom = _termsOf(ledger, old)?.payFrom,
       start = old == null ? null : ledger.balanceService.loanStart(old),
@@ -240,17 +242,15 @@ final class AccountForm {
     // (review 53, 2), the new rate applying to that.
     // From the 開始日 as chosen (D135), and from the day the terms change
     // as saving would keep it, as the loan's page counts (review 76, 2).
-    // The count as typed (D144) or worked out, as the loan's page reads
-    // it.
-    final old? when start != null || keptAnchor != null =>
-      ledger.balanceService
-          .loanProgress(
-            old,
-            terms: loanTerms,
-            start: start,
-            borrowed: typedPrincipal,
-          )
-          .plan,
+    // The count as typed (D144) or worked out, as the loan's page reads it.
+    final old? when start != null || keptAnchor != null => LoanProgress.of(
+      ledger.balanceService.loanStanding(
+        old,
+        terms: loanTerms,
+        start: start,
+        borrowed: typedPrincipal,
+      ),
+    ).plan,
     _ => loanPlan(
       amount: typedPrincipal ?? (typedBalance == null ? null : -typedBalance!),
       rate: typedRate,

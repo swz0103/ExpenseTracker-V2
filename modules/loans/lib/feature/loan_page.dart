@@ -1,3 +1,4 @@
+import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:design/design_system.dart';
 import 'package:design/display/date.dart';
 import 'package:design/display/shown.dart';

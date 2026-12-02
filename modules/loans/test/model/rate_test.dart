@@ -122,14 +122,6 @@ void main() {
     expect(readRate('2，15'), isA<RateUnreadable>());
     expect(readRate('2,15%'), isA<RateUnreadable>());
   });
-
-  test('rates as shown', () {
-    expect(rateText(215), '2.15');
-    expect(rateText(205), '2.05');
-    expect(rateText(210), '2.1');
-    expect(rateText(300), '3');
-    expect(rateText(null), '');
-  });
 }
 
 int _hundredths(RateRead read) => read.hundredths;
