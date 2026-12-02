@@ -55,14 +55,16 @@ void main() {
       '預定 entries too', () {
     expect(ids(ExportSpan.month), ['d']);
     expect(ids(ExportSpan.all), ['a', 'b', 'c', 'd', 'e']);
-    expect(ids(ExportSpan.year), ['c', 'b', 'd', 'e']);
+    // Each day in the order written, as the ledger's month index gives it
+    // turned (review 91, R91-6).
+    expect(ids(ExportSpan.year), ['b', 'c', 'd', 'e']);
     expect(
       ids(
         ExportSpan.custom,
         from: DateTime.utc(2025, 12, 31),
         to: DateTime.utc(2026, 3, 1),
       ),
-      ['a', 'c', 'b'],
+      ['a', 'b', 'c'],
     );
     expect(
       ids(
