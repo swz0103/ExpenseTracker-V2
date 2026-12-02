@@ -48,7 +48,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   late var _warning = widget.budget.warning;
   late var _carry = widget.budget.carry;
 
-  static const _shares = [70, 80, 90, 100];
+  /// The shares to choose from, the budget's own among them.
+  late final _shares = Budget.warningChoicesWith(widget.budget.warning);
 
   Future<void> _calculate() async {
     final value = await showCalculator(
@@ -281,7 +282,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     );
   }
 
-  /// The share of the limit at which to be told: 70% to 100%.
+  /// The share of the limit at which to be told: 70% to 100%, and the
+  /// budget's own when it is none of them.
   Widget _warningChoices() => Row(
     children: [
       for (final (i, p) in _shares.indexed) ...[
