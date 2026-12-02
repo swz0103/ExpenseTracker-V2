@@ -320,6 +320,58 @@ void main() {
     expect(found.only({back, bought}).entries, hasLength(2));
   });
 
+  test('review 97, R97-1: answered once, a re-import asks nothing, in '
+      'either line order', () {
+    final plain = _spent('p', 80, shop: '別家');
+    final marked = _spent(
+      'm',
+      80,
+      shop: '別家',
+    ).withLinks(mark: EntryMark.readAsSpending);
+    for (final lines in [
+      ['2026-10-03,支出,-80,現金,飲食日常,別家', '2026-10-03,支出,80,現金,飲食日常,別家'],
+      ['2026-10-03,支出,80,現金,飲食日常,別家', '2026-10-03,支出,-80,現金,飲食日常,別家'],
+    ]) {
+      final again = _csv(
+        FakeBook(entries: [plain, marked]),
+        '日期,類型,金額,帳戶,分類,商家\n${lines.join('\n')}\n',
+        signs: SpendingSigns.signed,
+      );
+      expect(again.entries, isEmpty, reason: '$lines');
+      expect(again.skipped, 2, reason: '$lines');
+      expect(again.doubtful, isEmpty, reason: '$lines');
+    }
+    // The answer first given, then the file again: nothing asked.
+    final reads = FakeReads(
+      FakeBook(
+        entries: [
+          plain,
+          _spent('q', 80, shop: '別家'),
+        ],
+      ),
+    );
+    const text =
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '2026-10-03,支出,-80,現金,飲食日常,別家\n'
+        '2026-10-03,支出,80,現金,飲食日常,別家\n';
+    final first = _csv(reads.book, text, signs: SpendingSigns.signed);
+    expect(first.ticked, hasLength(1));
+    addImport(reads, first.only({}));
+    final second = _csv(reads.book, text, signs: SpendingSigns.signed);
+    expect(second.entries, isEmpty);
+    expect(second.doubtful, isEmpty);
+    // The app's own export of both, one marked 改記支出: both in the book.
+    final own = _csv(
+      FakeBook(entries: [plain, marked]),
+      '日期,類型,金額,帳戶,分類,商家,標記\n'
+      '2026-10-03,支出,-80,現金,飲食日常,別家,改記支出\n'
+      '2026-10-03,支出,-80,現金,飲食日常,別家,\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(own.entries, isEmpty);
+    expect(own.skipped, 2);
+  });
+
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '
       'and the mark is what a later import finds', () {
     final book = FakeBook();

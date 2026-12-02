@@ -83,8 +83,12 @@ final class ImportReader {
   List<Entry>? _withFees;
 
   /// How many lines of the file were left out as the same as an entry of
-  /// the book, by what makes them the same.
+  /// the book with no 改記支出 mark, by what makes them the same.
   final _matched = <Object, int>{};
+
+  /// How many lines were left out as the same as one marked as booked
+  /// from a positive 支出 (review 97, R97-1), counted apart.
+  final _matchedMarked = <Object, int>{};
 
   /// The group each 群組 written in the file is kept under in the book.
   final _groupOf = <String, String>{};
@@ -373,12 +377,24 @@ final class ImportReader {
         : book.validate(other, holdings: false, opening: _accounts);
     // One entry of the book stands for one line of the file (review 4
     // F10): two lunches of 120 the same day, one kept, bring in the other.
+    // The book's entries marked as booked from a positive 支出 are kept
+    // apart for those lines to claim (review 97, R97-1): a purchase line
+    // takes an unmarked one first, a line itself marked a marked one
+    // first, whatever order the lines come in.
     final same = sameEntryKey(made);
     final held = sameEntriesIn(book.inMonth, made);
-    final matched = _matched[same] ?? 0;
-    if (matched < held) {
-      _matched[same] = matched + 1;
-      return ImportLineWords.inBook;
+    final marked = _markedIn(made);
+    final plain = (counts: _matched, held: held - marked);
+    final flipped = (counts: _matchedMarked, held: marked);
+    for (final (:counts, held: of)
+        in made.mark == EntryMark.readAsSpending
+            ? [flipped, plain]
+            : [plain, flipped]) {
+      final matched = counts[same] ?? 0;
+      if (matched < of) {
+        counts[same] = matched + 1;
+        return ImportLineWords.inBook;
+      }
     }
     // A reversal of a purchase the book holds as this very line, with no
     // mark and no refund, may be that line booked as spending by a D147
@@ -453,10 +469,23 @@ final class ImportReader {
             book.refundsOf(e.id).isEmpty)
           e,
     ].length;
-    final matched = _matched[key] ?? 0;
+    final matched = _matchedMarked[key] ?? 0;
     if (matched >= held) return false;
-    _matched[key] = matched + 1;
+    _matchedMarked[key] = matched + 1;
     return true;
+  }
+
+  /// How many entries of [entry]'s month are the same as it
+  /// ([sameEntryKey]) and marked as booked from a positive 支出.
+  int _markedIn(Entry entry) {
+    final key = sameEntryKey(entry);
+    // Exception to as-of-today: a duplicate check looks at every entry
+    // written.
+    return book
+        .inMonth(entry.date.year, entry.date.month)
+        .where((e) => e.mark == EntryMark.readAsSpending)
+        .where((e) => sameEntryKey(e) == key)
+        .length;
   }
 
   /// The purchase [id] a refund read takes back, when the book holds it
@@ -496,7 +525,8 @@ final class ImportReader {
   /// every entry of the book the same as it (review 88, R88-2), as then
   /// the file holds that purchase and the line is its refund.
   bool _stillMaybe(Entry twin) =>
-      (_matched[sameEntryKey(twin)] ?? 0) < sameEntriesIn(book.inMonth, twin);
+      (_matched[sameEntryKey(twin)] ?? 0) <
+      sameEntriesIn(book.inMonth, twin) - _markedIn(twin);
 
   /// The line being read as spending, beside its reading as income, when
   /// the person decides which (D147); null for any other line.
