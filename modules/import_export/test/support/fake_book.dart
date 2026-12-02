@@ -94,6 +94,14 @@ final class FakeBook implements ImportBook {
       if (e.group == group) e,
   ];
 
+  @override
+  Iterable<List<Entry>> get newestMonths {
+    final months = {
+      for (final e in entries) (e.date.year, e.date.month): true,
+    }.keys.toList()..sort((a, b) => b.$1 != a.$1 ? b.$1 - a.$1 : b.$2 - a.$2);
+    return [for (final (y, m) in months) inMonth(y, m)];
+  }
+
   /// As the ledger keeps it ([ImportBook.inMonth]): newest day first,
   /// the later written first within a day (review 91, R91-6).
   @override
