@@ -338,7 +338,7 @@ LoanCount loanCount(
   ]..sort((a, b) => a.day.compareTo(b.day));
   final calendar = before;
   if (booked.isEmpty || terms == null || terms.repay == LoanRepay.interest) {
-    return (settled: calendar, ahead: 0, held: 0);
+    return (settled: calendar, ahead: 0, held: 0, prepaid: 0);
   }
   final changed = since == null ? null : dayOf(since);
   final fromChange = changed != null && changed.isAfter(booked.first.day);
@@ -413,6 +413,7 @@ LoanCount loanCount(
     settled: !off ? min(reckoned.settled, terms.months - 1) : reckoned.settled,
     ahead: reckoned.ahead,
     held: reckoned.held,
+    prepaid: reckoned.prepaid,
   );
 }
 
