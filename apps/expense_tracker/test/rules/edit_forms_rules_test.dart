@@ -64,8 +64,6 @@ void main() {
 const _forms = <String, String?>{
   'features/accounts/forms/account_editor_state.dart':
       'features/accounts/forms/account_editor_edit_card.dart',
-  'features/budgets/forms/budget_editor.dart':
-      'features/budgets/forms/budget_editor.dart',
   'features/categories/forms/category_editor.dart':
       'features/categories/forms/category_editor.dart',
   'features/entries/forms/composer_state.dart':

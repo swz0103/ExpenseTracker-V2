@@ -26,6 +26,7 @@ $checks = @(
     @{ Path = 'modules/reports'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The import and export module: Flutter for its feature; the import's
     # timing gate stays with the app, which builds the books.
+    @{ Path = 'modules/budgets'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'modules/import_export'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'packages/ledger/postings'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'packages/ledger/trade_costs'; Dirs = @('lib', 'test'); Coverage = $true },

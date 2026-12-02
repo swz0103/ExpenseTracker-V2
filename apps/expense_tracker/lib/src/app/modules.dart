@@ -1,4 +1,6 @@
 import 'package:kernel/kernel.dart';
+import 'package:ledger_budgets/feature/budgets_book.dart' show BudgetsLooks;
+import 'package:ledger_budgets/feature/budgets_module.dart';
 import 'package:ledger_import_export/feature/import_export_module.dart';
 import 'package:domain/data_exchange.dart' show FileText;
 import 'package:ledger_import_export/feature/import_looks.dart'
@@ -13,6 +15,9 @@ import '../core/diagnostics/error_log.dart';
 import '../core/messages/amount_messages.dart' show boardTooOldWords;
 import '../core/messages/problem_messages.dart';
 import '../core/platform/picked_file.dart';
+import '../../design_system/display/status.dart'
+    show budgetFigure, budgetLead, budgetLook;
+import '../core/widgets/calculator.dart';
 import '../core/widgets/entry_tile.dart';
 import '../core/widgets/icons.dart';
 import '../core/widgets/pickers.dart';
@@ -21,6 +26,7 @@ import '../features/accounts/forms/account_editor.dart' show ensureAccount;
 import '../features/backup/model/backup_manager.dart';
 import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
+import 'ledger_budgets.dart';
 import 'ledger_import_reads.dart';
 import 'ledger_reports.dart';
 import 'ledger_book.dart';
@@ -51,6 +57,21 @@ void installModules(Contributions contributions, ModuleHost host) {
         reports: ledger.reportService,
       );
     },
+  );
+  BudgetsModule.install(
+    contributions,
+    host,
+    // The pages are given the app's book, LedgerBook (module_pages.dart).
+    reads: (book) => LedgerBudgets((book as LedgerBook).ledger),
+    looks: BudgetsLooks(
+      glyphOf: iconFor,
+      calculator: showCalculator,
+      statusLook: budgetLook,
+      lead: budgetLead,
+      figure: budgetFigure,
+      amountTap: ({required label, required onTap, required child}) =>
+          AmountTap(label: label, onTap: onTap, child: child),
+    ),
   );
   ReportsModule.install(
     contributions,

@@ -20,7 +20,6 @@ import 'phone_broker.dart';
 import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
-import '../features/budgets/ui/budgets.dart';
 import '../features/accounts/ui/card_page.dart';
 import '../features/categories/ui/categories_page.dart';
 import '../features/investments/ui/holding_page.dart';
@@ -285,7 +284,6 @@ class _AppShellState extends State<AppShell> {
   /// A page under 更多.
   Widget _morePage(Ledger ledger, MoreDestination page) => switch (page) {
     MoreDestination.investments => InvestmentsPage(ledger: ledger, nav: _nav),
-    MoreDestination.budgets => BudgetsPage(ledger: ledger, nav: _nav),
     MoreDestination.recurring => RecurringPage(ledger: ledger, nav: _nav),
     MoreDestination.categories => CategoriesPage(ledger: ledger, nav: _nav),
     MoreDestination.tags => TagsPage(ledger: ledger, nav: _nav),

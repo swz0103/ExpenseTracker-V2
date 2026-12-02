@@ -15,7 +15,7 @@ AREAS = {
  # The report service stays in the app; the report's calc is the reports
  # module's (modules/reports/lib/calc), read by the app's report tests.
  'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/scenarios/reports'),
- 'budget':  flt('test/core/ledger/services/budget_service_test.dart', ASOF),
+ 'budget':  ('modules/budgets', 'flutter test'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/features/accounts/model/card_summary_test.dart', ASOF),
@@ -23,7 +23,7 @@ AREAS = {
  'amount':  ('packages/design', 'flutter test test/display'),
 }
 # wide pass: for survivors, run a much broader app test set
-_wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/features/budgets test/scenarios/reports test/baseline test/design_system'
+_wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
 for k in ('core','trade','loans','entries','domain','balance','report','budget','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
@@ -425,7 +425,8 @@ M('report',RC+'period_tally.dart','expense += spent;','expense -= spent;')
 M('report',RC+'comparison.dart','int get left => income - expense;','int get left => income + expense;')
 
 # ---------------- budget ----------------
-BU = SVC + 'budget_service.dart'
+# The budgets' calc, in the budgets module (P4-4).
+BU = 'modules/budgets/lib/calc/budget_service.dart'
 M('budget',BU,'(current ? _today().day : days, days)','(days, days)')
 M('budget',BU,'final current = year == _today().year && month == _today().month;\n    return (current','final current = year == _today().year || month == _today().month;\n    return (current')  # 02
 M('budget',BU,'if (passed >= days || passed == 0) return spent;','if (passed > days || passed == 0) return spent;')
@@ -434,22 +435,22 @@ M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, pass
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * passed ~/ days + _roundsUp(own * days, passed);')  # 06
 M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (!budget.carry) return limit;')
 M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (budget.carry || limit == 0) return limit;')
-M('budget',BU,'last.isBefore(since)','!last.isAfter(since)')
-M('budget',BU,'last.isBefore(since)','last.isAfter(since)')
+M('budget',BU,'if (!budget.countsIn(last.year, last.month)) return limit;','if (budget.countsIn(last.year, last.month)) return limit;')
+M('budget',BU,'if (!budget.countsIn(year, month)) return 0;','if (false) return 0;')
 M('budget',BU,'left.clamp(0, before)','left')
 M('budget',BU,'final last = monthStart(DateTime.utc(year, month), -1);','final last = monthStart(DateTime.utc(year, month), -2);')  # 12
 M('budget',BU,'before - spentAgainst(budget, last.year, last.month)','before + spentAgainst(budget, last.year, last.month)')
-M('budget',BU,'total += spendingUnder(e, budget.category, _parentOf);','total -= spendingUnder(e, budget.category, _parentOf);')  # 14
-M('budget',BU,'if (budget.category == allSpending) return _reports','if (budget.category != allSpending) return _reports')
+M('budget',BU,'total += spendingUnder(e, budget.category, _book.parentOf);','total -= spendingUnder(e, budget.category, _book.parentOf);')  # 14
+M('budget',BU,'if (budget.category == allSpending) return _book','if (budget.category != allSpending) return _book')
 M('budget',BU,'if (e.tags.contains(tag)) total += e.spending;','if (!e.tags.contains(tag)) total += e.spending;')
-M('budget',BU,'for (final e in countedOn(_entries.inMonth(year, month), _today())) {\n      if (e.tags','for (final e in _entries.inMonth(year, month)) {\n      if (e.tags')
-M('budget',BU,'for (final e in countedOn(_entries.inMonth(year, month), _today())) {\n      total += spendingUnder','for (final e in _entries.inMonth(year, month)) {\n      total += spendingUnder')  # 18
+M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      if (e.tags','for (final e in _book.inMonth(year, month)) {\n      if (e.tags')
+M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      total += spendingUnder','for (final e in _book.inMonth(year, month)) {\n      total += spendingUnder')  # 18
 M('budget',BU,'if (budget.tag case final tag?) return spentOnTag','if (budget.tag case final tag? when false) return spentOnTag')
 M('budget',BU,'if (rest * 2 < denominator) return 0;','if (rest * 2 <= denominator) return 0;')
 M('budget',BU,'return numerator < 0 ? -1 : 1;','return 1;')
 M('budget',BU,'return max(0, heading + earlier);','return heading + earlier;')
 M('budget',BU,'if (original == null || original.date.isBefore(first)) {','if (original == null || !original.date.isAfter(first)) {')
-M('budget',BU,'for (final e in countedOn(_entries.inMonth(year, month), _today())) {\n      final of','for (final e in _entries.inMonth(year, month)) {\n      final of')
+M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      final of','for (final e in _book.inMonth(year, month)) {\n      final of')
 M('budget',BU,'perDay: spent ~/ days,','perDay: spent ~/ (days - 1),')
 M('budget',BU,'final remaining = days - passed + 1;','final remaining = days - passed;')
 M('budget',BU,'perDay: left > 0 ? left ~/ remaining : 0,','perDay: left ~/ remaining,')

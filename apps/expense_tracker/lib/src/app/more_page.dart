@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
 
-import '../../design_system/display/status.dart';
-
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -102,25 +100,14 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  /// 預算管理 with what is left this month, 定期交易 with what is due
-  /// or next; a module's (代墊與借貸) after them.
+  /// 定期交易 with what is due or next; a module's around it (預算管理
+  /// before it, 代墊與借貸 after).
   Widget _plans(BuildContext context) {
-    final today = ledger.today;
     final due = ledger.recurringService.due;
     final items = [...due, ...ledger.recurringService.upcoming];
     final next = items.isEmpty ? null : items.first;
-    final status = ledger.budgetService.wholeStatus(today.year, today.month);
     return _ToolRow(
       _tools(context, MoreGroup.plans, [
-        ToolButton(
-          glyph: Glyph.gauge,
-          color: ToolColors.budgets,
-          label: '預算管理',
-          detail: status == null
-              ? '還沒設定'
-              : '${budgetLead(status)} ${groupDigits(budgetFigure(status))}',
-          onTap: () => nav.open(AppRoutes.budgets),
-        ),
         ToolButton(
           glyph: Glyph.cycleCalendar,
           color: ToolColors.recurring,

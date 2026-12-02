@@ -15,14 +15,16 @@ flowchart TB
   design["packages/design<br/>設計系統：顏色、字級、元件、金額與日期的寫法、共用用詞"]
   loans["modules/loans<br/>貸款與代墊模組"]
   reports["modules/reports<br/>報表模組"]
+  budgets["modules/budgets<br/>預算模組"]
   postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   accounts["packages/ledger/accounts<br/>帳戶是什麼（D142）"]
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports
+  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets
   design --> shell & core
   loans --> kernel & shell & design
   reports --> kernel & shell & design
+  budgets --> kernel & shell & design & accounts
   shell --> kernel
   vault --> storage
   storage --> kernel
@@ -94,7 +96,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | 2 | `cards`：信用卡帳期、分期、帳單 | 修訂者（分期）、`composerFields`、`sheetClaims`（未出帳分期，見缺口）、`reminders`（繳款日）、`entryMarks`、`pages`、`accountPages` |
 | 3 | `investments`：持股、買賣、股利 | `valuers`、`sheetClaims`、`composerKinds`（買進、賣出、股利）、`editors`（分割、減資）、`formDefaults`（手續費與稅）、`overview`、`pages`、`moreEntries` |
 | 4 | `recurring`：定期交易 | `reminders`、`backupSections`、`settings`、`overview`、`pages`、`moreEntries` |
-| 5 | `budgets`：預算 | `budgetScopes`、`reminders`、`overview`、`backupSections`、`pages`、`moreEntries` |
+| 5（已搬） | `budgets`：預算 | `pages`、`moreEntries` 已接上；`budgetScopes`、`reminders`、`overview`、`backupSections` 等這些擴充點定形時再接。`lib/model` 有 `Budget`（每月額度 `limitIn`、從哪個月起算 `countsIn`（評審 81 #2，`since` 唯一被讀的地方）、合併 `mergedWith`、提醒成數的選項 `warningChoices`）、讀取介面 `BudgetSpending`（預算數字讀帳本的窄介面：預算、某月支出與紀錄、分類的上層）與 `BudgetBook`（預算管理頁另外要的：分類、標籤、設定與刪除額度）；`lib/calc` 有 `BudgetService`（花了多少、結轉、月底預估、每日可花，同一帳本版本與同一天內記住每個預算每月花了多少，評審 81 #7）、`BudgetMonth`、`budgetStatus`；`lib/feature` 有預算管理頁、額度表單、選月份與新增額度。App 的 `Ledger.budgetService` 用 `core/ledger/services/ledger_budget_spending.dart` 接上（總覽、提醒、桌面小工具、存檔後超支的震動都讀它）；頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給 |
 | 6 | `reports`：報表 | `overview`、`settings`、`pages`、`moreEntries` |
 | 7（匯入已搬） | `import_export`：匯入匯出 | `importColumns`、`backupSections`、`settings`；`lib/calc` 有匯入的行（帳戶種類、支出正負號 D139/D140、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`；`lib/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）；用詞在 `lib/model/words.dart`。`importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。匯入頁、預覽、`import_read_notes` 與「匯入與匯出」設定卡仍在 App（下一步：經 `ShellPoints.settings`，其形狀 P4-3c 已定：`key`、`topics`、`build(BuildContext, PageContext)`） |
 
@@ -106,8 +108,8 @@ flowchart TB
   subgraph app["app/：組裝"]
     boot[bootstrap · shell · 設定與更多入口 · android 轉接 · demo 預覽]
   end
-  subgraph features["features/：15 個功能，各分 model · forms · ui"]
-    f[accounts backup budgets categories debts entries import_export<br/>investments lock overview recurring reminders reports settings tags]
+  subgraph features["features/：14 個功能，各分 model · forms · ui"]
+    f[accounts backup categories debts entries import_export<br/>investments lock overview recurring reminders reports settings tags]
   end
   subgraph core["core/：共用"]
     widgets --> navigation & messages & platform & charts

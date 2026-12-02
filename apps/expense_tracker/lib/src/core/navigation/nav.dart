@@ -7,14 +7,7 @@ import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
-enum MoreDestination {
-  investments,
-  budgets,
-  recurring,
-  categories,
-  settings,
-  tags,
-}
+enum MoreDestination { investments, recurring, categories, settings, tags }
 
 /// The pages under 定期交易, each with a back arrow to it.
 enum RecurringView { manage, subscriptions, paused }
@@ -173,7 +166,9 @@ final class RecurringRoute extends AppRoute {
 /// The places pages open, by name.
 abstract final class AppRoutes {
   static const investments = SectionRoute(MoreDestination.investments);
-  static const budgets = SectionRoute(MoreDestination.budgets);
+
+  /// 預算管理, the budgets module's page (`BudgetsPages.budgets`).
+  static const budgets = ModuleRoute(PageKey('budgets.budgets'));
   static const recurring = SectionRoute(MoreDestination.recurring);
   static const categories = SectionRoute(MoreDestination.categories);
   static const settings = SectionRoute(MoreDestination.settings);

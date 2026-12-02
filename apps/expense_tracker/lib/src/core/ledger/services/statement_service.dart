@@ -164,3 +164,20 @@ final class StatementService {
 /// take payment then without a late fee). Late is counted from here.
 BusinessDayAnswer<BusinessDate> payByOf(DateTime due) =>
     taiwanHolidays.onOrAfter(BusinessDate.of(due));
+
+/// The entries of [byDate], a list in date order such as
+/// `EntryReader.ofAccount`, dated after [end]: the days before found by
+/// a search, not walked one at a time.
+List<Entry> entriesAfter(List<Entry> byDate, DateTime end) {
+  var low = 0;
+  var high = byDate.length;
+  while (low < high) {
+    final middle = (low + high) >> 1;
+    if (byDate[middle].date.isAfter(end)) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return byDate.sublist(low);
+}

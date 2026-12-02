@@ -133,6 +133,7 @@ void main() {
         'modules/loans',
         'modules/reports',
         'modules/import_export',
+        'modules/budgets',
       ]),
     );
     final offenders = <String>[

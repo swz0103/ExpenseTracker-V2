@@ -159,10 +159,9 @@ final class CardSummary {
     final from = year.isBefore(end)
         ? year.subtract(const Duration(days: 1))
         : end;
-    for (final e in countedOn(
-      entriesAfter(_entries.ofAccount(card.id), from),
-      today,
-    )) {
+    // Exception to as-of-today: where the walk starts; countedOn below.
+    final after = entriesAfter(_entries.ofAccount(card.id), from);
+    for (final e in countedOn(after, today)) {
       if (e.date.isBefore(year) && !e.date.isAfter(end)) continue;
       final part = _markedPart(e, mark);
       if (!e.date.isBefore(year)) thisYear += part;

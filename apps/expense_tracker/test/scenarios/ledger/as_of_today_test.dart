@@ -1,5 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
-import 'package:expense_tracker/src/core/ledger/services/budget_service.dart';
+import 'package:ledger_budgets/calc/budget_service.dart'
+    show CurrentPace, PastPace;
 import 'package:expense_tracker/src/features/accounts/model/card_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
