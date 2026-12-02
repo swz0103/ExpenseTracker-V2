@@ -18,7 +18,10 @@ final class LedgerTrades implements TradeReads {
   final EntryQueryService _trades;
 
   @override
-  List<Entry> get entries => _entries.all;
+  List<Entry> get entries =>
+      // Exception to as-of-today: every one written; the returns take
+      // them through countedOn, as they did before the move.
+      _entries.all;
 
   @override
   List<Holding> get holdings => _holdings.all;
