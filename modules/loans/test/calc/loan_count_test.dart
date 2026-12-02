@@ -854,4 +854,89 @@ void main() {
     ], today: d(2, 11));
     expect((whole.paidAhead, whole.prepaidBeside), (2, 0));
   });
+
+  test('review 103: random loans repaid by plain transfers booked whole, '
+      'with or without the person\'s count, some a dollar short, some '
+      'ahead, some periods said after one held, read paid off only at the '
+      'true end', () {
+    final rng = Random(103);
+    var shortSeen = 0;
+    var saidAfter = 0;
+    for (var trial = 0; trial < 120; trial++) {
+      final rate = 50 + rng.nextInt(350);
+      final months = 24 + rng.nextInt(60);
+      final principal = 200000 + rng.nextInt(800000);
+      final bank = loanSchedule(
+        amount: principal,
+        rate: rate,
+        months: months,
+        repay: LoanRepay.even,
+      )!;
+      final k = rng.nextBool() ? 0 : 1 + rng.nextInt(6);
+      final pays = <Pay>[];
+      final dueOf = <int>[];
+      // The bank's balance after each period, a dollar short adding up.
+      var short = 0;
+      var i = k;
+      var heldOne = false;
+      while (i < months) {
+        final period = bank[i];
+        var amount = period.payment;
+        if (i < months - 1 && rng.nextInt(6) == 0) {
+          amount -= 1;
+          short++;
+          shortSeen++;
+        }
+        final early = i > k && i < months - 1 && rng.nextInt(5) == 0;
+        if (heldOne && rng.nextInt(2) == 0) {
+          // 記一筆還款 after one held: the next period not held, said.
+          pays.add(pay(d(i), amount, whole: true, period: i + 1));
+          saidAfter++;
+        } else {
+          pays.add(pay(early ? d(i, -20) : d(i), amount, whole: true));
+        }
+        heldOne = early;
+        dueOf.add(i);
+        i++;
+      }
+      // The last payment carries what the dollars short left.
+      final last = pays.removeLast();
+      pays.add(pay(last.day, last.amount + short, whole: true));
+      LoanProgress at(int upTo, DateTime today) {
+        final booked = pays.take(upTo).toList();
+        return loan(
+          booked,
+          today: today,
+          principal: principal,
+          rate: rate,
+          months: months,
+          repay: LoanRepay.even,
+          anchor: k == 0 ? null : (periods: k, asOf: d(k - 1, 1)),
+          owed:
+              (k == 0 ? principal : bank[k - 1].balance) -
+              booked.fold(0, (sum, p) => sum + p.amount),
+        );
+      }
+
+      for (var n = 1; n <= pays.length; n++) {
+        final today = d(dueOf[n - 1], 1);
+        final progress = at(n, today);
+        final reason = 'trial $trial after $n';
+        if (n < pays.length) {
+          expect(progress.paidOff, isFalse, reason: reason);
+          expect(
+            progress.periodsPaid + progress.paidAhead,
+            k + n,
+            reason: reason,
+          );
+          expect(progress.overdue, 0, reason: reason);
+        } else {
+          expect(progress.paidOff, isTrue, reason: reason);
+          expect(progress.periodsPaid, months, reason: reason);
+        }
+      }
+    }
+    expect(shortSeen, greaterThan(100));
+    expect(saidAfter, greaterThan(20));
+  });
 }
