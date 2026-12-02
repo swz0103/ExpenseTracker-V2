@@ -157,20 +157,38 @@ class _ExportSheetState extends State<_ExportSheet> {
     final looks = widget.book.looks;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final export = exportOf(_book, entries);
-    Navigator.of(context).pop();
     void note(String words) {
       if (messenger != null) showNoteOn(messenger, words);
     }
 
-    // The sheet is closed: whatever fails from here on, the writing apart,
-    // the clipboard or the saving, is told (review 91, R91-1).
+    if (files == null) {
+      // The clipboard, as on the web: written and copied here, in the tap
+      // itself, before any wait, as a browser lets a page copy only within
+      // the person's gesture (review 100, R100-4). The web writes the file
+      // on this isolate either way.
+      Future<void> copy() async {
+        try {
+          await Clipboard.setData(ClipboardData(text: writeExport(export)));
+          note('已複製$what');
+        } on Object catch (error) {
+          // Kept in the app's error log by looks.record (ErrorLog.record).
+          looks.record(exportCopyStep, error);
+          note(looks.problemNote(exportCopyFailedWords, error));
+        }
+      }
+
+      // Called before the sheet closes: it writes and asks the clipboard
+      // before its first wait.
+      final copied = copy();
+      Navigator.of(context).pop();
+      await copied;
+      return;
+    }
+    Navigator.of(context).pop();
+    // The sheet is closed: whatever fails from here on, the writing apart
+    // or the saving, is told (review 91, R91-1).
     try {
       final text = await looks.writeApart(export);
-      if (files == null) {
-        await Clipboard.setData(ClipboardData(text: text));
-        note('已複製$what');
-        return;
-      }
       final saved = await files.exportFile(name, text);
       if (saved) note('已下載$what');
     } on Object catch (error) {
