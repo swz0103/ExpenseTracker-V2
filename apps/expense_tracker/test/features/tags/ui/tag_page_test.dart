@@ -289,6 +289,14 @@ void main() {
     await go(tester, ['更多', '標籤與商家', '商家', '台電']);
     expect(find.text('紀錄'), findsWidgets);
     expect(find.textContaining('1,800'), findsWidgets);
+    // Not been yet: 0 visits and the day it is planned for (R97-3).
+    expect(
+      find.text(
+        '還沒去過 · 預定 ${formatMd(ledger.today.add(const Duration(days: 20)))}',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('0 次', findRichText: true), findsOneWidget);
     // Another renamed to it: merged, and said so.
     await go(tester, ['~返回']);
     await go(tester, ['星巴克']);
