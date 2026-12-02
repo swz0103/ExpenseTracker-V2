@@ -4,6 +4,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_loans/calc/loan_count.dart';
 import 'package:ledger_loans/calc/loan_plan.dart';
 import 'package:ledger_loans/calc/loan_progress.dart';
 
@@ -389,6 +390,11 @@ void main() {
       }
       final today = _plus(last, rng.nextInt(4));
       final now = progress(today);
+      _invariants(
+        now,
+        marks.fold(0, (m, k) => max(m, k.period)),
+        'trial $trial',
+      );
       expect(now.periodsPaid, truth, reason: 'trial $trial');
       expect(now.nextPeriod, truth + 1);
       expect(
@@ -513,7 +519,19 @@ void main() {
         }
         final progress = now();
         final reason = 'trial $trial step $step';
-        expect(progress.periodsPaid, model(), reason: reason);
+        // D151: a repayment that says none settles a period only with a
+        // period's worth as the loan stands when it is read, so a share
+        // short of it (an amount edited down, a prepayment deleted
+        // since) carries instead: never more than the model, never less
+        // than a period said.
+        final said = book.fold(0, (m, r) => max(m, r.period ?? 0));
+        expect(
+          progress.periodsPaid,
+          lessThanOrEqualTo(model()),
+          reason: reason,
+        );
+        expect(progress.periodsPaid, greaterThanOrEqualTo(min(said, 24)));
+        _invariants(progress, said, reason);
         final left = progress.schedule;
         if (left == null) continue;
         expect(
@@ -955,6 +973,22 @@ void main() {
       expect(interestOnly.periodsCoveredBy(100000), 1);
     });
   });
+}
+
+/// D151's invariants: the count is never ahead of the payment days come
+/// (within half a month) but where a period said backs it, and nothing is
+/// overdue below nothing.
+void _invariants(LoanProgress progress, int said, String reason) {
+  final first = progress.start;
+  if (first != null && progress.anchor == null) {
+    final due = dueDaysBy(first, progress.today.add(settleAhead));
+    expect(
+      progress.periodsPaid,
+      lessThanOrEqualTo(max(due, said)),
+      reason: '$reason: ahead of the calendar',
+    );
+  }
+  expect(progress.overdue, greaterThanOrEqualTo(0), reason: reason);
 }
 
 final _epoch = DateTime.utc(2020);

@@ -1,7 +1,9 @@
-import 'dart:math' show max, min;
+import 'dart:math' show min;
 
 import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
+
+import 'loan_count.dart';
 
 /// How a loan is paid back: the same each month (本息平均攤還), the same
 /// share of the loan each month (本金平均攤還), or only the interest.
@@ -118,6 +120,39 @@ List<LoanPeriod>? loanSchedule({
   return periods;
 }
 
+/// The first month of [loanSchedule] on the same terms, worked out alone:
+/// the count asks it of every period it settles ([settledPeriods]).
+LoanPeriod? loanFirstPeriod({
+  required int? amount,
+  required int? rate,
+  required int? months,
+  required LoanRepay repay,
+  int? keep,
+}) {
+  if (amount == null || amount <= 0) return null;
+  if (months == null || months <= 0) return null;
+  if (rate != null && rate < 0) return null;
+  final yearly = BigInt.from(rate ?? 0);
+  final interest = roundedQuotient(
+    BigInt.from(amount) * yearly,
+    _monthly,
+    loanInterestRounding,
+  ).toInt();
+  final wanted = switch (repay) {
+    LoanRepay.interest => 0,
+    LoanRepay.principal => keep ?? amount ~/ months,
+    LoanRepay.even =>
+      (keep ?? _levelPayment(amount, yearly, months)) - interest,
+  };
+  final principal = months == 1 ? amount : wanted.clamp(0, amount);
+  return (
+    payment: interest + principal,
+    interest: interest,
+    principal: principal,
+    balance: amount - principal,
+  );
+}
+
 /// The plan for [amount] borrowed at [rate] (hundredths of a percent a
 /// year) over [months], paid back by [repay], read off [loanSchedule];
 /// null while something is missing.
@@ -206,66 +241,47 @@ int _duesBefore(DateTime first, DateTime day) {
   return _due(first, i).isBefore(day) ? i + 1 : i;
 }
 
+/// The payment days of a loan first paid on [first] that come by [day],
+/// [day] among them.
+int dueDaysBy(DateTime first, DateTime day) =>
+    _duesBefore(dayOf(first), dayOf(day).add(const Duration(days: 1)));
+
 /// How many of a loan's payments, the first due on [start] and one each
-/// month on its day after, are made by [today] (review 62, 1; review 69,
-/// 1; review 70, 1; review 73, 1 and 2; review 76, 1 to 5), from the
-/// payments booked into it by then: [paid], each the principal it paid
-/// back (its interest booked apart, D131), and [whole], each a payment
-/// whose interest is not known (booked before D131, or with none apart).
+/// month on its day after, are made by [today], for a loan with no count
+/// of its own (D144), from the repayments booked into it by then: [paid],
+/// each the principal it paid back (its interest booked apart, D131), and
+/// [whole], each a payment whose interest is not known (booked before
+/// D131, or with none apart); [paidPeriods] and [wholePeriods], beside
+/// them, the period each says it paid, if any.
 ///
-/// The model:
+/// Where the count starts: the payment days before it are taken as made,
+/// paid before the book kept them (a loan typed in with its 期初欠款 and
+/// 開始日), or counted under the terms before they last changed. It is
+/// [since], the day the terms last changed, when that is after the first
+/// repayment booked: the payment days strictly before it count by the
+/// calendar. Otherwise it is the first repayment booked, matched to its
+/// payment day: the one that leaves the loan [borrowed] (when known)
+/// owing what it owes now plus what the repayments paid back, else the
+/// nearest payment day, a tie read as a late payment. From there the
+/// repayments settle the periods by D151 ([settledPeriods]), what was
+/// owed then being what is owed now, [terms], plus what they paid back;
+/// [keep] is the payment kept from [prepaidOn], the day 縮短年限 was
+/// answered. While anything is owed the last period is never made.
 ///
-/// * Anchor. The payment days before an anchor are taken as made: paid
-///   before the book kept them (a loan typed in with its 期初欠款 and
-///   開始日), or counted under the terms before they last changed. The
-///   anchor is [since], the day the terms last changed, when that is
-///   after the first payment booked: the payment days strictly before it
-///   count by the calendar, and the payments on or after it by amounts.
-///   Otherwise it is the first payment booked, matched to its payment
-///   day: the one that leaves the loan [borrowed] (when known) owing what
-///   it owes now plus what the payments paid back, else the nearest
-///   payment day, a tie read as a late payment.
-/// * Amounts. From the anchor on, the schedule is that of what was owed
-///   then (what is owed now, [terms], plus what the payments since paid
-///   back) over the months left then. The principal paid back covers the
-///   schedule's principal period by period, in order, what is left over
-///   carrying to the next. A period counts once nine tenths of its
-///   principal is paid (rounding, a bank's few dollars). A late, early,
-///   split or in-advance payment counts for what it paid.
-/// * A payment whose interest is not known ([whole]) pays back the
-///   principal of the period it pays, capped at its amount; one beyond
-///   that period's payment by more than a tenth is a prepayment, all
-///   principal.
-/// * Large payments (review 84, 3; review 89, 1 and 4; D149): a payment
-///   of more than one and a half of its period (its principal; its
-///   payment when booked whole) pays the periods it covers, in order,
-///   but none past the payment days come by its day, and at least its
-///   own: a catch-up of arrears counts for every period it pays, and one
-///   ahead of the calendar for one period. What it pays beyond is principal
-///   paid ahead, which lowers what is owed: the schedule from it on is
-///   that of what is left over the months left (降低月付金, the bank's
-///   usual reading of a payment that came with no answer: an import, a
-///   CSV row, a recurring booking), or at [keep] a month for one on or
-///   after [prepaidOn], the day the loan's 縮短年限 was answered.
-/// * While anything is owed the last period is never made, so a last
-///   payment a little short leaves a last period to pay.
-/// * With no payment booked, no [terms], or a loan paying interest only
-///   (no principal a period to count by), the calendar decides: every
-///   payment day passed counts.
+/// With no repayment booked, no [terms], or a loan paying interest only
+/// (no principal a period to count by), the calendar decides: every
+/// payment day passed counts.
 ///
-/// Its limits, as stated: payment days before the anchor are not checked
-/// (one missed there stays hidden); a rate the bank changed before
-/// [since] was kept counts the payments between by the new rate; a
-/// payment made early, before [since], for a payment day after it is not
-/// counted.
-///
-/// This is the fallback of a loan with no count of its own (D144:
-/// `LoanProgress.periodsPaid`); one with an anchor never reads it.
+/// Its limits, as stated: payment days before where the count starts are
+/// not checked (one missed there stays hidden); a rate the bank changed
+/// before [since] was kept counts the repayments between by the new rate.
 int paymentsMade(
   DateTime start,
   DateTime today, {
   Iterable<LoanPayment> paid = const [],
   Iterable<LoanPayment> whole = const [],
+  List<int?>? paidPeriods,
+  List<int?>? wholePeriods,
   LoanOwing? terms,
   DateTime? since,
   int? borrowed,
@@ -278,10 +294,18 @@ int paymentsMade(
       ? monthsGone(first, day) + (day.day == first.day ? 0 : 1)
       : 0;
   final booked = [
-    for (final (list, isWhole) in [(paid, false), (whole, true)])
-      for (final p in list)
+    for (final (list, periods, isWhole) in [
+      (paid, paidPeriods, false),
+      (whole, wholePeriods, true),
+    ])
+      for (final (i, p) in list.indexed)
         if (!dayOf(p.day).isAfter(day))
-          (day: dayOf(p.day), amount: p.amount, whole: isWhole),
+          (
+            day: dayOf(p.day),
+            amount: p.amount,
+            whole: isWhole,
+            period: periods == null || i >= periods.length ? null : periods[i],
+          ),
   ]..sort((a, b) => a.day.compareTo(b.day));
   final calendar = before;
   if (booked.isEmpty || terms == null || terms.repay == LoanRepay.interest) {
@@ -308,80 +332,18 @@ int paymentsMade(
           ),
     terms.months,
   );
-  var made = earlier;
-  if (counted.isNotEmpty) {
-    var owing = terms.owed + back;
-    final opening = loanSchedule(
-      amount: owing,
-      rate: terms.rate,
-      months: terms.months - earlier,
-      repay: terms.repay,
-    );
-    if (opening == null) return calendar;
-    var schedule = opening;
-    var covered = 0;
-    // The periods covered before [schedule] was worked out again.
-    var base = 0;
-    var credit = 0;
-    var asked = 0;
-    for (final p in counted) {
-      final at = covered - base;
-      final period = at < schedule.length ? schedule[at] : null;
-      if (period != null &&
-          (p.whole ? period.payment : period.principal) * 3 < p.amount * 2) {
-        // A large payment: the periods come by its day, at least its
-        // own; what is beyond, principal paid ahead.
-        credit += p.whole ? p.amount - period.interest : p.amount;
-        final come = _duesBefore(
-          dayOf(start),
-          p.day.add(const Duration(days: 1)),
-        );
-        final limit = max(covered + 1, come - earlier);
-        while (covered < limit &&
-            covered - base < schedule.length &&
-            credit + schedule[covered - base].principal ~/ 10 >=
-                asked + schedule[covered - base].principal) {
-          asked += schedule[covered - base].principal;
-          covered++;
-        }
-        if (credit > asked && covered - base < schedule.length) {
-          final kept =
-              keep != null &&
-              prepaidOn != null &&
-              !p.day.isBefore(dayOf(prepaidOn));
-          owing -= credit;
-          base = covered;
-          credit = 0;
-          asked = 0;
-          schedule =
-              loanSchedule(
-                amount: owing,
-                rate: terms.rate,
-                months: kept
-                    ? max(terms.months - earlier - covered, 600)
-                    : terms.months - earlier - covered,
-                repay: terms.repay,
-                keep: kept ? keep : null,
-              ) ??
-              const [];
-        }
-        continue;
-      }
-      credit +=
-          p.whole &&
-              period != null &&
-              p.amount <= period.payment + period.payment ~/ 10
-          ? min(p.amount, period.principal)
-          : p.amount;
-      while (covered - base < schedule.length &&
-          credit + schedule[covered - base].principal ~/ 10 >=
-              asked + schedule[covered - base].principal) {
-        asked += schedule[covered - base].principal;
-        covered++;
-      }
-    }
-    made += covered;
-  }
+  var made = settledPeriods(
+    count: earlier,
+    owing: terms.owed + back,
+    repayments: counted,
+    due: (on) => dueDaysBy(first, on),
+    rate: terms.rate,
+    months: terms.months,
+    repay: terms.repay,
+    keepFrom: prepaidOn,
+    keep: keep,
+    paidOff: terms.owed <= 0,
+  );
   if (terms.owed > 0) made = min(made, terms.months - 1);
   return made;
 }
