@@ -300,8 +300,14 @@ final class ReportService {
   List<(int, List<String>)> get tagsByYear =>
       _cache.remember(('tagsByYear', _today()), () {
         final last = _tallies.tagsLastWritten(_today());
+        // In the order first written, which breaks a tie of days: a sort
+        // of more than 32 is not stable (review 88, R88-7).
+        final written = {for (final (i, tag) in last.keys.indexed) tag: i};
         final tags = last.keys.toList()
-          ..sort((a, b) => last[b]!.compareTo(last[a]!));
+          ..sort((a, b) {
+            final byDay = last[b]!.compareTo(last[a]!);
+            return byDay != 0 ? byDay : written[a]!.compareTo(written[b]!);
+          });
         final years = <int, List<String>>{};
         for (final tag in tags) {
           (years[last[tag]!.year] ??= []).add(tag);
