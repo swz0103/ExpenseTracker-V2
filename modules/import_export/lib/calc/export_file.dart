@@ -12,9 +12,9 @@ enum ExportSpan { month, year, all, custom }
 /// The entries [span] of [book] covers as of [today] ([from] to [to] for
 /// [ExportSpan.custom]): every entry written, 預定 ones too. A month, a
 /// year and a span of days are read from the book's month index, never
-/// from a pass over the whole book (review 86, R86-1); a year's or a
-/// span's months are each turned oldest first, so [toCsv] writes the
-/// same file as from the entries in the order written.
+/// from a pass over the whole book (review 86, R86-1); each month is
+/// turned oldest first, a month's own as a year's (review 91, R91-5), so
+/// [toCsv] writes the same file as from the entries in the order written.
 List<Entry> exportEntries(
   ImportBook book,
   ExportSpan span, {
@@ -30,8 +30,9 @@ List<Entry> exportEntries(
       ...book.inMonth(m.year, m.month).reversed,
   ];
   return switch (span) {
-    // Exception to as-of-today: an export.
-    ExportSpan.month => book.inMonth(today.year, today.month),
+    // Exception to as-of-today: an export. Turned as a year's months are:
+    // each day in the order written (review 91, R91-5).
+    ExportSpan.month => [...months(today, today)],
     ExportSpan.year => [
       ...months(DateTime.utc(today.year), DateTime.utc(today.year, 12)),
     ],
