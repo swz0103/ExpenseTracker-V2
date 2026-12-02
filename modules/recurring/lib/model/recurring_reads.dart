@@ -18,6 +18,11 @@ abstract interface class RecurringReads {
   /// an item kept in a currency with no rate yet ([rated]).
   int worth(Recurring item);
 
+  /// The first day of the first month the book asks for [item]'s days
+  /// in: its first month booked, else this month, or earlier when 恢復
+  /// brought a day back. A day before it is not asked for (R87-1).
+  DateTime firstOpen(Recurring item);
+
   /// Whether [item] can be counted in NT$: kept in NT$, or in a currency
   /// with a rate.
   bool rated(Recurring item);

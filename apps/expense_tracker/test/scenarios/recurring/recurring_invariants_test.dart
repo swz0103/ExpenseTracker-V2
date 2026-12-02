@@ -457,9 +457,7 @@ void main() {
             final shown = <String>{
               for (final k in plan.keys)
                 for (final x in plan[k]!)
-                  if (x.item.id == item.id &&
-                      !x.settled &&
-                      !x.day.isAfter(today))
+                  if (x.item.id == item.id && x.open && !x.day.isAfter(today))
                     d(x.day),
             };
             final wanted = {
@@ -515,6 +513,54 @@ void main() {
         }
         return null;
       }),
+    );
+  });
+  test('Q7 (R87-1) every day the calendar calls 到期 is a day the service '
+      'still asks for, whatever today, the first month or movedBack', () {
+    expectHolds(
+      runProperty('Q7', (items, history) {
+        final r = Random(items.length * 31 + history.length);
+        // The first month as kept with an item, moved back by a booking
+        // dated before it (FIX-R51), or neither.
+        final kept = [
+          for (final item in items)
+            switch (r.nextInt(3)) {
+              0 => item,
+              1 => item.copyWith(firstDue: day(2026, 1 + r.nextInt(11), 1)),
+              _ => item.copyWith(
+                firstDue: day(2026, 6 + r.nextInt(6), 1),
+                movedBack: day(2026, 1 + r.nextInt(5), 1),
+              ),
+            },
+        ];
+        for (final now in [day(2026, 3, 15), day(2026, 8, 31), today]) {
+          final l = emptyBook(today: now, recurring: kept);
+          for (final e in history) {
+            if (!e.date.isAfter(now)) l.entryCommands.add(e);
+          }
+          for (final item in l.recurring.all) {
+            for (var m = 1; m <= 12; m++) {
+              final asked = {
+                for (final x in l.recurringService.unpostedDates(
+                  item,
+                  from: day(2026, m, 1),
+                  to: day(2026, m + 1, 0),
+                ))
+                  d(x),
+              };
+              final plan = monthPlan(LedgerRecurring(l), 2026, m);
+              for (final x in [...plan.values.expand((v) => v)]) {
+                if (x.item.id != item.id || !x.dueOn(now)) continue;
+                if (!asked.contains(d(x.day))) {
+                  return '${item.id} on ${d(now)}: the calendar says ${d(x.day)} '
+                      'is 到期 but the service does not ask for it';
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }, seedList: [for (var i = 1; i <= 120; i++) i]),
     );
   });
 }
