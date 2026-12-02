@@ -171,6 +171,12 @@ const importPositiveSpendingWords = '正數支出，找不到同商家消費';
 String importSpendingRefusedWords(String why) =>
     '$importPositiveSpendingWords；不能記成支出：$why';
 
+/// Why the preview asks about a line it starts ticked (R84-9): a positive
+/// 支出 of a signed file the same as a purchase the book holds with no mark
+/// and no refund, which may be that purchase taken back, or that line
+/// booked as spending by a build of D147 that did not mark it.
+const importMaybeBookedWords = '正數支出，帳上有同日同額同備註的消費：勾選記成它的退款；若那筆就是這行記成的支出，取消勾選';
+
 /// The offer, under such a line, to book it the other way: as spending
 /// ([spending]) or back as income.
 String importReadAsWords({required bool spending}) =>
