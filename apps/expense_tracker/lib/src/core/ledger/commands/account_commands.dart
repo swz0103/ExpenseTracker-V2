@@ -135,7 +135,7 @@ final class AccountCommands {
               ),
             ) >
             0;
-    final changed = after.copyWith(
+    var changed = after.copyWith(
       history: [
         ...(pending ? kept.sublist(0, kept.length - 1) : kept),
         CardScheduleChange(
@@ -145,19 +145,25 @@ final class AccountCommands {
         ),
       ],
     );
+    // The change replaced never came: what it joined goes with it, and
+    // the statement under way is joined again for the newest days
+    // (review 104 #1).
+    if (pending) {
+      changed = changed.copyWith(
+        closes: changed.closesWithout(kept.last.until.asUtcMidnight),
+      );
+    }
     // The old days' close of the cycle under way falling just before the
     // first close on the new days would make a statement of a few days:
     // it closes on the new one instead, one statement across the change
-    // (R59 #2). Only a cycle still open moves; those closed keep theirs.
-    final today = _context.today;
-    final open = changed.closeAfter(today.subtract(const Duration(days: 1)));
-    if (open.isBefore(from) &&
-        from.difference(open) <= mergedCloseGap &&
-        !changed.closes.containsKey(open) &&
-        changed.canMergeClose(open, from)) {
-      return changed.copyWith(closes: {...changed.closes, open: from});
-    }
-    return changed;
+    // (R59 #2), from its scheduled close however it was moved (review 104
+    // #2). Only a cycle still open moves; those closed keep theirs.
+    final joined = changed.closesJoinedInto(
+      _context.today,
+      from,
+      mergedCloseGap,
+    );
+    return joined == null ? changed : changed.copyWith(closes: joined);
   }
 
   /// The longest gap between the old days' last close and the first on
