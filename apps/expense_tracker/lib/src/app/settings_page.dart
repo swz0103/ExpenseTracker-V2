@@ -301,7 +301,12 @@ class SettingsPage extends StatelessWidget {
       ],
       SettingsDestination.appearance => [
         if (preferences != null)
-          AppearanceSection(preferences: preferences, ledger: ledger),
+          AppearanceSection(
+            preferences: preferences,
+            book: ledger.settings,
+            setBroker: ledger.settingsCommands.setBroker,
+            bookChanges: ledger.watch(const {}),
+          ),
       ],
       SettingsDestination.about => [
         AboutSection(ledger: ledger, services: services),

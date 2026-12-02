@@ -22,18 +22,23 @@ class AppearanceSection extends StatelessWidget {
   const AppearanceSection({
     super.key,
     required this.preferences,
-    required this.ledger,
+    required this.book,
+    required this.setBroker,
+    required this.bookChanges,
   });
 
   final Preferences preferences;
 
-  /// The book, which keeps the broker's terms (D146).
-  final Ledger ledger;
+  /// The book's settings, which keep the broker's terms (D146); [setBroker]
+  /// keeps new ones, and [bookChanges] tells when they changed.
+  final BookSettingsReader book;
+  final void Function(BrokerSettings) setBroker;
+  final Listenable bookChanges;
 
-  BrokerSettings get _broker => ledger.settings.broker;
+  BrokerSettings get _broker => book.broker;
 
   void _setBroker({int? discount, int? minimumFee, int? oddLotFee}) =>
-      ledger.settingsCommands.setBroker(
+      setBroker(
         _broker.copyWith(
           discount: discount,
           minimumFee: minimumFee,
@@ -130,7 +135,7 @@ class AppearanceSection extends StatelessWidget {
       title: BrokerDiscountText.title,
       detail: BrokerDiscountText.detail,
       body: (context) => ListenableBuilder(
-        listenable: ledger.watch(const {}),
+        listenable: bookChanges,
         builder: (context, _) => Column(
           children: [
             for (final (i, row) in BrokerDiscountText.rows.indexed) ...[
@@ -158,7 +163,7 @@ class AppearanceSection extends StatelessWidget {
       title: BrokerMinimumText.title,
       detail: BrokerMinimumText.detail,
       body: (context) => ListenableBuilder(
-        listenable: ledger.watch(const {}),
+        listenable: bookChanges,
         builder: (context, _) {
           final now = _broker.minimums;
           return Column(
