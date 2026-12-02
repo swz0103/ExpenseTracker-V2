@@ -157,7 +157,13 @@ class LoanPage extends StatelessWidget {
         LoansWords.periodsPaid('${progress.periodsPaid}', '$term'),
       // Paid ahead, held for its payment days (D151).
       if (progress.paidAhead case final ahead when ahead > 0)
-        LoansWords.paidAhead(ahead),
+        switch (progress.prepaidBeside) {
+          0 => LoansWords.paidAhead(ahead),
+          final rest => LoansWords.paidAheadAndPrepaid(
+            ahead,
+            _shown.money(rest),
+          ),
+        },
       // What is still owed over the months left, once there is a count;
       // before it, the loan as taken out (review 53, 2).
       if (progress.plan ??
@@ -172,7 +178,16 @@ class LoanPage extends StatelessWidget {
           case final plan?)
         switch ((
           repay == LoanRepay.principal
-              ? LoansWords.thisMonth(repayName(repay), _shown.money(plan.first))
+              // The period a repayment made now pays, past those held
+              // ahead, as 記一筆還款 drafts it (review 103).
+              ? LoansWords.thisMonth(
+                  repayName(repay),
+                  _shown.money(
+                    progress.plan == null
+                        ? plan.first
+                        : progress.thisPeriod?.payment ?? plan.first,
+                  ),
+                )
               : LoansWords.monthly(repayName(repay), _shown.money(plan.first)),
           chosen,
         )) {

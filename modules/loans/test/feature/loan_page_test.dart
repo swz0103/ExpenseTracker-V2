@@ -271,6 +271,25 @@ void main() {
     expect((b.drafted!.amount, b.drafted!.loanPeriod), (10000, 7));
   });
 
+  testWidgets('R103-5: a period paid ahead and a prepayment beside it are '
+      'both said', (tester) async {
+    final day = DateTime.utc(2026, 9, 20);
+    final b = car(
+      owed: 41000,
+      paidPeriods: 5,
+      paid: [(day: day, amount: 10000), (day: day, amount: 19000)],
+      marks: [(day: day, period: 6)],
+      unmarked: [(day: day, amount: 19000, whole: false)],
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    expect(find.text('已繳 6／12 期'), findsOneWidget);
+    expect(find.text('預繳 1 期，其餘 9,000 提前還本金（降低月付金）'), findsOneWidget);
+    // 41,000 and the 10,000 held, over the 6 months left.
+    expect(find.text('本息平均 · 每月約 8,500'), findsOneWidget);
+  });
+
   testWidgets('D151: a period paid ahead is held, and the page says so', (
     tester,
   ) async {
