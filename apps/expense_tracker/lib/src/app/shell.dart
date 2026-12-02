@@ -128,7 +128,7 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     widget.ledger.problem.addListener(_report);
     _bringBrokerIntoBook();
-    widget.ledger.addListener(_bringBrokerIntoBook);
+    _brokerWatch.addListener(_bringBrokerIntoBook);
     widget.services.quick?.addListener(_quickAction);
     // An action the app was opened with waits for the first frame; so
     // does answering every stock's holdings, a step between frames, which
@@ -148,11 +148,16 @@ class _AppShellState extends State<AppShell> {
   );
   void _bringBrokerIntoBook() => _phoneBroker.keepInStep();
 
+  /// What changes the broker terms: a settings change is told as a
+  /// display change, and a reload or restore as every topic, so one topic
+  /// is enough to hear both without following every change.
+  late final _brokerWatch = widget.ledger.watch(const {Topic.accounts});
+
   @override
   void dispose() {
     _betweenFrames.stop();
     widget.services.quick?.removeListener(_quickAction);
-    widget.ledger.removeListener(_bringBrokerIntoBook);
+    _brokerWatch.removeListener(_bringBrokerIntoBook);
     widget.ledger.problem.removeListener(_report);
     super.dispose();
   }
