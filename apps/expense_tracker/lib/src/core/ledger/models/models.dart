@@ -2,7 +2,7 @@
 library;
 
 export 'package:ledger_entries/model.dart';
-export 'package:ledger_loans/model/loan_terms.dart'
+export 'package:ledger_accounts/model/loan_terms.dart'
     show LoanAnchor, LoanPrepay, LoanPrepayChoice, LoanRepay, LoanTerms;
 
 export 'package:ledger_accounts/model.dart';

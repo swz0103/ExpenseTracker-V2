@@ -2,6 +2,7 @@
 // yearly; paused, ended; some with past bookings) in a book whose "today" is
 // 2026-11-24; every invariant is checked for each seed and a failure is cut
 // down to a minimal item set.
+import 'package:ledger_recurring/calc/period_status.dart';
 import 'package:expense_tracker/src/app/ledger_recurring.dart';
 
 import 'dart:math';
