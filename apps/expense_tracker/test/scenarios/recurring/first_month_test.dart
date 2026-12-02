@@ -5,7 +5,8 @@ import 'package:ledger_recurring/calc/recurring_schedule.dart';
 import 'package:ledger_recurring/calc/recurring_totals.dart';
 
 /// Review 90: the first month an item is asked for from does not roll
-/// forward with today (R90-1).
+/// forward with today (R90-1), nor jump ahead with a first booking written
+/// ahead (R90-3).
 void main() {
   late DateTime now;
   Ledger book({List<Recurring> recurring = const []}) => Ledger(
@@ -85,6 +86,65 @@ void main() {
       final l = book();
       l.recurringCommands.saveRecurring(gym.withStart(day(2026, 12, 3)));
       expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+    });
+  });
+
+  group('R90-3: a first booking written ahead', () {
+    final rent = Recurring(
+      id: 'rent',
+      name: '房租',
+      amount: 12000,
+      day: 5,
+      account: 'bank',
+      category: '居家',
+      start: DateTime.utc(2026, 12, 1),
+    );
+    Entry ahead() => Entry(
+      id: 'feb',
+      date: day(2027, 2, 5),
+      type: EntryType.expense,
+      amount: 12000,
+      account: 'bank',
+      category: '居家',
+      recurring: 'rent',
+    );
+
+    for (final saved in [false, true]) {
+      test('leaves December and January asked for '
+          '(${saved ? 'saved now' : 'kept from before'})', () {
+        now = day(2026, 12, 2);
+        final l = book(recurring: saved ? const [] : [rent]);
+        if (saved) l.recurringCommands.saveRecurring(rent);
+        expect(
+          l.recurringService.pendingDate(l.recurring.all.single),
+          day(2026, 12, 5),
+        );
+        l.entryCommands.add(ahead());
+        final item = l.recurring.all.single;
+        expect(item.firstDue, day(2026, 12, 1));
+        expect(l.recurringService.pendingDate(item), day(2026, 12, 5));
+        expect(
+          l.recurringService.unpostedDates(
+            item,
+            from: day(2026, 12, 1),
+            to: day(2027, 1, 31),
+          ),
+          [day(2026, 12, 5), day(2027, 1, 5)],
+        );
+        expect(toCome(l, 2026, 12), 12000);
+        expect(toCome(l, 2027, 1), 12000);
+      });
+    }
+
+    test('an item given its first month by book step 8 keeps it when a '
+        'first booking is written ahead', () {
+      now = day(2026, 12, 2);
+      final kept = rent.withStart(day(2026, 11, 1));
+      final l = book(recurring: [kept.copyWith(firstDue: kept.startMonth)]);
+      l.entryCommands.add(ahead());
+      final item = l.recurring.all.single;
+      expect(item.firstDue, day(2026, 11, 1));
+      expect(l.recurringService.pendingDate(item), day(2026, 11, 1));
     });
   });
 }
