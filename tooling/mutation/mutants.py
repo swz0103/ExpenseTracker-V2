@@ -474,14 +474,14 @@ M('statement',SS,'EntryType.expense => e.installments < 2,','EntryType.expense =
 M('statement',SS,'for (final e in countedOn(_after(card, end), _today()))\n        if','for (final e in _after(card, end))\n        if')  # 12 unbilled as of today
 M('statement',SS,'if (e.account == card.id && posted(e)) e,','if (posted(e)) e,')  # 13
 M('statement',SS,'_balances.stillToBill(e) > 0)','_balances.stillToBill(e) >= 0)')  # 14
-M('statement',SS,'e.installments > 1 &&\n            _balances','e.installments >= 1 &&\n            _balances')  # 15
+M('statement',SS,'e.installments > 1 &&\n            monthStart(','e.installments >= 1 &&\n            monthStart(')  # 15
 M('statement',SS,'payBy: payByOf(due).value,','payBy: null,')
 M('statement',SS,'today: BusinessDate.of(today),','today: BusinessDate.of(today.add(const Duration(days: 1))),')
 M('statement',SS,'final end = card.closingOn(closedBy);','final end = card.closingOn(_today());')
-M('statement',SS,'if (entries[middle].date.isAfter(end)) {','if (!entries[middle].date.isBefore(end)) {')
+M('statement',SS,'if (byDate[middle].date.isAfter(end)) {','if (!byDate[middle].date.isBefore(end)) {')
 M('statement',SS,')..sort((a, b) => b.date.compareTo(a.date));',')..sort((a, b) => a.date.compareTo(b.date));')
 M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, closedBy),")
-M('statement',SS,'for (final e in countedOn(_entries.ofAccount(card.id), _today()))','for (final e in _entries.ofAccount(card.id))')
+M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),\n        _today(),\n      ))','      for (final e in _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)))')
 
 # ---------------- recurring ----------------
 # Rewritten after review 11 (settled days, nearest day): a fresh set.
@@ -562,13 +562,13 @@ M('cardsummary',CSM,'if (!e.date.isBefore(year)) thisYear += part;','if (e.date.
 M('cardsummary',CSM,'if (e.mark == mark) return e.amount;','if (e.mark == mark) return -e.amount;')  # 19
 M('cardsummary',CSM,'if (e.date.isAfter(end)) sinceClose += part;','if (!e.date.isBefore(end)) sinceClose += part;')  # 20
 M('cardsummary',CSM,'late final int debt = -_balances.balance(card.id);','late final int debt = _balances.balance(card.id);')
-M('cardsummary',CSM,'int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay;','int get closingDay => card.closingDay ?? CardSchedule.defaultClosingDay + 1;')
-M('cardsummary',CSM,'int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay;','int get dueDay => card.dueDay ?? CardSchedule.defaultDueDay + 1;')
+M('cardsummary',CSM,'int get closingDay => card.schedule.closingDayOn(BusinessDate.of(today));','int get closingDay => card.schedule.closingDay;')
+M('cardsummary',CSM,'int get dueDay => card.schedule.dueDayOn(BusinessDate.of(today));','int get dueDay => card.schedule.dueDay;')
 M('cardsummary',CSM,'reward ? otherIncomeCategory : feeCategory','reward ? feeCategory : otherIncomeCategory')
 M('cardsummary',CSM,'late final int pending = plans.fold(0, (sum, e) => sum + unbilledOf(e));','late final int pending = plans.fold(0, (sum, e) => sum - unbilledOf(e));')
 M('cardsummary',CSM,'if (e.account != card.id) return 0;','')
 M('cardsummary',CSM,'_entries.byId(of)?.mark == mark) return -e.amount;','_entries.byId(of)?.mark == mark) return e.amount;')
-M('cardsummary',CSM,'for (final e in countedOn(_entries.ofAccount(card.id), today)) {','for (final e in _entries.ofAccount(card.id)) {')
+M('cardsummary',CSM,'for (final e in countedOn(after, today)) {','for (final e in after) {')
 M('cardsummary',CSM,'if (e.date.isBefore(year) && !e.date.isAfter(end)) continue;','if (e.date.isBefore(year) && e.date.isAfter(end)) continue;')
 
 # ---------------- amount.dart ----------------
