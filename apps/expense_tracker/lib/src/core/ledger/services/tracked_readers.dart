@@ -70,6 +70,12 @@ final class TrackedEntryReader implements EntryReader {
   }
 
   @override
+  List<EntryChange>? changesOf(String account, int since) {
+    _cache.noteReads(_topics);
+    return _inner.changesOf(account, since);
+  }
+
+  @override
   int orderOf(String id) {
     _cache.noteReads(_topics);
     return _inner.orderOf(id);
