@@ -334,6 +334,13 @@ final class ImportReader {
     }
     if (failure is RefundExceedsRemaining) return importNoOriginalWords;
     if (failure != null) return book.explain(failure);
+    // The spending reading is checked as well, so what the book would
+    // refuse of it (a split that does not add up, instalments) is said on
+    // its line and not offered, rather than refusing the whole import
+    // once it is chosen (review 80, 6).
+    final otherFailure = other == null
+        ? null
+        : book.validate(other, holdings: false, opening: _accounts);
     // One entry of the book stands for one line of the file (review 4
     // F10): two lunches of 120 the same day, one kept, bring in the other.
     final same = sameEntryKey(made);
@@ -348,7 +355,12 @@ final class ImportReader {
     }
     _found.add((_line, made));
     if (other != null) {
-      _doubtful[made.id] = (reason: importPositiveSpendingWords, other: other);
+      _doubtful[made.id] = otherFailure == null
+          ? (reason: importPositiveSpendingWords, other: other)
+          : (
+              reason: importSpendingRefusedWords(book.explain(otherFailure)),
+              other: null,
+            );
     }
     _byId[made.id] = made;
     if (fileId.isNotEmpty) _byFileId[fileId] = made;

@@ -378,7 +378,7 @@ class _ImportPageState extends State<_ImportPage> {
           QuoteBoard([
             for (final (i, e) in group)
               if (found.doubtful[e.id] case final doubt?)
-                _doubtfulRow(e, i, doubt.reason)
+                _doubtfulRow(e, i, doubt.reason, flips: doubt.other != null)
               else
                 _row(e, i),
           ]),
@@ -479,17 +479,20 @@ class _ImportPageState extends State<_ImportPage> {
   }
 
   /// A line the person decides on (D147): it says why, and a tick books
-  /// it as shown: income at first, spending once changed below it.
-  Widget _doubtfulRow(Entry e, int i, String reason) => Column(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      _row(e, i, reason: reason),
-      SmallLink(
-        importReadAsWords(spending: e.type == EntryType.income),
-        () => _flipLine(e.id, i),
-      ),
-    ],
-  );
+  /// it as shown: income at first, spending once changed below it. One
+  /// the book would refuse as spending ([flips] false) offers no change.
+  Widget _doubtfulRow(Entry e, int i, String reason, {required bool flips}) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _row(e, i, reason: reason),
+          if (flips)
+            SmallLink(
+              importReadAsWords(spending: e.type == EntryType.income),
+              () => _flipLine(e.id, i),
+            ),
+        ],
+      );
 
   Widget _row(Entry e, int i, {String? reason}) {
     final ledger = widget.ledger;
