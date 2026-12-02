@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/**'
+      - '.github/actions/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'packages/**'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/**'
+      - '.github/actions/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'packages/**'
@@ -29,11 +31,13 @@ permissions:
 # waits for it. GitHub keeps only one waiting run per group, though: when
 # several pushes land during one run, the older waiting ones are cancelled
 # and only the newest is validated (and so published by android.yml), so a
-# commit in the middle of a burst can be left without a result. Pull
-# requests and manual runs each get a group of their own.
+# commit in the middle of a burst can be left without a result. A pull
+# request has one group, and a newer push to it cancels the validation of
+# the one before, whose result no one needs any more (review 56). Manual
+# runs each get a group of their own.
 concurrency:
-  group: v2-integration-validation-${{ github.event_name }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
-  cancel-in-progress: false
+  group: v2-integration-validation-${{ github.event_name }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Every pure Dart package in one job: one checkout, one SDK and one pub
@@ -84,6 +88,16 @@ jobs:
           key: pub-${{ runner.os }}-dart-3.13.4-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
             pub-${{ runner.os }}-dart-3.13.4-
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          projects: |
+            infrastructure/storage
+            infrastructure/vault
+          targets: linux-x64
+          pub: dart
       - shell: pwsh
         run: |
           $packages = @(
@@ -91,6 +105,11 @@ jobs:
             'tooling/rules',
             'packages/core',
             'packages/domain',
+            'packages/kernel',
+            'packages/ledger/entries',
+            'packages/ledger/accounts',
+            'packages/ledger/postings',
+            'packages/ledger/trade_costs',
             'infrastructure/storage',
             'infrastructure/vault',
             'infrastructure/market'
@@ -103,13 +122,22 @@ jobs:
         # The rules as one runnable check (tooling/rules); its own tests ran
         # above with the package.
         run: dart run tooling/rules/bin/check.dart
+      - name: The mutation runner and its anchors
+        # No mutant runs here: each mutant's text must occur exactly once in
+        # the code as it is, so a change that moves it fails now, not in the
+        # nightly mutation run (review 56).
+        run: python3 tooling/mutation/test_mutate.py
       - name: Coverage floors
         # Line coverage the tests above wrote (coverage/lcov.info of each
         # package) must not fall below tooling/coverage_floors.json.
         run: |
           dart run tooling/architecture_checks/bin/check_coverage.dart \
-            packages/core packages/domain infrastructure/storage \
-            infrastructure/vault infrastructure/market
+            packages/core packages/domain packages/kernel \
+            packages/ledger/entries \
+            packages/ledger/accounts \
+            packages/ledger/postings \
+            packages/ledger/trade_costs \
+            infrastructure/storage infrastructure/vault infrastructure/market
 
   flutter-host:
     runs-on: ubuntu-latest
@@ -126,6 +154,12 @@ jobs:
           flutter-version: '3.47.5'
           channel: stable
           cache: true
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: linux-x64
       - name: Baseline and known defects
         # The behaviour recorded before the refactoring (test/baseline) and
         # the defects pinned as they are (test/known_defects): first, for a
@@ -135,9 +169,46 @@ jobs:
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
           flutter test test/baseline test/known_defects
-      - shell: pwsh
+      - name: Known defects still fail
+        # Every test skipped as a known defect must FAIL when enabled; one
+        # that passes is fixed and its STATUS.md row is stale (review 45).
+        working-directory: apps/expense_tracker
+        run: |
+          mkdir -p build
+          flutter test test/known_defects --reporter json > build/kd-skipped.json
+          flutter test --dart-define=RUN_KNOWN_DEFECTS=true test/known_defects \
+            --reporter json > build/kd-enabled.json || true
+          dart run tool/known_defects_still_fail.dart \
+            build/kd-skipped.json build/kd-enabled.json
+      - name: Day ranges in other time zones
+        # The runner keeps UTC, where a local midnight and a UTC midnight
+        # are the same instant; a day compared as an instant only goes
+        # wrong east of UTC (Taipei) or across a change of the clocks
+        # (New York).
+        working-directory: apps/expense_tracker
+        run: |
+          for zone in Asia/Taipei America/New_York; do
+            TZ=$zone flutter test \
+              test/app/settings_page_test.dart \
+              test/features/entries/ui/entries_filter_sheet_test.dart
+          done
+      - name: Host checks, then the timing gates on their own
+        # The suite without the timing gates at the default concurrency
+        # (with coverage), then `flutter test --tags timing
+        # --concurrency=1` without coverage: mandatory, and a host too busy
+        # to judge them fails it here (CI is set), saying so.
+        shell: pwsh
         run: |
           flutter config --no-analytics
+          ./tooling/run-host-checks.ps1 -Package packages/shell
+          ./tooling/run-host-checks.ps1 -Package packages/design
+          ./tooling/run-host-checks.ps1 -Package modules/loans
+          ./tooling/run-host-checks.ps1 -Package modules/reports
+          ./tooling/run-host-checks.ps1 -Package modules/budgets
+          ./tooling/run-host-checks.ps1 -Package modules/import_export
+          ./tooling/run-host-checks.ps1 -Package modules/recurring
+          ./tooling/run-host-checks.ps1 -Package modules/cards
+          ./tooling/run-host-checks.ps1 -Package modules/investments
           ./tooling/run-host-checks.ps1 -Package apps/expense_tracker
       - name: Status and coverage by class and function
         # From the coverage the tests above wrote: the 現況 figures of
@@ -150,7 +221,7 @@ jobs:
           (cd ../../tooling/architecture_checks && dart pub get --enforce-lockfile)
           dart run ../../tooling/architecture_checks/bin/status.dart
           dart run ../../tooling/architecture_checks/bin/declaration_coverage.dart
-          dart run ../../tooling/architecture_checks/bin/check_coverage.dart apps/expense_tracker
+          dart run ../../tooling/architecture_checks/bin/check_coverage.dart apps/expense_tracker packages/shell packages/design modules/loans modules/reports modules/budgets modules/import_export modules/recurring modules/cards modules/investments
       - name: Screenshots
         # Every page, light and dark, at 360 dp (tool/screenshots), kept
         # with the run to look at a page without a phone.

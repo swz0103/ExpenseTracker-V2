@@ -1,8 +1,8 @@
 // Work package 4.2: forms keep what the person typed.
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
@@ -46,7 +46,6 @@ void main() {
       // the form let go of it and no longer shows one.
       expect(built.parts.isNotEmpty, form.parts != null);
     },
-    skip: knownDefect('ENT-02', '4.2'),
   );
 
   group('ENT-03: closing 記一筆 with something typed', () {
@@ -93,14 +92,14 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(kept(tester, ledger), isTrue);
-    }, skip: knownDefect('ENT-03', '4.2') != null);
+    });
 
     testWidgets('a tap on the scrim asks, or keeps a draft', (tester) async {
       final ledger = await open(tester);
       await tester.tapAt(const Offset(210, 20));
       await tester.pumpAndSettle();
       expect(kept(tester, ledger), isTrue);
-    }, skip: knownDefect('ENT-03', '4.2') != null);
+    });
   });
 
   test(

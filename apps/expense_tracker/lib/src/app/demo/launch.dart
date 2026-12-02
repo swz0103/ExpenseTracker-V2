@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../../core/ledger/ledger.dart';
-import '../../core/design_system/app_mark.dart';
-import '../../core/design_system/theme.dart';
+
+import 'package:design/app_mark.dart';
+import 'package:design/theme.dart';
+
 import '../../core/platform/preferences.dart';
+import '../../core/platform/preference_choices.dart';
 import '../../core/platform/quick_action.dart';
 import '../../features/lock/ui/views/lock_parts.dart';
 import '../../features/lock/ui/views/unlock_view.dart';
 import '../../features/lock/ui/views/welcome_view.dart';
 import '../../features/overview/model/home_widget.dart';
 import '../../features/overview/forms/widget_face.dart';
-import '../../features/settings/model/platform_services.dart';
+import '../platform_services.dart';
 import '../shell.dart';
 import 'preview_services.dart';
 import 'seed.dart';
-import '../../core/formatting/dates.dart';
-import '../../core/design_system/shape.dart';
-import '../../core/design_system/spacing.dart';
-import '../../core/design_system/motion.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/motion.dart';
+
 import '../../features/overview/ui/overview.dart' show widgetBookOf;
 
 /// How the preview's app opens, as a real one would for each person: a

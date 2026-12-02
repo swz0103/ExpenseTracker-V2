@@ -28,16 +28,28 @@ final class CardScheduleChange {
 /// The issuer's actual dates for one statement, when they differ from the
 /// schedule.
 final class CardCycleOverride {
+  /// [scheduledClose] closing on [closesOn] instead, a week either way at
+  /// most ([maxShiftDays]); a close [joined] into the next on new billing
+  /// days (R59 #2) may move as far as that one may: [maxJoinedShiftDays].
   CardCycleOverride({
     required this.scheduledClose,
     required this.closesOn,
     required this.dueOn,
+    bool joined = false,
   }) {
     final shift = _utc(closesOn).difference(_utc(scheduledClose)).inDays.abs();
-    if (shift > 7 || closesOn.compareTo(dueOn) >= 0) {
+    if (shift > (joined ? maxJoinedShiftDays : maxShiftDays) ||
+        closesOn.compareTo(dueOn) >= 0) {
       throw const CreditCardException(CreditCardError.invalidInput);
     }
   }
+
+  /// How far a bank moves a close, around a holiday.
+  static const maxShiftDays = 7;
+
+  /// How far a close joined into the next may move: the week to the next
+  /// (R59 #2), and that one's week (review 104 #4).
+  static const maxJoinedShiftDays = 14;
 
   final BusinessDate scheduledClose;
   final BusinessDate closesOn;
@@ -48,6 +60,12 @@ final class CardCycleOverride {
 /// statement a day falls in, when it closes and when it is due. The ledger
 /// and the screens both ask this.
 final class CardSchedule {
+  /// The day a card's statement closes when none is set: the 1st.
+  static const defaultClosingDay = 1;
+
+  /// The day a card's statement is due when none is set: the 15th.
+  static const defaultDueDay = 15;
+
   CardSchedule({
     required this.closingDay,
     required this.dueDay,
@@ -150,6 +168,9 @@ final class CardSchedule {
   /// The closing day in effect on [date].
   int closingDayOn(BusinessDate date) => _daysOn(date).$1;
 
+  /// The due day in effect on [date].
+  int dueDayOn(BusinessDate date) => _daysOn(date).$2;
+
   BusinessDate _nominalClose(BusinessDate date) {
     final (closing, _) = _daysOn(date);
     return _day(date.year, date.month, closing);
@@ -171,8 +192,7 @@ void _checkDays(int closingDay, int dueDay) {
   }
 }
 
-DateTime _utc(BusinessDate date) =>
-    DateTime.utc(date.year, date.month, date.day);
+DateTime _utc(BusinessDate date) => date.asUtcMidnight;
 
 /// One statement period. The scheduled dates are the nominal ones the
 /// card's billing days give; installments are billed by them.
@@ -205,14 +225,14 @@ final class CardCycle {
 }
 
 (int, int) _month(int year, int month, int offset) {
-  final result = DateTime.utc(year, month + offset, 1);
-  if (result.year < 1 || result.year > 9999) {
+  final result = shiftMonth(year, month, offset);
+  if (result.$1 < minYear || result.$1 > maxYear) {
     throw const CreditCardException(CreditCardError.invalidInput);
   }
-  return (result.year, result.month);
+  return result;
 }
 
 BusinessDate _day(int year, int month, int requested) {
-  final last = DateTime.utc(year, month + 1, 0).day;
+  final last = monthEnd(year, month).day;
   return BusinessDate(year, month, requested > last ? last : requested);
 }

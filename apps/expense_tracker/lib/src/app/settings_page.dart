@@ -1,23 +1,40 @@
 import 'package:flutter/material.dart';
 
-import '../core/design_system/glyphs.dart';
-import '../core/design_system/theme.dart';
-import '../core/design_system/design_system.dart';
+import 'package:design/sizes.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/findable.dart';
+import 'package:design/glyphs.dart';
+
+import '../core/messages/flow_messages.dart';
+
+import 'package:shell/points.dart' show PageContext, ShellPoints;
+import 'package:shell/setting_topic.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
-import '../features/settings/model/platform_services.dart';
+import 'platform_services.dart';
+import '../features/backup/model/backup_rules.dart';
 import '../features/backup/ui/backup_section.dart';
-import '../features/import_export/ui/import_export_section.dart';
 import '../features/settings/ui/preferences_section.dart';
 import '../features/reminders/ui/reminders_section.dart';
 import '../features/entries/ui/trash_section.dart';
-import '../core/design_system/settings_colors.dart';
+
+import 'package:design/settings_colors.dart';
+
 import '../features/lock/ui/security_section.dart';
 import 'about_section.dart';
+import 'ledger_book.dart';
+import 'module_pages.dart';
 import 'settings_search.dart';
-import '../core/design_system/shape.dart';
-import '../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import '../core/time/app_clock.dart';
+import '../core/platform/preferences.dart';
 
 /// 設定與資料: a search box for any setting by name, the main card saying
 /// when the ledger was last backed up and which ways are on (gold after
@@ -31,10 +48,19 @@ class SettingsPage extends StatelessWidget {
     required this.nav,
     this.services = const PlatformServices(),
     this.part,
+    this.sought,
+    this.modules,
   });
 
   final Ledger ledger;
   final Nav nav;
+
+  /// What the modules add to the screens; null for those
+  /// [PlatformServices.modules] installed (or, with none, a fresh set).
+  final ModulePages? modules;
+
+  ModulePages get _modules =>
+      modules ?? ModulePages.installed(services.modules);
 
   /// Keys, backups, the calendar and screen hiding; none in the preview.
   final PlatformServices services;
@@ -42,24 +68,56 @@ class SettingsPage extends StatelessWidget {
   /// The page shown; null for the list of them.
   final SettingsDestination? part;
 
+  /// The setting a search opened [part] on, shown and marked there.
+  final SettingTopic? sought;
+
   @override
   Widget build(BuildContext context) {
     final preferences = services.preferences;
     return ListenableBuilder(
+      // The sections count entries, accounts, categories and the trash, so
+      // every topic of the records; the prices (market) change nothing here.
       listenable: Listenable.merge([
-        ledger,
-        ?preferences,
+        ledger.watch(const {
+          Topic.entries,
+          Topic.accounts,
+          Topic.categories,
+          Topic.budgets,
+          Topic.recurring,
+        }),
+        // The cards say the look chosen, the reminders on, how the backups
+        // stand; 外觀與操作 says the widget's figures and the discount.
+        ?preferences?.watch(const {
+          PreferenceTopic.look,
+          PreferenceTopic.reminders,
+          PreferenceTopic.phoneBackup,
+          PreferenceTopic.driveBackup,
+          PreferenceTopic.homeWidget,
+        }),
         ?services.drive,
         ?services.phone,
       ]),
       builder: (context, _) {
         final part = this.part;
-        return HeadedList(
-          padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
-          header: CenterHeader(part?.label ?? '設定與資料', onBack: nav.back),
-          children: part == null
-              ? [SettingsSearch(onOpen: _open, child: _index(context))]
-              : _page(context, part),
+        return FindScope(
+          sought: sought,
+          // Found in the search, but this phone does not offer it (yet):
+          // said, rather than a page with nothing framed.
+          onMissing: () => showNote(context, FlowWords.notOnThisPhone),
+          child: HeadedList(
+            padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
+            header: CenterHeader(part?.label ?? '設定與資料', onBack: nav.back),
+            children: part == null
+                ? [
+                    SettingsSearch(
+                      onOpen: _find,
+                      services: services,
+                      contributions: _modules.contributions,
+                      child: _index(context),
+                    ),
+                  ]
+                : _page(context, part),
+          ),
         );
       },
     );
@@ -67,6 +125,10 @@ class SettingsPage extends StatelessWidget {
 
   void _open(SettingsDestination part) =>
       nav.open(AppRoutes.settingsPart(part));
+
+  /// Opens the page of a setting found, on it.
+  void _find(FoundSetting found) =>
+      nav.open(AppRoutes.settingsPart(found.page, sought: found.topic));
 
   List<Widget> _index(BuildContext context) {
     return [
@@ -79,7 +141,8 @@ class SettingsPage extends StatelessWidget {
   }
 
   /// The main card: when the ledger was last backed up and which ways
-  /// are on, gold after three days without one.
+  /// are on, gold once that backup is late for the rhythm chosen
+  /// ([BackupRules.stale]).
   Widget _backup() {
     final folder = services.phone?.on ?? false;
     final drive = services.drive;
@@ -92,8 +155,15 @@ class SettingsPage extends StatelessWidget {
       if (at != null && (latest == null || at.isAfter(latest))) latest = at;
     }
     final on = linked || folder;
+    final every = BackupRules.rhythm(
+      drive: linked,
+      phone: folder,
+      phoneDaily: services.preferences?.phoneDaily ?? false,
+    );
     final stale =
-        latest != null && AppClock.now().difference(latest).inDays > 3;
+        latest != null &&
+        every != null &&
+        BackupRules.stale(latest, AppClock.now(), every: every);
     return BackupHero(
       at: latest,
       on: on,
@@ -177,7 +247,7 @@ class SettingsPage extends StatelessWidget {
         title: '最近刪除',
         detail: ledger.trash.all.isEmpty
             ? '沒有'
-            : '${ledger.trash.all.length} 筆可放回',
+            : '${countOf(ledger.trash.all.length, CountUnit.entries)}可放回',
         onTap: () => _open(SettingsDestination.trash),
       ),
       _Row(
@@ -222,9 +292,9 @@ class SettingsPage extends StatelessWidget {
             preferences: preferences,
           ),
       ],
-      SettingsDestination.importExport => [
-        ImportExportSection(ledger: ledger, backupManager: backupManager),
-      ],
+      // The module's cards (ShellPoints.settings), given the app's book
+      // with the backup manager's files.
+      SettingsDestination.importExport => _contributed(part),
       SettingsDestination.reminders => [
         RemindersSection(
           ledger: ledger,
@@ -237,16 +307,41 @@ class SettingsPage extends StatelessWidget {
         SecuritySection(
           backupManager: backupManager,
           privacy: services.privacy,
+          preferences: preferences,
         ),
       ],
       SettingsDestination.appearance => [
-        if (preferences != null) AppearanceSection(preferences: preferences),
+        if (preferences != null)
+          AppearanceSection(
+            preferences: preferences,
+            book: ledger.settings,
+            setBroker: ledger.settingsCommands.setBroker,
+            bookChanges: ledger.watch(const {}),
+          ),
       ],
       SettingsDestination.about => [
         AboutSection(ledger: ledger, services: services),
       ],
       SettingsDestination.trash => [TrashSection(ledger: ledger)],
     };
+  }
+
+  /// The cards the modules add to [part], in their order, each drawn from
+  /// the app's book with the backup manager's files.
+  List<Widget> _contributed(SettingsDestination part) {
+    final modules = _modules;
+    final book = LedgerBook(ledger, files: services.backupManager);
+    final frame = AppShellNav(nav, route: modules.route);
+    return [
+      for (final item in modules.contributions.sorted(ShellPoints.settings))
+        if (item.page == settingsPageOf(part))
+          Builder(
+            builder: (context) => item.build(
+              context,
+              PageContext(book: book, edits: book, nav: frame),
+            ),
+          ),
+    ];
   }
 }
 
@@ -284,7 +379,7 @@ class _Row extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SquareIcon(glyph, color, size: 40),
+          SquareIcon(glyph, color, size: IconTile.row),
           const SizedBox(height: Space.s2),
           OneLine(
             title,

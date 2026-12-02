@@ -8,16 +8,48 @@ import 'package:core/foundation_values.dart';
 enum MarketState { available, stale, missing, unsupported, failed }
 
 final class MarketResult<T> {
-  const MarketResult(this.state, {this.value, this.reason});
+  const MarketResult(
+    this.state, {
+    this.value,
+    this.reason,
+    this.unreached = false,
+  });
 
   final MarketState state;
   final T? value;
+
+  /// Whether the exchange's list itself could not be had (no connection,
+  /// a refused request), as against having no such figure.
+  final bool unreached;
 
   /// Why the value is not [MarketState.available]; not for display.
   final String? reason;
 }
 
 /// One day's closing price from TWSE or TPEx.
+/// One month's figure in a year report: its weighted average price, the
+/// one price TWSE's year report gives per month (it has no close).
+final class MonthFigure {
+  const MonthFigure(this.year, this.month, this.decimalPrice);
+
+  final int year;
+  final int month;
+  final String decimalPrice;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MonthFigure &&
+      other.year == year &&
+      other.month == month &&
+      other.decimalPrice == decimalPrice;
+
+  @override
+  int get hashCode => Object.hash(year, month, decimalPrice);
+
+  @override
+  String toString() => 'MonthFigure($year-$month, $decimalPrice)';
+}
+
 /// One trading day's close in a month report.
 final class DayClose {
   const DayClose(this.date, this.decimalPrice);
@@ -70,9 +102,14 @@ final class BankRate {
   final FxRate? spotBuy;
   final FxRate? spotSell;
 
-  /// What the bank pays for this currency in an account: the value of a
-  /// foreign-currency balance in NT$.
-  FxRate? get valuation => spotBuy ?? cashBuy;
+  /// The board's rate on [side] for money in an account: the spot rate,
+  /// or the cash rate where the bank quotes no spot one. What values a
+  /// foreign balance in NT\$ (the side by core's `valuationSide`): the
+  /// buying rate for what is held, the selling rate for what is owed.
+  FxRate? rateFor(BoardSide side) => switch (side) {
+    BoardSide.buying => spotBuy ?? cashBuy,
+    BoardSide.selling => spotSell ?? cashSell,
+  };
 }
 
 /// The day's board, one row per quoted currency.
@@ -106,12 +143,17 @@ abstract interface class MarketTransport {
 /// over 2 MiB.
 const marketResponseLimit = 8 * 1024 * 1024;
 
-/// A stock or ETF as its exchange lists it: the code, on `TWSE` or `TPEX`.
+/// The exchanges whose closes are read: TWSE (listed) and TPEx (over the
+/// counter).
+enum Exchange { twse, tpex }
+
+/// A stock or ETF as its exchange lists it: the code, on [Exchange.twse]
+/// or [Exchange.tpex].
 final class Listing {
-  const Listing(this.symbol, {this.market = 'TWSE'});
+  const Listing(this.symbol, {this.market = Exchange.twse});
 
   final String symbol;
-  final String market;
+  final Exchange market;
 }
 
 /// Daily closing prices (TWSE, TPEx) and Bank of Taiwan board rates: one
@@ -123,18 +165,44 @@ final class MarketDataGateway {
   MarketDataGateway({
     required this._transport,
     DateTime Function()? clock,
-    this.cacheTtl = const Duration(minutes: 20),
+    this.cacheTtl = refreshGap,
     this.retryAfter = const Duration(minutes: 1),
     this.maximumObservationAge = const Duration(days: 4),
+    this.monthReportGap = defaultMonthReportGap,
+    this.requestDeadline = defaultRequestDeadline,
+    Future<void> Function(Duration gap)? pause,
     Future<Object?> Function(String body)? decodeJson,
   }) : _clock = clock ?? DateTime.now,
+       _pause = pause ?? Future<void>.delayed,
        _decode = decodeJson ?? _decodeHere {
     if (cacheTtl <= Duration.zero ||
         retryAfter < Duration.zero ||
-        maximumObservationAge < Duration.zero) {
+        maximumObservationAge < Duration.zero ||
+        monthReportGap < Duration.zero ||
+        requestDeadline <= Duration.zero) {
       throw ArgumentError('Invalid market data time policy');
     }
   }
+
+  /// How long a fetched snapshot stands before the exchanges are asked
+  /// again: the gateway's [cacheTtl] and the app's market refresh gap,
+  /// one number.
+  static const refreshGap = Duration(minutes: 20);
+
+  /// The least time between two month-report requests to one exchange
+  /// (review 52 #4): TWSE blocks an address that asks for more than a few
+  /// every few seconds, and then refuses its other reports too.
+  static const defaultMonthReportGap = Duration(seconds: 2);
+
+  /// How long a month report's reply is waited for before the request
+  /// counts as failed (review 63, 4): one hung reply does not hold its
+  /// host's month reports, which wait their turn behind it.
+  static const defaultRequestDeadline = Duration(seconds: 30);
+
+  /// TWSE's answer to a month with no trade of the stock: the one
+  /// non-OK `stat` that means an empty month; any other (a busy or error
+  /// reply) is a failure (review 52 #3).
+  static const twseNoData = '很抱歉，沒有符合條件的資料!';
 
   static final twseUri = Uri.https(
     'openapi.twse.com.tw',
@@ -157,6 +225,15 @@ final class MarketDataGateway {
         'stockNo': symbol,
       });
 
+  /// TWSE's year of one listed stock month by month (個股月成交資訊,
+  /// FMSRFK): each month's high, low and weighted average price, in one
+  /// request for the whole year (D137). It has no month's close.
+  static Uri twseYearUri(String symbol, int year) => Uri.https(
+    twseHistoryHost,
+    '/rwd/zh/afterTrading/FMSRFK',
+    {'date': '${year}0101', 'stockNo': symbol, 'response': 'json'},
+  );
+
   /// TPEx's month report of one stock traded over the counter: each
   /// trading day's open, high, low and close, under `tables[0]`.
   static Uri tpexHistoryUri(String symbol, int year, int month) =>
@@ -175,18 +252,34 @@ final class MarketDataGateway {
   final Duration cacheTtl;
   final Duration retryAfter;
   final Duration maximumObservationAge;
+
+  /// The least time between two month-report requests to one host.
+  final Duration monthReportGap;
+
+  /// How long a reply is waited for ([defaultRequestDeadline]).
+  final Duration requestDeadline;
+  final Future<void> Function(Duration gap) _pause;
+
+  /// Each host's turn for its next month-report request: done once the
+  /// one before it has its reply and [monthReportGap] has passed.
+  final _monthTurns = <String, Future<void>>{};
   final _cache = <Uri, _Snapshot>{};
   final _failedAt = <Uri, DateTime>{};
   final _pending = <Uri, Future<_Fetch>>{};
 
-  /// The latest close of a TWSE or TPEx stock or ETF traded in NT$.
+  /// The latest close of a TWSE or TPEx stock or ETF traded in NT$; one
+  /// dated after today is refused as failed (D95).
   Future<MarketResult<StockClose>> stockClose(Listing instrument) async {
     final (uri, codeKey, priceKey, nameKey) = switch (instrument.market) {
-      'TWSE' => (twseUri, 'Code', 'ClosingPrice', 'Name'),
-      'TPEX' => (tpexUri, 'SecuritiesCompanyCode', 'Close', 'CompanyName'),
-      _ => (null, '', '', ''),
+      Exchange.twse => (twseUri, 'Code', 'ClosingPrice', 'Name'),
+      Exchange.tpex => (
+        tpexUri,
+        'SecuritiesCompanyCode',
+        'Close',
+        'CompanyName',
+      ),
     };
-    if (uri == null || !_symbol.hasMatch(instrument.symbol)) {
+    if (!_symbol.hasMatch(instrument.symbol)) {
       return const MarketResult(
         MarketState.unsupported,
         reason: 'Only TWSE and TPEx stocks and ETFs in NT\$',
@@ -195,7 +288,11 @@ final class MarketDataGateway {
     final fetched = await _fetch(uri);
     final snapshot = fetched.snapshot;
     if (snapshot == null) {
-      return MarketResult(fetched.state, reason: fetched.reason);
+      return MarketResult(
+        fetched.state,
+        reason: fetched.reason,
+        unreached: fetched.state == MarketState.failed,
+      );
     }
     try {
       final row = snapshot.row(codeKey, instrument.symbol);
@@ -207,6 +304,11 @@ final class MarketDataGateway {
         return const MarketResult(MarketState.missing, reason: 'No trade');
       }
       final asOf = _rocDate(row['Date']);
+      // A close dated after today is no close (D95): never taken, so it
+      // cannot move the day the holdings are quoted on.
+      if (_ahead(asOf)) {
+        return const MarketResult(MarketState.failed, reason: 'Future date');
+      }
       final name = row[nameKey];
       final close = StockClose(
         symbol: instrument.symbol,
@@ -241,10 +343,9 @@ final class MarketDataGateway {
     final today = _taipeiDate(_clock());
     MarketResult<StockClose>? last;
     for (var back = 0; back < 2; back++) {
-      final month = DateTime.utc(today.year, today.month - back);
-      final fetched = await _fetch(
-        twseHistoryUri(symbol, month.year, month.month),
-      );
+      final (year, month) = shiftMonth(today.year, today.month, -back);
+      final uri = twseHistoryUri(symbol, year, month);
+      final fetched = await _fetch(uri);
       final snapshot = fetched.snapshot;
       if (snapshot == null) {
         last = MarketResult(fetched.state, reason: fetched.reason);
@@ -263,15 +364,24 @@ final class MarketDataGateway {
           reason: stale ? fetched.reason ?? 'Old observation' : null,
         );
       } on FormatException {
+        _forget(uri, snapshot);
         return const MarketResult(MarketState.failed, reason: 'Bad report');
       }
     }
     return last ?? const MarketResult(MarketState.missing, reason: 'No trade');
   }
 
+  /// Lets go of [snapshot] of [uri], a month report not served (a busy or
+  /// error reply): the next ask fetches it again rather than reading the
+  /// refusal for [cacheTtl] (review 52 #3).
+  void _forget(Uri uri, _Snapshot snapshot) {
+    if (identical(_cache[uri], snapshot)) _cache.remove(uri);
+  }
+
   /// Every trading day's close of [symbol] in [year]/[month], oldest
-  /// first: from TWSE's month report, or TPEx's when [otc]. Missing when
-  /// the exchange has no such stock or no trade that month.
+  /// first, none dated after today: from TWSE's month report, or TPEx's
+  /// when [otc]. Missing when the exchange has no such stock or no trade
+  /// that month.
   Future<MarketResult<List<DayClose>>> monthCloses(
     String symbol,
     int year,
@@ -284,23 +394,77 @@ final class MarketDataGateway {
         reason: 'Only Taiwan stocks and ETFs',
       );
     }
-    final fetched = await _fetch(
-      otc
-          ? tpexHistoryUri(symbol, year, month)
-          : twseHistoryUri(symbol, year, month),
-    );
+    final uri = otc
+        ? tpexHistoryUri(symbol, year, month)
+        : twseHistoryUri(symbol, year, month);
+    final fetched = await _fetch(uri);
     final snapshot = fetched.snapshot;
     if (snapshot == null) {
       return MarketResult(fetched.state, reason: fetched.reason);
     }
     try {
-      final closes = monthReportCloses(snapshot.decoded);
+      final closes = [
+        // A day after today is no trading day yet (D95).
+        for (final close in monthReportCloses(snapshot.decoded))
+          if (!_ahead(close.date)) close,
+      ];
       return MarketResult(
         closes.isEmpty ? MarketState.missing : MarketState.available,
         value: closes,
         reason: closes.isEmpty ? 'No trade' : null,
       );
     } on FormatException {
+      _forget(uri, snapshot);
+      return const MarketResult(MarketState.failed, reason: 'Bad report');
+    }
+  }
+
+  /// Each finished month's figure of listed [symbol] in [year], oldest
+  /// first, from TWSE's year report ([twseYearUri]): one request, paced
+  /// like the month reports, for a year the chart would otherwise ask
+  /// twelve times for (D137). The month this is asked in, and any after
+  /// it, are left out: not yet finished. Missing when TWSE has no such
+  /// stock or no trade that year; a busy or error reply fails, or is stale
+  /// when an earlier copy stands in.
+  Future<MarketResult<List<MonthFigure>>> yearFigures(
+    String symbol,
+    int year,
+  ) async {
+    if (!_symbol.hasMatch(symbol)) {
+      return const MarketResult(
+        MarketState.unsupported,
+        reason: 'Only Taiwan stocks and ETFs',
+      );
+    }
+    final uri = twseYearUri(symbol, year);
+    final fetched = await _fetch(uri);
+    final snapshot = fetched.snapshot;
+    if (snapshot == null) {
+      return MarketResult(fetched.state, reason: fetched.reason);
+    }
+    try {
+      final today = _taipeiDate(_clock());
+      final figures = [
+        for (final figure in yearReportFigures(snapshot.decoded))
+          if (monthIndex(figure.year, figure.month) <
+              monthIndex(today.year, today.month))
+            figure,
+      ];
+      // A copy kept from before, standing in for a request that failed,
+      // is told as stale: its missing months may have traded since
+      // (review 74 #4).
+      final stale = fetched.state == MarketState.stale;
+      return MarketResult(
+        stale
+            ? MarketState.stale
+            : figures.isEmpty
+            ? MarketState.missing
+            : MarketState.available,
+        value: figures,
+        reason: stale ? fetched.reason : (figures.isEmpty ? 'No trade' : null),
+      );
+    } on FormatException {
+      _forget(uri, snapshot);
       return const MarketResult(MarketState.failed, reason: 'Bad report');
     }
   }
@@ -312,7 +476,11 @@ final class MarketDataGateway {
     if (report is! Map<String, Object?>) {
       throw const FormatException('Expected a report');
     }
-    if (report['stat'] != 'OK') return null;
+    // Only TWSE's own "no data" is a month with none; a busy or error
+    // reply is a failure (review 52 #3).
+    final stat = report['stat'];
+    if (_saysNoData(stat)) return null;
+    if (stat != 'OK') throw const FormatException('Report not served');
     final fields = report['fields'];
     final rows = report['data'];
     if (fields is! List || rows is! List) {
@@ -330,10 +498,13 @@ final class MarketDataGateway {
       }
       final price = _positiveDecimal(row[closeAt]);
       if (price == null) continue;
+      final asOf = _rocSlashDate(row[dayAt]);
+      // A day after today is no trading day yet (D95).
+      if (_ahead(asOf)) continue;
       return StockClose(
         symbol: symbol,
         decimalPrice: price,
-        asOf: _rocSlashDate(row[dayAt]),
+        asOf: asOf,
         fetchedAt: snapshot.fetchedAt,
         decimalChange: changeAt < 0 ? null : _signedDecimal(row[changeAt]),
       );
@@ -357,6 +528,9 @@ final class MarketDataGateway {
       return const MarketResult(MarketState.failed, reason: 'Bad rate');
     }
   }
+
+  /// Whether [day] is after today in Taipei.
+  bool _ahead(BusinessDate day) => day.compareTo(_taipeiDate(_clock())) > 0;
 
   bool _old(BusinessDate asOf) {
     final today = _taipeiDate(_clock());
@@ -383,9 +557,35 @@ final class MarketDataGateway {
     return future.whenComplete(() => _pending.remove(uri));
   }
 
+  /// Waits for [uri]'s turn when it is a month report: one request to a
+  /// host at a time, the next sent [monthReportGap] after the reply to
+  /// the one before is in (review 61 5); any other goes at once. Returns
+  /// what ends the turn, to call once the reply is in, or failed.
+  /// Whether [uri] asks for a month report, which waits its turn.
+  static bool _isMonthReport(Uri uri) =>
+      uri.host == twseHistoryHost || uri.path == tpexHistoryUri('', 1, 1).path;
+
+  Future<void Function()> _monthTurn(Uri uri) async {
+    if (!_isMonthReport(uri)) return () {};
+    final before = _monthTurns[uri.host] ?? Future<void>.value();
+    final replied = Completer<void>();
+    _monthTurns[uri.host] = replied.future.then((_) => _pause(monthReportGap));
+    await before;
+    return replied.complete;
+  }
+
   Future<_Fetch> _request(Uri uri, _Snapshot? prior, UtcInstant now) async {
     try {
-      final response = await _transport.get(uri);
+      final replied = await _monthTurn(uri);
+      final MarketResponse response;
+      try {
+        final asked = _transport.get(uri);
+        response = await (_isMonthReport(uri)
+            ? asked.timeout(requestDeadline)
+            : asked);
+      } finally {
+        replied();
+      }
       if (response.statusCode == 200 &&
           response.body.length <= marketResponseLimit) {
         final bank = uri == bankRatesUri;
@@ -515,11 +715,23 @@ const Map<String, Object?> _duplicate = {};
 
 Future<Object?> _decodeHere(String body) async => jsonDecode(body);
 
-final _twd = Currency.of('TWD');
+final _twd = Currency.of(Currency.ntd);
 
 /// Ordinary and preferred shares (2881A); ETFs including bond, leveraged
 /// and inverse ones (00679B, 00631L, 00632R).
 final _symbol = RegExp(r'^(?:[1-9][0-9]{3}|00[0-9]{2,4})[A-Z]?$');
+
+/// Whether a month report's [stat] is TWSE's "no data"
+/// ([MarketDataGateway.twseNoData]), its punctuation aside.
+bool _saysNoData(Object? stat) => stat is String && stat.contains(_noDataWords);
+
+/// The words of [MarketDataGateway.twseNoData] without its punctuation.
+const _noDataWords = '沒有符合條件的資料';
+
+/// The market's day at [instant]: Taipei's date, wherever the phone is.
+/// The one "today" a close is weighed by: one dated after it is ahead
+/// (D95), and a close is fetched on it (review 52 #6).
+BusinessDate marketDate(DateTime instant) => _taipeiDate(instant);
 
 BusinessDate _taipeiDate(DateTime instant) {
   final local = instant.toUtc().add(const Duration(hours: 8));
@@ -527,7 +739,7 @@ BusinessDate _taipeiDate(DateTime instant) {
 }
 
 int _epochDay(BusinessDate date) {
-  final instant = DateTime.utc(date.year, date.month, date.day);
+  final instant = date.asUtcMidnight;
   return instant.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 }
 
@@ -548,7 +760,7 @@ BusinessDate _rocSlashDate(Object? value) {
       : null;
   if (match == null) throw const FormatException('Invalid ROC date');
   return BusinessDate(
-    int.parse(match[1]!) + 1911,
+    int.parse(match[1]!) + rocYearOffset,
     int.parse(match[2]!),
     int.parse(match[3]!),
   );
@@ -559,7 +771,7 @@ BusinessDate _rocDate(Object? value) {
     throw const FormatException('Invalid ROC date');
   }
   return BusinessDate(
-    int.parse(value.substring(0, 3)) + 1911,
+    int.parse(value.substring(0, 3)) + rocYearOffset,
     int.parse(value.substring(3, 5)),
     int.parse(value.substring(5, 7)),
   );
@@ -586,16 +798,23 @@ final _decimal = RegExp(
 /// The closes in a month report of either exchange, oldest first: TWSE's
 /// `fields` and `data` with `stat` OK, or TPEx's under `tables[0]` with
 /// `stat` ok. Column names are matched without their spaces (TPEx writes
-/// `日 期`).
+/// `日 期`). None for TWSE's "no data" ([MarketDataGateway.twseNoData])
+/// or TPEx's ok with no table; any other `stat`, such as TWSE's busy
+/// reply, throws a [FormatException]: a month not read, never an empty
+/// one (review 52 #3).
 List<DayClose> monthReportCloses(Object? report) {
   if (report is! Map<String, Object?>) {
     throw const FormatException('Expected a report');
   }
   final stat = report['stat'];
-  if (stat is! String || stat.toUpperCase() != 'OK') return const [];
+  if (_saysNoData(stat)) return const [];
+  if (stat is! String || stat.toUpperCase() != 'OK') {
+    throw const FormatException('Report not served');
+  }
   Object? fields = report['fields'];
   Object? rows = report['data'];
   final tables = report['tables'];
+  if (tables is List && tables.isEmpty && fields == null) return const [];
   if (tables is List && tables.isNotEmpty && tables.first is Map) {
     final table = tables.first as Map;
     fields = table['fields'];
@@ -621,4 +840,53 @@ List<DayClose> monthReportCloses(Object? report) {
     closes.add(DayClose(_rocSlashDate(row[dayAt]), price));
   }
   return closes;
+}
+
+/// The months in TWSE's year report (個股月成交資訊), oldest first: `年度`
+/// (ROC), `月份` and `加權(A/B)平均價` under `fields` and `data` with
+/// `stat` OK. None for TWSE's "no data"; any other `stat`, such as its
+/// busy reply, throws a [FormatException]: a year not read, never an
+/// empty one (review 52 #3).
+List<MonthFigure> yearReportFigures(Object? report) {
+  if (report is! Map<String, Object?>) {
+    throw const FormatException('Expected a report');
+  }
+  final stat = report['stat'];
+  if (_saysNoData(stat)) return const [];
+  if (stat is! String || stat.toUpperCase() != 'OK') {
+    throw const FormatException('Report not served');
+  }
+  final fields = report['fields'];
+  final rows = report['data'];
+  if (fields is! List || rows is! List) {
+    throw const FormatException('Expected fields and rows');
+  }
+  final names = [for (final f in fields) '$f'.replaceAll(' ', '')];
+  final yearAt = names.indexOf('年度');
+  final monthAt = names.indexOf('月份');
+  final priceAt = names.indexWhere((n) => n.startsWith('加權'));
+  if (yearAt < 0 || monthAt < 0 || priceAt < 0) {
+    throw const FormatException('Unexpected report columns');
+  }
+  int whole(Object? value) {
+    final n = value is int ? value : int.tryParse('$value'.trim());
+    if (n == null) throw const FormatException('Expected a whole number');
+    return n;
+  }
+
+  final figures = <MonthFigure>[];
+  for (final row in rows) {
+    if (row is! List || row.length != fields.length) {
+      throw const FormatException('Invalid report row');
+    }
+    final month = whole(row[monthAt]);
+    if (month < 1 || month > 12) throw const FormatException('Invalid month');
+    final price = _positiveDecimal(row[priceAt]);
+    if (price == null) continue;
+    figures.add(MonthFigure(whole(row[yearAt]) + rocYearOffset, month, price));
+  }
+  figures.sort(
+    (a, b) => monthIndex(a.year, a.month) - monthIndex(b.year, b.month),
+  );
+  return figures;
 }

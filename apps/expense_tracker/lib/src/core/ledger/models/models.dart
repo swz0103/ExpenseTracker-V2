@@ -1,11 +1,19 @@
 /// The records a ledger keeps, one type to a file.
 library;
 
-export 'account.dart';
-export 'budget.dart';
-export 'category.dart';
-export 'entry.dart';
-export 'fixed_point.dart';
-export 'holding.dart';
-export 'recurring.dart';
+export 'package:ledger_entries/model.dart';
+export 'package:ledger_accounts/model/loan_terms.dart'
+    show LoanAnchor, LoanPrepay, LoanPrepayChoice, LoanRepay, LoanTerms;
+
+export 'package:ledger_accounts/model.dart';
+
+export 'package:ledger_budgets/model/budget.dart';
+
+export 'package:ledger_accounts/model/category.dart';
+
+export 'package:domain/investments.dart' show Holding, Lot;
+
+export 'package:ledger_recurring/model/recurring.dart';
+
 export 'trashed.dart';
+export 'broker_settings.dart';

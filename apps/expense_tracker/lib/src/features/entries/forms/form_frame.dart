@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/sizes.dart';
+import 'package:design/shape.dart';
+import 'package:design/words/words.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import 'compose_widgets.dart';
 
 /// A choice opened inside the sheet in place of the form: [title] with
@@ -55,8 +58,8 @@ class SubpageFrame extends StatelessWidget {
 }
 
 /// The foot of the entry form: [discard] (刪除 or 暫存) in words, 退款
-/// when [onRefund] is given, and the main button, [action] in
-/// [actionColor].
+/// when [onRefund] is given, 取消 while it is being written ([cancel],
+/// D83), and the main button, [action] in [actionColor].
 class FormFooter extends StatelessWidget {
   const FormFooter({
     super.key,
@@ -67,7 +70,10 @@ class FormFooter extends StatelessWidget {
     required this.action,
     required this.actionColor,
     required this.onAction,
+    this.cancel = false,
   });
+
+  final bool cancel;
 
   final String discard;
   final Color discardColor;
@@ -79,7 +85,6 @@ class FormFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final refund = onRefund;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         Space.s3,
@@ -87,41 +92,68 @@ class FormFooter extends StatelessWidget {
         Space.s5,
         Space.s4,
       ),
-      child: Row(
-        children: [
-          TextButton(
-            key: Keys.discard,
-            onPressed: onDiscard,
-            style: wordButton(discardColor, minimumSize: Size(64, 48)),
-            child: Text(discard),
-          ),
-          if (refund != null)
-            TextButton(
-              onPressed: refund,
-              style: wordButton(AppColors.positive, minimumSize: Size(64, 48)),
-              child: const Text('退款'),
+      // With 取消 as well and the text grown large, the words take a row
+      // of their own over the main button, which would not fit beside
+      // them on a narrow phone.
+      child: cancel && textGrowth(context) > 1.3
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: _words()),
+                const SizedBox(height: Space.s2),
+                _main(),
+              ],
+            )
+          : Row(
+              children: [
+                ..._words(),
+                const SizedBox(width: Space.s2),
+                Expanded(child: _main()),
+              ],
             ),
-          const SizedBox(width: Space.s2),
-          Expanded(
-            child: SizedBox(
-              height: 54,
-              child: FilledButton(
-                onPressed: onAction,
-                key: Keys.save,
-                style: solidButton(
-                  actionColor,
-                  radius: Radii.large,
-                  words: appFont.copyWith(
-                    fontSize: TextSize.title,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: Text(action),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
+
+  List<Widget> _words() {
+    final refund = onRefund;
+    return [
+      TextButton(
+        key: Keys.discard,
+        onPressed: onDiscard,
+        style: wordButton(
+          discardColor,
+          minimumSize: Size(Controls.wordWidth, Space.target),
+        ),
+        child: Text(discard),
+      ),
+      if (refund != null)
+        TextButton(
+          onPressed: refund,
+          style: wordButton(
+            AppColors.positive,
+            minimumSize: Size(Controls.wordWidth, Space.target),
+          ),
+          child: const Text(Words.refund),
+        ),
+      if (cancel) const CancelButton(word: true),
+    ];
+  }
+
+  Widget _main() => SizedBox(
+    height: 54,
+    child: FilledButton(
+      onPressed: onAction,
+      key: Keys.save,
+      style: solidButton(
+        actionColor,
+        radius: Radii.large,
+        words: appFont.copyWith(
+          fontSize: TextSize.title,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      child: Text(action),
+    ),
+  );
 }

@@ -46,6 +46,41 @@ void main() {
     expect(readFigure(_sample, 'load_ms.deeper'), isNull);
   });
 
+  test('a save frame of several saves is gated on its median', () {
+    // bench_test.dart's saveFrames: one slow save among seven (5.5 ms, as
+    // run 46788812933's single frame) no longer decides the figure, but a
+    // median over the limit still fails.
+    Map<String, dynamic> saves(double median) => {
+      'save': {
+        'average_frame_build_time_millis': median,
+        'frame_count': 7,
+        'runs': 7,
+        'clean_runs': 6,
+        'judged_on': 'clean',
+        'run_build_ms': [2.3, 1.9, median, 5.5, 2.0, 2.2, 2.1],
+        'run_contended': [false, false, false, true, false, false, false],
+      },
+    };
+    const limit = {'save.average_frame_build_time_millis': 4};
+    expect(checkBench(saves(2.1), limit).single.failed, isFalse);
+    expect(checkBench(saves(4.2), limit).single.exceeded, isTrue);
+    // Only the median is a figure; the per-save list is not read as one.
+    expect(readFigure(saves(2.1), 'save.run_build_ms'), isNull);
+  });
+
+  test('the save frame limits stay gated at every book size', () {
+    final limits = jsonDecode(
+      File('test/perf/thresholds.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    for (final book in ['', '10k_', '100k_']) {
+      expect(
+        limits['${book}save.average_frame_build_time_millis'],
+        isA<num>(),
+        reason: '${book}save',
+      );
+    }
+  });
+
   test('the committed thresholds are all positive numbers', () {
     final limits = jsonDecode(
       File('test/perf/thresholds.json').readAsStringSync(),
@@ -55,5 +90,14 @@ void main() {
       expect(entry.value, isA<num>(), reason: entry.key);
       expect(entry.value as num, greaterThan(0), reason: entry.key);
     }
+  });
+
+  test('the first-open journal rebuild at 100k is gated, time and hold', () {
+    final limits = jsonDecode(
+      File('test/perf/thresholds.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    // Written by integration_test/bench_test.dart as `key('journal_...')`.
+    expect(limits, contains('100k_journal_rebuild_ms'));
+    expect(limits, contains('100k_journal_rebuild_held_ms'));
   });
 }

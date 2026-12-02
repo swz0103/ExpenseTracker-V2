@@ -1,21 +1,28 @@
 import 'package:core/foundation_values.dart' show Currency;
+import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
+import 'package:core/money/amount_parser.dart';
 import 'package:flutter/material.dart';
 
-import '../formatting/figures.dart';
-import '../design_system/glyphs.dart';
-import '../design_system/haptics.dart';
-import '../design_system/theme.dart';
-import '../design_system/design_system.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import 'amount_keys.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
+import '../messages/amount_messages.dart';
 
 export 'amount_keys.dart';
 
 /// The amount calculator: digits and the four operations; 完成 returns
 /// the amount in the smallest unit of [unit] (whole NT$, US cents), or
-/// null when dismissed.
+/// null when dismissed. A sum that is not an amount (÷0, below zero,
+/// past 999,999,999) says why, and 完成 waits until it is one.
 Future<int?> showCalculator(
   BuildContext context, {
   required String title,
@@ -23,23 +30,20 @@ Future<int?> showCalculator(
   required Color color,
   String unit = 'TWD',
 }) async {
-  final cents = takesCents(unit);
-  final value = await showSheet<num>(
+  // The currency's own decimals (review 50 6); a unit that is no
+  // currency is typed whole.
+  final scale = Currency.supported.contains(unit) ? Currency.scaleOf(unit) : 0;
+  return showSheet<int>(
     context,
     (_) => _Calculator(
       title: title,
-      initial: initial == 0
-          ? ''
-          : cents
-          ? _plain(initial / 100)
-          : '$initial',
+      // The keys type no minus: a balance below zero starts from nothing.
+      initial: initial <= 0 ? '' : keyedAmount(initial, scale),
       color: color,
       unit: unit,
-      decimal: cents,
+      scale: scale,
     ),
   );
-  if (value == null) return null;
-  return cents ? (value * 100).round() : value.round();
 }
 
 /// The calculator for a price with two decimals, such as 194.35.
@@ -49,17 +53,19 @@ Future<double?> showPriceCalculator(
   required double initial,
   required Color color,
 }) async {
-  final value = await showSheet<num>(
+  final cents = await showSheet<int>(
     context,
     (_) => _Calculator(
       title: title,
-      initial: initial == 0 ? '' : _plain(initial),
+      initial: initial == 0
+          ? ''
+          : keyedAmount(roundHalfAwayFromZero(initial, 2), 2),
       color: color,
       unit: '元／股',
-      decimal: true,
+      scale: 2,
     ),
   );
-  return value?.toDouble();
+  return cents == null ? null : cents / 100;
 }
 
 /// An amount to change with the calculator: all of it opens it, the
@@ -91,7 +97,7 @@ class AmountTap extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: Space.target),
             child: Row(
               children: [
                 Expanded(
@@ -118,13 +124,19 @@ class AmountTap extends StatelessWidget {
   }
 }
 
-/// Whether amounts in [unit] are typed with two decimals, such as US$.
-bool takesCents(String unit) =>
-    Currency.supported.contains(unit) && Currency.scaleOf(unit) > 0;
-
-String _plain(double value) => value == value.roundToDouble()
-    ? '${value.round()}'
-    : value.toStringAsFixed(2);
+/// What a key is called aloud: 減 for −, 兩個零 for 00.
+String _spokenKey(String key) => switch (key) {
+  '÷' => '除以',
+  '×' => '乘以',
+  '−' => '減',
+  '+' => '加',
+  'C' => '清除',
+  '⌫' => Words.delete,
+  '00' => '兩個零',
+  '000' => '三個零',
+  '.' => '小數點',
+  _ => key,
+};
 
 class _Calculator extends StatefulWidget {
   const _Calculator({
@@ -132,28 +144,37 @@ class _Calculator extends StatefulWidget {
     required this.initial,
     required this.color,
     required this.unit,
-    this.decimal = false,
+    this.scale = 0,
   });
 
   final String title;
   final String initial;
   final Color color;
   final String unit;
-  final bool decimal;
+
+  /// The decimals typed.
+  final int scale;
 
   @override
   State<_Calculator> createState() => _CalculatorState();
 }
 
 class _CalculatorState extends State<_Calculator> {
-  late final _keys = AmountKeys(widget.initial, decimal: widget.decimal);
+  late final _keys = AmountKeys(
+    widget.initial,
+    decimal: widget.scale > 0,
+    scale: widget.scale,
+  );
 
   void _press(String key) {
     Haptics.selection();
     if (key == Words.done) {
-      final result = _keys.result;
+      // Only an amount is kept, the one shown; otherwise the reason
+      // stays on screen.
+      final amount = _keys.amount;
+      if (amount is! AmountOk) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.of(context).pop(result);
+        if (mounted) EditGuard.close(context, amount.minor);
       });
       return;
     }
@@ -162,6 +183,15 @@ class _CalculatorState extends State<_Calculator> {
 
   @override
   Widget build(BuildContext context) {
+    // A sum typed is not lost to a slip: leaving it asks first (D83); the
+    // keys' C clears it, a swipe or back with nothing typed leaves.
+    return EditGuard(
+      changed: _keys.expression != widget.initial,
+      child: _pad(),
+    );
+  }
+
+  Widget _pad() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
       child: Column(
@@ -196,14 +226,23 @@ class _CalculatorState extends State<_Calculator> {
   }
 
   /// The amount so far, large in the calculator's colour, with the sum
-  /// being worked above it (or the unit when there is none).
+  /// being worked above it (or the unit when there is none), and why it
+  /// cannot be kept when it is not an amount.
   Widget _display() {
-    final value = _keys.value;
-    final shown = value == null
-        ? '…'
-        : widget.decimal
-        ? _plain(value)
-        : groupDigits(value.round());
+    final amount = _keys.amount;
+    final scale = _keys.scale;
+    final shown = switch (amount) {
+      AmountOk(:final minor) => keyedResult(minor, scale),
+      AmountRefused(:final cameTo?) when cameTo.isValidInt =>
+        cameTo.isNegative
+            ? '−${keyedResult(-cameTo.toInt(), scale)}'
+            : keyedResult(cameTo.toInt(), scale),
+      AmountRefused() => '…',
+    };
+    final problem = switch (amount) {
+      AmountRefused(:final problem) => amountProblemMessage(problem),
+      AmountOk() => null,
+    };
     final working = _keys.working;
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -227,10 +266,21 @@ class _CalculatorState extends State<_Calculator> {
               style: TextStyle(
                 fontSize: TextSize.hero,
                 fontWeight: FontWeight.w700,
-                color: widget.color,
+                color: problem == null ? widget.color : AppColors.muted,
               ),
             ),
           ),
+          if (problem != null)
+            Text(
+              problem,
+              key: Keys.calcProblem,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                fontSize: TextSize.small,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
         ],
       ),
     );
@@ -244,7 +294,7 @@ class _CalculatorState extends State<_Calculator> {
         ['7', '8', '9'],
         ['4', '5', '6'],
         ['1', '2', '3'],
-        ['00', '0', if (widget.decimal) '.' else '000'],
+        ['00', '0', if (widget.scale > 0) '.' else '000'],
       ].indexed) ...[
         if (i > 0) const SizedBox(height: Space.s2),
         Expanded(
@@ -279,12 +329,18 @@ class _CalculatorState extends State<_Calculator> {
   Widget _key(String key) {
     final operator = '÷×−+'.contains(key);
     final done = key == Words.done;
-    final background = done
+    // 完成 waits while the sum is not an amount.
+    final held = done && _keys.amount is! AmountOk;
+    final background = held
+        ? AppColors.tile
+        : done
         ? chosenFill(AppColors.accent)
         : operator || key == 'C' || key == '⌫'
         ? AppColors.hero
         : AppColors.tile;
-    final ink = done
+    final ink = held
+        ? AppColors.muted
+        : done
         ? chosenInk(AppColors.accent)
         : operator || key == 'C' || key == '⌫'
         ? AppColors.accent
@@ -295,32 +351,37 @@ class _CalculatorState extends State<_Calculator> {
       child: Material(
         color: background,
         borderRadius: BorderRadius.circular(Radii.large),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.large),
-          onTap: () => _press(key),
-          child: Center(
-            child: key == '⌫'
-                ? Semantics(
-                    label: Words.delete,
-                    child: GlyphIcon(
+        child: Semantics(
+          button: true,
+          enabled: !held,
+          label: _spokenKey(key),
+          // The key itself, as the words inside are left out.
+          onTap: held ? null : () => _press(key),
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.large),
+            onTap: () => _press(key),
+            child: Center(
+              child: key == '⌫'
+                  ? GlyphIcon(
                       Glyph.backspace,
                       size: 24,
                       color: AppColors.accent,
-                    ),
-                  )
-                // 000 on a narrow phone with its largest text shrinks a
-                // little rather than wraps.
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      key,
-                      style: TextStyle(
-                        fontSize: done ? TextSize.title : TextSize.large,
-                        fontWeight: done ? FontWeight.w700 : FontWeight.w500,
-                        color: ink,
+                    )
+                  // 000 on a narrow phone with its largest text shrinks a
+                  // little rather than wraps.
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        key,
+                        style: TextStyle(
+                          fontSize: done ? TextSize.title : TextSize.large,
+                          fontWeight: done ? FontWeight.w700 : FontWeight.w500,
+                          color: ink,
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

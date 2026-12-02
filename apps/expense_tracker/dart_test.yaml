@@ -1,0 +1,16 @@
+tags:
+  # Gates that judge wall-clock time (test/perf/*_gate_test.dart and the
+  # scale scenario): run on their own, one file at a time and without
+  # coverage, which slows code and distorts the hold ratios:
+  #   flutter test --tags timing --concurrency=1
+  # The rest of the suite runs without them, at the default concurrency:
+  #   flutter test --exclude-tags timing
+  # A plain `flutter test` still runs both.
+  timing:
+  # Tests on real encrypted files and key derivation (bootstrap_test.dart):
+  # a quick loop may leave them out with `--exclude-tags timing,io`; CI
+  # and a plain `--exclude-tags timing` run them.
+  io:
+  # Random books checked against fixed seeds (review 57): about 7 s; a
+  # quick loop may leave them out with --exclude-tags fuzz. CI runs them.
+  fuzz:

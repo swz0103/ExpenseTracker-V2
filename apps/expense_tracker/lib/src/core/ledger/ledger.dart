@@ -1,8 +1,10 @@
+import 'package:core/fx/dated_figures.dart' show MarketHistory;
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, Listenable, ValueNotifier;
 
 import 'amount_visibility.dart';
+import 'card_cycle.dart' show ScheduleBilling;
 import 'cache/query_cache.dart';
 import 'cache/topic.dart';
 import 'cache/topic_notifier.dart';
@@ -15,12 +17,15 @@ import 'commands/command_exceptions.dart';
 import 'commands/entry_commands.dart';
 import 'commands/holding_commands.dart';
 import 'commands/recurring_commands.dart';
+import 'journal/review.dart' as review;
 import 'persistence/ledger_data_source.dart';
 import 'persistence/write_queue.dart';
 import 'repositories/account_repository.dart';
 import 'repositories/budget_repository.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/draft_repository.dart';
+import 'repositories/book_settings_repository.dart';
+import 'commands/book_settings_commands.dart';
 import 'repositories/holding_repository.dart';
 import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
@@ -29,7 +34,11 @@ import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
 import 'services/balance_service.dart';
-import 'services/budget_service.dart';
+
+import 'package:ledger_accounts/billing.dart' show BillingPolicy;
+import 'package:ledger_budgets/calc/budget_service.dart';
+
+import 'services/ledger_budget_spending.dart';
 import 'services/entry_query_service.dart';
 import 'services/entry_validator.dart';
 import 'services/integrity_service.dart';
@@ -38,31 +47,52 @@ import 'services/report_service.dart';
 import 'services/statement_service.dart';
 
 export 'card_cycle.dart';
+
+export 'package:ledger_accounts/billing.dart';
+
+export 'journal/review.dart' show NeedsReview;
 export 'cache/topic.dart';
 export 'commands/command_exceptions.dart';
-export 'services/entry_validation_failure.dart';
+
+export 'package:ledger_entries/rules.dart';
+
 export 'services/integrity_service.dart'
     show IntegrityProblem, MissingAccount, MissingRefundOriginal, RecordKind;
 export 'models/models.dart';
+
 // The narrow parts a model takes in place of the whole ledger
 // (docs/adr/0013-models-take-what-they-use.md).
+export 'commands/category_commands.dart'
+    show CategoryMerge, Merged, MergeRefused, MergeRefusal;
+export 'commands/undo.dart' show Undo;
 export 'commands/attachment_commands.dart' show AttachmentCommands;
-export 'commands/entry_commands.dart' show EntryCommands;
+export 'commands/entry_commands.dart'
+    show
+        ClosedAccounts,
+        EntryCommands,
+        OriginalGone,
+        OriginalInTrash,
+        RestoreHold;
 export 'commands/holding_commands.dart' show HoldingCommands;
-export 'commands/recurring_commands.dart' show RecurringCommands;
+export 'commands/recurring_commands.dart'
+    show AutoBooking, HeldBooking, RecurringCommands;
 export 'repositories/account_repository.dart' show AccountReader;
 export 'repositories/budget_repository.dart' show BudgetReader;
 export 'repositories/category_repository.dart' show CategoryReader;
 export 'repositories/draft_repository.dart' show DraftReader;
+export 'repositories/book_settings_repository.dart' show BookSettingsReader;
+export 'commands/book_settings_commands.dart' show BookSettingsCommands;
 export 'repositories/recurring_repository.dart' show RecurringReader;
-export 'services/balance_service.dart' show BalanceService;
-export 'services/budget_service.dart' show BudgetService;
+export 'services/balance_service.dart' show BalanceService, NetWorth;
+
 export 'services/entry_query_service.dart' show EntryQueryService;
 export 'services/entry_validator.dart' show EntryValidator;
 export 'services/recurring_service.dart' show RecurringService;
-export 'services/statement_service.dart' show StatementService;
-export 'repositories/entry_repository.dart' show EntryReader;
-export 'repositories/holding_repository.dart' show HoldingReader;
+export 'services/statement_service.dart'
+    show StatementService, entriesAfter, payByOf;
+export 'repositories/entry_repository.dart' show EntryReader, newestFirst;
+export 'repositories/holding_repository.dart'
+    show HoldingReader, HoldingsByStatus;
 export 'repositories/market_data_repository.dart' show MarketDataReader;
 export 'services/report_service.dart' show ReportService;
 
@@ -75,37 +105,64 @@ final class Ledger extends ChangeNotifier {
     required DateTime today,
     DateTime Function()? clock,
     required List<Account> accounts,
+    Map<String, LoanTerms> loans = const {},
     required List<Category> categories,
     required List<Entry> entries,
+    List<int>? entryPlaces,
     required List<Holding> holdings,
     required List<Budget> budgets,
     required List<Recurring> recurring,
     this.dataSource,
     Map<String, double> rates = const {},
+    Map<String, double> sellRates = const {},
     List<Trashed> trash = const [],
     Map<String, double> moves = const {},
     DateTime? quotedOn,
     Map<String, DateTime> quoteDays = const {},
+    MarketHistory? history,
     Map<String, String> receipts = const {},
     Map<String, String> drafts = const {},
+    BrokerSettings? broker,
+    ReadHoldings? readHoldings,
+    this.billing = const ScheduleBilling(),
   }) : _clock = clock ?? (() => today),
        _drafts = DraftRepository(drafts),
+       _settings = BookSettingsRepository(broker: broker),
        _day = today,
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(
          rates: rates,
+         sellRates: sellRates,
          moves: moves,
          quotedOn: quotedOn,
          quoteDays: quoteDays,
+         history: history,
+         today: clock ?? (() => today),
        ),
        _trash = TrashRepository(trash),
-       _accounts = AccountRepository(accounts),
+       _accounts = AccountRepository(accounts, loans),
        _categories = CategoryRepository(categories),
-       _entries = EntryRepository(entries),
+       _entries = entryPlaces == null
+           ? EntryRepository(entries)
+           : EntryRepository.placed(entries, entryPlaces),
        _budgets = BudgetRepository(budgets),
        _recurring = RecurringRepository(recurring) {
-    _holdings = HoldingRepository(holdings, moveOf: _market.moveOf)
-      ..replay(_entries.all, lenient: true);
+    _holdings = HoldingRepository(
+      holdings,
+      moveOf: _market.moveOf,
+      quoteDayOf: (code) => _market.quoteDays[code] ?? _market.quotedOn,
+    );
+    // Worked out on the book's worker as it opened, else here.
+    if (readHoldings != null) {
+      _holdings.adopt(readHoldings);
+    } else {
+      _holdings.replay(_entries.all, today: today, lenient: true);
+    }
+    for (final t in trash) {
+      if (t.order case final order?) {
+        _entries.reserve(order, id: t.entry.id);
+      }
+    }
     amounts.addListener(_signal);
     final source = dataSource;
     if (source != null) {
@@ -133,6 +190,10 @@ final class Ledger extends ChangeNotifier {
     final now = today;
     if (now == _day) return;
     _day = now;
+    // A trade an old book dated later joins the holdings on its day.
+    _holdings.replay(_entries.all, today: now, lenient: true);
+    // What the trash keeps no longer goes, as on opening (D77).
+    entryCommands.expireTrash();
     // What was worked out for yesterday, such as the last statement,
     // is worked out again.
     notifyListeners();
@@ -162,6 +223,9 @@ final class Ledger extends ChangeNotifier {
   /// The forms put aside in the composer, kept across a restart.
   final DraftRepository _drafts;
 
+  /// The settings kept in the book, so its backups carry them (D146).
+  final BookSettingsRepository _settings;
+
   /// The 隱藏金額 switch: amounts written as dots. Its changes reach the
   /// screens as a change of how amounts are shown, which leaves every sum
   /// worked out as it was.
@@ -178,10 +242,19 @@ final class Ledger extends ChangeNotifier {
   MarketDataReader get marketData => _market;
   ReceiptReader get receipts => _receipts;
   DraftReader get drafts => _drafts;
+  BookSettingsReader get settings => _settings;
+
+  /// The transfers the screens open the composer on, from and into the
+  /// main account, dated today.
+  TransferDrafts get transferDrafts =>
+      TransferDrafts(main: _accounts.main, today: today);
 
   /// The account [id]; one of that name and no balance when the book has
   /// none, as for an entry whose account was never kept.
   Account account(String id) => _accounts.resolve(id);
+
+  /// The terms kept for loan [id]; null when none are kept (D142).
+  LoanTerms? loanOf(String id) => _accounts.loanOf(id);
 
   Category category(String name) => _categories.byName(name);
 
@@ -189,6 +262,14 @@ final class Ledger extends ChangeNotifier {
 
   /// Answers worked out once per change of what they rest on.
   final _cache = QueryCache();
+
+  /// What [make] works out, kept under [key] until a topic of [reads]
+  /// changes: for a model outside the ledger whose answers rest on the
+  /// records (such as the investments' returns), kept as the ledger's own
+  /// are. [key] holds every argument the answer depends on, the day
+  /// included; hiding the amounts keeps it.
+  T remember<T>(Object key, T Function() make, {required Set<Topic> reads}) =>
+      _cache.remember(key, make, reads: reads);
 
   /// Counts and announces the changes of each topic.
   final _topics = TopicNotifier();
@@ -243,10 +324,29 @@ final class Ledger extends ChangeNotifier {
   /// Done once every change so far has reached the data source.
   Future<void> get settled => _writes?.settled ?? Future<void>.value();
 
-  void _keep(WriteBatch batch) => _writes?.enqueue(batch);
+  /// Whether every change made so far is kept: waits for [settled], and
+  /// is false when the data source refused any change meanwhile (the book
+  /// is then read back, without it). A book with no data source keeps
+  /// nothing, and has nothing refused.
+  Future<bool> keptAll() async {
+    final writes = _writes;
+    if (writes == null) return true;
+    final before = writes.refused;
+    await writes.settled;
+    return writes.refused == before;
+  }
+
+  /// Queues [batch], each account in it with the terms its loan keeps
+  /// now, so an account is never written without them (D142).
+  void _keep(WriteBatch batch) =>
+      _writes?.enqueue(batch.withLoans(_accounts.loanOf));
 
   // What is worked out from the records, and what writes them: built on
   // first use, all on the same repositories and cache.
+
+  /// How a card bills: the one policy the statements, a card's page and
+  /// 我的帳戶 read; the card's own schedule unless a test gives another.
+  final BillingPolicy billing;
 
   late final balanceService = BalanceService(
     entries: _entries,
@@ -260,6 +360,7 @@ final class Ledger extends ChangeNotifier {
     entries: _entries,
     accounts: _accounts,
     balanceService: balanceService,
+    billing: billing,
     cache: _cache,
     today: _clock,
   );
@@ -267,6 +368,7 @@ final class Ledger extends ChangeNotifier {
     entries: _entries,
     accounts: _accounts,
     categories: _categories,
+    balances: balanceService,
     cache: _cache,
     today: _clock,
   );
@@ -277,9 +379,14 @@ final class Ledger extends ChangeNotifier {
     today: _clock,
   );
   late final budgetService = BudgetService(
-    entries: _entries,
-    reportService: reportService,
-    today: _clock,
+    LedgerBudgetSpending(
+      entries: _entries,
+      categories: _categories,
+      budgets: _budgets,
+      reports: reportService,
+      today: _clock,
+      revision: () => revision,
+    ),
   );
   late final recurringService = RecurringService(
     entries: _entries,
@@ -300,6 +407,8 @@ final class Ledger extends ChangeNotifier {
     accounts: _accounts,
     holdings: _holdings,
     entryQueryService: entryQueryService,
+    balanceService: balanceService,
+    today: _clock,
   );
 
   late final CommandContext _context = _LedgerContext(this);
@@ -341,10 +450,10 @@ final class Ledger extends ChangeNotifier {
   late final recurringCommands = RecurringCommands(
     context: _context,
     recurringRepository: _recurring,
-    entryRepository: _entries,
     accounts: _accounts,
     recurringService: recurringService,
     entryCommands: entryCommands,
+    entryValidator: entryValidator,
   );
   late final holdingCommands = HoldingCommands(
     context: _context,
@@ -352,11 +461,28 @@ final class Ledger extends ChangeNotifier {
     holdingRepository: _holdings,
     entryRepository: _entries,
   );
+  late final settingsCommands = BookSettingsCommands(
+    context: _context,
+    repository: _settings,
+  );
   late final attachmentCommands = AttachmentCommands(
     context: _context,
     receiptRepository: _receipts,
     draftRepository: _drafts,
   );
+
+  /// The records in an old shape the person should look at (decision
+  /// D47): each kept with today's figures, none changed; for a screen to
+  /// list, so they can be put right by hand.
+  List<review.NeedsReview> recordsNeedingReview() =>
+      review.recordsNeedingReview(
+        // Exception to as-of-today: a record to put right is one whatever
+        // its day.
+        entries: _entries.all,
+        accounts: _accounts.all,
+        categories: _categories.all,
+        leftOut: _holdings.leftOut,
+      );
 
   /// Replaces everything with the contents of [fresh], for a demo reset.
   void resetTo(Ledger fresh) {
@@ -367,21 +493,21 @@ final class Ledger extends ChangeNotifier {
 
   /// Takes the contents of [fresh], as reloaded from the [data source].
   void _adopt(Ledger fresh) {
-    _accounts.replaceWith(fresh._accounts.all);
+    _accounts.replaceWith(fresh._accounts.all, fresh._accounts.loans);
     _categories.replaceWith(fresh._categories.all);
-    _entries
-      ..clear()
-      ..addAll(fresh._entries.all);
+    _entries.replaceWith(fresh._entries);
     _holdings.replaceStart(fresh._holdings.start);
     _budgets.replaceWith(fresh._budgets.all);
     _recurring.replaceWith(fresh._recurring.all);
     _trash.replaceWith(fresh._trash.all);
     _receipts.replaceWith(fresh._receipts);
     _drafts.replaceWith(fresh._drafts);
+    _settings.replaceWith(fresh._settings);
     _market.replaceWith(fresh._market);
     _day = fresh.today;
-    _holdings.replay(_entries.all, lenient: true);
+    _holdings.replay(_entries.all, today: today, lenient: true);
     notifyListeners();
+    _settings.tell();
   }
 }
 
@@ -396,6 +522,9 @@ final class _LedgerContext implements CommandContext {
 
   @override
   ValueNotifier<LedgerProblem?> get problem => _ledger.problem;
+
+  @override
+  void report(LedgerProblem refused) => _ledger.problem.value = refused;
 
   @override
   String newId() => _ledger.newId();

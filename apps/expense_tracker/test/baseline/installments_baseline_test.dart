@@ -187,7 +187,11 @@ void main() {
 
   group('instalment closes in short months', () {
     test('closing day 31 closes on the last day of February', () {
-      final closes = installmentCloses(BusinessDate(2026, 1, 31), 31, 3);
+      final closes = installmentBillingDays(
+        CardSchedule(closingDay: 31, dueDay: 15),
+        BusinessDate(2026, 1, 31),
+        3,
+      );
       expect(closes.map((c) => (c.year, c.month, c.day)), [
         (2026, 1, 31),
         (2026, 2, 28),
@@ -195,7 +199,11 @@ void main() {
       ]);
     });
     test('closing day 30 in a leap February closes on the 29th', () {
-      final closes = installmentCloses(BusinessDate(2028, 1, 30), 30, 3);
+      final closes = installmentBillingDays(
+        CardSchedule(closingDay: 30, dueDay: 15),
+        BusinessDate(2028, 1, 30),
+        3,
+      );
       expect(closes.map((c) => (c.year, c.month, c.day)), [
         (2028, 1, 30),
         (2028, 2, 29),

@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
-import 'package:expense_tracker/src/features/investments/model/dividend_outlook.dart';
-import 'package:expense_tracker/src/features/investments/ui/investments.dart';
+import 'package:ledger_investments/calc/dividend_outlook.dart';
+import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market/market_data.dart';
 import 'package:storage/storage.dart';
@@ -74,7 +74,6 @@ void main() {
       // JPY was not in the second board: its last known rate stays.
       expect(rates['JPY'], 0.2125);
     },
-    skip: knownDefect('PKG-02', '2.5'),
   );
 
   test(

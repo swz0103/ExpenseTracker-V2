@@ -1,4 +1,7 @@
+import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/trading.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
@@ -32,6 +35,22 @@ void main() {
     recurring: const [],
     dataSource: _Nowhere(),
   );
+
+  test('review 88, R88-6: an entry carrying a tag twice loads it once', () {
+    final form = ComposeForm(book(), type: EntryType.expense)
+      ..load(
+        Entry(
+          id: 'x',
+          date: DateTime.utc(2026, 9, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'bank',
+          category: '飲食',
+          tags: const ['旅行', '家用', '旅行'],
+        ),
+      );
+    expect(form.tags, ['旅行', '家用']);
+  });
 
   test('a new expense starts on the first account, today', () {
     final form = ComposeForm(book(), type: EntryType.expense);
@@ -70,6 +89,165 @@ void main() {
     },
   );
 
+  test("a trade's fee is suggested at the broker's discount given", () {
+    final form = ComposeForm(book(), type: EntryType.buy, brokerDiscount: 2800)
+      ..holding = '2330';
+    form
+      ..setShares(1000)
+      ..setPrice(100);
+    // 100,000 x 0.001425 = 142.5; x 0.28 = 39.9 -> 39.
+    expect(form.charges, (39, 0));
+    // Without one, 6折: 142.5 x 0.6 = 85.5 -> 85.
+    final usual = ComposeForm(book(), type: EntryType.buy)..holding = '2330';
+    usual
+      ..setShares(1000)
+      ..setPrice(100);
+    expect(usual.charges, (85, 0));
+  });
+
+  test("D136: a trade's fee is at least the broker's minimums as set", () {
+    ComposeForm at(BrokerMinimums m, int shares, int price) =>
+        ComposeForm(book(), type: EntryType.buy, brokerMinimums: m)
+          ..holding = '2330'
+          ..setShares(shares)
+          ..setPrice(price.toDouble());
+    // 1,000 x 10 = 10,000; x 0.001425 x 0.6 = 8.55: below the minimum.
+    expect(at(BrokerMinimums.standard, 1000, 10).charges, (20, 0));
+    const set = BrokerMinimums(boardLot: 10, oddLot: 0);
+    expect(at(set, 1000, 10).charges, (10, 0));
+    // 10 shares at 10: 0.0855, an odd lot: NT\$1 as usual, 0 as set.
+    expect(at(BrokerMinimums.standard, 10, 10).charges, (1, 0));
+    expect(at(set, 10, 10).charges, (0, 0));
+  });
+
+  test("D7: a trade's fee is suggested at its account's own discount", () {
+    final ledger = book();
+    ledger.accountCommands.updateAccount(
+      ledger.account('bank').copyWith(brokerDiscount: 2800),
+    );
+    final form = ComposeForm(ledger, type: EntryType.buy)..holding = '2330';
+    form
+      ..setShares(1000)
+      ..setPrice(100);
+    // 100,000 x 0.001425 = 142.5; x 0.28 = 39.9 -> 39, not the 6折 85.
+    expect(form.account, 'bank');
+    expect(form.tradeDiscount, 2800);
+    expect(form.charges, (39, 0));
+    // Paid from cash, which keeps none: the phone-wide 6折, 85.
+    form.account = 'cash';
+    expect(form.tradeDiscount, 6000);
+    expect(form.charges, (85, 0));
+  });
+
+  test('D6: a day-trade sale changed keeps the flag and its tax rate', () {
+    // 1000 shares sold for 100,000 the day they were bought: tax at the
+    // day-trade rate 0.15% = 150, fee at 6折 = 85.
+    final sold = Entry(
+      id: 's',
+      date: day,
+      type: EntryType.sell,
+      amount: 100000,
+      account: 'bank',
+      category: investmentCategory,
+      holding: '2330',
+      shares: 1000,
+      fee: 85,
+      tax: 150,
+      dayTrade: true,
+    );
+    final form = ComposeForm(book(), type: EntryType.sell, editing: sold);
+    expect(form.dayTrade, isTrue);
+    // Kept as suggested, so read as untouched: it follows the price.
+    expect(form.tradeTax, isNull);
+    expect(form.charges, (85, 150));
+    form.setPrice(200);
+    // 200,000 x 0.15% = 300.
+    expect(form.charges.$2, 300);
+    expect(form.build().dayTrade, isTrue);
+    // A sale that is not one is taxed at 0.3%: 100,000 x 0.3% = 300.
+    final plain = ComposeForm(book(), type: EntryType.sell)
+      ..holding = '2330'
+      ..setShares(1000)
+      ..setPrice(100);
+    expect(plain.charges.$2, 300);
+    expect(plain.build().dayTrade, isFalse);
+  });
+
+  test('a fee typed stays when the shares change; one untouched follows', () {
+    // 1000 shares at 100 = 100,000; fee 85 as suggested at 6折, so the
+    // saved entry reads as untouched.
+    final bought = Entry(
+      id: 'b',
+      date: day,
+      type: EntryType.buy,
+      amount: 100000,
+      account: 'bank',
+      holding: '2330',
+      shares: 1000,
+      fee: 85,
+    );
+    final untouched = ComposeForm(book(), type: EntryType.buy, editing: bought)
+      ..setShares(2000);
+    // 200,000 x 0.000855 = 171.
+    expect(untouched.build().fee, 171);
+    // A fee of 50 was typed from the broker's slip: it stays.
+    final slip = Entry(
+      id: 'b',
+      date: day,
+      type: EntryType.buy,
+      amount: 100000,
+      account: 'bank',
+      holding: '2330',
+      shares: 1000,
+      fee: 50,
+    );
+    final typed = ComposeForm(book(), type: EntryType.buy, editing: slip)
+      ..setShares(2000);
+    expect(typed.build().fee, 50);
+    // Typed now, it stays through a change of price as well.
+    untouched
+      ..tradeFee = 120
+      ..setPrice(110);
+    expect(untouched.build().fee, 120);
+  });
+
+  test('a back-dated sale is costed from the lots of its day', () {
+    Entry buy(String id, DateTime on, int amount) => Entry(
+      id: id,
+      date: on,
+      type: EntryType.buy,
+      amount: amount,
+      account: 'bank',
+      holding: '2330',
+      shares: 1000,
+    );
+    final ledger = Ledger(
+      today: day,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 1000000)],
+      categories: const [],
+      entries: [
+        buy('b1', DateTime.utc(2026, 1, 5), 100000),
+        buy('b2', DateTime.utc(2026, 3, 5), 200000),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final form = ComposeForm(ledger, type: EntryType.sell)
+      ..holding = '2330'
+      ..average = true
+      ..setShares(1000);
+    // Today both lots: 300,000 for 2000 shares, 1000 of them 150,000.
+    expect(form.saleCost, 150000);
+    // On Feb 1 only the first lot was held: 1000 shares cost 100,000.
+    form.date = DateTime.utc(2026, 2, 1);
+    expect(form.saleCost, 100000);
+    // 1500 shares were more than held then.
+    form.setShares(1500);
+    expect(form.saleCost, isNull);
+  });
+
   test('a split must add up to the amount', () {
     final form = ComposeForm(book(), type: EntryType.expense)
       ..setAmount(300)
@@ -84,6 +262,52 @@ void main() {
     form.evenly();
     expect(form.parts, [('飲食', 150), ('居家', 150)]);
     expect(form.build().parts, hasLength(2));
+  });
+
+  test('a split part of nothing is refused (F56)', () {
+    // 300 + 0: everything shared out, then one more part with nothing.
+    final form = ComposeForm(book(), type: EntryType.expense)
+      ..setAmount(300)
+      ..category = '飲食'
+      ..toggleSplit()
+      ..addPart('居家');
+    expect(form.parts, [('飲食', 300), ('居家', 0)]);
+    expect(form.problem, '拆分的每一項金額都要大於 0');
+  });
+
+  test('a split of one part must still add up to the amount', () {
+    final form = ComposeForm(book(), type: EntryType.expense)
+      ..setAmount(300)
+      ..category = '飲食'
+      ..toggleSplit()
+      ..setAmount(500);
+    // 500 − 300 = 200.
+    expect(form.problem, '拆分的金額要等於總額（差 200）');
+  });
+
+  test('buying shares past the cash held warns, and may still be saved', () {
+    final ledger = book();
+    final form = ComposeForm(ledger, type: EntryType.buy)
+      ..holding = '2330'
+      ..account = 'cash'
+      ..tradeFee = 20;
+    form
+      ..setShares(10)
+      ..setPrice(300);
+    // 2,000 − (3,000 + 20) = −1,020.
+    expect(form.problem, isNull);
+    expect(form.warning, '扣款後餘額為負（-1,020）');
+    ledger.entryCommands.save(form.buildAll());
+    expect(ledger.balanceService.balance('cash'), -1020);
+    // Within what is held, nothing to say.
+    final paid = ComposeForm(ledger, type: EntryType.buy)
+      ..holding = '2330'
+      ..account = 'bank'
+      ..tradeFee = 20;
+    paid
+      ..setShares(10)
+      ..setPrice(300);
+    expect(paid.warning, isNull);
   });
 
   test('lending needs someone to lend to', () {
@@ -235,7 +459,7 @@ void main() {
     );
     expect(again.lent, [('ann', 600), ('bo', 600)]);
     again.setLent(1, 300);
-    ledger.entryCommands.replaceGroup(again.buildAll(), again.openedIds);
+    ledger.entryCommands.save(again.buildAll(), replacing: again.openedIds);
     expect(ledger.balanceService.balance('bo'), 300);
     expect(ledger.reportService.expense(2026, 10), 900);
     expect(ledger.entryQueryService.groupOf(made.first), hasLength(3));
@@ -408,9 +632,12 @@ void main() {
       ..trade = EntryType.sell
       ..holding = null;
     expect(form.saleCost, isNull);
-    // Settled two weekdays on: Friday's trade on Tuesday.
+    // Settled two exchange days on: Friday's trade on Tuesday.
     form.date = DateTime.utc(2026, 10, 2);
-    expect(form.settles, DateTime.utc(2026, 10, 6));
+    expect(form.settles.value, BusinessDate(2026, 10, 6));
+    // Wed 10-07: Fri 10-09 is 補假, so Mon 10-12 (decision D24).
+    form.date = DateTime.utc(2026, 10, 7);
+    expect(form.settles.value, BusinessDate(2026, 10, 12));
   });
 
   test('a dividend changes the shares held one way at a time', () {
@@ -498,5 +725,541 @@ void main() {
     final bo = form.addPerson(' 小博 ')!;
     expect((bo.name, bo.kind), ('小博', AccountKind.receivable));
     expect(ledger.accounts.contains(bo.id), isTrue);
+  });
+
+  group('a refund mirrors its purchase (D62, D65)', () {
+    Ledger refunding(Entry purchase, {List<Account> accounts = const []}) =>
+        Ledger(
+          today: day,
+          accounts: [
+            const Account('bank', '銀行', AccountKind.bank, 100000),
+            ...accounts,
+          ],
+          categories: [
+            Category('飲食', 'food', 0xFF5C9A83),
+            Category('交通', 'car', 0xFF5B8DB0),
+          ],
+          entries: [purchase],
+          holdings: const [],
+          budgets: const [],
+          recurring: const [],
+        );
+
+    test('1,001 NT\$ of a US\$ purchase refunded in three equal parts sums '
+        'to 1,001, and the month nets to nothing', () {
+      final l = refunding(
+        Entry(
+          id: 'x',
+          date: DateTime.utc(2026, 10, 1),
+          type: EntryType.expense,
+          amount: 300,
+          account: 'usd',
+          category: '飲食',
+          home: 1001,
+        ),
+        accounts: const [
+          Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+        ],
+      );
+      final homes = <int?>[];
+      for (var i = 0; i < 3; i++) {
+        final form = ComposeForm(
+          l,
+          type: EntryType.income,
+          refunded: l.entries.byId('x'),
+        )..setAmount(100);
+        final refund = form.build();
+        homes.add(refund.home);
+        l.entryCommands.add(refund);
+      }
+      // 1001 x 100/300 = 333.67 -> 334; 667 x 100/200 = 333.5 -> 334;
+      // the last takes the rest, 1001 - 668 = 333.
+      expect(homes, [334, 334, 333]);
+      expect(l.reportService.expense(2026, 10), 0);
+    });
+
+    test('a split purchase tagged 旅遊 refunded in full leaves no category '
+        'and no tag total behind', () {
+      final l = refunding(
+        Entry(
+          id: 'a',
+          date: DateTime.utc(2026, 9, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'bank',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+          tags: const ['旅遊'],
+        ),
+      );
+      final refund = ComposeForm(
+        l,
+        type: EntryType.income,
+        refunded: l.entries.byId('a'),
+      ).build();
+      expect(refund.parts, [('飲食', 60), ('交通', 40)]);
+      expect(refund.tags, ['旅遊']);
+      l.entryCommands.add(refund);
+      final from = DateTime.utc(2026, 9, 1);
+      final to = DateTime.utc(2026, 10, 31);
+      expect(l.reportService.spendingBetween(from, to), {'飲食': 0, '交通': 0});
+      expect(l.reportService.tagsBetween(from, to), [('旅遊', 0)]);
+    });
+
+    test('editing a refund shares again from what the others left', () {
+      final l = refunding(
+        Entry(
+          id: 'a',
+          date: DateTime.utc(2026, 9, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'bank',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+        ),
+      );
+      final first = (ComposeForm(
+        l,
+        type: EntryType.income,
+        refunded: l.entries.byId('a'),
+      )..setAmount(50)).build();
+      l.entryCommands.add(first);
+      final edited = (ComposeForm(
+        l,
+        type: EntryType.income,
+        editing: l.entries.byId(first.id),
+      )..setAmount(100)).build();
+      // Changed to the whole: all of each part, the refund itself left
+      // out of what was given back before.
+      expect(edited.parts, [('飲食', 60), ('交通', 40)]);
+    });
+  });
+
+  group('D58: a foreign entry is worth at home what its day\'s rate makes '
+      'it', () {
+    Ledger foreign() => Ledger(
+      today: day,
+      accounts: const [
+        Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+        Account('bank', '銀行', AccountKind.bank, 100000),
+      ],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      rates: const {'USD': 32.0},
+      history: MarketHistory(
+        buying: DatedFigures({
+          'USD': {
+            BusinessDate(2026, 9, 1): 30.0,
+            BusinessDate(2026, 10, 4): 32.0,
+          },
+        }),
+      ),
+      dataSource: _Nowhere(),
+    );
+
+    ComposeForm on(DateTime date) =>
+        ComposeForm(foreign(), type: EntryType.expense)
+          ..account = 'usd'
+          ..date = date
+          ..setAmount(10000);
+
+    test('a day with a board kept on or before it: that board, named', () {
+      final form = on(DateTime.utc(2026, 9, 3));
+      // US$100 x 30 = 3,000, at 9/1's board.
+      expect(form.homeValue, 3000);
+      expect(form.homeRateLine, '臺銀 9/1 即期買入 30');
+    });
+
+    test("today: today's board, as before", () {
+      final form = on(day);
+      expect(form.homeValue, 3200);
+      expect(form.homeRateLine, '臺銀即期買入 32');
+    });
+
+    test('before any board kept: an estimate at today\'s rate (R5)', () {
+      final form = on(DateTime.utc(2026, 8, 3));
+      expect(form.homeValue, 3200);
+      expect(form.homeRateLine, '以今日臺銀即期買入 32 估算，請改成當日金額');
+    });
+
+    test('D123: a board more than doubtfulMoveKeptDays before the day is '
+        'not taken: an estimate at today\'s rate, said why', () {
+      // 10/2 is 31 days after 9/1, the nearest board before it: today's
+      // 32, US\$100 x 32 = 3,200.
+      final form = on(DateTime.utc(2026, 10, 2));
+      expect(form.homeValue, 3200);
+      expect(form.homeRateLine, '最近的牌價早於當日 30 天以上，不採用；以今日臺銀即期買入 32 估算，請改成當日金額');
+      // 10/1, 30 days after: still 9/1's board.
+      expect(on(DateTime.utc(2026, 10, 1)).homeValue, 3000);
+    });
+
+    test('a worth typed says no rate', () {
+      final form = on(DateTime.utc(2026, 9, 3))..home = 3100;
+      expect(form.homeValue, 3100);
+      expect(form.homeRateLine, isNull);
+    });
+
+    test('a transfer between currencies on a day gone by', () {
+      final form = ComposeForm(foreign(), type: EntryType.transfer)
+        ..account = 'usd'
+        ..to = 'bank'
+        ..date = DateTime.utc(2026, 9, 3)
+        ..setAmount(10000);
+      // US$100 at 9/1's 30: 3,000.
+      expect(form.receivedValue, 3000);
+    });
+
+    test('paid partly for a US\$ person from a US\$ account, one\'s own '
+        'share is worth its share at home (review 43 #6)', () {
+      final ledger = foreign()
+        ..accountCommands.addAccount(
+          const Account(
+            'amy',
+            'Amy',
+            AccountKind.receivable,
+            0,
+            currency: 'USD',
+          ),
+        );
+      // 代墊 tapped first, the US\$ account picked after.
+      final form = ComposeForm(ledger, type: EntryType.expense)
+        ..category = '飲食'
+        ..setAmount(10000)
+        ..lendTo(['amy'])
+        ..account = 'usd';
+      final made = form.buildAll();
+      final own = made.firstWhere((e) => e.type == EntryType.expense);
+      // US$50.00 of US$100.00 at 32: NT$1,600, not the whole NT$3,200.
+      expect((own.amount, own.home), (5000, 1600));
+    });
+
+    group('review 42 #2: a US\$ person paying back', () {
+      Ledger owing() {
+        final ledger = foreign();
+        ledger.accountCommands.addAccount(
+          const Account(
+            'amy',
+            'Amy',
+            AccountKind.receivable,
+            0,
+            currency: 'USD',
+          ),
+        );
+        // Paid US$125.00 for Amy from the US$ account.
+        ledger.entryCommands.add(
+          Entry(
+            id: 'dinner',
+            date: day,
+            type: EntryType.transfer,
+            amount: 12500,
+            account: 'usd',
+            to: 'amy',
+          ),
+        );
+        return ledger;
+      }
+
+      ComposeForm paidInto(Ledger ledger, String account) =>
+          ComposeForm(ledger, type: EntryType.income)
+            ..lend(back: true)
+            ..account = account
+            ..to = 'amy'
+            ..payAll();
+
+      test('into a NT\$ account: the box takes NT\$ at the day\'s rate, and '
+          'the entry runs US\$125.00 from her to NT\$4,000', () {
+        final ledger = owing();
+        final form = paidInto(ledger, 'bank');
+        // US$125.00 x 32 = NT$4,000.
+        expect(form.amount, 4000);
+        expect(form.paidBack, 12500);
+        final e = form.build();
+        expect(
+          (e.account, e.amount, e.to, e.received),
+          ('amy', 12500, 'bank', 4000),
+        );
+        ledger.entryCommands.add(e);
+        expect(ledger.problem.value, isNull);
+        expect(ledger.balanceService.balance('amy'), 0);
+
+        // Opened again, it reads the same: NT$4,000 in the box.
+        final again = ComposeForm(ledger, type: EntryType.income, editing: e);
+        expect((again.amount, again.paidBack), (4000, 12500));
+        final same = again.build();
+        expect((same.amount, same.received), (12500, 4000));
+      });
+
+      test('into a US\$ account: the same US\$125.00, nothing converted', () {
+        final form = paidInto(owing(), 'usd');
+        expect(form.amount, 12500);
+        final e = form.build();
+        expect(
+          (e.account, e.amount, e.to, e.received),
+          ('amy', 12500, 'usd', null),
+        );
+      });
+
+      test('a sum left owed is left out in her currency', () {
+        final form = paidInto(owing(), 'bank')..togglePaying('dinner');
+        expect((form.amount, form.paidBack), (0, 0));
+        form.togglePaying('dinner');
+        expect((form.amount, form.paidBack), (4000, 12500));
+      });
+    });
+  });
+
+  group('review 43 #2: a 代墊 group saved unchanged keeps every member as '
+      'it was', () {
+    final members = [
+      Entry(
+        id: 'own',
+        date: day,
+        type: EntryType.expense,
+        amount: 500,
+        account: 'bank',
+        category: '飲食',
+        group: 'g',
+        merchant: '小館',
+        recurring: 'lunch',
+        tags: const ['同事'],
+      ),
+      Entry(
+        id: 't',
+        date: day,
+        type: EntryType.transfer,
+        amount: 500,
+        account: 'bank',
+        to: 'ann',
+        category: transferCategory,
+        group: 'g',
+      ),
+    ];
+    Ledger grouped() => Ledger(
+      today: day,
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('ann', '阿安', AccountKind.receivable, 0),
+      ],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: members,
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      receipts: const {'own': 'r.jpg'},
+      dataSource: _Nowhere(),
+    );
+
+    for (final opened in ['t', 'own']) {
+      test('opened from $opened', () {
+        final ledger = grouped();
+        final form = ComposeForm(
+          ledger,
+          type: EntryType.transfer,
+          editing: ledger.entries.byId(opened),
+        );
+        final made = form.buildAll();
+        // Saved as the composer saves it.
+        ledger.entryCommands.save(
+          made,
+          replacing: form.openedIds,
+          receipt: form.receipt,
+          receiptOn: made.first.id,
+        );
+        for (final m in members) {
+          expect(
+            entryToJson(ledger.entries.byId(m.id)!),
+            entryToJson(m),
+            reason: m.id,
+          );
+        }
+        expect(ledger.receipts.of('own'), 'r.jpg');
+      });
+    }
+  });
+
+  test('P2 (review 50 3): NT\$ into US\$ is suggested at the selling rate, '
+      'and the rate is said', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      ],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      rates: const {'USD': 32.0},
+      sellRates: const {'USD': 32.5},
+    );
+    final out = ComposeForm(l, type: EntryType.transfer)
+      ..account = 'bank'
+      ..to = 'usd';
+    out.setAmount(32500);
+    // 32,500 / 32.5 = US$1,000.00, 100,000 cents.
+    expect(out.receivedValue, 100000);
+    expect(out.receivedRateLine, '臺銀即期賣出 32.5');
+    final back = ComposeForm(l, type: EntryType.transfer)
+      ..account = 'usd'
+      ..to = 'bank';
+    back.setAmount(100000);
+    // US$1,000 at the buying 32.0: NT$32,000.
+    expect(back.receivedValue, 32000);
+    expect(back.receivedRateLine, '臺銀即期買入 32');
+    // Typed, nothing is said of a rate.
+    out.received = 99000;
+    expect(out.receivedRateLine, isNull);
+  });
+
+  test('review 45 4: a day of a month kept as one figure names the month\'s '
+      'end, not its first day', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 11, 25),
+      accounts: const [
+        Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      ],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      rates: const {'USD': 32.0},
+      history: MarketHistory(
+        buying: DatedFigures({
+          'USD': {
+            BusinessDate(2025, 6, 1): 30.0,
+            BusinessDate(2025, 7, 1): 31.0,
+          },
+        }),
+        foldedMonths: {BusinessDate(2025, 6, 1)},
+      ),
+      dataSource: _Nowhere(),
+    );
+    ComposeForm on(DateTime date) => ComposeForm(l, type: EntryType.expense)
+      ..account = 'usd'
+      ..date = date
+      ..setAmount(10000);
+    expect(on(DateTime.utc(2025, 6, 4)).homeRateLine, '臺銀 2025/6 月底即期買入 30');
+    // July 1 is a day's own board, not folded: its day is named.
+    expect(on(DateTime.utc(2025, 7, 4)).homeRateLine, contains('2025/7/1'));
+  });
+
+  // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40 and its
+  // refund of 80 split 48 / 32, opened in the composer.
+  group('D126: a purchase with refunds, changed in the form', () {
+    Ledger refunded() => Ledger(
+      today: day,
+      accounts: const [
+        Account('bank2', '銀行二', AccountKind.bank, 100000),
+        Account('card', '卡', AccountKind.card, 0, closingDay: 5, dueDay: 20),
+      ],
+      categories: [
+        Category('飲食', 'food', 0xFF5C9A83),
+        Category('交通', 'home', 0xFF5B8DB0),
+      ],
+      entries: [
+        Entry(
+          id: 'p',
+          date: day,
+          type: EntryType.expense,
+          amount: 100,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 60), ('交通', 40)],
+        ),
+        Entry(
+          id: 'r',
+          date: day,
+          type: EntryType.income,
+          amount: 80,
+          account: 'card',
+          category: '飲食',
+          parts: const [('飲食', 48), ('交通', 32)],
+          refundOf: 'p',
+        ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    ComposeForm opened(Ledger l) =>
+        ComposeForm(l, type: EntryType.expense, editing: l.entries.byId('p'));
+
+    Map<String, int> october(Ledger l) => l.reportService.spendingBetween(
+      DateTime.utc(2026, 10, 1),
+      DateTime.utc(2026, 10, 31),
+    );
+
+    void save(ComposeForm f) =>
+        f.ledger.entryCommands.save(f.buildAll(), replacing: f.openedIds);
+
+    test('an amount below the refund is said before saving', () {
+      final f = opened(refunded())
+        ..parts = null
+        ..setAmount(50);
+      expect(f.problem, '這筆已有退款，金額不能少於已退的金額');
+    });
+
+    test('a split part below its refund is said before saving', () {
+      final f = opened(refunded())..parts = [('飲食', 20), ('交通', 80)];
+      expect(f.problem, '這筆已有退款，「飲食」的金額不能少於已退的金額');
+    });
+
+    test('the category changed: the refund follows, nothing below zero', () {
+      final l = refunded();
+      final f = opened(l)
+        ..parts = null
+        ..category = '交通';
+      expect(f.problem, isNull);
+      save(f);
+      final r = l.entries.byId('r')!;
+      expect((r.category, r.parts), ('交通', const <(String, int)>[]));
+      // 100 − 80 under 交通.
+      expect(october(l), {'交通': 20});
+    });
+
+    test('the account changed: the refund goes back there too', () {
+      final l = refunded();
+      final f = opened(l)..account = 'bank2';
+      expect(f.problem, isNull);
+      save(f);
+      expect(l.entries.byId('r')!.account, 'bank2');
+      expect(l.balanceService.balance('card'), 0);
+    });
+  });
+
+  test('R43 5: a split ends, under its first part, on a foreign account', () {
+    final l = Ledger(
+      today: day,
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 100000),
+        Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
+      ],
+      categories: [
+        Category('飲食', 'food', 0xFF5C9A83),
+        Category('交通', 'home', 0xFF5B8DB0),
+      ],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final form = ComposeForm(l, type: EntryType.expense)
+      ..setAmount(1000)
+      ..category = '交通'
+      ..parts = [('飲食', 600), ('交通', 400)];
+    form.account = 'bank';
+    expect(form.parts, [('飲食', 600), ('交通', 400)]);
+    form.account = 'usd';
+    expect(form.parts, isNull);
+    final built = form.build();
+    expect((built.category, built.parts), ('飲食', const <(String, int)>[]));
   });
 }

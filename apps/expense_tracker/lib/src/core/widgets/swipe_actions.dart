@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
-import '../design_system/keys.dart';
-import '../design_system/theme.dart';
-import '../design_system/motion.dart';
+import 'package:design/keys.dart';
+import 'package:design/components/colours.dart';
+import 'package:design/theme.dart';
+import 'package:design/motion.dart';
 
 /// A button a row shows when slid open.
 final class SwipeAction {
@@ -112,8 +113,8 @@ class SwipeActionsState extends State<SwipeActions>
                 child: ExcludeSemantics(
                   child: Text(
                     a.label,
-                    style: const TextStyle(
-                      color: AppColors.onAccent,
+                    style: TextStyle(
+                      color: wordsOn(a.color),
                       fontWeight: FontWeight.w700,
                     ),
                   ),

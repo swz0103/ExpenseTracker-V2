@@ -16,6 +16,8 @@ on:
     # Where speed is decided: the model, the store and the bench itself.
     paths:
       - '.github/workflows/emulator.yml'
+      - '.github/actions/sqlite3-prebuilt/**'
+      - 'tooling/sqlite3_prebuilt/**'
       - 'apps/expense_tracker/integration_test/**'
       - 'apps/expense_tracker/test/perf/thresholds.json'
       - 'apps/expense_tracker/tool/check_bench.dart'
@@ -29,6 +31,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/emulator.yml'
+      - '.github/actions/sqlite3-prebuilt/**'
+      - 'tooling/sqlite3_prebuilt/**'
       - 'apps/expense_tracker/android/**'
       - 'apps/expense_tracker/integration_test/**'
       - 'apps/expense_tracker/test/perf/thresholds.json'
@@ -57,6 +61,12 @@ jobs:
           flutter-version: '3.47.5'
           channel: stable
           cache: true
+      # SQLite's prebuilt libraries, fetched with retries and checked against
+      # the sha256 package:sqlite3 ships, before its build hook needs them
+      # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: android-arm,android-arm64,android-x64,linux-x64
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -76,6 +86,64 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' \
             'dev:flutter_driver:{"sdk":"flutter"}'
+      # Gradle's downloads and build cache under a key of its own: an exact
+      # hit is never saved again, so with android.yml's key one workflow's
+      # downloads (the profile build, androidTest's libraries; or the
+      # release build's) would never be kept (review 60). Seeded from
+      # android.yml's when it has none; v6.1.0.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-emulator-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
+          restore-keys: |
+            gradle-emulator-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+      # The revisions of the system image and the emulator the runner
+      # action installs (the newest), for the snapshot's key: a snapshot
+      # made by another one may not load, and the emulator would then
+      # cold-boot on every run with nothing saying so (review 60).
+      - name: Emulator revisions
+        id: revisions
+        run: |
+          list="$("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2> /dev/null || true)"
+          revision() {
+            awk -F'|' -v name="$1" '{ gsub(/ /, "", $1); gsub(/ /, "", $2) } $1 == name { print $2; exit }' <<< "$list"
+          }
+          image="$(revision 'system-images;android-34;google_apis;x86_64')"
+          emulator="$(revision emulator)"
+          echo "System image ${image:-unknown}, emulator ${emulator:-unknown}."
+          echo "key=${image:-unknown}-${emulator:-unknown}" >> "$GITHUB_OUTPUT"
+      # The emulator, made and booted once and kept with a snapshot, as the
+      # runner action documents: later runs boot from it rather than make
+      # and cold-boot a new one. The key names what the emulator is, the
+      # runner action that makes it and, by hand, the snapshot's own
+      # version (v1): bump it to make the snapshot again; v6.1.0.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: avd
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-google_apis-x86_64-4096M-${{ steps.revisions.outputs.key }}-runner-a421e438-v1
+      - name: Make the emulator and its snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "The emulator's snapshot is made, to be kept."
+      # From here to the bench's first line is the boot: a snapshot's is
+      # well under a minute, a cold boot's several.
+      - name: Start the boot clock
+        run: echo "BOOT_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -84,13 +152,16 @@ jobs:
           target: google_apis
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          force-avd-creation: false
+          # Boots from the kept snapshot and leaves it as it was.
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: apps/expense_tracker
           # The bench, then the Android side's own tests on the phone itself:
           # the Keystore, notifications and photos (android/app/src/androidTest).
           script: |
-            flutter drive --profile --driver=test_driver/integration_test.dart --target=integration_test/bench_test.dart --no-dds
-            cd android && ./gradlew --no-daemon --console=plain :app:connectedDebugAndroidTest
+            echo "::notice::The emulator booted in $(( $(date +%s) - BOOT_START )) s (snapshot kept: ${{ steps.avd.outputs.cache-hit == 'true' }})."
+            flutter drive --profile --flavor sideload --driver=test_driver/integration_test.dart --target=integration_test/bench_test.dart --no-dds
+            cd android && ./gradlew --no-daemon --console=plain :app:connectedSideloadDebugAndroidTest
       - name: Timings
         if: always()
         working-directory: apps/expense_tracker
@@ -119,6 +190,18 @@ jobs:
                       f"掉格 {value.get('missed_frame_build_budget_count', 0)}/"
                       f"{value.get('frame_count', 0)} |"
                   )
+                  # The save frame: the figures above are medians over
+                  # several saves (bench_test.dart, saveFrames); each
+                  # save's build, contended ones marked *.
+                  if 'run_build_ms' in value:
+                      each = '、'.join(
+                          f"{ms:.1f}{'*' if busy else ''}"
+                          for ms, busy in zip(value['run_build_ms'], value.get('run_contended', []))
+                      )
+                      lines.append(
+                          f"| {key} 每次 | build {each} ms；"
+                          f"中位數取自 {value.get('judged_on', '?')}（{value.get('clean_runs', 0)}/{value.get('runs', 0)} 次乾淨） |"
+                      )
           text = '\n'.join(lines)
           print(text)
           import os
@@ -134,7 +217,7 @@ jobs:
 
       - name: Upload benchmark results
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: emulator-benchmark-${{ github.run_id }}
           path: apps/expense_tracker/build/integration_response_data.json

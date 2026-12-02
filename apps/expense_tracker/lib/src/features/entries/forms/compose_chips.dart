@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
+
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/formatting/dates.dart';
-import '../../../core/formatting/figures.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/display/date.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 // The chips and pills under the amount and among the fields of the
 // entry form: 常用, someone's share, words to pick and their headings.
@@ -317,57 +320,53 @@ class OwedCard extends StatelessWidget {
       selected: picked,
       label: '$title，$when，$amount',
       onTap: onTap,
-      child: Material(
-        color: picked ? color.withValues(alpha: 0.12) : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: picked ? BorderSide(color: color, width: 1.5) : BorderSide.none,
-        ),
+      child: TintedChip(
+        color: color,
+        picked: picked,
+        radius: Radii.large,
+        width: Controls.card,
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: SizedBox(
-            width: 150,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.s3,
-                Space.s2,
-                Space.s2,
-                Space.s2,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: TextSize.body,
-                            fontWeight: FontWeight.w700,
-                          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.s3,
+              Space.s2,
+              Space.s2,
+              Space.s2,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: TextSize.body,
+                          fontWeight: FontWeight.w700,
                         ),
-                        Text(when, maxLines: 1, style: mutedTiny),
-                        const SizedBox(height: Space.half),
-                        Text(
-                          amount,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: TextSize.title,
-                            fontWeight: FontWeight.w700,
-                            color: picked ? color : AppColors.ink,
-                          ),
+                      ),
+                      Text(when, maxLines: 1, style: mutedTiny),
+                      const SizedBox(height: Space.half),
+                      Text(
+                        amount,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: TextSize.title,
+                          fontWeight: FontWeight.w700,
+                          color: TintedChip.inkOf(color, picked: picked),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  _TickMark(picked: picked, color: color),
-                ],
-              ),
+                ),
+                _TickMark(picked: picked, color: color),
+              ],
             ),
           ),
         ),
@@ -377,7 +376,7 @@ class OwedCard extends StatelessWidget {
 }
 
 /// The round mark in an [OwedCard]'s corner: white, or filled in
-/// [color] with a ✓ when [picked].
+/// [color] with a ✓ in [wordsOn] it when [picked].
 class _TickMark extends StatelessWidget {
   const _TickMark({required this.picked, required this.color});
 
@@ -394,12 +393,12 @@ class _TickMark extends StatelessWidget {
       shape: BoxShape.circle,
     ),
     child: picked
-        ? const Text(
+        ? Text(
             '✓',
             style: TextStyle(
               fontSize: TextSize.caption,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: wordsOn(color),
             ),
           )
         : null,
@@ -427,22 +426,19 @@ class WordChip extends StatelessWidget {
     return TapArea(
       onTap: onTap,
       selected: picked,
-      child: Container(
+      child: TintedChip(
+        color: color,
+        picked: picked,
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s3,
           vertical: Space.s2,
-        ),
-        decoration: BoxDecoration(
-          color: picked ? color.withValues(alpha: 0.12) : AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.medium),
-          border: picked ? Border.all(color: color, width: 1.5) : null,
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: TextSize.small,
             fontWeight: FontWeight.w700,
-            color: picked ? color : AppColors.ink,
+            color: TintedChip.inkOf(color, picked: picked),
           ),
         ),
       ),
@@ -510,9 +506,17 @@ class OwedCardRow extends StatelessWidget {
     required this.paying,
     required this.color,
     required this.onToggle,
+    required this.currency,
+    required this.shown,
   });
 
   final List<(Entry, int)> sums;
+
+  /// An amount as shown: dots while amounts are hidden (review 64, 4).
+  final String Function(String amount) shown;
+
+  /// The person's currency, what each sum left is kept in.
+  final String currency;
   final String Function(Entry sum) titleOf;
   final Set<String> paying;
   final Color color;
@@ -534,7 +538,7 @@ class OwedCardRow extends StatelessWidget {
                 when: e.group == null
                     ? formatMd(e.date)
                     : '${formatMd(e.date)} 一起付的',
-                amount: groupDigits(left),
+                amount: shown(amountIn(left, currency)),
                 picked: paying.contains(e.id),
                 color: color,
                 onTap: () => onToggle(e.id),

@@ -1,0 +1,17 @@
+name: design
+description: "The app's design system: colours and themes (light and dark), type, spacing, glyphs, controls, dialogs and panels, notes, Findable and EditGuard, how amounts and dates are written, and the words every screen shares."
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.4
+dependencies:
+  flutter:
+    sdk: flutter
+  core:
+    path: ../core
+  shell:
+    path: ../shell
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

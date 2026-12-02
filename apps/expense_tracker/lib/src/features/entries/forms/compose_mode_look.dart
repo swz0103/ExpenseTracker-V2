@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+
 import '../model/compose_form.dart';
 
 /// How each kind of record looks on its tab.

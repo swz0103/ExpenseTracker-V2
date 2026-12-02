@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
+
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 // The pieces of the recurring item's form, each told what to show and
 // what a tap does; the form holds the state.
@@ -44,7 +49,7 @@ class SideChoice extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.large),
           onTap: () => onChanged(side),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 50),
+            constraints: const BoxConstraints(minHeight: Controls.row),
             child: Center(
               child: Text(
                 side ? Words.income : Words.expense,
@@ -213,7 +218,11 @@ class CategoryChoice extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 chosen
-                    ? SquareIcon(iconFor(category.icon), color, size: 48)
+                    ? SquareIcon(
+                        iconFor(category.icon),
+                        color,
+                        size: IconTile.large,
+                      )
                     : Container(
                         width: 48,
                         height: 48,

@@ -9,9 +9,11 @@ import 'dart:io';
 
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
+import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/investments/model/market_feed.dart';
+import 'package:expense_tracker/src/features/investments/model/price_months.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/backup_security.dart';
@@ -39,6 +41,9 @@ final class _Exchanges implements MarketTransport {
   _Exchanges({this.failing = const {}});
 
   final Set<String> failing;
+
+  /// While set, TWSE answers August with its "too many users" reply.
+  var busyAugust = false;
   final asked = <Uri>[];
 
   int get twseMonths =>
@@ -53,6 +58,9 @@ final class _Exchanges implements MarketTransport {
       final code = uri.queryParameters['stockNo'];
       final date = uri.queryParameters['date'];
       if (failing.contains(code)) return const MarketResponse(500, '');
+      if (busyAugust && date == '20260801') {
+        return MarketResponse(200, jsonEncode({'stat': '很抱歉，目前線上人數過多，請您稍候再試'}));
+      }
       if (code != '2330') {
         return MarketResponse(200, jsonEncode({'stat': '沒有符合條件的資料'}));
       }
@@ -81,7 +89,122 @@ final class _Exchanges implements MarketTransport {
         }),
       );
     }
+    // TPEx's day list answers, with none of the codes asked.
+    if (uri == MarketDataGateway.tpexUri) {
+      return const MarketResponse(200, '[]');
+    }
     return const MarketResponse(404, '');
+  }
+}
+
+/// TWSE for a chart back five years (D137): every month of 2330 has a
+/// close on its 10th, and each year report a figure for every month.
+final class _FiveYears implements MarketTransport {
+  final asked = <Uri>[];
+
+  /// Time passed, as the gateway's pauses between requests add it up.
+  var elapsed = Duration.zero;
+
+  /// When each request was sent.
+  final sentAt = <Duration>[];
+
+  int get yearReports => asked.where((u) => u.path.contains('FMSRFK')).length;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    asked.add(uri);
+    sentAt.add(elapsed);
+    if (uri == MarketDataGateway.twseUri) return MarketResponse(200, _twse);
+    final date = uri.queryParameters['date']!;
+    final year = int.parse(date.substring(0, 4));
+    final roc = year - 1911;
+    if (uri.path.contains('FMSRFK')) {
+      return MarketResponse(
+        200,
+        jsonEncode({
+          'stat': 'OK',
+          'fields': ['年度', '月份', '最高價', '最低價', '加權(A/B)平均價'],
+          'data': [
+            for (var m = 1; m <= 12; m++) [roc, m, '1.00', '1.00', '$m.50'],
+          ],
+        }),
+      );
+    }
+    final month = date.substring(4, 6);
+    return MarketResponse(
+      200,
+      _report([('$roc/$month/10', '${int.parse(month)}.00')]),
+    );
+  }
+}
+
+/// [inner] for a stock listed in 2024: before it, neither exchange has
+/// any report of it.
+final class _Listed2024 implements MarketTransport {
+  final inner = _FiveYears();
+
+  List<Uri> get asked => inner.asked;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    final date = uri.queryParameters['date'];
+    if (date != null &&
+        uri.host == MarketDataGateway.twseHistoryHost &&
+        int.parse(date.substring(0, 4)) < 2024) {
+      inner.asked.add(uri);
+      return MarketResponse(200, jsonEncode({'stat': '很抱歉，沒有符合條件的資料!'}));
+    }
+    if (date != null && uri.host == 'www.tpex.org.tw') {
+      inner.asked.add(uri);
+      return MarketResponse(
+        200,
+        jsonEncode({
+          'stat': 'ok',
+          'tables': [
+            {
+              'fields': ['日期', '收盤'],
+              'data': [],
+            },
+          ],
+        }),
+      );
+    }
+    return inner.get(uri);
+  }
+}
+
+/// [inner], with every TWSE year report refused.
+final class _YearRefused implements MarketTransport {
+  _YearRefused(this.inner);
+
+  final _FiveYears inner;
+  var refused = 0;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    if (uri.path.contains('FMSRFK')) {
+      refused++;
+      inner.asked.add(uri);
+      return const MarketResponse(500, '');
+    }
+    return inner.get(uri);
+  }
+}
+
+/// [inner], refusing every month or year report after the first [after].
+final class _Refusing implements MarketTransport {
+  _Refusing(this.inner, this.after);
+
+  final MarketTransport inner;
+  final int after;
+  var _sent = 0;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    if (uri.host == MarketDataGateway.twseHistoryHost && _sent++ >= after) {
+      return const MarketResponse(500, '');
+    }
+    return inner.get(uri);
   }
 }
 
@@ -97,17 +220,31 @@ Entry buy(Ledger ledger, String code) => Entry(
 
 void main() {
   late Directory directory;
-  setUp(() => directory = Directory.systemTemp.createTempSync('feed-'));
+  late FileBox box;
+  setUp(() async {
+    directory = Directory.systemTemp.createTempSync('feed-');
+    final keys = await KeyringCodec(kdf: PasswordKdf.insecureForTests)
+        .create('feed password');
+    box = await FileBox.derive(keys.unlocked, FileBox.prices);
+  });
   tearDown(() => directory.deleteSync(recursive: true));
+
+  /// The ledger's directory the months are kept in.
+  Directory ledgerDir() => Directory('${directory.path}/ledger');
+
+  /// The months kept, sealed with the test's key, read afresh.
+  Future<Map<String, CodeMonths>> keptMonths() =>
+      PriceMonths(ledgerDir(), seal: box.seal, open: box.open).read();
 
   /// A ledger of its own on [exchanges], with a brokerage account that
   /// bought [held], and the feed for it keeping months in [kept].
   Future<(Ledger, MarketFeed)> open(
-    _Exchanges exchanges, {
-    Directory? kept,
+    MarketTransport exchanges, {
+    bool kept = false,
     bool gateway = true,
     List<String> held = const [],
     bool letGo = true,
+    Future<void> Function(Duration gap)? pause,
   }) async {
     final vault = LedgerVault(
       directory.createTempSync('book-'),
@@ -119,7 +256,11 @@ void main() {
       store.store,
       clock: FixedClock(UtcInstant(_now)),
       market: gateway
-          ? MarketDataGateway(transport: exchanges, clock: () => _now)
+          ? MarketDataGateway(
+              transport: exchanges,
+              clock: () => _now,
+              pause: pause,
+            )
           : null,
     );
     final ledger = await dataSource.load();
@@ -136,7 +277,9 @@ void main() {
       commands: ledger.holdingCommands,
       today: () => ledger.today,
       clock: () => _now,
-      historyDir: kept,
+      kept: kept
+          ? PriceMonths(ledgerDir(), seal: box.seal, open: box.open)
+          : null,
     );
     if (letGo) addTearDown(feed.dispose);
     return (ledger, feed);
@@ -149,7 +292,6 @@ void main() {
     expect(ledger.holding('2330')!.price, 1234.5);
     expect(ledger.holding('2330')!.value, 12345);
     expect(feed.problem, isNull);
-    expect(feed.lastSuccess, _now);
     expect(feed.busy, isFalse);
   });
 
@@ -197,79 +339,311 @@ void main() {
       ]);
     });
 
-    test(
-      'of a finished month are kept on the phone and not asked again',
-      () async {
-        final kept = Directory('${directory.path}/prices');
-        final first = _Exchanges();
-        final (_, feed) = await open(first, kept: kept);
-        await feed.history('2330', DateTime.utc(2026, 8));
-        expect(first.twseMonths, 2);
-        final file = File('${kept.path}/2330.json');
-        final json = jsonDecode(file.readAsStringSync()) as Map;
-        expect(json['otc'], isFalse);
-        expect((json['months'] as Map).keys, ['2026-08']);
+    test('N3: fill the past days the dated table lacks, once a close is '
+        'kept', () async {
+      final (ledger, feed) = await open(_Exchanges(), held: ['2330']);
+      // Nothing kept yet: the month's closes fill no day.
+      await feed.history('2330', DateTime.utc(2026, 8));
+      expect(ledger.marketData.history.closes.isEmpty, isTrue);
+      await feed.refresh(force: true);
+      expect(
+        ledger.marketData.history.closes.latestOf('2330'),
+        BusinessDate(2026, 9, 29),
+      );
+      await feed.history('2330', DateTime.utc(2026, 8));
+      final market = ledger.marketData;
+      // 8/28 and 8/31 now kept, as fetched on 9/30 (D123); 9/29 is the
+      // daily fetch's, left as it was.
+      expect(
+        market.history.closes.exactly('2330', BusinessDate(2026, 8, 28)),
+        1100,
+      );
+      expect(market.closeOn('2330', DateTime.utc(2026, 9, 1)), (
+        figure: 1110.0,
+        of: BusinessDate(2026, 8, 31),
+        found: FoundOn.earlierDay,
+      ));
+      expect(
+        market.history.closeFetchedOn('2330', BusinessDate(2026, 8, 31)),
+        BusinessDate(2026, 9, 30),
+      );
+      expect(
+        market.history.closes.exactly('2330', BusinessDate(2026, 9, 29)),
+        1234.5,
+      );
+    });
 
-        // Opened again: only this month, which is still going, is asked.
-        final again = _Exchanges();
-        final (_, later) = await open(again, kept: kept);
-        final closes = await later.history('2330', DateTime.utc(2026, 8));
-        expect(again.twseMonths, 1);
-        // Days read back from the phone are UTC midnight, as fetched ones
-        // are, so a buy's day and the span's first day match them.
-        expect(closes, [
-          (DateTime.utc(2026, 8, 28), 1100.0),
-          (DateTime.utc(2026, 8, 31), 1110.0),
-          (DateTime.utc(2026, 9, 29), 1234.5),
-        ]);
-      },
-    );
+    test('of a finished month are kept on the phone, sealed, and not '
+        'asked again', () async {
+      final first = _Exchanges();
+      final (_, feed) = await open(first, kept: true);
+      await feed.history('2330', DateTime.utc(2026, 8));
+      expect(first.twseMonths, 2);
+      final months = await keptMonths();
+      expect(months.keys, ['2330']);
+      expect(months['2330']!.otc, isFalse);
+      expect(months['2330']!.months.keys, ['2026-08']);
+      // Neither the code nor the months are in the clear (review 22
+      // finding 3): one sealed file, no file named by the code.
+      final names = [
+        for (final f in ledgerDir().listSync()) f.uri.pathSegments.last,
+      ];
+      expect(names, contains(PriceMonths.name));
+      expect(names.where((n) => n.contains('2330')), isEmpty);
+      final bytes = File('${ledgerDir().path}/${PriceMonths.name}')
+          .readAsBytesSync();
+      expect(latin1.decode(bytes).contains('2330'), isFalse);
+
+      // Opened again: only this month, which is still going, is asked.
+      final again = _Exchanges();
+      final (_, later) = await open(again, kept: true);
+      final closes = await later.history('2330', DateTime.utc(2026, 8));
+      expect(again.twseMonths, 1);
+      // Days read back from the phone are UTC midnight, as fetched ones
+      // are, so a buy's day and the span's first day match them.
+      expect(closes, [
+        (DateTime.utc(2026, 8, 28), 1100.0),
+        (DateTime.utc(2026, 8, 31), 1110.0),
+        (DateTime.utc(2026, 9, 29), 1234.5),
+      ]);
+    });
 
     test('of a stock traded over the counter come from TPEx, asked there '
         'first once known', () async {
-      final kept = Directory('${directory.path}/prices');
       final first = _Exchanges();
-      final (_, feed) = await open(first, kept: kept);
+      final (_, feed) = await open(first, kept: true);
       final closes = await feed.history('6488', DateTime.utc(2026, 8));
       expect(closes, [(DateTime.utc(2026, 9, 15), 520.0)]);
-      final json = jsonDecode(
-        File('${kept.path}/6488.json').readAsStringSync(),
-      );
-      expect((json as Map)['otc'], isTrue);
+      final kept = (await keptMonths())['6488']!;
+      expect(kept.otc, isTrue);
       // August, when it traded nowhere, is kept as a month with no closes.
-      expect(json['months'], {'2026-08': <Object?>[]});
+      expect(kept.months, {'2026-08': <(DateTime, double)>[]});
 
       final again = _Exchanges();
-      final (_, later) = await open(again, kept: kept);
+      final (_, later) = await open(again, kept: true);
       await later.history('6488', DateTime.utc(2026, 9));
       expect(again.twseMonths, 0);
       expect(again.tpexMonths, 1);
     });
 
     test('of a month that cannot be read are left out, not kept', () async {
-      final kept = Directory('${directory.path}/prices');
-      final (_, feed) = await open(_Exchanges(failing: {'2330'}), kept: kept);
+      final (_, feed) = await open(_Exchanges(failing: {'2330'}), kept: true);
       expect(await feed.history('2330', DateTime.utc(2026, 8)), isEmpty);
-      expect(File('${kept.path}/2330.json').existsSync(), isFalse);
+      expect(
+        File('${ledgerDir().path}/${PriceMonths.name}').existsSync(),
+        isFalse,
+      );
     });
 
     test('kept in a file that cannot be read are fetched again', () async {
-      final kept = Directory('${directory.path}/prices')..createSync();
-      File('${kept.path}/2330.json').writeAsStringSync(
-        jsonEncode({
-          'otc': false,
-          'months': {
-            '2026-08': [
-              ['2026-08-28'],
-            ],
-          },
-        }),
-      );
+      final file = File('${ledgerDir().path}/${PriceMonths.name}');
+      file.parent.createSync();
+      file.writeAsStringSync('junk');
       final exchanges = _Exchanges();
-      final (_, feed) = await open(exchanges, kept: kept);
+      final (_, feed) = await open(exchanges, kept: true);
       final closes = await feed.history('2330', DateTime.utc(2026, 8));
       expect(exchanges.twseMonths, 2);
       expect(closes, hasLength(3));
+    });
+
+    test('a busy reply is not kept as an empty month; the month is asked '
+        'again and kept once read (review 52 #3)', () async {
+      final exchanges = _Exchanges()..busyAugust = true;
+      final (_, feed) = await open(exchanges, kept: true);
+      final first = await feed.history('2330', DateTime.utc(2026, 8));
+      // September read; August refused, so the run stops there.
+      expect(first, [(DateTime.utc(2026, 9, 29), 1234.5)]);
+      expect((await keptMonths())['2330']?.months ?? const {}, isEmpty);
+      exchanges.busyAugust = false;
+      final again = await feed.history('2330', DateTime.utc(2026, 8));
+      expect(again, hasLength(3));
+      expect((await keptMonths())['2330']!.months['2026-08'], hasLength(2));
+    });
+
+    test(
+      'an empty month an older version kept is asked again once a run',
+      () async {
+        final exchanges = _Exchanges();
+        await PriceMonths(ledgerDir(), seal: box.seal, open: box.open).write({
+          '2330': (
+            otc: false,
+            months: {'2026-08': <(DateTime, double)>[]},
+            figures: const {},
+            noTrade: const {},
+          ),
+        });
+        final (_, feed) = await open(exchanges, kept: true);
+        expect(await feed.history('2330', DateTime.utc(2026, 8)), hasLength(3));
+        expect((await keptMonths())['2330']!.months['2026-08'], hasLength(2));
+      },
+    );
+
+    test('a chart back five years asks one month at a time, paced, newest '
+        'first, and stops at the first refusal (review 52 #4)', () async {
+      final exchanges = _Exchanges(failing: {'2330'});
+      final gaps = <Duration>[];
+      final (_, feed) = await open(
+        exchanges,
+        kept: true,
+        pause: (gap) async => gaps.add(gap),
+      );
+      expect(await feed.history('2330', DateTime.utc(2021, 10)), isEmpty);
+      // September refused: one request, not sixty.
+      expect(exchanges.twseMonths, 1);
+
+      final healthy = _Exchanges();
+      final (_, later) = await open(
+        healthy,
+        kept: true,
+        pause: (gap) async => gaps.add(gap),
+      );
+      await later.history('2330', DateTime.utc(2026, 8));
+      final months = [
+        for (final u in healthy.asked)
+          if (u.host == MarketDataGateway.twseHistoryHost)
+            u.queryParameters['date'],
+      ];
+      expect(months, ['20260901', '20260801']);
+      expect(gaps, everyElement(MarketDataGateway.defaultMonthReportGap));
+      expect(gaps, isNotEmpty);
+    });
+
+    test('D137: a chart back five years is drawn whole within twenty '
+        'seconds: kept first, three months by day, then a year report a '
+        'year; the older days follow', () async {
+      final exchanges = _FiveYears();
+      final (_, chart) = await open(
+        exchanges,
+        kept: true,
+        pause: (gap) async => exchanges.elapsed += gap,
+      );
+      final from = DateTime.utc(2021, 10);
+      // Each line drawn, with the requests sent by then.
+      final drawn = <(int, List<(DateTime, double)>)>[];
+      final closes = await chart.history(
+        '2330',
+        from,
+        onPartial: (line) => drawn.add((exchanges.asked.length, line)),
+      );
+      // Nothing kept: the first line drawn is empty, before any request.
+      expect(drawn.first.$1, 0);
+      expect(drawn.first.$2, isEmpty);
+      final whole = drawn.firstWhere(
+        (d) =>
+            {for (final (day, _) in d.$2) (day.year, day.month)}.length == 60,
+      );
+      // Three months by day, then 2026, 2025 ... 2021: nine requests,
+      // the last sent 16 s in.
+      expect(whole.$1, 3 + 6);
+      expect(exchanges.yearReports, 6);
+      expect(exchanges.sentAt[whole.$1 - 1], const Duration(seconds: 16));
+      expect(
+        exchanges.sentAt[whole.$1 - 1],
+        lessThan(const Duration(seconds: 20)),
+      );
+      // Newest first throughout.
+      final days = [
+        for (final u in exchanges.asked)
+          if (!u.path.contains('FMSRFK')) u.queryParameters['date'],
+      ];
+      expect(days.take(4), ['20260901', '20260801', '20260701', '20260601']);
+      final years = [
+        for (final u in exchanges.asked)
+          if (u.path.contains('FMSRFK')) u.queryParameters['date'],
+      ];
+      expect(years, [
+        '20260101',
+        '20250101',
+        '20240101',
+        '20230101',
+        '20220101',
+        '20210101',
+      ]);
+      // The older days followed, each replacing its month's figure: the
+      // line ends as one close a month, on the 10th.
+      expect(closes, hasLength(60));
+      expect(closes.every((c) => c.$1.day == 10), isTrue);
+      expect(exchanges.asked, hasLength(3 + 6 + 57));
+      // Kept: opened again, all but this month is drawn at once, and
+      // only this month is asked.
+      final again = _FiveYears();
+      final (_, reopened) = await open(again, kept: true);
+      final first = <List<(DateTime, double)>>[];
+      await reopened.history('2330', from, onPartial: first.add);
+      expect(first.first, hasLength(59));
+      expect(again.asked, hasLength(1));
+    });
+
+    test('R72-1: a refused year report stops the run (review 52 #4)', () async {
+      final exchanges = _FiveYears();
+      final refusing = _YearRefused(exchanges);
+      final (_, chart) = await open(refusing, kept: true, pause: (_) async {});
+      await chart.history('2330', DateTime.utc(2021, 10));
+      // The three newest months by day, then the one year report refused.
+      expect(refusing.refused, 1);
+      expect(exchanges.asked, hasLength(3 + 1));
+    });
+
+    test('R72-3: a year with no trade is not asked again next run', () async {
+      // Listed in 2024: 2021 to 2023 have no year report and no month's.
+      final exchanges = _Listed2024();
+      List<String?> years() => [
+        for (final u in exchanges.asked)
+          if (u.path.contains('FMSRFK')) u.queryParameters['date'],
+      ];
+      // Three months by day and six year reports, then refusals.
+      final (_, chart) = await open(
+        _Refusing(exchanges, 9),
+        kept: true,
+        pause: (_) async {},
+      );
+      await chart.history('2330', DateTime.utc(2021, 10));
+      expect(years(), hasLength(6));
+      exchanges.asked.clear();
+      final (_, again) = await open(
+        _Refusing(exchanges, 9),
+        kept: true,
+        pause: (_) async {},
+      );
+      await again.history('2330', DateTime.utc(2021, 10));
+      expect(years(), isEmpty);
+      expect(
+        (await keptMonths())['2330']!.noTrade,
+        containsAll(['2021-10', '2022-06', '2023-12']),
+      );
+    });
+
+    test('D137: a month\'s figure is drawn, never a close: kept when the '
+        'days are refused, and none reaches net worth', () async {
+      // Three months by day and three year reports, then refusals.
+      final refusing = _Refusing(_FiveYears(), 3 + 3);
+      final (ledger, chart) = await open(refusing, kept: true, held: ['2330']);
+      await chart.refresh(force: true);
+      final closes = await chart.history('2330', DateTime.utc(2024, 1));
+      // 2024-01 .. 2026-06 drawn from figures, at each month's start.
+      final figures = [
+        for (final c in closes)
+          if (c.$1.day == 1) c,
+      ];
+      expect(figures, hasLength(30));
+      expect(figures.first, (DateTime.utc(2024, 1), 1.5));
+      // Each named as a month's average, so the chart reads it as 均價
+      // (review 72 #1); no day is.
+      expect(closes.averages, {for (final f in figures) f.$1});
+      // Kept: every finished month the three year reports gave, 2024-01
+      // to 2026-08, but for July and August, whose days are kept and
+      // replace their figures (review 72 #5).
+      final kept = (await keptMonths())['2330']!;
+      expect(kept.figures, hasLength(30));
+      expect(kept.figures.keys, isNot(contains('2026-07')));
+      expect(kept.months.keys, containsAll(['2026-07', '2026-08']));
+      expect(
+        ledger.marketData.history.closes.exactly(
+          '2330',
+          BusinessDate(2024, 1, 1),
+        ),
+        isNull,
+      );
     });
 
     test('are none without a connection to the exchanges', () async {

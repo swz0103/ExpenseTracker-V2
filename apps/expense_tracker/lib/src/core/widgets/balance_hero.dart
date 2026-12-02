@@ -1,16 +1,22 @@
 import 'dart:math';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
+import 'package:design/display/amount.dart';
+
 import '../ledger/ledger.dart' show Ledger;
-import '../design_system/glyphs.dart';
-import '../design_system/haptics.dart';
-import '../design_system/theme.dart';
-import '../design_system/components.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+import 'package:design/theme.dart';
+import 'package:design/components.dart';
+
 import 'shown_amounts.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 /// The page's main card for a stretch of time: what is left of [income]
 /// after [expense] as the figure, in ink or in the spending colour when
@@ -62,7 +68,7 @@ class BalanceHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(icon, AppColors.accent, size: 30),
+              SquareIcon(icon, AppColors.accent, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Expanded(child: OneLine(label, style: accentLabel)),
               if (note case final words?) OneLine(words, style: mutedSmall),
@@ -90,7 +96,7 @@ class BalanceHero extends StatelessWidget {
   /// What is left as the figure, with 結餘率 at the right on its line.
   Widget _figure() {
     final left = income - expense;
-    final kept = income == 0 ? 0 : (left * 100 / income).round();
+    final kept = percent(left, income);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [

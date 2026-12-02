@@ -1,0 +1,254 @@
+import 'package:core/foundation_values.dart';
+import 'package:domain/credit_cards.dart';
+import 'package:test/test.dart';
+
+import 'fails.dart';
+
+void main() {
+  test('month-end closes on actual last day and due date is next month', () {
+    final terms = CardSchedule(closingDay: 31, dueDay: 15);
+    final feb = terms.cycleFor(BusinessDate(2028, 2, 29));
+    expect(feb.startsAfter, BusinessDate(2028, 1, 31));
+    expect(feb.closesOn, BusinessDate(2028, 2, 29));
+    expect(feb.dueOn, BusinessDate(2028, 3, 15));
+    expect(
+      terms.cycleFor(BusinessDate(2028, 3, 1)).closesOn,
+      BusinessDate(2028, 3, 31),
+    );
+    expect(
+      terms.lastCloseOn(BusinessDate(2028, 3, 1)),
+      BusinessDate(2028, 2, 29),
+    );
+    expect(
+      terms.lastCloseOn(BusinessDate(2028, 2, 29)),
+      BusinessDate(2028, 2, 29),
+    );
+  });
+
+  test('an early close is due the same month; later posts roll over', () {
+    final early = CardSchedule(closingDay: 5, dueDay: 20);
+    final march = early.cycleFor(BusinessDate(2028, 3, 3));
+    expect(march.startsAfter, BusinessDate(2028, 2, 5));
+    expect(march.closesOn, BusinessDate(2028, 3, 5));
+    expect(march.dueOn, BusinessDate(2028, 3, 20));
+    final april = early.cycleFor(BusinessDate(2028, 3, 10));
+    expect(april.closesOn, BusinessDate(2028, 4, 5));
+    expect(april.dueOn, BusinessDate(2028, 4, 20));
+    final lateClose = CardSchedule(closingDay: 25, dueDay: 10);
+    expect(
+      lateClose.cycleFor(BusinessDate(2028, 3, 26)).dueOn,
+      BusinessDate(2028, 5, 10),
+    );
+  });
+
+  test('a new closing day keeps past statements; actual dates win', () {
+    final changed = CardSchedule(
+      closingDay: 5,
+      dueDay: 20,
+      history: [
+        CardScheduleChange(
+          until: BusinessDate(2028, 4, 5),
+          closingDay: 25,
+          dueDay: 10,
+        ),
+      ],
+    );
+    // The days in force: the old ones before the change, the new after.
+    expect(
+      (
+        changed.closingDayOn(BusinessDate(2028, 4, 4)),
+        changed.dueDayOn(BusinessDate(2028, 4, 4)),
+      ),
+      (25, 10),
+    );
+    expect(
+      (
+        changed.closingDayOn(BusinessDate(2028, 4, 5)),
+        changed.dueDayOn(BusinessDate(2028, 4, 5)),
+      ),
+      (5, 20),
+    );
+    final march = changed.cycleFor(BusinessDate(2028, 3, 10));
+    expect(march.startsAfter, BusinessDate(2028, 2, 25));
+    expect(march.closesOn, BusinessDate(2028, 3, 25));
+    expect(march.dueOn, BusinessDate(2028, 4, 10));
+    // The first cycle on the new day is a short one.
+    final transition = changed.cycleFor(BusinessDate(2028, 3, 30));
+    expect(transition.startsAfter, BusinessDate(2028, 3, 25));
+    expect(transition.closesOn, BusinessDate(2028, 4, 5));
+    expect(transition.dueOn, BusinessDate(2028, 4, 20));
+    final may = changed.cycleFor(BusinessDate(2028, 4, 20));
+    expect(may.startsAfter, BusinessDate(2028, 4, 5));
+    expect(may.closesOn, BusinessDate(2028, 5, 5));
+    expect(
+      () => CardSchedule(
+        closingDay: 5,
+        dueDay: 20,
+        history: [
+          CardScheduleChange(
+            until: BusinessDate(2028, 4, 6),
+            closingDay: 25,
+            dueDay: 10,
+          ),
+        ],
+      ),
+      fails(CreditCardError.invalidInput),
+    );
+
+    // The issuer closed March two days late.
+    final moved = CardSchedule(
+      closingDay: 5,
+      dueDay: 20,
+      history: changed.history,
+      overrides: [
+        CardCycleOverride(
+          scheduledClose: BusinessDate(2028, 3, 25),
+          closesOn: BusinessDate(2028, 3, 27),
+          dueOn: BusinessDate(2028, 4, 11),
+        ),
+      ],
+    );
+    final actual = moved.cycleFor(BusinessDate(2028, 3, 26));
+    expect(actual.closesOn, BusinessDate(2028, 3, 27));
+    expect(actual.dueOn, BusinessDate(2028, 4, 11));
+    expect(actual.scheduledClose, BusinessDate(2028, 3, 25));
+    expect(moved.datesOf(BusinessDate(2028, 3, 25)), (
+      BusinessDate(2028, 3, 27),
+      BusinessDate(2028, 4, 11),
+    ));
+    final after = moved.cycleFor(BusinessDate(2028, 3, 28));
+    expect(after.startsAfter, BusinessDate(2028, 3, 27));
+    expect(
+      () => CardSchedule(
+        closingDay: 5,
+        dueDay: 20,
+        history: changed.history,
+        overrides: [
+          CardCycleOverride(
+            scheduledClose: BusinessDate(2028, 3, 24),
+            closesOn: BusinessDate(2028, 3, 27),
+            dueOn: BusinessDate(2028, 4, 11),
+          ),
+        ],
+      ),
+      fails(CreditCardError.invalidInput),
+    );
+  });
+
+  test('a close moves a week at most and stays before its due date', () {
+    expect(
+      () => CardCycleOverride(
+        scheduledClose: BusinessDate(2028, 3, 25),
+        closesOn: BusinessDate(2028, 4, 2),
+        dueOn: BusinessDate(2028, 4, 11),
+      ),
+      fails(CreditCardError.invalidInput),
+    );
+    expect(
+      () => CardSchedule(closingDay: 0, dueDay: 10),
+      fails(CreditCardError.invalidInput),
+    );
+  });
+
+  group('edges review 11 found untested', () {
+    test('a close may move exactly a week, not eight days, and never onto '
+        'its due day', () {
+      final moved = CardCycleOverride(
+        scheduledClose: BusinessDate(2028, 3, 10),
+        closesOn: BusinessDate(2028, 3, 17),
+        dueOn: BusinessDate(2028, 4, 1),
+      );
+      expect(moved.closesOn, BusinessDate(2028, 3, 17));
+      expect(
+        () => CardCycleOverride(
+          scheduledClose: BusinessDate(2028, 3, 10),
+          closesOn: BusinessDate(2028, 3, 18),
+          dueOn: BusinessDate(2028, 4, 1),
+        ),
+        fails(CreditCardError.invalidInput),
+      );
+      expect(
+        () => CardCycleOverride(
+          scheduledClose: BusinessDate(2028, 3, 10),
+          closesOn: BusinessDate(2028, 3, 12),
+          dueOn: BusinessDate(2028, 3, 12),
+        ),
+        fails(CreditCardError.invalidInput),
+      );
+    });
+
+    test('a close joined into the next moves two weeks at most (review 104 '
+        '#4)', () {
+      CardCycleOverride joined(int day) => CardCycleOverride(
+        scheduledClose: BusinessDate(2028, 3, 10),
+        closesOn: BusinessDate(2028, 3, day),
+        dueOn: BusinessDate(2028, 4, 1),
+        joined: true,
+      );
+      expect(joined(24).closesOn, BusinessDate(2028, 3, 24));
+      expect(() => joined(25), fails(CreditCardError.invalidInput));
+      expect(CardCycleOverride.maxShiftDays, 7);
+    });
+
+    test('a due day equal to the closing day is due the next month', () {
+      final schedule = CardSchedule(closingDay: 15, dueDay: 15);
+      expect(schedule.datesOf(BusinessDate(2028, 3, 15)), (
+        BusinessDate(2028, 3, 15),
+        BusinessDate(2028, 4, 15),
+      ));
+    });
+
+    test('a cycle bills a close after its start, up to its own close', () {
+      final cycle = CardCycle(
+        startsAfter: BusinessDate(2028, 2, 10),
+        closesOn: BusinessDate(2028, 3, 10),
+        dueOn: BusinessDate(2028, 3, 25),
+      );
+      expect(cycle.bills(BusinessDate(2028, 2, 10)), isFalse);
+      expect(cycle.bills(BusinessDate(2028, 2, 11)), isTrue);
+      expect(cycle.bills(BusinessDate(2028, 3, 10)), isTrue);
+      expect(cycle.bills(BusinessDate(2028, 3, 11)), isFalse);
+      expect(
+        () => CardCycle(
+          startsAfter: BusinessDate(2028, 3, 10),
+          closesOn: BusinessDate(2028, 3, 10),
+          dueOn: BusinessDate(2028, 3, 25),
+        ),
+        fails(CreditCardError.invalidInput),
+      );
+      // The same with its scheduled days apart: still refused.
+      expect(
+        () => CardCycle(
+          startsAfter: BusinessDate(2028, 3, 10),
+          closesOn: BusinessDate(2028, 3, 10),
+          dueOn: BusinessDate(2028, 3, 25),
+          scheduledStartsAfter: BusinessDate(2028, 2, 10),
+          scheduledClose: BusinessDate(2028, 3, 10),
+        ),
+        fails(CreditCardError.invalidInput),
+      );
+    });
+
+    test('two changes of billing days on the same close are refused', () {
+      expect(
+        () => CardSchedule(
+          closingDay: 10,
+          dueDay: 25,
+          history: [
+            CardScheduleChange(
+              until: BusinessDate(2028, 3, 10),
+              closingDay: 25,
+              dueDay: 10,
+            ),
+            CardScheduleChange(
+              until: BusinessDate(2028, 3, 10),
+              closingDay: 10,
+              dueDay: 25,
+            ),
+          ],
+        ),
+        fails(CreditCardError.invalidInput),
+      );
+    });
+  });
+}

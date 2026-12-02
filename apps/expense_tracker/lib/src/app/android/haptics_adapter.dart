@@ -1,5 +1,6 @@
 import 'platform_channel.dart';
-import '../../core/design_system/haptics.dart';
+
+import 'package:design/haptics.dart';
 
 /// Plays [kind] as Android's own tick, click or heavy click
 /// (`HapticsHandler.kt`). A tap that cannot be played is not worth a word.

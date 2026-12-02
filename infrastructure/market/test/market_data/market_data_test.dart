@@ -45,7 +45,7 @@ final class FakeTransport implements MarketTransport {
   }
 }
 
-Listing instrument(String symbol, {String market = 'TWSE'}) =>
+Listing instrument(String symbol, {Exchange market = Exchange.twse}) =>
     Listing(symbol, market: market);
 
 void main() {
@@ -64,8 +64,12 @@ void main() {
     final market = gateway(transport);
     final tsmc = await market.stockClose(instrument('2330'));
     final etf = await market.stockClose(instrument('0050'));
-    final otc = await market.stockClose(instrument('6488', market: 'TPEX'));
-    final bond = await market.stockClose(instrument('00679B', market: 'TPEX'));
+    final otc = await market.stockClose(
+      instrument('6488', market: Exchange.tpex),
+    );
+    final bond = await market.stockClose(
+      instrument('00679B', market: Exchange.tpex),
+    );
     expect(tsmc.state, MarketState.available);
     expect(tsmc.value!.decimalPrice, '1234.50');
     expect(tsmc.value!.asOf, BusinessDate(2026, 9, 29));
@@ -94,11 +98,7 @@ void main() {
       (await market.stockClose(instrument('9999'))).state,
       MarketState.missing,
     );
-    for (final odd in [
-      instrument('AAPL', market: 'XNAS'),
-      instrument('12345'),
-      instrument('0050B1'),
-    ]) {
+    for (final odd in [instrument('12345'), instrument('0050B1')]) {
       expect(
         (await market.stockClose(odd)).state,
         MarketState.unsupported,
@@ -141,6 +141,35 @@ void main() {
     final old = await market.stockClose(instrument('2330'));
     expect(old.state, MarketState.stale);
     expect(transport.requests, hasLength(3));
+  });
+
+  test('a close dated after today is refused (D95)', () async {
+    // Taipei's today is 2026-09-30; 9991231 is ROC 999, the year 2910.
+    for (final date in ['1151001', '9991231']) {
+      final market = gateway(
+        FakeTransport(
+          (_) async => MarketResponse(
+            200,
+            '[{"Date":"$date","Code":"2330","ClosingPrice":"1,234.50"}]',
+          ),
+        ),
+      );
+      final close = await market.stockClose(instrument('2330'));
+      expect(close.state, MarketState.failed, reason: date);
+      expect(close.value, isNull);
+    }
+    final today = gateway(
+      FakeTransport(
+        (_) async => const MarketResponse(
+          200,
+          '[{"Date":"1150930","Code":"2330","ClosingPrice":"1,234.50"}]',
+        ),
+      ),
+    );
+    expect(
+      (await today.stockClose(instrument('2330'))).state,
+      MarketState.available,
+    );
   });
 
   test('concurrent lookups share one request', () async {
@@ -224,10 +253,18 @@ void main() {
     final usd = rates[Currency.of('USD')]!;
     final hundred = Money(Currency.of('USD'), BigInt.from(10000));
     // Valued at the spot buying rate; whole NT$, rounded half up.
-    expect(usd.valuation!.convert(hundred).minorUnits, BigInt.from(3184));
-    expect(usd.spotSell!.convert(hundred).minorUnits, BigInt.from(3199));
+    expect(
+      usd.rateFor(BoardSide.buying)!.convert(hundred).minorUnits,
+      BigInt.from(3184),
+    );
+    // What is owed in US\$ at the spot selling rate (D59).
+    expect(
+      usd.rateFor(BoardSide.selling)!.convert(hundred).minorUnits,
+      BigInt.from(3199),
+    );
     expect(rates[Currency.of('THB')]!.cashBuy, isNull);
-    expect(rates[Currency.of('THB')]!.valuation, isNotNull);
+    expect(rates[Currency.of('THB')]!.rateFor(BoardSide.buying), isNotNull);
+    expect(rates[Currency.of('THB')]!.rateFor(BoardSide.selling), isNotNull);
     // A currency this app does not use is skipped.
     expect(rates.rates.keys, {'USD', 'JPY', 'THB'});
   });
@@ -313,6 +350,23 @@ void main() {
       ]);
     });
 
+    test('a day after today in the report is passed over (D95)', () async {
+      final transport = FakeTransport(
+        (_) async => MarketResponse(
+          200,
+          report([
+            day('115/09/26', '201.50', '+1.50'),
+            day('115/10/02', '999.00', '+1.00'),
+          ]),
+        ),
+      );
+      final market = gateway(transport);
+      final result = await market.listedHistoryClose('2317');
+      expect(result.value!.decimalPrice, '201.50');
+      final month = await market.monthCloses('2317', 2026, 9);
+      expect([for (final c in month.value!) c.decimalPrice], ['201.50']);
+    });
+
     test('a page that is not a report fails closed', () async {
       final transport = FakeTransport(
         (_) async => const MarketResponse(200, '{"stat":"OK","data":[]}'),
@@ -323,6 +377,127 @@ void main() {
         (await gateway(transport).listedHistoryClose('AAPL')).state,
         MarketState.unsupported,
       );
+    });
+  });
+
+  test('a day list out of reach is told apart from a stock not on it '
+      '(review 52 #5)', () async {
+    final down = gateway(
+      FakeTransport((_) async => throw const FormatException('offline')),
+    );
+    final unreached = await down.stockClose(instrument('2330'));
+    expect((unreached.state, unreached.unreached), (MarketState.failed, true));
+    final up = gateway(
+      FakeTransport((_) async => const MarketResponse(200, '[]')),
+    );
+    final missing = await up.stockClose(instrument('2330'));
+    expect((missing.state, missing.unreached), (MarketState.missing, false));
+  });
+
+  group('month reports (review 52)', () {
+    const busy = '{"stat":"很抱歉，目前線上人數過多，請您稍候再試"}';
+
+    test('a busy reply fails; it is not a month with no trade', () async {
+      final transport = FakeTransport(
+        (_) async => const MarketResponse(200, busy),
+      );
+      final market = gateway(transport);
+      expect(
+        (await market.monthCloses('2317', 2026, 8)).state,
+        MarketState.failed,
+      );
+      // Not kept as a report for 20 minutes: asked again at once.
+      await market.monthCloses('2317', 2026, 8);
+      expect(transport.requests, hasLength(2));
+      now = now.add(const Duration(minutes: 2));
+      expect(
+        (await market.listedHistoryClose('2330')).state,
+        MarketState.failed,
+      );
+    });
+
+    test('TWSE\'s "no data" is a month with no trade', () async {
+      final transport = FakeTransport(
+        (_) async => const MarketResponse(
+          200,
+          '{"stat":"${MarketDataGateway.twseNoData}"}',
+        ),
+      );
+      final month = await gateway(transport).monthCloses('2317', 2026, 8);
+      expect(month.state, MarketState.missing);
+      expect(month.value, isEmpty);
+    });
+
+    test('requests to one exchange go one at a time, a gap apart; other '
+        'hosts and the day lists are not held up', () async {
+      final events = <String>[];
+      final transport = FakeTransport((uri) async {
+        events.add('get ${uri.host} ${uri.queryParameters['date'] ?? ''}');
+        return const MarketResponse(200, busy);
+      });
+      final market = MarketDataGateway(
+        transport: transport,
+        clock: () => now,
+        pause: (gap) async {
+          events.add('pause ${gap.inSeconds}s');
+        },
+      );
+      await Future.wait([
+        market.monthCloses('2317', 2026, 6),
+        market.monthCloses('2317', 2026, 7),
+        market.monthCloses('6488', 2026, 7, otc: true),
+      ]);
+      final twse = [
+        for (final e in events)
+          if (e.contains(MarketDataGateway.twseHistoryHost) ||
+              e.startsWith('pause'))
+            e,
+      ];
+      // The second TWSE request waits out the 2 s after the first.
+      expect(
+        twse.indexOf('get www.twse.com.tw 20260701'),
+        greaterThan(twse.indexOf('pause 2s')),
+      );
+      expect(
+        MarketDataGateway.defaultMonthReportGap,
+        const Duration(seconds: 2),
+      );
+      expect(events.where((e) => e.startsWith('get')), hasLength(3));
+    });
+
+    test('a slow reply holds the next request to that exchange until it '
+        'is in (review 61 5)', () async {
+      final events = <String>[];
+      final first = Completer<void>();
+      final transport = FakeTransport((uri) async {
+        final date = uri.queryParameters['date'] ?? '';
+        events.add('get $date');
+        if (date == '20260601') await first.future;
+        events.add('reply $date');
+        return const MarketResponse(200, busy);
+      });
+      final market = MarketDataGateway(
+        transport: transport,
+        clock: () => now,
+        pause: (gap) async => events.add('pause'),
+      );
+      final both = Future.wait([
+        market.monthCloses('2317', 2026, 6),
+        market.monthCloses('2317', 2026, 7),
+      ]);
+      await pumpEventQueue();
+      expect(events, ['get 20260601'], reason: 'the second went out early');
+      first.complete();
+      await both;
+      expect(events, [
+        'get 20260601',
+        'reply 20260601',
+        'pause',
+        'get 20260701',
+        'reply 20260701',
+        // The gap the next request would wait out.
+        'pause',
+      ]);
     });
   });
 }

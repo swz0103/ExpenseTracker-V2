@@ -10,15 +10,104 @@ flowchart TB
   vault["infrastructure/vault<br/>金鑰、開帳、加密備份"]
   storage["infrastructure/storage<br/>SQLCipher，一筆一列 JSON"]
   market["infrastructure/market<br/>收盤價、匯率"]
-  domain["packages/domain<br/>純計算：成本、費稅、帳期、貸款、CSV、發票"]
+  domain["packages/domain<br/>純計算：成本、費稅、帳期、CSV、發票"]
+  shell["packages/shell<br/>畫面的擴充點"]
+  design["packages/design<br/>設計系統：顏色、字級、元件、金額與日期的寫法、共用用詞"]
+  loans["modules/loans<br/>貸款與代墊模組"]
+  reports["modules/reports<br/>報表模組"]
+  budgets["modules/budgets<br/>預算模組"]
+  recurring["modules/recurring<br/>定期交易模組"]
+  cards["modules/cards<br/>信用卡模組"]
+  investments["modules/investments<br/>投資模組"]
+  postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
+  accounts["packages/ledger/accounts<br/>帳戶是什麼（D142）"]
+  kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & core
+  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring & cards & investments
+  design --> shell & core
+  loans --> kernel & shell & design
+  reports --> kernel & shell & design
+  budgets --> kernel & shell & design & accounts
+  recurring --> kernel & shell & design
+  cards --> kernel & shell & design & accounts & domain
+  investments --> kernel & shell & design & domain
+  shell --> kernel
   vault --> storage
+  storage --> kernel
+  postings --> kernel & domain
+  accounts --> domain & core
   market --> core
+  kernel --> core
   domain --> core
 ```
 
-`packages/*` 是純 Dart、不碰平台；不需要帳本狀態的計算一律放 `domain`，App 只呼叫。
+`packages/*` 是純 Dart、不碰平台（`packages/shell` 與 `packages/design` 例外：前者宣告畫面的擴充點，後者是設計系統，都是 Flutter 套件）；不需要帳本狀態的計算一律放 `domain`，App 只呼叫。套件之間誰可以列誰，由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定。
+
+## 模組（階段 4）
+
+依目標架構 3.1 第五節，功能逐個搬成模組。每個模組是一個 Flutter 套件：
+
+| 部分 | 內容 | 規則 |
+| --- | --- | --- |
+| `modules/<名稱>/lib/calc/`（與 `lib/model/`） | 純計算、模組的讀取介面、模組的用詞（`lib/model/words.dart`） | 不碰 Flutter、平台、時鐘（規則 A4） |
+| `modules/<名稱>/lib/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
+| `modules/<名稱>/test/` | 每個 `lib/` 檔都有測試（規則 C1a）；頁面用假的帳本測 | — |
+
+相依宣告只能列核心（`packages/core`、分錄核心 `packages/kernel`）與共用的資料型別套件（`packages/domain`、`packages/ledger/entries`，以及 D142 起的帳戶 `packages/ledger/accounts`），以及畫面的 `packages/shell` 與設計系統 `packages/design`（決策 D132），**不能列別的模組**，也不能列 `packages/ledger/postings`、`trade_costs`、資料套件或 App；核心套件也不能列模組；App 的 `core/` 也不能 import 模組套件（評審 86 R86-4，`layers_test`）：貸款條件與「貸款現況」的事實（`LoanTerms`、`LoanStanding`）在 `ledger_accounts`，利率的寫法 `rateText` 在 `packages/core`，報表的期間合計 `tallyBetween` 在 App 交給模組的 `app/ledger_reports.dart`。還沒搬的只有預算與定期的紀錄型別（`Budget`、`Recurring`）、`Ledger.budgetService` 的接線與定期頁的頁面代號，列在 `layers_test` 的 `coreModuleImportsYetToMove`，只准變少。App 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。這些都由 `package_dependencies_test.dart` 守住。套件名稱沿用原來的 `ledger_<名稱>`。模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（B9，狀態用詞 B7），數字、時鐘、例外照 B2、B3、E1。
+
+**模組怎麼讀帳本**：頁面拿到 `PageContext`（`packages/shell` 的 `book.dart`）：
+- `BookView`：窄的讀取面（帳戶 `BookAccount`、餘額、折合台幣、某帳戶的紀錄、今天、隱藏金額、轉帳草稿、`watch`）；
+- `BookEdits`：頁面能做的改動與 App 的流程（改名、刪除或封存、結清封存、貸款表單、對帳、記錄問題的說法）；
+- `ShellNav`：返回、開模組頁、開記帳表單、看一筆紀錄；
+- 模組自己的讀取介面放在 `lib/model/`（例：`DebtsReads`：誰欠多少、貸款還剩多少），由 App 依自己的計算實作（`features/debts/model/ledger_debts.dart` 用 `debts.dart`，一個數字一個來源），在 `app/modules.dart` 交給模組。
+App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁面的路由是 `ModuleRoute`，由 `app/module_pages.dart` 從擴充點找到頁面。金額的顯示用設計系統的 `Shown`（App 的 `ShownAmounts` 也轉給它）。
+
+**安裝**：`installModules(contributions, host)` 先放 App 自己的估值（`valueAsTheApp`，即 `ModuleHost.valuer`），再逐個 `install`。`ModuleHost`（`packages/kernel`）給模組分錄的 `reader`、設定 `setting`、估值；畫面用的那一份沒有讀者也不估值。分錄的讀者每次讀都裝一份新的，所以 `install` 必須沒有副作用、可以重複裝在不同的登記簿；同一份登記簿裝兩次會被拒絕。
+
+**擴充點**（`kernel` 的 `Contributions`：`on(point).add(owner, item)`）。每個擴充點都有 `keyOf`：同一個鍵加兩次就丟 `DuplicateContribution`（模組裝兩次、兩個模組同一個頁面、同一個備份區段、同一個表單欄位）；有順序的擴充點有 `orderOf`，用 `Contributions.sorted` 讀：先照順序，再照擁有者名稱，再照加入的先後，`modules.dart` 的行序不影響。
+
+| 擴充點 | 宣告在 | 誰讀 |
+| --- | --- | --- |
+| `valuers`：股價、匯率估值 | `packages/kernel` | 分錄的淨值 |
+| `sheetClaims`：資產負債行（鍵是行名），模組認領帳戶、核心估值；沒記過帳的帳戶也在行裡（0），估不出價的列在該行的 `unvalued`；不計入淨值的帳戶不在任何一行；沒人認領的落在「未認領」行，各行加總等於淨值。兩個模組認領同一帳戶時算在 `modules.dart` 先裝的那行，並被比對抓到 | `packages/kernel` | 比對：每行的金額與帳戶，對照 App 自己的分類 `sheetRowKinds`（`parity.dart`），不是對照該行自己的清單 |
+| `ShellPoints.pages`：模組的頁面（`PageKey`、返回的上一頁） | `packages/shell` | App 外框（`ModuleRoute`） |
+| `ShellPoints.moreEntries`：更多頁的按鈕（群組、順序、顏色與圖示由模組決定） | `packages/shell` | 更多頁，和 App 自己的按鈕依順序排（App 的是 10、20、30…） |
+| `ShellPoints.accountPages`：哪種帳戶的頁面由哪個模組畫（每種一個） | `packages/shell` | App 外框：從我的帳戶、搜尋、紀錄打開帳戶時 |
+| `ShellPoints.settings`：設定與搜尋項目（鍵 `key`、搜尋用的 `topics`、頁內順序；`build` 拿到 `PageContext`，每張卡自己標 Findable） | `packages/shell` | 形狀已定（P4-3c）；設定頁還沒讀它（匯入與匯出的卡搬時接上） |
+| `ShellPoints.overview`：總覽區塊（預設順序） | `packages/shell` | 已宣告；總覽還沒讀它 |
+| `ShellPoints.composerKinds`、`composerFields`（`shell/composer.dart`）：記帳表單的種類與欄位（做法 D：`Slot`、`Draft`、修訂者）。`Slot.id`、`Amender.slot` 與紀錄的修訂鍵是同一個 `SlotId`；欄位只能用 `buildIn` 畫（型別跟著欄位） | `packages/shell` | 還沒有使用者：cards 的分期或 investments 的買賣搬時接上記帳表單；`test/app/modules_test.dart` 檢查每個修訂欄位都有修訂者 |
+| `entryMarks`、`editors`、`importColumns`（`ImportColumn.of`）、`formDefaults`（`FormDefault.of`）、`reminders`、`integrity`、`backupSections`、`budgetScopes` | `packages/shell` | 已宣告，第一個使用者出現時定形 |
+
+**卡片怎麼請款（BillingPolicy，P4-6）**：一張卡的結帳日與繳款日（某一期排定結帳日的，或現在設定的：卡片頁的設定與我的帳戶都顯示這個，評審 85 #4）、某天（某筆紀錄）落在哪一期帳單、到哪天請了幾期，都問同一個介面 `BillingPolicy`（`packages/ledger/accounts/lib/billing.dart`）。App 的預設是 `core/ledger/card_cycle.dart` 的 `ScheduleBilling`，照卡片自己的帳期答，與搬之前一字不差；`Ledger.billing` 交給帳單（`StatementService.statement`、`billedPeriods`）、卡片頁（`CardSummary` 的結帳日、繳款日、下次結帳）與我的帳戶（新增卡片時的「每月 N 日繳款」）。`test/scenarios/cards/billing_policy_test.dart` 檢查三者一年半裡每天、每種卡（預設、改過日子、挪過結帳）都一致，換一個 policy 時三者一起跟著換。分期怎麼拆不在介面上（評審 96 #4）：拆法只有一處，`domain` 的 `installmentShares`，餘額（`BalanceService` 經 `CardBilling` 的請款步驟）、分錄的分期修訂者與記帳表單的預覽都讀它；只讓一部分經 policy 會變成兩條路。要讓餘額也經 policy（評審 81 的 (a)），等快取與讀者搬進共用套件時再把拆法一起放上介面。
+
+**已知的缺口**（評審 46，等對應模組搬時再定）：
+- 資產負債行只能整個帳戶認領，信用卡「未出帳分期」和已出帳金額在同一個負債帳戶，要嘛分期記在子帳戶，要嘛讓認領可以看分錄（#2，cards 搬之前決定）。
+- `reminders` 沒有 id、目標頁、金額與時間；`formDefaults` 不知道哪些欄位是使用者填的、彼此的先後；`backupSections` 是同步的、沒有還原順序與清空；定期交易沒有「啟動時產生紀錄」的擴充點（#11，cards、recurring 搬時定形）。
+
+**帳戶（D142）**：`Account` 在共用的 `packages/ledger/accounts`（`ledger_accounts`：core、domain、ledger_entries），模組可以列。放在新套件而不是 `ledger_entries`，是因為帳戶帶著卡片帳期的 `CardScheduleChange`（`domain`），而 `ledger_entries` 只列 core 與 trade_costs、是寫入規則唯一的地方。貸款條件 `LoanTerms` 不在帳戶上：定義在同一個套件的 `model/loan_terms.dart`（評審 86 R86-4，原在借貸模組），借貸模組讀它，App 依帳戶 id 保存（`AccountRepository.loanOf`）；存檔的形狀不變，編碼時與帳戶欄位並排寫、讀（`accountToJson(a, terms)`、`loanTermsFromJson`），`Ledger` 排入每批寫入時一律補上該帳戶當下的條件，所以改名、封存、排序都不會把條件寫掉。
+
+**分類（D143）**：`Category`（含新帳本的預設分類、貸款利息分類的選法）與 `Account` 一起放在 `packages/ledger/accounts`：匯入會新增帳戶與分類，模組要能列它們。App 的 `models.dart` 照舊轉出。
+
+**搬一個模組的步驟**：
+1. 先在原處修掉這個區域已知的錯數字，並加一個會抓到它的測試。
+2. 把純計算 `git mv` 到 `modules/<名稱>/lib/calc`，套件名不變；核心若用到它的常數，常數搬進核心（例：`maxLoanRate` 進 `ledger_entries` 的寫入規則）。
+3. 頁面搬進 `lib/feature/`：改讀 `PageContext`（需要的帳本數字若是 App 算的，在 `lib/model/` 宣告讀取介面，App 用原來的計算實作）；用詞搬進 `lib/model/words.dart`；頁面的測試用假的帳本放在模組的 `test/`，原本經 App 走的情境測試搬到 App 的 `test/scenarios/<名稱>/`。
+4. 在 `lib/feature/` 寫 `install`，把頁面、更多頁按鈕、帳戶頁、資產負債行加到擴充點；在 `app/modules.dart` 加一行，並在 `parity.dart` 的 `sheetRowKinds` 寫下 App 對這些行的分類。
+5. 每個數字由比對守住：`checkParity` 在每本歷代測試帳本、示範帳本、刁鑽帳本上 0 個不同。
+6. 更新 `tooling/`（規則路徑、覆蓋率下限、CI 清單、變異測試）與這一節。
+
+**接下來的順序與各自需要的擴充點**：
+
+| 順序 | 模組 | 需要的擴充點 |
+| --- | --- | --- |
+| 1（已搬） | `loans`：貸款與代墊 | `sheetClaims`、`pages`、`moreEntries`、`accountPages`；還款拆本金與利息（D131）已做：轉帳的本金加手續費欄位記利息（`Entry.feeAs` = 「利息」），表單欄位日後可改走 `composerFields` |
+| 2（頁面已搬） | `cards`：信用卡帳期、分期、帳單 | `pages`、`accountPages` 已用：卡片頁（`cards.card`）是每張信用卡的帳戶頁，從我的帳戶、搜尋、紀錄打開都一樣（路由仍是 `AccountRoute`）。`lib/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）；App 依自己的計算實作（`app/ledger_cards.dart` 的 `LedgerCards`：帳單是 `StatementService` 的，餘額、下期與未請款是 `BalanceService` 的，挪結帳日是 `AccountCommands.moveClose`）；用詞在 `lib/model/words.dart`；類別圖示、帳戶動作、紀錄列、帳單狀態的說法（`cardBillWords`，我的帳戶與總覽也用）、選日子、被拒絕的說法與帳戶表單由 `CardsLooks` 交給模組。寫紀錄的留在 App：繳卡款與記一筆經記帳表單寫入、分期入帳（`card_cycle.dart`、分錄的分期修訂者）、`StatementService`（總覽、提醒、比對也讀）、帳期的命令（`AccountCommands`）。還沒用：修訂者（分期）、`composerFields`、`sheetClaims`（未出帳分期，見缺口）、`reminders`（繳款日）、`entryMarks` |
+| 3（頁面已搬） | `investments`：持股、買賣、股利 | `pages`、`moreEntries` 已用：投資與股息（`investments.investments`）與持股頁（`investments.holding`，返回投資與股息），更多頁的按鈕仍在財務報表之後（順序 10）。`Holding`、`Lot`、走勢圖的 `PriceLine` 與 `PriceHistory` 在 `packages/domain`（`investments.dart`，App 的 `models.dart`、`sync_job.dart` 照舊轉出）。`lib/calc` 有報酬（`Returns`：XIRR、預估股息、配息月份，經 `TradeReads` 讀帳本）與 `DividendOutlook`；頁面、持股卡片與走勢圖（FMSRFK 年均價 D137b 的月點照舊）在 `lib/feature/`，經 `InvestmentsBook`（`lib/model/investments_book.dart`）讀帳本，App 依自己的計算實作（`app/ledger_investments.dart`：持股是重放的 `HoldingReader`，交易清單是 `EntryQueryService`，股息是 `ReportService`，`returnsOf` 照舊每天、每次紀錄或行情變動才換一份 `Returns`，收盤價的狀態與走勢是 App 的行情 `SyncJob`）；用詞在 `lib/model/words.dart`（含 `ChartWords`）。寫紀錄的留在 App：買進、賣出、股利經記帳表單寫入，持股重放與 `HoldingCommands`（`_newlyShort`、存檔時的重放，WP-e 另做），券商費用（`ledger_trade_costs`，D136/D146），行情與走勢的抓取（`market_feed.dart`、`price_months.dart`、Android 的 `MarketWorker`）。報酬與走勢的時間閘門仍在 App 的 `test/perf`。還沒用：`valuers`（仍是 App 的 `valueAsTheApp`）、`sheetClaims`、`composerKinds`（買進、賣出、股利）、`editors`（分割、減資）、`formDefaults`（手續費與稅）、`overview` |
+| 4（頁面已搬） | `recurring`：定期交易 | `pages`、`moreEntries` 已用：`lib/model/recurring.dart` 是定期項目 `Recurring`（App 的 `models.dart` 照舊轉出），`lib/calc` 有每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）；頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕在 `lib/feature/`，經 `RecurringBook`（`lib/model/recurring_reads.dart`）讀帳本，App 依自己的計算實作（`app/ledger_recurring.dart` 的 `LedgerRecurring`：配對、折合台幣、下一期、入帳草稿都是 `RecurringService` 的，略過、恢復是 `RecurringCommands` 的）；類別圖示、被拒絕的說法與編輯表單由 `RecurringLooks` 交給模組。入帳會經帳本寫紀錄，所以留在 App：`RecurringService`、`RecurringCommands`、`entry_bookkeeping.dart`、開帳時自動入帳與 `held_bookings` 的詢問、項目的表單（`recurring_editor` 等）。還沒用：`reminders`、`backupSections`、`settings`、`overview`（啟動時產生紀錄的擴充點，見缺口） |
+| 5（已搬） | `budgets`：預算 | `pages`、`moreEntries` 已接上；`budgetScopes`、`reminders`、`overview`、`backupSections` 等這些擴充點定形時再接。`lib/model` 有 `Budget`（每月額度 `limitIn`、從哪個月起算 `countsIn`（評審 81 #2，`since` 唯一被讀的地方）、合併 `mergedWith`、提醒成數的選項 `warningChoices`）、讀取介面 `BudgetSpending`（預算數字讀帳本的窄介面：預算、某月支出與紀錄、分類的上層）與 `BudgetBook`（預算管理頁另外要的：分類、標籤、設定與刪除額度）；`lib/calc` 有 `BudgetService`（花了多少、結轉、月底預估、每日可花，同一帳本版本與同一天內記住每個預算每月花了多少，評審 81 #7）、`BudgetMonth`、`budgetStatus`；`lib/feature` 有預算管理頁、額度表單、選月份與新增額度。App 的 `Ledger.budgetService` 用 `core/ledger/services/ledger_budget_spending.dart` 接上（總覽、提醒、桌面小工具、存檔後超支的震動都讀它）；頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給 |
+| 6 | `reports`：報表 | `overview`、`settings`、`pages`、`moreEntries` |
+| 7（匯入已搬） | `import_export`：匯入匯出 | `importColumns`、`backupSections`、`settings`；`lib/calc` 有匯入的行（帳戶種類、支出正負號 D139/D140、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`；`lib/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）；用詞在 `lib/model/words.dart`。`importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。匯入頁、預覽、`import_read_notes` 與「匯入與匯出」設定卡仍在 App（下一步：經 `ShellPoints.settings`，其形狀 P4-3c 已定：`key`、`topics`、`build(BuildContext, PageContext)`） |
+
 
 ## App 內部分層
 
@@ -27,14 +116,15 @@ flowchart TB
   subgraph app["app/：組裝"]
     boot[bootstrap · shell · 設定與更多入口 · android 轉接 · demo 預覽]
   end
-  subgraph features["features/：15 個功能，各分 model · forms · ui"]
-    f[accounts backup budgets categories debts entries import_export<br/>investments lock overview recurring reminders reports settings tags]
+  subgraph features["features/：14 個功能，各分 model · forms · ui"]
+    f[accounts backup categories debts entries import_export<br/>investments（行情） lock overview recurring reminders reports settings tags]
   end
   subgraph core["core/：共用"]
     widgets --> navigation & messages & platform & charts
     navigation --> platform --> ledger
+    navigation --> formatting
     messages --> ledger
-    charts --> design_system --> formatting
+    charts --> formatting
     ledger --> diagnostics --> time
     ledger --> formatting
   end
@@ -43,16 +133,17 @@ flowchart TB
 
 | core 部分 | 內容 | 可以用 |
 | --- | --- | --- |
-| `formatting/` | 金額、日期、共用詞彙 `Words`、`JsonFields`；純函式 | — |
+| `formatting/` | `JsonFields`；純函式 | — |
 | `time/` | `AppClock`：讀時間的唯一地方 | — |
-| `diagnostics/` | `ErrorLog`（去識別化）、`PerformanceMonitor` | time |
-| `design_system/` | 顏色 `AppColors`、字級、圖示、動態、面板；`components/` 不知道帳本 | formatting |
-| `charts/` | 圖表 | design_system、formatting |
+| `diagnostics/` | `ErrorLog`（去識別化、堆疊、批次寫入）、`UnhandledErrors`（未處理錯誤）、`ErrorSteps`、`PerformanceMonitor` | time |
+| `charts/` | 圖表 | formatting |
 | `ledger/` | 帳本，見下一節；Flutter 只用 `foundation`（ADR-0012） | formatting、diagnostics、time |
 | `platform/` | 偏好設定、背景同步工作、開帳、隱私 | ledger、formatting、diagnostics、time |
-| `messages/` | 告訴使用者的帳本數值與問題 | ledger、formatting |
-| `navigation/` | `Nav`、`AppRoute`、`AppRoutes`、`openFullScreen` | ledger、platform |
+| `messages/` | 告訴使用者的帳本數值與問題，以及手機回覆的結果（掃描、檢查更新） | ledger、formatting、platform |
+| `navigation/` | `Nav`、`AppRoute`、`AppRoutes`、`openFullScreen`（設定頁可帶搜尋到的 `SettingTopic`） | ledger、platform、formatting |
 | `widgets/` | 認得帳本的共用元件：紀錄列、選擇器、計算機 | 以上全部 |
+
+設計系統是 App 之外的套件 `packages/design`（顏色 `AppColors`、字級、圖示、動態、面板、對話框、`Findable`、`EditGuard`，`display/` 寫金額與日期，`words/` 是共用用詞 `Words`、`DoneWords`、`ProgressWords`）；它不知道帳本，模組的畫面也用它。模型只能用它的 `display/` 與 `words/`（不畫東西的部分）。各條畫面規則（B 家族、設計語法、對話框禁令、色碼禁令）也看這個套件與模組的 `lib/`。
 
 功能裡：`model/` 是資料與計算（不碰畫面，只拿帳本中用到的部分，ADR-0013）；`forms/` 是表單與面板，別的功能可以打開；`ui/` 是頁面，只給自己和 `app/` 用。功能之間不能互相需要（含間接）。規則的唯一來源是 `test/support/layout.dart`。
 
@@ -73,23 +164,31 @@ flowchart LR
 
 | 層 | 是什麼 | 成員 |
 | --- | --- | --- |
-| `models/` | 不可變的資料型別，一型別一檔 | Account Category Entry Holding Budget Recurring Trashed |
-| `repositories/` | 唯一擁有一種紀錄的狀態；對外只給 `*Reader` | entries accounts categories holdings budgets recurring trash marketData receipts drafts |
+| `models/` | 不可變的資料型別，一型別一檔 | Account Category Entry Holding Budget Recurring（在 `modules/recurring`，由此轉出） Trashed |
+| `repositories/` | 唯一擁有一種紀錄的狀態；對外只給 `*Reader` | entries accounts categories holdings budgets recurring trash marketData receipts drafts settings（帳本自己的設定：券商手續費折扣與最低手續費，D146） |
 | `services/` | 只讀、跨 Repository 的計算，經 `QueryCache` 記住答案 | balance statement report entryQuery budget recurring · entryValidator |
-| `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment |
+| `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment settings |
 | `cache/` | `Topic`（資料主題）、`TopicNotifier`、`QueryCache`（讀了哪些主題自動追蹤，主題變了才作廢） | — |
-| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`、紀錄版本與升級、一型別一檔的 JSON | — |
+| `journal/` | 分錄（工作包 2.0）：紀錄對應成意圖（`BookMapping`，舊資料形狀 `OldShape`）、整本重放（`replayBook`）、與現行數字比對（`checkParity`）、需要使用者檢視的舊形狀紀錄（`recordsNeedingReview`，D47） | models、cache、repositories、services |
+| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`、紀錄版本與升級、一型別一檔的 JSON；`JournalKeeper` 讓分錄跟著紀錄 | — |
 | `ledger.dart` | 只做組合與通知：`today` `newId` `watch(topics)` `settled` `problem` `amounts` | — |
 
-依賴只往下：models ← cache ← repositories ← services ← commands；不用 `part`。
+依賴只往下：models ← cache ← repositories ← services ← journal ← commands；不用 `part`。
 
 **一筆寫入怎麼走**：`entryCommands.add(e)` → `entries.add` → `holdings.replay`（股數不夠就還原並丟出）→ `CommandContext` 通知 `Topic.entries` 等主題、交出 `WriteBatch` → `WriteQueue` 依序 `keep` 成資料庫一個交易。畫面先生效；寫入失敗時 `problem` 變成 `KeepFailed`，佇列清空後整本重讀，畫面回到實際存下的狀態。
+
+**分錄跟著紀錄（2.0）**：紀錄仍是唯一真相、寫入仍走上面那條路；分錄是由紀錄算出、可整批重建的索引，存在同一個加密檔的衍生資料表（`posting`、`month_sum`…，不進備份）。開帳時若分錄不是由這一版規則、這一個 `revision` 算出（例如舊版 App 寫過紀錄，D49），就在 worker isolate 上整本重放（開帳時與讀帳同一趟：`book_opening.dart`、`journal_rebuild.dart`、`EncryptedDatabase.workApart`，D51），畫面所在的 isolate 只等待；分類帳戶以分類代號為準（D88），股數與 App 同精度（D87）；每次 `keep` 之後，`JournalKeeper` 把變動的紀錄記成分錄，再在背景比對畫面上的數字（餘額、每月收支與分類、持股、卡費、各幣別為零），不同就寫進診斷紀錄（只寫哪種數字，不寫金額）。畫面還沒有讀分錄。
 
 **一次讀取怎麼走**：`balanceService.balance(id)` 先查 `QueryCache`；沒有時計算，計算中讀過的 `Reader` 自動回報主題（`entries`、`accounts`）。之後只有這些主題變動才重算；改預算不會讓餘額重算。
 
 ## 資料格式與升級
 
 - 每列 JSON 帶 `_v`；新欄位一律選填、有預設值。改存法時寫升級函式，開帳時在**一個交易**裡完成，失敗整個還原。
+- 帳本自己的設定放在 `setting` 架上（目前只有 `broker`：券商折扣與最低手續費，D146），跟紀錄一樣帶 `_v`、保留新版 App 寫的欄位，所以隨備份走；手機偏好裡留一份副本，從不清除（FIX-R53）：帳本沒有自己的條件時（第一次開帳、或還原 D146 之前的備份）就取手機的；帳本改了就抄回手機，並記下「這份是帳本的」；舊版 App 重寫偏好時會丟掉這個記號，所以記號不見而副本又和帳本不同，表示是在舊版裡改的，取較新的那份、不另外詢問。每次載入、重讀與還原後都會再對一次（`app/phone_broker.dart`）。
+- 紀錄的 `mark`（例如 D148 的「改記支出」`readAsSpending`）遇到這一版不認得的值時讀成沒有、原樣保留（R84-9），所以之後的新標記在這一版編輯後也還在。已發布的舊版做不到，屬於已知的舊版限制：
+  - 舊版 App 編輯過「改記支出」的那筆支出，標記就掉了；之後再匯入同一個簽號檔，那一行會被當成這筆支出的退款（等於 R80-1 再現），不過下一條的提問也會攔下它。
+  - 舊版 App 匯入這一版匯出、帶「改記支出」的 CSV 時，那幾行會以「標記看不懂」略過並列出；要完整匯回，請用這一版或更新的 App。
+  - D147 早期組建（09e3077 之前）改記成支出的紀錄沒有標記。再匯入同一個簽號檔時，與帳上沒有標記、沒有退款的消費同日、同額、同帳戶、同備註的正數支出，不會悄悄記成退款：只看這一行要退的那筆消費（同商家），整個檔案讀完、檔案裡沒有那筆消費自己的一行時，預覽照退款讀法先勾選，並寫出那筆消費，說明它也可能就是這行改記的支出（手動記的消費加上同一筆退款，R83-2，照舊記成退款）。取消勾選匯入時，那筆消費會和這次匯入一起標成「改記支出」（復原時一起拿掉），之後再匯入同一個檔案就當作已在帳上，不再問（R88-1 到 R88-3）。
 - 版本 2 起紀錄、預算、定期、回收區、拆帳以**分類 id** 存放，分類改名只寫一列（`category_id_migration.dart`）。
 - 每個版本留一份它寫出的帳本與備份，每次變更都用密碼打開、還原、比對（ADR-0010）。
 
@@ -114,7 +213,7 @@ flowchart LR
 | --- | --- |
 | 上市收盤 | 證交所 `STOCK_DAY_ALL`，缺時 `STOCK_DAY` 月報 |
 | 上櫃收盤 | 櫃買中心每日收盤 |
-| 走勢圖 | 證交所、櫃買月報，讀過的月份存在 `prices/` |
+| 走勢圖 | 證交所、櫃買月報（請求帶股票代號），讀過的月份以帳本金鑰封存在 `prices.sealed`（`PriceMonths`），金鑰不符（還原、重設金鑰後）就刪掉重抓 |
 | 匯率 | 臺灣銀行牌告 CSV；`FxRate` 存整數比例，最後才取位 |
 
 不做盤中行情：正式來源要付費簽約。
@@ -123,7 +222,7 @@ flowchart LR
 
 | 規則 | 在哪 |
 | --- | --- |
-| core 各部分、功能之間、帳本內部的依賴方向；只有 `openFullScreen` 推路由；範例帳本只在 `app/demo/` | `test/rules/layers_test.dart` |
+| core 各部分、功能之間、帳本內部的依賴方向；core 不 import 模組套件（R86-4，未搬完的清單只准變少）；只有 `openFullScreen` 推路由；範例帳本只在 `app/demo/` | `test/rules/layers_test.dart` |
 | 色碼、字級數字、轉型、依賴整本帳本的檔數（模型為 0） | `tooling/architecture_checks/test/app_syntax_test.dart` |
 | 設計系統：按鈕、退場元件、字級縮放、圓角與間距、動畫、共用詞 | `tooling/architecture_checks/test/app_design_syntax_test.dart` |
 | 每頁 48 dp、有名稱、念成按鈕就按得下；200% 字級不溢出 | `test/rules/accessibility_test.dart`、`layout_*_test.dart` |

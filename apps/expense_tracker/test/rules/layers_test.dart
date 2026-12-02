@@ -5,11 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/layout.dart';
 import '../support/rule_exceptions.dart';
 
+/// An import or export of a package's library: the package, and the path
+/// in it. Up to the closing quote, so a directive dart format wraps onto
+/// a second line counts too (review 92, R92-6).
+final packageDirective = RegExp(
+  r"^(?:import|export) 'package:([a-z_]+)/([^']+)'",
+  multiLine: true,
+);
+
 /// Every library under `lib/src`, with the app libraries it imports or
 /// exports, as paths from the app folder.
 Map<String, List<String>> appImports() {
   final directive = RegExp(
-    r'''^(?:import|export) '([^']+)'.*;''',
+    // Up to the closing quote: a directive dart format wraps onto a
+    // second line counts too (review 92, R92-6).
+    r"^(?:import|export) '([^']+)'",
     multiLine: true,
   );
   final found = <String, List<String>>{};
@@ -65,6 +75,51 @@ void main() {
     }
   });
 
+  test('R92-6: a directive wrapped onto two lines is read', () {
+    const source = '''
+export 'package:ledger_loans/model/loan_terms.dart'
+    show LoanAnchor, LoanTerms;
+import 'package:ledger_reports/a.dart' as a;
+export 'package:ledger_loans/b.dart' show B;
+''';
+    expect(
+      [for (final m in packageDirective.allMatches(source)) '${m[1]}/${m[2]}'],
+      [
+        'ledger_loans/model/loan_terms.dart',
+        'ledger_reports/a.dart',
+        'ledger_loans/b.dart',
+      ],
+    );
+  });
+
+  test('core needs no module: a module may be removed without breaking '
+      'it (review 86, R86-4)', () {
+    // Every module package, by the name its pubspec gives it.
+    final modules = {
+      for (final m in Directory('../../modules').listSync())
+        if (File('${m.path}/pubspec.yaml').existsSync())
+          RegExp(
+            r'^name: (\S+)',
+            multiLine: true,
+          ).firstMatch(File('${m.path}/pubspec.yaml').readAsStringSync())![1]!,
+    };
+    expect(modules, containsAll(['ledger_loans', 'ledger_reports']));
+    final directive = packageDirective;
+    final found = <String>{};
+    for (final file in imports.keys) {
+      if (!file.startsWith(Layout.coreDir)) continue;
+      for (final m in directive.allMatches(File(file).readAsStringSync())) {
+        if (modules.contains(m[1])) found.add('$file -> ${m[1]}/${m[2]}');
+      }
+    }
+    // What core still takes from the budgets and recurring modules, which
+    // moved with these in core (architecture.md, 模組 4 and 5): their
+    // records, kept by core's repositories, and the budget figures the
+    // ledger offers. It may only shrink: a new one fails, and one gone
+    // must be taken off.
+    expect(found, coreModuleImportsYetToMove, reason: 'core imports modules');
+  });
+
   test('features do not reach into how the app is put together', () {
     for (final MapEntry(key: file, value: uris) in imports.entries) {
       if (!file.startsWith(Layout.featuresDir)) continue;
@@ -82,6 +137,18 @@ void main() {
       if (!model) continue;
       for (final uri in uris) {
         expect(screens.any(uri.contains), isFalse, reason: '$file: $uri');
+      }
+      // Of the design system, only how amounts and dates are written and
+      // the shared words: the rest paints.
+      final design = RegExp("^(?:import|export) '(package:design/[^']+)'");
+      for (final line in File(file).readAsLinesSync()) {
+        final uri = design.firstMatch(line)?[1];
+        if (uri == null) continue;
+        expect(
+          Layout.designPlain.any(uri.startsWith),
+          isTrue,
+          reason: '$file: $uri',
+        );
       }
     }
   });
@@ -168,22 +235,20 @@ void main() {
 
   test('a sum of prices or rates is worked out in whole numbers', () {
     // A double holds 662.05 only nearly, so a product that lands on a
-    // half can round the wrong way: models/fixed_point.dart does it.
+    // half can round the wrong way: core/fx/fixed_point.dart does it.
     final rounded = RegExp(r'\(([^()]*)\)\.round\(\)');
     final money = RegExp(
       r'\b(price|rate|move|shares|close)\b',
       caseSensitive: false,
     );
-    for (final file in Directory('lib').listSync(recursive: true)) {
-      if (file is! File || !file.path.endsWith('.dart')) continue;
-      if (file.path.endsWith('fixed_point.dart')) continue;
+    for (final file in Layout.screenFiles()) {
       for (final (i, line) in file.readAsLinesSync().indexed) {
         for (final m in rounded.allMatches(line)) {
           final sum = m[1]!;
           expect(
             sum.contains(RegExp('[*/]')) && money.hasMatch(sum),
             isFalse,
-            reason: '${file.path}:${i + 1}: use timesPrice or roundedQuotient',
+            reason: '${file.path}:${i + 1}: use timesPrice or divideRounded',
           );
         }
       }
@@ -285,7 +350,7 @@ void main() {
   });
 
   test('pages open through Nav; a route is pushed in one place only', () {
-    for (final file in imports.keys) {
+    for (final file in [for (final f in Layout.screenFiles()) f.path]) {
       if (file == Layout.routePusher) continue;
       final text = File(file).readAsStringSync();
       expect(
@@ -360,4 +425,50 @@ void main() {
       );
     }
   });
+
+  test('a file excused its length does not grow past its size then', () {
+    // The excuse is for the file as it was, not a licence to grow
+    // (review 54 #8): each excused file is held at its size when excused,
+    // and the number is lowered as it shrinks.
+    const ceilings = {
+      // D146: the book's settings shelf, kept and read with the rest.
+      'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1503,
+      'lib/src/core/ledger/repositories/entry_repository.dart': 775,
+      'lib/src/core/platform/preferences.dart': 602,
+      // Review 66 1: the per-file sign of 支出. D144/D145: the loan's own
+      // count and its prepayment's choice kept with the terms (the count's
+      // field itself is account_form_periods.dart).
+      'lib/src/features/accounts/model/account_form.dart': 632,
+    };
+    final excused = <String>{};
+    for (final file in imports.keys) {
+      final lines = File(file).readAsLinesSync();
+      if (lines.length <= Layout.fileGuide) continue;
+      if (!excusedFile(lines, 'file length')) continue;
+      excused.add(file);
+      final most = ceilings[file];
+      expect(most, isNotNull, reason: '$file is excused: give it a ceiling');
+      expect(
+        lines.length,
+        lessThanOrEqualTo(most!),
+        reason: '$file has ${lines.length} lines, its ceiling is $most',
+      );
+      expect(
+        lines.length,
+        most,
+        reason: '$file is shorter now: lower its ceiling to ${lines.length}',
+      );
+    }
+    expect(excused, ceilings.keys.toSet(), reason: 'a ceiling left behind');
+  });
 }
+
+/// Each import of a module package left in core, as `file -> package/path`
+/// (review 86, R86-4): only ever fewer.
+const coreModuleImportsYetToMove = {
+  'lib/src/core/ledger/ledger.dart -> ledger_budgets/calc/budget_service.dart',
+  'lib/src/core/ledger/models/models.dart -> ledger_budgets/model/budget.dart',
+  'lib/src/core/ledger/models/models.dart -> ledger_recurring/model/recurring.dart',
+  'lib/src/core/ledger/services/ledger_budget_spending.dart -> ledger_budgets/model/budget_reads.dart',
+  'lib/src/core/navigation/nav.dart -> ledger_recurring/model/page_ids.dart',
+};

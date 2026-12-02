@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/sizes.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
 
 // The pieces of a category's form, each told what to show and what a
 // tap does; the form holds the state.
@@ -91,7 +92,7 @@ class SubcategoryTile extends StatelessWidget {
                     color: AppColors.ink,
                   ),
                 )
-              : SquareIcon(glyph, color, size: 36),
+              : SquareIcon(glyph, color, size: IconTile.row),
           const SizedBox(height: Space.s2),
           Text(
             label,

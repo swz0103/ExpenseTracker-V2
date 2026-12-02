@@ -1,16 +1,20 @@
+import '../../../core/messages/validation_messages.dart';
+
 import 'package:flutter/material.dart';
 
-import '../../../core/formatting/figures.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 
-import 'package:domain/loans.dart';
+import 'package:ledger_loans/calc/loan_plan.dart';
 
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 /// The loan as a card in its colour: the name typed straight onto it, the
 /// amount borrowed large and what is still owed, each opening the
@@ -31,6 +35,8 @@ class LoanCard extends StatelessWidget {
     required this.onRate,
     required this.onMonths,
     required this.onDay,
+    required this.start,
+    required this.onStart,
   });
 
   final Color color;
@@ -45,6 +51,10 @@ class LoanCard extends StatelessWidget {
   final VoidCallback onRate;
   final VoidCallback onMonths;
   final VoidCallback onDay;
+
+  /// The 開始日 as shown (D135), and what tapping it opens.
+  final String start;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +99,13 @@ class LoanCard extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+          const SizedBox(height: Space.s2),
+          LoanBlock(
+            label: LoanFormWords.start,
+            value: start,
+            ink: ink,
+            onTap: onStart,
           ),
         ],
       ),
@@ -324,8 +341,10 @@ class LoanEstimate extends StatelessWidget {
             },
             value: money(plan.first),
             sub: switch (repay) {
-              LoanRepay.even => '',
-              LoanRepay.principal => '最後 ${money(plan.last)}',
+              // The last month of equal payments pays off what rounding
+              // left, so it differs by a few NT\$: said when it does.
+              LoanRepay.even when plan.last == plan.first => '',
+              LoanRepay.even || LoanRepay.principal => '最後 ${money(plan.last)}',
               LoanRepay.interest => '到期還本金',
             },
           ),
