@@ -79,14 +79,3 @@ int? rateOf(String typed) => switch (readRate(typed)) {
     hundredths,
   _ => null,
 };
-
-/// A rate in hundredths of a percent as the form shows it: 215 as 2.15.
-String rateText(int? rate) {
-  if (rate == null) return '';
-  final whole = rate ~/ 100;
-  final cents = rate % 100;
-  if (cents == 0) return '$whole';
-  return cents % 10 == 0
-      ? '$whole.${cents ~/ 10}'
-      : '$whole.${'$cents'.padLeft(2, '0')}';
-}

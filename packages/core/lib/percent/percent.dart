@@ -41,3 +41,15 @@ int ratioTenths(double ratio) => roundHalfAwayFromZero(ratio * 100, 1);
 /// Whether [part] is strictly more than [whole]: 50,174 spent of a
 /// 50,000 budget is over, though its rounded percent is 100.
 bool isOver(int part, int whole) => part > whole;
+
+/// A rate in hundredths of a percent as a loan's form and its
+/// refusals show it: 215 as 2.15.
+String rateText(int? rate) {
+  if (rate == null) return '';
+  final whole = rate ~/ 100;
+  final cents = rate % 100;
+  if (cents == 0) return '$whole';
+  return cents % 10 == 0
+      ? '$whole.${cents ~/ 10}'
+      : '$whole.${'$cents'.padLeft(2, '0')}';
+}

@@ -2,6 +2,7 @@
 /// the last month when it differs, and the interest over the term.
 library;
 
+import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/features/accounts/forms/loan_cards.dart';
