@@ -7,6 +7,8 @@ void main() {
   test('the month, its cells and its day', () {
     expect(RecurringWords.month(10), '10 月');
     expect(RecurringWords.takenIn(11), '11 月要扣');
+    expect(RecurringWords.month(12, year: 2025), '2025 年 12 月');
+    expect(RecurringWords.takenIn(12, year: 2025), '2025 年 12 月要扣');
     expect(RecurringWords.opens('已暫停'), '已暫停 ›');
     expect(RecurringWords.unrated(2), '2 項沒有匯率，未計入');
     expect(RecurringWords.dayLabel(10, 5), '10 月 5 日');

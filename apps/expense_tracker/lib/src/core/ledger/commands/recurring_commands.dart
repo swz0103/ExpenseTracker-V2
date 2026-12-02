@@ -256,9 +256,28 @@ final class RecurringCommands {
       end: item.end,
     );
     if (issues.isNotEmpty) throw RecordRefused(issues);
+    item = _pinned(item);
     _recurring.put(item);
     _context.changed(const {Topic.recurring});
     _context.keep(WriteBatch(recurring: [item]));
+  }
+
+  /// [item] as first saved, given the first month it is asked for
+  /// ([Recurring.firstDue], R90-1): that of its first day due from the
+  /// later of its start and the first of this month. A period missed
+  /// before the month turns stays asked for, and a start set back before
+  /// the day it was made asks for nothing before this month (R87-1).
+  /// An item saved before, or already given its first month, is as it
+  /// is.
+  Recurring _pinned(Recurring item) {
+    if (item.firstDue != null || _recurring.byId(item.id) != null) {
+      return item;
+    }
+    final today = _context.today;
+    final month = DateTime.utc(today.year, today.month);
+    final start = item.start;
+    final from = start == null || start.isBefore(month) ? month : start;
+    return item.copyWith(firstDue: item.firstMonthFrom(from) ?? month);
   }
 
   /// Takes away the item [id]; what it booked stays. The [Undo] puts it

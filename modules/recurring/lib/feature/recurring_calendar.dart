@@ -325,10 +325,17 @@ class _DayItemsState extends State<RecurringDayItems> {
     final day = widget.day;
     final items = widget.items;
     final away = day.difference(todayDay).inDays;
-    final allSettled = items.isNotEmpty && items.every((x) => x.settled);
+    // Nothing left to do: each item booked, let go or not asked for. Its
+    // header says so, not how long ago nor what it comes to (R90-4).
+    final quiet = items.isNotEmpty && items.every((x) => !x.open);
+    final settled = [
+      for (final x in items)
+        if (x.settled) x.statusOn(todayDay),
+    ];
     final overdue = items.any((x) => x.open) && away < 0;
     final totals = RecurringTotals(scope.book, today: scope.today);
-    String? sum(bool income) => items.any((x) => x.item.income == income)
+    String? sum(bool income) =>
+        items.any((x) => x.asked && x.item.income == income)
         ? scope.shown.money(totals.onDay(items, income: income))
         : null;
     final when = away == 0
@@ -338,8 +345,10 @@ class _DayItemsState extends State<RecurringDayItems> {
         : RecurringWords.daysPast(-away);
     final right = items.isEmpty
         ? (away > 0 ? RecurringWords.daysAhead(away) : '')
-        : allSettled
-        ? settledDayWords([for (final x in items) x.statusOn(todayDay)])
+        : quiet
+        ? (settled.isEmpty
+              ? RecurringWords.nothingToBook
+              : settledDayWords(settled))
         : overdue
         ? when
         : items.length > 1
@@ -469,7 +478,8 @@ class _DayItemsState extends State<RecurringDayItems> {
     final away = x.day.difference(todayDay).inDays;
     final account = scope.book.accountOf(item.account).name;
     final line = switch (status) {
-      // Before the first open month: nothing reminds of it or books it.
+      // Before the first month the book asks for: nothing reminds of it
+      // or books it.
       _ when !x.asked && !x.settled => '$account · ${RecurringWords.notAsked}',
       RecurringPeriodStatus.skipped => RecurringWords.notAgain(words),
       RecurringPeriodStatus.booked => '$words · ${formatMd(booked!.date)}',
