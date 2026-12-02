@@ -262,23 +262,54 @@ final class RecurringCommands {
     _context.keep(WriteBatch(recurring: [item]));
   }
 
-  /// [item] as first saved, given the first month it is asked for
-  /// ([Recurring.firstDue], R90-1): that of its first day due from the
-  /// later of its start and the first of this month. A period missed
-  /// before the month turns stays asked for, and a start set back before
-  /// the day it was made asks for nothing before this month (R87-1).
-  /// An item saved before, or already given its first month, is as it
-  /// is.
+  /// [item] as it is saved, with the first month it is asked for
+  /// ([Recurring.firstDue], D152):
+  /// - first saved: that of its first day due from the later of its start
+  ///   and the first of this month (R90-1). A period missed before the
+  ///   month turns stays asked for, and a start set back before the day
+  ///   it was made asks for nothing before this month (R87-1);
+  /// - never booked, with its start, day or rhythm changed: worked out
+  ///   again the same way from the earlier of the month it had and this
+  ///   month (R95-1), so a day the change brings into this month (or
+  ///   back to its first month) is asked for, and none before;
+  /// - otherwise as it is: an item booked keeps the month its first
+  ///   booking gave it.
   Recurring _pinned(Recurring item) {
-    if (item.firstDue != null || _recurring.byId(item.id) != null) {
-      return item;
-    }
     final today = _context.today;
     final month = DateTime.utc(today.year, today.month);
-    final start = item.start;
-    final from = start == null || start.isBefore(month) ? month : start;
-    return item.copyWith(firstDue: item.firstMonthFrom(from) ?? month);
+    final old = _recurring.byId(item.id);
+    if (old == null) {
+      return item.firstDue != null
+          ? item
+          : item.copyWith(firstDue: _firstFrom(item, month));
+    }
+    final first = item.firstDue;
+    if (first == null ||
+        item.movedBack != null ||
+        !_rhythmChanged(old, item) ||
+        _recurringService.bookingsOf(item).isNotEmpty) {
+      return item;
+    }
+    final floor = first.isBefore(month) ? first : month;
+    return item.copyWith(firstDue: _firstFrom(item, floor));
   }
+
+  /// The month of [item]'s first day due from the later of its start and
+  /// [floor]; [floor] for one that never falls due from then on.
+  static DateTime _firstFrom(Recurring item, DateTime floor) {
+    final start = item.start;
+    final from = start == null || start.isBefore(floor) ? floor : start;
+    return item.firstMonthFrom(from) ?? floor;
+  }
+
+  /// Whether [now] falls due on other days than [before]: its start, end,
+  /// day or rhythm changed.
+  static bool _rhythmChanged(Recurring before, Recurring now) =>
+      before.start != now.start ||
+      before.end != now.end ||
+      before.day != now.day ||
+      before.unit != now.unit ||
+      before.every != now.every;
 
   /// Takes away the item [id]; what it booked stays. The [Undo] puts it
   /// back where it stood (D82). Null when there is none.
