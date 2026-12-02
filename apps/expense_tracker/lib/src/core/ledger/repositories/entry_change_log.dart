@@ -1,5 +1,5 @@
 import '../models/models.dart';
-import 'entry_reader.dart' show EntryChange;
+import 'entry_reader.dart' show EntryChange, EntryReader;
 
 /// The changes to a book's entries, followed one by one: how many each
 /// account's entries had, with the latest of them, and which stocks'
@@ -64,7 +64,61 @@ final class EntryChangeLog {
             if (value > from) key,
         };
 
+  /// [account]'s version in [generation] ([EntryReader.versionOf]).
+  int versionOf(String account, int generation) =>
+      EntryVersion.pack(generation, countOf(account));
+
+  /// [account]'s changes since its version [since], while that is of
+  /// [generation] ([EntryReader.changesOf]).
+  List<EntryChange>? changesOf(String account, int since, int generation) =>
+      EntryVersion.generationOf(since) == generation
+      ? this.since(account, EntryVersion.countOf(since))
+      : null;
+
+  /// The stocks' version in [generation] ([EntryReader.holdingsVersion]).
+  int holdingsVersion(int generation) =>
+      EntryVersion.pack(generation, _stockCount);
+
+  /// The stocks changed since their version [since], while that is of
+  /// [generation] ([EntryReader.holdingsChangedSince]).
+  Set<String>? holdingsChangedSince(int since, int generation) =>
+      EntryVersion.generationOf(since) == generation
+      ? stocksSince(EntryVersion.countOf(since))
+      : null;
+
   /// Lets the changes kept go: a change not followed one by one makes
   /// them of no use.
   void forget() => _logs.clear();
+}
+
+/// A version of the entries ([EntryReader.versionOf],
+/// [EntryReader.holdingsVersion]) as one number: the generation, bumped
+/// by a change not followed one by one, and the count of changes
+/// followed within it. Packed by multiplying, never by a bit shift: on
+/// the web (dart2js) `<<` and `|` work in 32 bits, so `generation << 32`
+/// was 0 and a batch import left a balance as it was (review 102,
+/// R102-1). Exact while below 2^53, on the VM and the web alike: up to
+/// [counts] changes in a generation and 2^21 generations.
+abstract final class EntryVersion {
+  /// How many counts one generation spans: 2^32.
+  static const counts = 4294967296;
+
+  /// The most generations a version stays exact for on the web.
+  static const generations = 2097152;
+
+  /// [generation] and [count] as one version.
+  static int pack(int generation, int count) {
+    assert(count >= 0 && count < counts, 'count $count');
+    assert(
+      generation >= 0 && generation < generations,
+      'generation $generation',
+    );
+    return generation * counts + count;
+  }
+
+  /// The generation of [version], as [pack] took it.
+  static int generationOf(int version) => version ~/ counts;
+
+  /// The count of [version], as [pack] took it.
+  static int countOf(int version) => version % counts;
 }

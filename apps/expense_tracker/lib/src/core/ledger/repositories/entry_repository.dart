@@ -183,21 +183,18 @@ final class EntryRepository implements EntryReader {
       _log.note(e, _accountsOf(e), added: added);
 
   @override
-  int versionOf(String account) => _generation << 32 | _log.countOf(account);
+  int versionOf(String account) => _log.versionOf(account, _generation);
 
   @override
   List<EntryChange>? changesOf(String account, int since) =>
-      since >> 32 != _generation ? null : _log.since(account, since & _low);
+      _log.changesOf(account, since, _generation);
 
   @override
-  int get holdingsVersion => _generation << 32 | _log.stockCount;
+  int get holdingsVersion => _log.holdingsVersion(_generation);
 
   @override
   Set<String>? holdingsChangedSince(int since) =>
-      since >> 32 != _generation ? null : _log.stocksSince(since & _low);
-
-  /// The count within a version, below its generation.
-  static const _low = 0xffffffff;
+      _log.holdingsChangedSince(since, _generation);
 
   void _discard() {
     _generation++;
