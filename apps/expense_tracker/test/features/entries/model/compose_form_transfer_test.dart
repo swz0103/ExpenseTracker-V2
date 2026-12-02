@@ -135,6 +135,15 @@ void main() {
     expect((ahead.periodsPaid, ahead.paidAhead), (9, 1));
     expect(ahead.plan, (first: 10000, last: 10000, interest: 0));
     _sameInKernel(ledger);
+    // While it is held, the composer proposes the first period not paid
+    // nor paid ahead (review 99, 5).
+    expect(ahead.nextPeriod, 11);
+    final next = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.payInto('car', amount: 10000),
+    );
+    expect(next.loanPeriod, 11);
     // A small extra says no period and pays none: principal paid ahead.
     ledger.entryCommands.save([_paid('c', 1000)]);
     expect((_car(ledger).periodsPaid, _car(ledger).paidAhead), (9, 1));
@@ -501,6 +510,19 @@ void main() {
     expect(form.loanPeriod, 9);
     _save(form);
     expect(ledger.entries.all.single.loanPeriod, 9);
+    _sameInKernel(ledger);
+  });
+
+  test('R99-7: an overpaid loan reads paid off in the app and the kernel '
+      'alike, with no 每月約', () {
+    final ledger = _book();
+    ledger.entryCommands.save([_paid('a', 60000)]);
+    final car = _car(ledger);
+    expect(car.owed, -10000);
+    expect(
+      (car.periodsPaid, car.paidAhead, car.overdue, car.plan),
+      (12, 0, 0, null),
+    );
     _sameInKernel(ledger);
   });
 }
