@@ -14,6 +14,15 @@ typedef LoanRepayment = ({DateTime day, int amount, bool whole, int? period});
 /// period (D151): one paid early, up to half a month.
 const settleAhead = Duration(days: 15);
 
+/// The most periods a repayment that says none holds ahead (D151): one
+/// beyond is a prepayment.
+const holdAhead = 2;
+
+/// Where a loan's count stands ([settledPeriods]): the periods settled,
+/// and the periods paid ahead and held for their payment days (預繳),
+/// with the principal held for them.
+typedef LoanCount = ({int settled, int ahead, int held});
+
 /// D151, the count of a loan's periods paid. Periods paid are the
 /// payment days the person has settled. One rule, for a loan with the
 /// person's own count (目前已繳幾期, D144) and one without:
@@ -25,8 +34,9 @@ const settleAhead = Duration(days: 15);
 /// * A repayment that says its period (記一筆還款, or 一般還款 of
 ///   several periods, which says the last it pays) settles every period
 ///   up to it: what it says is the count from then on, not a floor. What
-///   it paid beyond those periods' principal is principal paid ahead; one
-///   that says a period already settled pays principal only.
+///   it paid beyond those periods' principal is principal paid ahead,
+///   as its answer chose (縮短年限 or 降低月付金, D145); one that says a
+///   period already settled pays principal only.
 /// * A repayment that says none (an import, a CSV row, a recurring
 ///   booking, a plain 轉帳, the second part of a split payment) first
 ///   settles, in order, every period whose payment day has come by its
@@ -34,30 +44,36 @@ const settleAhead = Duration(days: 15);
 ///   settled, each with one period's worth: its principal, and for one
 ///   booked whole its interest first. What falls short of a period
 ///   carries to the next payment.
-/// * Only what is left once every period due by then is settled is a
-///   prepayment. A prepayment lowers what is owed and never settles a
-///   period: the periods after it ask what is left over the months left
-///   (降低月付金, the bank's usual reading, and the reading of a
-///   prepayment with no answer), or the payment kept from the day
-///   縮短年限 was answered (D145).
+/// * What is left after that, in whole periods, is paid ahead (預繳, the
+///   owner's decision): a Taiwanese bank holds it and takes it on the
+///   payment days, so each period it pays is settled once its payment day
+///   comes, in order, and what is owed falls then, not before. At most
+///   [holdAhead] periods are held so. More than that, with no answer, is
+///   a lump, not periods paid ahead (an import of 200,000 is not dozens
+///   of future periods): all of it is a prepayment, 降低月付金. What is
+///   left short of a whole period is a prepayment too.
+/// * A prepayment lowers what is owed and never settles a period: the
+///   periods after it ask what is left over the months left (降低月付金),
+///   or the payment kept from the day 縮短年限 was answered (D145).
 /// * The periods due by a day are the payment days come by it; with the
 ///   person's count, never fewer than their count and the payment days
-///   since its day, so a loan whose first payment booked is not its
+///   after its day, so a loan whose first payment booked is not its
 ///   first payment counts on from the person's count.
 /// * On a loan paying interest only, principal paid back settles no
-///   period: only a period said, or the calendar for a loan with no
-///   count of its own.
+///   period: only a period said, or the calendar for a loan with no count
+///   of its own.
+/// * The last repayment of a loan paid off pays its last period.
 ///
-/// Returns the periods settled from [count], what was owed then being
-/// [owing], by [repayments] in the order of their days; [due] gives the
+/// Returns the count from [count], what was owed then being [owing], by
+/// [repayments] in the order of their days, by [today]; [due] gives the
 /// periods due by a day, inclusive. [keep] is the payment kept for a
-/// shortened term from [keepFrom] on. Once the loan is [paidOff], its last
-/// repayment pays its last period.
-int settledPeriods({
+/// shortened term from [keepFrom] on.
+LoanCount settledPeriods({
   required int count,
   required int owing,
   required Iterable<LoanRepayment> repayments,
   required int Function(DateTime day) due,
+  required DateTime today,
   required int? rate,
   required int months,
   required LoanRepay repay,
@@ -71,6 +87,8 @@ int settledPeriods({
   // payment that fell short.
   var credit = 0;
   var interestPaid = 0;
+  // The principal of each period paid ahead, held for its payment day.
+  final ahead = <int>[];
   LoanPeriod? next(DateTime day) {
     final kept =
         keep != null && keepFrom != null && !day.isBefore(dayOf(keepFrom));
@@ -83,9 +101,18 @@ int settledPeriods({
     );
   }
 
+  // The periods paid ahead whose payment days have come by [day].
+  void takeAhead(DateTime day) {
+    while (ahead.isNotEmpty && settled < due(day)) {
+      owed -= ahead.removeAt(0);
+      settled++;
+    }
+  }
+
   final all = repayments.toList();
   for (final (i, r) in all.indexed) {
     final day = dayOf(r.day);
+    takeAhead(day);
     if (r.period case final said?) {
       // Its interest, for each period it settles, when booked whole.
       final period = next(day);
@@ -104,7 +131,13 @@ int settledPeriods({
     var money = r.amount;
     if (repay != LoanRepay.interest) {
       final dueBy = due(day.add(settleAhead));
-      while (settled < dueBy && money > 0) {
+      while (settled + ahead.length < dueBy && money > 0) {
+        if (ahead.isNotEmpty) {
+          // Due within half a month: what was held pays it now.
+          owed -= ahead.removeAt(0);
+          settled++;
+          continue;
+        }
         final period = next(day);
         if (period == null) break;
         if (r.whole && interestPaid < period.interest) {
@@ -127,6 +160,28 @@ int settledPeriods({
           money = 0;
         }
       }
+      // Whole periods left, paid ahead: held, up to [holdAhead].
+      final held = <int>[];
+      var rest = money;
+      var base = owed;
+      while (rest > 0) {
+        final period = loanFirstPeriod(
+          amount: base,
+          rate: rate,
+          months: months - settled - ahead.length - held.length,
+          repay: repay,
+        );
+        if (period == null) break;
+        final worth = r.whole ? period.payment : period.principal;
+        if (worth <= 0 || rest + worth ~/ 10 < worth) break;
+        held.add(period.principal);
+        rest -= min(rest, worth);
+        base -= period.principal;
+      }
+      if (held.isNotEmpty && ahead.length + held.length <= holdAhead) {
+        ahead.addAll(held);
+        money = rest;
+      }
     }
     // The last repayment of a loan paid off pays its last period, what
     // the count reckoned owed then aside.
@@ -141,5 +196,10 @@ int settledPeriods({
     // A prepayment: principal paid ahead, no period.
     owed -= money;
   }
-  return settled;
+  takeAhead(dayOf(today));
+  return (
+    settled: settled,
+    ahead: ahead.length,
+    held: ahead.fold(0, (sum, p) => sum + p),
+  );
 }

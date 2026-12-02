@@ -84,8 +84,8 @@ void _sameInKernel(Ledger ledger) {
     _today,
   );
   expect(
-    (kernel.periodsPaid, kernel.plan, kernel.term),
-    (app.periodsPaid, app.plan, app.term),
+    (kernel.periodsPaid, kernel.plan, kernel.term, kernel.paidAhead),
+    (app.periodsPaid, app.plan, app.term, app.paidAhead),
   );
 }
 
@@ -100,8 +100,8 @@ void _save(ComposeForm form, {Iterable<String> replacing = const []}) =>
 
 void main() {
   test('P1, D151: a transfer after period 8 pays period 9 as the composer '
-      'books it; booked with no period and nothing due, it is principal '
-      'paid ahead', () {
+      'books it; booked with no period and nothing due, it is held for '
+      'period 9\'s day', () {
     // As the composer books it: the next period proposed and said.
     final booked = _book();
     booked.entryCommands.save([_paid('a', 10000, period: 8)]);
@@ -116,19 +116,28 @@ void main() {
     expect((car9.periodsPaid, car9.nextPeriod, car9.overdue), (9, 10, 0));
     expect(car9.plan, (first: 10000, last: 10000, interest: 0));
     _sameInKernel(booked);
-    // With no period (an import, or an older app) a month before period
-    // 9 is due: 降低月付金, 30,000 over the 4 months left.
+    // With no period (an import, or an older app). The person's count, 7
+    // by 9/1, is a period ahead of the calendar, so today, 10/4, is
+    // period 9's day: the transfer settles it.
     final ledger = _book();
     ledger.entryCommands.save([_paid('a', 10000, period: 8)]);
     ledger.entryCommands.save([_paid('b', 10000)]);
     final car = _car(ledger);
-    expect((car.periodsPaid, car.nextPeriod, car.overdue), (8, 9, 0));
-    expect(car.plan, (first: 7500, last: 7500, interest: 0));
-    expect(car.schedule!.length, 4);
+    expect((car.periodsPaid, car.nextPeriod, car.overdue), (9, 10, 0));
+    expect(car.paidAhead, 0);
+    expect(car.plan, (first: 10000, last: 10000, interest: 0));
+    expect(car.schedule!.length, 3);
     _sameInKernel(ledger);
-    // A small extra says no period and pays none.
+    // Another 10,000 a month before period 10's day: held for it (預繳
+    // 1 期), what is owed not lowered before then.
+    ledger.entryCommands.save([_paid('d', 10000)]);
+    final ahead = _car(ledger);
+    expect((ahead.periodsPaid, ahead.paidAhead), (9, 1));
+    expect(ahead.plan, (first: 10000, last: 10000, interest: 0));
+    _sameInKernel(ledger);
+    // A small extra says no period and pays none: principal paid ahead.
     ledger.entryCommands.save([_paid('c', 1000)]);
-    expect(_car(ledger).periodsPaid, 8);
+    expect((_car(ledger).periodsPaid, _car(ledger).paidAhead), (9, 1));
     _sameInKernel(ledger);
     // A repayment opened again proposes none.
     final again = ComposeForm(

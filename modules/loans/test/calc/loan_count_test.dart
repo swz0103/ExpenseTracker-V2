@@ -310,9 +310,19 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
-    name: 'R84-6: two periods at once, unmarked: one, and a prepayment',
+    name: 'R84-6: two periods at once, unmarked: one, and one paid ahead',
     loan: () => loan([...onTime(0, 2), pay(d(2), 20000)], today: d(2, 1)),
-    truth: (paid: 3, overdue: 0, first: 8888, left: 9),
+    truth: (paid: 3, overdue: 0, first: 10000, left: 9),
+  ),
+  (
+    name: 'D151: the period paid ahead is settled on its payment day',
+    loan: () => loan([...onTime(0, 2), pay(d(2), 20000)], today: d(3)),
+    truth: (paid: 4, overdue: 0, first: 10000, left: 8),
+  ),
+  (
+    name: 'D151: two periods ahead are held; three are a prepayment',
+    loan: () => loan([...onTime(0, 3), pay(d(2, 3), 20000)], today: d(2, 4)),
+    truth: (paid: 3, overdue: 0, first: 10000, left: 9),
   ),
   (
     name: 'R84-7 F: unmarked on the anchor\'s day',
@@ -361,15 +371,25 @@ final List<Probe> corpus = [
   // Review 82.
   (
     name:
-        'R82-1 P1: 第8期, then a plain 10,000 the same day (D151: '
-        'nothing due, a prepayment)',
+        'R82-1 P1: 第8期, then a plain 10,000 the same day: 第9期 paid '
+        'ahead, held until its day',
     loan: () => loan(
       [pay(d(7), 10000, period: 8), pay(d(7), 10000)],
       today: d(7, 1),
       anchor: (periods: 7, asOf: d(6, 1)),
       owed: 30000,
     ),
-    truth: (paid: 8, overdue: 0, first: 7500, left: 4),
+    truth: (paid: 8, overdue: 0, first: 10000, left: 4),
+  ),
+  (
+    name: 'R82-1 P1: once 第9期\'s day comes, 9 paid, 10,000 a month',
+    loan: () => loan(
+      [pay(d(7), 10000, period: 8), pay(d(7), 10000)],
+      today: d(8),
+      anchor: (periods: 7, asOf: d(6, 1)),
+      owed: 30000,
+    ),
+    truth: (paid: 9, overdue: 0, first: 10000, left: 3),
   ),
   (
     name:
@@ -396,11 +416,22 @@ final List<Probe> corpus = [
   ),
 ];
 
+/// The periods paid ahead and held (預繳) a probe reads; none for the
+/// rest.
+const aheadOf = {
+  'R84-6: two periods at once, unmarked: one, and one paid ahead': 1,
+  'D151: two periods ahead are held; three are a prepayment': 2,
+  'R82-1 P1: 第8期, then a plain 10,000 the same day: 第9期 paid ahead, '
+          'held until its day':
+      1,
+};
+
 void main() {
   for (final probe in corpus) {
     test(probe.name, () {
       final progress = probe.loan();
       final t = probe.truth;
+      expect(progress.paidAhead, aheadOf[probe.name] ?? 0, reason: '預繳');
       expect(
         (progress.periodsPaid, progress.overdue, progress.nextPeriod),
         (t.paid, t.overdue, t.paid + 1),
