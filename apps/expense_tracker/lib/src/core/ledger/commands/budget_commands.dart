@@ -31,7 +31,10 @@ final class BudgetCommands {
       limit,
       warning: warning ?? old.warning,
       carry: carry ?? old.carry,
-      since: old.since ?? month,
+      // A budget kept keeps its start, none included (every month, a book
+      // kept before starts were); only a new one starts this month
+      // (review 85 #2).
+      since: kept ? old.since : month,
       earlier: kept ? _earlierLimits(old, limit, month) : const [],
     );
     _budgets.put(budget);
