@@ -72,7 +72,12 @@ extension CardBilling on Account {
     final moved = {...closes};
     for (final close in joined) {
       if (_override(plain, close, closesOn) == null) return null;
-      moved[close] = closesOn;
+      // Back on its own day: no move left to keep (review 104 #2).
+      if (close == closesOn) {
+        moved.remove(close);
+      } else {
+        moved[close] = closesOn;
+      }
     }
     final after = _withCloses(plain, moved);
     final first = joined.reduce((a, b) => a.isBefore(b) ? a : b);

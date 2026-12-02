@@ -114,6 +114,50 @@ void main() {
     });
   });
 
+  group('a moved close, then a change of days (review 104 #2)', () {
+    /// A card closing on the 29th, due on the 12th, its 3/29 close moved
+    /// on 3/20 to each of [moves] in turn, its days changed on 3/21 to 5 /
+    /// 25: its moved closes, and the closes from March on.
+    (Map<DateTime, DateTime>, List<DateTime>) after(List<DateTime> moves) {
+      var now = day(2026, 3, 20);
+      final l = ledgerOf(
+        today: now,
+        clock: () => now,
+        accounts: const [
+          Account('card', '卡', AccountKind.card, 0, closingDay: 29, dueDay: 12),
+        ],
+      );
+      Account card() => l.accounts.byId('card')!;
+      for (final to in moves) {
+        l.accountCommands.moveClose('card', day(2026, 3, 29), to);
+      }
+      final moved = card().closes;
+      now = day(2026, 3, 21);
+      l.checkDay();
+      l.accountCommands.updateAccount(
+        card().copyWith(closingDay: 5, dueDay: 25),
+      );
+      return (
+        moved,
+        [
+          card().closeAfter(day(2026, 2, 28)),
+          card().closeAfter(day(2026, 4, 5)),
+        ],
+      );
+    }
+
+    test('moved to 4/2: still joined into 4/5, no 3-day statement', () {
+      expect(after([day(2026, 4, 2)]).$2, [day(2026, 4, 5), day(2026, 5, 5)]);
+    });
+
+    test('moved and moved back: nothing kept, and joined as if never '
+        'moved', () {
+      final (moved, closes) = after([day(2026, 4, 2), day(2026, 3, 29)]);
+      expect(moved, isEmpty);
+      expect(closes, [day(2026, 4, 5), day(2026, 5, 5)]);
+    });
+  });
+
   test('a close is moved only strictly between the closes before and after '
       'it, so no statement is lost (review 96 #2)', () {
     var now = day(2026, 3, 31);
