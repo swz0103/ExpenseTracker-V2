@@ -1,5 +1,6 @@
 import 'dart:math' show max, min;
 
+import 'package:core/time/month_arithmetic.dart' show monthIndex;
 import 'package:core/time/utc_days.dart' show dayOf;
 
 import 'package:ledger_accounts/model/loan_terms.dart';
@@ -77,9 +78,13 @@ final class LoanProgress extends LoanStanding {
     return count + _count.ahead;
   }
 
-  /// Whether nothing is owed (review 99, 2 and 7): what the book owes,
-  /// below nothing when overpaid, read as nothing.
-  bool get paidOff => owed != null && owed! <= 0;
+  /// Whether nothing is owed (review 99, 2 and 7): what the bank is owed
+  /// ([owedTruly], review 103, 2), not the book, whose repayments booked
+  /// whole took their interest off it too; overpaid reads as nothing.
+  bool get paidOff {
+    final truly = owedTruly;
+    return truly != null && truly <= 0;
+  }
 
   /// The periods paid ahead and held for their payment days (預繳, D151):
   /// each is settled once its payment day comes. None once paid off, and
@@ -252,6 +257,7 @@ final class LoanProgress extends LoanStanding {
       borrowed: borrowed,
       prepaidOn: prepay?.on,
       keep: shortened ? prepay!.keep : null,
+      paidOff: paidOff,
     );
   }
 
@@ -275,12 +281,13 @@ final class LoanProgress extends LoanStanding {
   /// it were principal, estimated month by month from what was owed
   /// before each.
   int? get owedTruly {
+    final now = owed;
     // Overpaid reads as nothing owed, in the app and the kernel alike
-    // (review 99, 7).
-    final now = owed == null ? null : max(0, owed!);
-    if (now == null || whole.isEmpty || repay == LoanRepay.interest) {
-      return now;
-    }
+    // (review 99, 7): the result, not the book, is held at nothing, so
+    // repayments booked whole whose interest took the book below nothing
+    // still leave what the bank is owed (review 103, 2).
+    if (now == null) return null;
+    if (whole.isEmpty || repay == LoanRepay.interest) return max(0, now);
     final booked = [
       for (final p in paid) (day: p.day, amount: p.amount, whole: false),
       for (final p in whole) (day: p.day, amount: p.amount, whole: true),
@@ -290,20 +297,28 @@ final class LoanProgress extends LoanStanding {
       balance += p.amount;
     }
     final yearly = BigInt.from(rate ?? 0);
+    // A month's interest once, however many transfers it was paid in
+    // (review 84, 6: a payment booked whole in two parts).
+    int? month;
+    var interestLeft = 0;
     for (final p in booked) {
-      final interest = p.whole
-          ? min(
-              p.amount,
-              roundedQuotient(
-                BigInt.from(max(0, balance)) * yearly,
-                BigInt.from(120000),
-                loanInterestRounding,
-              ).toInt(),
-            )
-          : 0;
+      var interest = 0;
+      if (p.whole) {
+        final key = monthIndex(p.day.year, p.day.month);
+        if (key != month) {
+          month = key;
+          interestLeft = roundedQuotient(
+            BigInt.from(max(0, balance)) * yearly,
+            BigInt.from(120000),
+            loanInterestRounding,
+          ).toInt();
+        }
+        interest = min(p.amount, interestLeft);
+        interestLeft -= interest;
+      }
       balance -= p.amount - interest;
     }
-    return balance;
+    return max(0, balance);
   }
 
   /// Whether there is a count to plan from: a first payment day, or the

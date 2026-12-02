@@ -85,6 +85,15 @@ final _big = loanSchedule(
   repay: LoanRepay.even,
 )!;
 
+// 1,000,000 at 2% over 240 months, 本息平均, from the first payment
+// (R103-2 W).
+final _big2 = loanSchedule(
+  amount: 1000000,
+  rate: 200,
+  months: 240,
+  repay: LoanRepay.even,
+)!;
+
 final List<Probe> corpus = [
   // Review 92, 1: a catch-up that falls short carries, not prepays.
   (
@@ -544,6 +553,36 @@ final List<Probe> corpus = [
       owed: 60000,
     ),
     truth: (paid: 6, overdue: 0, first: 10000, left: 6),
+  ),
+  (
+    name: 'R103-2 W: 1M at 2%, 190 plain whole transfers',
+    loan: () => loan(
+      [
+        for (var i = 0; i < 190; i++)
+          pay(d(i), _big2.first.payment, whole: true),
+      ],
+      today: d(189, 1),
+      principal: 1000000,
+      rate: 200,
+      months: 240,
+      repay: LoanRepay.even,
+    ),
+    truth: (paid: 190, overdue: 0, first: null, left: 50),
+  ),
+  (
+    name: 'R103-2 W: 200 of them, the book below nothing, the bank still owed',
+    loan: () => loan(
+      [
+        for (var i = 0; i < 200; i++)
+          pay(d(i), _big2.first.payment, whole: true),
+      ],
+      today: d(199, 1),
+      principal: 1000000,
+      rate: 200,
+      months: 240,
+      repay: LoanRepay.even,
+    ),
+    truth: (paid: 200, overdue: 0, first: null, left: 40),
   ),
   // Review 82.
   (
