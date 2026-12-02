@@ -19,10 +19,14 @@ abstract final class RecurringWords {
   static const addFirst = '新增固定交易';
 
   // The month and its cells.
-  static String month(int month) => '$month 月';
+  /// The month shown, with its year when it is not this year (R90-5):
+  /// 「10 月」, 「2025 年 10 月」.
+  static String month(int month, {int? year}) =>
+      year == null ? '$month 月' : '$year 年 $month 月';
   static const backToToday = '回到今天';
   static const notYetTaken = '還沒扣';
-  static String takenIn(int month) => '$month 月要扣';
+  static String takenIn(int month, {int? year}) =>
+      '${RecurringWords.month(month, year: year)}要扣';
   static const yearlyCell = '固定支出/年 ›';
   static String opens(String label) => '$label ›';
 
