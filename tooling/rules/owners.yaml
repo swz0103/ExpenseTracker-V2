@@ -277,16 +277,29 @@ items:
       - modules/loans/lib/calc/loan_plan.dart
     target: modules/loans/lib/calc/
     status: owned
+  # D142/D144/D145: a loan's terms and the facts of where it stands
+  # (LoanStanding) are written once, beside Account in ledger_accounts:
+  # the app's ledger keeps and reads them, the loans module counts from
+  # them (LoanProgress.of); core imports no module (review 86, R86-4).
+  - id: loan-terms
+    what: 貸款條件與貸款現況的事實
+    layer: ledger
+    owner:
+      - packages/ledger/accounts/lib/model/loan_terms.dart
+    target: packages/ledger/accounts/lib/model/
+    status: owned
   # D116/D118: a loan's rate as typed is read by `readRate` alone (a
   # number with its sign, or unreadable); the highest rate kept is the one
   # constant `maxLoanRate`, the write rules' (ledger_entries), which the
-  # loans module reads (a module depends on the core, never the reverse).
+  # loans module reads (a module depends on the core, never the reverse);
+  # how a rate is shown, `rateText`, is core's percent (review 86, R86-4).
   - id: loan-rate
     what: 貸款利率的讀法與上限
     layer: ledger
     owner:
       - modules/loans/lib/model/rate.dart
       - packages/ledger/entries/lib/rules/record_rules.dart
+      - packages/core/lib/percent/percent.dart
     target: modules/loans/lib/model/
     status: owned
   # 2.0: the day each instalment is billed is domain's
