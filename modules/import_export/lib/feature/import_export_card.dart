@@ -162,20 +162,21 @@ class _ExportSheetState extends State<_ExportSheet> {
       if (messenger != null) showNoteOn(messenger, words);
     }
 
-    final text = await looks.writeApart(export);
-
-    if (files == null) {
-      await Clipboard.setData(ClipboardData(text: text));
-      note('已複製$what');
-      return;
-    }
+    // The sheet is closed: whatever fails from here on, the writing apart,
+    // the clipboard or the saving, is told (review 91, R91-1).
     try {
+      final text = await looks.writeApart(export);
+      if (files == null) {
+        await Clipboard.setData(ClipboardData(text: text));
+        note('已複製$what');
+        return;
+      }
       final saved = await files.exportFile(name, text);
       if (saved) note('已下載$what');
     } on Object catch (error) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
       looks.record('下載匯出檔', error);
-      note(looks.problemNote('下載失敗', error));
+      note(looks.problemNote('匯出失敗', error));
     }
   }
 
