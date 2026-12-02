@@ -401,7 +401,9 @@ void main() {
       id: 'car',
     );
     expect(page.id, 'car');
-    expect(BookTopic.values, hasLength(4));
+    // The recurring items are one the pages follow (P4-5).
+    expect(BookTopic.values, hasLength(5));
+    expect(BookTopic.values, contains(BookTopic.recurring));
   });
 }
 

@@ -13,6 +13,8 @@ extension type const PageKey(String value) implements Object {}
 
 /// The parts of the book a page follows, so it is rebuilt when they
 /// change and only then.
+///
+/// `recurring` is the recurring items, which 定期交易's pages follow.
 enum BookTopic { entries, accounts, categories, market, recurring }
 
 /// An account as a module's page reads it: its [id], [name] and [kind],
