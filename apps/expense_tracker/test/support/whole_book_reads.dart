@@ -123,4 +123,73 @@ final class WholeBookReads {
     final known = {for (final e in all) ...e.tags};
     return [...used, ...known.difference(used.toSet())];
   }
+
+  // Review 86, R86-3: 標籤與商家's and the tag page's reads, one pass over
+  // every entry each on every build before; what the kept reads must
+  // equal.
+
+  String? latestTag() {
+    Entry? latest;
+    for (final e in countedOn(all, today)) {
+      if (e.tags.isEmpty) continue;
+      if (latest == null || e.date.isAfter(latest.date)) latest = e;
+    }
+    return latest?.tags.first;
+  }
+
+  List<(int, List<String>)> tagsByYear() {
+    final last = <String, DateTime>{};
+    for (final e in all) {
+      for (final tag in e.tags) {
+        final seen = last[tag];
+        if (seen == null || e.date.isAfter(seen)) last[tag] = e.date;
+      }
+    }
+    final tags = last.keys.toList()
+      ..sort((a, b) => last[b]!.compareTo(last[a]!));
+    final years = <int, List<String>>{};
+    for (final tag in tags) {
+      (years[last[tag]!.year] ??= []).add(tag);
+    }
+    return [for (final MapEntry(:key, :value) in years.entries) (key, value)];
+  }
+
+  /// The old tagSummaryOf, as a list of what it showed.
+  List<Object>? tagSummary(String tag) {
+    final entries = [
+      for (final e in all)
+        if (e.tags.contains(tag)) e,
+    ]..sort(newestFirst(ledger.entries));
+    if (entries.isEmpty) return null;
+    final counted = countedOn(entries, today).toList();
+    final span = counted.isEmpty ? entries : counted;
+    var spent = 0;
+    var income = 0;
+    final byCategory = <String, int>{};
+    for (final e in counted) {
+      spent += e.spending;
+      income += e.earning;
+      for (final (name, value) in e.spendingParts) {
+        byCategory[name] = (byCategory[name] ?? 0) + value;
+      }
+    }
+    return [
+      tag,
+      span.last.date,
+      span.first.date,
+      spent,
+      income,
+      [for (final MapEntry(:key, :value) in byCategory.entries) (key, value)]
+        ..sort((a, b) => b.$2.compareTo(a.$2)),
+      [for (final e in entries) e.id],
+    ];
+  }
+
+  List<String> visitsTo(String merchant) => [
+    for (final e in [
+      for (final e in all)
+        if (e.merchant == merchant) e,
+    ]..sort(newestFirst(ledger.entries)))
+      e.id,
+  ];
 }
