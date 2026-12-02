@@ -58,6 +58,57 @@ void main() {
     expect(const Import([], 0).signsWords, isNull);
   });
 
+  test('review 80, 1 (R80-P2): a positive 支出 booked as spending is '
+      'left out when the file is read again, not read as its refund', () {
+    final book = FakeBook();
+    const text =
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '2026-10-03,支出,-120,現金,飲食日常,全聯\n'
+        '2026-10-04,支出,-30,現金,飲食日常,別家\n'
+        '2026-10-05,支出,80,現金,文具,別家\n';
+    final first = _csv(book, text, signs: SpendingSigns.signed);
+    expect(first.entries, hasLength(3));
+    expect(first.doubtful, hasLength(1));
+    final odd = first.doubtful.keys.single;
+    book.entries.addAll(first.readOtherWay({odd}).entries);
+    final again = _csv(book, text, signs: SpendingSigns.signed);
+    expect(again.entries, isEmpty);
+    expect(again.skipped, 3);
+    expect(again.doubtful, isEmpty);
+  });
+
+  test('review 80, 1: a purchase and its refund kept are each left out '
+      'when read again, in either order', () {
+    for (final text in [
+      '日期,類型,金額,帳戶,分類,商家\n'
+          '2026-10-03,支出,-80,現金,飲食日常,別家\n'
+          '2026-10-03,支出,80,現金,飲食日常,別家\n',
+      '日期,類型,金額,帳戶,分類,商家\n'
+          '2026-10-03,支出,80,現金,飲食日常,別家\n'
+          '2026-10-03,支出,-80,現金,飲食日常,別家\n',
+    ]) {
+      final bought = _spent('b', 80, shop: '別家');
+      final book = FakeBook(
+        entries: [
+          bought,
+          Entry(
+            id: 'r',
+            date: bought.date,
+            type: EntryType.income,
+            amount: 80,
+            account: 'cash',
+            category: '飲食日常',
+            merchant: '別家',
+            refundOf: 'b',
+          ),
+        ],
+      );
+      final again = _csv(book, text, signs: SpendingSigns.signed);
+      expect(again.entries, isEmpty, reason: text);
+      expect(again.skipped, 2);
+    }
+  });
+
   test('D147: in a signed file, a positive 支出 no purchase of the same '
       'shop takes back is left for the person, with why and both readings', () {
     final book = FakeBook(entries: [_spent('old', 300, shop: '全聯')]);

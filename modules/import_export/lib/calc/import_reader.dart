@@ -245,6 +245,15 @@ final class ImportReader {
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
     final note = cell(ExchangeColumn.note);
+    // A positive 支出 an earlier import booked as spending (D147) is in
+    // the book as that spending: left out as already there, not read as a
+    // refund of the spending it made (review 80, 1).
+    if (kind == LineKind.refund &&
+        named == LineKind.expense &&
+        signs == SpendingSigns.signed &&
+        _bookedAsSpending(day, account, amount, note)) {
+      return ImportLineWords.inBook;
+    }
     _spentReading = null;
     final entry = switch (kind) {
       LineKind.expense || LineKind.income => _cashFlow(
@@ -344,6 +353,39 @@ final class ImportReader {
     _byId[made.id] = made;
     if (fileId.isNotEmpty) _byFileId[fileId] = made;
     return null;
+  }
+
+  /// Whether the book holds the line of [day], [account], [amount] and
+  /// [note] read as spending, one not already matched to a line before
+  /// it ([sameEntryKey]); it is then matched to this one. Spending the
+  /// book holds a refund of is a purchase taken back, so it is left for
+  /// the refund this line is read as.
+  bool _bookedAsSpending(
+    DateTime day,
+    String account,
+    int amount,
+    String note,
+  ) {
+    final key = sameEntryKey(
+      Entry(
+        id: '',
+        date: day,
+        type: EntryType.expense,
+        amount: amount,
+        account: account,
+        note: note,
+      ),
+    );
+    final held = [
+      // Exception to as-of-today: a duplicate check looks at every entry
+      // written.
+      for (final e in book.inMonth(day.year, day.month))
+        if (sameEntryKey(e) == key && book.refundsOf(e.id).isEmpty) e,
+    ].length;
+    final matched = _matched[key] ?? 0;
+    if (matched >= held) return false;
+    _matched[key] = matched + 1;
+    return true;
   }
 
   /// The line being read as spending, beside its reading as income, when
