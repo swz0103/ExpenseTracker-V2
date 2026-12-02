@@ -141,7 +141,11 @@ final class RecurringCommands {
   /// (review 70, 4): one refused is reported once a session and left
   /// out, the rest kept. The day is noted as linked by itself
   /// ([Recurring.byHand]): deleting the entry opens it again.
+  ///
+  /// Before anything, each item read without a first month is given one
+  /// ([pinFirstMonths]).
   AutoBooking bookDue() {
+    pinFirstMonths();
     for (final item in _recurring.all.toList()) {
       if (!item.active) continue;
       final days = <DateTime>{};
@@ -248,18 +252,44 @@ final class RecurringCommands {
     if (kept.length != item.skipped.length) {
       item = item.copyWith(skipped: kept);
     }
-    final issues = recurringIssues(
-      amount: item.amount,
-      every: item.every,
-      day: item.day,
-      start: item.start,
-      end: item.end,
-    );
+    final issues = _issuesOf(item);
     if (issues.isNotEmpty) throw RecordRefused(issues);
     item = _pinned(item);
     _recurring.put(item);
     _context.changed(const {Topic.recurring});
     _context.keep(WriteBatch(recurring: [item]));
+  }
+
+  /// Why the ledger's write rules would refuse [item].
+  static List<RecordIssue> _issuesOf(Recurring item) => recurringIssues(
+    amount: item.amount,
+    every: item.every,
+    day: item.day,
+    start: item.start,
+    end: item.end,
+  );
+
+  /// Gives each item never booked that has a start but no first month
+  /// one, saved: an item an app from before D152 added to a book already
+  /// brought up by step 8 (R95-2), which step 8 will not see. It is
+  /// pinned as a new item is, from the later of its start and the first
+  /// of this month, the first time this app reads it (the automatic
+  /// booking runs as the ledger opens): the day it was added is not kept,
+  /// so a period it missed before this month cannot be told from one set
+  /// back, and none is asked for; from then on its first month does not
+  /// roll. An item with no start is pinned at its first save.
+  void pinFirstMonths() {
+    final today = _context.today;
+    final month = DateTime.utc(today.year, today.month);
+    for (final item in _recurring.all.toList()) {
+      if (item.firstDue != null ||
+          item.start == null ||
+          _recurringService.bookingsOf(item).isNotEmpty ||
+          _issuesOf(item).isNotEmpty) {
+        continue;
+      }
+      saveRecurring(item.copyWith(firstDue: _firstFrom(item, month)));
+    }
   }
 
   /// [item] as it is saved, with the first month it is asked for
@@ -272,6 +302,8 @@ final class RecurringCommands {
   ///   again the same way from the earlier of the month it had and this
   ///   month (R95-1), so a day the change brings into this month (or
   ///   back to its first month) is asked for, and none before;
+  /// - never booked and still without one, as an item kept before items
+  ///   had a start or one an older app added (R95-2): as first saved;
   /// - otherwise as it is: an item booked keeps the month its first
   ///   booking gave it.
   Recurring _pinned(Recurring item) {
@@ -284,13 +316,12 @@ final class RecurringCommands {
           : item.copyWith(firstDue: _firstFrom(item, month));
     }
     final first = item.firstDue;
-    if (first == null ||
-        item.movedBack != null ||
-        !_rhythmChanged(old, item) ||
+    if (item.movedBack != null ||
+        (first != null && !_rhythmChanged(old, item)) ||
         _recurringService.bookingsOf(item).isNotEmpty) {
       return item;
     }
-    final floor = first.isBefore(month) ? first : month;
+    final floor = first == null || month.isBefore(first) ? month : first;
     return item.copyWith(firstDue: _firstFrom(item, floor));
   }
 
