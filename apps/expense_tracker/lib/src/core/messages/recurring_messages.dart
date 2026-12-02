@@ -72,11 +72,15 @@ String heldSkipped(int count) => '${StatusWords.skipped} $count 期，可在月�
 String autoBooked(int count) =>
     '已自動記下 ${countOf(count, CountUnit.entries)}定期交易';
 
-/// What was booked once the person confirmed: 已記下 3 筆定期交易, and
-/// how many days are left for the next time when not all were (R95-4).
-String heldBooked(int count, {int left = 0}) => left == 0
-    ? '已記下 ${countOf(count, CountUnit.entries)}定期交易'
-    : '已記下 ${countOf(count, CountUnit.entries)}定期交易，還有 $left 期下次開啟時再問';
+/// What was booked once the person confirmed: 已記下 3 筆定期交易, or
+/// that none was; the days among them that could not be booked (no rate
+/// for the day, R103-6), and how many days are left for the next time
+/// when not all were (R95-4).
+String heldBooked(int count, {int left = 0, int refused = 0}) => [
+  count == 0 ? '沒有記下定期交易' : '已記下 ${countOf(count, CountUnit.entries)}定期交易',
+  if (refused > 0) '$refused 期無法記下',
+  if (left > 0) '還有 $left 期下次開啟時再問',
+].join('，');
 
 /// What could not be booked by itself, told once.
 const heldRefusedTitle = '定期交易未自動入帳';
