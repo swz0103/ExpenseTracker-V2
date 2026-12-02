@@ -40,11 +40,13 @@ final class RecurringTotals {
 
   /// What the [income] or spending items due on one day come to: a
   /// day's 合計 is its spending, its 收入 apart, never the two added
-  /// together (R87-4). A day not asked for adds nothing (R90-4).
+  /// together (R87-4). A day not asked for adds nothing (R90-4), nor one
+  /// let go (略過), as 本月合計 leaves it out (R95-5).
   int onDay(List<Due> items, {required bool income}) => items.fold(
     0,
-    (sum, x) =>
-        x.asked && x.item.income == income ? sum + _book.worth(x.item) : sum,
+    (sum, x) => x.asked && !x.skipped && x.item.income == income
+        ? sum + _book.worth(x.item)
+        : sum,
   );
 
   /// 訂閱總覽's rows: each active spending item with what it costs over

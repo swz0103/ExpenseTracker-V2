@@ -181,7 +181,7 @@ void main() {
     final phone = ledger.statementService.instalmentsOn(card).single;
     expect(phone.note, 'iPhone 17');
     expect(ledger.statementService.billedPeriods(phone, ledger.today), 3);
-    expect(ledger.statementService.billed(phone, ledger.today), 9000);
+    expect(card.billed(phone, ledger.today), 9000);
   });
 
   test('confirming a recurring item books it once', () {

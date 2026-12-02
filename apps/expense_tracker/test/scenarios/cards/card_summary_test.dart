@@ -781,4 +781,126 @@ void main() {
     expect(card.dueDay, 5);
     expect(summary.nextClose, DateTime.utc(2026, 12, 25));
   });
+
+  test('本期未出帳 counts a refund of instalments as of its own day, so a '
+      'closing day does not jump (review 96 #3)', () {
+    var now = DateTime.utc(2026, 3, 15);
+    final ledger = Ledger(
+      today: now,
+      clock: () => now,
+      accounts: const [
+        Account('card', '卡', AccountKind.card, 0, closingDay: 31, dueDay: 15),
+      ],
+      categories: const [],
+      entries: [
+        Entry(
+          id: 'tv',
+          date: DateTime.utc(2026, 2, 10),
+          type: EntryType.expense,
+          amount: 10000,
+          account: 'card',
+          installments: 3,
+        ),
+        Entry(
+          id: 'back',
+          date: DateTime.utc(2026, 3, 10),
+          type: EntryType.income,
+          amount: 4000,
+          account: 'card',
+          refundOf: 'tv',
+        ),
+        Entry(
+          id: 'lunch',
+          date: DateTime.utc(2026, 3, 31),
+          type: EntryType.expense,
+          amount: 500,
+          account: 'card',
+        ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    int spentSince() => CardSummary.of(
+      ledger.account('card'),
+      book: LedgerCards(ledger),
+      today: ledger.today,
+    ).spentSince;
+    // The refund nets with what it cancelled at once.
+    expect(spentSince(), 0);
+    now = DateTime.utc(2026, 3, 30);
+    ledger.checkDay();
+    expect(spentSince(), 0);
+    // On the closing day today's instalment shrinks; the lunch is all.
+    now = DateTime.utc(2026, 3, 31);
+    ledger.checkDay();
+    expect(spentSince(), 500);
+    now = DateTime.utc(2026, 4, 1);
+    ledger.checkDay();
+    expect(spentSince(), 0);
+  });
+
+  group('挪結帳 on a statement a change of days joined moves it as one '
+      '(review 96 #1)', () {
+    // Closes on the 29th, due on the 12th; on 3/25 the days become 5 /
+    // 25, and R59 joins the 3/29 close into 4/5: one statement 3/1-4/5.
+    for (final (picked, label) in [
+      (DateTime.utc(2026, 4, 3), 'two days earlier'),
+      (DateTime.utc(2026, 4, 1), 'four days earlier'),
+    ]) {
+      test(label, () {
+        var now = DateTime.utc(2026, 3, 25);
+        final ledger = Ledger(
+          today: now,
+          clock: () => now,
+          accounts: const [
+            Account(
+              'card',
+              '卡',
+              AccountKind.card,
+              0,
+              closingDay: 29,
+              dueDay: 12,
+            ),
+          ],
+          categories: const [],
+          entries: const [],
+          holdings: const [],
+          budgets: const [],
+          recurring: const [],
+        );
+        CardSummary summary() => CardSummary.of(
+          ledger.account('card'),
+          book: LedgerCards(ledger),
+          today: ledger.today,
+        );
+        ledger.accountCommands.updateAccount(
+          ledger.account('card').copyWith(closingDay: 5, dueDay: 25),
+        );
+        final joined = summary();
+        expect(joined.nextClose, DateTime.utc(2026, 4, 5));
+        expect(ledger.account('card').closeMoveRange(joined.scheduledClose), (
+          DateTime.utc(2026, 3, 29),
+          DateTime.utc(2026, 4, 5),
+        ));
+        ledger.accountCommands.moveClose('card', joined.scheduledClose, picked);
+        expect(summary().nextClose, picked);
+        // The day after the moved close, and two days after the 4/5 the
+        // new days have: still the one statement, the next a month on.
+        for (final day in [
+          picked.add(const Duration(days: 1)),
+          DateTime.utc(2026, 4, 7),
+        ]) {
+          now = day;
+          ledger.checkDay();
+          final s = summary();
+          expect(
+            (s.start, s.end, s.due),
+            (DateTime.utc(2026, 3, 1), picked, DateTime.utc(2026, 4, 12)),
+          );
+          expect(s.nextClose, DateTime.utc(2026, 5, 5));
+        }
+      });
+    }
+  });
 }

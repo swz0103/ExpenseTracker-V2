@@ -36,8 +36,10 @@ final class BalanceService {
   final QueryCache _cache;
   final DateTime Function() _today;
 
-  /// What [e] does to [account]'s balance as of today.
-  int effect(Entry e, String account) => _effect(e, account, _today());
+  /// What [e] does to [account]'s balance as of today, or by the end of
+  /// [at] when given.
+  int effect(Entry e, String account, {DateTime? at}) =>
+      _effect(e, account, at ?? _today());
 
   /// What [e] does to [account] by the end of [at].
   int _effect(Entry e, String account, DateTime at) =>

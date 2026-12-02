@@ -69,7 +69,8 @@ final class LedgerCards implements CardBook {
   int balance(String id) => ledger.balanceService.balance(id);
 
   @override
-  int effect(Entry e, String id) => ledger.balanceService.effect(e, id);
+  int effect(Entry e, String id, {DateTime? at}) =>
+      ledger.balanceService.effect(e, id, at: at);
 
   @override
   int nextBilled(Entry e) => ledger.balanceService.nextBilled(e);
@@ -85,6 +86,10 @@ final class LedgerCards implements CardBook {
 
   @override
   Entry? byId(String id) => ledger.entries.byId(id);
+
+  @override
+  (DateTime, DateTime)? closeMoveRange(Account card, DateTime scheduled) =>
+      card.closeMoveRange(scheduled);
 
   @override
   void moveClose(String card, DateTime scheduled, DateTime closesOn) =>
