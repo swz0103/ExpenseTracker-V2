@@ -247,6 +247,52 @@ void main() {
     expect(found.doubtful, isEmpty);
   });
 
+  test('review 94, R94-1: the exact twin is taken back and asked about, '
+      'whatever was written before it that day', () {
+    final big = _spent('big', 200, shop: '別家', note: '飲料');
+    final twin = _spent('twin', 80, shop: '別家', note: '午餐');
+    final marked = _spent(
+      'q',
+      80,
+      shop: '別家',
+      note: '午餐',
+    ).withLinks(mark: EntryMark.readAsSpending);
+    // The marked one is the first line, in the book; the second line is
+    // the twin's.
+    for (final (entries, lines) in [
+      ([big, twin], 1),
+      ([twin, big], 1),
+      ([marked, twin], 2),
+    ]) {
+      final found = _csv(
+        FakeBook(entries: entries),
+        '日期,類型,金額,帳戶,分類,商家,備註\n'
+        '2026-10-03,支出,-30,現金,飲食日常,全聯,\n'
+        '${'2026-10-03,支出,80,現金,飲食日常,別家,午餐\n' * lines}',
+        signs: SpendingSigns.signed,
+      );
+      final back = found.entries.singleWhere((e) => e.isRefund);
+      final order = [for (final e in entries) e.id];
+      expect(back.refundOf, 'twin', reason: '$order');
+      expect(found.ticked, {back.id}, reason: '$order');
+      expect(
+        found.doubtful[back.id]!.reason,
+        importMaybeBookedWords(twin),
+        reason: '$order',
+      );
+    }
+    // No twin: the purchase picked as before, and nothing asked.
+    final found = _csv(
+      FakeBook(entries: [big]),
+      '日期,類型,金額,帳戶,分類,商家,備註\n'
+      '2026-10-03,支出,-30,現金,飲食日常,全聯,\n'
+      '2026-10-03,支出,80,現金,飲食日常,別家,午餐\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(found.entries.singleWhere((e) => e.isRefund).refundOf, 'big');
+    expect(found.doubtful, isEmpty);
+  });
+
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '
       'and the mark is what a later import finds', () {
     final book = FakeBook();
