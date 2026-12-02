@@ -196,6 +196,7 @@ final class BalanceService {
       today: _today(),
       anchor: kept?.anchor,
       marks: loanMarks(loan.id),
+      unmarked: loanUnmarked(loan.id),
       paid: loanPaid(loan.id),
       whole: loanPaidWhole(loan.id),
       since: kept?.changedOn,
@@ -212,6 +213,16 @@ final class BalanceService {
     for (final e in _entries.ofAccount(loan))
       if (e.to == loan && e.loanPeriod != null)
         (day: e.date, period: e.loanPeriod!),
+  ];
+
+  /// The repayments into [loan] that say no period (review 82, 1): each
+  /// its day and the principal it paid back, which the count reads as
+  /// the next period, or as an extra when under half of one.
+  List<({DateTime day, int amount})> loanUnmarked(String loan) => [
+    // Exception to as-of-today: the count passes over one dated ahead.
+    for (final e in _entries.ofAccount(loan))
+      if (e.to == loan && e.loanPeriod == null)
+        (day: e.date, amount: e.received ?? e.amount),
   ];
 
   List<({DateTime day, int amount})> _loanPaid(

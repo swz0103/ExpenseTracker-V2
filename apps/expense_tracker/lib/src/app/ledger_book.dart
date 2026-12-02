@@ -40,6 +40,7 @@ final class LedgerBook implements BookView, BookEdits {
       paidPeriods: terms?.anchor?.periods,
       paidAsOf: terms?.anchor?.asOf,
       marks: loan ? ledger.balanceService.loanMarks(a.id) : const [],
+      unmarked: loan ? ledger.balanceService.loanUnmarked(a.id) : const [],
       prepay: switch (terms?.prepay) {
         final p? => (kind: p.kind.name, on: p.on, keep: p.keep),
         null => null,
