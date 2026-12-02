@@ -265,4 +265,36 @@ void main() {
     await go(tester, ['#日本']);
     expect(find.text('紀錄 · 1 筆'), findsOneWidget);
   });
+
+  testWidgets('review 94, R94-5: a merchant only on 預定 entries is listed, '
+      'opened and merged into', (tester) async {
+    ledger = book();
+    ledger.entryCommands.add(
+      Entry(
+        id: 'bill',
+        date: ledger.today.add(const Duration(days: 20)),
+        type: EntryType.expense,
+        amount: 1800,
+        account: 'bank',
+        category: '交通通勤',
+        merchant: '台電',
+      ),
+    );
+    expect(
+      ledger.reportService.merchantStats.any((m) => m.$1 == '台電'),
+      isFalse,
+    );
+    expect(ledger.reportService.merchants, contains('台電'));
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家', '商家', '台電']);
+    expect(find.text('紀錄'), findsWidgets);
+    expect(find.textContaining('1,800'), findsWidgets);
+    // Another renamed to it: merged, and said so.
+    await go(tester, ['~返回']);
+    await go(tester, ['星巴克']);
+    final both = {...at('星巴克'), ...at('台電')};
+    await rename(tester, '台電');
+    expect(at('台電'), both);
+    expect(find.text('已把「星巴克」合併到「台電」'), findsOneWidget);
+  });
 }

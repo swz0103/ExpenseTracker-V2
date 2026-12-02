@@ -311,6 +311,19 @@ final class ReportService {
     ),
   );
 
+  /// Every merchant written, most used first ([merchantStats]), then
+  /// those only on 預定 entries in the order first written: the names to
+  /// list, open and merge into (review 94, R94-5), as [tags] for tags.
+  List<String> get merchants => _cache.remember(('merchants', _today()), () {
+    final used = [for (final (name, _, _) in merchantStats) name];
+    final counted = used.toSet();
+    return List<String>.unmodifiable([
+      ...used,
+      for (final name in _tallies.merchantUses(_today()).keys)
+        if (!counted.contains(name)) name,
+    ]);
+  });
+
   /// Every tag in use, most used first ([tagStats]), then those only on
   /// 預定 entries: the names offered to pick from.
   List<String> get tags => _cache.remember(('tags', _today()), () {
