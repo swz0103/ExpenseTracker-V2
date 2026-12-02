@@ -10,6 +10,7 @@
   "modules/reports": 97,
   "modules/recurring": 99,
   "modules/cards": 99,
+  "modules/investments": 99,
   "packages/ledger/postings": 99,
   "packages/ledger/trade_costs": 99,
   "packages/shell": 97,

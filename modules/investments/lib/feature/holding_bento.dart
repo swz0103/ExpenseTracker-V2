@@ -4,13 +4,16 @@ import 'package:design/display/amount.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import 'investments.dart' show returnsOf, yearlyRate;
-import '../../../core/widgets/shown_amounts.dart';
+import 'investments.dart' show yearlyRate;
 
 import 'package:design/spacing.dart';
 
 import 'holding_page.dart';
+
+import 'package:domain/investments.dart' show Holding;
+
+import '../model/investments_book.dart';
+import '../model/words.dart';
 
 /// A block of the holding's bento: a label, a big figure and a line or
 /// two, on [color]'s tint.
@@ -88,9 +91,14 @@ class _Bento extends StatelessWidget {
 
 /// The holding's bento: what [held] made and what it is worth now side by
 /// side, over its 股息.
-Widget holdingBento(Ledger ledger, String code, Holding held, bool quoted) {
+Widget holdingBento(
+  InvestmentsBook book,
+  String code,
+  Holding held,
+  bool quoted,
+) {
   final tone = AppColors.ofMarket(held.gain);
-  final returns = returnsOf(ledger);
+  final returns = book.returns;
   final rate = returns.rate(code: code);
   final next = returns.nextDividend(code);
   return Column(
@@ -99,31 +107,33 @@ Widget holdingBento(Ledger ledger, String code, Holding held, bool quoted) {
       CardGrid(gap: 10, [
         _Bento(
           color: tone,
-          label: held.gain < 0 ? '賠了' : '賺了',
-          value: ledger.orDots(signed(held.gain)),
+          label: held.gain < 0 ? InvestWords.lost : InvestWords.made,
+          value: book.orDots(signed(held.gain)),
           amounts: [held.gain],
-          hidden: ledger.amounts.hidden,
+          hidden: book.amountsHidden,
           lines: [
             '${percentOf(held.gain, held.cost)}'
-                '${rate == null ? '' : ' · 年化 ${yearlyRate(rate)}'}',
+                '${rate == null ? '' : InvestWords.yearlyAfter(yearlyRate(rate))}',
           ],
         ),
         _Bento(
           color: AppColors.faint,
-          label: '現在值',
-          value: ledger.money(held.value),
+          label: InvestWords.worthNow,
+          value: book.money(held.value),
           lines: [
-            '${ledger.shares(held.shares)} 股 · '
-                '成本 ${ledger.money(held.cost)}',
-            if (quoted) '今天 ${ledger.orDots(signed(held.change))}',
+            InvestWords.sharesAndCost(
+              book.shares(held.shares),
+              book.money(held.cost),
+            ),
+            if (quoted) InvestWords.today(book.orDots(signed(held.change))),
           ],
           amounts: [null, null, if (quoted) held.change],
-          hidden: ledger.amounts.hidden,
+          hidden: book.amountsHidden,
         ),
       ]),
       const SizedBox(height: Space.s2),
       HoldingDividendCard(
-        ledger: ledger,
+        book: book,
         total: held.dividends,
         next: next,
         months: returns.payingMonths(code),

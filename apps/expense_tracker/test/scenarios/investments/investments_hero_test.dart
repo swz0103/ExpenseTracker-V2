@@ -5,9 +5,10 @@ library;
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
-import 'package:expense_tracker/src/features/investments/ui/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/investments_pages.dart';
 
 Entry _trade(String id, int day, EntryType type, int amount, int shares) =>
     Entry(
@@ -48,9 +49,9 @@ void main() {
       MaterialApp(
         theme: appTheme(),
         home: Scaffold(
-          body: InvestmentsPage(
-            ledger: ledger,
-            nav: Nav(
+          body: investmentsPage(
+            ledger,
+            Nav(
               open: (_) {},
               back: () {},
               compose: ({type = EntryType.expense, entry, draft}) async {},

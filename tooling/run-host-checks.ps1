@@ -33,6 +33,10 @@ $checks = @(
     # The cards module: Flutter for the card's page; paying a statement
     # and booking instalments stay with the app.
     @{ Path = 'modules/cards'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The investments module: Flutter for its pages; booking a trade, the
+    # holdings' replay and fetching closes stay with the app, and so do the
+    # returns' and charts' timing gates (test/perf).
+    @{ Path = 'modules/investments'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'packages/ledger/postings'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'packages/ledger/trade_costs'; Dirs = @('lib', 'test'); Coverage = $true },
     # The screens' contribution points: a Flutter package without timing gates.

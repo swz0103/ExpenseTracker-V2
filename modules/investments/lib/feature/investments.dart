@@ -1,37 +1,43 @@
-import 'package:domain/investments.dart' show HoldingStatus;
 import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
-import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
 import 'package:design/display/amount.dart';
-
-import '../../../../design_system/display/status.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../../../core/platform/sync_job.dart';
-import '../model/returns.dart';
 import 'investments_hero.dart';
 import 'investments_returns.dart';
+
+import 'package:design/words/status_words.dart';
+import 'package:ledger_entries/model.dart' show EntryType;
+import 'package:shell/book.dart' show BookTopic, BookView, ShellNav;
+
+import '../model/investments_book.dart';
+import '../model/words.dart';
+import 'investments_module.dart' show InvestmentsPages;
 
 /// 投資與股息: unrealised and realised profit, dividends by month, and
 /// each holding's profit as a bar on a shared scale.
 class InvestmentsPage extends StatefulWidget {
-  const InvestmentsPage({super.key, required this.ledger, required this.nav});
+  const InvestmentsPage({
+    super.key,
+    required this.book,
+    required this.view,
+    required this.nav,
+  });
 
-  final Ledger ledger;
-  final Nav nav;
+  final InvestmentsBook book;
+
+  /// The book as the shell shows it, whose changes the page follows.
+  final BookView view;
+  final ShellNav nav;
 
   @override
   State<InvestmentsPage> createState() => _InvestmentsPageState();
@@ -39,23 +45,24 @@ class InvestmentsPage extends StatefulWidget {
 
 class _InvestmentsPageState extends State<InvestmentsPage> {
   /// Opens one holding's page.
-  void _holding(String code) => widget.nav.open(AppRoutes.holding(code));
+  void _holding(String code) =>
+      widget.nav.open(InvestmentsPages.holding, id: code);
 
   /// 持股 or 股息.
   var _tab = 0;
 
-  late final _month = (widget.ledger.today.year, widget.ledger.today.month);
+  late final _month = (widget.book.today.year, widget.book.today.month);
 
   /// 持股: the holdings by kind, with the cost and when the closes came.
   /// 持股, its cost, and when the closes came or why they did not.
-  Widget _holdingsHead(SyncJob? market) {
-    final ledger = widget.ledger;
+  Widget _holdingsHead(Quotes? market) {
+    final book = widget.book;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s1, 0, Space.s1, Space.s2),
       child: Row(
         children: [
           const Text(
-            '持股',
+            InvestWords.holdings,
             style: TextStyle(
               fontSize: TextSize.heading,
               fontWeight: FontWeight.w800,
@@ -63,18 +70,15 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           ),
           const SizedBox(width: Space.s2),
           // The cost lives here rather than on the main card.
-          Text(
-            '成本 ${ledger.money(ledger.holdings.costBasis)}',
-            style: mutedSmall,
-          ),
+          Text(InvestWords.cost(book.money(book.costBasis)), style: mutedSmall),
           const SizedBox(width: Space.s2),
           Expanded(
             child: Text(
-              switch ((market?.problem, ledger.marketData.quotedOn)) {
+              switch ((market?.problem, book.quotedOn)) {
                 (final problem?, _) => problem,
-                (_, null) => '連上網路後更新收盤價',
-                _ when market?.busy ?? false => '更新收盤價中…',
-                (_, final d?) => '${formatMd(d)} 收盤 · 下拉更新',
+                (_, null) => InvestWords.offline,
+                _ when market?.busy ?? false => InvestWords.updating,
+                (_, final d?) => InvestWords.pullToUpdate(formatMd(d)),
               },
               textAlign: TextAlign.end,
               maxLines: 1,
@@ -87,37 +91,36 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
     );
   }
 
-  List<Widget> _holdingsTab(SyncJob? market) {
-    final ledger = widget.ledger;
-    final holdings = ledger.holdings;
+  List<Widget> _holdingsTab(Quotes? market) {
+    final book = widget.book;
     return [
       _holdingsHead(market),
-      if (holdings.all.isEmpty)
+      if (book.holdings.isEmpty)
         EmptyState(
           glyph: Glyph.pie,
           color: Palette.indigo,
-          message: '還沒有持股',
-          action: '記一筆買進',
+          message: InvestWords.noHoldings,
+          action: InvestWords.firstBuy,
           onAction: () => widget.nav.compose(type: EntryType.buy),
         )
       else
         // Sold-out stocks are listed apart and not counted as holdings.
         for (final (name, group) in [
           (
-            '個股',
+            InvestWords.shares,
             [
-              for (final h in holdings.held)
-                if (!isEtf(h.code)) h,
+              for (final h in book.held)
+                if (!book.isEtf(h.code)) h,
             ],
           ),
           (
             'ETF',
             [
-              for (final h in holdings.held)
-                if (isEtf(h.code)) h,
+              for (final h in book.held)
+                if (book.isEtf(h.code)) h,
             ],
           ),
-          (holdingLook(HoldingStatus.soldOut).words, holdings.soldOut),
+          (StatusWords.soldOut, book.soldOut),
         ])
           if (group.isNotEmpty) ...[
             Padding(
@@ -128,7 +131,10 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
                 Space.s2,
               ),
               child: Text(
-                '$name · ${countOf(group.length, CountUnit.stocks)}',
+                InvestWords.group(
+                  name,
+                  countOf(group.length, CountUnit.stocks),
+                ),
                 style: const TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: FontWeight.w800,
@@ -138,11 +144,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
             ),
             QuoteBoard([
               for (final h in group..sort((a, b) => b.value.compareTo(a.value)))
-                HoldingRow(
-                  ledger: ledger,
-                  held: h,
-                  onTap: () => _holding(h.code),
-                ),
+                HoldingRow(book: book, held: h, onTap: () => _holding(h.code)),
             ]),
             const SizedBox(height: Space.s2),
           ],
@@ -151,7 +153,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
 
   /// 股息: this month's and all the dividends, then what they return.
   List<Widget> _dividendsTab(int year, int month) {
-    final ledger = widget.ledger;
+    final book = widget.book;
     return [
       Container(
         padding: const EdgeInsets.fromLTRB(
@@ -176,16 +178,12 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$month 月領到', style: mutedSmall),
+                  Text(InvestWords.paidIn(month), style: mutedSmall),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      ledger.orDots(
-                        groupDigits(
-                          ledger.reportService.dividends(year, month),
-                        ),
-                      ),
+                      book.orDots(groupDigits(book.dividendsIn(year, month))),
                       style: const TextStyle(
                         fontSize: TextSize.large,
                         fontWeight: FontWeight.w800,
@@ -201,12 +199,12 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text('累計', style: mutedSmall),
+                  const Text(InvestWords.paidInAll, style: mutedSmall),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: Text(
-                      ledger.money(ledger.holdings.dividends),
+                      book.money(book.dividendsPaid),
                       style: const TextStyle(
                         fontSize: TextSize.heading,
                         fontWeight: FontWeight.w800,
@@ -219,18 +217,18 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           ],
         ),
       ),
-      InvestReturns(ledger: ledger),
+      InvestReturns(book: book),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final ledger = widget.ledger;
-    final market = widget.nav.market;
+    final book = widget.book;
+    final market = widget.book.quotes;
     return ListenableBuilder(
       listenable: Listenable.merge([
-        ledger.watch(const {Topic.entries, Topic.market}),
-        ?market,
+        widget.view.watch(const {BookTopic.entries, BookTopic.market}),
+        if (market != null) _Heard(market),
       ]),
       builder: (context, _) {
         final (year, month) = _month;
@@ -238,13 +236,13 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           // Pulled down to fetch the closes again, even when empty.
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
-          header: CenterHeader('投資與股息', onBack: widget.nav.back),
+          header: CenterHeader(InvestWords.title, onBack: widget.nav.back),
           children: [
-            InvestHero(ledger: ledger),
+            InvestHero(book: book),
             const SizedBox(height: Space.s3),
             BigSegments(
               items: const [
-                (Glyph.pie, '持股', Palette.indigo),
+                (Glyph.pie, InvestWords.holdings, Palette.indigo),
                 (Glyph.dividend, Words.dividend, Palette.gold),
               ],
               selected: _tab,
@@ -270,21 +268,15 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
 /// A rate as 「+8.4%」.
 String yearlyRate(double rate) => ratioPercent(rate);
 
-/// The returns of [ledger] as the screens show them, from the parts the
-/// model reads (docs/adr/0013-models-take-what-they-use.md): one kept by
-/// the ledger for the day until the entries or the market change, so
-/// every page and rebuild reads what it worked out (review 32 1.1).
-Returns returnsOf(Ledger ledger) {
-  final today = ledger.today;
-  return ledger.remember(
-    ('returns', today),
-    () => Returns(
-      entries: ledger.entries,
-      holdings: ledger.holdings,
-      trades: ledger.entryQueryService,
-      today: today,
-    ),
-    // The holdings rest on the entries and on the market.
-    reads: const {Topic.entries, Topic.market},
-  );
+/// The app's closes heard as any other change.
+final class _Heard implements Listenable {
+  const _Heard(this.quotes);
+
+  final Quotes quotes;
+
+  @override
+  void addListener(VoidCallback listener) => quotes.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => quotes.removeListener(listener);
 }

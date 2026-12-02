@@ -1,7 +1,7 @@
 import 'package:core/percent/percent.dart' show divideRounded;
 import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/investments/model/returns.dart';
+import 'package:ledger_investments/calc/returns.dart';
 
 /// The investments' returns as worked out before review 32 1.1, from every
 /// entry each time: what the kept ones must equal (returns_test), and

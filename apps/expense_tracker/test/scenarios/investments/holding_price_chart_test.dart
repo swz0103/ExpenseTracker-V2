@@ -11,11 +11,11 @@ import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/platform/sync_job.dart';
-import 'package:expense_tracker/src/features/investments/ui/holding_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
+import '../../support/places.dart';
+import '../../support/investments_pages.dart';
 
 /// Closes from the exchanges: one a day, rising by one each day, from
 /// [start]; [asked] keeps each span asked for.
@@ -160,16 +160,16 @@ void main() {
       MaterialApp(
         theme: appTheme(),
         home: Scaffold(
-          body: HoldingPage(
-            ledger: ledger,
-            code: '2330',
-            nav: Nav(
+          body: holdingPage(
+            ledger,
+            Nav(
               open: (_) {},
               back: () {},
               compose: ({type = EntryType.expense, entry, draft}) async {},
               showEntry: (_) {},
               market: market,
             ),
+            '2330',
           ),
         ),
       ),

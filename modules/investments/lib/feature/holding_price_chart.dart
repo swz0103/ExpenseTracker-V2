@@ -6,20 +6,20 @@ import 'dart:math';
 import 'package:core/time/utc_days.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/messages/chart_messages.dart';
+import '../model/words.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/paint.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/navigation/nav.dart';
-import '../../../core/platform/sync_job.dart';
-
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+import 'package:domain/investments.dart' show PriceHistory, PriceLine;
+import 'package:ledger_entries/model.dart' show Entry;
+
+import '../model/investments_book.dart';
 
 /// The holding's daily closes as a line over 1月, 3月, 1年 or 全部, on
 /// the page itself, each point placed by its date: the average cost as a
@@ -27,14 +27,14 @@ import 'package:design/spacing.dart';
 /// the right. A finger on the line reads the day and close under it, or,
 /// for a month whose days are not yet read, that month's 均價; on a buy,
 /// that buy: when, how many at what price, and how it stands now. The
-/// closes come from the exchanges through [Nav.market], kept on the phone
+/// closes come from the exchanges through the app's quotes ([InvestmentsBook.prices]), kept on the phone
 /// once read.
 class HoldingPriceChart extends StatefulWidget {
   const HoldingPriceChart({
     super.key,
     required this.today,
     required this.price,
-    required this.nav,
+    required this.prices,
     required this.code,
     required this.average,
     required this.buys,
@@ -46,7 +46,7 @@ class HoldingPriceChart extends StatefulWidget {
   /// The holding's price as the book has it; null when it has none, and
   /// the last close is named instead.
   final double? price;
-  final Nav nav;
+  final PriceHistory? prices;
   final String code;
   final double average;
   final List<Entry> buys;
@@ -94,7 +94,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
   }
 
   Future<void> _load() async {
-    final feed = widget.nav.prices;
+    final feed = widget.prices;
     if (feed == null) return;
     // A new span clears what the finger read.
     setState(() {
@@ -361,7 +361,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
                   child: Text(
                     _loading
                         ? ChartWords.reading
-                        : widget.nav.prices != null
+                        : widget.prices != null
                         ? ChartWords.noCloses
                         : ChartWords.offline,
                     style: mutedSmall,
