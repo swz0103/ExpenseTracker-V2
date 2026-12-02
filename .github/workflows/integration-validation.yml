@@ -189,7 +189,7 @@ jobs:
         run: |
           for zone in Asia/Taipei America/New_York; do
             TZ=$zone flutter test \
-              test/features/import_export/ui/import_export_section_test.dart \
+              test/app/settings_page_test.dart \
               test/features/entries/ui/entries_filter_sheet_test.dart
           done
       - name: Host checks, then the timing gates on their own

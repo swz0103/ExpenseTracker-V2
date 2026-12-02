@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:ledger_import_export/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/places.dart';
+import '../support/places.dart';
 
 /// D82: an import is not asked about first; the note says how many came
 /// in, and its 復原 takes all of it back, the accounts and categories it

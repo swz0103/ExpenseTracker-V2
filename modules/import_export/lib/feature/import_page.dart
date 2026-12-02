@@ -156,6 +156,7 @@ class _ImportPageState extends State<ImportPage> {
     try {
       read = await files.readFile();
     } on Object catch (error) {
+      // Kept in the app's error log by looks.record (ErrorLog.record).
       looks.record('讀取匯入檔', error);
       if (mounted) {
         showNote(
