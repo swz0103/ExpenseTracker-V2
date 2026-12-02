@@ -351,6 +351,7 @@ M('domain',HR,'shares > 0 ? HoldingStatus.held','shares >= 0 ? HoldingStatus.hel
 # Retargeted to the code of 2026-11 where the review-11 text is gone; the
 # ids keep the review's numbering and intent.
 BS = SVC + 'balance_service.dart'
+RB = SVC + 'running_balance.dart'
 M('balance',BS,'EntryType.transfer => -(e.amount + e.fee),','EntryType.transfer => -(e.amount),')
 M('balance',BS,'change += e.arrived;','change += e.amount;')
 M('balance',BS,'EntryType.expense => -from.billed(e, at),','EntryType.expense => from.billed(e, at),')
@@ -371,12 +372,12 @@ M('balance',BS,'final last = start.add(const Duration(days: 6));','final last = 
 M('balance',BS,'final worth = worthOf(a, until: day);','final worth = worthOf(a);')  # 18
 M('balance',BS,'_market.rateOf(a.currency) == null &&','_market.rateOf(a.currency) != null &&')
 M('balance',BS,'        when identical(from, own)) {','        ) {')
-M('balance',BS,'return low == 0 ? 0 : totals[low - 1];','return low == 0 ? 0 : totals[low == days.length ? low - 1 : low];')
+M('balance',RB,'return low == 0 ? 0 : totals[low - 1];','return low == 0 ? 0 : totals[low == days.length ? low - 1 : low];')
 M('balance',BS,'return total + running.until(end);','return running.until(end);')
 M('balance',BS,'if (!countsOn(day, today)) continue;','')  # 23 flowOf as of today
-M('balance',BS,'if (!countsOn(at, day)) {','if (at.isAfter(day.add(const Duration(days: 1)))) {')  # 24 tomorrow counted
+M('balance',RB,'if (!countsOn(at, day)) {','if (at.isAfter(day.add(const Duration(days: 1)))) {')  # 24 tomorrow counted
 M('balance',BS,'timesPrice(_holdings.sharesOn(h.code, day), h.price);','timesPrice(_holdings.sharesOn(h.code, _today()), h.price);')  # 25
-M('balance',BS,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','final to = _firstAtOrAfter(last.microsecondsSinceEpoch);')
+M('balance',RB,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','final to = _firstAtOrAfter(last.microsecondsSinceEpoch);')
 M('balance',BS,"('flow', account, month.year, month.month, today),","('flow', account, month.year, month.month),")
 M('balance',BS,"        weeks,\n        _today(),\n      ), () => _weeklyChanges","        weeks,\n      ), () => _weeklyChanges")
 M('balance',BS,'owed -= worth;','owed += worth;')

@@ -5,7 +5,7 @@ import 'dart:collection';
 
 import '../models/models.dart';
 import '../portfolio.dart';
-import 'entry_repository.dart' show EntryReader;
+import 'entry_reader.dart' show EntryReader;
 
 /// The holdings split by [holdingStatus]: the one filter every list and
 /// count of holdings uses.
@@ -349,6 +349,8 @@ final class HoldingRepository implements HoldingReader {
   /// the holdings kept.
   void _replayCodes(Set<String> codes, EntryReader entries, DateTime today) {
     // In the order written, as the whole book holds them.
+    // Exception to as-of-today: every trade is checked for one newly short,
+    // as the whole replay does; those that count today are replayed below.
     final trades = [for (final code in codes) ...entries.ofHolding(code)]
       ..sort((a, b) => entries.orderOf(a.id).compareTo(entries.orderOf(b.id)));
     final start = [
