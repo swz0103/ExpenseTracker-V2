@@ -55,6 +55,9 @@ abstract final class RecurringWords {
   /// (R90-2).
   static const notAsked = '開始記這筆之前，不用記';
 
+  /// Over a day whose items are all not asked for (R90-4).
+  static const nothingToBook = '不用記';
+
   /// Beside 入帳 on a day due: let the day go without booking it.
   static const skipDay = '略過';
 
