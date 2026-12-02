@@ -39,10 +39,13 @@ final class CardSummary {
   /// Purchases since the statement closed, and refunds against them.
   late final List<Entry> unbilled = _book.unbilled(card);
 
-  /// What [unbilled] comes to.
+  /// What [unbilled] comes to, each entry as of its own day: a refund of
+  /// a purchase in instalments gives back what it cancelled then, not the
+  /// shrinking of an instalment billed on a later close, such as today's
+  /// on a closing day (review 96 #3).
   late final int spentSince = unbilled.fold(
     0,
-    (sum, e) => sum - _book.effect(e, card.id),
+    (sum, e) => sum - _book.effect(e, card.id, at: e.date),
   );
 
   /// Purchases still being paid in instalments.

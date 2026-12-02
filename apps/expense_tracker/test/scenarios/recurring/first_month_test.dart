@@ -1,5 +1,7 @@
 import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
+    show reminderBookOf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recurring/calc/recurring_schedule.dart';
 import 'package:ledger_recurring/calc/recurring_totals.dart';
@@ -145,6 +147,200 @@ void main() {
       final item = l.recurring.all.single;
       expect(item.firstDue, day(2026, 11, 1));
       expect(l.recurringService.pendingDate(item), day(2026, 11, 1));
+    });
+  });
+
+  group('R95-1: an item never booked, its day or start changed', () {
+    final rent = Recurring(
+      id: 'rent',
+      name: '房租',
+      amount: 12000,
+      day: 1,
+      account: 'bank',
+      category: '居家',
+      start: DateTime.utc(2026, 12, 2),
+    );
+    int thisMonth(Ledger l) => RecurringTotals(
+      LedgerRecurring(l),
+      today: l.today,
+    ).thisMonth(income: false);
+    bool reminded(Ledger l, DateTime on) =>
+        reminderBookOf(l)
+            .reminders()
+            .any((r) => r.recurring == 'rent' && r.day == on);
+
+    test('day 1 to 15 on 12/2: 12/15 is asked for and reminded, and 本月合計 '
+        'agrees with 還沒扣', () {
+      now = day(2026, 12, 2);
+      final l = book();
+      l.recurringCommands.saveRecurring(rent);
+      expect(l.recurring.all.single.firstDue, day(2027, 1, 1));
+      l.recurringCommands.saveRecurring(
+        Recurring(
+          id: 'rent',
+          name: '房租',
+          amount: 12000,
+          day: 15,
+          account: 'bank',
+          category: '居家',
+          start: DateTime.utc(2026, 12, 2),
+          firstDue: l.recurring.all.single.firstDue,
+        ),
+      );
+      final item = l.recurring.all.single;
+      expect(item.firstDue, day(2026, 12, 1));
+      expect(l.recurringService.pendingDate(item), day(2026, 12, 15));
+      expect(reminded(l, day(2026, 12, 15)), isTrue);
+      expect(toCome(l, 2026, 12), 12000);
+      expect(thisMonth(l), toCome(l, 2026, 12));
+    });
+
+    test(
+      'the start moved back from 2027-02-10 to 12/2: 12/10 is asked for',
+      () {
+        now = day(2026, 12, 2);
+        final l = book();
+        Recurring from(DateTime start) => Recurring(
+          id: 'rent',
+          name: '房租',
+          amount: 12000,
+          day: 10,
+          account: 'bank',
+          category: '居家',
+          start: start,
+          firstDue: l.recurring.byId('rent')?.firstDue,
+        );
+        l.recurringCommands.saveRecurring(from(day(2027, 2, 10)));
+        expect(l.recurring.all.single.firstDue, day(2027, 2, 1));
+        l.recurringCommands.saveRecurring(from(day(2026, 12, 2)));
+        final item = l.recurring.all.single;
+        expect(item.firstDue, day(2026, 12, 1));
+        expect(l.recurringService.pendingDate(item), day(2026, 12, 10));
+        expect(reminded(l, day(2026, 12, 10)), isTrue);
+        expect(thisMonth(l), toCome(l, 2026, 12));
+      },
+    );
+
+    test('nothing before the month it had, nor before this month, is asked '
+        'for; an item booked keeps its month', () {
+      now = day(2026, 12, 2);
+      final l = book();
+      l.recurringCommands.saveRecurring(rent);
+      // Back to a start in the spring: still only from December.
+      l.recurringCommands.saveRecurring(
+        rent.withStart(day(2026, 4, 1)).copyWith(firstDue: day(2027, 1, 1)),
+      );
+      expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+      l.entryCommands.add(
+        l.recurringService
+            .booking(l.recurring.all.single, day: day(2026, 12, 1))
+            .withId('b'),
+      );
+      final booked = l.recurring.all.single;
+      l.recurringCommands.saveRecurring(
+        booked.withStart(day(2026, 6, 1)).copyWith(firstDue: booked.firstDue),
+      );
+      expect(l.recurring.all.single.firstDue, booked.firstDue);
+    });
+  });
+
+  group('R95-2: an item still without a first month', () {
+    const old = Recurring(
+      id: 'old',
+      name: '管理費',
+      amount: 1500,
+      day: 20,
+      account: 'bank',
+      category: '居家',
+    );
+
+    test('one kept before items had a start is pinned at its first save, '
+        'to this month, and given a start keeps asking from it', () {
+      now = day(2026, 12, 2);
+      final l = book(recurring: [old]);
+      l.recurringCommands.saveRecurring(old.copyWith(name: '大樓管理費'));
+      expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+      l.recurringCommands.saveRecurring(
+        l.recurring.all.single.withStart(day(2026, 12, 2)),
+      );
+      expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+      now = day(2027, 1, 3);
+      l.checkDay();
+      expect(
+        l.recurringService.pendingDate(l.recurring.all.single),
+        day(2026, 12, 2),
+      );
+    });
+
+    test('one an older app added to a book step 8 had brought up is '
+        'pinned when the ledger first reads it, and no longer rolls', () {
+      now = day(2026, 12, 2);
+      final added = old.withStart(day(2026, 11, 25));
+      final l = book(recurring: [added]);
+      expect(l.recurringCommands.bookDue().booked, 0);
+      // From the later of its start and the 1st: its first day is 12/25.
+      expect(l.recurring.all.single.firstDue, day(2026, 12, 1));
+      now = day(2027, 1, 2);
+      l.checkDay();
+      expect(
+        l.recurringService.pendingDate(l.recurring.all.single),
+        day(2026, 12, 25),
+      );
+    });
+  });
+
+  group('R95-6: resuming an item never booked', () {
+    test('asks for it from this month; the days before stay 不用記, not '
+        'written into skipped', () {
+      now = day(2026, 12, 2);
+      final tea = Recurring(
+        id: 'tea',
+        name: '早餐',
+        amount: 50,
+        day: 1,
+        unit: RepeatUnit.day,
+        account: 'bank',
+        category: '居家',
+        active: false,
+        start: DateTime.utc(2025, 6, 1),
+        firstDue: DateTime.utc(2025, 6, 1),
+      );
+      final l = book(recurring: [tea]);
+      l.recurringCommands.resume(tea);
+      final item = l.recurring.all.single;
+      expect(item.active, isTrue);
+      expect(item.firstDue, day(2026, 12, 1));
+      expect(item.skipped, {day(2026, 12, 1)});
+      expect(l.recurringService.pendingDate(item), day(2026, 12, 2));
+      final november = monthPlan(LedgerRecurring(l), 2026, 11);
+      expect(november.values.expand((d) => d).every((x) => !x.asked), isTrue);
+    });
+
+    test('an item booked lets its missed days go as before', () {
+      now = day(2026, 12, 2);
+      final rent = Recurring(
+        id: 'rent',
+        name: '房租',
+        amount: 12000,
+        day: 5,
+        account: 'bank',
+        category: '居家',
+        active: false,
+        start: DateTime.utc(2026, 8, 5),
+        firstDue: DateTime.utc(2026, 8, 1),
+      );
+      final l = book(recurring: [rent]);
+      l.entryCommands.add(
+        l.recurringService.booking(rent, day: day(2026, 8, 5)).withId('aug'),
+      );
+      l.recurringCommands.resume(l.recurring.all.single);
+      final item = l.recurring.all.single;
+      expect(item.firstDue, day(2026, 8, 1));
+      expect(item.skipped, {
+        day(2026, 9, 5),
+        day(2026, 10, 5),
+        day(2026, 11, 5),
+      });
     });
   });
 }

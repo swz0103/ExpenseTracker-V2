@@ -58,8 +58,8 @@ abstract interface class CardBook {
   /// What the account [id] holds today.
   int balance(String id);
 
-  /// What [e] put on the account [id].
-  int effect(Entry e, String id);
+  /// What [e] put on the account [id] by today, or by the end of [at].
+  int effect(Entry e, String id, {DateTime? at});
 
   /// What the next statement bills of [e].
   int nextBilled(Entry e);
@@ -72,6 +72,12 @@ abstract interface class CardBook {
 
   /// The entry [id], if the book holds it.
   Entry? byId(String id);
+
+  /// The first and last day the statement of [card] scheduled to close
+  /// on [scheduled] may close on: a week either way at most, before its
+  /// payment and strictly between the closes before and after it; null
+  /// when it cannot be moved.
+  (DateTime, DateTime)? closeMoveRange(Account card, DateTime scheduled);
 
   /// Moves the statement of [card] scheduled to close on [scheduled] to
   /// close on [closesOn]; throws the book's refusal when it cannot.

@@ -22,13 +22,7 @@ final class _March implements BillingPolicy {
       statementOf(card, day);
 
   @override
-  List<int> instalments(int total, int count) => [total];
-
-  @override
   int billedPeriods(Account card, Entry e, DateTime at) => 1;
-
-  @override
-  int billed(Account card, Entry e, DateTime at) => e.amount;
 }
 
 void main() {
@@ -46,8 +40,6 @@ void main() {
     expect(policy.billingDays(card), (closing: 31, due: 10));
     expect(policy.statementOf(card, day).$3, DateTime.utc(2026, 4, 10));
     expect(policy.closedBy(card, day).$2, DateTime.utc(2026, 3, 31));
-    expect(policy.instalments(300, 1), [300]);
     expect(policy.billedPeriods(card, e, day), 1);
-    expect(policy.billed(card, e, day), 300);
   });
 }

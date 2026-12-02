@@ -32,6 +32,9 @@ abstract final class Keys {
   static Key recurringSkip(String id, DateTime day) =>
       ValueKey(('recurring-skip', id, day));
 
+  /// 全部略過 on the question about recurring days waiting (R95-4).
+  static const heldSkipAll = ValueKey('held:skip-all');
+
   /// The import preview's caption that reads the file's 支出 the other
   /// way, signed or plain (review 70, 2).
   static const importFlipSigns = ValueKey('import:flip-signs');

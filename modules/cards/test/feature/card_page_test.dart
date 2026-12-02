@@ -138,10 +138,19 @@ void main() {
       await tester.tap(find.byKey(Keys.moveClose));
       await tester.pumpAndSettle();
       expect(cards.asked, [
-        'pick 這期改在哪天結帳 27',
+        'pick 這期改在哪天結帳 14-27',
         refuse ? 'refused' : 'move card 20 18',
       ]);
     }
+  });
+
+  testWidgets('a close the book cannot move offers only the day it is on '
+      '(review 96 #2)', (tester) async {
+    final cards = _cards()..range = null;
+    await _show(tester, cards);
+    await tester.tap(find.byKey(Keys.moveClose));
+    await tester.pumpAndSettle();
+    expect(cards.asked.first, 'pick 這期改在哪天結帳 20-20');
   });
 
   testWidgets('paid, with no limit, no plans and nothing since, on a card in '

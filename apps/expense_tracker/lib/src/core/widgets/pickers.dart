@@ -458,12 +458,13 @@ class _AccountChoice extends StatelessWidget {
   }
 }
 
-/// A month calendar, six rows from Sunday; days after [latest] cannot
-/// be chosen and days in [marked] have a dot.
+/// A month calendar, six rows from Sunday; days before [earliest] and
+/// after [latest] cannot be chosen and days in [marked] have a dot.
 Future<DateTime?> pickDate(
   BuildContext context, {
   required String title,
   required DateTime selected,
+  DateTime? earliest,
   required DateTime latest,
   Set<DateTime> marked = const {},
   DateTime? today,
@@ -476,6 +477,7 @@ Future<DateTime?> pickDate(
     builder: (context) => SingleChildScrollView(
       child: DayChoices(
         selected: selected,
+        earliest: earliest,
         latest: latest,
         marked: marked,
         today: today,
