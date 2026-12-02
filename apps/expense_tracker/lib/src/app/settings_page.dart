@@ -18,6 +18,7 @@ import '../core/navigation/nav.dart';
 import 'platform_services.dart';
 import '../features/backup/model/backup_rules.dart';
 import '../features/backup/ui/backup_section.dart';
+import '../features/backup/model/backup_manager.dart' show filesOf;
 import '../features/settings/ui/preferences_section.dart';
 import '../features/reminders/ui/reminders_section.dart';
 import '../features/entries/ui/trash_section.dart';
@@ -330,7 +331,9 @@ class SettingsPage extends StatelessWidget {
   /// the app's book with the backup manager's files.
   List<Widget> _contributed(SettingsDestination part) {
     final modules = _modules;
-    final book = LedgerBook(ledger, files: services.backupManager);
+    // The preview keeps no file: none, so 匯出 copies, and 匯入 is pasted
+    // (review 105, R105-4).
+    final book = LedgerBook(ledger, files: filesOf(services.backupManager));
     final frame = AppShellNav(nav, route: modules.route);
     return [
       for (final item in modules.contributions.sorted(ShellPoints.settings))

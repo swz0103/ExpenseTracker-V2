@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/app/settings_page.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/places.dart';
@@ -135,30 +136,35 @@ void main() {
     expect(text.trim().split('\n'), hasLength(15));
   });
 
-  testWidgets('without a way to save files, the CSV is copied', (tester) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map)['text'] as String;
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+  for (final preview in [false, true]) {
+    testWidgets('without a way to save files, the CSV is copied'
+        '${preview ? ': the preview too (review 105, R105-4)' : ''}', (
+      tester,
+    ) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
-        null,
-      ),
-    );
-    await open(tester);
-    final count = monthCount();
-    await export(tester, count);
-    expect(copied, isNotNull);
-    expect(copied!.trim().split('\n'), hasLength(count + 1));
-    expect(find.text('已複製 $count 筆紀錄的 CSV'), findsOneWidget);
-  });
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await open(tester, backups: preview ? DemoBackupManager() : null);
+      final count = monthCount();
+      await export(tester, count);
+      expect(copied, isNotNull);
+      expect(copied!.trim().split('\n'), hasLength(count + 1));
+      expect(find.text('已複製 $count 筆紀錄的 CSV'), findsOneWidget);
+    });
+  }
 
   testWidgets('a save that fails says so', (tester) async {
     await open(tester, backups: _SavingBackupManager(fails: true));
