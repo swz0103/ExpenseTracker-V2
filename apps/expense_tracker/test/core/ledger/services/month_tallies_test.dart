@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
+
 import '../../../support/fuzz.dart';
 import '../../../support/whole_book_reads.dart';
 
@@ -107,14 +109,19 @@ void main() {
         }
         // Read only now and then, so changes pile up between reads.
         if (r.nextInt(3) > 0) {
-          _expectAsBefore(ledger, merchants, 'seed $seed step $step');
+          _expectAsBefore(ledger, merchants, tags, 'seed $seed step $step');
         }
       }
     });
   }
 }
 
-void _expectAsBefore(Ledger ledger, List<String> merchants, String reason) {
+void _expectAsBefore(
+  Ledger ledger,
+  List<String> merchants,
+  List<String> tags,
+  String reason,
+) {
   final before = WholeBookReads(ledger);
   final queries = ledger.entryQueryService;
   final reports = ledger.reportService;
@@ -160,4 +167,40 @@ void _expectAsBefore(Ledger ledger, List<String> merchants, String reason) {
     reason: '$reason merchantStats',
   );
   expect(reports.tags, before.tags(), reason: '$reason tags');
+  // Review 86, R86-3: 標籤與商家's and the tag page's reads.
+  expect(reports.latestTag, before.latestTag(), reason: '$reason latestTag');
+  List<List<Object>> years(List<(int, List<String>)> all) => [
+    for (final (year, tags) in all) [year, ...tags],
+  ];
+  expect(
+    years(reports.tagsByYear),
+    years(before.tagsByYear()),
+    reason: '$reason tagsByYear',
+  );
+  for (final tag in [...tags, 'none']) {
+    final kept = tagSummaryOf(reports, tag, ledger.today);
+    expect(
+      kept == null
+          ? null
+          : [
+              kept.tag,
+              kept.from,
+              kept.to,
+              kept.spent,
+              kept.income,
+              kept.byCategory,
+              ids(kept.entries),
+            ],
+      before.tagSummary(tag),
+      reason: '$reason tagSummaryOf $tag',
+    );
+  }
+  for (final m in [...merchants, 'none']) {
+    if (m.isEmpty) continue;
+    expect(
+      ids(reports.visitsTo(m)),
+      before.visitsTo(m),
+      reason: '$reason visitsTo $m',
+    );
+  }
 }
