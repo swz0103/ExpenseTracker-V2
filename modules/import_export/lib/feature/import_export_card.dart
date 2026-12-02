@@ -1,50 +1,34 @@
 import 'package:core/foundation_values.dart' show BusinessDate, YearMonth;
-import 'package:design/sizes.dart';
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
-
+import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart';
 import 'package:design/findable.dart';
-
+import 'package:design/glyphs.dart';
+import 'package:design/settings_colors.dart';
+import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
+import 'package:design/spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ledger_entries/model.dart';
 
-import '../../backup/model/backup_manager.dart';
-
-import 'package:design/display/amount.dart';
-import 'package:design/glyphs.dart';
-import 'package:design/design_system.dart';
-
-import '../../../core/widgets/pickers.dart';
-
-import 'package:ledger_import_export/calc/import_file.dart';
-import 'package:ledger_import_export/model/words.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/problem_messages.dart';
+import '../calc/import_file.dart';
+import '../model/import_book.dart';
+import '../model/words.dart';
+import 'import_looks.dart';
 import 'import_page.dart';
-
-import 'package:design/settings_colors.dart';
-
-import '../../../core/diagnostics/error_log.dart';
-
-import 'package:design/display/date.dart';
-import 'package:design/shape.dart';
-import 'package:design/spacing.dart';
 
 /// 匯入與匯出: 匯出 CSV across the page, which asks how much (this month,
 /// this year, everything, or from one day to another); under 匯入, a CSV
 /// file and the e-invoices of a carrier. CSV carries entries only, not a
 /// whole book: backups are restored in 備份與還原.
 class ImportExportSection extends StatelessWidget {
-  const ImportExportSection({
-    super.key,
-    required this.ledger,
-    this.backupManager,
-  });
+  const ImportExportSection({super.key, required this.book});
 
-  final Ledger ledger;
-
-  /// Saves files and reads them; without it exports are copied instead.
-  final BackupManager? backupManager;
+  /// The book, whose files (`ImportReads.files`) are saved and read;
+  /// without them exports are copied instead.
+  final ImportExportBook book;
 
   // What search finds here (N8): each topic marks its card.
   static const topics = [
@@ -55,7 +39,6 @@ class ImportExportSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backupManager = this.backupManager;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -65,10 +48,8 @@ class ImportExportSection extends StatelessWidget {
           child: ColorCard(
             color: SettingsColors.csv,
             label: '匯出 CSV',
-            onTap: () => showSheet<void>(
-              context,
-              (_) => _ExportSheet(ledger: ledger, backupManager: backupManager),
-            ),
+            onTap: () =>
+                showSheet<void>(context, (_) => _ExportSheet(book: book)),
             child: Row(
               children: [
                 const SquareIcon(
@@ -111,8 +92,7 @@ class ImportExportSection extends StatelessWidget {
             color: SettingsColors.importExport,
             title: 'CSV 檔案',
             detail: '別的 App 匯出的',
-            onTap: () =>
-                importInto(context, ledger, readFile: backupManager?.readFile),
+            onTap: () => importInto(context, book),
           ),
           SettingCard(
             topic: ImportExportTopics.invoices,
@@ -120,12 +100,7 @@ class ImportExportSection extends StatelessWidget {
             color: SettingsColors.invoice,
             title: '電子發票',
             detail: '掃載具或 QR',
-            onTap: () => importInto(
-              context,
-              ledger,
-              invoices: true,
-              readFile: backupManager?.readFile,
-            ),
+            onTap: () => importInto(context, book, invoices: true),
           ),
         ]),
       ],
@@ -139,10 +114,9 @@ enum _Span { month, year, all, custom }
 /// 匯出多少: four choices in a row; 自訂 adds a strip with the first and
 /// last day, each tapped to change; then 匯出 N 筆.
 class _ExportSheet extends StatefulWidget {
-  const _ExportSheet({required this.ledger, this.backupManager});
+  const _ExportSheet({required this.book});
 
-  final Ledger ledger;
-  final BackupManager? backupManager;
+  final ImportExportBook book;
 
   @override
   State<_ExportSheet> createState() => _ExportSheetState();
@@ -156,8 +130,9 @@ class _ExportSheetState extends State<_ExportSheet> {
   late DateTime _from = monthStart(_today);
   late DateTime _to = _today;
 
-  Ledger get _ledger => widget.ledger;
-  DateTime get _today => _ledger.today;
+  /// What the sheet reads of the book, as it opens.
+  late final ImportBook _book = widget.book.importBook();
+  DateTime get _today => _book.today;
 
   /// The entries [span] covers, oldest first as the ledger keeps them.
   List<Entry> _entries(_Span span) {
@@ -171,17 +146,17 @@ class _ExportSheetState extends State<_ExportSheet> {
     // An export takes every entry written, 預定 ones too.
     return switch (span) {
       // Exception to as-of-today: an export.
-      _Span.month => _ledger.entries.inMonth(t.year, t.month),
+      _Span.month => _book.inMonth(t.year, t.month),
       _Span.year => [
         // Exception to as-of-today: an export.
-        for (final e in _ledger.entries.all)
+        for (final e in _book.entries)
           if (e.date.year == t.year) e,
       ],
       // Exception to as-of-today: an export.
-      _Span.all => _ledger.entries.all.toList(),
+      _Span.all => _book.entries.toList(),
       _Span.custom => [
         // Exception to as-of-today: an export.
-        for (final e in _ledger.entries.all)
+        for (final e in _book.entries)
           if (within(e.date, _from, _to)) e,
       ],
     };
@@ -200,31 +175,33 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   Future<void> _export() async {
     final entries = _entries(_span);
-    final text = toCsv(_ledger.accounts.resolve, entries);
+    final text = toCsv(_book.account, entries);
     final what = ' ${countOf(entries.length, CountUnit.entries)}紀錄的 CSV';
-    final backupManager = widget.backupManager;
+    final files = widget.book.reads.files;
+    final looks = widget.book.looks;
     final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
     void note(String words) {
       if (messenger != null) showNoteOn(messenger, words);
     }
 
-    if (backupManager == null) {
+    if (files == null) {
       await Clipboard.setData(ClipboardData(text: text));
       note('已複製$what');
       return;
     }
     try {
-      final saved = await backupManager.exportFile(_name(_span), text);
+      final saved = await files.exportFile(_name(_span), text);
       if (saved) note('已下載$what');
     } on Object catch (error) {
-      ErrorLog.instance.record('下載匯出檔', error);
-      note(problemNote('下載失敗', error));
+      // Kept in the app's error log by looks.record (ErrorLog.record).
+      looks.record('下載匯出檔', error);
+      note(looks.problemNote('下載失敗', error));
     }
   }
 
   Future<void> _pick({required bool first}) async {
-    final picked = await pickDate(
+    final picked = await widget.book.looks.pickDate(
       context,
       title: first ? '從哪天' : '到哪天',
       selected: first ? _from : _to,
@@ -249,7 +226,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     String sub(_Span span) => switch (span) {
       _Span.month => '${t.month} 月',
       _Span.year => t.month == 1 ? '1 月' : '1–${t.month} 月',
-      _Span.all => '${groupDigits(_ledger.entries.length)} 筆',
+      _Span.all => '${groupDigits(_book.entries.length)} 筆',
       _Span.custom => '選日期',
     };
     const names = {

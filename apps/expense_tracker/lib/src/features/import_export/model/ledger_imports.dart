@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:ledger_import_export/calc/import_file.dart'
     show CsvRead, Import, readCsvText, sliceDueOn;
 import 'package:ledger_import_export/model/import_book.dart';
+import 'package:ledger_import_export/model/import_reads.dart'
+    as reads
+    show addImport;
+import 'package:ledger_import_export/model/import_reads.dart' hide addImport;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/services/entry_validator.dart' show TradeRun;
@@ -155,13 +159,25 @@ final class _Trades implements TradeCheck {
   void add(Entry entry) => _run.add(entry);
 }
 
-/// Adds what [found] holds with [commands], its new accounts and categories
-/// with its entries, as one change; the [Undo] takes it back (D82).
-Undo addImport(EntryCommands commands, Import found) => commands.addAll(
-  found.entries,
-  accounts: found.accounts,
-  categories: found.categories,
-);
+/// The entries' [commands] as an import adds to them ([ImportWrites]).
+class LedgerImportWrites implements ImportWrites {
+  LedgerImportWrites(this.commands);
+
+  final EntryCommands commands;
+
+  @override
+  Undo addAll(
+    List<Entry> entries, {
+    List<Account> accounts = const [],
+    List<Category> categories = const [],
+  }) => commands.addAll(entries, accounts: accounts, categories: categories);
+}
+
+/// Adds what [found] holds with [commands] (the module's `addImport`), its
+/// new accounts and categories with its entries, as one change; the
+/// [Undo] takes it back (D82).
+Undo addImport(EntryCommands commands, Import found) =>
+    reads.addImport(LedgerImportWrites(commands), found);
 
 /// [readCsvText] on a worker isolate, as the import page reads a long
 /// file (`importCsvApart`'s `apart`).
