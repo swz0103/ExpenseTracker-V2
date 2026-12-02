@@ -322,4 +322,24 @@ void main() {
     );
     expect(unknownFields('market', {'odd': 1}), isNull);
   });
+
+  test('R84-9: a mark a later version knows reads as none and is kept as '
+      'written; one this version knows is read', () {
+    final json = entryToJson(
+      Entry(
+        id: 'e',
+        date: DateTime.utc(2026, 10, 3),
+        type: EntryType.expense,
+        amount: 80,
+        account: 'cash',
+        mark: EntryMark.readAsSpending,
+      ),
+    );
+    expect(unknownFields('entry', json), isNull);
+    expect(entryFromJson(json).mark, EntryMark.readAsSpending);
+    final later = {...json, 'mark': 'later'};
+    expect(entryFromJson(later).mark, isNull);
+    expect(unknownFields('entry', later), {'mark': 'later'});
+    expect(unknownFields('entry', {...json}..remove('mark')), isNull);
+  });
 }

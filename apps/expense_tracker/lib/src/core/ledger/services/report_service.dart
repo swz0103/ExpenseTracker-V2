@@ -282,6 +282,52 @@ final class ReportService {
   List<(String, int, int)> _tagStats() =>
       _tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));
 
+  /// The tag first on the latest entry that has one and counts today
+  /// ([countsOn]): 標籤與商家's cover. A 預定 entry is not the latest; of
+  /// a day's, the first written. Read from the month counts, as
+  /// [tagStats] (review 86, R86-3).
+  String? get latestTag => _cache.remember((
+    'latestTag',
+    _today(),
+  ), () => _tallies.latestTag(_today()));
+
+  /// Each tag in use under the year of its latest entry, latest years
+  /// first and, in a year, latest tags first; of a day's, the first
+  /// written first. Exception to as-of-today: an index of every tag, to
+  /// open each; a tag only on 預定 entries sits under their year.
+  List<(int, List<String>)> get tagsByYear =>
+      _cache.remember(('tagsByYear', _today()), () {
+        final last = _tallies.tagsLastWritten(_today());
+        final tags = last.keys.toList()
+          ..sort((a, b) => last[b]!.compareTo(last[a]!));
+        final years = <int, List<String>>{};
+        for (final tag in tags) {
+          (years[last[tag]!.year] ??= []).add(tag);
+        }
+        return List.unmodifiable([
+          for (final MapEntry(:key, :value) in years.entries)
+            (key, List<String>.unmodifiable(value)),
+        ]);
+      });
+
+  /// Every entry carrying [tag], newest first, 預定 ones too (each list
+  /// marks them): read from the month counts.
+  List<Entry> tagged(String tag) => _cache.remember(
+    ('tagged', tag, _today()),
+    () => List.unmodifiable(
+      _tallies.tagged(tag, _today()).toList()..sort(newestFirst(_entries)),
+    ),
+  );
+
+  /// The visits to [merchant], a name, newest first, 預定 ones too: read
+  /// from the month counts.
+  List<Entry> visitsTo(String merchant) => _cache.remember(
+    ('visitsTo', merchant, _today()),
+    () => List.unmodifiable(
+      _tallies.visits(merchant, _today()).toList()..sort(newestFirst(_entries)),
+    ),
+  );
+
   /// Every merchant with how many entries name it and their spending,
   /// most used first: worked out once per change of the entries. Those
   /// used alike, by spending, largest first ([merchantsBetween] from the

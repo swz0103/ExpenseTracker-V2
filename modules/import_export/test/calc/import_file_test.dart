@@ -107,7 +107,62 @@ void main() {
     expect(found.skipped, 0);
     final back = found.entries.single;
     expect(back.refundOf, 'b');
-    expect(found.doubtful, isEmpty);
+    // The same as the purchase, unmarked (R84-9): asked about, but read
+    // as its refund and ticked.
+    expect(found.doubtful[back.id], (
+      reason: importMaybeBookedWords,
+      other: null,
+    ));
+    expect(found.ticked, {back.id});
+  });
+
+  test('R84-9: spending a D147 build booked from a positive 支出 with no '
+      'mark is not taken back silently when the file is read again', () {
+    // Booked by that build: spending of the line, with no mark.
+    final flipped = _spent('f', 80, shop: '別家', note: '退貨');
+    final book = FakeBook(entries: [flipped]);
+    const text =
+        '日期,類型,金額,帳戶,分類,商家,備註\n'
+        '2026-10-03,支出,-30,現金,飲食日常,全聯,\n'
+        '2026-10-03,支出,80,現金,飲食日常,別家,退貨\n';
+    final again = _csv(book, text, signs: SpendingSigns.signed);
+    final odd = again.entries.singleWhere((e) => e.amount == 80);
+    expect(odd.refundOf, 'f');
+    expect(again.doubtful[odd.id]!.reason, importMaybeBookedWords);
+    expect(again.ticked, {odd.id});
+    // Only that line: the other is plain spending.
+    expect(again.doubtful, hasLength(1));
+    // Kept through a choice of lines, and dropped with its line.
+    expect(again.only({again.entries.indexOf(odd)}).ticked, {odd.id});
+    expect(again.only({}).ticked, isEmpty);
+    expect(again.readOtherWay({odd.id}).ticked, {odd.id});
+    // A note or an amount apart, or a 退款對象 named, is no such line.
+    for (final (entries, line) in [
+      ([_spent('f', 80, shop: '別家')], '2026-10-03,支出,80,現金,飲食日常,別家,退貨,'),
+      (
+        [_spent('f', 90, shop: '別家', note: '退貨')],
+        '2026-10-03,支出,80,現金,飲食日常,別家,退貨,',
+      ),
+      ([flipped], '2026-10-03,支出,80,現金,飲食日常,別家,退貨,f'),
+    ]) {
+      final found = _csv(
+        FakeBook(entries: entries),
+        '日期,類型,金額,帳戶,分類,商家,備註,退款對象\n$line\n',
+        signs: SpendingSigns.signed,
+      );
+      expect(found.entries.single.refundOf, 'f', reason: line);
+      expect(found.doubtful, isEmpty, reason: line);
+      expect(found.ticked, isEmpty, reason: line);
+    }
+    // Marked by this version, it is left out as in the book (review 80,
+    // 1), as before.
+    final marked = _csv(
+      FakeBook(entries: [flipped.withLinks(mark: EntryMark.readAsSpending)]),
+      text,
+      signs: SpendingSigns.signed,
+    );
+    expect(marked.entries.single.amount, 30);
+    expect(marked.skipped, 1);
   });
 
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '

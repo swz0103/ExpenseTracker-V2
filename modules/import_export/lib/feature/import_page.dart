@@ -130,7 +130,9 @@ class _ImportPageState extends State<ImportPage> {
       _leftAsDoubtful.clear();
       _otherWay.clear();
       for (final (i, e) in found.entries.indexed) {
-        if (found.doubtful.containsKey(e.id) && _left.add(found.lineOf(i))) {
+        if (found.doubtful.containsKey(e.id) &&
+            !found.ticked.contains(e.id) &&
+            _left.add(found.lineOf(i))) {
           _leftAsDoubtful.add(found.lineOf(i));
         }
       }
