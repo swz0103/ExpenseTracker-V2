@@ -278,18 +278,76 @@ final class BalanceService {
   /// again (with 100,000 entries, every account was rebuilt per save).
   final _built = <String, (int, Account, _Running)>{};
 
-  /// [_Running] for [id], built once per change of its own entries and
-  /// only for an account asked about, from them already in date order.
+  /// [_Running] for [id], only for an account asked about: built from
+  /// its entries already in date order the first time, then brought up
+  /// to date with each change of them ([EntryReader.changesOf]), a change
+  /// costing the changes dated after it rather than every entry of the
+  /// account (review 93, R93-1: 36 ms a save at 100,000 entries). Built
+  /// again when the changes were not followed, or one of them is a
+  /// purchase in instalments or a card's refund, billed apart
+  /// ([_buildRunning]).
   _Running _runningOf(String id) {
     final own = _accounts.resolve(id);
     final version = _entries.versionOf(id);
     if (_built[id] case (final was, final from, final kept)
-        when was == version && identical(from, own)) {
-      return kept;
+        when identical(from, own)) {
+      if (was == version) return kept;
+      if (_entries.changesOf(id, was) case final changes?
+          when _patch(kept, changes, id, own)) {
+        _built[id] = (version, own, kept);
+        return kept;
+      }
     }
     final running = _buildRunning(id, own);
     _built[id] = (version, own, running);
     return running;
+  }
+
+  /// Brings [running], [id]'s as it stood, up to date with [changes], as
+  /// [_buildRunning] would build it from the entries now: each entry's
+  /// effect added on its day or taken away from it. False, with [running]
+  /// left as it was, when one of them is billed apart (a purchase in
+  /// instalments, a card's refund, which may cancel some) or its effect
+  /// is not found to take away: [running] is built again then.
+  bool _patch(
+    _Running running,
+    List<EntryChange> changes,
+    String id,
+    Account own,
+  ) {
+    final effects = <(int, int, bool)>[];
+    for (final (:entry, :added) in changes) {
+      final from = entry.account == id;
+      final into = entry.type == EntryType.transfer && entry.to == id;
+      if (!from && !into) continue;
+      if (entry.type == EntryType.expense && entry.installments > 1) {
+        if (from) return false;
+        continue;
+      }
+      if (from && entry.refundOf != null && own.kind == AccountKind.card) {
+        return false;
+      }
+      effects.add((
+        entry.date.microsecondsSinceEpoch,
+        _effectOn(own, entry, id, entry.date),
+        added,
+      ));
+    }
+    // Every removal found before any change is made.
+    final undo = <void Function()>[];
+    for (final (day, change, added) in effects) {
+      if (added) {
+        undo.add(running.add(day, change));
+      } else if (running.take(day, change) case final back?) {
+        undo.add(back);
+      } else {
+        for (final step in undo.reversed) {
+          step();
+        }
+        return false;
+      }
+    }
+    return true;
   }
 
   _Running _buildRunning(String id, Account own) {
@@ -536,6 +594,47 @@ final class _Running {
         DateTime.fromMicrosecondsSinceEpoch(days[i], isUtc: true),
         totals[i] - (i == 0 ? 0 : totals[i - 1]),
       );
+    }
+  }
+
+  /// Adds a change of [change] on [day] (microseconds), after those
+  /// already on that day, and returns what takes it away again.
+  void Function() add(int day, int change) {
+    final at = _firstAtOrAfter(day + 1);
+    days.insert(at, day);
+    totals.insert(at, (at == 0 ? 0 : totals[at - 1]) + change);
+    _shift(at + 1, change);
+    return () {
+      days.removeAt(at);
+      totals.removeAt(at);
+      _shift(at, -change);
+    };
+  }
+
+  /// Takes away a change of [change] on [day] (microseconds), the last of
+  /// that day's, and returns what puts it back; null when that day has
+  /// none.
+  void Function()? take(int day, int change) {
+    final first = _firstAtOrAfter(day);
+    for (var at = _firstAtOrAfter(day + 1) - 1; at >= first; at--) {
+      if (totals[at] - (at == 0 ? 0 : totals[at - 1]) != change) continue;
+      days.removeAt(at);
+      totals.removeAt(at);
+      _shift(at, -change);
+      return () {
+        days.insert(at, day);
+        totals.insert(at, (at == 0 ? 0 : totals[at - 1]) + change);
+        _shift(at + 1, change);
+      };
+    }
+    return null;
+  }
+
+  /// Adds [change] to every total from [from] on.
+  void _shift(int from, int change) {
+    if (change == 0) return;
+    for (var i = from; i < totals.length; i++) {
+      totals[i] += change;
     }
   }
 

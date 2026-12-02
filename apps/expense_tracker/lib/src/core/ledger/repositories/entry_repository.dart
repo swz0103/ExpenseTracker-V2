@@ -80,7 +80,20 @@ abstract interface class EntryReader {
   /// way not followed entry by entry: what was worked out for [account]
   /// alone still holds while it stays the same.
   int versionOf(String account);
+
+  /// The entries of [account] added and taken away since its
+  /// [versionOf] was [since], in the order it happened (a change in
+  /// place is the old entry taken away, then the new one added): what a
+  /// figure kept for [account] alone is brought up to date by. Null when
+  /// they were not followed one by one (the book changed in a way not
+  /// followed entry by entry, or too many changes ago), so the figure is
+  /// worked out again.
+  List<EntryChange>? changesOf(String account, int since);
 }
+
+/// An entry added to the book or taken away from it
+/// ([EntryReader.changesOf]).
+typedef EntryChange = ({Entry entry, bool added});
 
 /// The order every list of entries is shown in, newest first: by day,
 /// then the later written first (D76), as [EntryReader.orderOf] keeps it.
@@ -255,17 +268,45 @@ final class EntryRepository implements EntryReader {
   /// Changes to the entries of each account, followed one by one.
   final _changes = <String, int>{};
 
-  void _touch(Entry e) {
-    _changes[e.account] = (_changes[e.account] ?? 0) + 1;
-    final to = e.to;
-    if (to != null) _changes[to] = (_changes[to] ?? 0) + 1;
+  /// The latest changes to the entries of each account, each with the
+  /// count of [_changes] it made: at least [_logged] of them, for
+  /// [changesOf].
+  final _logs = <String, List<(int, EntryChange)>>{};
+
+  /// How many changes of an account [changesOf] can at least follow.
+  static const _logged = 64;
+
+  /// Notes that [e] was [added] or taken away.
+  void _touch(Entry e, {required bool added}) {
+    for (final account in _accountsOf(e)) {
+      final count = (_changes[account] ?? 0) + 1;
+      _changes[account] = count;
+      final log = _logs[account] ??= [];
+      log.add((count, (entry: e, added: added)));
+      if (log.length >= 2 * _logged) log.removeRange(0, log.length - _logged);
+    }
   }
 
   @override
   int versionOf(String account) => _generation << 32 | (_changes[account] ?? 0);
 
+  @override
+  List<EntryChange>? changesOf(String account, int since) {
+    if (since >> 32 != _generation) return null;
+    final from = since & 0xffffffff;
+    final now = _changes[account] ?? 0;
+    if (from == now) return const [];
+    final log = _logs[account];
+    if (from > now || log == null || log.first.$1 > from + 1) return null;
+    return [
+      for (final (count, change) in log)
+        if (count > from) change,
+    ];
+  }
+
   void _discard() {
     _generation++;
+    _logs.clear();
     _seqs = null;
     _months = null;
     _accounts = null;
@@ -342,7 +383,7 @@ final class EntryRepository implements EntryReader {
   /// Notes that [e], now last in the list with its place last in
   /// [_orders], has been added.
   void _noteAdded(Entry e) {
-    _touch(e);
+    _touch(e, added: true);
     if (_ordered) {
       final seqs = _seqs;
       if (seqs == null || seqs.containsKey(e)) return _discard();
@@ -364,7 +405,9 @@ final class EntryRepository implements EntryReader {
   /// they were.
   void _noteRemoved(List<Entry> gone) {
     if (gone.isEmpty) return;
-    gone.forEach(_touch);
+    for (final e in gone) {
+      _touch(e, added: false);
+    }
     if (_ordered) {
       final seqs = _seqs;
       if (seqs == null) return _discard();
@@ -440,8 +483,8 @@ final class EntryRepository implements EntryReader {
     // back to.
     _kept.remove(entry.id);
     if (old.id != entry.id) _kept[old.id] = _orders[index];
-    _touch(old);
-    _touch(entry);
+    _touch(old, added: false);
+    _touch(entry, added: true);
     if (identical(old, entry)) return;
     if (_ordered) {
       final seqs = _seqs;
@@ -561,7 +604,7 @@ final class EntryRepository implements EntryReader {
       if (_orders.last >= _next) _next = _orders.last + 1;
       return _discard();
     }
-    _touch(element);
+    _touch(element, added: true);
     if (_ordered) {
       final seqs = _seqs;
       if (seqs == null || seqs.containsKey(element)) return _discard();
