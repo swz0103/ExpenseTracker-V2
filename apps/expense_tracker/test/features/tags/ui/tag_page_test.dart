@@ -2,6 +2,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
 import 'package:design/display/date.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/visit_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -292,7 +293,10 @@ void main() {
     // Not been yet: 0 visits and the day it is planned for (R97-3).
     expect(
       find.text(
-        '還沒去過 · 預定 ${formatMd(ledger.today.add(const Duration(days: 20)))}',
+        visitsLine(
+          today: ledger.today,
+          next: ledger.today.add(const Duration(days: 20)),
+        ),
       ),
       findsOneWidget,
     );
