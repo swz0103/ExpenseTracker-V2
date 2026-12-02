@@ -28,16 +28,28 @@ final class CardScheduleChange {
 /// The issuer's actual dates for one statement, when they differ from the
 /// schedule.
 final class CardCycleOverride {
+  /// [scheduledClose] closing on [closesOn] instead, a week either way at
+  /// most ([maxShiftDays]); a close [joined] into the next on new billing
+  /// days (R59 #2) may move as far as that one may: [maxJoinedShiftDays].
   CardCycleOverride({
     required this.scheduledClose,
     required this.closesOn,
     required this.dueOn,
+    bool joined = false,
   }) {
     final shift = _utc(closesOn).difference(_utc(scheduledClose)).inDays.abs();
-    if (shift > 7 || closesOn.compareTo(dueOn) >= 0) {
+    if (shift > (joined ? maxJoinedShiftDays : maxShiftDays) ||
+        closesOn.compareTo(dueOn) >= 0) {
       throw const CreditCardException(CreditCardError.invalidInput);
     }
   }
+
+  /// How far a bank moves a close, around a holiday.
+  static const maxShiftDays = 7;
+
+  /// How far a close joined into the next may move: the week to the next
+  /// (R59 #2), and that one's week (review 104 #4).
+  static const maxJoinedShiftDays = 14;
 
   final BusinessDate scheduledClose;
   final BusinessDate closesOn;

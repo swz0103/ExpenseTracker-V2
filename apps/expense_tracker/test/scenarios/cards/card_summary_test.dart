@@ -847,6 +847,8 @@ void main() {
     for (final (picked, label) in [
       (DateTime.utc(2026, 4, 3), 'two days earlier'),
       (DateTime.utc(2026, 4, 1), 'four days earlier'),
+      (DateTime.utc(2026, 4, 7), 'two days later (review 104 #4)'),
+      (DateTime.utc(2026, 4, 11), 'to the day before the old due day'),
     ]) {
       test(label, () {
         var now = DateTime.utc(2026, 3, 25);
@@ -881,7 +883,7 @@ void main() {
         expect(joined.nextClose, DateTime.utc(2026, 4, 5));
         expect(ledger.account('card').closeMoveRange(joined.scheduledClose), (
           DateTime.utc(2026, 3, 29),
-          DateTime.utc(2026, 4, 5),
+          DateTime.utc(2026, 4, 11),
         ));
         ledger.accountCommands.moveClose('card', joined.scheduledClose, picked);
         expect(summary().nextClose, picked);
@@ -889,7 +891,8 @@ void main() {
         // new days have: still the one statement, the next a month on.
         for (final day in [
           picked.add(const Duration(days: 1)),
-          DateTime.utc(2026, 4, 7),
+          if (picked.isBefore(DateTime.utc(2026, 4, 7)))
+            DateTime.utc(2026, 4, 7),
         ]) {
           now = day;
           ledger.checkDay();
