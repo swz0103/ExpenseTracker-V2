@@ -403,6 +403,34 @@ void main() {
       expect(book.entries.where((e) => e.refundOf == 'f'), isEmpty);
     });
 
+    testWidgets('R97-5: the note counts the marks the book took', (
+      tester,
+    ) async {
+      final held = Entry(
+        id: 'f',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.expense,
+        amount: 45,
+        account: 'cash',
+        category: '飲食日常',
+        merchant: '測試小舖',
+      );
+      book.entries.add(held);
+      await pasted(tester, signed);
+      await tester.tap(find.textContaining(importMaybeBookedWords(held)));
+      await tester.pumpAndSettle();
+      // Marked meanwhile, on another device say: this import marks none.
+      book.entries[book.entries.indexOf(held)] = held.withLinks(
+        mark: EntryMark.invoice,
+      );
+      await tap(tester, '匯入 3 筆');
+      expect(find.text(importDoneWords(3, 0)), findsOneWidget);
+      expect(
+        book.entries.singleWhere((e) => e.id == 'f').mark,
+        EntryMark.invoice,
+      );
+    });
+
     testWidgets('R94-2: with only answers to keep, the button and the note '
         'say so, not 匯入 0 筆', (tester) async {
       final held = Entry(
