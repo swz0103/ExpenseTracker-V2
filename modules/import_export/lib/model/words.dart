@@ -327,3 +327,8 @@ abstract final class ImportLineWords {
 
 /// An amount in [column] not read, for [why].
 String unreadableColumnWords(String column, String why) => '$column看不懂：$why';
+
+/// What a copy of an export that failed is recorded as, and what the
+/// person is told (review 100, R100-4).
+const exportCopyStep = '複製匯出檔';
+const exportCopyFailedWords = '複製失敗';
