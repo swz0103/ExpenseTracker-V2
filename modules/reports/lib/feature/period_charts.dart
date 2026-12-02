@@ -47,8 +47,10 @@ class PeriodBars extends StatelessWidget {
 
   /// Chooses the stretch under [x], one begun, while dragging.
   void _follow(double x, double width) {
+    // None to choose: nothing to clamp to (review 92, R92-8).
+    if (buckets.isEmpty) return;
     final i = (x / width * buckets.length).floor().clamp(0, buckets.length - 1);
-    if (buckets.isEmpty || buckets[i].ahead || i == selected) return;
+    if (buckets[i].ahead || i == selected) return;
     onSelect(i);
   }
 
@@ -127,7 +129,7 @@ class _BarsPainter extends CustomPainter {
           (b.income, markOf(AppColors.positive)),
           (b.expense, markOf(AppColors.negative)),
         ].indexed) {
-          final h = plot * value / largest * grow;
+          final h = barHeight(value, largest, plot) * grow;
           final left = k == 0 ? x - bar - 1 : x + 1;
           canvas.drawRRect(
             RRect.fromLTRBAndCorners(
@@ -199,3 +201,10 @@ class _BarsPainter extends CustomPainter {
       old.selected != selected ||
       old.grow != grow;
 }
+
+/// The height of a bar of [value] in a plot of [plot] whose tallest bar
+/// is [largest]: none below nothing, so a stretch whose refunds of earlier
+/// purchases outweigh its spending (D65) draws no bar below the baseline
+/// (review 92, R92-8).
+double barHeight(int value, int largest, double plot) =>
+    largest <= 0 ? 0 : plot * max(0, value) / largest;

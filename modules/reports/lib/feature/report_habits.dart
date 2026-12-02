@@ -218,7 +218,11 @@ List<Widget> weekdaysSection(Report report) {
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 96 * (days.fold(0, (s, d) => s + d) / 7 / most),
+                  // Inside the box, refunds outweighing a day's spending
+                  // or not (review 92, R92-8).
+                  bottom:
+                      96 *
+                      (days.fold(0, (s, d) => s + d) / 7 / most).clamp(0, 1),
                   child: CustomPaint(
                     size: const Size(double.infinity, 1),
                     painter: DashesPainter(AppColors.muted),
