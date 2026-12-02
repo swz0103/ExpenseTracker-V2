@@ -10,10 +10,11 @@ import 'package:ledger_import_export/model/import_book.dart';
 
 import '../../../support/seeded_book.dart' as seeded;
 
-/// The export as it was before review 86 (R86-1): every span but a month
-/// a pass over the whole book, written on the screen's isolate with the
-/// book's own reads of its accounts. The golden the export apart is held
-/// to, byte for byte.
+/// The export as it was before review 86 (R86-1): every span a pass over
+/// the whole book, written on the screen's isolate with the book's own
+/// reads of its accounts. The golden the export apart is held to, byte
+/// for byte. A month is each day in the order written, as a year is
+/// (review 91, R91-5: it was the later written first).
 String _before(
   ImportBook book,
   ExportSpan span, {
@@ -24,7 +25,10 @@ String _before(
   bool within(DateTime d) =>
       !dayOf(d).isBefore(dayOf(from)) && !dayOf(d).isAfter(dayOf(to));
   final entries = switch (span) {
-    ExportSpan.month => book.inMonth(t.year, t.month),
+    ExportSpan.month => [
+      for (final e in book.entries)
+        if (e.date.year == t.year && e.date.month == t.month) e,
+    ],
     ExportSpan.year => [
       for (final e in book.entries)
         if (e.date.year == t.year) e,
