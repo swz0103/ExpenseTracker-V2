@@ -65,6 +65,37 @@ void main() {
     }
   });
 
+  test('core needs no module: a module may be removed without breaking '
+      'it (review 86, R86-4)', () {
+    // Every module package, by the name its pubspec gives it.
+    final modules = {
+      for (final m in Directory('../../modules').listSync())
+        if (File('${m.path}/pubspec.yaml').existsSync())
+          RegExp(
+            r'^name: (\S+)',
+            multiLine: true,
+          ).firstMatch(File('${m.path}/pubspec.yaml').readAsStringSync())![1]!,
+    };
+    expect(modules, containsAll(['ledger_loans', 'ledger_reports']));
+    final directive = RegExp(
+      r'''^(?:import|export) 'package:([a-z_]+)/([^']+)'.*;''',
+      multiLine: true,
+    );
+    final found = <String>{};
+    for (final file in imports.keys) {
+      if (!file.startsWith(Layout.coreDir)) continue;
+      for (final m in directive.allMatches(File(file).readAsStringSync())) {
+        if (modules.contains(m[1])) found.add('$file -> ${m[1]}/${m[2]}');
+      }
+    }
+    // What core still takes from the budgets and recurring modules, which
+    // moved with these in core (architecture.md, 模組 4 and 5): their
+    // records, kept by core's repositories, and the budget figures the
+    // ledger offers. It may only shrink: a new one fails, and one gone
+    // must be taken off.
+    expect(found, coreModuleImportsYetToMove, reason: 'core imports modules');
+  });
+
   test('features do not reach into how the app is put together', () {
     for (final MapEntry(key: file, value: uris) in imports.entries) {
       if (!file.startsWith(Layout.featuresDir)) continue;
@@ -408,3 +439,13 @@ void main() {
     expect(excused, ceilings.keys.toSet(), reason: 'a ceiling left behind');
   });
 }
+
+/// Each import of a module package left in core, as `file -> package/path`
+/// (review 86, R86-4): only ever fewer.
+const coreModuleImportsYetToMove = {
+  'lib/src/core/ledger/ledger.dart -> ledger_budgets/calc/budget_service.dart',
+  'lib/src/core/ledger/models/models.dart -> ledger_budgets/model/budget.dart',
+  'lib/src/core/ledger/models/models.dart -> ledger_recurring/model/recurring.dart',
+  'lib/src/core/ledger/services/ledger_budget_spending.dart -> ledger_budgets/model/budget_reads.dart',
+  'lib/src/core/navigation/nav.dart -> ledger_recurring/model/page_ids.dart',
+};

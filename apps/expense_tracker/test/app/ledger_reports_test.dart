@@ -2,6 +2,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/ledger_book.dart';
 import 'package:expense_tracker/src/app/ledger_reports.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_reports/calc/period_tally.dart';
 
 /// The reports module reads the book through LedgerReports: each read is
 /// the one service's that decides it, so the module's figures are the
@@ -14,8 +15,12 @@ void main() {
 
   test('each read is the ledger service that decides it', () {
     final tally = reads.tallyBetween(from, today);
-    final app = ledger.reportService.tallyBetween(from, today);
-    expect((tally.income, tally.expense), (app.income, app.expense));
+    final month = PeriodTally.of([
+      for (final e in ledger.entries.inMonth(today.year, today.month))
+        if (!e.date.isAfter(today)) e,
+    ], today);
+    expect((tally.income, tally.expense), (month.income, month.expense));
+    expect(tally.count, month.count);
     expect(
       reads.totalsBetween(from, today),
       ledger.reportService.totalsBetween(from, today),
