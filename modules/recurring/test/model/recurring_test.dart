@@ -67,4 +67,42 @@ void main() {
       DateTime.utc(2026, 11, 13),
     ]);
   });
+
+  test('R90-1: the month of its first day from a day, and from its start', () {
+    final yearly = Recurring(
+      id: 'y',
+      name: 'y',
+      amount: 1,
+      day: 10,
+      account: 'a',
+      category: 'c',
+      unit: RepeatUnit.year,
+      start: DateTime.utc(2025, 3, 10),
+    );
+    expect(yearly.startMonth, DateTime.utc(2025, 3));
+    expect(
+      yearly.firstMonthFrom(DateTime.utc(2025, 4, 1)),
+      DateTime.utc(2026, 3),
+    );
+    final ended = Recurring(
+      id: 'e',
+      name: 'e',
+      amount: 1,
+      day: 5,
+      account: 'a',
+      category: 'c',
+      start: DateTime.utc(2025, 1, 5),
+      end: DateTime.utc(2025, 2, 5),
+    );
+    expect(ended.firstMonthFrom(DateTime.utc(2025, 3, 1)), isNull);
+    const old = Recurring(
+      id: 'o',
+      name: 'o',
+      amount: 1,
+      day: 5,
+      account: 'a',
+      category: 'c',
+    );
+    expect(old.startMonth, isNull);
+  });
 }

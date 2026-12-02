@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:core/time/calendar_day.dart' show BusinessDate;
+
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
@@ -105,3 +107,25 @@ Map<String, List<String>> upgradeRecords(
         ]..sort(),
       },
 };
+
+/// [records] as book step 8 leaves them (R90-1): each recurring item with
+/// no first month and a start is given the month of its first day due
+/// from its start. A book step, unlike a record's upgrade, reads the book
+/// as a whole, so [upgradeRecords] leaves it to this.
+Map<String, List<String>> withFirstAskedMonths(
+  Map<String, List<String>> records,
+) => {
+  for (final MapEntry(key: kind, value: rows) in records.entries)
+    kind: kind != 'recurring'
+        ? rows
+        : ([for (final row in rows) _asked(row)]..sort()),
+};
+
+String _asked(String row) {
+  final json = jsonDecode(row) as Map<String, Object?>;
+  if (json['firstDue'] != null) return row;
+  final month = recurringFromJson(json).startMonth;
+  if (month == null) return row;
+  final first = BusinessDate(month.year, month.month, 1).toString();
+  return _canonical({...json, 'firstDue': first});
+}

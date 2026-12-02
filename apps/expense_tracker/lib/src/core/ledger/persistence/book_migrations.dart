@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'dart:math' show max;
 
 import 'package:core/foundation_values.dart' show PublicId;
+import 'package:core/time/calendar_day.dart' show BusinessDate;
 import 'package:ledger_entries/model.dart'
     show Entry, EntryMark, EntryType, homeCode;
 import 'package:ledger_entries/rules.dart' show refundShare;
+import 'package:ledger_recurring/model/recurring.dart';
 import 'package:storage/storage.dart';
 
 import 'codec/category_refs.dart';
@@ -43,6 +45,7 @@ const List<BookStep> bookSteps = [
   _trashedRefundsMirrorPurchases,
   _loanStarts,
   _firstDueMonths,
+  _firstAskedMonths,
 ];
 
 /// The version this app brings every book it opens up to.
@@ -447,6 +450,65 @@ void _firstDueMonths(EncryptedDatabase store, RowWriter w) {
       row.id,
       jsonEncode({...json, 'firstDue': '${day.substring(0, 7)}-01'}),
     );
+  }
+}
+
+/// Version 7 to 8 (R90-1): each recurring item still without a first
+/// month (never booked) is given the month of its first day due from its
+/// start, so it no longer rolls forward with today: an item never booked
+/// was asked for from this month only, and lost its first period, missed,
+/// as the month turned. A book keeps no day an item was made, and the
+/// start is the day it was made unless the person chose one, so no period
+/// it was ever asked for is lost; one whose start was set back before the
+/// day it was made asks for those months too. An item with no start (kept
+/// before items had one), or one that never falls due, is left, and asked
+/// for from this month as before.
+void _firstAskedMonths(EncryptedDatabase store, RowWriter w) {
+  final shelf = Collection.recurring.name;
+  for (final row in store.rows(shelf: shelf)) {
+    final json = readableRecord(row.body);
+    if (json == null || json['firstDue'] != null) continue;
+    final first = _firstMonthOf(json);
+    if (first == null) continue;
+    final month = BusinessDate(first.year, first.month, 1).toString();
+    w.put(shelf, row.id, jsonEncode({...json, 'firstDue': month}));
+  }
+}
+
+/// The month of the first day the item kept as [json] falls due from its
+/// start; null for one with no start, or that cannot be read (left as it
+/// is, as every step leaves a row it cannot read).
+DateTime? _firstMonthOf(Map<String, Object?> json) {
+  final day = json['day'];
+  final unit = RepeatUnit.values.asNameMap()[json['unit'] ?? 'month'];
+  final every = json['every'] ?? 1;
+  final start = _dayOf(json['start']);
+  if (day is! int || unit == null || every is! int || start == null) {
+    return null;
+  }
+  return Recurring(
+    id: '',
+    name: '',
+    amount: 0,
+    day: day,
+    account: '',
+    category: '',
+    unit: unit,
+    every: every,
+    start: start,
+    end: _dayOf(json['end']),
+  ).startMonth;
+}
+
+/// The day kept as [text] (2026-11-05), at midnight UTC; null for none,
+/// or one that cannot be read.
+DateTime? _dayOf(Object? text) {
+  if (text is! String) return null;
+  try {
+    return BusinessDate.parse(text).asUtcMidnight;
+  } on FormatException {
+    // A day this app cannot read: the row is left as it is.
+    return null;
   }
 }
 
