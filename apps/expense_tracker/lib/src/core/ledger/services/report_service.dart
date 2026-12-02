@@ -312,21 +312,48 @@ final class ReportService {
   );
 
   /// Every merchant spent at, most used first ([merchantStats]), then
-  /// those only on 預定 entries in the order first written: the names to
-  /// list, open and merge into (review 94, R94-5), as [tags] for tags. A
-  /// name only on income that counts (an imported salary's 公司) is no
-  /// merchant spent at and not one still to come: left out, not shown as
-  /// 0 visits (review 97, R97-2).
+  /// those with no spending yet and some on 預定 entries, in the order
+  /// first written: the names the 商家 tab lists and opens (review 94,
+  /// R94-5), as [tags] for tags. A name with no spending, 預定 or not (an
+  /// imported salary's 公司), is not shown as 0 visits (review 97,
+  /// R97-2); one with income and a 預定 purchase is (review 100, R100-5).
   List<String> get merchants => _cache.remember(('merchants', _today()), () {
     final used = [for (final (name, _, _) in merchantStats) name];
     final counted = used.toSet();
+    final planned = _plannedSpendingAt();
     return List<String>.unmodifiable([
       ...used,
-      for (final MapEntry(key: name, value: uses)
-          in _tallies.merchantUses(_today()).entries)
-        if (uses == 0 && !counted.contains(name)) name,
+      for (final name in _tallies.merchantUses(_today()).keys)
+        if (!counted.contains(name) && planned.contains(name)) name,
     ]);
   });
+
+  /// Every merchant written on any entry, the order first written: the
+  /// names a rename merges into and 合併到 offers (review 100, R100-5).
+  List<String> get merchantNames => _cache.remember((
+    'merchantNames',
+    _today(),
+  ), () => List<String>.unmodifiable(_tallies.merchantUses(_today()).keys));
+
+  /// The merchants of the spending on 預定 entries: read from the months
+  /// from today's on, the newest first, those of the past left unread.
+  Set<String> _plannedSpendingAt() {
+    final today = _today();
+    final found = <String>{};
+    // Exception to as-of-today: only what is still to come is wanted.
+    for (final month in _entries.newestMonths) {
+      // A month is newest first: its first entry is its latest.
+      if (month.isEmpty) continue;
+      if (!month.first.date.isAfter(today)) break;
+      for (final e in month) {
+        if (countsOn(e.date, today)) break;
+        if (e.type == EntryType.expense && e.merchant.isNotEmpty) {
+          found.add(e.merchant);
+        }
+      }
+    }
+    return found;
+  }
 
   /// Every tag in use, most used first ([tagStats]), then those only on
   /// 預定 entries: the names offered to pick from.
