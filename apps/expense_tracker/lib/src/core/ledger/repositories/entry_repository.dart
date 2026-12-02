@@ -178,8 +178,7 @@ final class EntryRepository implements EntryReader {
   final _log = EntryChangeLog();
 
   /// Notes that [e] was [added] or taken away.
-  void _touch(Entry e, {required bool added}) =>
-      _log.note(e, _accountsOf(e), added: added);
+  void _touch(Entry e, {required bool added}) => _log.note(e, added: added);
 
   @override
   int versionOf(String account) => _log.versionOf(account, _generation);

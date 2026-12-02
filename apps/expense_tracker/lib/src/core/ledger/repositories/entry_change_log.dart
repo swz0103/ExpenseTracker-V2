@@ -8,12 +8,8 @@ import 'entry_reader.dart' show EntryChange, EntryReader;
 /// running balance or a stock's holdings follow a save rather than being
 /// worked out again from every entry.
 final class EntryChangeLog {
-  /// Changes to the entries of each account, counted.
-  final _counts = <String, int>{};
-
-  /// The latest changes to the entries of each account, each with the
-  /// count of [_counts] it made: at least [_kept] of them.
-  final _logs = <String, List<(int, EntryChange)>>{};
+  /// Each account's changes: how many, and the latest of them.
+  final _logs = <String, _AccountLog>{};
 
   /// How many changes of an account [since] can at least follow.
   static const _kept = 64;
@@ -24,21 +20,22 @@ final class EntryChangeLog {
   /// The count of [_stockCount] each stock's entries last changed at.
   final _stockChanged = <String, int>{};
 
-  /// Notes that [e], of [accounts] (each once), was [added] or taken
-  /// away.
-  void note(Entry e, Iterable<String> accounts, {required bool added}) {
+  /// Notes that [e] was [added] or taken away: on the account it is paid
+  /// from and the one it goes to, each once. Nothing allocated per
+  /// change but the room its lists grow by, so a batch of 20,000 (a
+  /// merchant renamed) costs about what counting them did
+  /// (`batch_write_gate`).
+  void note(Entry e, {required bool added}) {
     if (e.holding case final code?) _stockChanged[code] = ++_stockCount;
-    for (final account in accounts) {
-      final count = (_counts[account] ?? 0) + 1;
-      _counts[account] = count;
-      final log = _logs[account] ??= [];
-      log.add((count, (entry: e, added: added)));
-      if (log.length >= 2 * _kept) log.removeRange(0, log.length - _kept);
+    (_logs[e.account] ??= _AccountLog()).note(e, added);
+    final to = e.to;
+    if (to != null && to != e.account) {
+      (_logs[to] ??= _AccountLog()).note(e, added);
     }
   }
 
   /// How many changes [account]'s entries had.
-  int countOf(String account) => _counts[account] ?? 0;
+  int countOf(String account) => _logs[account]?.count ?? 0;
 
   /// How many changes the entries naming a stock had.
   int get stockCount => _stockCount;
@@ -46,13 +43,15 @@ final class EntryChangeLog {
   /// The changes of [account] after its [countOf] was [from], in order;
   /// null when they are no longer all kept.
   List<EntryChange>? since(String account, int from) {
-    final now = countOf(account);
-    if (from == now) return const [];
     final log = _logs[account];
-    if (from > now || log == null || log.first.$1 > from + 1) return null;
+    final now = log?.count ?? 0;
+    if (from == now) return const [];
+    if (log == null || from > now || log.forgotten || log.first > from + 1) {
+      return null;
+    }
     return [
-      for (final (count, change) in log)
-        if (count > from) change,
+      for (var i = from + 1 - log.first; i < log.entries.length; i++)
+        (entry: log.entries[i], added: log.added[i]),
     ];
   }
 
@@ -88,7 +87,11 @@ final class EntryChangeLog {
 
   /// Lets the changes kept go: a change not followed one by one makes
   /// them of no use.
-  void forget() => _logs.clear();
+  void forget() {
+    for (final log in _logs.values) {
+      log.forget();
+    }
+  }
 }
 
 /// A version of the entries ([EntryReader.versionOf],
@@ -121,4 +124,38 @@ abstract final class EntryVersion {
 
   /// The count of [version], as [pack] took it.
   static int countOf(int version) => version % counts;
+}
+
+/// One account's changes: how many it had ([count]), and the latest of
+/// them, each entry beside whether it was added, the first of them the
+/// [first]th change. Kept in two lists, not a record a change, so noting
+/// one allocates nothing.
+final class _AccountLog {
+  var count = 0;
+  var first = 1;
+  final entries = <Entry>[];
+  final added = <bool>[];
+
+  /// Whether the changes kept were let go since the last noted.
+  var forgotten = false;
+
+  void note(Entry e, bool isAdded) {
+    count++;
+    if (forgotten) {
+      forgotten = false;
+      entries.clear();
+      added.clear();
+      first = count;
+    }
+    entries.add(e);
+    added.add(isAdded);
+    if (entries.length >= 2 * EntryChangeLog._kept) {
+      final drop = entries.length - EntryChangeLog._kept;
+      entries.removeRange(0, drop);
+      added.removeRange(0, drop);
+      first += drop;
+    }
+  }
+
+  void forget() => forgotten = true;
 }
