@@ -1,6 +1,6 @@
 import 'package:ledger_recurring/model/recurring_reads.dart';
 
-import '../../../core/ledger/ledger.dart';
+import '../core/ledger/ledger.dart';
 
 /// The recurring module's reads and changes ([RecurringBook]) over the
 /// app's ledger: its items as the ledger keeps them, the recurring

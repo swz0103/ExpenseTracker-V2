@@ -25,7 +25,7 @@ import '../features/backup/model/backup_manager.dart';
 import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
-import '../features/recurring/model/ledger_recurring.dart';
+import 'ledger_recurring.dart';
 import 'ledger_import_reads.dart';
 import 'ledger_reports.dart';
 import 'ledger_book.dart';
