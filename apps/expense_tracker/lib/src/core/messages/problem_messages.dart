@@ -52,7 +52,10 @@ String? actionableProblem(Object error) => switch (error) {
     '${endSentence(goneForGoodNote(count))}'
         '${actionableProblem(also) ?? failureNote('其他的沒有復原')}',
   GoneForGood(:final count) => goneForGoodNote(count),
-  StayedInBook(:final count) => stayedInBookNote(count),
+  StayedInBook(:final count, :final marks) => stayedInBookNote(
+    count,
+    marks: marks,
+  ),
   NameTaken() => '這個分類名稱已經有了，或是保留給「全部支出」「轉帳」等用途',
   MoneyException(code: MoneyError.precision) => '金額的小數位數太多',
   MoneyException() => '請輸入有效的金額',

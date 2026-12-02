@@ -36,10 +36,17 @@ String stayedInTrashNote(int count) =>
     '它們留在「最近刪除」，可以在那裡逐筆放回。';
 
 /// Why an undo of an import left [count] of its entries in the book: each
-/// was changed since, or a refund kept in the book refunds it.
-String stayedInBookNote(int count) =>
+/// was changed since, or a refund kept in the book refunds it; and the
+/// [marks] purchases it left marked as booked from a line, changed since
+/// (review 94, R94-3).
+String stayedInBookNote(int count, {int marks = 0}) => [
+  if (count > 0)
     '${countOf(count, CountUnit.entries)}沒有復原：匯入後改過，或有退款用到它。'
-    '它們留在帳本裡，需要的話可以自己刪除。';
+        '它們留在帳本裡，需要的話可以自己刪除。',
+  if (marks > 0)
+    '${countOf(marks, CountUnit.entries)}消費仍記著是改記的：匯入後改過。'
+        '再匯入同一個檔案時，那一行會當作已在帳上。',
+].join('');
 
 /// What search finds in TrashSection (N8): each setting's name and the other
 /// words a person may type for it, marking the card that section builds.

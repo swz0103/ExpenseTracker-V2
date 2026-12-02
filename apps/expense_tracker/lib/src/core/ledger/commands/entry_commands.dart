@@ -129,9 +129,9 @@ final class EntryCommands {
       ),
     );
     final added = entries;
+    // The marks first, whether or not the entries go (review 94, R94-3).
     return () => _told.quietly(() {
-      if (added.isNotEmpty && !takeBack(added)) return;
-      _bulk.unmark(marked);
+      if (!takeBack(added, marksStayed: _bulk.unmark(marked))) return;
       _bulk.dropUnnamed(opened, named);
     });
   }
@@ -140,43 +140,53 @@ final class EntryCommands {
   /// taking back their adding does. Only an entry the book still holds as
   /// it was ([EntryImages]) and no refund left in the book names goes;
   /// how many stay is told through [CommandContext.problem] as a
-  /// [StayedInBook]. False, nothing changed, when none goes or a later
-  /// sale would be left short of shares (told the same way).
-  bool takeBack(Iterable<Entry> added) => _told.quietly(() {
-    final held = {
-      for (final e in added)
-        if (_entries.byId(e.id) case final now?) e.id: (e, now),
-    };
-    final going = {
-      for (final MapEntry(key: id, value: (e, now)) in held.entries)
-        if (identical(e, now)) id,
-    };
-    // A refund the book keeps keeps its purchase.
-    going.removeAll([
-      for (final id in going)
-        if (_entries.refundsOf(id).any((r) => !going.contains(r.id))) id,
-    ]);
-    final stayed = held.length - going.length;
-    if (going.isEmpty) {
-      if (stayed > 0) _told.report(StayedInBook(stayed));
-      return false;
-    }
-    final removed = _entries.removeEach([for (final id in going) held[id]!.$1]);
-    if (!_book.tryReplay(() {
-      for (final (i, e) in removed) {
-        _entries.insert(i, e);
-      }
-    }, trades: removed.any((r) => r.$2.isInvestment))) {
-      return false;
-    }
-    _context.keep(
-      WriteBatch(
-        dropped: [for (final (_, e) in removed) (Collection.entry, e.id)],
-      ),
-    );
-    if (stayed > 0) _told.report(StayedInBook(stayed));
-    return true;
-  });
+  /// [StayedInBook], with the [marksStayed] an import's undo could not
+  /// take back. False, nothing changed, when none goes or a later sale
+  /// would be left short of shares (told the same way).
+  bool takeBack(Iterable<Entry> added, {int marksStayed = 0}) =>
+      _told.quietly(() {
+        final held = {
+          for (final e in added)
+            if (_entries.byId(e.id) case final now?) e.id: (e, now),
+        };
+        final going = {
+          for (final MapEntry(key: id, value: (e, now)) in held.entries)
+            if (identical(e, now)) id,
+        };
+        // A refund the book keeps keeps its purchase.
+        going.removeAll([
+          for (final id in going)
+            if (_entries.refundsOf(id).any((r) => !going.contains(r.id))) id,
+        ]);
+        final stayed = held.length - going.length;
+        void tell() {
+          if (stayed > 0 || marksStayed > 0) {
+            _told.report(StayedInBook(stayed, marks: marksStayed));
+          }
+        }
+
+        if (going.isEmpty) {
+          tell();
+          return false;
+        }
+        final removed = _entries.removeEach([
+          for (final id in going) held[id]!.$1,
+        ]);
+        if (!_book.tryReplay(() {
+          for (final (i, e) in removed) {
+            _entries.insert(i, e);
+          }
+        }, trades: removed.any((r) => r.$2.isInvestment))) {
+          return false;
+        }
+        _context.keep(
+          WriteBatch(
+            dropped: [for (final (_, e) in removed) (Collection.entry, e.id)],
+          ),
+        );
+        tell();
+        return true;
+      });
 
   /// Puts [entry] in place of the entry with the same id, with the receipt
   /// photo [receipt] (null takes it away).
