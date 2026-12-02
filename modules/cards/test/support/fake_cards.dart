@@ -199,6 +199,16 @@ final class FakeCards implements CardBook {
     return null;
   }
 
+  /// The days a close may be moved to; null when it cannot be.
+  (DateTime, DateTime)? range = (
+    DateTime.utc(2026, 11, 14),
+    DateTime.utc(2026, 11, 27),
+  );
+
+  @override
+  (DateTime, DateTime)? closeMoveRange(Account card, DateTime scheduled) =>
+      range;
+
   @override
   void moveClose(String card, DateTime scheduled, DateTime closesOn) {
     if (refuse) throw StateError('refused');
@@ -325,10 +335,11 @@ CardsLooks looks(List<String> asked, {bool edited = false}) => CardsLooks(
         context, {
         required title,
         required selected,
+        earliest,
         required latest,
         marked = const {},
       }) async {
-        asked.add('pick $title ${latest.day}');
+        asked.add('pick $title ${earliest?.day}-${latest.day}');
         return selected.subtract(const Duration(days: 2));
       },
   refusalShown: (context, command) {

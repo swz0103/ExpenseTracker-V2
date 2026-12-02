@@ -337,7 +337,8 @@ final class KindChangeInUse extends RecordIssue {
 }
 
 /// A statement close moved where the card's schedule cannot hold it:
-/// more than a week from its scheduled day, or not before its payment.
+/// more than a week from its scheduled day, not before its payment, or
+/// not strictly between the closes before and after it (review 96 #2).
 final class CloseMoveRefused extends RecordIssue {
   const CloseMoveRefused();
 }

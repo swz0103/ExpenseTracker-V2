@@ -44,12 +44,13 @@ final class CardsLooks {
   /// when its due day is a day off.
   final String Function(CardBillStatus status, {String? postponed}) billWords;
 
-  /// A day picked up to `latest`, the `marked` days shown; null when
-  /// closed.
+  /// A day picked from `earliest` to `latest`, the `marked` days shown;
+  /// null when closed.
   final Future<DateTime?> Function(
     BuildContext context, {
     required String title,
     required DateTime selected,
+    DateTime? earliest,
     required DateTime latest,
     Set<DateTime> marked,
   })

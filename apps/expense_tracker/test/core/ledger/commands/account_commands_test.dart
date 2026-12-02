@@ -51,6 +51,44 @@ void main() {
     expect(card().closeAfter(day(2026, 7, 18)), day(2026, 8, 18));
   });
 
+  test('a close is moved only strictly between the closes before and after '
+      'it, so no statement is lost (review 96 #2)', () {
+    var now = day(2026, 3, 31);
+    final l = ledgerOf(
+      today: now,
+      clock: () => now,
+      accounts: const [
+        Account('card', '卡', AccountKind.card, 0, closingDay: 29, dueDay: 12),
+      ],
+    );
+    Account card() => l.accounts.byId('card')!;
+    // After the 3/29 close: the cycle under way is 3/30 to 4/5.
+    l.accountCommands.updateAccount(card().copyWith(closingDay: 5, dueDay: 25));
+    expect(card().closes, isEmpty);
+    // Onto the last close (3/29) its statement would vanish.
+    expect(card().canMoveClose(day(2026, 4, 5), day(2026, 3, 29)), isFalse);
+    expect(
+      () => l.accountCommands.moveClose(
+        'card',
+        day(2026, 4, 5),
+        day(2026, 3, 29),
+      ),
+      throwsA(isA<RecordRefused>()),
+    );
+    expect(card().closes, isEmpty);
+    // The picker offers the day after the last close to a week on.
+    expect(card().closeMoveRange(day(2026, 4, 5)), (
+      day(2026, 3, 30),
+      day(2026, 4, 12),
+    ));
+    l.accountCommands.moveClose('card', day(2026, 4, 5), day(2026, 3, 30));
+    now = day(2026, 4, 10);
+    expect(card().closingOn(now), day(2026, 3, 30));
+    expect(card().cycleEnding(day(2026, 3, 30)).$1, day(2026, 3, 30));
+    // A close not on the schedule cannot be moved at all.
+    expect(card().closeMoveRange(day(2026, 4, 6)), isNull);
+  });
+
   test('a deleted account comes back where it stood', () {
     final l = book();
     final undo = l.accountCommands.removeAccount('spare')!;

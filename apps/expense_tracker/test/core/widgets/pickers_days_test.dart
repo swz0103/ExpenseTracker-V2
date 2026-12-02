@@ -44,4 +44,30 @@ void main() {
     expect(dots, findsNWidgets(2));
     expect(asked, contains((2026, 10)));
   });
+
+  testWidgets('days before the earliest cannot be picked, nor the month '
+      'before it paged to (review 96 #2)', (tester) async {
+    final picked = <DateTime>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DayChoices(
+              selected: DateTime.utc(2026, 4, 5),
+              earliest: DateTime.utc(2026, 4, 2),
+              latest: DateTime.utc(2026, 4, 12),
+              onPick: picked.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('1'));
+    await tester.tap(find.text('2'));
+    await tester.tap(find.text('13'));
+    expect(picked, [DateTime.utc(2026, 4, 2)]);
+    await tester.tap(find.byTooltip(Words.previousMonth));
+    await tester.pump();
+    expect(find.text('2026 年 4 月'), findsWidgets);
+  });
 }
