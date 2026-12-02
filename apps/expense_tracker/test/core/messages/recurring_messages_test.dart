@@ -109,6 +109,9 @@ void main() {
       expect(heldRefusedTitle, '定期交易未自動入帳');
       expect(heldConfirm, '全部入帳');
       expect(heldBooked(3), '已記下 3 筆定期交易');
+      expect(heldBooked(62, left: 488), '已記下 62 筆定期交易，還有 488 期下次開啟時再問');
+      expect(heldSkipAll, '全部略過');
+      expect(heldSkipped(3), '已略過 3 期，可在月曆上恢復');
     });
   });
 }
