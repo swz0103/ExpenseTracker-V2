@@ -356,7 +356,12 @@ class _RenameSheetState extends State<_RenameSheet> {
   }
 
   void _done() {
-    final typed = _text.text.trim().replaceFirst(RegExp('^#'), '');
+    // A tag's # is how it is shown, not its name; a merchant's is its own
+    // (「#1 咖啡」, review 97, R97-6).
+    final trimmed = _text.text.trim();
+    final typed = widget.merchant
+        ? trimmed
+        : trimmed.replaceFirst(RegExp('^#'), '');
     EditGuard.close(context, typed.isEmpty ? null : typed);
   }
 

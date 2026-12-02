@@ -305,4 +305,19 @@ void main() {
     expect(at('台電'), both);
     expect(find.text('已把「星巴克」合併到「台電」'), findsOneWidget);
   });
+
+  testWidgets('review 97, R97-6: a merchant\'s leading # is its own: 完成 '
+      'unchanged renames nothing', (tester) async {
+    ledger = book();
+    ledger.entryCommands.renameMerchant('星巴克', '#1 咖啡');
+    final mine = at('#1 咖啡');
+    expect(mine, isNotEmpty);
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家', '商家', '#1 咖啡']);
+    await go(tester, ['~更多選項', '改名']);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(at('#1 咖啡'), mine);
+    expect(at('1 咖啡'), isEmpty);
+  });
 }
