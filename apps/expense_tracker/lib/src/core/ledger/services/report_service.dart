@@ -311,16 +311,20 @@ final class ReportService {
     ),
   );
 
-  /// Every merchant written, most used first ([merchantStats]), then
+  /// Every merchant spent at, most used first ([merchantStats]), then
   /// those only on 預定 entries in the order first written: the names to
-  /// list, open and merge into (review 94, R94-5), as [tags] for tags.
+  /// list, open and merge into (review 94, R94-5), as [tags] for tags. A
+  /// name only on income that counts (an imported salary's 公司) is no
+  /// merchant spent at and not one still to come: left out, not shown as
+  /// 0 visits (review 97, R97-2).
   List<String> get merchants => _cache.remember(('merchants', _today()), () {
     final used = [for (final (name, _, _) in merchantStats) name];
     final counted = used.toSet();
     return List<String>.unmodifiable([
       ...used,
-      for (final name in _tallies.merchantUses(_today()).keys)
-        if (!counted.contains(name)) name,
+      for (final MapEntry(key: name, value: uses)
+          in _tallies.merchantUses(_today()).entries)
+        if (uses == 0 && !counted.contains(name)) name,
     ]);
   });
 

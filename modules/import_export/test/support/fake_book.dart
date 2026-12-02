@@ -94,11 +94,20 @@ final class FakeBook implements ImportBook {
       if (e.group == group) e,
   ];
 
+  /// As the ledger keeps it ([ImportBook.inMonth]): newest day first,
+  /// the later written first within a day (review 91, R91-6).
   @override
-  List<Entry> inMonth(int year, int month) => [
-    for (final e in entries)
-      if (e.date.year == year && e.date.month == month) e,
-  ];
+  List<Entry> inMonth(int year, int month) {
+    final month0 =
+        [
+          for (final (i, e) in entries.indexed)
+            if (e.date.year == year && e.date.month == month) (i, e),
+        ]..sort((a, b) {
+          final byDay = b.$2.date.compareTo(a.$2.date);
+          return byDay != 0 ? byDay : b.$1.compareTo(a.$1);
+        });
+    return [for (final (_, e) in month0) e];
+  }
 
   @override
   List<Entry> refundsOf(String id) => [
