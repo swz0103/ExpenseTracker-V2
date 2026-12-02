@@ -13,6 +13,7 @@ import '../support/fake_reads.dart';
 RecurringBook _reads(BookView book) => book as FakeBook;
 
 void main() {
+  final today = DateTime.utc(2026, 10, 20);
   final looks = FakeBook([]).looks;
   final rent = Recurring(
     id: 'rent',
@@ -69,8 +70,14 @@ void main() {
   });
 
   test('its line on 更多: what is due, else the next day, else none', () {
-    expect(RecurringModule.moreDetail(FakeBook([gym, rent])), '1 筆到期');
-    expect(RecurringModule.moreDetail(FakeBook([rent])), '下一筆 10/25');
+    expect(
+      RecurringModule.moreDetail(FakeBook([gym, rent]), today: today),
+      '1 筆到期',
+    );
+    expect(
+      RecurringModule.moreDetail(FakeBook([rent]), today: today),
+      '下一筆 10/25',
+    );
     final over = Recurring(
       id: 'over',
       name: '舊',
@@ -81,8 +88,23 @@ void main() {
       start: DateTime.utc(2025, 1, 25),
       end: DateTime.utc(2025, 2, 25),
     );
-    expect(RecurringModule.moreDetail(FakeBook([over])), '下一筆 ');
-    expect(RecurringModule.moreDetail(FakeBook([])), Words.noDue);
+    expect(RecurringModule.moreDetail(FakeBook([over]), today: today), '下一筆 ');
+    expect(RecurringModule.moreDetail(FakeBook([]), today: today), Words.noDue);
+    // R95-3: a day of another year says its year.
+    final yearly = Recurring(
+      id: 'tax',
+      name: '牌照稅',
+      amount: 1,
+      day: 1,
+      unit: RepeatUnit.year,
+      account: 'bank',
+      category: 'tax',
+      start: DateTime.utc(2027, 4, 1),
+    );
+    expect(
+      RecurringModule.moreDetail(FakeBook([yearly]), today: today),
+      '下一筆 2027/4/1',
+    );
   });
 
   testWidgets('its pages and button, as the app builds them from the points', (

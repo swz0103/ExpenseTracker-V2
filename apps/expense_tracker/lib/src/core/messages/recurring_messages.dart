@@ -20,10 +20,14 @@ String inboxRefused(String name, String day, RecordIssue issue) =>
     '「$name」$day 沒有入帳：${validationMessage(issue)}';
 
 /// One item an automatic booking left (D61, R5): 「Netflix」4 期
-/// （4/15–7/15）, or why it was not booked by itself.
-String heldLine(HeldBooking held) {
+/// （4/15–7/15）, or why it was not booked by itself. Told on [today], a
+/// day of another year is written with its year (R95-3): 「房租」12 期
+/// （2025/12/15–11/15）.
+String heldLine(HeldBooking held, {DateTime? today}) {
   final name = held.item.name;
-  final first = formatMd(held.days.first);
+  String on(DateTime d) =>
+      today == null ? formatMd(d) : formatDay(d, today: today);
+  final first = on(held.days.first);
   if (held.closed) return '「$name」的帳戶已封存，$first 起沒有自動入帳';
   if (held.refusal case final refusal?) {
     final why = validationMessage(refusal);
@@ -34,7 +38,7 @@ String heldLine(HeldBooking held) {
   final count = held.days.length;
   return count == 1
       ? '「$name」$first'
-      : '「$name」$count 期（$first–${formatMd(held.days.last)}）';
+      : '「$name」$count 期（$first–${on(held.days.last)}）';
 }
 
 /// The question asked before booking what was left to confirm (D61).
@@ -42,8 +46,8 @@ const heldTitle = '有定期交易多期尚未入帳';
 
 /// What [heldTitle] asks about, one line an item; at most
 /// [RecurringCommands.bookedAtOnce] days of an item are booked at once.
-String heldBody(List<HeldBooking> held) => [
-  for (final h in held) heldLine(h),
+String heldBody(List<HeldBooking> held, {DateTime? today}) => [
+  for (final h in held) heldLine(h, today: today),
   '確認後各期記在自己的日期；不確認的話，可到「定期交易」逐期入帳',
 ].join('\n');
 

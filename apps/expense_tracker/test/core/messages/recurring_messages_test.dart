@@ -85,6 +85,21 @@ void main() {
       );
     });
 
+    test('R95-3: a day of another year is written with its year', () {
+      final today = DateTime.utc(2026, 12, 2);
+      final back = [DateTime.utc(2025, 12, 15), DateTime.utc(2026, 11, 15)];
+      expect(
+        heldLine(HeldBooking(rent, back), today: today),
+        '「房租」2 期（2025/12/15–11/15）',
+      );
+      expect(
+        heldBody([
+          HeldBooking(rent, back.sublist(1)),
+        ], today: today).split('\n').first,
+        '「房租」11/15',
+      );
+    });
+
     test('the question and its body', () {
       expect(heldBody([HeldBooking(rent, days)]).split('\n'), [
         '「房租」3 期（9/5–11/5）',
