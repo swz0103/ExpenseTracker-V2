@@ -474,4 +474,24 @@ void main() {
     expect((terms.months, terms.changedOn), (10, before));
     _sameInKernel(ledger);
   });
+
+  test('R92-7: 一般還款 keeps a period the person typed', () {
+    final ledger = _book();
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.repay(
+        'car',
+        principal: 30000,
+        interest: 0,
+        period: 8,
+      ),
+    )..loanPeriod = 9;
+    expect(form.prepaid, isNotNull);
+    form.plainRepay = true;
+    expect(form.loanPeriod, 9);
+    _save(form);
+    expect(ledger.entries.all.single.loanPeriod, 9);
+    _sameInKernel(ledger);
+  });
 }
