@@ -13,7 +13,7 @@ extension type const PageKey(String value) implements Object {}
 
 /// The parts of the book a page follows, so it is rebuilt when they
 /// change and only then.
-enum BookTopic { entries, accounts, categories, market }
+enum BookTopic { entries, accounts, categories, market, recurring }
 
 /// An account as a module's page reads it: its [id], [name] and [kind],
 /// the [currency] its balance counts the smallest unit of, and for a loan

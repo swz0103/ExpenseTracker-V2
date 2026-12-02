@@ -58,6 +58,7 @@ final class LedgerBook implements BookView, BookEdits {
     BookTopic.accounts => Topic.accounts,
     BookTopic.categories => Topic.categories,
     BookTopic.market => Topic.market,
+    BookTopic.recurring => Topic.recurring,
   };
 
   @override

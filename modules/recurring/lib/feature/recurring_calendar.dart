@@ -1,36 +1,26 @@
-import '../model/ledger_recurring.dart';
-
 import 'package:core/time/utc_days.dart';
-import 'package:design/sizes.dart';
-import 'package:flutter/material.dart';
-
-import 'package:design/display/amount.dart';
-
-import '../../../../design_system/display/status.dart';
-
-import 'package:design/glyphs.dart';
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/entry_tile.dart';
-import '../../../core/widgets/problem_note.dart';
-
-import 'package:ledger_recurring/calc/recurring_schedule.dart';
-import 'package:ledger_recurring/calc/recurring_totals.dart';
-
-import '../../../core/widgets/shown_amounts.dart';
-
+import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
-import 'package:design/shape.dart';
-import 'package:design/spacing.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/month_grid.dart';
 import 'package:design/motion.dart';
+import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
+import 'package:ledger_entries/model.dart' show Entry;
 
-import '../../../core/messages/recurring_messages.dart'
-    show skipDayWords, skippedDayWords;
-import 'recurring_rows.dart';
+import '../calc/period_status.dart';
+import '../calc/recurring_schedule.dart';
+import '../calc/recurring_totals.dart';
+import '../model/recurring.dart';
+import '../model/words.dart';
+import 'period_look.dart';
+import 'recurring_looks.dart';
 
 /// The grey of a day with several items, or with all of them booked.
 const _busyDay = AppColors.surface;
@@ -42,7 +32,7 @@ const _busyDay = AppColors.surface;
 class RecurringCalendar extends StatelessWidget {
   const RecurringCalendar({
     super.key,
-    required this.ledger,
+    required this.scope,
     required this.year,
     required this.month,
     required this.plan,
@@ -50,7 +40,7 @@ class RecurringCalendar extends StatelessWidget {
     required this.onPick,
   });
 
-  final Ledger ledger;
+  final RecurringScope scope;
   final int year;
   final int month;
   final Map<int, List<Due>> plan;
@@ -59,7 +49,7 @@ class RecurringCalendar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = ledger.today;
+    final today = scope.today;
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
@@ -131,7 +121,7 @@ class RecurringCalendar extends StatelessWidget {
     );
     final single = items.length == 1 && !allBooked;
     final (glyph, color) = single
-        ? recurringMark(ledger, items.first.item)
+        ? scope.markOf(items.first.item)
         : (Glyph.other, AppColors.muted);
     final isChosen = d == chosen;
     final fill = _fillOf(color, single: single, busy: items.isNotEmpty);
@@ -155,8 +145,11 @@ class RecurringCalendar extends StatelessWidget {
     return ReadAsButton(
       selected: isChosen,
       label:
-          '$month 月 $d 日'
-          '${items.isEmpty ? '' : '，${countOf(items.length, CountUnit.entries)}${due ? '，${StatusWords.due}' : ''}'}',
+          [
+            RecurringWords.dayLabel(month, d),
+            if (items.isNotEmpty) countOf(items.length, CountUnit.entries),
+          ].join(RecurringWords.separator) +
+          (due ? RecurringWords.separator + StatusWords.due : ''),
       onTap: () => onPick(d),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -245,9 +238,7 @@ class RecurringCalendar extends StatelessWidget {
             height: 6,
             margin: const EdgeInsets.symmetric(horizontal: 1.5),
             decoration: BoxDecoration(
-              color: !x.settled
-                  ? recurringMark(ledger, x.item).$2
-                  : AppColors.faint,
+              color: !x.settled ? scope.markOf(x.item).$2 : AppColors.faint,
               shape: BoxShape.circle,
             ),
           ),
@@ -302,7 +293,7 @@ class RecurringCalendar extends StatelessWidget {
 class RecurringDayItems extends StatefulWidget {
   const RecurringDayItems({
     super.key,
-    required this.ledger,
+    required this.scope,
     required this.day,
     required this.items,
     required this.onBook,
@@ -311,7 +302,7 @@ class RecurringDayItems extends StatefulWidget {
     required this.onAdd,
   });
 
-  final Ledger ledger;
+  final RecurringScope scope;
   final DateTime day;
   final List<Due> items;
 
@@ -328,31 +319,28 @@ class RecurringDayItems extends StatefulWidget {
 class _DayItemsState extends State<RecurringDayItems> {
   @override
   Widget build(BuildContext context) {
-    final ledger = widget.ledger;
-    final today = ledger.today;
+    final scope = widget.scope;
+    final today = scope.today;
     final todayDay = dayOf(today);
     final day = widget.day;
     final items = widget.items;
     final away = day.difference(todayDay).inDays;
     final allSettled = items.isNotEmpty && items.every((x) => x.settled);
     final overdue = items.any((x) => !x.settled) && away < 0;
-    final total = RecurringTotals(
-      LedgerRecurring(ledger),
-      today: ledger.today,
-    ).onDay(items);
+    final total = RecurringTotals(scope.book, today: scope.today).onDay(items);
     final when = away == 0
         ? Words.today
         : away > 0
-        ? '${countOf(away, CountUnit.days)}後'
-        : '過了 ${countOf(-away, CountUnit.days)}';
+        ? RecurringWords.daysAhead(away)
+        : RecurringWords.daysPast(-away);
     final right = items.isEmpty
-        ? (away > 0 ? '${countOf(away, CountUnit.days)}後' : '')
+        ? (away > 0 ? RecurringWords.daysAhead(away) : '')
         : allSettled
         ? settledDayWords([for (final x in items) x.statusOn(todayDay)])
         : overdue
         ? when
         : items.length > 1
-        ? '$when · 合計 ${ledger.money(total)}'
+        ? RecurringWords.withTotal(when, scope.shown.money(total))
         : when;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -386,7 +374,7 @@ class _DayItemsState extends State<RecurringDayItems> {
             children: [
               const Padding(
                 padding: EdgeInsets.only(left: Space.s1),
-                child: Text('這天沒有固定交易', style: mutedText),
+                child: Text(RecurringWords.nothingThatDay, style: mutedText),
               ),
               const Spacer(),
               TextButton(
@@ -396,7 +384,7 @@ class _DayItemsState extends State<RecurringDayItems> {
                   minimumSize: Size(0, Space.target),
                 ),
                 child: const Text(
-                  '＋ 新增',
+                  RecurringWords.addOnDay,
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
@@ -466,32 +454,27 @@ class _DayItemsState extends State<RecurringDayItems> {
   );
 
   Widget _itemCard(Due x, DateTime todayDay) {
-    final ledger = widget.ledger;
+    final scope = widget.scope;
     final item = x.item;
     final booked = x.booked;
-    final (glyph, markColor) = recurringMark(ledger, item);
+    final (glyph, markColor) = scope.markOf(item);
     final skipped = x.skipped;
     final color = x.settled ? AppColors.faint : markColor;
     final status = x.statusOn(todayDay);
     final due = status == RecurringPeriodStatus.due;
     final words = recurringLook(status).words;
     final away = x.day.difference(todayDay).inDays;
-    final account = ledger.account(item.account).name;
+    final account = scope.book.accountOf(item.account).name;
     final line = switch (status) {
-      RecurringPeriodStatus.skipped => '$words · 不會再記',
+      RecurringPeriodStatus.skipped => RecurringWords.notAgain(words),
       RecurringPeriodStatus.booked => '$words · ${formatMd(booked!.date)}',
       RecurringPeriodStatus.due => '$account · $words',
       _ =>
-        '$account · ${away == 0 ? Words.today : '${countOf(away, CountUnit.days)}後'}',
+        '$account · ${away == 0 ? Words.today : RecurringWords.daysAhead(away)}',
     };
     final amount = Text(
-      '${item.income ? '+' : ''}'
-      '${ledger.orDots(recurringAmount(ledger, item))}',
-      semanticsLabel: ledger.spoken(
-        item.amount,
-        currency: ledger.account(item.account).currency,
-        sense: item.income ? AmountSense.income : AmountSense.spending,
-      ),
+      '${item.income ? '+' : ''}${scope.amountOf(item)}',
+      semanticsLabel: scope.spokenOf(item),
       style: TextStyle(
         fontSize: TextSize.title,
         fontWeight: FontWeight.w800,
@@ -520,16 +503,20 @@ class _DayItemsState extends State<RecurringDayItems> {
         amount,
         if (due) ...[
           const SizedBox(width: Space.s2),
-          _rowButton('入帳', markColor, () => widget.onBook(item, x.day)),
+          _rowButton(
+            RecurringWords.book,
+            markColor,
+            () => widget.onBook(item, x.day),
+          ),
         ] else if (skipped) ...[
           const SizedBox(width: Space.s2),
           _rowButton(
             Words.unarchive,
             AppColors.white,
             ink: AppColors.accent,
-            () => refusalShown(
+            () => scope.looks.refusalShown(
               context,
-              () => ledger.recurringCommands.unskip(item, x.day),
+              () => scope.book.unskip(item, x.day),
             ),
           ),
         ] else if (booked != null) ...[
@@ -544,7 +531,10 @@ class _DayItemsState extends State<RecurringDayItems> {
       amount: 0.16,
       radius: Radii.large,
       onTap: () => booked == null ? widget.onEdit(item) : widget.onOpen(booked),
-      label: '${item.name}，${line.replaceAll(' · ', '，')}',
+      label: [
+        item.name,
+        line.replaceAll(' · ', RecurringWords.separator),
+      ].join(RecurringWords.separator),
       padding: const EdgeInsets.all(Space.s2),
       child: due
           ? Column(
@@ -555,16 +545,21 @@ class _DayItemsState extends State<RecurringDayItems> {
                 // the name and the amount whole (review 47 1).
                 const SizedBox(height: Space.s1),
                 _rowButton(
-                  skipDayWords,
+                  RecurringWords.skipDay,
                   AppColors.white,
                   ink: AppColors.accent,
                   key: Keys.recurringSkip(item.id, x.day),
                   () {
-                    final said = refusalShown(
+                    final said = scope.looks.refusalShown(
                       context,
-                      () => ledger.recurringCommands.skip(item, x.day),
+                      () => scope.book.skip(item, x.day),
                     );
-                    if (said) showNote(context, skippedDayWords(x.day));
+                    if (said) {
+                      showNote(
+                        context,
+                        RecurringWords.skipped(StatusWords.skipped, x.day),
+                      );
+                    }
                   },
                 ),
               ],

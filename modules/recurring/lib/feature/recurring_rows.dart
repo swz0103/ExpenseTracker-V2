@@ -1,28 +1,15 @@
-import 'package:flutter/material.dart';
-
-import 'package:design/sizes.dart';
-import 'package:design/display/amount.dart';
+import 'package:design/design_system.dart';
 import 'package:design/display/date.dart';
 import 'package:design/glyphs.dart';
-
-import '../../../core/widgets/icons.dart';
-
-import 'package:design/theme.dart';
-import 'package:design/design_system.dart';
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/entry_tile.dart';
-import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/messages/recurring_messages.dart';
-
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:flutter/material.dart';
 
-/// An item's colour and mark: its category's.
-(Glyph, Color) recurringMark(Ledger ledger, Recurring item) {
-  final c = ledger.category(item.category);
-  return (iconFor(c.icon), shownColor(Color(c.color)));
-}
+import '../model/recurring.dart';
+import '../model/words.dart';
+import 'recurring_looks.dart';
 
 /// An item as one row in its colour: mark, name over how often and from
 /// where, the amount over a small tag with the next date (or [lines] in
@@ -30,7 +17,7 @@ import 'package:design/spacing.dart';
 class RecurringRow extends StatelessWidget {
   const RecurringRow({
     super.key,
-    required this.ledger,
+    required this.scope,
     required this.item,
     required this.onTap,
     this.grey = false,
@@ -38,7 +25,7 @@ class RecurringRow extends StatelessWidget {
     this.lines,
   });
 
-  final Ledger ledger;
+  final RecurringScope scope;
   final Recurring item;
   final VoidCallback onTap;
   final bool grey;
@@ -47,28 +34,24 @@ class RecurringRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (glyph, mark) = recurringMark(ledger, item);
+    final (glyph, mark) = scope.markOf(item);
     final color = grey ? AppColors.faint : mark;
     final next = grey || lines != null
         ? ''
-        : switch (ledger.recurringService.nextDate(item)) {
+        : switch (scope.book.nextDate(item)) {
             final d? => formatMd(d),
             null => '',
           };
     final sub =
         lines?.join(' · ') ??
-        '${rhythmOf(item)} · ${ledger.account(item.account).name}';
+        '${rhythmOf(item)} · ${scope.book.accountOf(item.account).name}';
     return ColorCard(
       color: color,
       amount: 0.16,
       radius: Radii.large,
       onTap: onTap,
-      label: '${item.name}，$sub${next.isEmpty ? '' : '，下次 $next'}',
-      spoken: ledger.spoken(
-        item.amount,
-        currency: ledger.account(item.account).currency,
-        sense: item.income ? AmountSense.income : AmountSense.spending,
-      ),
+      label: RecurringWords.rowLabel(item.name, sub, next),
+      spoken: scope.spokenOf(item),
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
         Space.s2,
@@ -130,13 +113,8 @@ class RecurringRow extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
       Text(
-        '${item.income ? '+' : ''}'
-        '${ledger.orDots(recurringAmount(ledger, item))}',
-        semanticsLabel: ledger.spoken(
-          item.amount,
-          currency: ledger.account(item.account).currency,
-          sense: item.income ? AmountSense.income : AmountSense.spending,
-        ),
+        '${item.income ? '+' : ''}${scope.amountOf(item)}',
+        semanticsLabel: scope.spokenOf(item),
         style: TextStyle(
           fontSize: TextSize.title,
           fontWeight: FontWeight.w800,
@@ -145,7 +123,7 @@ class RecurringRow extends StatelessWidget {
       ),
       if (next.isNotEmpty) ...[
         const SizedBox(height: Space.half),
-        RecurringTag('下次 $next', color: color),
+        RecurringTag(RecurringWords.next(next), color: color),
       ],
     ],
   );

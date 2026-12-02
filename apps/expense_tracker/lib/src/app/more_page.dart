@@ -13,7 +13,6 @@ import '../core/navigation/nav.dart';
 
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
-import 'package:design/display/date.dart';
 
 import 'package:shell/points.dart';
 
@@ -102,13 +101,10 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  /// 預算管理 with what is left this month, 定期交易 with what is due
-  /// or next; a module's (代墊與借貸) after them.
+  /// 預算管理 with what is left this month; the modules' (定期交易 with
+  /// what is due or next, 代墊與借貸) after it.
   Widget _plans(BuildContext context) {
     final today = ledger.today;
-    final due = ledger.recurringService.due;
-    final items = [...due, ...ledger.recurringService.upcoming];
-    final next = items.isEmpty ? null : items.first;
     final status = ledger.budgetService.wholeStatus(today.year, today.month);
     return _ToolRow(
       _tools(context, MoreGroup.plans, [
@@ -120,21 +116,6 @@ class MorePage extends StatelessWidget {
               ? '還沒設定'
               : '${budgetLead(status)} ${groupDigits(budgetFigure(status))}',
           onTap: () => nav.open(AppRoutes.budgets),
-        ),
-        ToolButton(
-          glyph: Glyph.cycleCalendar,
-          color: ToolColors.recurring,
-          label: '定期交易',
-          // What is due shows here, not as a tile of its own.
-          detail: due.isNotEmpty
-              ? '${countOf(due.length, CountUnit.entries)}到期'
-              : next == null
-              ? Words.noDue
-              : '下一筆 ${switch (ledger.recurringService.nextDate(next)) {
-                  final d? => formatMd(d),
-                  null => '',
-                }}',
-          onTap: () => nav.open(AppRoutes.recurring),
         ),
       ]),
     );
