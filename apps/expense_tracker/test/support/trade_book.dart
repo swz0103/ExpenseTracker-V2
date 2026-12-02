@@ -5,11 +5,11 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 /// The day the trade books below are read on.
 final tradeBookToday = DateTime.utc(2026, 10, 4);
 
-/// A book of 100,000 entries, 3,000 of them trades of twenty stocks
-/// (1101 to 1120) over three years: a buy of 1,000 shares every 10 days
-/// and a sale of 500 every 20, the rest spending. What the trade gates
-/// check sales against.
-Ledger tradeBook() {
+/// A book of [size] entries (100,000 unless given), 3,000 of them trades
+/// of twenty stocks (1101 to 1120) over three years: a buy of 1,000
+/// shares every 10 days and a sale of 500 every 20, the rest spending.
+/// What the trade gates check sales against.
+Ledger tradeBook({int size = 100000}) {
   final today = tradeBookToday;
   final r = Random(7);
   final entries = <Entry>[];
@@ -42,7 +42,7 @@ Ledger tradeBook() {
       }
     }
   }
-  for (var i = entries.length; i < 100000; i++) {
+  for (var i = entries.length; i < size; i++) {
     entries.add(
       Entry(
         id: 'e$i',

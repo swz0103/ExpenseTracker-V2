@@ -485,11 +485,12 @@ final class EntryBookkeeping {
   /// one the change left as it was.
   void replayOrUndo(void Function() undo, {bool trades = true}) {
     if (trades) {
+      // Only the stocks whose trades changed (review 93, R93-2).
       try {
-        _holdings.replay(_entries.all, today: _context.today);
+        _holdings.replayChanged(_entries, today: _context.today);
       } on OversoldTrade catch (short) {
         undo();
-        _holdings.replay(_entries.all, today: _context.today);
+        _holdings.replayChanged(_entries, today: _context.today);
         final untouched = identical(_entries.byId(short.entry.id), short.entry);
         throw RecordRefused([SaleExceedsHolding(later: untouched)]);
       }
