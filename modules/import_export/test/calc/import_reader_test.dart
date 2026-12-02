@@ -59,7 +59,12 @@ void main() {
       ImportLineWords.skipped(11, refundHomeWords(null)),
     ]);
     final groups = {for (final e in found.entries) e.group};
-    expect(groups, containsAll(<String?>['n4', 'n6']));
+    // A group the book or its trash has is kept under a new one, the
+    // same for every line that writes it.
+    expect(
+      groups.where((g) => g != null && g != 'taken' && g != 'binned'),
+      hasLength(2),
+    );
     expect(groups.contains('taken'), isFalse);
     expect(found.entries.last.type, EntryType.expense);
   });
