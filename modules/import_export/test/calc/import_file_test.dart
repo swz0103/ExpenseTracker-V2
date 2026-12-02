@@ -293,6 +293,33 @@ void main() {
     expect(found.doubtful, isEmpty);
   });
 
+  test('review 91, R91-4: a refund of a purchase of the file is left out '
+      'with it', () {
+    final found = _csv(
+      FakeBook(),
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-03,支出,-4321,現金,飲食日常,無此店\n'
+      '2026-10-04,支出,1000,現金,飲食日常,無此店\n'
+      '2026-10-05,支出,-50,現金,飲食日常,全聯\n',
+      signs: SpendingSigns.signed,
+    );
+    final back = found.entries.indexWhere((e) => e.isRefund);
+    final bought = found.purchaseOfPlace(back)!;
+    expect(found.entries[back].refundOf, found.entries[bought].id);
+    expect(found.refundsOfPlace(bought), {back});
+    expect(found.purchaseOfPlace(bought), isNull);
+    final other = {0, 1, 2}.difference({back, bought}).single;
+    // The purchase left out: its refund too.
+    expect(
+      [
+        for (final e in found.only({back, other}).entries) e.id,
+      ],
+      [found.entries[other].id],
+    );
+    // Both kept: both booked.
+    expect(found.only({back, bought}).entries, hasLength(2));
+  });
+
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '
       'and the mark is what a later import finds', () {
     final book = FakeBook();
