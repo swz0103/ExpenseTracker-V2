@@ -293,6 +293,85 @@ void main() {
     expect(found.doubtful, isEmpty);
   });
 
+  test('review 91, R91-4: a refund of a purchase of the file is left out '
+      'with it', () {
+    final found = _csv(
+      FakeBook(),
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-03,支出,-4321,現金,飲食日常,無此店\n'
+      '2026-10-04,支出,1000,現金,飲食日常,無此店\n'
+      '2026-10-05,支出,-50,現金,飲食日常,全聯\n',
+      signs: SpendingSigns.signed,
+    );
+    final back = found.entries.indexWhere((e) => e.isRefund);
+    final bought = found.purchaseOfPlace(back)!;
+    expect(found.entries[back].refundOf, found.entries[bought].id);
+    expect(found.refundsOfPlace(bought), {back});
+    expect(found.purchaseOfPlace(bought), isNull);
+    final other = {0, 1, 2}.difference({back, bought}).single;
+    // The purchase left out: its refund too.
+    expect(
+      [
+        for (final e in found.only({back, other}).entries) e.id,
+      ],
+      [found.entries[other].id],
+    );
+    // Both kept: both booked.
+    expect(found.only({back, bought}).entries, hasLength(2));
+  });
+
+  test('review 97, R97-1: answered once, a re-import asks nothing, in '
+      'either line order', () {
+    final plain = _spent('p', 80, shop: '別家');
+    final marked = _spent(
+      'm',
+      80,
+      shop: '別家',
+    ).withLinks(mark: EntryMark.readAsSpending);
+    for (final lines in [
+      ['2026-10-03,支出,-80,現金,飲食日常,別家', '2026-10-03,支出,80,現金,飲食日常,別家'],
+      ['2026-10-03,支出,80,現金,飲食日常,別家', '2026-10-03,支出,-80,現金,飲食日常,別家'],
+    ]) {
+      final again = _csv(
+        FakeBook(entries: [plain, marked]),
+        '日期,類型,金額,帳戶,分類,商家\n${lines.join('\n')}\n',
+        signs: SpendingSigns.signed,
+      );
+      expect(again.entries, isEmpty, reason: '$lines');
+      expect(again.skipped, 2, reason: '$lines');
+      expect(again.doubtful, isEmpty, reason: '$lines');
+    }
+    // The answer first given, then the file again: nothing asked.
+    final reads = FakeReads(
+      FakeBook(
+        entries: [
+          plain,
+          _spent('q', 80, shop: '別家'),
+        ],
+      ),
+    );
+    const text =
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '2026-10-03,支出,-80,現金,飲食日常,別家\n'
+        '2026-10-03,支出,80,現金,飲食日常,別家\n';
+    final first = _csv(reads.book, text, signs: SpendingSigns.signed);
+    expect(first.ticked, hasLength(1));
+    addImport(reads, first.only({}));
+    final second = _csv(reads.book, text, signs: SpendingSigns.signed);
+    expect(second.entries, isEmpty);
+    expect(second.doubtful, isEmpty);
+    // The app's own export of both, one marked 改記支出: both in the book.
+    final own = _csv(
+      FakeBook(entries: [plain, marked]),
+      '日期,類型,金額,帳戶,分類,商家,標記\n'
+      '2026-10-03,支出,-80,現金,飲食日常,別家,改記支出\n'
+      '2026-10-03,支出,-80,現金,飲食日常,別家,\n',
+      signs: SpendingSigns.signed,
+    );
+    expect(own.entries, isEmpty);
+    expect(own.skipped, 2);
+  });
+
   test('review 83, 2: the spending a positive 支出 is booked as is marked, '
       'and the mark is what a later import finds', () {
     final book = FakeBook();
@@ -485,6 +564,20 @@ void main() {
     expect(loan.feeAs, '利息');
     expect(loan.recurring, 'r1');
     expect(found.categories.map((c) => c.name), contains('利息'));
+    // Kept through a choice of lines: only() counts the fee's category
+    // as result() does (review 91, R91-3).
+    final onlyLoan = found.only({found.entries.indexOf(loan)});
+    expect(onlyLoan.categories.map((c) => c.name), contains('利息'));
+    // Every line kept: the very categories result() gave.
+    expect(
+      [
+        for (final c in found.only({
+          for (var i = 0; i < found.entries.length; i++) i,
+        }).categories)
+          c.name,
+      ],
+      [for (final c in found.categories) c.name],
+    );
     final dollars = found.entries.firstWhere((e) => e.account == 'usd');
     expect(found.estimated[dollars.id], FoundOn.todayEarlierTooOld);
   });
