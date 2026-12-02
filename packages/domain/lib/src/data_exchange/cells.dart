@@ -280,7 +280,10 @@ enum LineMark {
   annualFee('年費'),
 
   /// A spending read from an e-invoice.
-  invoice('發票');
+  invoice('發票'),
+
+  /// A positive 支出 booked as spending by the person's choice (D147).
+  readAsSpending('改記支出');
 
   const LineMark(this.word);
 
