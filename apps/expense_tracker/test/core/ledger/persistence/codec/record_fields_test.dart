@@ -210,11 +210,27 @@ void main() {
       (terms.anchor, terms.prepay, day),
     );
     // The older app changed the rate and wrote the rest back as it was:
-    // the count holds, the day and the choice are unknown.
+    // the count holds, the choice is unknown.
     final changed = loanTermsFromJson({...json, 'rate': 250})!;
     expect(
       (changed.anchor, changed.prepay, changed.changedOn),
-      (terms.anchor, null, null),
+      (terms.anchor, null, day),
+    );
+    // Review 82, 5: an app that knows the change day but not the seal
+    // changed the rate on 10/20; the day it wrote is kept.
+    final later = DateTime.utc(2026, 10, 20);
+    expect(
+      loanTermsFromJson({...json, 'rate': 250, 'loanChangedOn': '2026-10-20'})!
+          .changedOn,
+      later,
+    );
+    // No seal without a choice to seal.
+    expect(
+      accountToJson(
+        Account('car', '車貸', AccountKind.loan, -120000),
+        LoanTerms(rate: 200, changedOn: day),
+      ).containsKey('loanTermsSeal'),
+      isFalse,
     );
     // A book from before D144: no count, no choice, nothing to step up.
     final before = {...json}
@@ -225,13 +241,37 @@ void main() {
       (loanTermsFromJson(before)!.anchor, loanTermsFromJson(before)!.prepay),
       (null, null),
     );
-    // A way of prepaying a later version knows reads as none.
+    // A way of prepaying a later version knows reads as none, and is
+    // kept as that version wrote it (review 82, 7).
+    final later82 = {
+      ...json,
+      'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
+    };
+    expect(loanTermsFromJson(later82)!.prepay, isNull);
+    expect(unknownFields('account', later82), {
+      'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
+    });
+    expect(unknownFields('account', json), isNull);
+    // A payment kept of nothing, or a shortened term without one, is
+    // damaged: no choice (review 82, 7).
+    for (final prepay in [
+      {'kind': 'shorten', 'on': '2026-10-04', 'keep': 0},
+      {'kind': 'shorten', 'on': '2026-10-04', 'keep': -10},
+      {'kind': 'lower', 'on': '2026-10-04', 'keep': -1},
+      {'kind': 'shorten', 'on': '2026-10-04'},
+    ]) {
+      expect(
+        loanTermsFromJson({...json, 'loanPrepay': prepay})!.prepay,
+        isNull,
+        reason: '$prepay',
+      );
+    }
     expect(
       loanTermsFromJson({
         ...json,
-        'loanPrepay': {'kind': 'later', 'on': '2026-10-04'},
+        'loanPrepay': {'kind': 'shorten', 'on': '2026-10-04', 'keep': 10},
       })!.prepay,
-      isNull,
+      (kind: LoanPrepay.shorten, on: day, keep: 10),
     );
     expect(
       () => loanTermsFromJson({...json, 'loanAnchor': 'x'}),
