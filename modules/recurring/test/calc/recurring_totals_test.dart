@@ -20,6 +20,11 @@ void main() {
         for (final x in plan[25]!) Due(x.item, x.day, null, asked: false),
       ];
       expect(totals.onDay(notAsked, income: false), 0);
+      // Nor a day let go (R95-5).
+      final letGo = [
+        for (final x in plan[25]!) Due(x.item, x.day, null, skipped: true),
+      ];
+      expect(totals.onDay(letGo, income: false), 0);
     });
 
     test('本月合計 leaves out the days let go', () {
