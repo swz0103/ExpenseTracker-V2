@@ -2,6 +2,8 @@
 // records, each kind beside the rules it shares; held at its size.
 // Exception to shared words: the words a reader of a file's rows says of
 // a line it leaves out are kept beside the rule that leaves it out.
+import 'dart:collection' show SplayTreeMap;
+
 import 'package:core/constants/category_colors.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
@@ -62,6 +64,23 @@ final class ImportReader {
 
   /// Refunds already given against spending in this file, by its id.
   final _refunded = <String, int>{};
+
+  /// The refunds read, by the id of the spending each gives back to, in
+  /// the order read: not a pass over the lines read a refund (R86-2).
+  final _refundsRead = <String, List<Entry>>{};
+
+  /// The spending a refund without a 退款對象 may take back, by account
+  /// (`(account, null)`) and by account and shop (`(account, shop)`):
+  /// the book's, then this file's as each is read, the oldest day first
+  /// and in that order within a day. Made once, on the first such refund,
+  /// so a file of refunds is not a pass over the book a line (review 86,
+  /// R86-2).
+  Map<(String, String?), _ByDay>? _spendingIndex;
+
+  /// The book's entries that book a fee as a category ([Entry.feeAs]), in
+  /// the order written: all a loan's interest is looked for among, found
+  /// once, on the first transfer into a loan with a fee (review 86, R86-2).
+  List<Entry>? _withFees;
 
   /// How many lines of the file were left out as the same as an entry of
   /// the book, by what makes them the same.
@@ -382,8 +401,12 @@ final class ImportReader {
         : null;
     if (made.isRefund) {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
+      (_refundsRead[made.refundOf!] ??= []).add(made);
     }
     _found.add((_line, made));
+    if (_spendingIndex case final index? when _isSpending(made)) {
+      _place(index, made);
+    }
     if (twin != null) _maybe[made.id] = twin;
     if (other != null) {
       _doubtful[made.id] = otherFailure == null
@@ -575,9 +598,7 @@ final class ImportReader {
     String note, {
     bool sameShop = false,
   }) {
-    bool spending(Entry e) =>
-        e.type == EntryType.expense && !e.isRefund && !e.date.isAfter(day);
-    bool refundable(Entry e) => spending(e) && _left(e) >= amount;
+    bool spending(Entry e) => _isSpending(e) && !e.date.isAfter(day);
     final shop = cell(ExchangeColumn.merchant);
     final named = cell(ExchangeColumn.refundOf);
     final Entry? linked = named.isEmpty
@@ -590,26 +611,21 @@ final class ImportReader {
       if (!spending(linked)) return importNoOriginalWords;
       original = linked;
     } else {
-      final candidates = [
-        // Exception to as-of-today: a duplicate check looks at every entry
-        // written.
-        for (final e in [...book.entries, for (final (_, f) in _found) f])
-          if (e.account == account && refundable(e)) e,
-      ]..sort((a, b) => b.date.compareTo(a.date));
-      final same = [
-        for (final e in candidates)
-          if (shop.isNotEmpty && e.merchant == shop) e,
-      ];
-      if (same.isEmpty && (sameShop || candidates.isEmpty)) {
-        return importNoOriginalWords;
-      }
-      original = same.isEmpty ? candidates.first : same.first;
+      // Only the same shop's, and no shop named: none to take back.
+      if (sameShop && shop.isEmpty) return importNoOriginalWords;
+      final index = _spendingIndex ??= _indexSpending();
+      Entry? latestOf(String? at) =>
+          _latestRefundable(index[(account, at)], day, amount);
+      final found =
+          (shop.isEmpty ? null : latestOf(shop)) ??
+          (sameShop ? null : latestOf(null));
+      if (found == null) return importNoOriginalWords;
+      original = found;
     }
     // As the composer writes it: the purchase's split and tags (D65).
     final earlier = [
       ...book.refundsOf(original.id),
-      for (final (_, f) in _found)
-        if (f.refundOf == original.id) f,
+      ...?_refundsRead[original.id],
     ];
     final share = refundShare(original, amount, earlier: earlier);
     final (typed, homeProblem) = readCellAmount(
@@ -646,6 +662,50 @@ final class ImportReader {
       refundOf: original.id,
       home: home,
     );
+  }
+
+  /// Spending a refund may take back.
+  static bool _isSpending(Entry e) =>
+      e.type == EntryType.expense && !e.isRefund;
+
+  /// The latest of [spent] up to [day] with [amount] left to give back;
+  /// of one day's, the first written, the book's before this file's.
+  /// Each day's in turn, the latest first, stopping at the first found.
+  Entry? _latestRefundable(_ByDay? spent, DateTime day, int amount) {
+    if (spent == null) return null;
+    for (
+      var at = spent.containsKey(day) ? day : spent.lastKeyBefore(day);
+      at != null;
+      at = spent.lastKeyBefore(at)
+    ) {
+      for (final e in spent[at]!) {
+        if (_left(e) >= amount) return e;
+      }
+    }
+    return null;
+  }
+
+  /// [_spendingIndex], made: the book's spending and this file's so far,
+  /// by day, the order written kept within a day.
+  Map<(String, String?), _ByDay> _indexSpending() {
+    final index = <(String, String?), _ByDay>{};
+    // Exception to as-of-today: a refund may take back spending of any
+    // day written.
+    for (final e in book.entries.followedBy([for (final (_, f) in _found) f])) {
+      if (_isSpending(e)) _place(index, e);
+    }
+    return index;
+  }
+
+  /// [spending] put in [index] under its account and its shop, after the
+  /// spending of its day already there.
+  static void _place(Map<(String, String?), _ByDay> index, Entry spending) {
+    for (final key in [
+      (spending.account, null),
+      (spending.account, spending.merchant),
+    ]) {
+      ((index[key] ??= _ByDay())[spending.date] ??= []).add(spending);
+    }
   }
 
   int _left(Entry e) {
@@ -687,7 +747,10 @@ final class ImportReader {
         ? loanInterestAmong(
             book.categoryNamed,
             // Exception to as-of-today: the latest interest of any day.
-            book.entries,
+            _withFees ??= [
+              for (final e in book.entries)
+                if (e.feeAs != null) e,
+            ],
             _categories,
             loan: target.id,
             today: book.today,
@@ -837,3 +900,7 @@ final class ImportReader {
     );
   }
 }
+
+/// Spending by its day, the days in order: one list of [ImportReader]'s
+/// index of what a refund may take back.
+typedef _ByDay = SplayTreeMap<DateTime, List<Entry>>;
