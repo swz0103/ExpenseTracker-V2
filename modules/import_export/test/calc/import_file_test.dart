@@ -322,7 +322,7 @@ void main() {
 
   test('review 79 #1: a slow frame does not eat the next slice', () {
     var time = Duration.zero;
-    final due = sliceDue(elapsed: () => time);
+    final due = sliceDueOn(() => time);
     // Steps of 1 ms until a slice is spent, then a 12 ms frame drawn.
     int stepsToSlice() {
       var steps = 0;
