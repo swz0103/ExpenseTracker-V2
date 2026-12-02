@@ -216,6 +216,21 @@ void main() {
       expect(booked(ledger)?.amount, 45);
     });
 
+    testWidgets('read plain after a flip of the file, it is ticked as the '
+        'spending it then is, and flagged again flipped back (review 80, '
+        '5)', (tester) async {
+      await pasted(tester);
+      expect(find.text('匯入 3 筆'), findsOneWidget);
+      await tester.tap(find.byKey(Keys.importFlipSigns));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(importPositiveSpendingWords), findsNothing);
+      expect(find.text('匯入 4 筆'), findsOneWidget);
+      await tester.tap(find.byKey(Keys.importFlipSigns));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(importPositiveSpendingWords), findsOneWidget);
+      expect(find.text('匯入 3 筆'), findsOneWidget);
+    });
+
     testWidgets('改記成支出 ticks it and books it as spending', (tester) async {
       final ledger = await pasted(tester);
       await go(tester, [importReadAsWords(spending: true)]);
