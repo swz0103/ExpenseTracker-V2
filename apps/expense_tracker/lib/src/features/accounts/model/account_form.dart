@@ -20,6 +20,7 @@ import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/messages/flow_messages.dart';
+import 'account_form_periods.dart';
 import 'reconcile.dart' show countedBalance, reconcile, reconcileNote;
 
 /// What the account form holds while it is filled in, and what saving
@@ -46,8 +47,6 @@ final class AccountForm {
       repay = _termsOf(ledger, old)?.repay ?? LoanRepay.even,
       payFrom = _termsOf(ledger, old)?.payFrom,
       start = old == null ? null : ledger.balanceService.loanStart(old),
-      periods = _startPeriods(ledger, old),
-      _periodsAtOpen = _startPeriods(ledger, old),
       discount = discountTyped(old?.brokerDiscount);
 
   final Ledger ledger;
@@ -55,17 +54,6 @@ final class AccountForm {
   /// The terms [old]'s loan keeps (D142); null for a new account.
   static LoanTerms? _termsOf(Ledger ledger, Account? old) =>
       old == null ? null : ledger.loanOf(old.id);
-
-  /// [old]'s own count of periods paid as of today (D144); empty when it
-  /// has none, its count then worked out from its payments.
-  static String _startPeriods(Ledger ledger, Account? old) {
-    if (old == null || ledger.loanOf(old.id)?.anchor == null) return '';
-    return '${ledger.balanceService.loanProgress(old).periodsPaid}';
-  }
-
-  /// The count as it was when the form opened: left so, the loan keeps
-  /// the count it had, from the day it was given.
-  final String _periodsAtOpen;
 
   /// The balance as it was when the form opened: left so, saving neither
   /// adjusts it nor sets it.
@@ -143,60 +131,6 @@ final class AccountForm {
   /// new loan until chosen, which then starts at its first payment.
   DateTime? start;
 
-  /// 目前已繳幾期 as typed (D144), or the periods left when
-  /// [periodsAsLeft]; empty leaves the count to the payments.
-  String periods;
-  bool periodsAsLeft = false;
-
-  /// Types the count as the periods left instead, or back, the typed
-  /// count turned the other way while the months are known.
-  void turnPeriods() {
-    final paid = typedPeriods;
-    periodsAsLeft = !periodsAsLeft;
-    final term = typedMonths;
-    if (paid != null && term != null) {
-      periods = '${periodsAsLeft ? term - paid : paid}';
-    }
-  }
-
-  /// The periods paid as typed; null while none is typed or what is
-  /// typed is no count from nothing to the months ([periodsProblem]).
-  /// The count as typed, whichever way; null when it is no number.
-  int? get periodsTyped => _whole(periods);
-
-  int? get typedPeriods {
-    final n = periodsTyped;
-    final term = typedMonths;
-    if (n == null || n < 0 || (term != null && n > term)) return null;
-    if (!periodsAsLeft) return n;
-    return term == null ? null : term - n;
-  }
-
-  /// What is wrong with the count as typed; null when it is fine or empty.
-  String? get periodsProblem =>
-      loan && periods.trim().isNotEmpty && typedPeriods == null
-      ? LoanFormWords.periodsBad
-      : null;
-
-  /// The count the payments give, shown while none is typed.
-  int get inferredPeriods => switch (old) {
-    final old? =>
-      ledger.balanceService
-          .loanProgress(old, terms: loanTerms, start: start)
-          .periodsPaid,
-    null => 0,
-  };
-
-  /// The count kept with the terms: as it was when left as opened, none
-  /// once emptied, else the one typed, from today.
-  LoanAnchor? get _anchor {
-    final kept = old == null ? null : ledger.loanOf(old!.id)?.anchor;
-    if (!periodsAsLeft && periods.trim() == _periodsAtOpen) return kept;
-    if (periods.trim().isEmpty) return null;
-    final paid = typedPeriods;
-    return paid == null ? kept : (periods: paid, asOf: ledger.today);
-  }
-
   /// The first payment into the loan being changed; null for a new one
   /// or one with none yet. [start] is no later than it.
   DateTime? get firstPaid =>
@@ -260,10 +194,10 @@ final class AccountForm {
   int? get typedRate => loan ? rateOf(rate) : null;
 
   /// A whole number as typed; null for anything else.
-  static int? _whole(String typed) => int.tryParse(typed.trim());
+  static int? wholeOf(String typed) => int.tryParse(typed.trim());
 
   int? get typedMonths {
-    final n = _whole(months);
+    final n = wholeOf(months);
     return loan && n != null && n > 0 ? n : null;
   }
 
@@ -276,7 +210,7 @@ final class AccountForm {
           payFrom: payFrom,
           start: _keptStart,
           changedOn: _changedOn,
-          anchor: _anchor,
+          anchor: keptAnchor,
           // A prepayment's choice holds while the terms it was made on do.
           prepay: _termsChanged
               ? null
@@ -312,7 +246,7 @@ final class AccountForm {
     // as saving would keep it, as the loan's page counts (review 76, 2).
     // The count as typed (D144) or worked out, as the loan's page reads
     // it.
-    final old? when start != null || _anchor != null =>
+    final old? when start != null || keptAnchor != null =>
       ledger.balanceService
           .loanProgress(
             old,

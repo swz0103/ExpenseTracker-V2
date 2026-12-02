@@ -302,21 +302,16 @@ void main() {
   testWidgets('D144: 目前已繳幾期 is typed, or 剩餘期數 instead, and kept '
       'with the loan\'s terms', (tester) async {
     await open(tester, account: ledger.account('car-loan'));
-    await tester.tap(find.textContaining('未填（推算'));
-    await tester.pumpAndSettle();
+    await go(tester, ['未填（推算']);
     await tester.enterText(find.byType(TextField).last, '5');
-    await tester.tap(find.text(Words.done).last);
-    await tester.pumpAndSettle();
+    await go(tester, [Words.done]);
     expect(find.text('5 期'), findsOneWidget);
-    await tester.tap(find.text('改填剩餘期數'));
-    await tester.pumpAndSettle();
+    await go(tester, ['改填剩餘期數']);
     expect(find.text('剩餘期數'), findsOneWidget);
     expect(find.text('55 期'), findsOneWidget);
-    await tester.tap(find.text('55 期'));
-    await tester.pumpAndSettle();
+    await go(tester, ['55 期']);
     await tester.enterText(find.byType(TextField).last, '50');
-    await tester.tap(find.text(Words.done).last);
-    await tester.pumpAndSettle();
+    await go(tester, [Words.done]);
     await go(tester, ['儲存']);
     expect(ledger.loanOf('car-loan')?.anchor, (
       periods: 10,

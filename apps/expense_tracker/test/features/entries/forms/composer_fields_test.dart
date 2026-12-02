@@ -12,6 +12,8 @@ import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/places.dart';
+
 final class _Nowhere implements LedgerDataSource {
   @override
   Future<void> keep(WriteBatch batch) async {}
@@ -101,8 +103,7 @@ void main() {
     );
     expect(find.text('第 8 期'), findsOneWidget);
     expect(find.text('提前還款'), findsNothing);
-    await tester.tap(find.text('第 8 期'));
-    await tester.pumpAndSettle();
+    await go(tester, ['第幾期']);
     await type(tester, '9');
     expect(find.text('第 9 期'), findsOneWidget);
     await save(tester);
@@ -135,8 +136,7 @@ void main() {
       // Not saved until answered.
       expect(find.text('提前還款：請選縮短年限或降低月付金'), findsOneWidget);
       expect(ledger.entries.all, isEmpty);
-      await tester.tap(find.text(kind));
-      await tester.pumpAndSettle();
+      await go(tester, [kind]);
       await save(tester);
       expect(ledger.entries.all.single.loanPeriod, 8);
       final terms = ledger.loanOf('car')!;
