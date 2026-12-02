@@ -77,11 +77,11 @@ void main() {
     expect(totalsOf(l).onDay(plan[5]!), 50480);
   });
 
-  test('a year of each spending item; one with no rate counts nothing and '
-      'is named', () {
+  test('a year of each spending item; one with no rate is left out of the '
+      'rows (review 81 #1) and named', () {
     final totals = totalsOf(book());
     // Rent 12,000 x 12 = 144,000; Netflix 480 x 12 = 5,760.
-    expect(totals.yearlyRows, [(rent, 144000), (netflix, 5760), (yen, 0)]);
+    expect(totals.yearlyRows, [(rent, 144000), (netflix, 5760)]);
     expect(totals.yearly, 149760);
     expect(totals.unrated, [yen]);
   });
