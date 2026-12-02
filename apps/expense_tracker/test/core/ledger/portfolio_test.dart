@@ -231,4 +231,33 @@ void main() {
       10,
     );
   });
+
+  test('R102-3: spliced, a code twice among the starting positions is '
+      'listed once, as the whole replay lists it', () {
+    const start = [
+      Holding('1101', '台泥', shares: 1000, price: 40, cost: 40000, change: 0),
+      Holding('1101', '台泥', shares: 500, price: 40, cost: 18000, change: 0),
+    ];
+    final trade = Entry(
+      id: 't',
+      date: DateTime.utc(2026, 2, 1),
+      type: EntryType.buy,
+      amount: 5000,
+      account: 'bank',
+      holding: '1102',
+      shares: 10,
+    );
+    final whole = Portfolio.replay(start, [trade]);
+    final spliced = Portfolio.spliced(
+      Portfolio.replay(start, const []),
+      Portfolio.replay(const [], [trade]),
+      {'1102'},
+      start,
+      (a, b) => a.date.compareTo(b.date),
+    );
+    String said(Portfolio p) =>
+        [for (final h in p.every) '${h.code}:${h.shares}:${h.cost}'].join(',');
+    expect(said(spliced), said(whole));
+    expect(said(whole), '1101:500:18000,1102:10:5000');
+  });
 }

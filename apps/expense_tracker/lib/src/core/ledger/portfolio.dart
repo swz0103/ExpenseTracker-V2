@@ -135,7 +135,8 @@ final class Portfolio {
         if (!started.contains(code)) code,
     ]..sort((a, b) => bookOrder(firstOf[a]!, firstOf[b]!));
     final every = [
-      for (final h in start) byCode[h.code]!,
+      // Each code once, as the whole replay's map by code holds it.
+      for (final code in started) byCode[code]!,
       for (final code in later) byCode[code]!,
     ];
     final short = [
