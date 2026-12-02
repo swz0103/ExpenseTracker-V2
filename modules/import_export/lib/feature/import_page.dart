@@ -6,7 +6,6 @@ import 'package:design/shape.dart';
 import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
-import 'package:design/words/done_messages.dart';
 import 'package:domain/data_exchange.dart'
     show FileText, TextRead, TextUnreadable;
 import 'package:flutter/material.dart';
@@ -228,7 +227,11 @@ class _ImportPageState extends State<ImportPage> {
       return;
     }
     // Told with 復原, which takes the import back, not asked first (D82).
-    showUndo(context, DoneWords.imported(chosen.entries.length), undo);
+    showUndo(
+      context,
+      importDoneWords(chosen.entries.length, chosen.marking.length),
+      undo,
+    );
     Navigator.of(context).pop();
   }
 
@@ -541,7 +544,9 @@ class _ImportPageState extends State<ImportPage> {
   }
 
   Widget _bottom() {
-    final count = _chosen?.entries.length ?? 0;
+    final chosen = _chosen;
+    final count = chosen?.entries.length ?? 0;
+    final marked = chosen?.marking.length ?? 0;
     return Container(
       color: AppColors.paper,
       padding: const EdgeInsets.fromLTRB(
@@ -551,10 +556,14 @@ class _ImportPageState extends State<ImportPage> {
         Space.s4,
       ),
       child: PanelButton(
-        count == 0 ? '沒有勾選的紀錄' : '匯入 ${countOf(count, CountUnit.entries)}',
-        color: count == 0 ? null : _color,
-        // A line left out may still be an answer to keep (R88-1).
-        onTap: count == 0 && (_chosen?.marking.isEmpty ?? true) ? null : _add,
+        count > 0
+            ? '匯入 ${countOf(count, CountUnit.entries)}'
+            : marked > 0
+            ? importMarkOnlyWords(marked)
+            : '沒有勾選的紀錄',
+        color: count == 0 && marked == 0 ? null : _color,
+        // A line left out may still be an answer to keep (R88-1, R94-2).
+        onTap: count == 0 && marked == 0 ? null : _add,
       ),
     );
   }
