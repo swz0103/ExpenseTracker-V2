@@ -621,3 +621,31 @@ checked against the rows kept then (`foldStillApplies`).
 | Gate | Before (33db6e5) | After | Limit |
 |---|---|---|---|
 | `market_open_gate_test.dart`, opening with a fold / with none, least of 3 | 1.90 | 1.03–1.08 | 1.4 |
+
+## Review 93: the reads after a save, and a trade's save (WP-e)
+
+`after_save_gate_test.dart` (R93-5), on `tradeBook` (every entry on one
+account, 3,000 of them trades of twenty stocks): the first `balance`
+and `netWorth(today)` read after an ordinary save, and `usual()` after
+a save, each at 100,000 entries against 3,600; a sale saved, edited and
+deleted at 100,000, against one whole replay of the holdings
+(`readHoldings`), since a trade's cost is its stocks' trades, the same
+3,000 in both books. The least of seven tries within a run; each figure
+the median of the runs the witness marked clean, INCONCLUSIVE (a
+failure under `CI`) with fewer than three.
+
+Measured 2026-12-02 on the Linux host at load 10–17 on four cores,
+every run marked contended (PSI 36–100%), so the figures are the
+ranges of all runs:
+
+| figure | before (R93-1, R93-2 open) | after | limit |
+|---|---|---|---|
+| `balance` after a save, 100k / 3.6k | ×50–85 (25–28 ms at 100k) | ×0.98–1.49 (53–72 µs) | 3 |
+| `netWorth` after a save, 100k / 3.6k | ×55–81 (26–28 ms) | ×0.98–2.47 (126–301 µs) | 5 |
+| a sale saved, edited and deleted, share of one whole replay | 4.6–7.3 (109–206 ms) | 0.20–0.30 (4.6–6.3 ms) | 0.6 |
+| `usual()` after a save, 100k / 3.6k (R93-12, not changed) | ×11–17 (2.9–5.8 ms) | ×14–22 (2.1–3.5 ms) | 45 |
+
+`usual()` reads the last 90 days, about 9,000 entries at 100k on this
+book, and is kept per revision and day; it is gated so it does not grow
+further, not made to follow each save (its latest entry and first place
+by key would have to be found again when one is taken away).

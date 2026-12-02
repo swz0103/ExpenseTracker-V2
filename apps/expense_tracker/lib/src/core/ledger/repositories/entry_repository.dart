@@ -5,90 +5,13 @@
 import 'dart:collection';
 
 import '../models/models.dart';
+import 'entry_change_log.dart';
 import 'entry_lists.dart';
+import 'entry_reader.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
-/// What the screens and queries may ask of the entries: no way to change
-/// them.
-abstract interface class EntryReader {
-  /// Every entry in the order written; the list cannot be changed. An
-  /// entry brought back from the trash or by an undo is back in its own
-  /// place (D75), so this order is the entries' history, whatever was
-  /// done since.
-  List<Entry> get all;
-
-  /// Where the entry [id] stands in the order written: its place, kept
-  /// while it is in the trash. Every tie between entries of a day is
-  /// broken by it (D76), never by where an entry happens to be held.
-  int orderOf(String id);
-
-  int get length;
-
-  bool get isEmpty;
-
-  /// The entry with [id], if it is still in the book.
-  Entry? byId(String id);
-
-  /// Entries in [year]/[month], newest day first; within a day the most
-  /// recently recorded first. The list cannot be changed.
-  List<Entry> inMonth(int year, int month);
-
-  /// Entries on [day], in [inMonth] order.
-  List<Entry> onDay(DateTime day);
-
-  /// Every entry, the oldest day first and within a day in the order
-  /// written: read from the month index, with nothing to sort.
-  Iterable<Entry> get byDate;
-
-  /// Each month's entries in [inMonth] order, the newest month first:
-  /// every entry newest first, a month at a time.
-  Iterable<List<Entry>> get newestMonths;
-
-  /// The entries paid from or into [account], in [byDate] order. The list
-  /// cannot be changed.
-  List<Entry> ofAccount(String account);
-
-  /// The entries written as one under [group], in the order written. The
-  /// list cannot be changed.
-  List<Entry> inGroup(String group);
-
-  /// The entries of the stock [code] (its trades and dividends), in the
-  /// order written. The list cannot be changed, and the same list is
-  /// handed out until an entry of [code] changes.
-  List<Entry> ofHolding(String code);
-
-  /// Every stock an entry names ([ofHolding]); one whose entries are all
-  /// gone may still be among them, with none.
-  Iterable<String> get holdingCodes;
-
-  /// [some] of the entries in the order they were written.
-  List<Entry> written(Iterable<Entry> some);
-
-  /// The day of the first entry; null when there is none.
-  DateTime? get firstDate;
-
-  /// How much of the entry with [id] has been refunded by entries that
-  /// refund it.
-  int refundedTotal(String id);
-
-  /// The entries that refund the entry with [id].
-  List<Entry> refundsOf(String id);
-
-  /// A number that changes whenever an entry paid from or into [account]
-  /// is added, taken away or changed, and whenever the book changes in a
-  /// way not followed entry by entry: what was worked out for [account]
-  /// alone still holds while it stays the same.
-  int versionOf(String account);
-}
-
-/// The order every list of entries is shown in, newest first: by day,
-/// then the later written first (D76), as [EntryReader.orderOf] keeps it.
-/// The one tie-break, whatever the entries' place in memory.
-Comparator<Entry> newestFirst(EntryReader book) => (a, b) {
-  final byDay = b.date.compareTo(a.date);
-  return byDay != 0 ? byDay : book.orderOf(b.id).compareTo(book.orderOf(a.id));
-};
+export 'entry_reader.dart';
 
 /// Every entry of the book, in the order written, with what is asked of
 /// them again and again (by month, by account, by id, refunds, groups,
@@ -252,20 +175,33 @@ final class EntryRepository implements EntryReader {
   /// [versionOf] changes with it.
   var _generation = 0;
 
-  /// Changes to the entries of each account, followed one by one.
-  final _changes = <String, int>{};
+  /// The changes followed one by one since.
+  final _log = EntryChangeLog();
 
-  void _touch(Entry e) {
-    _changes[e.account] = (_changes[e.account] ?? 0) + 1;
-    final to = e.to;
-    if (to != null) _changes[to] = (_changes[to] ?? 0) + 1;
-  }
+  /// Notes that [e] was [added] or taken away.
+  void _touch(Entry e, {required bool added}) =>
+      _log.note(e, _accountsOf(e), added: added);
 
   @override
-  int versionOf(String account) => _generation << 32 | (_changes[account] ?? 0);
+  int versionOf(String account) => _generation << 32 | _log.countOf(account);
+
+  @override
+  List<EntryChange>? changesOf(String account, int since) =>
+      since >> 32 != _generation ? null : _log.since(account, since & _low);
+
+  @override
+  int get holdingsVersion => _generation << 32 | _log.stockCount;
+
+  @override
+  Set<String>? holdingsChangedSince(int since) =>
+      since >> 32 != _generation ? null : _log.stocksSince(since & _low);
+
+  /// The count within a version, below its generation.
+  static const _low = 0xffffffff;
 
   void _discard() {
     _generation++;
+    _log.forget();
     _seqs = null;
     _months = null;
     _accounts = null;
@@ -342,7 +278,7 @@ final class EntryRepository implements EntryReader {
   /// Notes that [e], now last in the list with its place last in
   /// [_orders], has been added.
   void _noteAdded(Entry e) {
-    _touch(e);
+    _touch(e, added: true);
     if (_ordered) {
       final seqs = _seqs;
       if (seqs == null || seqs.containsKey(e)) return _discard();
@@ -364,7 +300,9 @@ final class EntryRepository implements EntryReader {
   /// they were.
   void _noteRemoved(List<Entry> gone) {
     if (gone.isEmpty) return;
-    gone.forEach(_touch);
+    for (final e in gone) {
+      _touch(e, added: false);
+    }
     if (_ordered) {
       final seqs = _seqs;
       if (seqs == null) return _discard();
@@ -440,8 +378,8 @@ final class EntryRepository implements EntryReader {
     // back to.
     _kept.remove(entry.id);
     if (old.id != entry.id) _kept[old.id] = _orders[index];
-    _touch(old);
-    _touch(entry);
+    _touch(old, added: false);
+    _touch(entry, added: true);
     if (identical(old, entry)) return;
     if (_ordered) {
       final seqs = _seqs;
@@ -561,7 +499,7 @@ final class EntryRepository implements EntryReader {
       if (_orders.last >= _next) _next = _orders.last + 1;
       return _discard();
     }
-    _touch(element);
+    _touch(element, added: true);
     if (_ordered) {
       final seqs = _seqs;
       if (seqs == null || seqs.containsKey(element)) return _discard();
