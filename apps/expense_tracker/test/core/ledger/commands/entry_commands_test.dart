@@ -653,6 +653,42 @@ void main() {
       expect(l.entries.byId('old')!.tags, ['a', 'c']);
     });
 
+    test('review 97, R97-4: a purchase marked, then deleted, is unmarked in '
+        'the trash by the undo, or the person is told', () {
+      final l = plain();
+      Entry marked(Entry e) => e.withLinks(
+        group: e.group,
+        recurring: e.recurring,
+        mark: EntryMark.readAsSpending,
+        dayTrade: e.dayTrade,
+      );
+      var undo = l.entryCommands.addAll(
+        [imported('i1')],
+        marking: [marked(l.entries.byId('old')!)],
+      );
+      final gone = l.entryCommands.remove('old')!;
+      undo();
+      expect(l.problem.value, isNull);
+      l.entryCommands.restore(l.trash.all.single.entry);
+      expect(l.entries.byId('old')!.mark, isNull);
+      expect(gone.mark, EntryMark.readAsSpending);
+      // Changed, then deleted: it stays marked in the trash, and is told.
+      undo = l.entryCommands.addAll(
+        [imported('i2')],
+        marking: [marked(l.entries.byId('old')!)],
+      );
+      l.entryCommands.replace(
+        l.entries.byId('old')!.withLabels(merchant: '小七'),
+      );
+      l.entryCommands.remove('old');
+      undo();
+      expect(
+        l.problem.value,
+        isA<StayedInBook>().having((p) => p.marks, 'marks', 1),
+      );
+      expect(l.trash.all.single.entry.mark, EntryMark.readAsSpending);
+    });
+
     test('an import of nothing gives an undo of nothing', () {
       final l = plain();
       l.entryCommands.addAll(const [])();
