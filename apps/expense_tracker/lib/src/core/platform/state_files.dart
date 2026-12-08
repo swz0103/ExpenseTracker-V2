@@ -37,7 +37,8 @@ final class KeptState {
 /// The old file's sealed part (`AppFiles.preferencesSealed`), when moving
 /// it could not open it: each part reads its own fields from it, in place
 /// of a sealed file of its own, until it has one (`StateFolder`).
-typedef SealedElsewhere = ({File file, List<int> context});
+/// `waited` when the move noted this part as one of those (R114-3).
+typedef SealedElsewhere = ({File file, List<int> context, bool waited});
 
 /// The files one part of the saved choices is kept in, in the settings
 /// folder: its plain choices (`<name>.json`) and its private part sealed
@@ -83,6 +84,13 @@ final class StateFiles {
   /// ([elsewhereKey]) until then, so it is asked again at the next start.
   var _elsewhereUnread = false;
 
+  /// This part's private fields were in the old sealed file at the move
+  /// (`SealedElsewhere.waited`): while it has no sealed file of its own,
+  /// they are there still, said in its plain file or not. So that this
+  /// holds, it keeps a sealed file of its own from the first written, an
+  /// empty one when nothing private is kept.
+  bool get _waited => elsewhere?.waited ?? false;
+
   /// The private part was read from the old file's sealed part, and is
   /// to be sealed into this part's own.
   bool get sealedElsewhere => _readElsewhere;
@@ -107,6 +115,11 @@ final class StateFiles {
     } on Object catch (error, stack) {
       read = false;
       ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
+      // What the plain file said is not known (R114-3): a part the move
+      // left to read the old sealed file, with no sealed file of its own
+      // since, reads it still, so the pointer is written again with the
+      // next change rather than lost.
+      elsewhereSaid = _waited;
     }
     final own = sealedFile;
     final elsewhere = this.elsewhere;
@@ -204,7 +217,7 @@ final class StateFiles {
     // what is private now is kept plain beside it for this turn.
     if (_sealedUnread && !kept.privateChosen) return kept.noPrivate;
     try {
-      if (kept.noPrivate) {
+      if (kept.noPrivate && !_waited) {
         _sealedUnread = false;
         if (await sealed.exists()) await sealed.delete();
       } else {
