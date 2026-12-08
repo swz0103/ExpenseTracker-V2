@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../core/platform/preferences.dart';
+import 'backup_settings.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/time/app_clock.dart';
@@ -76,7 +76,7 @@ final class PhoneBackup extends ChangeNotifier {
        _clock = clock ?? AppClock.now;
 
   final FolderPort _folder;
-  final Preferences _preferences;
+  final BackupSettings _preferences;
   final Future<void> Function(Future<void> Function(File file) use) _withBackup;
   final int Function() _revision;
   final DateTime Function() _clock;

@@ -5,7 +5,7 @@ import '../../core/ledger/ledger.dart';
 import 'package:design/app_mark.dart';
 import 'package:design/theme.dart';
 
-import '../../core/platform/preferences.dart';
+import '../saved_choices.dart';
 import '../../core/platform/preference_choices.dart';
 import '../../core/platform/quick_action.dart';
 import '../../features/lock/ui/views/lock_parts.dart';
@@ -45,7 +45,7 @@ enum PreviewStart {
 class PreviewLaunch extends StatefulWidget {
   const PreviewLaunch({super.key, required this.preferences});
 
-  final Preferences preferences;
+  final SavedChoices preferences;
 
   @override
   State<PreviewLaunch> createState() => _PreviewLaunchState();

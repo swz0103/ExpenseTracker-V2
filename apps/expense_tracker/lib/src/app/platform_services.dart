@@ -11,10 +11,10 @@ import '../core/ledger/journal/module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart' show AppRoute;
 import '../features/reminders/model/reminder_alerts.dart';
-import '../core/platform/preferences.dart';
 import '../core/platform/quick_action.dart';
 import '../core/platform/scan.dart';
 import '../core/platform/screen_privacy.dart';
+import 'saved_choices.dart';
 
 /// What the phone and the open ledger offer the screens beyond the book:
 /// keys and backups, the calendar for due dates, hiding the screens,
@@ -60,7 +60,7 @@ final class PlatformServices {
   final BackupManager? backupManager;
   final CalendarSync? calendar;
   final ScreenPrivacy? privacy;
-  final Preferences? preferences;
+  final SavedChoices? preferences;
   final Notifier? notifier;
 
   /// What a shortcut, the widget or a notification asked for, taken (set

@@ -10,7 +10,7 @@ import '../../../core/messages/reminder_messages.dart';
 import 'coalesced_run.dart';
 import 'reminder_rules.dart';
 import 'reminders.dart';
-import '../../../core/platform/preferences.dart';
+import 'reminder_settings.dart';
 import '../../../core/platform/quick_action.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
@@ -129,7 +129,7 @@ List<Reminder> _dueReminders(ReminderBook book) => book.dueReminders();
 /// nudge while nothing was recorded today. Others showing are taken away,
 /// so recording something clears today's nudge and booking or paying an
 /// item clears its notice.
-Set<String> wantedTags(ReminderBook book, Preferences preferences) => {
+Set<String> wantedTags(ReminderBook book, ReminderSettings preferences) => {
   if (preferences.dueAlerts)
     for (final r in _dueReminders(book)) 'due:${r.key}',
   // Exception to as-of-today: an entry dated today is never 預定; anything
@@ -173,7 +173,7 @@ String budgetIdOf(ReminderBook book, Budget b) {
 /// each. None when budget notifications are off.
 List<BudgetCrossing> budgetCrossings(
   ReminderBook book,
-  Preferences preferences,
+  ReminderSettings preferences,
 ) {
   if (!preferences.budgetAlerts) return const [];
   final today = book.today;
@@ -233,7 +233,7 @@ bool _stillToTell(Alert alert, DateTime now) =>
 /// a payment overdue), which the phone posts at once; soonest first.
 List<Alert> alertsFor(
   ReminderBook book,
-  Preferences preferences,
+  ReminderSettings preferences,
   DateTime now,
 ) {
   final alerts = <Alert>[];
@@ -311,7 +311,7 @@ List<Alert> alertsFor(
 /// asked, with [wantedTags].
 ReminderPlan planFor(
   ReminderBook book,
-  Preferences preferences,
+  ReminderSettings preferences,
   DateTime now,
 ) => ReminderPlan(
   alertsFor(book, preferences, now),
@@ -327,11 +327,11 @@ final class Notifier {
   Notifier(this.port, this.preferences);
 
   final NotifyPort port;
-  final Preferences preferences;
+  final ReminderSettings preferences;
 
   /// The reminders chosen, the one part of the settings the plan reads: a
   /// backup noted in the background, or a theme chosen, plans nothing.
-  late final _chosen = preferences.watch(const {PreferenceTopic.reminders});
+  late final _chosen = preferences.watch(const {ReminderTopic.reminders});
 
   ReminderBook? _following;
   CoalescedRun? _run;

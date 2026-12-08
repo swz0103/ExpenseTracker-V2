@@ -8,7 +8,8 @@ import 'package:expense_tracker/src/app/upgrade_held_page.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/quarantine.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/upgrade_backup.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
@@ -219,7 +220,7 @@ final builtPlaces = <Place>[
     ),
   ])
     Place(name, (tester, look) async {
-      final preferences = Preferences()
+      final preferences = ReminderSettings()
         ..update(
           dueAlerts: true,
           budgetAlerts: true,
@@ -236,9 +237,7 @@ final builtPlaces = <Place>[
             padding: const EdgeInsets.all(16),
             children: [
               ListenableBuilder(
-                listenable: preferences.watch(const {
-                  PreferenceTopic.reminders,
-                }),
+                listenable: preferences.watch(const {ReminderTopic.reminders}),
                 builder: (context, _) => RemindersSection(
                   ledger: reviewLedger(),
                   notifier: Notifier(ReviewPhone(status), preferences),
@@ -292,7 +291,7 @@ Future<void> _security(WidgetTester tester, Look look, {Key? panel}) async {
         children: [
           SecuritySection(
             backupManager: ReviewKeys(),
-            preferences: Preferences(),
+            preferences: LockSettings(),
             privacy: null,
           ),
         ],

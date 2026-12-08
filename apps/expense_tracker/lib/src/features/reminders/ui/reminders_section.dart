@@ -16,7 +16,7 @@ import '../model/reminder_alerts.dart';
 import '../model/reminder_rules.dart';
 import '../model/reminders.dart';
 import '../../../core/messages/reminder_messages.dart';
-import '../../../core/platform/preferences.dart';
+import '../model/reminder_settings.dart';
 
 import 'package:design/settings_colors.dart';
 
@@ -226,7 +226,7 @@ class _RemindersSectionState extends State<RemindersSection>
 
   /// What the daily nudge's time can be trusted to: on the minute when
   /// asked for and allowed, else as late as the phone may post it.
-  String _nudgeTiming(Preferences preferences) =>
+  String _nudgeTiming(ReminderSettings preferences) =>
       preferences.exactReminders && _status?.exact != false
       ? ' · 準時'
       : ' · ${ReminderMessages.lateBy(ReminderTiming.inexactLateness)}';
@@ -333,7 +333,7 @@ class _RemindersSectionState extends State<RemindersSection>
       value: () => _shownOn(preferences.dailyNudge),
       onChanged: (on) => _notify(notifier, nudge: on),
       body: (context) => ListenableBuilder(
-        listenable: preferences.watch(const {PreferenceTopic.reminders}),
+        listenable: preferences.watch(const {ReminderTopic.reminders}),
         builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -22,12 +22,16 @@ class AppearanceSection extends StatelessWidget {
   const AppearanceSection({
     super.key,
     required this.preferences,
+    required this.overview,
     required this.book,
     required this.setBroker,
     required this.bookChanges,
   });
 
   final Preferences preferences;
+
+  /// 總覽's blocks and what the home-screen widget shows, kept by 總覽.
+  final OverviewSettings overview;
 
   /// The book's settings, which keep the broker's terms (D146); [setBroker]
   /// keeps new ones, and [bookChanges] tells when they changed.
@@ -116,10 +120,10 @@ class AppearanceSection extends StatelessWidget {
       title: '桌面小工具',
       detail: '桌面上任何人都看得到，帳本鎖定時也一樣',
       body: (context) => ListenableBuilder(
-        listenable: preferences.watch(const {PreferenceTopic.homeWidget}),
+        listenable: overview.watch(const {OverviewTopic.homeWidget}),
         builder: (context, _) => _WidgetChoices(
-          current: preferences.widgetFigures,
-          onPick: (f) => preferences.update(widgetFigures: f),
+          current: overview.widgetFigures,
+          onPick: (f) => overview.update(widgetFigures: f),
         ),
       ),
     );
@@ -230,7 +234,7 @@ class AppearanceSection extends StatelessWidget {
         glyph: Glyph.overview,
         color: SettingsColors.widget,
         title: '桌面小工具',
-        detail: preferences.widgetFigures.label,
+        detail: overview.widgetFigures.label,
         onTap: () => _pickWidget(context),
       ),
       SettingCard(
@@ -239,7 +243,7 @@ class AppearanceSection extends StatelessWidget {
         color: SettingsColors.sections,
         title: '總覽區塊',
         detail: '排序、隱藏',
-        onTap: () => editOverview(context, preferences),
+        onTap: () => editOverview(context, overview),
       ),
       SettingCard(
         topic: AppearanceTopics.discount,

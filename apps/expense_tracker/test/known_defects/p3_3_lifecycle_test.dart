@@ -2,7 +2,7 @@
 // kept as a regression test of ARC-05.
 import 'dart:io';
 
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,7 +12,7 @@ void main() {
     () async {
       final directory = Directory.systemTemp.createTempSync('p3-4-');
       addTearDown(() => directory.deleteSync(recursive: true));
-      final preferences = Preferences()
+      final preferences = BackupSettings()
         ..phoneFolderSet('content://tree/backups', name: 'x');
       var written = 0;
       final box = Outbox(

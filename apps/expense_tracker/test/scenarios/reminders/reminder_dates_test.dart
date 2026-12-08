@@ -1,5 +1,5 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
@@ -137,7 +137,7 @@ void main() {
   });
 
   group('notifications', () {
-    final on = Preferences()..update(dueAlerts: true);
+    final on = ReminderSettings()..update(dueAlerts: true);
 
     test('a payment on the 1st warns two days before, in the month before', () {
       const card = Account(
@@ -239,7 +239,7 @@ void main() {
     });
 
     test('the nudge runs on into the next month', () {
-      final preferences = Preferences()
+      final preferences = ReminderSettings()
         ..update(dailyNudge: true, nudgeHour: 21, nudgeMinute: 30);
       final ledger = book(DateTime.utc(2026, 2, 26));
       final alerts = alertsFor(
@@ -257,7 +257,7 @@ void main() {
     });
 
     test('no nudge today once something is recorded', () {
-      final preferences = Preferences()..update(dailyNudge: true);
+      final preferences = ReminderSettings()..update(dailyNudge: true);
       final today = DateTime.utc(2026, 4, 30);
       final ledger = book(
         today,

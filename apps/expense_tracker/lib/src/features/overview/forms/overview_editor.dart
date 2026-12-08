@@ -5,20 +5,23 @@ import 'package:design/haptics.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/platform/preferences.dart';
+import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
 
 import 'package:design/spacing.dart';
 
+// The settings the editor keeps the blocks in, for a page that opens it.
+export '../model/overview_settings.dart' show OverviewSettings, OverviewTopic;
+
 /// Lets the person put 總覽's blocks in another order and hide some;
 /// each change is kept at once.
-Future<void> editOverview(BuildContext context, Preferences preferences) =>
+Future<void> editOverview(BuildContext context, OverviewSettings preferences) =>
     showSheet<void>(context, (_) => _OverviewEditor(preferences: preferences));
 
 class _OverviewEditor extends StatefulWidget {
   const _OverviewEditor({required this.preferences});
 
-  final Preferences preferences;
+  final OverviewSettings preferences;
 
   @override
   State<_OverviewEditor> createState() => _OverviewEditorState();
