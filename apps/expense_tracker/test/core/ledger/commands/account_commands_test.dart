@@ -51,6 +51,38 @@ void main() {
     expect(card().closeAfter(day(2026, 7, 18)), day(2026, 8, 18));
   });
 
+  test('a statement joined across a change of days is due on the new days '
+      '(review 106 #1)', () {
+    for (final (closing, due, now, newClosing, newDue, end, dueOn) in [
+      // 29 / 12 to 5 / 25 on 3/25: 3/29 joins 4/5, due 4/25 not 4/12.
+      (29, 12, day(2026, 3, 25), 5, 25, day(2026, 4, 5), day(2026, 4, 25)),
+      // 25 / 10 to 28 / 13 on 1/20: 1/25 joins 1/28, due 2/13 not 2/10.
+      (25, 10, day(2026, 1, 20), 28, 13, day(2026, 1, 28), day(2026, 2, 13)),
+    ]) {
+      final l = ledgerOf(
+        today: now,
+        accounts: [
+          Account(
+            'card',
+            '卡',
+            AccountKind.card,
+            0,
+            closingDay: closing,
+            dueDay: due,
+          ),
+        ],
+      );
+      l.accountCommands.updateAccount(
+        l.accounts
+            .byId('card')!
+            .copyWith(closingDay: newClosing, dueDay: newDue),
+      );
+      final card = l.accounts.byId('card')!;
+      expect(card.closingOn(end), end);
+      expect(card.cycleEnding(end).$2, dueOn);
+    }
+  });
+
   group('R59, then the days changed again before they came (review 104 '
       '#1)', () {
     /// A card closing on the 29th, due on the 12th, changed on 3/25 to

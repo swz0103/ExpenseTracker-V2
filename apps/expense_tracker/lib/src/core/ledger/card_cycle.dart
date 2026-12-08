@@ -75,7 +75,13 @@ extension CardBilling on Account {
     // (review 104 #4).
     final latest = joined.reduce((a, b) => a.isAfter(b) ? a : b);
     for (final close in joined) {
-      if (_override(plain, close, closesOn, joined: close != latest) == null) {
+      if (_override(
+            plain,
+            close,
+            closesOn,
+            into: close == latest ? null : latest,
+          ) ==
+          null) {
         return null;
       }
       // Back on its own day: no move left to keep (review 104 #2).
@@ -172,7 +178,7 @@ extension CardBilling on Account {
         joined.remove(close);
         continue;
       }
-      if (_override(plain, close, into) == null) return null;
+      if (_override(plain, close, into, into: into) == null) return null;
       joined[close] = into;
     }
     return joined;
@@ -363,16 +369,22 @@ CardSchedule _plainOf(Account a) {
 /// it closes on) moved; a change the schedule refuses is left out.
 CardSchedule _withCloses(CardSchedule plain, Map<DateTime, DateTime> closes) {
   // A close is joined into a later one when it closes on that one's day,
-  // or on the day another close is moved to (R59 #2, review 96 #1).
-  bool joined(DateTime scheduled, DateTime closesOn) {
+  // or on the day that one is moved to (R59 #2, review 96 #1): the latest
+  // such close, or null.
+  DateTime? joinedInto(DateTime scheduled, DateTime closesOn) {
+    DateTime? into;
     final day = _day(closesOn);
     if (closesOn.isAfter(scheduled) && plain.lastCloseOn(day) == day) {
-      return true;
+      into = closesOn;
     }
     for (final MapEntry(:key, :value) in closes.entries) {
-      if (key.isAfter(scheduled) && value == closesOn) return true;
+      if (key.isAfter(scheduled) &&
+          value == closesOn &&
+          (into == null || key.isAfter(into))) {
+        into = key;
+      }
     }
-    return false;
+    return into;
   }
 
   final overrides = [
@@ -381,7 +393,7 @@ CardSchedule _withCloses(CardSchedule plain, Map<DateTime, DateTime> closes) {
         plain,
         scheduled,
         closesOn,
-        joined: joined(scheduled, closesOn),
+        into: joinedInto(scheduled, closesOn),
       ),
   ];
   return overrides.isEmpty
@@ -395,20 +407,23 @@ CardSchedule _withCloses(CardSchedule plain, Map<DateTime, DateTime> closes) {
 }
 
 /// The statement of [plain] scheduled to close on [scheduled] closing on
-/// [closesOn] instead; null when the schedule cannot hold it.
+/// [closesOn] instead; null when the schedule cannot hold it. Joined
+/// [into] a later scheduled close (R59 #2), it is one statement with
+/// that one and due when it is: on the new days, not the old (review 106
+/// #1), and it may move as far as that one may.
 CardCycleOverride? _override(
   CardSchedule plain,
   DateTime scheduled,
   DateTime closesOn, {
-  bool joined = false,
+  DateTime? into,
 }) {
   try {
     final close = _day(scheduled);
     final override = CardCycleOverride(
       scheduledClose: close,
       closesOn: _day(closesOn),
-      dueOn: plain.datesOf(close).$2,
-      joined: joined,
+      dueOn: plain.datesOf(into == null ? close : _day(into)).$2,
+      joined: into != null,
     );
     CardSchedule(
       closingDay: plain.closingDay,
