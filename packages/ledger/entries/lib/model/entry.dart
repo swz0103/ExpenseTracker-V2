@@ -65,6 +65,12 @@ enum EntryMark {
   /// in the book already, not a refund of it (review 83, 2). Spending
   /// typed in or imported otherwise never has it.
   readAsSpending,
+
+  /// A reconciliation adjustment (對帳調整, D154), written by 對帳 and a
+  /// balance typed into an account's form: it counts as neither spending
+  /// nor income whatever its note ([Entry.isReconciliation]). An older
+  /// app reads it as no mark and keeps it.
+  reconciliation,
 }
 
 /// One line of the book, in the smallest unit of its account's currency:
@@ -194,12 +200,26 @@ final class Entry {
   /// A reconciliation adjustment (D154, replacing D130's provisional
   /// spending or income): it moves the balance, and so net worth, to what
   /// the person counted, and is neither spending nor income, so the
-  /// reports, budgets and tags leave it out. Told by D130's shape, which
-  /// 對帳 and a balance typed into an account's form write and books
-  /// already hold: an expense under [feeCategory] or an income under
+  /// reports, budgets and tags leave it out.
+  ///
+  /// One marked [EntryMark.reconciliation] is one, an expense or an income,
+  /// whatever its note or category: renaming it changes nothing. One with
+  /// no mark is told by D130's shape, which books kept before the mark
+  /// hold: an expense under [feeCategory] or an income under
   /// [otherIncomeCategory], noted [reconcileNote], no refund, split or
-  /// instalments. Its note edited away, it is spending or income again.
-  bool get isReconciliation =>
+  /// instalments. Those are not rewritten (no book step, nothing an older
+  /// app or a backup reads differently); an edit through the ledger marks
+  /// one ([EntryMark.reconciliation]), so its note is free from then on.
+  bool get isReconciliation => switch (mark) {
+    EntryMark.reconciliation =>
+      type == EntryType.expense || type == EntryType.income,
+    null => isReconciliationByShape,
+    _ => false,
+  };
+
+  /// Whether this entry has D130's shape of a reconciliation adjustment,
+  /// as books kept before [EntryMark.reconciliation] hold it.
+  bool get isReconciliationByShape =>
       note == reconcileNote &&
       !isRefund &&
       parts.isEmpty &&

@@ -304,4 +304,40 @@ void main() {
       expect(others[2].earning, 2000);
     });
   });
+
+  test('D154: one marked a reconciliation is one whatever its note or '
+      'category; another mark, or a transfer, is not', () {
+    Entry marked(
+      EntryType type, {
+      String note = '',
+      String category = '飲食',
+      EntryMark mark = EntryMark.reconciliation,
+    }) => Entry(
+      id: 'm',
+      date: _day,
+      type: type,
+      amount: 700,
+      account: 'cash',
+      category: category,
+      note: note,
+      mark: mark,
+    );
+    for (final type in [EntryType.expense, EntryType.income]) {
+      final e = marked(type, note: '盤點差額');
+      expect(e.isReconciliation, isTrue, reason: '$type');
+      expect(e.isReconciliationByShape, isFalse);
+      expect((e.spending, e.earning), (0, 0));
+    }
+    expect(marked(EntryType.transfer).isReconciliation, isFalse);
+    // D130's shape under another mark is that mark's.
+    final reward = marked(
+      EntryType.income,
+      note: reconcileNote,
+      category: otherIncomeCategory,
+      mark: EntryMark.reward,
+    );
+    expect(reward.isReconciliationByShape, isTrue);
+    expect(reward.isReconciliation, isFalse);
+    expect(reward.earning, 700);
+  });
 }

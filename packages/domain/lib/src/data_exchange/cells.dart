@@ -287,7 +287,10 @@ enum LineMark {
   invoice('發票'),
 
   /// A positive 支出 booked as spending by the person's choice (D147).
-  readAsSpending('改記支出');
+  readAsSpending('改記支出'),
+
+  /// A reconciliation adjustment, neither spending nor income (D154).
+  reconciliation('對帳調整');
 
   const LineMark(this.word);
 
