@@ -18,6 +18,7 @@ import 'package:core/foundation_values.dart'
 import '../../../core/ledger/ledger.dart';
 import 'overview_settings.dart';
 import '../../../core/platform/preference_choices.dart';
+import '../../../core/platform/replaced_files.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/messages/widget_messages.dart';
 
@@ -295,11 +296,7 @@ final class HomeWidget {
       } else {
         // Written beside, then renamed over: the widget never reads half.
         await _file.parent.create(recursive: true);
-        final next = File(
-          '${_file.path}.${Random.secure().nextInt(1 << 30)}.new',
-        );
-        await next.writeAsString(text, flush: true);
-        await next.rename(_file.path);
+        await replaceFile(_file, utf8.encode(text));
       }
       await _refresh();
     } on Object catch (error) {

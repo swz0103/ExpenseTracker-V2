@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
 import '../formatting/json_fields.dart';
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
+import 'replaced_files.dart';
 import 'saved_state.dart';
 
 /// What one part keeps at one moment, as its files keep it: the plain
@@ -279,31 +279,15 @@ final class WriteLater {
   }
 }
 
-/// Written beside, then renamed over: a stop part way leaves the old file
-/// whole, never half a new one. By the I/O threads, flushed there.
-Future<void> replaceFile(File file, List<int> bytes) async {
-  final next = File('${file.path}.${_random.nextInt(1 << 30)}.new');
-  await next.writeAsBytes(bytes, flush: true);
-  await next.rename(file.path);
-}
-
-final _random = Random.secure();
-
 /// Deletes the copies a stop part way through [replaceFile] left of
-/// [files] in [folder].
+/// [files] in [folder]; one that will not go is noted, and tried again at
+/// the next start.
 Future<void> clearBeside(Directory folder, List<File> files) async {
-  final names = [for (final kept in files) '${kept.uri.pathSegments.last}.'];
-  try {
-    if (!await folder.exists()) return;
-    await for (final entry in folder.list()) {
-      final name = entry.uri.pathSegments.last;
-      if (entry is File &&
-          name.endsWith('.new') &&
-          names.any(name.startsWith)) {
-        await entry.delete();
-      }
-    }
-  } on Object catch (error, stack) {
-    ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
-  }
+  final names = {for (final kept in files) kept.uri.pathSegments.last};
+  await clearReplaceLeftovers(
+    folder,
+    names.contains,
+    failed: (error, stack) =>
+        ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack),
+  );
 }
