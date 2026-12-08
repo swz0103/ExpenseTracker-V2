@@ -78,6 +78,7 @@ String autoFixesBody(List<AutoFix> fixes) => jsonEncode({
         'kind': f.kind.name,
         'on': f.on.toIso8601String().substring(0, 10),
         'made': ?f.made,
+        'from': ?f.from,
       },
   ],
   '_v': recordVersion,
@@ -104,6 +105,7 @@ List<AutoFix> autoFixesKept(String? body) {
               kind: k,
               on: day,
               made: _textOrNull(f['made']),
+              from: _textOrNull(f['from']),
             ),
   ];
 }

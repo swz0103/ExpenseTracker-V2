@@ -98,6 +98,24 @@ void main() {
     store = EncryptedDatabase.open(file, key);
   });
 
+  test('a mark forgotten inside a write is forgotten with it, or kept when '
+      'the write throws; the postings and the revision stay', () {
+    store.write((w) => w.put('entry', 'e1', '{}'));
+    store.journal.keepMark((rules: 1, revision: store.revision));
+    final revision = store.revision;
+    expect(
+      () => store.write((w) {
+        store.journal.forgetMark();
+        throw StateError('a step fails');
+      }, counts: false),
+      throwsStateError,
+    );
+    expect(store.journal.mark, (rules: 1, revision: revision));
+    store.write((w) => store.journal.forgetMark(), counts: false);
+    expect(store.journal.mark, isNull);
+    expect(store.revision, revision);
+  });
+
   test('journal tables of an earlier shape are dropped as the file opens, '
       'the mark with them: posted afresh', () {
     store.journal.keepMark((rules: 1, revision: store.revision));
