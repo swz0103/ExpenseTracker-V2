@@ -1,6 +1,5 @@
 import 'package:core/percent/percent.dart' show divideRounded;
-import 'package:core/time/utc_days.dart'
-    show monthStart, monthsAfter, yearBefore;
+import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_investments/calc/returns.dart';
 
@@ -48,26 +47,42 @@ final class WholeBookReturns {
     final found = <DividendGuess>[];
     for (final h in ledger.holdings.all) {
       if (h.shares <= 0) continue;
-      // A month up to this one whose cash dividend is booked is paid
-      // (R98-2).
-      final paid = {
+      // Told apart from Returns' own pairing (R108-2, R108-3): here each
+      // cash dividend, in date order, pays off the oldest one still unpaid
+      // at least 300 days before it; there each one, oldest first, takes
+      // the earliest later one still free. Both pair as many as can be,
+      // the oldest first, so the dividends paid off are the same.
+      final cash = [
         for (final e in countedOn(tradesOf(h.code), today))
           if (e.type == EntryType.dividend &&
               !e.isReduction &&
-              e.dividendNet > 0 &&
-              !monthStart(e.date).isAfter(monthStart(today)))
-            monthStart(e.date),
-      };
+              e.dividendNet > 0)
+            e,
+      ]..sort((a, b) => a.date.compareTo(b.date));
+      final paidOff = <Entry>[];
+      bool isPaidOff(Entry e) => paidOff.any((p) => identical(p, e));
+      for (final later in cash) {
+        for (final earlier in cash) {
+          if (isPaidOff(earlier)) continue;
+          if (earlier.date.add(const Duration(days: 300)).isAfter(later.date)) {
+            continue;
+          }
+          paidOff.add(earlier);
+          break;
+        }
+      }
       for (final e in countedOn(tradesOf(h.code), today)) {
         if (e.type != EntryType.dividend || e.isReduction) continue;
         if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
+        // Counted 30 days before it is booked, standing in for the
+        // ex-date (R108-6).
         final then = ledger.holdings.sharesOn(
           h.code,
-          e.date.subtract(const Duration(days: 1)),
+          DateTime.utc(e.date.year, e.date.month, e.date.day - 30),
         );
         if (then <= 0) continue;
+        if (isPaidOff(e)) continue;
         final next = DateTime.utc(e.date.year + 1, e.date.month);
-        if (paid.contains(next)) continue;
         found.add((
           code: h.code,
           name: h.name,
@@ -79,8 +94,16 @@ final class WholeBookReturns {
     return found..sort((a, b) => a.month.compareTo(b.month));
   }
 
-  DividendGuess? nextDividend(String code) =>
-      expectedDividends().where((g) => g.code == code).firstOrNull;
+  /// The first guess of [code] after this month, the first 預計配息
+  /// shows (R108-4).
+  DividendGuess? nextDividend(String code) => expectedDividends()
+      .where(
+        (g) =>
+            g.code == code &&
+            (g.month.year > today.year ||
+                (g.month.year == today.year && g.month.month > today.month)),
+      )
+      .firstOrNull;
 
   List<int> payingMonths(String code) {
     final since = monthsAfter(today, -24);

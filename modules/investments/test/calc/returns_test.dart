@@ -20,6 +20,13 @@ void main() {
     expect(xirr([(day, -1000), (day, 1000)]), isNull);
     expect(xirr([(day, -1020), (day, 1000)]), isNull);
     expect(xirr([(day, -10), (day.add(const Duration(hours: 5)), 10)]), isNull);
+    // Over less than 30 days, none either (R108-5): bought yesterday and
+    // up 1% read +3,678%.
+    final yesterday = day.subtract(const Duration(days: 1));
+    expect(xirr([(yesterday, -10000), (day, 10100)]), isNull);
+    final under = day.add(shortestYearly - const Duration(days: 1));
+    expect(xirr([(day, -10000), (under, 10200)]), isNull);
+    expect(xirr([(day, -10000), (day.add(shortestYearly), 10200)]), isNotNull);
   });
 
   group('over a book of one stock', () {
@@ -158,11 +165,118 @@ void main() {
       expect(outlook.months[outlook.first], DateTime.utc(2027, 12));
     });
 
-    test('not yet booked: this month is still to come', () {
+    test('R108-4: not yet booked, this month is expected but not 下次, as '
+        '預計配息 does not show it', () {
       final book = paying([lastDecember]);
       final returns = Returns(book, today: book.today);
-      expect(returns.nextDividend('0056')?.month, DateTime.utc(2026, 12));
+      expect(
+        [for (final g in returns.expectedDividends()) g.month],
+        [DateTime.utc(2026, 12)],
+      );
+      final outlook = DividendOutlook.of(
+        returns.expectedDividends(),
+        book.today,
+      );
+      expect(outlook.total, 0);
+      expect(returns.nextDividend('0056'), isNull);
     });
+  });
+
+  group('R108-2, R108-3: a dividend paid again pairs with one guess', () {
+    FakeInvestments paying(List<(DateTime, int)> dividends) => FakeInvestments(
+      day: DateTime.utc(2026, 12, 8),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 1, 2),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        for (final (i, (day, amount)) in dividends.indexed)
+          trade('d$i', EntryType.dividend, day, amount, code: '0056'),
+      ],
+    );
+    List<(DateTime, int)> guesses(FakeInvestments book) => [
+      for (final g in Returns(book, today: book.today).expectedDividends())
+        (g.month, g.amount),
+    ];
+
+    test('a pay day moved into the month before still pairs', () {
+      final book = paying([
+        (DateTime.utc(2025, 12, 15), 1000),
+        (DateTime.utc(2026, 11, 28), 1100),
+      ]);
+      expect(guesses(book), [(DateTime.utc(2027, 11), 1100)]);
+      final returns = Returns(book, today: book.today);
+      expect(returns.nextDividend('0056')?.month, DateTime.utc(2027, 11));
+    });
+
+    test('of two paid in one month, one booked pays off one', () {
+      final book = paying([
+        (DateTime.utc(2025, 12, 10), 500),
+        (DateTime.utc(2025, 12, 26), 600),
+        (DateTime.utc(2026, 12, 3), 520),
+      ]);
+      expect(guesses(book), [
+        (DateTime.utc(2026, 12), 600),
+        (DateTime.utc(2027, 12), 520),
+      ]);
+    });
+
+    test('a quarter apart is no repeat', () {
+      final book = paying([
+        (DateTime.utc(2025, 12, 20), 300),
+        (DateTime.utc(2026, 9, 20), 300),
+      ]);
+      expect(guesses(book), [
+        (DateTime.utc(2026, 12), 300),
+        (DateTime.utc(2027, 9), 300),
+      ]);
+    });
+  });
+
+  test('R108-6: a share is paid on what was held on the ex-date, not on '
+      'the eve of the pay day', () {
+    // 2,000 held on the ex-date, 2025-11-20; 1,000 sold on 12-01; 2,000
+    // paid on 12-15: one a share, so about 1,000 on the 1,000 held now.
+    final book = FakeInvestments(
+      day: DateTime.utc(2026, 11, 2),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 1, 2),
+          60000,
+          code: '0056',
+          shares: 2000,
+        ),
+        trade(
+          's',
+          EntryType.sell,
+          DateTime.utc(2025, 12, 1),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        trade(
+          'd',
+          EntryType.dividend,
+          DateTime.utc(2025, 12, 15),
+          2000,
+          code: '0056',
+        ),
+      ],
+    );
+    final returns = Returns(book, today: book.today);
+    expect(returns.nextDividend('0056')?.amount, 1000);
   });
 
   test('R98-3: a dividend an old book dated after today is not counted', () {

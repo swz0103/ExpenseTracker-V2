@@ -32,8 +32,6 @@
     "modules/budgets/lib/feature/budgets_module.dart": 1,
     "modules/import_export/lib/feature/import_export_card.dart": 2,
     "modules/import_export/lib/model/words.dart": 1,
-    "modules/investments/lib/feature/holding_page.dart": 2,
-    "modules/investments/lib/feature/holding_price_chart.dart": 1,
     "modules/investments/lib/feature/investments.dart": 1
   },
   "B2-number-format": {

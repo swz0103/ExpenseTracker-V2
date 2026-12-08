@@ -9,7 +9,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | id | package | test file | fails-when-enabled | note |
 |---|---|---|---|---|
 | ACC-01 | 待決定 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending; the owner confirmed it as provisional (D130): counting it or not is theirs to choose |
-| INV-02 | 待決定 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000; taking it in changes the chart's months (this month and 12 more, or 12 that drop another), the owner's choice |
+| INV-02 | 待決定 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000; taking it in changes the chart's months (this month and 12 more, or 12 that drop another), the owner's choice; until decided, a holding's 下次 leaves this month out too, so the two agree (R108-4) |
 | IMP-01 | 待決定 | p6_1_import_test.dart | yes | a positive amount with no type column is imported as income; whether a positive amount is spending, income or asked in the preview is the owner's choice, and FIX-R73 is redoing the import's matching |
 | JRN-01 | 待決定 | p2_0_journal_test.dart | yes | old shape: foreign spending/income with no worth at home, posted as the same number (1 in the kept awkward book) |
 | JRN-02 | 待決定 | p2_0_journal_test.dart | yes | old shape: transfer across currencies with no amount received, the same number arrives (1) |
