@@ -639,5 +639,19 @@ void main() {
         [('飯店', EntryType.income)],
       );
     });
+    testWidgets('R110-4: while asked, the card counts the lines waiting, '
+        'with no total', (tester) async {
+      await pasted(tester, untyped);
+      expect(find.text(importUntypedWaitingWords(2)), findsOneWidget);
+      expect(find.text('0 筆'), findsNothing);
+      expect(find.textContaining('合計'), findsNothing);
+      await tap(tester, importUntypedAnswerWords(UntypedReading.income));
+      expect(find.textContaining('合計'), findsOneWidget);
+    });
+
+    testWidgets('R110-4: a file of only its head asks nothing', (tester) async {
+      await pasted(tester, '日期,金額,商家\n');
+      expect(find.text(importUntypedQuestionWords), findsNothing);
+    });
   });
 }

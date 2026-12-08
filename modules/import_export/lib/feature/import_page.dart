@@ -478,20 +478,23 @@ class _ImportPageState extends State<ImportPage> {
                   ),
                 ),
                 Text(
-                  countOf(found.entries.length, CountUnit.entries),
+                  found.untyped && found.reading == null
+                      ? importUntypedWaitingWords(found.waiting)
+                      : countOf(found.entries.length, CountUnit.entries),
                   style: const TextStyle(
                     fontSize: TextSize.figure,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                Text(
-                  '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.book.moneySigned(value) : widget.book.orDots('${value < 0 ? '−' : '+'}'
-                          '${amountIn(value.abs(), key)}')].join('、')}',
-                  style: TextStyle(
-                    fontSize: TextSize.body,
-                    color: deepOf(color),
+                if (!found.untyped || found.reading != null)
+                  Text(
+                    '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.book.moneySigned(value) : widget.book.orDots('${value < 0 ? '−' : '+'}'
+                            '${amountIn(value.abs(), key)}')].join('、')}',
+                    style: TextStyle(
+                      fontSize: TextSize.body,
+                      color: deepOf(color),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
