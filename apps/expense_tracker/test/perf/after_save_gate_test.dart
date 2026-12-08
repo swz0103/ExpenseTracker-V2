@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:expense_tracker/src/app/ledger_reports.dart';
+import 'package:expense_tracker/src/app/review_list.dart';
 import 'package:ledger_reports/calc/comparison.dart' show sumsBetween;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
@@ -56,6 +57,9 @@ import '../support/trade_book.dart';
 ///   entry, and that trade's save replayed them all again): what it
 ///   costs is the stocks with trades dated into the new day, and the
 ///   stock traded.
+/// - `review`: 更多's count of 待檢查紀錄 (`ReviewList`) after an
+///   ordinary save (review 112, R112-4: every change mapped every entry
+///   of the book through `BookMapping` again), at 100,000 against 3,600.
 ///
 /// Each ratio is the median of the runs the contention witness did not
 /// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
@@ -147,6 +151,9 @@ void main() {
         expect(service.due.length + service.upcoming.length, _items);
       });
 
+      commands.add(spend());
+      final review = timed(() => ReviewList.of(ledger).count);
+
       final whole = timed(
         () => readHoldings(const [], ledger.entries.all, today),
       );
@@ -159,6 +166,7 @@ void main() {
         'compare': compare,
         'raw': raw,
         'recurring': recurring,
+        'review': review,
       };
     }
 
@@ -257,7 +265,13 @@ void main() {
             );
           }
           return {
-            for (final key in ['balance', 'netWorth', 'usual', 'recurring'])
+            for (final key in [
+              'balance',
+              'netWorth',
+              'usual',
+              'recurring',
+              'review',
+            ])
               key: big[key]! / max(1, few[key]!),
             'trade': big['trade']! / max(1, big['whole']!),
             'compare': big['compare']! / max(1, big['raw']!),
@@ -276,13 +290,15 @@ void main() {
         'rate': _rateMost,
         'recurring': _recurringMost,
         'dayTurn': _dayTurnMost,
+        'review': _reviewMost,
       },
     );
     // Over a limit: a save rebuilt the account's running balance, a
     // trade replayed every stock, `usual()` grew with the book, the
     // rate read every entry, 比較 summed every entry of its spans, the
-    // recurring items' bookings were grouped from the whole book, or
-    // the day's turn replayed every holding.
+    // recurring items' bookings were grouped from the whole book,
+    // the day's turn replayed every holding, or 更多's count mapped
+    // every entry again.
     expectShare(result, 'after a save, 100k against 3.6k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
@@ -365,3 +381,8 @@ const _recurringMost = 5.0;
 /// and the first trade saved on it may take: about twice the largest
 /// measured (1.7–3.1 when both replayed every holding, R111-2).
 const _dayTurnMost = 0.1;
+
+/// The largest ratio 更多's count after a save may take, 100k against
+/// 3.6k: about four times the largest measured (thresholds.md; ×31–61 when
+/// every change mapped the whole book, R112-4).
+const _reviewMost = 5.0;

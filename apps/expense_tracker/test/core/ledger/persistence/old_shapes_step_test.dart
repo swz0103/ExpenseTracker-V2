@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
+import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
+import 'package:expense_tracker/src/core/diagnostics/error_steps.dart';
 import 'package:expense_tracker/src/core/ledger/journal/old_shapes.dart';
 import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -698,6 +700,104 @@ void main() {
       // Renamed by the person: theirs, left counted.
       final (own, _) = await openBook((w) => at9(w, made(name: '舊薪資帳戶')), 9);
       expect(own.account(missingAccountId).inNetWorth, isTrue);
+    });
+  });
+
+  group('R112-5: a large book is brought up on a worker', () {
+    /// [writeBook]'s book with [plain] more NT\$ entries, so it holds
+    /// more rows than a book read here, and one entry whose row reads
+    /// but makes no entry (no day): step 9 notes it and leaves it.
+    void writeLarge(int plain) {
+      writeBook();
+      store!.write((w) {
+        for (var i = 0; i < plain; i++) {
+          w.put(
+            'entry',
+            'p$i',
+            jsonEncode({
+              'id': 'p$i',
+              'date': '2026-08-01',
+              'type': 'expense',
+              'amount': 100 + i,
+              'account': 'bank',
+              'categoryId': 'c-food',
+              '_v': 2,
+            }),
+          );
+        }
+        w.put(
+          'entry',
+          'no-day',
+          jsonEncode({
+            'id': 'no-day',
+            'type': 'expense',
+            'amount': 1,
+            'account': 'usd',
+            '_v': 2,
+          }),
+        );
+      });
+    }
+
+    List<(String, String, String)> rowsOf(EncryptedDatabase s) => [
+      for (final r in s.rows()) (r.shelf, r.id, r.body),
+    ];
+
+    test('the same rows as brought up here, in one transaction, and what '
+        'it noted kept in the app\'s log', () async {
+      writeLarge(2100);
+      store!.close();
+      store = null;
+      final copy = File('${directory.path}/copy.db');
+      File('${directory.path}/book.db').copySync(copy.path);
+      final here = EncryptedDatabase.open(copy, key);
+      addTearDown(here.close);
+
+      final logged = ErrorLog.instance.entries.length;
+      final s = open();
+      await bringUpBookApart(s, today: DateTime.utc(2026, 10, 4));
+      expect(s.meta(EncryptedDatabase.bookVersionKey), bookVersion);
+      // Noted on the worker, whose log is its own: kept in the app's.
+      expect([
+        for (final (_, words) in ErrorLog.instance.entries.take(
+          ErrorLog.instance.entries.length - logged,
+        ))
+          words,
+      ], contains(startsWith(ErrorSteps.oldShapes)));
+
+      bringUpBook(here, today: DateTime.utc(2026, 10, 4));
+      expect(rowsOf(s), rowsOf(here));
+    });
+
+    test('the book opened is brought up there, then read', () async {
+      writeLarge(2100);
+      final ledger = await load();
+      expect(store!.meta(EncryptedDatabase.bookVersionKey), bookVersion);
+      expect(ledger.entries.byId('bare')!.home, 3200);
+      expect(ledger.entries.byId('gone')!.account, missingAccountId);
+      // Its five, the fee made spending of its own, the 2,100 more; the
+      // one with no day set aside.
+      expect(ledger.entries.length, 2106);
+      expect(ledger.entries.byId('no-day'), isNull);
+    });
+
+    test('a step that fails there leaves the whole book as it was', () async {
+      writeLarge(10);
+      final s = store!;
+      final before = rowsOf(s);
+      void fails(RowStore store, RowWriter w, DateTime today) =>
+          throw StateError('a later step fails');
+      await expectLater(
+        bringUpBookApart(
+          s,
+          today: DateTime.utc(2026, 10, 4),
+          steps: [...bookSteps, fails],
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(rowsOf(s), before);
+      expect(s.meta(EncryptedDatabase.bookVersionKey), 8);
+      expect(s.isOpen, isTrue);
     });
   });
 }

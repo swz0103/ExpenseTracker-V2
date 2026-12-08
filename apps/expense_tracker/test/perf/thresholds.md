@@ -690,6 +690,31 @@ runs, two gate runs each:
 What is left of `recurring` at either size is each item's own work (its
 months of days due, its bookings), the same in both books.
 
+### Review 112: 更多's count of 待檢查紀錄 after a save (WP-r)
+
+A row of the same gate. `review`: `ReviewList.of(ledger).count`, what
+更多 shows in red, after an ordinary save, at 100,000 entries against
+3,600, the books of `tradeBook`. Every change mapped every entry through
+`BookMapping` again and walked the book once more for 找不到的帳戶
+(R112-4); now the ledger keeps the records in an old shape, and those on
+找不到的帳戶, change by change (`ReviewIndex`, which the entries tell of
+each entry added or taken away): a save maps its own entries, and every
+entry is mapped again only when the accounts or the categories changed,
+or the changes were not followed one by one (the book read again, many
+entries added at once). A property test (`review_index_test.dart`) holds
+the list and the count to a whole-book rebuild after each of many random
+changes.
+
+Measured 2026-12-08 on the Linux host, nine runs each (the ratios of every
+run, as most were marked contended):
+
+| figure | before | after | limit |
+|---|---|---|---|
+| `review`: 更多's count after a save, 100k / 3.6k | ×30.5–60.8 (73–88 ms at 100k; 1.4–2.6 ms at 3.6k) | ×0.88–1.27 (73–94 µs; 70–84 µs) | 5 |
+
+What is left at either size is the records listed (the book's few in an
+old shape), put in the order written, the same in both books.
+
 ## Review 106: a card's balance read cold, heavy in instalments (`instalment_balance_gate_test.dart`)
 
 FIX-R72 billed each instalment on the statements as they come, walking
