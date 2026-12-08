@@ -494,5 +494,39 @@ void main() {
       ledger.entryCommands.add(buy);
       expect(ledger.balanceService.balance('cash'), -120);
     });
+
+    test('review 109, R109-5: a buy dated ahead, edited, is not taken out '
+        'of today\'s balance it never was in', () {
+      // An older book's buy dated after today (trades cannot be 預定 now,
+      // D25, but a book may hold one).
+      final ahead = entryOf(
+        'b',
+        day(2026, 10, 20),
+        EntryType.buy,
+        300,
+        'cash',
+        holding: '2330',
+        shares: 1,
+      );
+      final ledger = _book(entries: [ahead]);
+      expect(ledger.balanceService.balance('cash'), 500);
+      final edited = entryOf(
+        'b',
+        day(2026, 10, 4),
+        EntryType.buy,
+        600,
+        'cash',
+        holding: '2330',
+        shares: 1,
+        fee: 20,
+      );
+      // 500 − (600 + 20) = −120, not 500 + 300 − 620 = 180.
+      expect(
+        ledger.entryValidator.issues(edited, replacing: ahead),
+        contains(
+          isA<NegativeBalanceAfter>().having((n) => n.after, 'after', -120),
+        ),
+      );
+    });
   });
 }
