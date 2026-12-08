@@ -11,21 +11,26 @@ void main() {
         amount: amount,
       );
 
-  test('the twelve months after today, each holding summed in its month', () {
+  test('this month and the twelve after it (D156), each holding summed in '
+      'its month', () {
     final outlook = DividendOutlook.of([
+      // This month's, not yet paid: in the first bar.
+      guess('2330', 12, 100, year: 2026),
       guess('2330', 1, 500),
       guess('2330', 1, 300),
       guess('0056', 1, 200),
       guess('0056', 4, 1000),
-      // Beyond the twelve months: left out.
+      // Beyond the thirteen months: left out.
       guess('0056', 1, 999, year: 2028),
     ], DateTime.utc(2026, 12, 15));
-    expect(outlook.months.first, DateTime.utc(2027));
+    expect(outlook.months, hasLength(DividendOutlook.monthsShown));
+    expect(outlook.months.first, DateTime.utc(2026, 12));
     expect(outlook.months.last, DateTime.utc(2027, 12));
-    expect(outlook.byMonth[0], {'2330': 800, '0056': 200});
-    expect(outlook.byMonth[3], {'0056': 1000});
-    expect(outlook.sums[0], 1000);
-    expect(outlook.total, 2000);
+    expect(outlook.byMonth[0], {'2330': 100});
+    expect(outlook.byMonth[1], {'2330': 800, '0056': 200});
+    expect(outlook.byMonth[4], {'0056': 1000});
+    expect(outlook.sums[1], 1000);
+    expect(outlook.total, 2100);
     expect(outlook.order, ['0056', '2330']);
     expect(outlook.first, 0);
     expect(outlook.names['2330'], '名2330');

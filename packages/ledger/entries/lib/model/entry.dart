@@ -39,6 +39,10 @@ const interestCategory = '利息';
 /// cashback or money a reconcile found: [feeCategory]'s twin.
 const otherIncomeCategory = '其他收入';
 
+/// The note of a reconciliation adjustment (對帳調整, D130), written when
+/// the balance the person counts differs from the book's.
+const reconcileNote = '對帳調整';
+
 /// What an entry does. Buys, sells and dividends are investment entries.
 enum EntryType { expense, income, transfer, buy, sell, dividend }
 
@@ -61,6 +65,12 @@ enum EntryMark {
   /// in the book already, not a refund of it (review 83, 2). Spending
   /// typed in or imported otherwise never has it.
   readAsSpending,
+
+  /// A reconciliation adjustment (對帳調整, D154), written by 對帳 and a
+  /// balance typed into an account's form: it counts as neither spending
+  /// nor income whatever its note ([Entry.isReconciliation]). An older
+  /// app reads it as no mark and keeps it.
+  reconciliation,
 }
 
 /// One line of the book, in the smallest unit of its account's currency:
@@ -187,6 +197,39 @@ final class Entry {
 
   bool get isRefund => refundOf != null;
 
+  /// A reconciliation adjustment (D154, replacing D130's provisional
+  /// spending or income): it moves the balance, and so net worth, to what
+  /// the person counted, and is neither spending nor income, so the
+  /// reports, budgets and tags leave it out.
+  ///
+  /// One marked [EntryMark.reconciliation] is one, an expense or an income,
+  /// whatever its note or category: renaming it changes nothing. One with
+  /// no mark is told by D130's shape, which books kept before the mark
+  /// hold: an expense under [feeCategory] or an income under
+  /// [otherIncomeCategory], noted [reconcileNote], no refund, split or
+  /// instalments. Those are not rewritten (no book step, nothing an older
+  /// app or a backup reads differently); an edit through the ledger marks
+  /// one ([EntryMark.reconciliation]), so its note is free from then on.
+  bool get isReconciliation => switch (mark) {
+    EntryMark.reconciliation =>
+      type == EntryType.expense || type == EntryType.income,
+    null => isReconciliationByShape,
+    _ => false,
+  };
+
+  /// Whether this entry has D130's shape of a reconciliation adjustment,
+  /// as books kept before [EntryMark.reconciliation] hold it.
+  bool get isReconciliationByShape =>
+      note == reconcileNote &&
+      !isRefund &&
+      parts.isEmpty &&
+      installments <= 1 &&
+      switch (type) {
+        EntryType.expense => category == feeCategory,
+        EntryType.income => category == otherIncomeCategory,
+        _ => false,
+      };
+
   /// [amount] in whole NT$: [home] when the entry has one.
   int get worth => home ?? amount;
 
@@ -194,8 +237,9 @@ final class Entry {
   int get arrived => received ?? amount;
 
   /// What the entry adds to spending: an expense, a transfer's fee; a
-  /// refund takes some back.
+  /// refund takes some back. Not a reconciliation ([isReconciliation]).
   int get spending => switch (type) {
+    _ when isReconciliation => 0,
     EntryType.expense => worth,
     EntryType.transfer => fee,
     EntryType.income when isRefund => -worth,
@@ -227,8 +271,10 @@ final class Entry {
   int get dividendNet =>
       type == EntryType.dividend && !isReduction ? settlement : 0;
 
-  /// What the entry brings in: income and dividends, not refunds.
+  /// What the entry brings in: income and dividends, not refunds nor a
+  /// reconciliation ([isReconciliation]).
   int get earning => switch (type) {
+    _ when isReconciliation => 0,
     EntryType.income when !isRefund => worth,
     EntryType.dividend => dividendNet,
     _ => 0,

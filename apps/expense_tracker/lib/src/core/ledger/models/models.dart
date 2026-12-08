@@ -16,4 +16,5 @@ export 'package:domain/investments.dart' show Holding, Lot;
 export 'package:ledger_recurring/model/recurring.dart';
 
 export 'trashed.dart';
+export 'auto_fix.dart';
 export 'broker_settings.dart';
