@@ -93,6 +93,11 @@ void main() {
     );
     expect(find.text('尚無收盤價，以成本估算'), findsOneWidget);
     expect(find.textContaining('已實現'), findsNothing);
+    // The trade rows' shares and price are dotted too (R108-7).
+    for (final clear in ['1,000 股', '100 股', '90 股', '10 股', '× 500']) {
+      expect(find.textContaining(clear), findsNothing, reason: clear);
+    }
+    expect(find.textContaining('股 ×'), findsWidgets);
   });
 
   testWidgets('a holding falling today', (tester) async {

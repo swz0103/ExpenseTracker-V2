@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../model/words.dart';
 
 import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 import 'package:design/paint.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -38,7 +39,12 @@ class HoldingPriceChart extends StatefulWidget {
     required this.code,
     required this.average,
     required this.buys,
+    this.hidden = false,
   });
+
+  /// Whether amounts are dotted (隱藏金額): a buy's shares and price are
+  /// read as dots, as everywhere on the page (review 108, R108-7).
+  final bool hidden;
 
   /// The book's today, the end of every span.
   final DateTime today;
@@ -262,7 +268,8 @@ class _PriceChartState extends State<HoldingPriceChart> {
     // 4).
     final oneDay =
         buy != null && buys!.every((e) => dayOf(e.date) == dayOf(buy.date));
-    final sharesText = groupDigits(shares);
+    final dots = Shown(widget.hidden);
+    final sharesText = dots.shares(shares);
     final fromAverage = first != null && _averages.contains(first.$1);
     final rough = fromAverage || (last != null && _averages.contains(last.$1));
     return Row(
@@ -291,7 +298,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
                     children: [
                       if (buyPrice != null)
                         TextSpan(
-                          text: '  @ ${_price(buyPrice)}',
+                          text: '  @ ${dots.orDots(_price(buyPrice))}',
                           style: mutedSmall,
                         ),
                     ],
