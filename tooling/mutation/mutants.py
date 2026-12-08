@@ -21,6 +21,9 @@ AREAS = {
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
  'cardsummary': flt('test/scenarios/cards/card_summary_test.dart', ASOF),
  'amount':  ('packages/design', 'flutter test test/display'),
+ # What falls due, kept per change and day for the notifications and the
+ # calendar (review 113, R113-4): kept no longer than the change and day.
+ 'reminders': flt('test/scenarios/reminders/shared_plan_property_test.dart'),
 }
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
@@ -485,6 +488,13 @@ M('statement',SS,'if (byDate[middle].date.isAfter(end)) {','if (!byDate[middle].
 M('statement',SS,')..sort((a, b) => b.date.compareTo(a.date));',')..sort((a, b) => a.date.compareTo(b.date));')
 M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, closedBy),")
 M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),\n        _today(),\n      ))','      for (final e in _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)))')
+
+# ---------------- reminders ----------------
+# What falls due shared per change and day (review 113, R113-4).
+RM = APP + 'lib/src/features/reminders/model/reminders.dart'
+M('reminders',RM,'final now = (_revision(), today);','final now = (0, today);')
+M('reminders',RM,'final now = (_revision(), today);','final now = (_revision(), windowStart.subtract(windowStart.difference(DateTime.utc(2000))));')
+M('reminders',RM,'      _kept.clear();\n','')
 
 # ---------------- recurring ----------------
 # Rewritten after review 11 (settled days, nearest day): a fresh set.

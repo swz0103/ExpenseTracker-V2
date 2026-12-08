@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_recurring/feature/recurring_looks.dart';
 import 'package:ledger_recurring/feature/recurring_module.dart';
-import 'package:ledger_recurring/model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 import 'package:ledger_recurring/model/recurring_reads.dart';
 import 'package:shell/points.dart';
 

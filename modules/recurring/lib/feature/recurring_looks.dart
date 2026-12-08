@@ -5,8 +5,8 @@ import 'package:design/theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shell/book.dart';
 
-import '../model/page_ids.dart';
-import '../model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
+
 import '../model/recurring_reads.dart';
 
 /// The colour of 定期交易, as on 更多.
@@ -14,8 +14,9 @@ const recurringColor = Palette.orange;
 
 /// The pages of 定期交易, by key.
 abstract final class RecurringPages {
-  /// 定期交易: the month's calendar.
-  static const main = PageKey(RecurringPageIds.main);
+  /// 定期交易: the month's calendar, which the app also opens from
+  /// elsewhere (總覽's 定期交易 block) by this key alone.
+  static const main = PageKey('recurring.recurring');
 
   /// 管理固定項目.
   static const manage = PageKey('recurring.manage');

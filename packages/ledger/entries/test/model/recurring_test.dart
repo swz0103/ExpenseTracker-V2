@@ -1,5 +1,5 @@
-import 'package:ledger_recurring/model/recurring.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_entries/model/recurring.dart';
+import 'package:test/test.dart';
 
 Recurring _item({
   int day = 5,
@@ -104,5 +104,40 @@ void main() {
       category: 'c',
     );
     expect(old.startMonth, isNull);
+  });
+
+  test('a copy changes only what it is given; null clears movedBack, and '
+      'the first month is movedBack, else firstDue', () {
+    final may = DateTime.utc(2026, 5);
+    final april = DateTime.utc(2026, 4);
+    final item = _item().copyWith(firstDue: may);
+    expect((item.firstDue, item.movedBack, item.firstMonth), (may, null, may));
+    final moved = item.copyWith(movedBack: april, name: 'n', amount: 7);
+    expect((moved.firstMonth, moved.name, moved.amount), (april, 'n', 7));
+    expect(
+      (moved.id, moved.day, moved.unit, moved.every),
+      ('r', 5, RepeatUnit.month, 1),
+    );
+    expect(moved.copyWith(active: false).movedBack, april);
+    expect(moved.copyWith(movedBack: null).firstMonth, may);
+    final other = moved.copyWith(
+      account: 'card',
+      category: '飲食',
+      auto: true,
+      merchant: 'm',
+      openFrom: may,
+      skipped: {DateTime.utc(2026, 6, 5)},
+      byHand: {DateTime.utc(2026, 7, 5)},
+    );
+    expect(
+      (other.account, other.category, other.auto, other.merchant),
+      ('card', '飲食', true, 'm'),
+    );
+    expect(other.openFrom, may);
+    expect(other.byHand, {DateTime.utc(2026, 7, 5)});
+    // A day let go is not due, though it still falls on it.
+    expect(other.dueIn(2026, 6), isEmpty);
+    expect(other.fallsOn(DateTime.utc(2026, 6, 5)), isTrue);
+    expect(other.dueIn(2026, 8), [DateTime.utc(2026, 8, 5)]);
   });
 }

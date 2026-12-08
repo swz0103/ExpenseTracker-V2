@@ -17,7 +17,9 @@ import 'package:ledger_entries/model.dart' show Entry;
 import '../calc/period_status.dart';
 import '../calc/recurring_schedule.dart';
 import '../calc/recurring_totals.dart';
-import '../model/recurring.dart';
+
+import 'package:ledger_entries/model/recurring.dart';
+
 import '../model/words.dart';
 import 'period_look.dart';
 import 'recurring_looks.dart';

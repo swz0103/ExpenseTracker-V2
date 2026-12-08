@@ -1,3 +1,5 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -220,7 +222,7 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     // A firmer knock when this put a budget over its allowance.
-    if (ledger.budgetService.overAfter(saved)) {
+    if (BudgetService.of(ledger.budgetSpending).overAfter(saved)) {
       Haptics.medium();
     } else {
       Haptics.light();

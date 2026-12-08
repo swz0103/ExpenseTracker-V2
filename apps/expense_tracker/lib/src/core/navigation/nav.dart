@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:ledger_recurring/model/page_ids.dart';
 import 'package:shell/book.dart' show PageKey;
 import 'package:shell/setting_topic.dart';
 
@@ -130,14 +129,18 @@ final class SettingsRoute extends AppRoute {
 
 /// The places pages open, by name.
 abstract final class AppRoutes {
-  /// 投資與股息, the investments module's page.
+  // Each module page by its key alone, so core needs no module (review
+  // 101, R101-5): modules_test checks that every one is a page installed.
+
+  /// 投資與股息, the investments module's page
+  /// (`InvestmentsPages.investments`).
   static const investments = ModuleRoute(PageKey('investments.investments'));
 
   /// 預算管理, the budgets module's page (`BudgetsPages.budgets`).
   static const budgets = ModuleRoute(PageKey('budgets.budgets'));
 
-  /// 定期交易, the recurring module's page.
-  static const recurring = ModuleRoute(PageKey(RecurringPageIds.main));
+  /// 定期交易, the recurring module's page (`RecurringPages.main`).
+  static const recurring = ModuleRoute(PageKey('recurring.recurring'));
   static const categories = SectionRoute(MoreDestination.categories);
   static const settings = SectionRoute(MoreDestination.settings);
   static const tags = SectionRoute(MoreDestination.tags);

@@ -1,6 +1,6 @@
 import 'package:ledger_entries/model.dart' show Entry;
 
-import 'recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 
 /// What the recurring module's sums read of a book: its items, the
 /// bookings that settle their days and what each is worth in NT$. The
