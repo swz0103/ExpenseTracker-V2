@@ -81,14 +81,6 @@ final class ReportBook implements ReportReads {
       reads.tallyBetween(from, to);
 
   @override
-  (int, int) totalsBetween(DateTime from, DateTime to) =>
-      reads.totalsBetween(from, to);
-
-  @override
-  Map<String, int> spendingBetween(DateTime from, DateTime to) =>
-      reads.spendingBetween(from, to);
-
-  @override
   int netWorthAt(DateTime day) => reads.netWorthAt(day);
 
   @override

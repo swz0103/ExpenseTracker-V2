@@ -89,18 +89,10 @@ final class ReportService {
     }
   }
 
-  /// Income, dividends included, and spending from [from] to [to].
-  (int, int) totalsBetween(DateTime from, DateTime to) {
-    var income = 0;
-    var expense = 0;
-    for (final e in _between(from, to)) {
-      income += e.earning;
-      expense += e.spending;
-    }
-    return (income, expense);
-  }
-
-  /// Spending by category name from [from] to [to].
+  /// Spending by category name from [from] to [to], summed from every
+  /// entry of those days: what the journal's figures are compared with
+  /// (`journal/parity.dart`); the screens read the month tallies
+  /// (`ReportReads.tallyBetween`, review 93, R93-3).
   Map<String, int> spendingBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
     for (final e in _between(from, to)) {

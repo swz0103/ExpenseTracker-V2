@@ -61,7 +61,6 @@ void main() {
       '飲食': 150,
       '交通': 400,
     });
-    expect(book.reports.totalsBetween(DateTime.utc(2026, 10), day), (0, 550));
   });
 
   test('tags are counted with their spending, most used first', () {
