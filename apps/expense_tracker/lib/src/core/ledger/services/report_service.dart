@@ -67,9 +67,13 @@ final class ReportService {
   int dividends(int year, int month) =>
       _inMonth(year, month).fold(0, (sum, e) => sum + e.dividendNet);
 
-  int spentOn(DateTime day) => countedOn(
+  /// What [day] spent, of its entries that count today ([countedOn]); with
+  /// [asOf], those that count on that day instead: what the book will
+  /// show then, a 預定 entry counted once its day comes (the home widget's
+  /// days ahead, R113-1).
+  int spentOn(DateTime day, {DateTime? asOf}) => countedOn(
     _entries.onDay(day),
-    _today(),
+    asOf ?? _today(),
   ).fold(0, (total, e) => total + e.spending);
 
   /// The entries from [from] to [to], both counted, that count today

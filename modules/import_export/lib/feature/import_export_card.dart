@@ -170,9 +170,9 @@ class _ExportSheetState extends State<_ExportSheet> {
         try {
           await Clipboard.setData(ClipboardData(text: writeExport(export)));
           note('已複製$what');
-        } on Object catch (error) {
+        } on Object catch (error, stack) {
           // Kept in the app's error log by looks.record (ErrorLog.record).
-          looks.record(exportCopyStep, error);
+          looks.record(exportCopyStep, error, stack);
           note(looks.problemNote(exportCopyFailedWords, error));
         }
       }
@@ -191,9 +191,9 @@ class _ExportSheetState extends State<_ExportSheet> {
       final text = await looks.writeApart(export);
       final saved = await files.exportFile(name, text);
       if (saved) note('已下載$what');
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
-      looks.record('下載匯出檔', error);
+      looks.record('下載匯出檔', error, stack);
       note(looks.problemNote('匯出失敗', error));
     }
   }

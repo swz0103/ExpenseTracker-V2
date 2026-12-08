@@ -95,7 +95,8 @@ class WidgetViewTest {
         assertEquals(4, shown.today)
         assertEquals("12,345", shown.weekTotal)
         assertEquals(71, shown.pace)
-        // The figures stay as written.
+        // A snapshot from before the figures were worked out per day:
+        // they stay as written.
         assertEquals("12,345", shown.figure)
     }
 
@@ -113,6 +114,48 @@ class WidgetViewTest {
         assertEquals(week, WidgetView.of(written, "2026-10", "2026-10-19").week)
         assertEquals(week, WidgetView.of(snapshot, "2026-10", "2026-10-22").week)
         assertEquals(65, WidgetView.of(snapshot, "2026-10", "2026-10-22").pace)
+    }
+
+    // Written on 2026-10-20 with 8,000 due (預定) on the 22nd: that day
+    // the app worked out the month overspent (review 113, R113-1).
+    private val due = written.copy(
+        ahead = written.ahead + (
+            "2026-10-22" to WidgetView.Ahead(
+                listOf(0, 0, 100, 0, 65, -1, -1), 4, 71, "20,345",
+                WidgetView.Figures("20,345", "超支 345", "over", 100, "10 月超支", "345"),
+            )
+        ),
+    )
+
+    @Test
+    fun onADayAheadTheFiguresTheAppWorkedOutForItAreShown() {
+        assertEquals(
+            WidgetView.Shown(
+                "10 月支出", "20,345", "超支 345", 100,
+                budget = "預算 20,000", pace = 71, week = listOf(0, 0, 100, 0, 65, -1, -1),
+                weekTotal = "20,345", today = 4,
+                shortLabel = "10 月超支", shortFigure = "345", state = "over",
+            ),
+            WidgetView.of(due, "2026-10", "2026-10-22"),
+        )
+        // The day written, and a day without them, keep the snapshot's.
+        assertEquals("12,345", WidgetView.of(due, "2026-10", "2026-10-20").figure)
+        assertEquals("剩 7,655", WidgetView.of(due, "2026-10", "2026-10-28").detail)
+    }
+
+    @Test
+    fun aDayAheadWithoutABudgetDrawsNoBar() {
+        val none = written.copy(
+            ahead = mapOf(
+                "2026-10-22" to WidgetView.Ahead(
+                    listOf(0, 0, 100, 0, 65, -1, -1), 4, null, "20,345",
+                    WidgetView.Figures("20,345", "沒有設定每月總預算", "", null, "10 月支出", "20,345"),
+                ),
+            ),
+        )
+        val shown = WidgetView.of(none, "2026-10", "2026-10-22")
+        assertEquals(null, shown.progress)
+        assertEquals("20,345", shown.shortFigure)
     }
 
     @Test

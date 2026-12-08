@@ -65,8 +65,9 @@ final class ImportLooks {
   /// What the person is told when a step failed, with the error.
   final String Function(String what, Object error) problemNote;
 
-  /// Keeps the error of a step in the error log.
-  final void Function(String what, Object error) record;
+  /// Keeps the error of a step in the error log, with where it was thrown
+  /// when known (review 113, R113-6).
+  final void Function(String what, Object error, [StackTrace? stack]) record;
 
   /// An entry's amount as a row writes it, in `currency`.
   final String Function(Entry entry, {String currency}) entryAmount;

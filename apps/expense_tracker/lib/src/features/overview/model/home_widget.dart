@@ -80,57 +80,81 @@ final class WidgetBook implements Listenable {
 /// widget shows when made small; `date` is the day it was written.
 ///
 /// The widget decides nothing (NAT-1): `ahead` holds, for each later day
-/// of the month, the week, today's place in it, the pace and the week's
-/// total as they stand that day with nothing more recorded, so the
-/// widget moves on by itself while the app is not opened; `stale` holds
-/// the words it shows once the month is over.
+/// of the month, what it shows that day with nothing more recorded: the
+/// month's figures and the budget's state, the week, today's place in it,
+/// the pace and the week's total, as the book shows them that day, a
+/// 預定 entry counted once its day comes (D25, review 113, R113-1). So
+/// the widget moves on by itself while the app is not opened; `stale`
+/// holds the words it shows once the month is over.
 Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   if (figures == WidgetFigures.off) return null;
   if (figures == WidgetFigures.amounts && book.amountsHidden) return null;
   final today = book.today;
   final m = today.month;
-  final month = YearMonth(today.year, m).toString();
-  final date = BusinessDate.of(today).toString();
-  final spent = book.reportService.expense(today.year, m);
+  final written = BusinessDate.of(today);
   final whole = _wholeBudget(book);
   final allowance = whole == null
       ? null
       : book.budgetService.allowance(whole, today.year, today.month);
   final hasBudget = allowance != null && allowance > 0;
-  // Decided by the budget rules, worded by the status presentation: the
-  // widget shows these words and colours by `state`.
-  final status = hasBudget
-      ? book.budgetService.wholeStatus(today.year, today.month)
+  // What the whole budget's status is decided on (wholeStatus), held
+  // against the month's spending as it stands on the day shown.
+  final limits = hasBudget
+      ? book.budgetService.wholeBudget(today.year, today.month)
       : null;
-  final over = status is BudgetOver;
-  final state = status == null ? '' : budgetLook(status).id;
-  final used = hasBudget ? percent(spent, allowance) : null;
   final days = monthEnd(today.year, m).day;
-  final pace = hasBudget ? percent(today.day, days) : null;
-  // The same days as 總覽's week, from Sunday.
-  final first = startOfWeek(BusinessDate.of(today)).asUtcMidnight;
-  final daySpent = [
-    for (var i = 0; i < 7; i++)
-      book.reportService.spentOn(first.add(Duration(days: i))),
-  ];
-  final weekday = weekdayIndex(BusinessDate.of(today));
-  final week = _weekHeights(daySpent, weekday);
   const noBudget = '沒有設定每月總預算';
-  final weekTotal = figures == WidgetFigures.amounts
-      ? groupDigits(daySpent.fold(0, (a, b) => a + b))
-      : '';
-  final shared = {
-    'ahead': _ahead(today, week: week, weekTotal: weekTotal, paced: hasBudget),
-    'stale': widgetStaleFace,
-  };
-  return switch (figures) {
-    WidgetFigures.amounts => {
-      'v': 2,
-      'month': month,
-      'date': date,
-      'title': '$m 月支出',
+
+  // What the widget shows on [day], the month having spent [spent] by
+  // then: the one place each figure is worked out, for the day written
+  // and every day ahead alike.
+  Map<String, Object?> face(BusinessDate day, int spent) {
+    // Decided by the budget rules, worded by the status presentation: the
+    // widget shows these words and colours by `state`.
+    final status = limits == null
+        ? null
+        : budgetStatus(
+            spent: spent,
+            limit: limits.allowed,
+            warningPercent: limits.warning,
+          );
+    final over = status is BudgetOver;
+    final state = status == null ? '' : budgetLook(status).id;
+    final used = hasBudget ? percent(spent, allowance) : null;
+    final pace = hasBudget ? percent(day.day, days) : null;
+    // The same days as 總覽's week, from Sunday, each as it counts on
+    // [day]: a 預定 entry once its day has come.
+    final first = startOfWeek(day).asUtcMidnight;
+    final daySpent = [
+      for (var i = 0; i < 7; i++)
+        book.reportService.spentOn(
+          first.add(Duration(days: i)),
+          asOf: day.asUtcMidnight,
+        ),
+    ];
+    final weekday = weekdayIndex(day);
+    final week = _weekHeights(daySpent, weekday);
+    if (figures != WidgetFigures.amounts) {
+      // No amount at all: the share used, and the week only as heights.
+      return {
+        'figure': used == null ? '—' : '已用 $used%',
+        'detail': used == null
+            ? noBudget
+            : over
+            ? StatusWords.over
+            : '',
+        'state': state,
+        'progress': used?.clamp(0, 100),
+        'pace': pace,
+        'week': week,
+        'weekTotal': '',
+        'today': weekday,
+        'shortLabel': '$m 月預算',
+        'shortFigure': used == null ? '—' : '已用 $used%',
+      };
+    }
+    return {
       'figure': groupDigits(spent),
-      'budget': hasBudget ? '預算 ${groupDigits(allowance)}' : '',
       'detail': status == null
           ? noBudget
           : '${budgetLead(status)} ${groupDigits(budgetFigure(status))}',
@@ -138,7 +162,7 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
       'progress': used?.clamp(0, 100),
       'pace': pace,
       'week': week,
-      'weekTotal': weekTotal,
+      'weekTotal': groupDigits(daySpent.fold(0, (a, b) => a + b)),
       'today': weekday,
       'shortLabel': status == null
           ? '$m 月支出'
@@ -148,69 +172,31 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
       'shortFigure': status == null
           ? groupDigits(spent)
           : groupDigits(budgetFigure(status)),
-      ...shared,
-    },
-    WidgetFigures.percent => {
-      'v': 2,
-      'month': month,
-      'date': date,
-      'title': '$m 月預算',
-      'figure': used == null ? '—' : '已用 $used%',
-      'budget': '',
-      'detail': used == null
-          ? noBudget
-          : over
-          ? StatusWords.over
-          : '',
-      'state': state,
-      'progress': used?.clamp(0, 100),
-      'pace': pace,
-      'week': week,
-      'weekTotal': '',
-      'today': weekday,
-      'shortLabel': '$m 月預算',
-      'shortFigure': used == null ? '—' : '已用 $used%',
-      ...shared,
-    },
-    WidgetFigures.off => null,
-  };
-}
-
-/// Each day of [today]'s month after it, by its date, as the widget shows
-/// it that day when nothing more is recorded: the days since have nothing
-/// spent, a new week starts empty (its total nothing), and the pace mark
-/// (only with a budget, [paced]) moves to that day.
-Map<String, Object?> _ahead(
-  DateTime today, {
-  required List<int> week,
-  required String weekTotal,
-  required bool paced,
-}) {
-  final written = BusinessDate.of(today);
-  final writtenDay = weekdayIndex(written);
-  final writtenWeek = startOfWeek(written);
-  final last = monthEnd(today.year, today.month).day;
-  final start = written.asUtcMidnight;
-  final ahead = <String, Object?>{};
-  for (var n = 1; today.day + n <= last; n++) {
-    final day = BusinessDate.of(start.add(Duration(days: n)));
-    final at = weekdayIndex(day);
-    final sameWeek = startOfWeek(day) == writtenWeek;
-    ahead[day.toString()] = {
-      'week': [
-        for (var i = 0; i < 7; i++)
-          i > at
-              ? -1
-              : !sameWeek || i > writtenDay
-              ? 0
-              : week[i],
-      ],
-      'today': at,
-      'pace': paced ? percent(today.day + n, last) : null,
-      'weekTotal': sameWeek || weekTotal.isEmpty ? weekTotal : groupDigits(0),
     };
   }
-  return ahead;
+
+  // Each later day of the month, by its date: the month has spent by then
+  // what it has today, and each day since as it counts once come.
+  var spent = book.reportService.expense(today.year, m);
+  final shown = face(written, spent);
+  final ahead = <String, Object?>{};
+  final start = written.asUtcMidnight;
+  for (var n = 1; written.day + n <= days; n++) {
+    final at = start.add(Duration(days: n));
+    spent += book.reportService.spentOn(at, asOf: at);
+    ahead[BusinessDate.of(at).toString()] = face(BusinessDate.of(at), spent);
+  }
+  final amounts = figures == WidgetFigures.amounts;
+  return {
+    'v': 2,
+    'month': YearMonth(today.year, m).toString(),
+    'date': written.toString(),
+    'title': amounts ? '$m 月支出' : '$m 月預算',
+    'budget': amounts && hasBudget ? '預算 ${groupDigits(allowance)}' : '',
+    ...shown,
+    'ahead': ahead,
+    'stale': widgetStaleFace,
+  };
 }
 
 /// The budget for all spending, or null when no total budget is set.

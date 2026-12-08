@@ -120,6 +120,17 @@ class _ImportPageState extends State<ImportPage> {
   /// not shown.
   var _reading = 0;
 
+  /// What the read shown ([_found]) was read with: put back when a later
+  /// read fails, so the card never names an account, or a reading, other
+  /// than the one its lines are booked with (review 113, R113-3).
+  ({
+    String text,
+    String account,
+    SpendingSigns? signs,
+    UntypedReading? untyped,
+  })?
+  _shownWith;
+
   /// What was read of a file with no 類型, focused once answered, so a
   /// screen reader lands on it (review 110, R110-5).
   final _readFocus = FocusNode(debugLabel: 'importUntypedRead');
@@ -135,7 +146,8 @@ class _ImportPageState extends State<ImportPage> {
   /// review 73 #5, by line: review 83, 3); [keepDecided] keeps every line
   /// the person decided on, a D147 one read the other way included, as
   /// another 沒填帳戶時 account reads the same lines (review 110, R110-7).
-  /// A file that cannot be read is said so and recorded (R110-8).
+  /// A file that cannot be read is said so and recorded (R110-8), and
+  /// what the read shown was read with is put back ([_shownWith]).
   Future<void> _read({bool keepLeft = false, bool keepDecided = false}) async {
     final book = widget.book.importBook();
     final looks = widget.book.looks;
@@ -153,13 +165,30 @@ class _ImportPageState extends State<ImportPage> {
               apart: looks.readApart,
               due: looks.sliceDue(),
             );
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
-      looks.record(importReadingWhatWords, error);
-      if (mounted) showNote(context, importUnreadableFileWords);
+      looks.record(importReadingWhatWords, error, stack);
+      if (!mounted) return;
+      if (reading == _reading) {
+        if (_shownWith case final was?) {
+          setState(() {
+            _text = was.text;
+            _account = was.account;
+            _signs = was.signs;
+            _untyped = was.untyped;
+          });
+        }
+      }
+      showNote(context, importUnreadableFileWords);
       return;
     }
     if (!mounted || reading != _reading) return;
+    _shownWith = (
+      text: _text,
+      account: _account,
+      signs: _signs,
+      untyped: _untyped,
+    );
     setState(() {
       if (keepLeft || keepDecided) {
         _left.removeAll(_leftAsDoubtful);
@@ -205,9 +234,9 @@ class _ImportPageState extends State<ImportPage> {
     final FileText? read;
     try {
       read = await files.readFile();
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
-      looks.record(importReadingWhatWords, error);
+      looks.record(importReadingWhatWords, error, stack);
       if (mounted) {
         showNote(
           context,

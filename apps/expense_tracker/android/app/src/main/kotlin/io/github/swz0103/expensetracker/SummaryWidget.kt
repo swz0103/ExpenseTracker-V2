@@ -169,13 +169,29 @@ internal object WidgetView {
      * A later day of the snapshot's month, as the app worked it out when
      * it wrote the snapshot (`ahead` in widget.json): the week, today's
      * place in it, the pace mark and the week's total that day with
-     * nothing more recorded. This side does no calendar or pace maths.
+     * nothing more recorded, and the month's [figures] as they stand that
+     * day. This side does no calendar, pace or budget maths.
      */
     data class Ahead(
         val week: List<Int>?,
         val today: Int,
         val pace: Int?,
         val weekTotal: String,
+        val figures: Figures? = null,
+    )
+
+    /**
+     * The month's figures on a day ahead, a 預定 entry counted once its
+     * day comes (review 113, R113-1); null in a snapshot written before
+     * the app worked them out per day, which then shows them as written.
+     */
+    data class Figures(
+        val figure: String,
+        val detail: String,
+        val state: String,
+        val progress: Int?,
+        val shortLabel: String,
+        val shortFigure: String,
     )
 
     /** What the widget says once the snapshot's month is over (`stale`). */
@@ -231,6 +247,14 @@ internal object WidgetView {
                     today = shown.optInt("today", -1),
                     pace = if (shown.isNull("pace")) null else shown.optInt("pace"),
                     weekTotal = shown.optString("weekTotal"),
+                    figures = if (!shown.has("figure")) null else Figures(
+                        figure = shown.optString("figure"),
+                        detail = shown.optString("detail"),
+                        state = shown.optString("state"),
+                        progress = if (shown.isNull("progress")) null else shown.optInt("progress"),
+                        shortLabel = shown.optString("shortLabel"),
+                        shortFigure = shown.optString("shortFigure"),
+                    ),
                 )
             }
         }
@@ -261,10 +285,11 @@ internal object WidgetView {
      * The snapshot as it stands in [month] on [today] (2026-11-03): one
      * from an earlier month says to open the app rather than show last
      * month's figures as this one's, in the words the app gave it. On a
-     * later day than it was written, the week, its total and the pace
-     * mark are those the app worked out for that day ([Snapshot.ahead]);
-     * a day it did not work out (the clock turned back) shows it as
-     * written.
+     * later day than it was written, the week, its total, the pace mark
+     * and the month's figures are those the app worked out for that day
+     * ([Snapshot.ahead]); a day it did not work out (the clock turned
+     * back) shows it as written, and so do the figures of a snapshot
+     * written before they were worked out per day.
      */
     fun of(snapshot: Snapshot?, month: String, today: String? = null): Shown {
         // No snapshot: the app keeps none while no figure may be shown
@@ -285,19 +310,20 @@ internal object WidgetView {
             return Shown(stale.title, stale.figure, stale.detail, null)
         }
         val ahead = today?.let { snapshot.ahead[it] }
+        val figures = ahead?.figures
         return Shown(
             title = snapshot.title,
-            figure = snapshot.figure,
-            detail = snapshot.detail,
-            progress = snapshot.progress?.coerceIn(0, 100),
+            figure = figures?.figure ?: snapshot.figure,
+            detail = figures?.detail ?: snapshot.detail,
+            progress = (if (figures != null) figures.progress else snapshot.progress)?.coerceIn(0, 100),
             budget = snapshot.budget,
             pace = (if (ahead != null) ahead.pace else snapshot.pace)?.coerceIn(0, 100),
             week = if (ahead != null) ahead.week else snapshot.week,
             weekTotal = ahead?.weekTotal ?: snapshot.weekTotal,
             today = ahead?.today ?: snapshot.today,
-            shortLabel = snapshot.shortLabel,
-            shortFigure = snapshot.shortFigure,
-            state = snapshot.state,
+            shortLabel = figures?.shortLabel ?: snapshot.shortLabel,
+            shortFigure = figures?.shortFigure ?: snapshot.shortFigure,
+            state = figures?.state ?: snapshot.state,
         )
     }
 }

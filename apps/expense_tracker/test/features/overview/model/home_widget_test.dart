@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/features/overview/model/home_widget.dart';
+import 'package:core/time/utc_days.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/features/overview/ui/overview.dart'
     show widgetBookOf;
@@ -107,20 +108,20 @@ void main() {
     expect(ahead.keys, [for (var d = 21; d <= 31; d++) '2026-10-$d']);
     // Thursday, the same week: the days since spent nothing; 22 of 31
     // days is 70.97%, so the pace is 71.
-    expect(ahead['2026-10-22'], {
+    expect(_calendar(ahead['2026-10-22']), {
       'week': [0, 0, 100, 0, 0, -1, -1],
       'today': 4,
       'pace': 71,
       'weekTotal': '12,345',
     });
     // Wednesday of the next week: it starts empty; 28 of 31 is 90.32%.
-    expect(ahead['2026-10-28'], {
+    expect(_calendar(ahead['2026-10-28']), {
       'week': [0, 0, 0, 0, -1, -1, -1],
       'today': 3,
       'pace': 90,
       'weekTotal': '0',
     });
-    expect(ahead['2026-10-31'], {
+    expect(_calendar(ahead['2026-10-31']), {
       'week': [0, 0, 0, 0, 0, 0, 0],
       'today': 6,
       'pace': 100,
@@ -139,6 +140,146 @@ void main() {
             )!['ahead']!
             as Map<String, Object?>;
     expect((percent['2026-10-28']! as Map<String, Object?>)['weekTotal'], '');
+  });
+
+  group('each day ahead is what the book shows that day, a 預定 entry '
+      'counted once its day comes (R113-1)', () {
+    Entry spend(String id, DateTime date, int amount) => Entry(
+      id: id,
+      date: date,
+      type: EntryType.expense,
+      amount: amount,
+      account: 'bank',
+      category: '飲食',
+    );
+
+    Ledger on(DateTime today, List<Entry> entries, List<Budget> budgets) =>
+        Ledger(
+          today: today,
+          accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
+          categories: [Category('飲食', 'food', 0xFF5C9A83)],
+          entries: entries,
+          holdings: const [],
+          budgets: budgets,
+          recurring: const [],
+          dataSource: _Nowhere(),
+        );
+
+    Map<String, Object?> written(
+      DateTime today,
+      List<Entry> entries, {
+      List<Budget> budgets = const [total],
+      WidgetFigures figures = WidgetFigures.amounts,
+    }) => widgetSnapshot(widgetBookOf(on(today, entries, budgets)), figures)!;
+
+    Map<String, Object?> aheadOf(Map<String, Object?> snapshot) =>
+        snapshot['ahead']! as Map<String, Object?>;
+
+    String named(DateTime d) =>
+        '${d.year}-${'${d.month}'.padLeft(2, '0')}-'
+        '${'${d.day}'.padLeft(2, '0')}';
+
+    // Written on [today], every day ahead equals the snapshot the book
+    // writes on that day, all but what is said of the snapshot as a whole,
+    // with and without a budget, in amounts and in percent.
+    void expectEveryDayAhead(DateTime today, List<Entry> entries) {
+      final last = monthEnd(today.year, today.month).day;
+      for (final budgets in [
+        const [total],
+        const <Budget>[],
+      ]) {
+        for (final figures in [WidgetFigures.amounts, WidgetFigures.percent]) {
+          final ahead = aheadOf(
+            written(today, entries, budgets: budgets, figures: figures),
+          );
+          expect(ahead.keys, [
+            for (var d = today.day + 1; d <= last; d++)
+              named(DateTime.utc(today.year, today.month, d)),
+          ]);
+          for (var d = today.day + 1; d <= last; d++) {
+            final that = DateTime.utc(today.year, today.month, d);
+            final shown = written(
+              that,
+              entries,
+              budgets: budgets,
+              figures: figures,
+            );
+            expect(ahead[named(that)], {
+              for (final MapEntry(:key, :value) in shown.entries)
+                if (!_whole.contains(key)) key: value,
+            }, reason: '${named(that)}, $figures, ${budgets.length} budget');
+          }
+        }
+      }
+    }
+
+    test('the review\'s probe: 8,000 due on the 22nd overspends the '
+        'budget that day', () {
+      final entries = [
+        spend('rent', day, 12345),
+        spend('due', DateTime.utc(2026, 10, 22), 8000),
+      ];
+      final ahead = aheadOf(written(day, entries));
+      expect(ahead['2026-10-21'], containsPair('figure', '12,345'));
+      expect(ahead['2026-10-22'], {
+        'figure': '20,345',
+        'detail': '超支 345',
+        'state': 'over',
+        'progress': 100,
+        'pace': 71,
+        'week': [0, 0, 100, 0, 65, -1, -1],
+        'weekTotal': '20,345',
+        'today': 4,
+        'shortLabel': '10 月超支',
+        'shortFigure': '345',
+      });
+      expect(
+        aheadOf(written(day, entries, figures: WidgetFigures.percent))['2026-'
+            '10-22'],
+        allOf(containsPair('figure', '已用 102%'), containsPair('detail', '超支')),
+      );
+      expectEveryDayAhead(day, entries);
+    });
+
+    test('within, near and over as the days come, a new week, and an '
+        'income or a day after the month that never counts', () {
+      expectEveryDayAhead(day, [
+        spend('rent', day, 12345),
+        spend('earlier', DateTime.utc(2026, 10, 3), 400),
+        spend('near', DateTime.utc(2026, 10, 21), 4000),
+        spend('sunday', DateTime.utc(2026, 10, 25), 2500),
+        spend('over', DateTime.utc(2026, 10, 29), 3000),
+        spend('november', DateTime.utc(2026, 11, 1), 9999),
+        Entry(
+          id: 'pay',
+          date: DateTime.utc(2026, 10, 23),
+          type: EntryType.income,
+          amount: 50000,
+          account: 'bank',
+          category: '飲食',
+        ),
+      ]);
+    });
+
+    test('a week that began last month: its days count in the week, not '
+        'the month', () {
+      final first = DateTime.utc(2026, 12, 1); // a Tuesday
+      final entries = [
+        spend('sun', DateTime.utc(2026, 11, 29), 500),
+        spend('mon', DateTime.utc(2026, 11, 30), 700),
+        spend('today', first, 300),
+        spend('thu', DateTime.utc(2026, 12, 3), 9000),
+        spend('sunday', DateTime.utc(2026, 12, 6), 6000),
+        spend('near', DateTime.utc(2026, 12, 10), 1500),
+        spend('last', DateTime.utc(2026, 12, 31), 5000),
+        spend('january', DateTime.utc(2027, 1, 1), 4000),
+      ];
+      final ahead = aheadOf(written(first, entries));
+      expect(ahead['2026-12-03'], containsPair('figure', '9,300'));
+      expect(ahead['2026-12-03'], containsPair('weekTotal', '10,500'));
+      expect(ahead['2026-12-31'], containsPair('figure', '21,800'));
+      expectEveryDayAhead(first, entries);
+    });
   });
 
   test('percent keeps no amount at all', () {
@@ -256,3 +397,13 @@ void main() {
     widget.stop();
   });
 }
+
+/// What is said of the snapshot as a whole rather than of a day.
+const _whole = {'v', 'month', 'date', 'title', 'budget', 'ahead', 'stale'};
+
+/// The calendar of a day ahead: its week, its place in it, the pace mark
+/// and the week's total.
+Map<String, Object?> _calendar(Object? day) => {
+  for (final key in const ['week', 'today', 'pace', 'weekTotal'])
+    key: (day! as Map<String, Object?>)[key],
+};
