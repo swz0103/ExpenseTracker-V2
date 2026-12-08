@@ -156,17 +156,29 @@ class _BudgetsPageState extends State<BudgetsPage> {
               ),
             ],
             _LimitsHeading(month: month, current: current),
-            CardGrid(gap: 10, [
-              for (final line in shown.lines)
-                BudgetLimit(
-                  book: book,
-                  budget: line.budget,
-                  used: line.spent,
-                  limit: line.allowance,
-                  onTap: () => _edit(line.budget.category),
-                ),
-              _AddLimitCard(onTap: _addLimit),
-            ]),
+            CardGrid(
+              gap: 10,
+              fit: BudgetLimit.fitOf([
+                for (final line in shown.lines)
+                  BudgetLimit.figureOf(
+                    book,
+                    line.budget,
+                    used: line.spent,
+                    limit: line.allowance,
+                  ),
+              ]),
+              [
+                for (final line in shown.lines)
+                  BudgetLimit(
+                    book: book,
+                    budget: line.budget,
+                    used: line.spent,
+                    limit: line.allowance,
+                    onTap: () => _edit(line.budget.category),
+                  ),
+                _AddLimitCard(onTap: _addLimit),
+              ],
+            ),
           ],
         );
       },

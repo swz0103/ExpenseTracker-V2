@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../design_system/display/status.dart';
@@ -231,43 +233,72 @@ class _Figure extends StatelessWidget {
   final String figure;
   final String note;
 
+  static const _figureStyle = TextStyle(
+    fontSize: TextSize.figure,
+    fontWeight: FontWeight.w700,
+    height: 1.15,
+  );
+
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    if (note.isEmpty) return _labelled();
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The room the figure has beside the note, as the row gives it.
+        final noteRoom = math.min(
+          wordsWidth(context, note, mutedSmall) + Space.s2,
+          box.maxWidth / 2,
+        );
+        if (wordsWidth(context, figure, _figureStyle) <=
+            box.maxWidth - noteRoom) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(label, style: mutedSmall),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  figure,
-                  style: const TextStyle(
-                    fontSize: TextSize.figure,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
+              Expanded(child: _labelled()),
+              // A long note, such as a bill's moved due day and days
+              // left, wraps beside the figure rather than running off the
+              // card.
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: Space.s2,
+                    bottom: Space.s1,
+                  ),
+                  child: Text(
+                    note,
+                    style: mutedSmall,
+                    textAlign: TextAlign.end,
                   ),
                 ),
               ),
             ],
-          ),
-        ),
-        // A long note, such as a bill's moved due day and days left,
-        // wraps beside the figure rather than running off the card.
-        if (note.isNotEmpty)
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.only(left: Space.s2, bottom: Space.s1),
-              child: Text(note, style: mutedSmall, textAlign: TextAlign.end),
-            ),
-          ),
-      ],
+          );
+        }
+        // A figure too wide to share its line, as a large book's nine
+        // digits with large text: the note goes under it (R111-4).
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _labelled(),
+            Text(note, style: mutedSmall, textAlign: TextAlign.end),
+          ],
+        );
+      },
     );
   }
+
+  /// [label] over the large [figure].
+  Widget _labelled() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: mutedSmall),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(figure, style: _figureStyle),
+      ),
+    ],
+  );
 }
 
 /// A card's shadow in the stack: a soft one above, where the card behind
