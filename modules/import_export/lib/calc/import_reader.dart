@@ -24,11 +24,15 @@ import 'import_lines.dart';
 typedef ImportCell = String Function(ExchangeColumn column);
 
 final class ImportReader {
-  ImportReader(this.book, this.fallback, {this.signs = SpendingSigns.none})
-    : _names = {for (final a in book.accounts) plainText(a.name): a.id},
-      _categoryByName = {
-        for (final c in book.categories.reversed) plainText(c.name): c,
-      };
+  ImportReader(
+    this.book,
+    this.fallback, {
+    this.signs = SpendingSigns.none,
+    this.reading,
+  }) : _names = {for (final a in book.accounts) plainText(a.name): a.id},
+       _categoryByName = {
+         for (final c in book.categories.reversed) plainText(c.name): c,
+       };
 
   final ImportBook book;
   final String fallback;
@@ -36,6 +40,10 @@ final class ImportReader {
   /// How the file writes its 支出 amounts, found from all its lines
   /// before the first is read (D139).
   final SpendingSigns signs;
+
+  /// What a positive amount is, for a file with no 類型 column (D155):
+  /// as spending, every line is read as a 支出 of a plain file.
+  final UntypedReading? reading;
   final Map<String, String> _names;
   final _accounts = <Account>[];
   final _categories = <Category>[];
@@ -248,7 +256,10 @@ final class ImportReader {
       case KindUnknown(:final words):
         return ImportLineWords.unknownKind(words);
       case KindNamed(:final kind):
-        named = kind;
+        // A file with no 類型 read as spending: each line a 支出 (D155).
+        named =
+            kind ??
+            (reading == UntypedReading.spending ? LineKind.expense : null);
     }
     final dayTrade = ExchangeColumn.dayTrade.cell.read(
       cell(ExchangeColumn.dayTrade),
@@ -1028,6 +1039,8 @@ final class ImportReader {
       problems: [for (final (_, (_, why)) in problems) why],
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
+      untyped: reading != null,
+      reading: reading,
       doubtful: {
         for (final e in kept) e.id: ?_doubtful[e.id],
         for (final e in kept)

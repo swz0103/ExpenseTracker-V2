@@ -10,9 +10,8 @@ The expectations were written against today's APIs. A fix that changes an API (f
 |---|---|---|---|---|
 | ACC-01 | 待決定 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending; the owner confirmed it as provisional (D130): counting it or not is theirs to choose |
 | INV-02 | 待決定 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000; taking it in changes the chart's months (this month and 12 more, or 12 that drop another), the owner's choice; until decided, a holding's 下次 leaves this month out too, so the two agree (R108-4) |
-| IMP-01 | 待決定 | p6_1_import_test.dart | yes | a positive amount with no type column is imported as income; whether a positive amount is spending, income or asked in the preview is the owner's choice, and FIX-R73 is redoing the import's matching |
 
-3 findings covered.
+2 findings covered.
 
 ## fixed in D153 (Phase 5)
 
@@ -25,7 +24,11 @@ The expectations were written against today's APIs. A fix that changes an API (f
 - ENT-06 (4.2): a transfer opened again previews what each end holds without the transfer itself (and the others written as one with it), so saving it unchanged leaves the balances as they are. `p4_2_forms_test.dart` (99,000 and 3,000 unchanged; changed to 1,500, 98,500 and 3,500; a new transfer still counts against today's balances).
 - F22 (2.5), the silent-failure part: a rate board had but not readable (`Bad board`, `Bad rate`) is written to the diagnostics log as 讀取匯率牌告 (`ErrorSteps.rateBoard`); no board had at all (offline, a server down) is not, as before. `p2_5_market_test.dart` (two tests). The live parse failure itself is still not reproducible offline.
 - DAY-01: won't fix, by design (D107): the week strip of 總覽 and the recurring calendar stay seven across, not scrolled sideways, so under about 376 dp a day cell is narrower than Android's 48 dp. `r15_day_targets_test.dart` now holds D107's floor instead: every target of both places at least 24 by 24 dp (WCAG 2.2, 2.5.8) at 320 and 360 dp; `test/rules/accessibility_test.dart` keeps 48 dp everywhere else.
-- ACC-01, IMP-01 and INV-02 are still open and now wait for the owner (待決定), as JRN-01–10 did until D153: each fix changes what the owner sees (spending and budgets, how a file is read, the months of 預計配息). Each is set out with its options and a recommendation in the owner's decision table of KD-1 (JRN決策表).
+- ACC-01 and INV-02 are still open and now wait for the owner (待決定), as JRN-01–10 did until D153: each fix changes what the owner sees (spending and budgets, the months of 預計配息). Each is set out with its options and a recommendation in the owner's decision table of KD-1 (JRN決策表).
+
+## fixed in D155
+
+- IMP-01: `p6_1_import_test.dart` (a positive amount with no type column is not taken as income). The owner decided D155: a CSV with no 類型 column is not read until the person says, in the preview, whether its positive amounts are income or spending (這個檔案的正數是收入還是支出); the import button waits until then. The answer is kept for that file only. `modules/import_export/test/calc/import_matching_corpus_test.dart` (the file read as spending and as income, through the one matching of FIX-R73) and `test/feature/import_page_test.dart` (the question, the button that waits, the other reading).
 
 ## fixed in DS-1
 

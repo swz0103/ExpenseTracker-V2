@@ -7,7 +7,7 @@ import 'package:ledger_entries/model.dart';
 
 import '../model/import_book.dart';
 import '../model/words.dart';
-import 'import_lines.dart' show SpendingSigns;
+import 'import_lines.dart' show SpendingSigns, UntypedReading;
 
 /// A line the person decides on (D147): read one way, the preview shows
 /// it unticked with `reason`; `other` is the same line read the other way
@@ -31,6 +31,8 @@ final class Import {
     this.held = const {},
     this.marking = const [],
     this.lines = const [],
+    this.untyped = false,
+    this.reading,
   });
 
   final List<Entry> entries;
@@ -80,6 +82,8 @@ final class Import {
       problems: problems,
       estimated: estimated,
       signs: signs,
+      untyped: untyped,
+      reading: reading,
       lines: lines,
       held: held,
       marking: marking,
@@ -95,6 +99,15 @@ final class Import {
   /// How the file writes its 支出 amounts (D139), as the preview says
   /// ([plainSpendingWords], [signedSpendingWords]).
   final SpendingSigns signs;
+
+  /// Whether the file has no 類型 column (D155): what its positive
+  /// amounts are is the person's to say ([reading]); until then nothing is
+  /// read.
+  final bool untyped;
+
+  /// What the positive amounts of an [untyped] file were read as; null
+  /// until the person says.
+  final UntypedReading? reading;
 
   /// What the preview says of [signs]; null for a file with no 支出.
   String? get signsWords => switch (signs) {
@@ -202,6 +215,8 @@ final class Import {
       problems: problems,
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
       signs: signs,
+      untyped: untyped,
+      reading: reading,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
       held: {for (final e in chosen) e.id: ?held[e.id]},
       marking: [
