@@ -43,12 +43,6 @@ final class ReviewList {
       );
       listed.add(e.id);
     }
-    // The account each record moved to 找不到的帳戶 named, where kept.
-    final from = <String, String>{
-      for (final fix in ledger.settings.autoFixes)
-        if (fix.kind == AutoFixKind.moved && fix.from != null)
-          fix.entry: fix.from!,
-    };
     // Exception to as-of-today: a record to put right is one whatever its
     // day.
     for (final e in ledger.entries.all) {
@@ -57,7 +51,7 @@ final class ReviewList {
         toFix.add(
           ReviewItem(
             e,
-            ReviewMessages.movedProblemFrom(from[e.id]),
+            ReviewMessages.movedProblem,
             ReviewMessages.movedAction,
           ),
         );
