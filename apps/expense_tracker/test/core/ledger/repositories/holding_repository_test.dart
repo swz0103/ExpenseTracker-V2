@@ -1,4 +1,5 @@
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/entry_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -299,5 +300,41 @@ void main() {
     expect(holdings.start.single.shares, 5);
     holdings.replay([buy, sell], today: _today);
     expect(holdings.byCode('2330')?.shares, 11);
+  });
+
+  test('R102-3: a code twice among the starting positions is kept once, '
+      'the last, spliced or replayed whole', () {
+    final today = DateTime.utc(2026, 9, 1);
+    const start = [
+      Holding('1101', '台泥', shares: 1000, price: 40, cost: 40000, change: 0),
+      Holding('1102', '亞泥', shares: 0, price: 50, cost: 0, change: 0),
+      Holding('1101', '台泥', shares: 500, price: 40, cost: 18000, change: 0),
+    ];
+    Entry buy(String id, int month) => Entry(
+      id: id,
+      date: DateTime.utc(2026, month, 1),
+      type: EntryType.buy,
+      amount: 5000,
+      account: 'bank',
+      holding: '1102',
+      shares: 10,
+    );
+    final entries = EntryRepository([buy('a', 2)]);
+    HoldingRepository make() =>
+        HoldingRepository(start, moveOf: (_) => null)
+          ..replay(entries.all, today: today, lenient: true);
+    // Followed from a whole replay, then a trade of another stock spliced.
+    final kept = make()..replayChanged(entries, today: today);
+    entries.add(buy('b', 3));
+    kept.replayChanged(entries, today: today);
+    final whole = make()..replay(entries.all, today: today);
+    String said(HoldingRepository h) =>
+        '${[for (final x in h.every) '${x.code}:${x.shares}'].join(',')} '
+        'cost ${h.costBasis}';
+    expect(said(kept), '1101:500,1102:20 cost 28000');
+    expect(said(whole), said(kept));
+    expect([for (final h in kept.start) h.code], ['1101', '1102']);
+    kept.replaceStart([...start, start.first]);
+    expect(kept.start.map((h) => h.shares), [1000, 0]);
   });
 }
