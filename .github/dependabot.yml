@@ -48,7 +48,9 @@ updates:
   # must pass. Once Gradle lockfiles are committed (CI-1), an update whose
   # lockfiles were not rewritten with it fails those builds: the Gradle
   # locks workflow (gradle-locks.yml) runs on the update's pull request;
-  # commit its artifact on that branch.
+  # commit its artifact on that branch. The same holds for a Flutter SDK
+  # bump (the workflows' `flutter-version`): the embedding's libraries are
+  # locked, and the locks workflow runs on any workflow change.
   - package-ecosystem: gradle
     directory: /apps/expense_tracker/android
     schedule:
