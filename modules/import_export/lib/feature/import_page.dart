@@ -135,21 +135,30 @@ class _ImportPageState extends State<ImportPage> {
   /// review 73 #5, by line: review 83, 3); [keepDecided] keeps every line
   /// the person decided on, a D147 one read the other way included, as
   /// another 沒填帳戶時 account reads the same lines (review 110, R110-7).
+  /// A file that cannot be read is said so and recorded (R110-8).
   Future<void> _read({bool keepLeft = false, bool keepDecided = false}) async {
     final book = widget.book.importBook();
     final looks = widget.book.looks;
     final reading = ++_reading;
-    final found = widget.invoices
-        ? importInvoices(book, _text, account: _account)
-        : await importCsvApart(
-            book,
-            _text,
-            fallback: _account,
-            signs: _signs,
-            reading: _untyped,
-            apart: looks.readApart,
-            due: looks.sliceDue(),
-          );
+    final Import found;
+    try {
+      found = widget.invoices
+          ? importInvoices(book, _text, account: _account)
+          : await importCsvApart(
+              book,
+              _text,
+              fallback: _account,
+              signs: _signs,
+              reading: _untyped,
+              apart: looks.readApart,
+              due: looks.sliceDue(),
+            );
+    } on Object catch (error) {
+      // Kept in the app's error log by looks.record (ErrorLog.record).
+      looks.record(importReadingWhatWords, error);
+      if (mounted) showNote(context, importUnreadableFileWords);
+      return;
+    }
     if (!mounted || reading != _reading) return;
     setState(() {
       if (keepLeft || keepDecided) {
@@ -198,7 +207,7 @@ class _ImportPageState extends State<ImportPage> {
       read = await files.readFile();
     } on Object catch (error) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
-      looks.record('讀取匯入檔', error);
+      looks.record(importReadingWhatWords, error);
       if (mounted) {
         showNote(
           context,

@@ -11,7 +11,8 @@ import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/feature/import_looks.dart';
 import 'package:ledger_import_export/feature/import_page.dart';
 import 'package:ledger_import_export/model/import_reads.dart';
-import 'package:ledger_import_export/calc/import_file.dart' show UntypedReading;
+import 'package:ledger_import_export/calc/import_file.dart'
+    show UntypedReading, readApartFrom;
 import 'package:ledger_import_export/model/words.dart';
 
 import '../support/fake_book.dart';
@@ -639,6 +640,7 @@ void main() {
         [('飯店', EntryType.income)],
       );
     });
+
     testWidgets('R110-4: while asked, the card counts the lines waiting, '
         'with no total', (tester) async {
       await pasted(tester, untyped);
@@ -653,6 +655,7 @@ void main() {
       await pasted(tester, '日期,金額,商家\n');
       expect(find.text(importUntypedQuestionWords), findsNothing);
     });
+
     testWidgets('R110-5: the question is a heading; the answer is focused '
         'and said', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -670,6 +673,7 @@ void main() {
       );
       semantics.dispose();
     });
+
     testWidgets('R110-6: 正數是支出 on a file mostly negative is cautioned', (
       tester,
     ) async {
@@ -729,4 +733,18 @@ void main() {
     expect(book.entries.map((e) => e.merchant), isNot(contains('麵店')));
     expect(book.entries.every((e) => e.account == 'card'), isTrue);
   });
+
+  testWidgets('review 110, R110-8: a file that fails to read apart is said '
+      'and recorded', (tester) async {
+    looks.readError = StateError('isolate');
+    clipboard(tester, longFile);
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.text(importUnreadableFileWords), findsOneWidget);
+    expect(looks.log, contains('record 讀取匯入檔'));
+  });
 }
+
+/// A file long enough to be read apart.
+final longFile = '日期,金額,商家\n${'2026-10-04,120,麵店\n' * (readApartFrom ~/ 16)}';

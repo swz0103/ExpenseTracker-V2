@@ -373,3 +373,6 @@ String importUntypedWaitingWords(int lines) => '$lines 行，先回答下面的�
 /// Under 正數是支出, for a file whose amounts are mostly negative: likely
 /// the other answer (review 110, R110-6).
 const importUntypedCautionWords = '這個檔案大多是負數，正數可能是收入';
+
+/// What the error log names a failure to read an import file by.
+const importReadingWhatWords = '讀取匯入檔';
