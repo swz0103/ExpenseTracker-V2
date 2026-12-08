@@ -24,5 +24,14 @@ void main() {
       '還沒去過 · 預定 2027/1/5',
     );
     expect(visitsLine(today: today), '還沒去過');
+    // The latest visit of another year says its year (review 105, R105-6).
+    expect(
+      visitsLine(
+        today: today,
+        latest: DateTime.utc(2025, 12, 20),
+        first: DateTime.utc(2024, 3, 1),
+      ),
+      '最近 2025/12/20 · 第一次 2024/3/1',
+    );
   });
 }
