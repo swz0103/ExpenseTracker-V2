@@ -90,12 +90,13 @@ Widget reportTreemap(
   final minHeight = 56 * scale;
   final base = width * 0.82;
   // And its amount whole on a line, which a large book's nine digits
-  // need more room for than the name does (R111-4).
-  double amountWidth(List<ReportShare> blocks, int i) =>
+  // need more room for than the name does (R111-4). [spent] is a total
+  // in the home currency, as the block shows it.
+  double amountWidth(int spent, {required bool large}) =>
       wordsWidth(
         context,
-        book.money(blocks[i].amount),
-        CategoryBlock.amountStyle(large: i == 0),
+        book.money(spent),
+        CategoryBlock.amountStyle(large: large),
       ) +
       2 * Space.s2;
   // How well [rects] hold [blocks]: 1 or more when every block has the
@@ -103,7 +104,8 @@ Widget reportTreemap(
   double roomOf(List<ReportShare> blocks, List<Rect> rects) => [
     for (final (i, r) in rects.indexed)
       min(
-        (r.width - 8) / max(minWidth, amountWidth(blocks, i)),
+        (r.width - 8) /
+            max(minWidth, amountWidth(blocks[i].amount, large: i == 0)),
         (r.height - 8) / minHeight,
       ),
   ].fold(double.infinity, min);
