@@ -1,4 +1,5 @@
 import 'package:core/money/price.dart' show timesPrice;
+import 'package:core/time/utc_days.dart' show monthStarts;
 import 'package:domain/investments.dart' show HoldingStatus, holdingStatus;
 
 import 'dart:collection';
@@ -345,9 +346,54 @@ final class HoldingRepository implements HoldingReader {
     _followed = (version, today);
   }
 
+  /// The holdings as a [replay] with `lenient` of every entry of
+  /// [entries] leaves them on [today], as the ledger's day turns (review
+  /// 111, R111-2: every holding was replayed from every entry, and the
+  /// first trade saved after it replayed them all again). A new day
+  /// changes only whether the trades dated between the two days count:
+  /// when the holdings are those of every entry on an earlier or later
+  /// day ([replayChanged] or this followed them since), only those
+  /// trades' stocks are replayed, and the stocks of the short trades
+  /// kept ([_tolerated]), which a lenient replay finds again: every short
+  /// trade is among them, since none other was let in. Else every entry
+  /// is replayed. Either way the next change is followed stock by stock.
+  void turnDay(EntryReader entries, {required DateTime today}) {
+    final version = entries.holdingsVersion;
+    final followed = _followed;
+    if (followed == null || followed.$1 != version || _portfolio == null) {
+      replay(entries.all, today: today, lenient: true);
+    } else {
+      final was = followed.$2;
+      final (from, to) = was.isBefore(today) ? (was, today) : (today, was);
+      final codes = <String>{
+        for (final month in monthStarts(from, to))
+          // Exception to as-of-today: the trades whose counting the day's
+          // turn changes, looked for.
+          for (final e in entries.inMonth(month.year, month.month))
+            if (e.holding case final code?
+                when e.date.isAfter(from) && !e.date.isAfter(to))
+              code,
+        for (final id in _tolerated) ?entries.byId(id)?.holding,
+      };
+      _kept = Expando<bool>();
+      _tolerated.clear();
+      _withChanges = null;
+      if (codes.isNotEmpty) {
+        _replayCodes(codes, entries, today, lenient: true);
+      }
+    }
+    _followed = (version, today);
+  }
+
   /// [replay] of the trades of the stocks [codes] alone, spliced into
-  /// the holdings kept.
-  void _replayCodes(Set<String> codes, EntryReader entries, DateTime today) {
+  /// the holdings kept; with [lenient], their short trades are kept
+  /// ([_tolerated]) rather than refused.
+  void _replayCodes(
+    Set<String> codes,
+    EntryReader entries,
+    DateTime today, {
+    bool lenient = false,
+  }) {
     // In the order written, as the whole book holds them.
     // Exception to as-of-today: every trade is checked for one newly short,
     // as the whole replay does; those that count today are replayed below.
@@ -358,6 +404,7 @@ final class HoldingRepository implements HoldingReader {
         if (codes.contains(h.code)) h,
     ];
     final all = Portfolio.replay(start, trades, lenient: true);
+    if (lenient) _tolerated.addAll(all.leftOut);
     for (final id in all.leftOut) {
       if (!_tolerated.contains(id)) {
         throw OversoldTrade(trades.firstWhere((e) => e.id == id));

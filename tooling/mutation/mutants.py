@@ -489,7 +489,7 @@ M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthSt
 # ---------------- recurring ----------------
 # Rewritten after review 11 (settled days, nearest day): a fresh set.
 RE = SVC + 'recurring_service.dart'
-M('recurring',RE,'(booked == null || booked.isEmpty ? _today() : booked.first.date);','(booked == null || booked.isEmpty ? _today() : booked.last.date);')
+M('recurring',RE,'item.firstMonth ?? (booked.isEmpty ? _today() : booked.first.date);','item.firstMonth ?? (booked.isEmpty ? _today() : booked.last.date);')
 M('recurring',RE,'if (back != null && back.isBefore(from)) from = back;','if (back != null && back.isAfter(from)) from = back;')
 M('recurring',RE,'final latest = booked.last.date.isAfter(_today())\n        ? booked.last.date\n        : _today();','final latest = _today();')
 M('recurring',RE,'for (final m in monthStarts(first, monthStart(latest, 1)))','for (final m in monthStarts(first, latest))')

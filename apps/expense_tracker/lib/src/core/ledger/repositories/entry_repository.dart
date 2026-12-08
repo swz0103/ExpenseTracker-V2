@@ -1,5 +1,6 @@
 // Exception to file length: the entries in the order written and every
-// index kept of them (by month, account, id, refund, group, stock) follow each
+// index kept of them (by month, account, id, refund, group, stock,
+// recurring item) follow each
 // change together, one place at a time; apart, each change would be
 // told twice and could be followed in one but not the other.
 import 'dart:collection';
@@ -155,8 +156,11 @@ final class EntryRepository implements EntryReader {
   /// Each month's entries in [inMonth] order.
   EntryLists<int>? _months;
 
-  /// Each account's entries in [byDate] order.
+  /// Each account's entries in [ofAccount] order.
   EntryLists<String>? _accounts;
+
+  /// The entries booking each recurring item, by its id, in that order.
+  EntryLists<String>? _recurrings;
 
   /// The entries refunding each entry, by its id, in the order written.
   EntryLists<String>? _refunds;
@@ -200,6 +204,7 @@ final class EntryRepository implements EntryReader {
     _seqs = null;
     _months = null;
     _accounts = null;
+    _recurrings = null;
     _refunds = null;
     _groups = null;
     _holdings = null;
@@ -214,6 +219,7 @@ final class EntryRepository implements EntryReader {
       _seqs != null ||
       _months != null ||
       _accounts != null ||
+      _recurrings != null ||
       _refunds != null ||
       _groups != null ||
       _holdings != null;
@@ -265,6 +271,7 @@ final class EntryRepository implements EntryReader {
         accounts.add(account, e);
       }
     }
+    if (e.recurring case final id?) _recurrings?.add(id, e);
     if (e.refundOf case final of?) _refunds?.add(of, e);
     if (e.group case final group?) _groups?.add(group, e);
     if (e.holding case final code?) _holdings?.add(code, e);
@@ -303,6 +310,7 @@ final class EntryRepository implements EntryReader {
       if (seqs == null) return _discard();
       final months = <int, List<Entry>>{};
       final accounts = <String, List<Entry>>{};
+      final booked = <String, List<Entry>>{};
       final refunded = <String, List<Entry>>{};
       final groups = <String, List<Entry>>{};
       final stocks = <String, List<Entry>>{};
@@ -311,6 +319,7 @@ final class EntryRepository implements EntryReader {
         for (final account in _accountsOf(e)) {
           (accounts[account] ??= []).add(e);
         }
+        if (e.recurring case final id?) (booked[id] ??= []).add(e);
         if (e.refundOf case final of?) (refunded[of] ??= []).add(e);
         if (e.group case final group?) (groups[group] ??= []).add(e);
         if (e.holding case final code?) (stocks[code] ??= []).add(e);
@@ -324,6 +333,7 @@ final class EntryRepository implements EntryReader {
 
       follow(_months, months);
       follow(_accounts, accounts);
+      follow(_recurrings, booked);
       follow(_refunds, refunded);
       follow(_groups, groups);
       follow(_holdings, stocks);
@@ -425,6 +435,7 @@ final class EntryRepository implements EntryReader {
 
     follow(_months, [_monthOf(old)], [_monthOf(entry)]);
     follow(_accounts, _accountsOf(old), _accountsOf(entry));
+    follow(_recurrings, [?old.recurring], [?entry.recurring]);
     // Kept in the order written only: the same place whatever the day.
     void written(EntryLists<String>? lists, String? was, String? now) {
       if (lists == null) return;
@@ -634,15 +645,6 @@ final class EntryRepository implements EntryReader {
       _monthLists[monthIndex(year, month)] ?? const <Entry>[];
 
   @override
-  Iterable<Entry> get byDate sync* {
-    final months = _monthLists;
-    for (final month in months.keys.toList()..sort()) {
-      // A month is kept newest first.
-      yield* (months[month] ?? const <Entry>[]).reversed;
-    }
-  }
-
-  @override
   Iterable<List<Entry>> get newestMonths sync* {
     final months = _monthLists;
     for (final month in months.keys.toList()..sort((a, b) => b - a)) {
@@ -672,23 +674,21 @@ final class EntryRepository implements EntryReader {
   }
 
   @override
-  List<Entry> ofAccount(String account) {
-    final accounts = _accounts ??= () {
-      final months = _monthLists;
-      final by = <String, List<Entry>>{};
-      for (final month in months.keys.toList()..sort()) {
-        for (final e in (months[month] ?? const <Entry>[]).reversed) {
-          for (final account in _accountsOf(e)) {
-            (by[account] ??= []).add(e);
-          }
-        }
-      }
-      return EntryLists<String>({
-        for (final MapEntry(:key, :value) in by.entries)
-          key: List.unmodifiable(value),
-      }, _olderThan);
-    }();
-    return accounts[account] ?? const <Entry>[];
+  List<Entry> ofAccount(String account) =>
+      (_accounts ??= _indexByDate(_accountsOf))[account] ?? const <Entry>[];
+
+  @override
+  List<Entry> ofRecurring(String id) =>
+      (_recurrings ??= _indexByDate((e) => _one(e.recurring)))[id] ??
+      const <Entry>[];
+
+  /// The entries under each key [keysOf] gives, the oldest day first and
+  /// within a day in the order written: read from the month index.
+  EntryLists<String> _indexByDate(Iterable<String> Function(Entry) keysOf) {
+    final months = _monthLists;
+    final sorted = months.keys.toList()..sort();
+    final entries = sorted.expand((m) => (months[m] ?? const []).reversed);
+    return EntryLists.of(entries, keysOf, _olderThan);
   }
 
   @override
@@ -741,15 +741,10 @@ final class EntryRepository implements EntryReader {
   /// The entries under each key [keyOf] gives, in the order written.
   EntryLists<String> _indexWritten(String? Function(Entry e) keyOf) {
     _order();
-    final found = <String, List<Entry>>{};
-    for (final e in _items) {
-      if (keyOf(e) case final key?) (found[key] ??= []).add(e);
-    }
-    return EntryLists({
-      for (final MapEntry(:key, :value) in found.entries)
-        key: List.unmodifiable(value),
-    }, _writtenBefore);
+    return EntryLists.of(_items, (e) => _one(keyOf(e)), _writtenBefore);
   }
+
+  static Iterable<String> _one(String? key) => key == null ? const [] : [key];
 
   /// Every month's entries in [inMonth] order, worked out from the list.
   EntryLists<int> _indexMonths() {
