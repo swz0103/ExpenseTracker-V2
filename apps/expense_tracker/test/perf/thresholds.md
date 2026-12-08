@@ -644,6 +644,7 @@ ranges of all runs:
 | `netWorth` after a save, 100k / 3.6k | ×55–81 (26–28 ms) | ×0.98–2.47 (126–301 µs) | 5 |
 | a sale saved, edited and deleted, share of one whole replay | 4.6–7.3 (109–206 ms) | 0.20–0.30 (4.6–6.3 ms) | 0.6 |
 | `usual()` after a save, 100k / 3.6k (R93-12, not changed) | ×11–17 (2.9–5.8 ms) | ×14–22 (2.1–3.5 ms) | 45 |
+| `rate()` of everything after a save, 100k / 3.6k, on books of 60 trades (`tradeBook(lots: 2)`; review 101, R101-6, FIX-R67) | ×7.2 (3.0 ms; 0.41 ms at 3.6k: every entry read for the trades) | ×0.82–1.41 (80–182 µs) | 3 |
 
 `usual()` reads the last 90 days, about 9,000 entries at 100k on this
 book, and is kept per revision and day; it is gated so it does not grow
