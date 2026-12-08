@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:ledger_budgets/model/words.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -67,7 +68,12 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
         children: [
           Row(
             children: [
-              arrow(Glyph.back, '前一年', _year > widget.first.year, -1),
+              arrow(
+                Glyph.back,
+                BudgetWords.previousYear,
+                _year > widget.first.year,
+                -1,
+              ),
               Expanded(
                 child: Text(
                   '$_year',
@@ -78,7 +84,12 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
                   ),
                 ),
               ),
-              arrow(Glyph.next, '下一年', _year < widget.last.year, 1),
+              arrow(
+                Glyph.next,
+                BudgetWords.nextYear,
+                _year < widget.last.year,
+                1,
+              ),
             ],
           ),
           const SizedBox(height: Space.s4),
@@ -87,7 +98,7 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
           ]),
           const SizedBox(height: Space.s3),
           const Text(
-            '每個月下面寫用了幾成；${StatusWords.over}紅、到警示比例金色',
+            BudgetWords.pickerHint,
             textAlign: TextAlign.center,
             style: mutedSmall,
           ),
@@ -117,7 +128,7 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
     return ReadAsButton(
       selected: chosen,
       enabled: on,
-      label: '$m 月',
+      label: BudgetWords.monthName(m),
       onTap: pick,
       child: Material(
         color: chosen ? AppColors.selected : AppColors.surface,
@@ -135,7 +146,7 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
             child: Column(
               children: [
                 Text(
-                  '$m 月',
+                  BudgetWords.monthName(m),
                   style: TextStyle(
                     fontSize: TextSize.title,
                     fontWeight: FontWeight.w800,
@@ -187,7 +198,7 @@ class BudgetAddLimit extends StatelessWidget {
         children: [
           const Center(
             child: Text(
-              '幫哪個設額度',
+              BudgetWords.addLimitTitle,
               style: TextStyle(
                 fontSize: TextSize.heading,
                 fontWeight: FontWeight.w800,
@@ -207,7 +218,7 @@ class BudgetAddLimit extends StatelessWidget {
           ],
           const SizedBox(height: Space.s4),
           const Text(
-            '已經設過額度的不會出現在這裡',
+            BudgetWords.addLimitHint,
             textAlign: TextAlign.center,
             style: mutedSmall,
           ),

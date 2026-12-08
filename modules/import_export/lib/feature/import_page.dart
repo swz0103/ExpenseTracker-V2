@@ -219,7 +219,7 @@ class _ImportPageState extends State<ImportPage> {
     final text = data?.text;
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
-      showNote(context, '剪貼簿是空的');
+      showNote(context, ImportPageWords.clipboardEmpty);
       return;
     }
     _text = text;
@@ -264,7 +264,9 @@ class _ImportPageState extends State<ImportPage> {
   Future<void> _pickAccount() async {
     final picked = await widget.book.looks.pickAccount(
       context,
-      title: widget.invoices ? '用哪個帳戶付款' : '沒填帳戶時記到',
+      title: widget.invoices
+          ? ImportPageWords.payFromAsk
+          : ImportPageWords.fallbackTo,
       selected: _account,
       // Invoices are in NT$: only accounts in it can pay them.
       among: [
@@ -381,7 +383,9 @@ class _ImportPageState extends State<ImportPage> {
   @override
   Widget build(BuildContext context) {
     final found = _found;
-    final title = widget.invoices ? '匯入電子發票' : '匯入 CSV';
+    final title = widget.invoices
+        ? ImportPageWords.importInvoices
+        : ImportPageWords.importCsv;
     return Scaffold(
       backgroundColor: AppColors.paper,
       body: SafeArea(
@@ -417,19 +421,19 @@ class _ImportPageState extends State<ImportPage> {
         CardGrid([
           _BigChoice(
             glyph: Glyph.clipboard,
-            label: '貼上',
+            label: ImportPageWords.paste,
             color: color,
             onTap: _paste,
           ),
           if (files != null)
             _BigChoice(
               glyph: Glyph.records,
-              label: '選檔案',
+              label: ImportPageWords.pickFile,
               color: color,
               onTap: () => _pickFile(files),
             ),
         ]),
-        const RuleHead('範例'),
+        const RuleHead(ImportPageWords.example),
         Container(
           padding: const EdgeInsets.all(Space.s4),
           decoration: BoxDecoration(
@@ -438,10 +442,8 @@ class _ImportPageState extends State<ImportPage> {
           ),
           child: Text(
             widget.invoices
-                ? 'M|手機條碼|…|2026/11/03|…|全聯|AB12345678|268|開立\n'
-                      'D|AB12345678|1|鮮奶 2 瓶'
-                : '日期,類型,金額,帳戶,分類,商家\n'
-                      '2026-11-03,支出,268,現金,飲食,全聯',
+                ? ImportPageWords.invoiceExample
+                : ImportPageWords.csvExample,
             style: const TextStyle(fontSize: TextSize.small, height: 1.5),
           ),
         ),
@@ -541,7 +543,7 @@ class _ImportPageState extends State<ImportPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '讀到',
+                  ImportPageWords.read,
                   style: TextStyle(
                     fontSize: TextSize.small,
                     fontWeight: FontWeight.w700,
@@ -559,8 +561,15 @@ class _ImportPageState extends State<ImportPage> {
                 ),
                 if (!found.untyped || found.reading != null)
                   Text(
-                    '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.book.moneySigned(value) : widget.book.orDots('${value < 0 ? '−' : '+'}'
-                            '${amountIn(value.abs(), key)}')].join('、')}',
+                    ImportPageWords.totals([
+                      for (final MapEntry(:key, :value) in totals.entries)
+                        key == homeCode
+                            ? widget.book.moneySigned(value)
+                            : widget.book.orDots(
+                                '${value < 0 ? '−' : '+'}'
+                                '${amountIn(value.abs(), key)}',
+                              ),
+                    ]),
                     style: TextStyle(
                       fontSize: TextSize.body,
                       color: deepOf(color),
@@ -577,7 +586,7 @@ class _ImportPageState extends State<ImportPage> {
                 minimumSize: Size(0, Space.target),
               ),
               child: Text(
-                '略過 ${found.skipped} 行 ⓘ',
+                ImportPageWords.skipped(found.skipped),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -594,7 +603,9 @@ class _ImportPageState extends State<ImportPage> {
       amount: 0.1,
       radius: Radii.large,
       onTap: _pickAccount,
-      label: widget.invoices ? '付款帳戶' : '沒填帳戶時',
+      label: widget.invoices
+          ? ImportPageWords.payFrom
+          : ImportPageWords.fallback,
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s4,
         vertical: Space.s4,
@@ -604,7 +615,9 @@ class _ImportPageState extends State<ImportPage> {
           const GlyphIcon(Glyph.wallet, size: 20, color: AppColors.accent),
           const SizedBox(width: Space.s2),
           Text(
-            widget.invoices ? '付款帳戶' : '沒填帳戶時記到',
+            widget.invoices
+                ? ImportPageWords.payFrom
+                : ImportPageWords.fallbackTo,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const Spacer(),
@@ -657,7 +670,7 @@ class _ImportPageState extends State<ImportPage> {
       title: [
         if (e.holding != null) e.holding!,
         if (e.to != null)
-          '轉到 ${_book.account(e.to!).name}'
+          ImportPageWords.transferTo(_book.account(e.to!).name)
         else if (e.merchant.isNotEmpty)
           e.merchant
         else
@@ -757,10 +770,10 @@ class _ImportPageState extends State<ImportPage> {
         asking
             ? importUntypedFirstWords
             : count > 0
-            ? '匯入 ${countOf(count, CountUnit.entries)}'
+            ? ImportPageWords.importCount(countOf(count, CountUnit.entries))
             : marked > 0
             ? importMarkOnlyWords(marked)
-            : '沒有勾選的紀錄',
+            : ImportPageWords.noneTicked,
         color: asking || count == 0 && marked == 0 ? null : _color,
         // A line left out may still be an answer to keep (R88-1, R94-2).
         onTap: asking || count == 0 && marked == 0 ? null : _add,
