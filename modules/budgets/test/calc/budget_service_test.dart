@@ -13,6 +13,14 @@ void main() {
     expect(s.daysGone(2026, 9), (30, 30));
   });
 
+  test('a book has one service, the one BudgetService.of keeps (R115-3)', () {
+    final book = FakeBook();
+    final other = FakeBook();
+    expect(identical(book.budgetService, book.budgetService), isTrue);
+    expect(identical(book.budgetService, BudgetService.of(book)), isTrue);
+    expect(identical(book.budgetService, other.budgetService), isFalse);
+  });
+
   test('a budget counts all spending, its tag or its category, '
       'subcategories included (D54)', () {
     final s = FakeBook(

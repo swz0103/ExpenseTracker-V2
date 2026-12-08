@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:core/foundation_values.dart' show BoardSide;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:core/time/calendar_day.dart' show BusinessDate;
 import 'package:storage/storage.dart';
 
 import '../journal/book_mapping.dart';
@@ -263,7 +264,10 @@ void keepMissingAccountOut(RowStore store, RowWriter w) {
 /// step 9 wrote: the amount converted at the rates the book keeps for its
 /// day, from the currency of the account it is sent from into that of the
 /// account it arrives in, as step 9 worked it out. A record the person
-/// has changed since is theirs and is left. One in the trash is put right
+/// has changed since is theirs and is left. Where the record's month has
+/// been folded since (review 115), its day's rates are no longer kept,
+/// and the fixes and the account not kept are the mark alone: what
+/// arrived is taken off and the record listed again, as before step 9. One in the trash is put right
 /// there, as it comes back as it was. Nothing is done twice: the fix
 /// dropped, the record is not found again.
 void dropReceivedOnMoved(RowStore store, RowWriter w) {
@@ -348,6 +352,12 @@ bool _asStepNineLeft(
   final sent = accounts[e.account]?.currency ?? homeCode;
   final into = accounts[to]?.currency;
   if (into == null || sent == into) return false;
+  // The record's month folded since step 9 ran (R115-1): its day's board
+  // is gone, and what the month keeps is its last figure, not the one
+  // step 9 worked at. The two fixes and the account not kept are the
+  // mark then; what is taken off is listed again (D47), not lost.
+  final month = BusinessDate(e.date.year, e.date.month, 1);
+  if (rates.history.foldedMonths.contains(month)) return true;
   return rates.convertOn(e.amount, sent, into, e.date) == received;
 }
 

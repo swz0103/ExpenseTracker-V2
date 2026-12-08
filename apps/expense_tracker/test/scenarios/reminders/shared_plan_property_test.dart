@@ -19,10 +19,13 @@ import '../../support/fuzz.dart';
 /// out afresh on every call gives: the plan, the tags still wanted, the
 /// budget notices and the calendar's events.
 ///
-/// Afresh is a book of the same ledger made new for each call, so it
+/// Afresh is a book of the same ledger made new for each call, over a
+/// budget service of its own made new with it (review 115, R115-2), so it
 /// keeps nothing from one call to the next, whatever it is keyed on: as
 /// before WP-u, when `dueReminders()` and `budgetCrossings` were worked
-/// out on every call.
+/// out on every call. Among the steps are those that change what the
+/// budgets are kept by: undo, a category renamed or merged (and the merge
+/// undone), a tag renamed back and forth, and the book reloaded.
 void main() {
   const bank = Account('bank', '銀行', AccountKind.bank, 50000);
   const card = Account(
@@ -83,6 +86,11 @@ void main() {
     Budget('交通', 500, warning: 90),
   ];
   const spending = ['飲食', '交通', '居家', '運動'];
+  final categories = [
+    for (final (i, name) in [...spending, '保險'].indexed)
+      Category(name, 'other', 0xFF000000 + i, id: 'c$i'),
+    Category('薪資', 'salary', 0xFF00FF00, id: 'c-pay', income: true),
+  ];
 
   for (var seed = 0; seed < fuzzSeeds; seed++) {
     test('the shared plan is the plan worked out afresh ($seed)', () {
@@ -90,16 +98,17 @@ void main() {
       // Some days before a month's end, any month: February's and
       // December's among them.
       var day = DateTime.utc(2026, 1 + r.nextInt(12), 20 + r.nextInt(8));
-      final ledger = Ledger(
+      Ledger make([Ledger? kept]) => Ledger(
         today: day,
         clock: () => day,
         accounts: const [bank, card],
-        categories: const [],
-        entries: const [],
+        categories: kept?.categories.all ?? categories,
+        entries: kept?.entries.all ?? const [],
         holdings: const [],
-        budgets: budgets,
-        recurring: items,
+        budgets: kept?.budgets.all ?? budgets,
+        recurring: kept?.recurring.all ?? items,
       );
+      final ledger = make();
       ReminderBook afresh() => ReminderBook(
         changes: ledger.watch(reminderTopics),
         clock: () => ledger.today,
@@ -110,7 +119,8 @@ void main() {
         statementService: ledger.statementService,
         entries: ledger.entries,
         budgets: ledger.budgets,
-        budgetService: BudgetService.of(ledger.budgetSpending),
+        // Its own, not the ledger's kept one: nothing remembered.
+        budgetService: BudgetService(ledger.budgetSpending),
         categories: ledger.categories,
         amountsHidden: () => ledger.amounts.hidden,
       );
@@ -151,22 +161,36 @@ void main() {
         }
       }
 
-      Entry spend(DateTime on) => Entry(
-        id: 'x${n++}',
-        date: on,
-        type: EntryType.expense,
-        amount: 50 + r.nextInt(2500),
-        account: r.nextBool() ? 'bank' : 'card',
-        category: spending[r.nextInt(spending.length)],
-        tags: [if (r.nextInt(4) == 0) '旅行'],
-      );
+      // The spending categories as they now are: renamed or merged away.
+      List<String> named() => [
+        for (final c in ledger.categories.forEntries(income: false)) c.name,
+      ];
+      Entry spend(DateTime on) {
+        final names = named();
+        return Entry(
+          id: 'x${n++}',
+          date: on,
+          type: EntryType.expense,
+          amount: 50 + r.nextInt(2500),
+          account: r.nextBool() ? 'bank' : 'card',
+          category: names[r.nextInt(names.length)],
+          tags: [if (r.nextInt(4) == 0) r.nextBool() ? '旅行' : '旅遊'],
+        );
+      }
+
+      // A change that can be taken back, checked as it left the book now
+      // and then, and taken back half the time, as 復原 right after.
+      void maybeUndo(Undo undo, String reason) {
+        if (r.nextBool()) same('$reason, before its undo');
+        if (r.nextBool()) undo();
+      }
 
       for (var step = 0; step < 60; step++) {
         final reason = 'seed $seed step $step, $day';
         final ids = [for (final e in ledger.entries.all) e.id];
         final item = items[r.nextInt(items.length)];
         try {
-          switch (r.nextInt(13)) {
+          switch (r.nextInt(18)) {
             case 0 || 1 || 2:
               ledger.entryCommands.add(
                 spend(day.subtract(Duration(days: r.nextInt(40)))),
@@ -224,6 +248,46 @@ void main() {
             case 12:
               // Spent today, as most saves are.
               ledger.entryCommands.add(spend(day));
+            case 13:
+              // An import: several at once, taken back or not.
+              maybeUndo(
+                ledger.entryCommands.addAll([
+                  for (var i = 1 + r.nextInt(4); i > 0; i--)
+                    spend(day.subtract(Duration(days: r.nextInt(20)))),
+                ]),
+                reason,
+              );
+            case 14:
+              // A tag renamed, its budget with it, and back again.
+              final (from, to) = r.nextBool() ? ('旅行', '旅遊') : ('旅遊', '旅行');
+              maybeUndo(ledger.entryCommands.renameTag(from, to), reason);
+            case 15:
+              // A category renamed: its budget, entries and items follow.
+              final names = named();
+              final name = names[r.nextInt(names.length)];
+              final c = ledger.category(name);
+              final next = name.endsWith('2')
+                  ? name.substring(0, name.length - 1)
+                  : '${name}2';
+              ledger.categoryCommands.updateCategory(
+                name,
+                c.copyWith(name: next),
+              );
+            case 16:
+              // Two categories merged, budgets summed; the merge undone.
+              final names = named();
+              if (names.length < 2) break;
+              final from = names.removeAt(r.nextInt(names.length));
+              final into = names[r.nextInt(names.length)];
+              if (ledger.categoryCommands.mergeCategory(from, into) case Merged(
+                :final undo,
+              )) {
+                maybeUndo(undo, reason);
+              }
+            case 17 when r.nextInt(3) == 0:
+              // Reloaded: the book's contents taken afresh, the same ledger
+              // (and its shared book) kept.
+              ledger.resetTo(make(ledger));
           }
         } on RecordRefused {
           // Refused, as the app would say.
