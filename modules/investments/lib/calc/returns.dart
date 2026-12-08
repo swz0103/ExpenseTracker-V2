@@ -178,8 +178,13 @@ final class Returns {
       // [exDateLead] before the booking stands in for it. In today's
       // shares: a split or a reduction since changes what a share is
       // paid, not what the holding is (review 52 #2). Shares given since
-      // (配股) still add.
-      final then = book.sharesOn(h.code, e.date.subtract(exDateLead));
+      // (配股) still add. With none held then, the shares were bought in
+      // the last weeks before the ex-date, to be paid on: those held on
+      // the pay day's eve (review 109, R109-2).
+      final atLead = book.sharesOn(h.code, e.date.subtract(exDateLead));
+      final then = atLead > 0
+          ? atLead
+          : book.sharesOn(h.code, e.date.subtract(const Duration(days: 1)));
       if (then <= 0) continue;
       // Paid again this year: its guess came true (R98-2, R108-2).
       if (repeated.contains(e)) continue;
@@ -228,7 +233,8 @@ final class Returns {
   /// How long before a cash dividend's booking its ex-date is taken to be,
   /// the book keeping none: the shares held then are those it was paid on
   /// (R108-6). Taiwan's pay day falls three to five weeks after the
-  /// ex-date; a trade in the last days before the ex-date is misread.
+  /// ex-date; a trade in the last days before the ex-date is misread, but
+  /// for shares bought then where none were held before (R109-2).
   static const exDateLead = Duration(days: 30);
 
   /// How long after a dividend one paid again may be its repeat, a year

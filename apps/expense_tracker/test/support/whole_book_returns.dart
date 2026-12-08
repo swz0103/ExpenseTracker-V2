@@ -84,11 +84,17 @@ final class WholeBookReturns {
         if (e.type != EntryType.dividend || e.isReduction) continue;
         if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
         // Counted 30 days before it is booked, standing in for the
-        // ex-date (R108-6).
-        final then = ledger.holdings.sharesOn(
+        // ex-date (R108-6); none then, on its eve (R109-2).
+        final early = ledger.holdings.sharesOn(
           h.code,
           DateTime.utc(e.date.year, e.date.month, e.date.day - 30),
         );
+        final then = early > 0
+            ? early
+            : ledger.holdings.sharesOn(
+                h.code,
+                DateTime.utc(e.date.year, e.date.month, e.date.day - 1),
+              );
         if (then <= 0) continue;
         if (isPaidOff(e)) continue;
         final next = DateTime.utc(e.date.year + 1, e.date.month);

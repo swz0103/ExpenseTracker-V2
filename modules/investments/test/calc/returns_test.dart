@@ -340,6 +340,38 @@ void main() {
     });
   });
 
+  test('R109-2: shares bought 25 days before the pay day are paid on', () {
+    final book = FakeInvestments(
+      day: DateTime.utc(2026, 12, 8),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2026, 6, 10),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        trade(
+          'd',
+          EntryType.dividend,
+          DateTime.utc(2026, 7, 5),
+          1500,
+          code: '0056',
+        ),
+      ],
+    );
+    final returns = Returns(book, today: book.today);
+    expect(
+      [for (final g in returns.expectedDividends()) (g.month, g.amount)],
+      [(DateTime.utc(2027, 7), 1500)],
+    );
+    expect(returns.nextDividend('0056')?.month, DateTime.utc(2027, 7));
+  });
+
   test('R98-3: a dividend an old book dated after today is not counted', () {
     final book = FakeInvestments(
       holdings: const [
