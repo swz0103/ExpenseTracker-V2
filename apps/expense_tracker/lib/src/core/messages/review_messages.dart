@@ -21,6 +21,18 @@ abstract final class ReviewMessages {
   /// What 更多 says of the page while it lists any.
   static String moreDetail(int count) => '$count 筆舊紀錄需要您看一下';
 
+  /// What 更多 says of the page while nothing in it counts (D161) but
+  /// records put right by themselves are yet to be checked.
+  static String moreToCheck(int count) => '$count 筆自動補上的紀錄請確認';
+
+  /// What 更多 says of the page once the person said 看過了 of all it
+  /// lists (D161): they stay listed, to open again.
+  static const moreAllSeen = '都已看過';
+
+  /// The button that marks a record, or the records put right by
+  /// themselves, looked at (D161): shown muted, and no longer counted.
+  static const seen = '看過了';
+
   /// The count beside the page's name in 更多.
   static String countPill(int count) => '$count 筆';
 

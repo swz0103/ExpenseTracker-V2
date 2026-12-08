@@ -25,6 +25,12 @@ abstract final class Keys {
   /// A record listed on 待檢查紀錄, by its id (D153).
   static Key review(String id) => ValueKey('review:$id');
 
+  /// 看過了 on the record [id] of 待檢查紀錄 (D161).
+  static Key reviewSeen(String id) => ValueKey('review-seen:$id');
+
+  /// 看過了 on 待檢查紀錄's records put right by themselves (D161).
+  static const reviewSeenAll = ValueKey('review-seen:auto-fixed');
+
   /// The composer's main button: 記下支出, 記下代墊 and the like.
   static const save = ValueKey('compose:save');
 

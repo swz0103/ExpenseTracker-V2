@@ -71,6 +71,7 @@ class MorePage extends StatelessWidget {
           if (ReviewList.of(ledger) case final review when !review.isEmpty)
             ReviewEntry(
               count: review.count,
+              toCheck: review.toCheck,
               onTap: () => nav.open(AppRoutes.review),
             ),
           const RuleHead('報表與投資'),
