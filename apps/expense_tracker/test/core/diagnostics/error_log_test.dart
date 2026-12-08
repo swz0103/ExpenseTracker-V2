@@ -587,4 +587,28 @@ void main() {
       expect(lines[2], endsWith('  a：StateError: Bad state: p'));
     });
   });
+
+  test('what a worker\'s log kept is carried to another, each as often as '
+      'it happened, its frames with it', () {
+    final worker = ErrorLog.detached();
+    final stack = StackTrace.fromString(
+      '#0      f (package:expense_tracker/a.dart:1:2)',
+    );
+    worker
+      ..record('a', StateError('p'), stack)
+      ..record('a', StateError('p'), stack)
+      ..record('b', StateError('q'), stack);
+    final carried = worker.carried;
+    expect(
+      [for (final p in carried) (p.words, p.times)],
+      [('a：StateError: Bad state: p', 2), ('b：StateError: Bad state: q', 1)],
+    );
+    expect(carried.first.frames, ['#0 f (package:expense_tracker/a.dart:1:2)']);
+    final app = ErrorLog.detached()..adopt(carried);
+    expect(
+      [for (final (_, words) in app.entries) words],
+      [for (final (_, words) in worker.entries) words],
+    );
+    expect(app.carried.length, 2);
+  });
 }

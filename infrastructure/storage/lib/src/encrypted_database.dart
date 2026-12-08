@@ -219,12 +219,36 @@ final class RowWriter {
   }
 }
 
+/// The records of a store as work across them reads and writes them, on
+/// the caller's isolate ([EncryptedDatabase]) or on a worker
+/// ([ApartStore]): what brings a book kept by an earlier version up runs
+/// on either.
+abstract interface class RowStore {
+  /// Every record, in the order first kept; with [shelf], only that
+  /// shelf's.
+  List<StoredRow> rows({String? shelf});
+
+  /// The record [id] on [shelf], or null when there is none.
+  StoredRow? row(String shelf, String id);
+
+  /// The number kept under [key] beside the records, or null when none
+  /// is ([RowWriter.setMeta]).
+  int? meta(String key);
+
+  /// The journal of postings kept beside the records.
+  SqlPostingStore get journal;
+
+  /// Applies [changes] in one transaction: all of them, or none when it
+  /// throws. One that [counts] moves the revision on.
+  void writeWith(void Function(RowWriter writer) changes, {bool counts = true});
+}
+
 /// The ledger's one encrypted SQLite file: every record the app keeps,
 /// each a row of JSON on its shelf.
 ///
 /// SQLite owns crash recovery: an interrupted write is rolled back by
 /// SQLite itself on the next open. Each [write] is one transaction.
-final class EncryptedDatabase {
+final class EncryptedDatabase implements RowStore {
   EncryptedDatabase._(this._db, this._written, this._writtenFailed);
 
   /// Opens or creates [file], in SQLite's serialized threading mode
@@ -379,6 +403,7 @@ final class EncryptedDatabase {
   /// The journal of postings kept beside the records, in this file and
   /// derived from them ([createJournalTables]). Used as the records are:
   /// never while a write runs apart, never once closed.
+  @override
   late final SqlPostingStore journal = SqlPostingStore(_db, _requireOpen);
 
   /// A write ([writeApart]) or a read ([readApart]) running on another
@@ -416,13 +441,15 @@ final class EncryptedDatabase {
     return rows.isEmpty ? 0 : rows.single['value'] as int;
   }
 
-  /// The number kept under [key] beside the records, or null when none
-  /// is ([RowWriter.setMeta]).
+  @override
   int? meta(String key) {
     _requireReadable();
-    final rows = _guarded(
-      () => _db.select('SELECT value FROM meta WHERE key = ?', [key]),
-    );
+    return _guarded(() => _meta(_db, key));
+  }
+
+  /// The number kept under [key] in [db], wherever it runs.
+  static int? _meta(Database db, String key) {
+    final rows = db.select('SELECT value FROM meta WHERE key = ?', [key]);
     return rows.isEmpty ? null : rows.single['value'] as int;
   }
 
@@ -448,29 +475,32 @@ final class EncryptedDatabase {
     return cipher.isEmpty ? result : 'cipher integrity failure';
   }
 
-  /// Every record, in the order first kept; with [shelf], only that
-  /// shelf's.
+  @override
   List<StoredRow> rows({String? shelf}) {
     _requireReadable();
-    final found = _guarded(
-      () => shelf == null
-          ? _db.select('SELECT * FROM rows ORDER BY seq')
-          : _db.select('SELECT * FROM rows WHERE shelf = ? ORDER BY seq', [
-              shelf,
-            ]),
-    );
+    return _guarded(() => _rows(_db, shelf));
+  }
+
+  /// [rows] of [db], wherever it runs.
+  static List<StoredRow> _rows(Database db, String? shelf) {
+    final found = shelf == null
+        ? db.select('SELECT * FROM rows ORDER BY seq')
+        : db.select('SELECT * FROM rows WHERE shelf = ? ORDER BY seq', [shelf]);
     return [for (final row in found) _stored(row)];
   }
 
-  /// The record [id] on [shelf], or null when there is none.
+  @override
   StoredRow? row(String shelf, String id) {
     _requireReadable();
-    final found = _guarded(
-      () => _db.select('SELECT * FROM rows WHERE shelf = ? AND id = ?', [
-        shelf,
-        id,
-      ]),
-    );
+    return _guarded(() => _row(_db, shelf, id));
+  }
+
+  /// [row] of [db], wherever it runs.
+  static StoredRow? _row(Database db, String shelf, String id) {
+    final found = db.select('SELECT * FROM rows WHERE shelf = ? AND id = ?', [
+      shelf,
+      id,
+    ]);
     return found.isEmpty ? null : _stored(found.single);
   }
 
@@ -506,6 +536,13 @@ final class EncryptedDatabase {
     _guarded(() => _transaction(_db, changes, counts: counts));
     _noteWritten();
   }
+
+  /// [write], as a [RowStore] writes.
+  @override
+  void writeWith(
+    void Function(RowWriter writer) changes, {
+    bool counts = true,
+  }) => write(changes, counts: counts);
 
   /// Told once, after the first write kept ([EncryptedDatabase.open]'s
   /// `written`).
@@ -564,8 +601,17 @@ final class EncryptedDatabase {
   /// [StateError], and [close] waits for it. All of [changes], or none
   /// when it throws.
   Future<void> writeApart(List<RowChange> changes, {bool counts = true}) async {
-    await workApart(_writing(changes, counts));
+    await writingApart(_writing(changes, counts));
+  }
+
+  /// [workApart] for [work] that writes the records ([ApartStore.write],
+  /// [ApartStore.writeWith]), such as a book brought up by an earlier
+  /// version's steps: `written` ([EncryptedDatabase.open]) is told once
+  /// it is done, as after [write].
+  Future<T> writingApart<T>(Future<T> Function(ApartStore store) work) async {
+    final done = await workApart(work);
     _noteWritten();
+    return done;
   }
 
   /// Kept apart from the instance, so the closure sent to the worker
@@ -875,13 +921,30 @@ const keptShelfQuery = 'SELECT shelf, id, seq, body FROM rows WHERE shelf = ?';
 
 /// The store as work apart ([EncryptedDatabase.workApart]) has it, on its
 /// worker: the same connection, and nothing else using it meanwhile.
-final class ApartStore {
+final class ApartStore implements RowStore {
   ApartStore._(this._db);
 
   final Database _db;
 
   /// The journal of postings, through this connection.
+  @override
   late final SqlPostingStore journal = SqlPostingStore(_db);
+
+  @override
+  List<StoredRow> rows({String? shelf}) => EncryptedDatabase._rows(_db, shelf);
+
+  @override
+  StoredRow? row(String shelf, String id) =>
+      EncryptedDatabase._row(_db, shelf, id);
+
+  @override
+  int? meta(String key) => EncryptedDatabase._meta(_db, key);
+
+  @override
+  void writeWith(
+    void Function(RowWriter writer) changes, {
+    bool counts = true,
+  }) => EncryptedDatabase._transaction(_db, changes, counts: counts);
 
   /// Every record, the revision, the book's version and the layout, as
   /// one read finds them.

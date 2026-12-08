@@ -60,7 +60,7 @@ const missingAccount = Account(
 /// Only a rate kept for the record's very day is taken: one of an earlier
 /// day, or today's standing in, is a guess the person makes in the form.
 /// Records in the trash are left as they are.
-void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
+void putOldShapesRight(RowStore store, RowWriter w, DateTime today) {
   final accountShelf = Collection.account.name;
   final entryShelf = Collection.entry.name;
   final accounts = <String, Account>{};
@@ -95,10 +95,14 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
   final fixes = <AutoFix>[];
   void fixed(String id, AutoFixKind kind, {String? made, String? from}) => fixes
       .add(AutoFix(entry: id, kind: kind, on: today, made: made, from: from));
+  // Made again only when 找不到的帳戶 joins the accounts.
+  var mapping = BookMapping(accounts: accounts.values, categories: categories);
   for (final row in store.rows(shelf: entryShelf)) {
+    // Each row decoded once (R112-5): read, then made an entry.
     var json = readableRecord(row.body);
-    final read = _read(row.body, (j) => entryFromJsonBy(j, categories));
-    if (json == null || read == null) continue;
+    if (json == null) continue;
+    final read = _decoded(json, (j) => entryFromJsonBy(j, categories));
+    if (read == null) continue;
     final named = [
       for (final key in const ['account', 'to'])
         if (json[key] case final String id when id.isNotEmpty) (key, id),
@@ -120,6 +124,10 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
       if (!accounts.containsKey(missingAccountId)) {
         accounts[missingAccountId] = missingAccount;
         kept.add(missingAccountId);
+        mapping = BookMapping(
+          accounts: accounts.values,
+          categories: categories,
+        );
         w.put(
           accountShelf,
           missingAccountId,
@@ -131,11 +139,16 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
       changed = true;
       fixed(e.id, AutoFixKind.moved, from: id);
     }
-    final shapes = BookMapping(
-      accounts: accounts.values,
-      categories: categories,
-    ).map(e, 0).shapes;
+    // The shapes put right here are all of money in another currency: a
+    // record wholly in NT\$ is not mapped (R112-5).
     final currency = accounts[e.account]?.currency ?? homeCode;
+    final into = accounts[e.to]?.currency;
+    final acrossOrForeign =
+        currency != homeCode ||
+        (e.type == EntryType.transfer && (into ?? homeCode) != currency);
+    final shapes = acrossOrForeign
+        ? mapping.map(e, 0).shapes
+        : const <OldShape>{};
     if (shapes.contains(OldShape.foreignWithoutHome) &&
         onTheDay(currency, e.date)) {
       if (rates.toHomeOn(e.amount, currency, e.date) case final home?) {
@@ -144,7 +157,6 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
         fixed(e.id, AutoFixKind.home);
       }
     }
-    final into = accounts[e.to]?.currency;
     if (shapes.contains(OldShape.crossCurrencyWithoutReceived) &&
         into != null &&
         onTheDay(currency, e.date) &&
@@ -212,7 +224,7 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
 /// What the first release did to a fee's category (R112-6: `feeAsId`
 /// left on a transfer that is no loan's repayment, `feeAs` kept by name
 /// taken off one that is) is not repaired: only preview builds ran it.
-void keepMissingAccountOut(EncryptedDatabase store, RowWriter w) {
+void keepMissingAccountOut(RowStore store, RowWriter w) {
   final shelf = Collection.account.name;
   final body = store.row(shelf, missingAccountId)?.body;
   final json = body == null ? null : readableRecord(body);
@@ -233,7 +245,15 @@ void keepMissingAccountOut(EncryptedDatabase store, RowWriter w) {
 /// aside), its failure noted.
 T? _read<T>(String body, T Function(Map<String, Object?> json) decode) {
   final json = readableRecord(body);
-  if (json == null) return null;
+  return json == null ? null : _decoded(json, decode);
+}
+
+/// [json], a row read, as [decode] makes it; null when it cannot, its
+/// failure noted.
+T? _decoded<T>(
+  Map<String, Object?> json,
+  T Function(Map<String, Object?> json) decode,
+) {
   try {
     return decode(json);
   } on Object catch (error, stack) {
