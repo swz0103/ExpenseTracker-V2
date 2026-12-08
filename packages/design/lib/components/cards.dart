@@ -176,19 +176,69 @@ class SettingCard extends StatelessWidget {
   }
 }
 
+/// The figures a row of cards holds and what else a card takes across:
+/// with [CardGrid.fit] or [CardRow.fit], the cards go one to a row when a
+/// figure would be shrunk by more than a tenth to fit its card, as a
+/// large book's nine digits are at large text (D160). Laid out so first,
+/// not shrunk: the design's rule for what does not fit.
+final class FigureFit {
+  const FigureFit(this.figures, this.style, {required this.across});
+
+  /// Each figure as its card shows it, such as 剩 15,159,202.
+  final List<String> figures;
+
+  /// What the figures are set in.
+  final TextStyle style;
+
+  /// What a card takes across besides its figure: its padding and what
+  /// stands beside the figure.
+  final double across;
+
+  /// Whether every figure fits a card [width] wide, shrunk by a tenth at
+  /// most.
+  bool within(BuildContext context, double width) => figures.every(
+    (figure) => wordsWidth(context, figure, style) * 0.9 + across <= width,
+  );
+}
+
 /// Cards two to a row, each row as tall as its tallest card, so a card
-/// grows with larger text and its neighbour grows with it.
+/// grows with larger text and its neighbour grows with it; one to a row
+/// when [fit] says their figures do not fit two to a row.
 class CardGrid extends StatelessWidget {
-  const CardGrid(this.children, {super.key, this.columns = 2, this.gap = 12});
+  const CardGrid(
+    this.children, {
+    super.key,
+    this.columns = 2,
+    this.gap = 12,
+    this.fit,
+  });
 
   final List<Widget> children;
   final int columns;
   final double gap;
+  final FigureFit? fit;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: rowsOf(children, columns: columns, gap: gap),
-  );
+  Widget build(BuildContext context) {
+    final fit = this.fit;
+    if (fit == null) {
+      return Column(
+        children: rowsOf(children, columns: columns, gap: gap),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final card = (box.maxWidth - gap * (columns - 1)) / columns;
+        return Column(
+          children: rowsOf(
+            children,
+            columns: fit.within(context, card) ? columns : 1,
+            gap: gap,
+          ),
+        );
+      },
+    );
+  }
 
   /// The grid's rows, each one widget with [gap] above it but the first:
   /// in a list, a long grid (every merchant) is built a row at a time as

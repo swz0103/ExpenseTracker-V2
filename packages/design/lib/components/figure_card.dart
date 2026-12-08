@@ -51,6 +51,19 @@ class FigureCard extends StatelessWidget {
   final Widget? child;
   final VoidCallback? onTap;
 
+  /// What the figure is set in, at [size] or [TextSize.heading].
+  static TextStyle figureStyle({double? size, Color? color}) => TextStyle(
+    fontSize: size ?? TextSize.heading,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+    color: color,
+  );
+
+  /// The [FigureFit] of cards that show [figures] at the plain size,
+  /// with nothing beside them: one to a row when they do not fit.
+  static FigureFit fitOf(List<String> figures) =>
+      FigureFit(figures, figureStyle(), across: 2 * Space.s4);
+
   @override
   Widget build(BuildContext context) {
     final figure = value;
@@ -67,12 +80,7 @@ class FigureCard extends StatelessWidget {
             child: Text(
               figure,
               semanticsLabel: spokenValue,
-              style: TextStyle(
-                fontSize: size ?? TextSize.heading,
-                fontWeight: FontWeight.w800,
-                height: 1.2,
-                color: valueColor,
-              ),
+              style: figureStyle(size: size, color: valueColor),
             ),
           ),
         if (note != null) OneLine(note, style: mutedSmall),
@@ -287,29 +295,53 @@ class FigureCells extends StatelessWidget {
   }
 }
 
-/// Cards side by side, as tall as the tallest.
+/// Cards side by side, as tall as the tallest; one under another when
+/// [fit] says their figures do not fit side by side.
 class CardRow extends StatelessWidget {
-  const CardRow(this.cards, {super.key});
+  const CardRow(this.cards, {super.key, this.fit});
 
   final List<Widget> cards;
+  final FigureFit? fit;
 
   @override
   Widget build(BuildContext context) {
+    final fit = this.fit;
     return Padding(
       padding: const EdgeInsets.only(top: Space.s2),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, card) in cards.indexed) ...[
-              if (i > 0) const SizedBox(width: Space.s2),
-              Expanded(child: card),
-            ],
-          ],
-        ),
-      ),
+      child: fit == null
+          ? _side()
+          : LayoutBuilder(
+              builder: (context, box) {
+                final card =
+                    (box.maxWidth - Space.s2 * (cards.length - 1)) /
+                    cards.length;
+                return fit.within(context, card) ? _side() : _stacked();
+              },
+            ),
     );
   }
+
+  Widget _side() => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, card) in cards.indexed) ...[
+          if (i > 0) const SizedBox(width: Space.s2),
+          Expanded(child: card),
+        ],
+      ],
+    ),
+  );
+
+  Widget _stacked() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, card) in cards.indexed) ...[
+        if (i > 0) const SizedBox(height: Space.s2),
+        card,
+      ],
+    ],
+  );
 }
 
 /// Rows grouped on a flat light grey, no shadow: a day of entries, a

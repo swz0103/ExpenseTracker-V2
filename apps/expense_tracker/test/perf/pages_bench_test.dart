@@ -105,7 +105,9 @@ void main() {
         final shell = preferencesShowSettled.elapsedMicroseconds;
         final nav = Stopwatch()..start();
         try {
-          await go(tester, taps);
+          // Scrolled to: the filler pushes the demo's entries and
+          // merchants below the first screen.
+          await go(tester, taps, scroll: true);
         } catch (e) {
           log('$name\tFAIL\t$e'.replaceAll('\n', ' '));
           continue;
@@ -218,6 +220,8 @@ void main() {
       await row('紀錄: scroll one screen again', () async {
         await tester.drag(find.byType(ListView).first, const Offset(0, -700));
       });
+      // From the top: the button scrolled away with the list above.
+      await fresh(['紀錄']);
       await row('紀錄: open filter', () async {
         await tester.tap(find.byTooltip('篩選').first, warnIfMissed: false);
       });
@@ -263,12 +267,7 @@ void main() {
       await fresh(['紀錄']);
       await row('紀錄: open entry detail', () async {
         // Lines are built as they come on screen: scrolled to first.
-        await tester.scrollUntilVisible(
-          find.text('週末點心').first,
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.tap(find.text('週末點心').first, warnIfMissed: false);
+        await go(tester, ['週末點心'], scroll: true);
       });
     },
     timeout: const Timeout(Duration(minutes: 90)),
