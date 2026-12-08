@@ -22,6 +22,43 @@ void main() {
     });
   }
 
+  // D155: a file with no 類型 column is read only once the person says
+  // what its positive amounts are.
+  for (final (reading, expected) in [
+    (null, <String>[]),
+    (UntypedReading.spending, ['new expense', 'refund:b', 'new income']),
+    (UntypedReading.income, ['new income', 'new expense', 'new expense']),
+  ]) {
+    test('D155 no 類型 column, read as $reading', () {
+      FakeBook book() => FakeBook(entries: [_spent('b', 80, shop: '別家')]);
+      final found = importCsv(
+        book(),
+        '日期,金額,帳戶,分類,商家\n'
+        '2026-10-04,120,現金,飲食日常,麵店\n'
+        '2026-10-04,-30,現金,飲食日常,別家\n'
+        '2026-10-04,-50,現金,飲食日常,沒來過\n',
+        fallback: 'cash',
+        reading: reading,
+      );
+      expect(found.untyped, isTrue);
+      expect(found.reading, reading);
+      expect([
+        for (final e in found.entries)
+          e.refundOf != null ? 'refund:${e.refundOf}' : 'new ${e.type.name}',
+      ], expected);
+      if (reading == null) expect(found.skipped, 0);
+    });
+  }
+  test('D155 a file with a 類型 column is never asked', () {
+    final found = importCsv(
+      FakeBook(),
+      '$_head\n${_line(80)}\n',
+      fallback: 'cash',
+    );
+    expect(found.untyped, isFalse);
+    expect(found.entries, hasLength(1));
+  });
+
   test('R105-5 C: a day\'s entries in the file\'s order, whatever order they '
       'were matched in', () {
     final found = importCsv(

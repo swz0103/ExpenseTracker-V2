@@ -166,7 +166,14 @@ void main() {
       expect(found.entries.map((e) => e.amount), [1200, 85]);
     });
     test('without a type a negative amount is spending of its size', () {
-      final found = read(book(), '日期,金額,帳戶,分類\n2026-10-01,-50,銀行,飲食\n');
+      // D155: a file with no 類型 is read once the person says its
+      // positive amounts are income, as it was always read.
+      final found = importCsv(
+        importBookOf(book()),
+        '日期,金額,帳戶,分類\n2026-10-01,-50,銀行,飲食\n',
+        fallback: 'bank',
+        reading: UntypedReading.income,
+      );
       expect(found.entries.single.type, EntryType.expense);
       expect(found.entries.single.amount, 50);
     });
