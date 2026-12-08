@@ -1097,6 +1097,122 @@ void main() {
       );
     });
 
+    // Review 115: a month folded between the opening that ran step 9 and
+    // the one that runs step 11 keeps no board of the record's day.
+    /// The board as an opening leaves it: September's days kept, or folded
+    /// into one row of its last figure, and today's board.
+    void boards(RowWriter w, {required bool folded}) {
+      w.drop('market', 'day:2026-09-13');
+      if (folded) {
+        w.put(
+          'market',
+          'day:2026-09-01',
+          jsonEncode({
+            'rates': {'USD': 31.9},
+            'sell': {'USD': 32.4},
+            'folded': true,
+          }),
+        );
+      } else {
+        w.put(
+          'market',
+          'day:2026-09-13',
+          jsonEncode({
+            'rates': {'USD': 32.0},
+            'sell': {'USD': 32.5},
+          }),
+        );
+      }
+      w.put(
+        'market',
+        'day:2026-10-04',
+        jsonEncode({
+          'rates': {'USD': 32.0},
+          'sell': {'USD': 32.5},
+        }),
+      );
+    }
+
+    for (final folded in [false, true]) {
+      final month = folded ? 'folded since' : 'kept by day';
+      test('R115-1 step 11: what arrived on a moved record of a month '
+          '$month is taken off, the fix with it; net worth 724,000 (the '
+          'probe)', () async {
+        final closing = transfer(
+          'closing',
+          missingAccountId,
+          'usd',
+          700000,
+          received: 2153846,
+        );
+        void book(RowWriter w) {
+          throughStep9(w, 2, [(closing, 'old-usd')]);
+          boards(w, folded: folded);
+          entry(w, closing);
+        }
+
+        final (never, _) = await openBook((w) {
+          usdBook(w);
+          boards(w, folded: folded);
+          entry(w, transfer('closing', 'old-usd', 'usd', 700000));
+        }, bookVersion);
+        final (wrong, _) = await openBook(book, bookVersion);
+        final (after, s) = await openBook(book, 10);
+        expect(
+          after.marketData.history.foldedMonths,
+          folded ? {BusinessDate(2026, 9, 1)} : isEmpty,
+        );
+        expect(never.balanceService.netWorth(today).net, 724000);
+        expect(wrong.balanceService.netWorth(today).net, 1189231);
+        expect(after.balanceService.netWorth(today).net, 724000);
+        expect(keptJson(s, 'closing').keys, isNot(contains('received')));
+        expect(after.entries.byId('closing')!.received, isNull);
+        expect(
+          {for (final f in after.settings.autoFixes) (f.entry, f.kind)},
+          {('closing', AutoFixKind.moved)},
+        );
+        expect(
+          {
+            for (final r in after.recordsNeedingReview())
+              if (r.shape == OldShape.crossCurrencyWithoutReceived) r.record,
+          },
+          {'closing'},
+        );
+      });
+    }
+
+    test('R115-1 step 11: a value the person changed is left while the '
+        'board of its day is kept; once the month is folded, the fixes '
+        'and the account not kept are the mark', () async {
+      final edited = transfer(
+        'edited',
+        missingAccountId,
+        'usd',
+        700000,
+        received: 700000,
+      );
+      Future<(Ledger, EncryptedDatabase)> opened({required bool folded}) =>
+          openBook((w) {
+            throughStep9(w, 2, [(edited, 'old-usd')]);
+            boards(w, folded: folded);
+            entry(w, edited);
+          }, 10);
+
+      final (kept, ks) = await opened(folded: false);
+      expect(keptJson(ks, 'edited')['received'], 700000);
+      expect(kept.entries.byId('edited')!.received, 700000);
+      expect(
+        {for (final f in kept.settings.autoFixes) (f.entry, f.kind)},
+        {('edited', AutoFixKind.moved), ('edited', AutoFixKind.received)},
+      );
+      final (gone, gs) = await opened(folded: true);
+      expect(keptJson(gs, 'edited').keys, isNot(contains('received')));
+      expect(
+        {for (final f in gone.settings.autoFixes) (f.entry, f.kind)},
+        {('edited', AutoFixKind.moved)},
+      );
+    });
+
     test('R114-1 step 11: a kept journal is posted afresh from what the '
         'step wrote, in parity', () async {
       final dir = Directory.systemTemp.createTempSync('jrn-r114-');
