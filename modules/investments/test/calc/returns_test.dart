@@ -240,6 +240,45 @@ void main() {
     });
   });
 
+  test('R108-6: a share is paid on what was held on the ex-date, not on '
+      'the eve of the pay day', () {
+    // 2,000 held on the ex-date, 2025-11-20; 1,000 sold on 12-01; 2,000
+    // paid on 12-15: one a share, so about 1,000 on the 1,000 held now.
+    final book = FakeInvestments(
+      day: DateTime.utc(2026, 11, 2),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 1, 2),
+          60000,
+          code: '0056',
+          shares: 2000,
+        ),
+        trade(
+          's',
+          EntryType.sell,
+          DateTime.utc(2025, 12, 1),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        trade(
+          'd',
+          EntryType.dividend,
+          DateTime.utc(2025, 12, 15),
+          2000,
+          code: '0056',
+        ),
+      ],
+    );
+    final returns = Returns(book, today: book.today);
+    expect(returns.nextDividend('0056')?.amount, 1000);
+  });
+
   test('R98-3: a dividend an old book dated after today is not counted', () {
     final book = FakeInvestments(
       holdings: const [
