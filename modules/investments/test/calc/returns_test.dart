@@ -158,10 +158,20 @@ void main() {
       expect(outlook.months[outlook.first], DateTime.utc(2027, 12));
     });
 
-    test('not yet booked: this month is still to come', () {
+    test('R108-4: not yet booked, this month is expected but not 下次, as '
+        '預計配息 does not show it', () {
       final book = paying([lastDecember]);
       final returns = Returns(book, today: book.today);
-      expect(returns.nextDividend('0056')?.month, DateTime.utc(2026, 12));
+      expect(
+        [for (final g in returns.expectedDividends()) g.month],
+        [DateTime.utc(2026, 12)],
+      );
+      final outlook = DividendOutlook.of(
+        returns.expectedDividends(),
+        book.today,
+      );
+      expect(outlook.total, 0);
+      expect(returns.nextDividend('0056'), isNull);
     });
   });
 
