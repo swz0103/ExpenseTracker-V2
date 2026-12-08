@@ -848,7 +848,10 @@ void main() {
       (DateTime.utc(2026, 4, 3), 'two days earlier'),
       (DateTime.utc(2026, 4, 1), 'four days earlier'),
       (DateTime.utc(2026, 4, 7), 'two days later (review 104 #4)'),
-      (DateTime.utc(2026, 4, 11), 'to the day before the old due day'),
+      (
+        DateTime.utc(2026, 4, 12),
+        'two weeks from the old close (review 106 #1)',
+      ),
     ]) {
       test(label, () {
         var now = DateTime.utc(2026, 3, 25);
@@ -883,7 +886,7 @@ void main() {
         expect(joined.nextClose, DateTime.utc(2026, 4, 5));
         expect(ledger.account('card').closeMoveRange(joined.scheduledClose), (
           DateTime.utc(2026, 3, 29),
-          DateTime.utc(2026, 4, 11),
+          DateTime.utc(2026, 4, 12),
         ));
         // The day marked is the bank's, the close on the new days.
         expect(
@@ -905,8 +908,10 @@ void main() {
           final s = summary();
           expect(
             (s.start, s.end, s.due),
-            (DateTime.utc(2026, 3, 1), picked, DateTime.utc(2026, 4, 12)),
+            // Due as the new days have it, as 設定 says (review 106 #1).
+            (DateTime.utc(2026, 3, 1), picked, DateTime.utc(2026, 4, 25)),
           );
+          expect(s.dueDay, s.due.day);
           expect(s.nextClose, DateTime.utc(2026, 5, 5));
         }
       });
