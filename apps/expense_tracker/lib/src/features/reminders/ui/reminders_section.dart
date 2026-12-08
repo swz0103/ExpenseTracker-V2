@@ -1,3 +1,5 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -483,7 +485,7 @@ ReminderBook _reminderBookOf(Ledger ledger) => ReminderBook(
   statementService: ledger.statementService,
   entries: ledger.entries,
   budgets: ledger.budgets,
-  budgetService: ledger.budgetService,
+  budgetService: BudgetService.of(ledger.budgetSpending),
   categories: ledger.categories,
   amountsHidden: () => ledger.amounts.hidden,
 );

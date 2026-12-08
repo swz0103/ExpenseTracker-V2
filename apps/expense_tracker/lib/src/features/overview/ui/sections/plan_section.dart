@@ -1,3 +1,4 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:ledger_budgets/calc/budget_status.dart';
 import 'package:flutter/material.dart';
 
@@ -56,17 +57,18 @@ class PlanSection extends StatelessWidget {
   Widget _budgetTile() {
     final (year, m) = month;
     final spent = ledger.reportService.expense(year, m);
-    final limit = ledger.budgetService.allowance(
+    final budgets = BudgetService.of(ledger.budgetSpending);
+    final limit = budgets.allowance(
       ledger.budgets.forCategory(allSpending),
       year,
       m,
     );
-    final (gone, days) = ledger.budgetService.daysGone(year, m);
+    final (gone, days) = budgets.daysGone(year, m);
     final today = ledger.today;
     final current = today.year == year && today.month == m;
     // 本月 only when the month shown is this month.
     final shown = monthWord(year, m, today: today);
-    final status = ledger.budgetService.wholeStatus(year, m);
+    final status = budgets.wholeStatus(year, m);
     final used = limit <= 0 ? 0 : percent(spent, limit);
     return ColorCard(
       color: ToolColors.budgets,

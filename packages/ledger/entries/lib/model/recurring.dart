@@ -1,3 +1,9 @@
+/// A recurring item as the book keeps it (review 86, R86-4): shared by
+/// the app's ledger, which keeps and books it, and the recurring module,
+/// which works out when it falls due. Whether one may be kept is
+/// `recurringIssues`.
+library;
+
 import 'dart:math';
 
 import 'package:core/time/utc_days.dart';

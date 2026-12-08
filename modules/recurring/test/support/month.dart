@@ -1,4 +1,4 @@
-import 'package:ledger_recurring/model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 
 import 'fake_reads.dart';
 
