@@ -167,11 +167,15 @@ final class Returns {
     final found = <DividendGuess>[];
     for (final e in trades) {
       if (!_isCash(e) || !e.date.isAfter(since)) continue;
-      // The shares held on its eve in today's shares: a split or a
-      // reduction since changes what a share is paid, not what the
-      // holding is (review 52 #2). Shares given since (配股) still add.
-      final eve = e.date.subtract(const Duration(days: 1));
-      final then = book.sharesOn(h.code, eve);
+      // What it paid a share: over the shares it was paid on, those held
+      // on the ex-date, three to five weeks before the day it is paid and
+      // booked; a trade between the two changes the shares, not the cash
+      // (review 108, R108-6). The book keeps no ex-date, so the day
+      // [exDateLead] before the booking stands in for it. In today's
+      // shares: a split or a reduction since changes what a share is
+      // paid, not what the holding is (review 52 #2). Shares given since
+      // (配股) still add.
+      final then = book.sharesOn(h.code, e.date.subtract(exDateLead));
       if (then <= 0) continue;
       // Paid again this year: its guess came true (R98-2, R108-2).
       if (repeated.contains(e)) continue;
@@ -208,6 +212,12 @@ final class Returns {
     }
     return repeated;
   }
+
+  /// How long before a cash dividend's booking its ex-date is taken to be,
+  /// the book keeping none: the shares held then are those it was paid on
+  /// (R108-6). Taiwan's pay day falls three to five weeks after the
+  /// ex-date; a trade in the last days before the ex-date is misread.
+  static const exDateLead = Duration(days: 30);
 
   /// How long after a dividend one paid again is taken as its repeat, a
   /// year on: a pay day moves by weeks from year to year, never by a
