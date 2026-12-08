@@ -11,7 +11,13 @@ import '../../../core/diagnostics/error_steps.dart';
 /// A form put aside with 暫存: the entry as it stood and the receipt
 /// photo chosen for it, which is not part of the entry until it is saved.
 final class ComposeDraft {
-  const ComposeDraft(this.entry, this.receipt, [this.lent, this.savedOn]);
+  const ComposeDraft(
+    this.entry,
+    this.receipt, [
+    this.lent,
+    this.savedOn,
+    this.picked = const {},
+  ]);
 
   /// [form] put aside on [today]: what was typed, not what was worked out
   /// from it. A foreign amount's worth in NT\$ and what a transfer
@@ -24,6 +30,10 @@ final class ComposeDraft {
         form.receipt,
         form.lent,
         today,
+        {
+          if (form.accountPicked) DraftPick.account,
+          if (form.categoryPicked) DraftPick.category,
+        },
       );
 
   final Entry entry;
@@ -46,6 +56,10 @@ final class ComposeDraft {
   /// What was paid in the spending for others, by person.
   final List<(String, int)>? lent;
 
+  /// What the person picked themselves, which a merchant picked after the
+  /// draft comes back leaves as it is (ENT-05; review 109, R109-4).
+  final Set<DraftPick> picked;
+
   /// The draft as text, to keep: with [categories], the book's, its
   /// category and each part's by id, so a category renamed since is
   /// found under its new name (review 44 3).
@@ -59,6 +73,7 @@ final class ComposeDraft {
       'lent': [
         for (final (p, a) in shares) [p, a],
       ],
+    if (picked.isNotEmpty) 'picked': [for (final p in picked) p.name],
   });
 
   /// The draft kept as [json], its categories found among [categories];
@@ -89,6 +104,12 @@ final class ComposeDraft {
           switch (map['savedOn']) {
             final String day => BusinessDate.parse(day).asUtcMidnight,
             _ => null,
+          },
+          switch (map['picked']) {
+            final List<Object?> names => {
+              for (final name in names) ?DraftPick.values.asNameMap()[name],
+            },
+            _ => const {},
           },
         );
       }
@@ -135,3 +156,6 @@ String formPrint(ComposeForm form) {
     ],
   ]);
 }
+
+/// What the person picked on a form put aside ([ComposeDraft.picked]).
+enum DraftPick { account, category }

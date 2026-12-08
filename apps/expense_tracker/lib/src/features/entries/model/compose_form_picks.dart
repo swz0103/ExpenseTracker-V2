@@ -12,6 +12,11 @@ extension Picks on ComposeForm {
   bool get categoryPicked => _categoryPicked[this] ?? false;
   set categoryPicked(bool picked) => _categoryPicked[this] = picked;
 
+  /// Whether the person picked the account on this tab: kept with a form
+  /// put aside, and picked again when it comes back (review 109, R109-4).
+  bool get accountPicked => _accountPicked[this] ?? false;
+  set accountPicked(bool picked) => _accountPicked[this] = picked;
+
   /// An account the person picked: kept when a merchant is picked after.
   void pickAccount(String id) {
     account = id;
@@ -34,7 +39,7 @@ extension Picks on ComposeForm {
     final last = ledger.entryQueryService.lastAt(name);
     if (last == null) return;
     if (parts == null && !categoryPicked) category = last.category;
-    if (!(_accountPicked[this] ?? false)) _accountFrom(last);
+    if (!accountPicked) _accountFrom(last);
   }
 
   /// [entry]'s account, when it is open and keeps the same currency as
