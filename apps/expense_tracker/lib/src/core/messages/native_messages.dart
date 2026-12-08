@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart';
+
 /// The words the phone's own side (the Kotlin code) shows: the app hands
 /// them over with each call that needs them, so that side keeps none of
 /// its own (NAT-1). Where it must speak while the app cannot run (an
@@ -18,7 +20,7 @@ abstract final class NativeWords {
   static const reminderConfirm = '確認入帳';
 
   /// A reminder as the lock screen shows it: no amount, no name.
-  static const reminderPublicTitle = '記帳本';
+  static const reminderPublicTitle = Words.appName;
   static const reminderPublicText = '有一則提醒';
 
   /// The notification of a newer version (sideload build only): its
