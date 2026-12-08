@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../diagnostics/error_log.dart';
 import '../../../diagnostics/error_steps.dart';
+import '../../models/auto_fix.dart';
 import '../../models/broker_settings.dart';
 import '../record_version.dart';
 import 'record_fields.dart';
@@ -12,6 +13,9 @@ const settingShelf = 'setting';
 
 /// The id of the broker's terms on [settingShelf].
 const brokerSettingId = 'broker';
+
+/// The id on [settingShelf] of what book step 9 put right (D153).
+const autoFixSettingId = 'autoFixes';
 
 /// [s] as kept on [settingShelf]. The data source adds the row's version
 /// and keeps any field a later version wrote (record_fields.dart).
@@ -62,4 +66,44 @@ BrokerSettings? brokerSettingsKept(String? body) {
     ErrorLog.instance.record(ErrorSteps.bookOpen, error);
     return null;
   }
+}
+
+/// [fixes] as the row of [autoFixSettingId] keeps them.
+String autoFixesBody(List<AutoFix> fixes) => jsonEncode({
+  'id': autoFixSettingId,
+  'fixes': [
+    for (final f in fixes)
+      {
+        'entry': f.entry,
+        'kind': f.kind.name,
+        'on': f.on.toIso8601String().substring(0, 10),
+        'made': ?f.made,
+      },
+  ],
+  '_v': recordVersion,
+});
+
+/// What the row [body] of [autoFixSettingId] keeps; none for no row, and
+/// a fix that cannot be read is left out.
+List<AutoFix> autoFixesKept(String? body) {
+  if (body == null) return const [];
+  final json = readableRecord(body);
+  final fixes = json?['fixes'];
+  if (fixes is! List) return const [];
+  return [
+    for (final f in fixes)
+      if (f case {
+        'entry': final String entry,
+        'kind': final String kind,
+        'on': final String on,
+      })
+        if (AutoFixKind.values.asNameMap()[kind] case final k?)
+          if (DateTime.tryParse('${on}T00:00:00Z') case final day?)
+            AutoFix(
+              entry: entry,
+              kind: k,
+              on: day,
+              made: f['made'] is String ? f['made'] as String : null,
+            ),
+  ];
 }
