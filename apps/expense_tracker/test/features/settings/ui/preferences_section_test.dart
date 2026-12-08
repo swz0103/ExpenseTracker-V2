@@ -2,6 +2,7 @@ import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:expense_tracker/src/features/settings/ui/preferences_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final preferences = Preferences();
+    final overview = OverviewSettings();
     final ledger = Ledger(
       today: DateTime(2026, 12, 1),
       accounts: const [],
@@ -29,14 +31,13 @@ void main() {
           body: SingleChildScrollView(
             child: ListenableBuilder(
               listenable: Listenable.merge([
-                preferences.watch(const {
-                  PreferenceTopic.look,
-                  PreferenceTopic.homeWidget,
-                }),
+                preferences.watch(const {PreferenceTopic.look}),
+                overview.watch(const {OverviewTopic.homeWidget}),
                 ledger.watch(const {}),
               ]),
               builder: (context, _) => AppearanceSection(
                 preferences: preferences,
+                overview: overview,
                 book: ledger.settings,
                 setBroker: ledger.settingsCommands.setBroker,
                 bookChanges: ledger.watch(const {}),

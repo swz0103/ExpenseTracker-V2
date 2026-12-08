@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/features/overview/model/home_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -187,7 +187,7 @@ void main() {
     final directory = Directory.systemTemp.createTempSync('home-widget-');
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/widget.json');
-    final preferences = Preferences()
+    final preferences = OverviewSettings()
       ..update(widgetFigures: WidgetFigures.amounts);
     var refreshed = 0;
     final widget = HomeWidget(
@@ -227,7 +227,7 @@ void main() {
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/widget.json')
       ..writeAsStringSync('{"left":"by an earlier run"}');
-    final preferences = Preferences();
+    final preferences = OverviewSettings();
     var refreshed = 0;
     final widget = HomeWidget(
       file,

@@ -14,7 +14,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/platform/preferences.dart';
+import '../model/backup_settings.dart';
 import '../../../core/messages/problem_messages.dart';
 
 import 'package:design/recovery_code.dart';
@@ -77,7 +77,7 @@ class BackupSection extends StatefulWidget {
   final BackupManager backupManager;
 
   /// Redraws the page when a setting changes.
-  final Preferences? preferences;
+  final BackupSettings? preferences;
 
   /// Backups on Google Drive, on Android.
   final DriveSync? drive;
@@ -299,8 +299,8 @@ class _BackupSectionState extends State<BackupSection> {
         ?drive,
         ?phone,
         ?preferences?.watch(const {
-          PreferenceTopic.phoneBackup,
-          PreferenceTopic.driveBackup,
+          BackupTopic.phoneBackup,
+          BackupTopic.driveBackup,
         }),
       ]),
       builder: (context, _) {

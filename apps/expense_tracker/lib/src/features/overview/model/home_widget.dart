@@ -16,7 +16,7 @@ import 'package:core/foundation_values.dart'
     show BusinessDate, YearMonth, startOfWeek, weekdayIndex;
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/platform/preferences.dart';
+import 'overview_settings.dart';
 import '../../../core/platform/preference_choices.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/messages/widget_messages.dart';
@@ -251,11 +251,11 @@ final class HomeWidget {
   });
 
   final File _file;
-  final Preferences _preferences;
+  final OverviewSettings _preferences;
 
   /// What the widget shows, the one setting it reads: a backup noted, or
   /// a theme chosen, writes nothing.
-  late final _figures = _preferences.watch(const {PreferenceTopic.homeWidget});
+  late final _figures = _preferences.watch(const {OverviewTopic.homeWidget});
 
   /// Tells the widget to read the file again.
   final Future<void> Function() _refresh;

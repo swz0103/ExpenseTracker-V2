@@ -9,7 +9,7 @@ import 'src/app/production_startup.dart';
 import 'src/app/first_screen.dart';
 import 'src/core/diagnostics/performance_monitor.dart';
 import 'src/app/platform.dart';
-import 'src/core/platform/preferences.dart';
+import 'src/app/saved_choices.dart';
 import 'src/core/platform/screen_privacy.dart';
 import 'src/core/platform/store_threading.dart';
 import 'src/core/diagnostics/error_log.dart';
@@ -26,7 +26,6 @@ import 'package:design/haptics.dart';
 import 'package:design/recovery_code.dart';
 
 import 'src/core/platform/sensitive_clipboard.dart';
-import 'src/core/platform/app_files.dart';
 
 /// The production entry: the encrypted ledger only. The web preview starts
 /// from `main_preview.dart`. Every wait before the first screen is
@@ -67,8 +66,8 @@ final _steps = StartSteps(
   privacy: Platform.isAndroid ? _privacy : null,
   // What could name the person is sealed by the Keystore key that needs
   // no fingerprint, so the settings hold from the lock screen on.
-  preferences: (folder) => Preferences.open(
-    File('${folder.path}/${AppFiles.preferences}'),
+  preferences: (folder) => SavedChoices.open(
+    folder,
     keystore: Platform.isAndroid ? const KeystoreQuickKey() : null,
   ),
   compose: (folder, device, privacy, preferences) => VaultRoot(

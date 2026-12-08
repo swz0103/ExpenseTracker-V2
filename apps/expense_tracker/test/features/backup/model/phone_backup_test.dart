@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +10,7 @@ import '../../../support/fake_folder.dart';
 void main() {
   late Directory directory;
   late FakeFolder folder;
-  late Preferences preferences;
+  late BackupSettings preferences;
   late DateTime now;
   var revision = 1;
   var ledger = 'ledger-one';
@@ -18,7 +18,7 @@ void main() {
   setUp(() {
     directory = Directory.systemTemp.createTempSync('phone-backup-');
     folder = FakeFolder();
-    preferences = Preferences();
+    preferences = BackupSettings();
     now = DateTime(2026, 10, 27, 9);
     revision = 1;
     ledger = 'ledger-one';

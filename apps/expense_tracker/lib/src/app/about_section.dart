@@ -29,7 +29,7 @@ import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
-import '../core/platform/preferences.dart';
+import '../features/settings/model/update_settings.dart';
 
 import 'package:design/findable.dart';
 
@@ -175,11 +175,11 @@ class AboutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final update = services.update;
-    final preferences = services.preferences;
+    final preferences = services.preferences?.updates;
     return ListenableBuilder(
       listenable: Listenable.merge([
         ?update,
-        ?preferences?.watch(const {PreferenceTopic.updates}),
+        ?preferences?.watch(const {UpdateTopic.updates}),
       ]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

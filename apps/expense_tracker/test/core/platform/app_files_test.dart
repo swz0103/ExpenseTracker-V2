@@ -17,6 +17,7 @@ void main() {
     expect(AppFiles.all, {
       'PREFERENCES': 'preferences.json',
       'PREFERENCES_SEALED': 'preferences.sealed',
+      'SETTINGS': 'settings',
       'BACKGROUND': 'background.json',
       'WIDGET': 'widget.json',
       'RECEIPTS': 'receipts',
