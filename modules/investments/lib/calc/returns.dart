@@ -1,5 +1,6 @@
 import 'package:core/percent/percent.dart' show divideRounded;
-import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
+import 'package:core/time/utc_days.dart'
+    show monthStart, monthsAfter, yearBefore;
 
 import 'dart:math';
 
@@ -11,13 +12,16 @@ import '../model/trade_reads.dart';
 /// The yearly rate at which [flows] (money in positive, money out
 /// negative, by day) come to nothing: the money-weighted return, as
 /// spreadsheets' XIRR gives it. Null when there is no such rate: flows of
-/// one sign only, or fewer than two.
+/// one sign only, fewer than two, or all on one day, where no time passed
+/// for a rate to work over (review 98, R98-1: a zero-fee buy valued at
+/// what it cost read 年化 +4950%).
 double? xirr(List<(DateTime, int)> flows) {
   if (flows.length < 2) return null;
   if (!flows.any((f) => f.$2 < 0) || !flows.any((f) => f.$2 > 0)) {
     return null;
   }
   final first = flows.map((f) => f.$1).reduce((a, b) => a.isBefore(b) ? a : b);
+  if (flows.every((f) => f.$1.difference(first).inDays == 0)) return null;
   double worth(double rate) {
     var sum = 0.0;
     for (final (day, amount) in flows) {
@@ -87,26 +91,26 @@ final class Returns {
       _rates.containsKey(code) ? _rates[code] : (_rates[code] = _rate(code));
 
   double? _rate(String? code) {
-    // The investments that count, in the order written: those of [code]
-    // from its own list, those of every stock from the whole book.
-    final invested = [
-      for (final e in countedOn(
-        code == null ? book.entries : book.tradesInBookOrder(code),
-        today,
-      ))
-        if (e.isInvestment) e,
-    ];
-    final codes = code == null ? {for (final e in invested) e.holding} : {code};
+    // The investments that count, by stock, each from its own list in the
+    // order written: those of [code], or of every stock an entry names
+    // that has one. Never the whole book, which a save of any entry would
+    // have read again (review 101, R101-6); the flows have no order.
+    final invested = <String, List<Entry>>{
+      for (final c in code == null ? book.codes : [code])
+        c: [
+          for (final e in countedOn(book.tradesInBookOrder(c), today))
+            if (e.isInvestment) e,
+        ],
+    };
+    if (code == null) invested.removeWhere((_, trades) => trades.isEmpty);
+    final codes = invested.keys.toSet();
     // A stock held from before the book began, sold since or not: what
     // its starting shares cost, and when, is not among the flows, so a
     // sale of them would count as money made from nothing (review 52 #1).
-    for (final c in codes) {
-      if (c == null) continue;
-      if (book.startedWith(c)) return null;
-    }
+    if (codes.any(book.startedWith)) return null;
     final flows = <(DateTime, int)>[
-      for (final e in invested)
-        if (codes.contains(e.holding))
+      for (final trades in invested.values)
+        for (final e in trades)
           if (e.settlement case final cash when cash != 0) (e.date, cash),
     ];
     final held = [
@@ -115,27 +119,6 @@ final class Returns {
     ].fold(0, (sum, v) => sum + v);
     if (held > 0) flows.add((today, held));
     return xirr(flows);
-  }
-
-  /// The shares of [code] held on the eve of [day]: those held now, less
-  /// every change from [day] on that counts [today], as the holdings take
-  /// them.
-  int sharesBefore(String code, DateTime day) =>
-      _sharesBefore(code, countedOn(book.tradesInBookOrder(code), today), day);
-
-  /// [sharesBefore], from [counted], the trades of [code] that count.
-  int _sharesBefore(String code, Iterable<Entry> counted, DateTime day) {
-    var shares = book.holding(code)?.shares ?? 0;
-    for (final e in counted) {
-      if (e.date.isBefore(day)) continue;
-      shares -= switch (e.type) {
-        EntryType.buy => e.shares,
-        EntryType.sell => -e.shares,
-        EntryType.dividend => e.shares,
-        _ => 0,
-      };
-    }
-    return shares;
   }
 
   /// The cash dividends expected in the next twelve months: each one paid in
@@ -167,10 +150,21 @@ final class Returns {
 
   List<DividendGuess> _guessed(Holding h) {
     final since = yearBefore(today);
+    final thisMonth = monthStart(today);
+    // Only what counts today: a dividend an old book dated later is not
+    // yet paid, so nothing to expect a year on (review 98, R98-3).
+    final trades = countedOn(book.tradesOf(h.code), today).toList();
+    // The months up to this one whose cash dividend is already in the book:
+    // their guess is paid, not to come (review 98, R98-2), so 下次 names
+    // what 預計配息 shows next.
+    final paid = {
+      for (final e in trades)
+        if (_isCash(e) && !monthStart(e.date).isAfter(thisMonth))
+          monthStart(e.date),
+    };
     final found = <DividendGuess>[];
-    for (final e in book.tradesOf(h.code)) {
-      if (e.type != EntryType.dividend || e.isReduction) continue;
-      if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
+    for (final e in trades) {
+      if (!_isCash(e) || !e.date.isAfter(since)) continue;
       // The shares held on its eve in today's shares: a split or a
       // reduction since changes what a share is paid, not what the
       // holding is (review 52 #2). Shares given since (配股) still add.
@@ -178,6 +172,7 @@ final class Returns {
       final then = book.sharesOn(h.code, eve);
       if (then <= 0) continue;
       final next = DateTime.utc(e.date.year + 1, e.date.month);
+      if (paid.contains(next)) continue;
       found.add((
         code: h.code,
         name: h.name,
@@ -187,6 +182,11 @@ final class Returns {
     }
     return found;
   }
+
+  /// Whether [e] is a cash dividend received: no reduction, and net of
+  /// its costs above nothing.
+  static bool _isCash(Entry e) =>
+      e.type == EntryType.dividend && !e.isReduction && e.dividendNet > 0;
 
   /// The next dividend [code] is expected to pay, if any: its first in
   /// [expectedDividends], worked out from its own trades alone.
@@ -202,12 +202,9 @@ final class Returns {
     final since = monthsAfter(today, -24);
     return List<int>.unmodifiable(
       {
-        for (final e in book.tradesInBookOrder(code))
-          if (e.type == EntryType.dividend &&
-              !e.isReduction &&
-              e.dividendNet > 0 &&
-              e.date.isAfter(since))
-            e.date.month,
+        // Only what counts today, as the guesses (R98-3).
+        for (final e in countedOn(book.tradesInBookOrder(code), today))
+          if (_isCash(e) && e.date.isAfter(since)) e.date.month,
       }.toList()..sort(),
     );
   }();

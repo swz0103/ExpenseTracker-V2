@@ -613,6 +613,32 @@ void main() {
       );
     });
 
+    test('R98-5: a month found with no trade is not asked for its days, '
+        'this run or the next', () async {
+      // Listed in 2024: the year reports find 2021-10 to 2023-12 with no
+      // trade.
+      final exchanges = _Listed2024();
+      List<String> monthsAsked() => [
+        for (final u in exchanges.asked)
+          if (!u.path.contains('FMSRFK'))
+            if (u.queryParameters['date'] case final date?)
+              date.substring(0, 6),
+      ];
+      bool beforeListing(String month) => int.parse(month) < 202401;
+      final (_, chart) = await open(exchanges, kept: true, pause: (_) async {});
+      await chart.history('2330', DateTime.utc(2021, 10));
+      expect(
+        (await keptMonths())['2330']!.noTrade,
+        containsAll(['2021-10', '2022-06', '2023-12']),
+      );
+      expect(monthsAsked().where(beforeListing), isEmpty);
+      expect(monthsAsked(), isNotEmpty);
+      exchanges.asked.clear();
+      final (_, again) = await open(exchanges, kept: true, pause: (_) async {});
+      await again.history('2330', DateTime.utc(2021, 10));
+      expect(monthsAsked().where(beforeListing), isEmpty);
+    });
+
     test('D137: a month\'s figure is drawn, never a close: kept when the '
         'days are refused, and none reaches net worth', () async {
       // Three months by day and three year reports, then refusals.

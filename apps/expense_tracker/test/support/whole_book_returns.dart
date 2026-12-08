@@ -1,5 +1,6 @@
 import 'package:core/percent/percent.dart' show divideRounded;
-import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
+import 'package:core/time/utc_days.dart'
+    show monthStart, monthsAfter, yearBefore;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_investments/calc/returns.dart';
 
@@ -42,26 +43,22 @@ final class WholeBookReturns {
     return xirr(flows);
   }
 
-  int sharesBefore(String code, DateTime day) {
-    var shares = ledger.holdings.byCode(code)?.shares ?? 0;
-    for (final e in countedOn(tradesOf(code), today)) {
-      if (e.date.isBefore(day)) continue;
-      shares -= switch (e.type) {
-        EntryType.buy => e.shares,
-        EntryType.sell => -e.shares,
-        EntryType.dividend => e.shares,
-        _ => 0,
-      };
-    }
-    return shares;
-  }
-
   List<DividendGuess> expectedDividends() {
     final since = yearBefore(today);
     final found = <DividendGuess>[];
     for (final h in ledger.holdings.all) {
       if (h.shares <= 0) continue;
-      for (final e in tradesOf(h.code)) {
+      // A month up to this one whose cash dividend is booked is paid
+      // (R98-2).
+      final paid = {
+        for (final e in countedOn(tradesOf(h.code), today))
+          if (e.type == EntryType.dividend &&
+              !e.isReduction &&
+              e.dividendNet > 0 &&
+              !monthStart(e.date).isAfter(monthStart(today)))
+            monthStart(e.date),
+      };
+      for (final e in countedOn(tradesOf(h.code), today)) {
         if (e.type != EntryType.dividend || e.isReduction) continue;
         if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
         final then = ledger.holdings.sharesOn(
@@ -70,6 +67,7 @@ final class WholeBookReturns {
         );
         if (then <= 0) continue;
         final next = DateTime.utc(e.date.year + 1, e.date.month);
+        if (paid.contains(next)) continue;
         found.add((
           code: h.code,
           name: h.name,
@@ -87,7 +85,7 @@ final class WholeBookReturns {
   List<int> payingMonths(String code) {
     final since = monthsAfter(today, -24);
     return {
-      for (final e in tradesOf(code))
+      for (final e in countedOn(tradesOf(code), today))
         if (e.type == EntryType.dividend &&
             !e.isReduction &&
             e.dividendNet > 0 &&

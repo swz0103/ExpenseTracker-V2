@@ -193,8 +193,12 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       final current = month == last;
       var days = current ? null : kept[key];
       // An empty month kept is asked again once a run: an older version
-      // kept a busy reply as one (review 52 #3).
-      if (days != null && days.isEmpty && _rechecked.add('$code $key')) {
+      // kept a busy reply as one (review 52 #3); not one the year report
+      // found with no trade (review 98, R98-5).
+      if (days != null &&
+          days.isEmpty &&
+          !noTrade.contains(key) &&
+          _rechecked.add('$code $key')) {
         days = null;
       }
       if (days == null) {
@@ -265,6 +269,9 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     }
     if (going) {
       for (final month in newest.skip(dailyMonths)) {
+        // A month the year report found with no trade has no days to ask
+        // for, this run or the next (review 98, R98-5).
+        if (noTrade.contains(keyOf(month))) continue;
         if (!await daily(month)) break;
       }
     }
