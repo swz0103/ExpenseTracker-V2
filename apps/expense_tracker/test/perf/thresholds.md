@@ -645,6 +645,15 @@ ranges of all runs:
 | a sale saved, edited and deleted, share of one whole replay | 4.6–7.3 (109–206 ms) | 0.20–0.30 (4.6–6.3 ms) | 0.6 |
 | `usual()` after a save, 100k / 3.6k (R93-12, not changed) | ×11–17 (2.9–5.8 ms) | ×14–22 (2.1–3.5 ms) | 45 |
 | `rate()` of everything after a save, 100k / 3.6k, on books of 60 trades (`tradeBook(lots: 2)`; review 101, R101-6, FIX-R67) | ×7.2 (3.0 ms; 0.41 ms at 3.6k: every entry read for the trades) | ×0.82–1.41 (80–182 µs) | 3 |
+| 報表 › 比較 after a save at 100k (this year to today and the same days last year), share of summing both spans from their entries (WP-f, R93-3) | 1.9–2.1 (24–40 ms; 0.41–0.62 ms at 3.6k) | 0.017–0.024 (316–351 µs; 120–219 µs at 3.6k) | 0.05 |
+
+比較 measured 2026-12-08 on the same host, PSI 6–64%, every run
+marked contended: before, the gate run on the code before WP-f;
+after, nine runs. Making the kept tallies read-only (R107-1, views made
+once per tally, nothing copied) cost nothing measurable: 比較 at 100k
+301–389 µs with the tallies' maps handed out as they were against
+316–351 µs with views, and the year report (`year_report_gate_test`)
+2,232–3,716 µs against 2,295–3,482 µs over five alternating runs each.
 
 `usual()` reads the last 90 days, about 9,000 entries at 100k on this
 book, and is kept per revision and day; it is gated so it does not grow
