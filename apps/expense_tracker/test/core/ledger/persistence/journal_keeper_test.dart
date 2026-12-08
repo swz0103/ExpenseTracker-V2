@@ -77,6 +77,31 @@ void main() {
     expect(third.$2.journal.lastParity, isA<InParity>());
   });
 
+  for (final version in [8, 9]) {
+    test('R112-2: a book of version $version, its journal kept, brought up '
+        'by the book steps is posted afresh from what they wrote, in '
+        'parity, its revision kept', () async {
+      final store = keptStore(scratch);
+      await openWithJournal(store);
+      final marked = store.journal.mark!;
+      // As the app of that version leaves it: a journal of its records.
+      store.write(
+        (w) => w.setMeta(EncryptedDatabase.bookVersionKey, version),
+        counts: false,
+      );
+      final (ledger, source, _) = await openWithJournal(store);
+      expect(store.meta(EncryptedDatabase.bookVersionKey), bookVersion);
+      expect(store.revision, marked.revision);
+      if (version == 8) {
+        // Step 9 wrote: the record of an account not kept moved.
+        expect(ledger.entries.byId('gone')!.account, missingAccountId);
+      }
+      expect(source.journal.lastReplay, isNotNull);
+      expect(source.journal.lastParity, isA<InParity>());
+      expect(store.journal.mark, marked);
+    });
+  }
+
   test('D49: an older version, which knows no journal, opens the file and '
       'writes records; the next opening posts afresh, in parity', () async {
     final store = keptStore(scratch);
