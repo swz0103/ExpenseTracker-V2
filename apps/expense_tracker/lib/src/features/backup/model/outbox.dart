@@ -4,7 +4,7 @@ import 'dart:math';
 
 import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
-import '../../../core/platform/preferences.dart';
+import 'backup_settings.dart';
 import 'backup_rules.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
@@ -17,7 +17,7 @@ import '../../../core/platform/app_files.dart';
 /// yet in a backup: into `outbox/`, beside `ready.json` saying what it
 /// is. A background job (BackupWorker.kt) delivers it when one is due by
 /// the chosen rhythm, and notes each delivery in `delivered.json`, which
-/// the app reads back into [Preferences] when it is next opened. The job
+/// the app reads back into [BackupSettings] when it is next opened. The job
 /// never needs the key, and never sees anything but the sealed backup.
 ///
 /// The folder is this phone's own: it stays out of Android's cloud backup
@@ -35,7 +35,7 @@ final class Outbox {
 
   /// The ledger's directory.
   final Directory directory;
-  final Preferences _preferences;
+  final BackupSettings _preferences;
 
   /// Writes an encrypted backup into the folder, with the receipt photos
   /// unless told not to.
@@ -57,7 +57,10 @@ final class Outbox {
   /// `ready.json`; 0 when none says. Read without the ledger's keys, of
   /// any ledger: a restore goes on from above it, so no delivery passes
   /// for the book restored (review 28).
-  static int deliveredRevision(Directory directory, Preferences preferences) {
+  static int deliveredRevision(
+    Directory directory,
+    BackupSettings preferences,
+  ) {
     final folder = folderOf(directory);
     int? revisionIn(Object? json) => switch (json) {
       {'revision': final int revision} => revision,
@@ -178,7 +181,7 @@ final class Outbox {
     }
   }
 
-  /// Notes in [Preferences] what the job delivered while the app was
+  /// Notes in [BackupSettings] what the job delivered while the app was
   /// closed, so the settings show it and the app does not send the same
   /// backup again. Returns what went wrong there since last asked, to be
   /// logged.

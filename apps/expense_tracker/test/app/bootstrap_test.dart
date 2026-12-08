@@ -21,7 +21,7 @@ import 'package:design/feedback.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/platform/away_clock.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/quick_action.dart';
 import 'package:expense_tracker/src/core/platform/screen_privacy.dart';
@@ -45,7 +45,7 @@ const _password = 'correct horse battery';
 void main() {
   late Directory directory;
   late Startup startup;
-  late Preferences preferences;
+  late SavedChoices preferences;
 
   /// Time that only runs forward, as the away clock reads it.
   late Duration running;
@@ -58,7 +58,7 @@ void main() {
         codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
       ),
     );
-    preferences = Preferences();
+    preferences = SavedChoices();
     running = Duration.zero;
   });
 
@@ -470,12 +470,12 @@ void main() {
       await setUpLedger(tester);
       await root(tester);
       await untilBook(tester);
-      preferences.update(autoLock: AutoLock.never);
+      preferences.lock.update(autoLock: AutoLock.never);
       await awayFor(tester, const Duration(days: 2));
       expect(startup.state, isA<Ready>());
       expect(find.byType(AppShell), findsOneWidget);
 
-      preferences.update(autoLock: AutoLock.immediately);
+      preferences.lock.update(autoLock: AutoLock.immediately);
       await awayFor(tester, Duration.zero);
       await until(tester, () => startup.state is Locked);
       expect(startup.state, isA<Locked>());

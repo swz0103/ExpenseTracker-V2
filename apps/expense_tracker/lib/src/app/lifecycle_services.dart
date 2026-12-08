@@ -23,7 +23,6 @@ import '../core/ledger/persistence/upgrade_backup.dart';
 import '../core/time/app_clock.dart';
 import '../core/platform/distribution.dart';
 import '../core/platform/one_at_a_time.dart';
-import '../core/platform/preferences.dart';
 import '../core/platform/startup.dart';
 import '../core/messages/problem_messages.dart' show QuietStep;
 import '../core/messages/update_messages.dart';
@@ -44,6 +43,7 @@ import '../features/reminders/ui/reminders_section.dart' show reminderBookOf;
 import '../features/settings/model/app_update.dart';
 import '../core/platform/app_files.dart';
 import 'modules.dart';
+import 'saved_choices.dart';
 
 /// What runs beside an open ledger for as long as the app is: closing
 /// prices, the calendar, notifications and the home-screen widget follow
@@ -74,7 +74,7 @@ final class LifecycleServices {
 
   final Startup startup;
   final OpenVault vault;
-  final Preferences preferences;
+  final SavedChoices preferences;
 
   /// Whether the phone's own services are there to use.
   final bool android;
@@ -144,14 +144,14 @@ final class LifecycleServices {
 
   /// The phone's notifications.
   late final notifier = android
-      ? Notifier(const AndroidNotifications(), preferences)
+      ? Notifier(const AndroidNotifications(), preferences.reminders)
       : null;
 
   /// Backups on Google Drive.
   late final drive = android
       ? DriveSync(
           androidDrive(),
-          preferences,
+          preferences.backup,
           withBackup: backupManager.withBackup<void>,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
@@ -164,7 +164,7 @@ final class LifecycleServices {
   late final phone = android
       ? PhoneBackup(
           const AndroidFolder(),
-          preferences,
+          preferences.backup,
           withBackup: backupManager.withBackup<void>,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
@@ -175,7 +175,7 @@ final class LifecycleServices {
   late final _outbox = android
       ? Outbox(
           _directory,
-          preferences,
+          preferences.backup,
           write: backupManager.writeInto,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
@@ -187,7 +187,7 @@ final class LifecycleServices {
   late final _homeWidget = android
       ? HomeWidget(
           File('${_directory.path}/${AppFiles.widget}'),
-          preferences,
+          preferences.overview,
           refresh: androidRefreshWidgets,
         )
       : null;
@@ -244,7 +244,7 @@ final class LifecycleServices {
       try {
         _update = AppUpdate(
           const AndroidUpdatePort(),
-          preferences,
+          preferences.updates,
           cache: await androidCacheDirectory(),
         );
         _beside(checkUpdate());

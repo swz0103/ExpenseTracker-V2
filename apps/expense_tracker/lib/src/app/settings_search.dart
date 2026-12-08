@@ -78,7 +78,7 @@ List<SettingTopic> offeredOn(
   SettingsDestination.security => SecuritySection.offered(
     backupManager: services.backupManager,
     privacy: services.privacy,
-    preferences: services.preferences,
+    preferences: services.preferences?.lock,
   ),
   SettingsDestination.appearance =>
     services.preferences == null ? const [] : AppearanceSection.topics,

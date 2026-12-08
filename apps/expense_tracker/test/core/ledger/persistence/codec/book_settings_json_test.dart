@@ -17,6 +17,8 @@ import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 
+import '../../../../support/saved_parts.dart';
+
 /// D146: the broker's terms are the book's, kept on its settings shelf,
 /// so a backup carries them; the phone's old preference is brought in once.
 void main() {
@@ -183,7 +185,7 @@ void main() {
     Future<Preferences> phone([String? kept]) async {
       final prefs = File('${directory.path}/preferences.json');
       if (kept != null) prefs.writeAsStringSync(kept);
-      final opened = await Preferences.open(prefs);
+      final opened = await keptIn(Preferences(), directory);
       addTearDown(() => opened.saved);
       return opened;
     }
@@ -233,6 +235,30 @@ void main() {
       expect(prefs.phoneBroker, mine);
       expect(prefs.brokerFromBook, isTrue);
       PhoneBroker(restored, prefs).keepInStep();
+      expect(restored.settings.broker, mine);
+      expect(restored.settings.brokerKept, isTrue);
+    });
+
+    test('3.4: terms an older version kept on the phone, moved into the '
+        "app's own file, are still taken by a backup restored from before "
+        'D146, at any later start', () async {
+      final ledger = await reopen();
+      // An older version's file, moved at this version's first start.
+      await phone(
+        '{"brokerDiscount": 2800, "minimumFee": 10, "oddLotMinimumFee": 0}',
+      );
+      final app = jsonDecode(
+        File('${directory.path}/settings/app.json').readAsStringSync(),
+      );
+      expect(app, containsPair('brokerDiscount', 2800));
+      // A later start reads the moved file, not the old one again.
+      final later = await phone();
+      expect(later.phoneBroker, mine);
+      final restored = await backupThen(() async {
+        await reopen(ledger);
+      });
+      expect(restored.settings.brokerKept, isFalse);
+      PhoneBroker(restored, later).keepInStep();
       expect(restored.settings.broker, mine);
       expect(restored.settings.brokerKept, isTrue);
     });

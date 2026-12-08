@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
@@ -91,12 +91,12 @@ Future<void> _toDrive(
 void main() {
   late Directory directory;
   late _Keys keys;
-  late Preferences preferences;
+  late BackupSettings preferences;
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('backup-section-');
     keys = _Keys();
-    preferences = Preferences();
+    preferences = BackupSettings();
   });
   tearDown(() => directory.deleteSync(recursive: true));
 

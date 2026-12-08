@@ -5,7 +5,7 @@ import 'package:domain/data_exchange.dart' show FileText;
 import 'package:design/components/cards.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/screen_privacy.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
@@ -166,7 +166,7 @@ void main() {
     WidgetTester tester,
     BackupManager? backupManager, {
     ScreenPrivacy? privacy,
-    Preferences? preferences,
+    LockSettings? preferences,
   }) async {
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1;
@@ -503,7 +503,7 @@ void main() {
   group('自動上鎖 (SEC-07)', () {
     testWidgets('a ledger with a password says the time in force, 5 分鐘 '
         'until chosen', (tester) async {
-      final preferences = Preferences();
+      final preferences = LockSettings();
       await show(
         tester,
         _StubBackupManager()..password = 'a password',
@@ -515,7 +515,7 @@ void main() {
 
     testWidgets('the card offers every choice; the one picked is kept and '
         'said', (tester) async {
-      final preferences = Preferences();
+      final preferences = LockSettings();
       await show(
         tester,
         _StubBackupManager()..password = 'a password',
@@ -544,7 +544,7 @@ void main() {
 
     testWidgets('a ledger without a password, which never locks, has no '
         'such card', (tester) async {
-      await show(tester, _StubBackupManager(), preferences: Preferences());
+      await show(tester, _StubBackupManager(), preferences: LockSettings());
       expect(find.byKey(Keys.autoLock), findsNothing);
     });
   });

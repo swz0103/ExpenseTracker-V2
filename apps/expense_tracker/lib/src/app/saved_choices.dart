@@ -1,0 +1,113 @@
+import 'dart:io';
+
+import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
+
+import '../core/platform/background_plan.dart';
+import '../core/platform/memory_keystore.dart';
+import '../core/platform/preferences.dart';
+import '../core/platform/saved_state.dart';
+import '../core/platform/state_folder.dart';
+import '../features/backup/model/backup_settings.dart';
+import '../features/lock/model/lock_settings.dart';
+import '../features/overview/model/overview_settings.dart';
+import '../features/reminders/model/reminder_settings.dart';
+import '../features/settings/model/update_settings.dart';
+
+/// The person's choices on this phone, each part kept by the feature it
+/// belongs to in files of its own (`StateFolder`), and what the
+/// background jobs are handed of them (`BackgroundPlan`). Kept beside the
+/// ledger, so they hold from the lock screen on; the preview keeps them in
+/// memory.
+final class SavedChoices {
+  /// Kept in memory only, as in the preview and most tests.
+  SavedChoices()
+    : app = Preferences(),
+      lock = LockSettings(),
+      reminders = ReminderSettings(),
+      backup = BackupSettings(),
+      overview = OverviewSettings(),
+      updates = UpdateSettings();
+
+  /// What the whole app keeps: its look, the first-start tour, the broker
+  /// terms' copy.
+  final Preferences app;
+
+  /// 自動上鎖.
+  final LockSettings lock;
+
+  /// The reminders and budget notifications.
+  final ReminderSettings reminders;
+
+  /// Google Drive and the phone's folder.
+  final BackupSettings backup;
+
+  /// 總覽's blocks and the home-screen widget.
+  final OverviewSettings overview;
+
+  /// The look for a newer version.
+  final UpdateSettings updates;
+
+  /// Every part, the app's first.
+  List<SavedState<Enum>> get _all => [
+    app,
+    lock,
+    reminders,
+    backup,
+    overview,
+    updates,
+  ];
+
+  /// Every part's keys, as the one settings file of 0.22 had them: what
+  /// moving it takes where.
+  static const parts = [
+    Preferences.savedAs,
+    LockSettings.savedAs,
+    ReminderSettings.savedAs,
+    BackupSettings.savedAs,
+    OverviewSettings.savedAs,
+    UpdateSettings.savedAs,
+  ];
+
+  /// What the background jobs read; null in memory only.
+  BackgroundPlan? _plan;
+
+  /// The choices kept in [files], moving the one file of 0.22 there first
+  /// (`StateFolder`), sealed with [keystore]; the defaults when there are
+  /// none, and for a field that cannot be read.
+  static Future<SavedChoices> open(
+    Directory files, {
+    DeviceKeyWrapper? keystore,
+  }) async {
+    final key = keystore ?? MemoryKeystore.instance;
+    final folder = await StateFolder.open(files, parts: parts, keystore: key);
+    final choices = SavedChoices();
+    var again = false;
+    for (final part in choices._all) {
+      if (await folder.keep(part)) again = true;
+    }
+    // While the old file is read in memory, the jobs keep what it gave
+    // them.
+    if (!folder.keeps) return choices;
+    final plan = choices._plan = BackgroundPlan(files, key, choices._handed);
+    await plan.clearHalfWritten();
+    if (again || await plan.missing()) plan.save();
+    choices.backup
+        .watch(const {BackupTopic.phoneBackup, BackupTopic.driveBackup})
+        .addListener(plan.save);
+    choices.updates.watch(const {UpdateTopic.updates}).addListener(plan.save);
+    return choices;
+  }
+
+  BackgroundChoices _handed() => (
+    updateChecks: updates.updateChecks,
+    drive: backup.handedDrive,
+    phone: backup.handedPhone,
+  );
+
+  /// Done once every change so far is written (or could not be): before
+  /// the app is left, so the background jobs read what was chosen.
+  Future<void> get saved async {
+    await Future.wait([for (final part in _all) part.saved]);
+    await _plan?.saved;
+  }
+}

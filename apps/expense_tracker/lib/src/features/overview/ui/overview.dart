@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/platform/preferences.dart';
+import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
 import '../../../core/navigation/nav.dart';
 import 'sections/assets_section.dart';
@@ -38,7 +38,7 @@ class OverviewPage extends StatefulWidget {
   final Nav nav;
 
   /// The overview's own choices: its blocks and their order.
-  final Preferences? preferences;
+  final OverviewSettings? preferences;
 
   /// On the month's figures, for the app's tour to find.
   final GlobalKey? summaryKey;
@@ -102,7 +102,7 @@ class _OverviewPageState extends State<OverviewPage> {
     if (preferences == null) return _page();
     // The blocks follow the order and choice kept in the preferences.
     return ListenableBuilder(
-      listenable: preferences.watch(const {PreferenceTopic.overview}),
+      listenable: preferences.watch(const {OverviewTopic.overview}),
       builder: (context, _) => _page(),
     );
   }

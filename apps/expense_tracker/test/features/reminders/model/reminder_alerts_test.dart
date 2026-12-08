@@ -1,7 +1,7 @@
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart' show UtcInstant;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_rules.dart';
@@ -47,7 +47,7 @@ void main() {
     recurring: recurring,
   );
 
-  final due = Preferences()..update(dueAlerts: true);
+  final due = ReminderSettings()..update(dueAlerts: true);
 
   group(
     'F48: what is due today or overdue is told when the plan is written',
@@ -107,7 +107,8 @@ void main() {
       });
 
       test('the nudge passed today is not told late', () {
-        final nudge = Preferences()..update(dailyNudge: true, nudgeHour: 9);
+        final nudge = ReminderSettings()
+          ..update(dailyNudge: true, nudgeHour: 9);
         final alerts = alertsFor(
           reminderBookOf(book()),
           nudge,
@@ -132,7 +133,7 @@ void main() {
   });
 
   test('the plan holds at most so many, soonest first', () {
-    final nudge = Preferences()..update(dailyNudge: true, dueAlerts: true);
+    final nudge = ReminderSettings()..update(dailyNudge: true, dueAlerts: true);
     final ledger = book(
       recurring: [
         for (var d = 1; d <= 28; d++) ...[monthly('a$d', d), monthly('b$d', d)],
@@ -159,7 +160,8 @@ void main() {
     final b = planFor(reminderBookOf(ledger), due, now);
     expect(a.sameAs(b), isTrue);
     expect(a.sameAs(null), isFalse);
-    final exact = Preferences()..update(dueAlerts: true, exactReminders: true);
+    final exact = ReminderSettings()
+      ..update(dueAlerts: true, exactReminders: true);
     expect(a.sameAs(planFor(reminderBookOf(ledger), exact, now)), isFalse);
     expect(a.wanted, {
       'due:r:gym:2026-11-20',
@@ -289,7 +291,8 @@ void main() {
     final reminders = reminderBookOf(ledger);
     var heard = 0;
     reminders.addListener(() => heard++);
-    final prefs = Preferences()..update(dueAlerts: true, budgetAlerts: true);
+    final prefs = ReminderSettings()
+      ..update(dueAlerts: true, budgetAlerts: true);
     String first() =>
         alertsFor(reminders, prefs, DateTime(2026, 11, 23, 10)).first.title;
     expect(first(), '扣款：gym 300');

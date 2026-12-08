@@ -3,7 +3,10 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
+
+import '../../../support/saved_parts.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_drive.dart';
@@ -177,7 +180,7 @@ void main() {
   });
 
   test('linking learns which Google account it is (F90)', () async {
-    final preferences = Preferences();
+    final preferences = BackupSettings();
     final sync = DriveSync(
       drive(),
       preferences,
@@ -199,7 +202,7 @@ void main() {
     var epoch = 1;
     final sync = DriveSync(
       drive(),
-      Preferences(),
+      BackupSettings(),
       withBackup: (use, {withPhotos = true}) =>
           use(backup('記帳本-1.etbk', 'one')),
       revision: () => 1,
@@ -310,9 +313,7 @@ void main() {
     var now = DateTime.utc(2026, 10, 1);
     var revision = 1;
     final sentPhotos = <bool>[];
-    final preferences = await Preferences.open(
-      File('${directory.path}/preferences.json'),
-    );
+    final preferences = await keptIn(BackupSettings(), directory);
     var written = 0;
     final sync = DriveSync(
       drive(),
@@ -355,9 +356,7 @@ void main() {
 
     // Kept for the next start.
     await preferences.saved;
-    final again = await Preferences.open(
-      File('${directory.path}/preferences.json'),
-    );
+    final again = await keptIn(BackupSettings(), directory);
     expect(again.driveLinked, isTrue);
     expect(again.drivePhotos, isTrue);
     expect(again.driveRevision, 3);
@@ -380,9 +379,7 @@ void main() {
   test(
     'a second ledger screen does not send a backup while one goes up',
     () async {
-      final preferences = await Preferences.open(
-        File('${directory.path}/preferences.json'),
-      );
+      final preferences = await keptIn(BackupSettings(), directory);
       final hold = Completer<void>();
       DriveSync make() => DriveSync(
         drive(),
@@ -416,9 +413,7 @@ void main() {
 
   test('a backup with the photos waits for Wi-Fi; the ledger alone does '
       'not', () async {
-    final preferences = await Preferences.open(
-      File('${directory.path}/preferences.json'),
-    );
+    final preferences = await keptIn(BackupSettings(), directory);
     var wifi = false;
     final sync = DriveSync(
       drive(),
@@ -466,7 +461,7 @@ void main() {
     );
     final sync = DriveSync(
       client,
-      Preferences(),
+      BackupSettings(),
       withBackup: (use, {withPhotos = true}) => use(File('unused.etbk')),
       revision: () => 1,
       ledger: 'L1',
