@@ -695,4 +695,38 @@ void main() {
       expect(find.text(importUntypedCautionWords), findsNothing);
     });
   });
+
+  testWidgets('review 110, R110-7: another 沒填帳戶時 account keeps the '
+      'lines unticked and those read the other way', (tester) async {
+    clipboard(
+      tester,
+      '日期,類型,金額,分類,商家\n'
+      '2026-10-01,支出,-300,飲食日常,早餐店\n'
+      '2026-10-02,支出,-80,飲食日常,麵店\n'
+      '2026-10-03,支出,-60,飲食日常,飯店\n'
+      '2026-10-04,支出,45,飲食日常,測試小舖\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    await tap(tester, importReadAsWords(spending: true));
+    // Below the fold, the rows newest first.
+    await tester.ensureVisible(find.text('麵店', skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tap(tester, '麵店');
+    expect(find.text('匯入 3 筆'), findsOneWidget);
+    looks.account = 'card';
+    await tester.ensureVisible(find.text('現金 ›', skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tap(tester, '現金 ›');
+    expect(find.text('國泰卡 ›'), findsOneWidget);
+    expect(find.text('匯入 3 筆'), findsOneWidget);
+    await tap(tester, '匯入 3 筆');
+    expect(
+      book.entries.singleWhere((e) => e.merchant == '測試小舖').type,
+      EntryType.expense,
+    );
+    expect(book.entries.map((e) => e.merchant), isNot(contains('麵店')));
+    expect(book.entries.every((e) => e.account == 'card'), isTrue);
+  });
 }
