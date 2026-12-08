@@ -112,24 +112,34 @@ Widget reportTreemap(
   var height = base;
   var blocks = report.blocks(names.length);
   var rects = <Rect>[];
-  var best = double.negativeInfinity;
+  var fits = false;
+  ({double room, List<ReportShare> blocks, List<Rect> rects, double height})?
+  nearest;
   // Taller first, then fewer blocks: a category merged into 其他
-  // only when no height up to half again more makes room for it. When
-  // none does, the layout whose tightest block comes nearest.
+  // only when no height up to half again more makes room for it.
   search:
   for (var count = min(7, names.length); count >= 1; count--) {
-    final tried = report.blocks(count);
+    blocks = report.blocks(count);
     for (final stretch in const [1.0, 1.2, 1.4, 1.6]) {
-      final tall = base * stretch;
-      final laid = treemapLayout([
-        for (final b in tried) b.amount,
-      ], Rect.fromLTWH(0, 0, width, tall));
-      final room = roomOf(tried, laid);
-      if (room > best) {
-        (best, blocks, rects, height) = (room, tried, laid, tall);
+      height = base * stretch;
+      rects = treemapLayout([
+        for (final b in blocks) b.amount,
+      ], Rect.fromLTWH(0, 0, width, height));
+      final room = roomOf(blocks, rects);
+      if (room >= 1) {
+        fits = true;
+        break search;
       }
-      if (room >= 1) break search;
+      if (room > (nearest?.room ?? 0)) {
+        nearest = (room: room, blocks: blocks, rects: rects, height: height);
+      }
     }
+  }
+  // When none has room: the layout that comes nearest, while its
+  // tightest block is still read at three quarters of its size, as a
+  // large book's amounts need; else the fewest blocks, as ever.
+  if (!fits && nearest != null && nearest.room >= 0.75) {
+    (blocks, rects, height) = (nearest.blocks, nearest.rects, nearest.height);
   }
   return SizedBox(
     height: height,

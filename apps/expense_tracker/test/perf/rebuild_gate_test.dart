@@ -16,8 +16,10 @@ void main() {
   // An entry or the amounts shown build one more since 1.5: 總覽's notice
   // of bills to pay follows the book, and is an empty box while none is due.
   // A budget builds 79 since PERF (was 153): the page's title and month
-  // follow the entries, not the whole ledger.
-  const most = {'nothing': 0, 'a budget': 79, 'an entry': 876, 'amounts': 876};
+  // follow the entries, not the whole ledger; 78 since WP-o, whose share
+  // beside the budget's bar is one box, not a row of three (so 874, not
+  // 876, for an entry or the amounts too).
+  const most = {'nothing': 0, 'a budget': 78, 'an entry': 874, 'amounts': 874};
 
   testWidgets('a change builds no more of 總覽 than it did', (tester) async {
     final ledger = demoLedger();
