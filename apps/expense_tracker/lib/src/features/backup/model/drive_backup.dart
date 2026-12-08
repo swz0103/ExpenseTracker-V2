@@ -77,9 +77,7 @@ final class IoDriveHttp implements DriveHttp {
       final allowed = saveLimit ?? (throw ArgumentError.notNull('saveLimit'));
       if (allowed > this.saveLimit) throw AnswerTooLarge(this.saveLimit, url);
     }
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 20)
-      ..idleTimeout = const Duration(seconds: 20);
+    final client = BoundedHttps.client();
     try {
       final response = await BoundedHttps.open(
         client,

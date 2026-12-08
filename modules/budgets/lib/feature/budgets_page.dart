@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:design/words/status_words.dart';
 
 import 'package:design/glyphs.dart';
+import 'package:design/motion.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
@@ -96,7 +97,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
     return GestureDetector(
       onHorizontalDragEnd: (d) {
         final v = d.primaryVelocity ?? 0;
-        if (v.abs() > 200) _step(v < 0 ? 1 : -1);
+        if (v.abs() >= Motion.flingSpeed) _step(v < 0 ? 1 : -1);
       },
       child: total == 0
           ? _NoBudget(

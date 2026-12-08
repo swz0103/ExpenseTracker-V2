@@ -81,7 +81,8 @@ class SwipeActionsState extends State<SwipeActions>
 
   void _end(DragEndDetails details) {
     final speed = details.primaryVelocity ?? 0;
-    if (speed < -300 || (speed <= 300 && _slide.value > 0.5)) {
+    if (speed < -Motion.flingSpeed ||
+        (speed <= Motion.flingSpeed && _slide.value > 0.5)) {
       open();
     } else {
       close();

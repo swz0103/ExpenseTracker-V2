@@ -1,3 +1,4 @@
+import 'package:design/motion.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,6 +68,19 @@ void main() {
     await tester.fling(card, const Offset(-400, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('回到本月'), findsNothing);
+  });
+
+  testWidgets('a swipe moves only from the design system\'s fling speed', (
+    tester,
+  ) async {
+    await _show(tester, _book());
+    final card = find.textContaining('總預算').first;
+    await tester.fling(card, const Offset(400, 0), Motion.flingSpeed * 0.8);
+    await tester.pumpAndSettle();
+    expect(find.text('回到本月'), findsNothing);
+    await tester.fling(card, const Offset(400, 0), Motion.flingSpeed * 1.2);
+    await tester.pumpAndSettle();
+    expect(find.text('回到本月'), findsOneWidget);
   });
 
   testWidgets('with no whole budget the card says how to set one', (

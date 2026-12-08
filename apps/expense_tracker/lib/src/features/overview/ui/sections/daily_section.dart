@@ -164,7 +164,7 @@ class _DailySectionState extends State<DailySection> {
   Widget _week(DateTime first, bool atToday) => GestureDetector(
     onHorizontalDragEnd: (details) {
       final speed = details.primaryVelocity ?? 0.0;
-      if (speed.abs() < 150) return;
+      if (speed.abs() < Motion.flingSpeed) return;
       if (speed < 0 && atToday) return;
       _moveWeek(speed < 0 ? 1 : -1);
     },
