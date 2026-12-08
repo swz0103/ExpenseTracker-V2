@@ -11,7 +11,6 @@ import 'package:market/market_data.dart';
 import 'package:storage/storage.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 final class _Transport implements MarketTransport {
   _Transport(this.body);
