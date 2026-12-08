@@ -194,7 +194,8 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       var days = current ? null : kept[key];
       // An empty month kept is asked again once a run: an older version
       // kept a busy reply as one (review 52 #3); not one the year report
-      // found with no trade (review 98, R98-5).
+      // found with no trade (review 98, R98-5). Kept empty, both exchanges
+      // were asked (`_fetchMonth`), so the mark is then trusted.
       if (days != null &&
           days.isEmpty &&
           !noTrade.contains(key) &&
@@ -208,6 +209,10 @@ final class MarketFeed extends SyncJob implements PriceHistory {
           kept[key] = days;
           changed = true;
         }
+        // Days found: the month had trade after all, on the exchange the
+        // year report does not cover (TPEx), so its mark goes (review 108,
+        // R108-1).
+        if (days.isNotEmpty && noTrade.remove(key)) changed = true;
         read[key] = days;
         onPartial?.call(line());
       }
@@ -269,9 +274,15 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     }
     if (going) {
       for (final month in newest.skip(dailyMonths)) {
-        // A month the year report found with no trade has no days to ask
-        // for, this run or the next (review 98, R98-5).
-        if (noTrade.contains(keyOf(month))) continue;
+        // A month TWSE's year report found with no trade is still asked
+        // once, as every month is: the month's fetch is what asks TPEx too,
+        // so a stock that moved from 上櫃 to 上市 keeps its older closes
+        // (review 108, R108-1). Once kept empty, both exchanges said so,
+        // and it is not asked again (review 98, R98-5). A mark an earlier
+        // build wrote without the month's fetch has no month kept, so it
+        // is asked here and mended.
+        final key = keyOf(month);
+        if (noTrade.contains(key) && (kept[key]?.isEmpty ?? false)) continue;
         if (!await daily(month)) break;
       }
     }
