@@ -5,7 +5,7 @@ import 'package:domain/data_exchange.dart' show FileText;
 
 import '../../core/platform/sync_job.dart';
 import '../../core/ledger/ledger.dart';
-import '../../core/platform/preferences.dart';
+import '../saved_choices.dart';
 import '../../core/platform/screen_privacy.dart';
 import '../../features/backup/model/backup_manager.dart';
 import '../../features/reminders/model/reminder_alerts.dart';
@@ -23,8 +23,8 @@ import 'package:core/time/utc_days.dart';
   DemoPrices market,
   BackupManager backupManager,
 })
-previewServices(Preferences preferences, {Ledger Function()? ledger}) => (
-  notifier: Notifier(const _NoNotifications(), preferences),
+previewServices(SavedChoices preferences, {Ledger Function()? ledger}) => (
+  notifier: Notifier(const _NoNotifications(), preferences.reminders),
   privacy: ScreenPrivacy.inMemory(),
   market: DemoPrices(ledger),
   backupManager: DemoBackupManager(),

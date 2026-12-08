@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/messages/update_messages.dart';
 import '../../../core/platform/bounded_https.dart';
 import '../../../core/platform/distribution.dart';
-import '../../../core/platform/preferences.dart';
+import 'update_settings.dart';
 import '../../../core/platform/update_status.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
@@ -171,7 +171,7 @@ final class AppUpdate extends ChangeNotifier {
   }) : _clock = clock ?? AppClock.now;
 
   final UpdatePort _port;
-  final Preferences _preferences;
+  final UpdateSettings _preferences;
   final Directory _cache;
   final int _build;
   final DateTime Function() _clock;

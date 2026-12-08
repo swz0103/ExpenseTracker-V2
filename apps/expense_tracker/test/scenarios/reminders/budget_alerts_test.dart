@@ -1,6 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
@@ -75,7 +75,7 @@ void main() {
 
   test('a budget warns once at its share and once when used up', () async {
     final ledger = book();
-    final preferences = Preferences()..update(budgetAlerts: true);
+    final preferences = ReminderSettings()..update(budgetAlerts: true);
     final port = _Port();
     final notifier = Notifier(port, preferences);
 
@@ -91,7 +91,7 @@ void main() {
     // install's salt (R37): another install's tag for 飲食 is another.
     final tag = port.posted.single.tag;
     expect(tag, matches(RegExp(r'^budget:[0-9a-f-]{36}$')));
-    final elsewhere = Preferences()..update(budgetAlerts: true);
+    final elsewhere = ReminderSettings()..update(budgetAlerts: true);
     expect(
       budgetCrossings(reminderBookOf(ledger), elsewhere).single.tag,
       isNot(tag),
@@ -112,14 +112,14 @@ void main() {
 
   test('none when budget notifications are off', () {
     final ledger = book()..entryCommands.add(spend('a', 2000));
-    final preferences = Preferences()..update(budgetAlerts: false);
+    final preferences = ReminderSettings()..update(budgetAlerts: false);
     expect(budgetCrossings(reminderBookOf(ledger), preferences), isEmpty);
   });
 
   test('a budget whose category is renamed is the same budget: its notice '
       'is not posted again (review 41 #5)', () async {
     final ledger = book();
-    final preferences = Preferences()..update(budgetAlerts: true);
+    final preferences = ReminderSettings()..update(budgetAlerts: true);
     final port = _Port();
     final notifier = Notifier(port, preferences);
     // 900 of 1,000: 90%, past the warning at 80%.
@@ -139,7 +139,7 @@ void main() {
   test('a notice written down by the budget\'s name, as before review 41, '
       'is not posted again', () async {
     final ledger = book()..entryCommands.add(spend('a', 900));
-    final preferences = Preferences()
+    final preferences = ReminderSettings()
       ..update(budgetAlerts: true)
       ..budgetAlertedSet({'2026-10|飲食|80'});
     final port = _Port();
@@ -173,7 +173,7 @@ void main() {
       recurring: const [],
       dataSource: _Nowhere(),
     );
-    final preferences = Preferences()..update(budgetAlerts: true);
+    final preferences = ReminderSettings()..update(budgetAlerts: true);
     final port = _Port()..failAfter = 1;
     final notifier = Notifier(port, preferences);
     await expectLater(

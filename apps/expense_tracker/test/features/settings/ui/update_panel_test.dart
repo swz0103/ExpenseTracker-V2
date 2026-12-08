@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:design/keys.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/settings/model/update_settings.dart';
 import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:expense_tracker/src/features/settings/ui/update_panel.dart';
 import 'package:flutter/material.dart';
@@ -65,7 +65,7 @@ void main() {
     final cache = Directory.systemTemp.createTempSync('update-panel-');
     addTearDown(() => cache.deleteSync(recursive: true));
     final port = _Port();
-    final preferences = Preferences();
+    final preferences = UpdateSettings();
     final update = AppUpdate(port, preferences, cache: cache, build: 190);
     await tester.runAsync(update.check);
     late BuildContext page;
@@ -132,7 +132,7 @@ void main() {
     final cache = Directory.systemTemp.createTempSync('update-panel-');
     addTearDown(() => cache.deleteSync(recursive: true));
     final port = _Port()..hold = Completer<void>();
-    final update = AppUpdate(port, Preferences(), cache: cache, build: 190);
+    final update = AppUpdate(port, UpdateSettings(), cache: cache, build: 190);
     await tester.runAsync(update.check);
     late BuildContext page;
     await tester.pumpWidget(

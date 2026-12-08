@@ -10,7 +10,7 @@ import 'package:expense_tracker/src/app/about_section.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/platform/distribution.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/platform/update_status.dart';
 import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
@@ -73,8 +73,13 @@ void main() {
       final cache = Directory.systemTemp.createTempSync('about-flavor-');
       addTearDown(() => cache.deleteSync(recursive: true));
       final port = _Port();
-      final preferences = Preferences();
-      final update = AppUpdate(port, preferences, cache: cache, build: 186);
+      final preferences = SavedChoices();
+      final update = AppUpdate(
+        port,
+        preferences.updates,
+        cache: cache,
+        build: 186,
+      );
       await open(
         tester,
         PlatformServices(preferences: preferences, update: update),
@@ -98,8 +103,8 @@ void main() {
       cache = Directory.systemTemp.createTempSync('about-check-');
       addTearDown(() => cache.deleteSync(recursive: true));
       port = _Port()..build = build;
-      final preferences = Preferences();
-      update = AppUpdate(port, preferences, cache: cache, build: 190);
+      final preferences = SavedChoices();
+      update = AppUpdate(port, preferences.updates, cache: cache, build: 190);
       await open(
         tester,
         PlatformServices(preferences: preferences, update: update),
@@ -167,8 +172,8 @@ void main() {
       cache = Directory.systemTemp.createTempSync('about-check-');
       addTearDown(() => cache.deleteSync(recursive: true));
       port = _Port();
-      final preferences = Preferences();
-      update = AppUpdate(port, preferences, cache: cache, build: 0);
+      final preferences = SavedChoices();
+      update = AppUpdate(port, preferences.updates, cache: cache, build: 0);
       await open(
         tester,
         PlatformServices(preferences: preferences, update: update),
@@ -192,8 +197,13 @@ void main() {
       final cache = Directory.systemTemp.createTempSync('about-flavor-');
       addTearDown(() => cache.deleteSync(recursive: true));
       final port = _Port();
-      final preferences = Preferences();
-      final update = AppUpdate(port, preferences, cache: cache, build: 186);
+      final preferences = SavedChoices();
+      final update = AppUpdate(
+        port,
+        preferences.updates,
+        cache: cache,
+        build: 186,
+      );
       expect(update.possible, isFalse);
       await open(
         tester,
