@@ -107,6 +107,16 @@ class _ImportPageState extends State<ImportPage> {
   /// not shown.
   var _reading = 0;
 
+  /// What was read of a file with no 類型, focused once answered, so a
+  /// screen reader lands on it (review 110, R110-5).
+  final _readFocus = FocusNode(debugLabel: 'importUntypedRead');
+
+  @override
+  void dispose() {
+    _readFocus.dispose();
+    super.dispose();
+  }
+
   /// Reads [_text] again; [keepLeft] keeps the lines the person unticked,
   /// as a flip of the reading does (the same lines, read the other way:
   /// review 73 #5, by line: review 83, 3).
@@ -610,29 +620,40 @@ class _ImportPageState extends State<ImportPage> {
   Widget _untypedChoice(UntypedReading? reading) {
     // The unticked lines kept, the same lines read the other way, as the
     // D139 flip keeps them (review 110, R110-3).
-    void read(UntypedReading as) {
+    Future<void> read(UntypedReading as) async {
       _untyped = as;
-      _read(keepLeft: true);
+      await _read(keepLeft: true);
+      if (mounted) _readFocus.requestFocus();
     }
 
+    const style = TextStyle(
+      fontSize: TextSize.body,
+      fontWeight: FontWeight.w700,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: Space.s2),
-        Text(
-          reading == null
-              ? importUntypedQuestionWords
-              : importUntypedReadWords(reading),
-          style: const TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w700,
+        // The question a heading; once answered, what was read is said
+        // as it changes (review 110, R110-5).
+        if (reading == null)
+          Semantics(
+            header: true,
+            child: const Text(importUntypedQuestionWords, style: style),
+          )
+        else
+          Focus(
+            focusNode: _readFocus,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(importUntypedReadWords(reading), style: style),
+            ),
           ),
-        ),
         if (reading == null)
           Wrap(
             children: [
-              for (final as in UntypedReading.values)
-                SmallLink(importUntypedAnswerWords(as), () => read(as)),
+              for (final answer in UntypedReading.values)
+                SmallLink(importUntypedAnswerWords(answer), () => read(answer)),
             ],
           )
         else

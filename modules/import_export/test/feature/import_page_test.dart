@@ -653,5 +653,22 @@ void main() {
       await pasted(tester, '日期,金額,商家\n');
       expect(find.text(importUntypedQuestionWords), findsNothing);
     });
+    testWidgets('R110-5: the question is a heading; the answer is focused '
+        'and said', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pasted(tester, untyped);
+      expect(
+        tester.getSemantics(find.text(importUntypedQuestionWords)),
+        isSemantics(isHeader: true),
+      );
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      final said = find.text(importUntypedReadWords(UntypedReading.spending));
+      expect(tester.getSemantics(said), isSemantics(isLiveRegion: true));
+      expect(
+        FocusManager.instance.primaryFocus?.debugLabel,
+        'importUntypedRead',
+      );
+      semantics.dispose();
+    });
   });
 }
