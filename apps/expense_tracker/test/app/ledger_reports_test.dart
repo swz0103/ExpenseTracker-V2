@@ -1,6 +1,8 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/ledger_book.dart';
 import 'package:expense_tracker/src/app/ledger_reports.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:core/time/utc_days.dart' show monthStarts;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_reports/calc/period_tally.dart';
 
@@ -59,5 +61,66 @@ void main() {
     expect(LedgerBook(ledger), LedgerBook(ledger));
     expect(LedgerBook(ledger).hashCode, LedgerBook(ledger).hashCode);
     expect(LedgerBook(demoLedger()), isNot(LedgerBook(ledger)));
+  });
+
+  test('a span\'s sum is kept while its parts are, and added up again, '
+      'the months before the last kept, when one changes', () {
+    final book = demoLedger();
+    final reads = LedgerReports(book);
+    final day = book.today;
+    // A year to today, and the same days a year before, cut at both ends.
+    final spans = [
+      (DateTime.utc(day.year), day),
+      (DateTime.utc(day.year - 1, 3, 10), DateTime.utc(day.year - 1, 9, 20)),
+    ];
+    String said(PeriodTally t) =>
+        '${t.income} ${t.expense} ${t.count} ${t.spending.entries.toList()} '
+        '${t.weekdays} '
+        '${t.merchants.take(5).toList()}';
+    // As before any was kept: each month's part worked out anew, in
+    // order, and all of them added up (the order of the categories with
+    // it, which keeps equal amounts in their places).
+    String afresh(DateTime from, DateTime to) => said(
+      PeriodTally.sum([
+        for (final m in monthStarts(from, to))
+          PeriodTally.of([
+            for (final e in book.entries.inMonth(m.year, m.month))
+              if (!e.date.isBefore(from) && !e.date.isAfter(to)) e,
+          ], book.today),
+      ]),
+    );
+    final category = book.categories.forEntries(income: false).first.name;
+    var n = 0;
+    void save(DateTime on) => book.entryCommands.add(
+      Entry(
+        id: 'span${n++}',
+        date: on,
+        type: EntryType.expense,
+        amount: 77,
+        account: book.accounts.main,
+        category: category,
+        merchant: '店',
+      ),
+    );
+    for (final on in [
+      day,
+      DateTime.utc(day.year, 1, 15),
+      DateTime.utc(day.year - 1, 3, 10),
+      DateTime.utc(day.year - 1, 9, 20),
+      day,
+    ]) {
+      for (final (from, to) in spans) {
+        final kept = reads.tallyBetween(from, to);
+        expect(reads.tallyBetween(from, to), same(kept), reason: 'kept');
+      }
+      save(on);
+      for (final (from, to) in spans) {
+        expect(
+          said(reads.tallyBetween(from, to)),
+          afresh(from, to),
+          reason: 'after a save on $on, $from to $to',
+        );
+      }
+    }
   });
 }
