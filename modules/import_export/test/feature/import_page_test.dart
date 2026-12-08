@@ -612,4 +612,32 @@ void main() {
       [EntryType.income, EntryType.expense],
     );
   });
+
+  group('review 110: a file with no 類型', () {
+    const untyped =
+        '日期,金額,商家\n'
+        '2026-10-04,120,麵店\n'
+        '2026-10-05,80,飯店\n';
+
+    Future<void> pasted(WidgetTester tester, String text) async {
+      clipboard(tester, text);
+      await tester.pumpWidget(opener(made()));
+      await tap(tester, 'open');
+      await tap(tester, '貼上');
+    }
+
+    testWidgets('R110-3: 改成… keeps the lines unticked', (tester) async {
+      await pasted(tester, untyped);
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      await tap(tester, '麵店');
+      expect(find.text('匯入 1 筆'), findsOneWidget);
+      await tap(tester, importUntypedOtherWords(UntypedReading.spending));
+      expect(find.text('匯入 1 筆'), findsOneWidget);
+      await tap(tester, '匯入 1 筆');
+      expect(
+        [for (final e in book.entries) (e.merchant, e.type)],
+        [('飯店', EntryType.income)],
+      );
+    });
+  });
 }

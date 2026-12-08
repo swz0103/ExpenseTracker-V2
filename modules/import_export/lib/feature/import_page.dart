@@ -605,9 +605,11 @@ class _ImportPageState extends State<ImportPage> {
   /// what it was read as and the offer to read it the other way: each
   /// reads the file again, through the one matching of its lines.
   Widget _untypedChoice(UntypedReading? reading) {
+    // The unticked lines kept, the same lines read the other way, as the
+    // D139 flip keeps them (review 110, R110-3).
     void read(UntypedReading as) {
       _untyped = as;
-      _read();
+      _read(keepLeft: true);
     }
 
     return Column(
