@@ -168,11 +168,11 @@ void main() {
     expect(find.text('需要您修正（3 筆）'), findsOneWidget);
     expect(find.text('已自動補上，請確認（1 筆）'), findsOneWidget);
     expect(find.text('2026/9/23 · 銀行'), findsOneWidget);
-    expect(find.text('分期付款記在不是信用卡的帳戶上。'), findsOneWidget);
+    expect(find.text('分期付款記在不是信用卡的帳戶上'), findsOneWidget);
     expect(find.text('→ 改到信用卡，或改成一次付清'), findsOneWidget);
-    expect(find.text('已依當天匯率補上台幣金額。'), findsOneWidget);
+    expect(find.text('已依當天匯率補上新台幣金額'), findsOneWidget);
 
-    await tester.tap(find.text('分期付款記在不是信用卡的帳戶上。'));
+    await tester.tap(find.byKey(Keys.review('instal')));
     await tester.pumpAndSettle();
     // 記一筆 opens on the record, the problem said below the form.
     expect(find.text('分期付款記在不是信用卡的帳戶上。改到信用卡，或改成一次付清。'), findsOneWidget);
@@ -200,7 +200,7 @@ void main() {
       ),
     );
     expect(find.text('3 筆舊紀錄需要您看一下'), findsOneWidget);
-    await tester.tap(find.text(ReviewMessages.title));
+    await tester.tap(find.byKey(Keys.tool(ReviewMessages.title)));
     expect(opened, AppRoutes.review);
 
     final clean = ledgerOf(today: today);

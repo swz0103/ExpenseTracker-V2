@@ -43,6 +43,8 @@ final class ReviewList {
       );
       listed.add(e.id);
     }
+    // Exception to as-of-today: a record to put right is one whatever its
+    // day.
     for (final e in ledger.entries.all) {
       if (listed.contains(e.id)) continue;
       if (e.account == missingAccountId || e.to == missingAccountId) {

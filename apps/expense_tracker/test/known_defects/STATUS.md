@@ -16,7 +16,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 
 ## fixed in D153 (Phase 5)
 
-- JRN-01–10 (D47, D124, D153): every record of an old shape is listed on 待檢查紀錄 (更多, shown only while it lists any; `ReviewPage`, `ReviewList`), each with what is wrong in plain words and what to do (`ReviewMessages`); a tap opens it in 記一筆 to change at once, that said below the form; put right, it leaves the list, its figures as they were until then. `p2_0_journal_test.dart` now states this for the kept book's record of each shape (ten tests, none skipped); `test/app/review_page_test.dart`, `test/app/review_fixes_test.dart` (each shape put right in 記一筆).
+- JRN-01–10 (D47, D124, D153): every record of an old shape is listed on 待檢查紀錄 (更多, shown only while it lists any; `ReviewPage`, `ReviewList`), each with what is wrong in plain words and what to do (`ReviewMessages`); a tap opens it in 記一筆 to change at once, that said below the form; put right, it leaves the list, its figures as they were until then. `p2_0_journal_test.dart` now states this for the kept book's record of each shape (ten tests, none skipped); `test/app/review_page_test.dart`, `test/app/review_list_test.dart` (each shape put right in 記一筆).
 - Book step 9 (`old_shapes_step.dart`) puts JRN-01, 02 and 05 right by itself where a rate of the record's very day is kept (the worth at home, what arrived; a foreign fee taken out as spending of its own under the fee's category), and moves JRN-09's records to the archived account 找不到的帳戶, made once; what it did is kept on the setting shelf (`autoFixes`) and shown under 已自動補上，請確認 for 30 days. The journal stays in parity: `test/core/ledger/persistence/old_shapes_step_test.dart`.
 
 ## fixed in KD-1
