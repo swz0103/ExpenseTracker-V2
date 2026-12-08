@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart';
+
 /// The words of the home-screen widget while it shows no figure of the
 /// ledger: none was chosen in 設定 › 外觀 › 桌面小工具, or amounts are
 /// hidden in the app. It says so and that a tap opens the app, so it
@@ -8,7 +10,7 @@
 /// of the ledger is written to disk); a test holds the two to the same
 /// words (test/scenarios/app/widget_words_test.dart).
 abstract final class WidgetWords {
-  static const hiddenTitle = '記帳本';
+  static const hiddenTitle = Words.appName;
   static const hidden = '已隱藏金額';
   static const hiddenOpen = '點此打開';
 

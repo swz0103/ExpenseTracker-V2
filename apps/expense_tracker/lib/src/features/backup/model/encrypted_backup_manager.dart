@@ -175,6 +175,7 @@ final class EncryptedBackupManager implements BackupManager {
   /// What a backup's file name starts with, before the time it was taken
   /// (`BackupWords.phoneNameStart` finds them): a mark, not
   /// `Words.appName`, that stays as it is whatever the app is called.
+  // Exception to shared words: a mark the backups already there carry.
   static const _backupName = '記帳本';
 
   /// The backups being written, one after another: two at once could take
