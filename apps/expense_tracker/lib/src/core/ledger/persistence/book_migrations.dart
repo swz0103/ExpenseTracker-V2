@@ -34,12 +34,20 @@ import 'record_version.dart';
 /// One step up: reads the rows of [store] and writes what changes through
 /// [writer], inside the transaction every step of an opening shares. A
 /// row that cannot be read, or that a later version wrote, is left
-/// exactly as it is.
-typedef BookStep = void Function(EncryptedDatabase store, RowWriter writer);
+/// exactly as it is. [today] is the day the book is brought up on, which
+/// a step that keeps what it did dates it by (step 9).
+typedef BookStep = void Function(
+  EncryptedDatabase store,
+  RowWriter writer,
+  DateTime today,
+);
 
 /// `bookSteps[n]` brings a book at version n to n + 1. A change across
 /// the records of a book adds a step at the end; a step is never changed
 /// once released, since books already through it will not run it again.
+/// Step 9 is the one exception (review 112): it was changed after its
+/// first release, and step 10 repairs what that release left in the books
+/// already through it.
 const List<BookStep> bookSteps = [
   _categoryIds,
   _namesToIds,
@@ -49,7 +57,8 @@ const List<BookStep> bookSteps = [
   _loanStarts,
   _firstDueMonths,
   _firstAskedMonths,
-  _oldShapesPutRight,
+  putOldShapesRight,
+  _missingAccountOut,
 ];
 
 /// The version this app brings every book it opens up to.
@@ -80,40 +89,38 @@ BookStanding standingOf(EncryptedDatabase store) {
 }
 
 /// Runs the steps of [steps] the book in [store] has not been through,
-/// then notes its version, all in one transaction: a step that throws
-/// leaves the book as it was. Not a change of the book: no backup is due
-/// for it. Nothing is done for a book at or past the version of [steps].
-///
-/// [today] is the day a step that keeps what it did dates it by (step 9);
-/// the steps run in one go, so it is set for them alone.
+/// on [today], then notes its version, all in one transaction: a step
+/// that throws leaves the book as it was. Not a change of the book: no
+/// backup is due for it, and the records' revision stays. The journal's
+/// mark is forgotten in the same transaction (R112-2), so a journal kept
+/// beside the records is posted afresh from what the steps left at the
+/// next opening, never trusted for records it did not see written.
+/// Nothing is done for a book at or past the version of [steps].
 void bringUpBook(
   EncryptedDatabase store, {
+  required DateTime today,
   List<BookStep>? steps,
-  DateTime? today,
 }) {
   final ladder = steps ?? bookSteps;
   final at = store.meta(EncryptedDatabase.bookVersionKey) ?? 0;
   if (at >= ladder.length) return;
-  _stepDay = today;
-  try {
-    store.write((w) {
-      for (final step in ladder.skip(at)) {
-        step(store, w);
-      }
-      w.setMeta(EncryptedDatabase.bookVersionKey, ladder.length);
-    }, counts: false);
-  } finally {
-    _stepDay = null;
-  }
+  store.write((w) {
+    for (final step in ladder.skip(at)) {
+      step(store, w, today);
+    }
+    w.setMeta(EncryptedDatabase.bookVersionKey, ladder.length);
+    store.journal.forgetMark();
+  }, counts: false);
 }
 
-/// The day [bringUpBook] was given, while its steps run.
-DateTime? _stepDay;
+// Version 8 to 9 (D153) is putOldShapesRight (old_shapes_step.dart): the
+// old shapes the app can put right by itself put right once, what was
+// done kept to show.
 
-/// Version 8 to 9 (D153): the old shapes the app can put right by itself
-/// put right once, what was done kept to show (old_shapes_step.dart).
-void _oldShapesPutRight(EncryptedDatabase store, RowWriter w) =>
-    putOldShapesRight(store, w, _stepDay ?? DateTime.utc(1970));
+/// Version 9 to 10 (review 112): 找不到的帳戶 as the first release of
+/// step 9 made it put outside net worth ([keepMissingAccountOut]).
+void _missingAccountOut(EncryptedDatabase store, RowWriter w, DateTime _) =>
+    keepMissingAccountOut(store, w);
 
 /// Notes, through [writer], that the book just given its first records
 /// is at this app's version.
@@ -123,7 +130,7 @@ void markCurrent(RowWriter writer) =>
 /// Version 0 to 1: each category kept by its name, as books were before
 /// categories had ids, is given an id and kept under it. Two kept under
 /// the same name become one, the later kept.
-void _categoryIds(EncryptedDatabase store, RowWriter w) {
+void _categoryIds(EncryptedDatabase store, RowWriter w, DateTime _) {
   final named = <String, String>{};
   final shelf = Collection.category.name;
   final rows = store.rows(shelf: shelf);
@@ -150,7 +157,7 @@ void _categoryIds(EncryptedDatabase store, RowWriter w) {
 /// has stays a name. A budget is kept under what it covers, so one of a
 /// category moves under its id. A record of version 1 is of version 2
 /// once through this step (record_version.dart).
-void _namesToIds(EncryptedDatabase store, RowWriter w) {
+void _namesToIds(EncryptedDatabase store, RowWriter w, DateTime _) {
   final ids = <String, String>{};
   for (final row in store.rows(shelf: Collection.category.name)) {
     if (readableRecord(row.body) case {
@@ -193,8 +200,11 @@ void _namesToIds(EncryptedDatabase store, RowWriter w) {
 /// import give it (r13 F2): a split given without one would count its
 /// foreign parts as NT$. A refund whose purchase is not kept, or cannot
 /// be read, stays as it was.
-void _refundsMirrorPurchases(EncryptedDatabase store, RowWriter w) =>
-    _mirrorRefunds(store, w, trash: false);
+void _refundsMirrorPurchases(
+  EncryptedDatabase store,
+  RowWriter w,
+  DateTime _,
+) => _mirrorRefunds(store, w, trash: false);
 
 /// Version 4 to 5: [_refundsMirrorPurchases] for the trash too (review 49
 /// 1), which that step left as it was: a refund in the trash, and a
@@ -202,8 +212,11 @@ void _refundsMirrorPurchases(EncryptedDatabase store, RowWriter w) =>
 /// book was. Purchases are found in the book and the trash; the refunds
 /// of a purchase are shared in the book's order, those in the trash after.
 /// A refund the earlier step gave its share already is left as it is.
-void _trashedRefundsMirrorPurchases(EncryptedDatabase store, RowWriter w) =>
-    _mirrorRefunds(store, w, trash: true);
+void _trashedRefundsMirrorPurchases(
+  EncryptedDatabase store,
+  RowWriter w,
+  DateTime _,
+) => _mirrorRefunds(store, w, trash: true);
 
 /// An entry kept on a shelf: in the book, or inside a row of the trash.
 typedef _Kept = ({
@@ -312,7 +325,7 @@ void _mirrorRefunds(
 /// e-invoice whose note still names its number (`發票 AB12345678`, as the
 /// scanner and the import wrote it). One whose note was edited since
 /// keeps its tag, unmarked.
-void _marksFromTags(EncryptedDatabase store, RowWriter w) {
+void _marksFromTags(EncryptedDatabase store, RowWriter w, DateTime _) {
   final cards = <String>{
     for (final row in store.rows(shelf: Collection.account.name))
       if (readableRecord(row.body) case {'id': final String id, 'kind': 'card'})
@@ -449,7 +462,7 @@ String budgetKeyAfter(
 /// then: that of its earliest booking in the book, bookings in the trash
 /// left out as the app left them out (review 66 5). An item never
 /// booked, or given one already, is left.
-void _firstDueMonths(EncryptedDatabase store, RowWriter w) {
+void _firstDueMonths(EncryptedDatabase store, RowWriter w, DateTime _) {
   final earliest = <String, String>{};
   void note(Object? json) {
     if (json case {'recurring': final String id, 'date': final String day}) {
@@ -487,7 +500,7 @@ void _firstDueMonths(EncryptedDatabase store, RowWriter w) {
 /// day it was made asks for those months too. An item with no start (kept
 /// before items had one), or one that never falls due, is left, and asked
 /// for from this month as before.
-void _firstAskedMonths(EncryptedDatabase store, RowWriter w) {
+void _firstAskedMonths(EncryptedDatabase store, RowWriter w, DateTime _) {
   final shelf = Collection.recurring.name;
   for (final row in store.rows(shelf: shelf)) {
     final json = readableRecord(row.body);
@@ -541,7 +554,7 @@ final _keptDay = RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
 /// first payment, the first transfer into it, so its months gone are
 /// counted from it; one paid nothing yet is left without, and takes the
 /// day of its first payment when it comes (`BalanceService.loanStart`).
-void _loanStarts(EncryptedDatabase store, RowWriter w) {
+void _loanStarts(EncryptedDatabase store, RowWriter w, DateTime _) {
   final loans = <String, String>{};
   final accounts = Collection.account.name;
   for (final row in store.rows(shelf: accounts)) {
