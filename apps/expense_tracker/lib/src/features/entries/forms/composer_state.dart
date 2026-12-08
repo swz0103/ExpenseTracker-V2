@@ -43,11 +43,11 @@ class ComposerState extends State<Composer>
 
   @override
   final note = TextEditingController();
-  String? shownProblem;
+  late String? shownProblem = widget.note;
 
-  /// An entry opened from a list is shown first; 編輯 unlocks it.
+  /// Shown first, 編輯 unlocking it; opened with a note (D153), to change.
   @override
-  late var viewing = widget.entry != null;
+  late var viewing = widget.entry != null && widget.note == null;
 
   Ledger get composerLedger => widget.ledger;
 

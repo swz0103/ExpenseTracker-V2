@@ -1,5 +1,7 @@
 import 'package:kernel/kernel.dart';
 
+import 'vocabulary.dart' show Fixed;
+
 // Today's records as intents of the journal. One kind per thing the
 // person does; a foreign value and instalments are amendments of a
 // spending, an income or a transfer (Slots), not kinds of their own.
@@ -94,6 +96,28 @@ final class Transfer extends LedgerIntent {
   final int amount;
   final int fee;
   final AccountId? feeCategory;
+
+  @override
+  IntentType get type => kind;
+}
+
+/// A reconciliation adjustment (對帳調整, D154): [account]'s balance
+/// brought to what the person counted, by [amount] in its own currency
+/// (negative when the book had more). Neither spending nor income: its
+/// other side is equity ([Fixed.reconciliations]), outside the flow
+/// reports.
+final class Reconciliation extends LedgerIntent {
+  const Reconciliation({
+    required super.id,
+    required super.date,
+    required super.seq,
+    required this.account,
+    required this.amount,
+  });
+
+  static const kind = IntentType('accounts.reconciliation');
+  final AccountId account;
+  final int amount;
 
   @override
   IntentType get type => kind;

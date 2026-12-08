@@ -206,7 +206,11 @@ final class ComposeForm {
 
   /// Puts [entry]'s values in the fields.
   void load(Entry entry) {
-    mark = entry.mark;
+    // An adjustment a book kept before the mark, told by its shape, takes
+    // the mark as it is edited, so its note can change (D154).
+    mark =
+        entry.mark ??
+        (entry.isReconciliationByShape ? EntryMark.reconciliation : null);
     amount = entry.amount;
     date = entry.date;
     account = entry.account;

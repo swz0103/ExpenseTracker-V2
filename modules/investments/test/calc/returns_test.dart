@@ -165,20 +165,23 @@ void main() {
       expect(outlook.months[outlook.first], DateTime.utc(2027, 12));
     });
 
-    test('R108-4: not yet booked, this month is expected but not 下次, as '
-        '預計配息 does not show it', () {
+    test('D156: not yet booked, this month is 下次 and the first bar of '
+        '預計配息', () {
       final book = paying([lastDecember]);
       final returns = Returns(book, today: book.today);
-      expect(
-        [for (final g in returns.expectedDividends()) g.month],
-        [DateTime.utc(2026, 12)],
-      );
       final outlook = DividendOutlook.of(
         returns.expectedDividends(),
         book.today,
       );
-      expect(outlook.total, 0);
-      expect(returns.nextDividend('0056'), isNull);
+      expect(outlook.months, hasLength(13));
+      expect(outlook.months.first, DateTime.utc(2026, 12));
+      expect(outlook.months.last, DateTime.utc(2027, 12));
+      expect(outlook.total, 1000);
+      expect(outlook.months[outlook.first], DateTime.utc(2026, 12));
+      expect(
+        returns.nextDividend('0056')?.month,
+        outlook.months[outlook.first],
+      );
     });
   });
 
@@ -277,6 +280,96 @@ void main() {
     );
     final returns = Returns(book, today: book.today);
     expect(returns.nextDividend('0056')?.amount, 1000);
+  });
+
+  group('R109-1: a dividend pairs with the one closest to a year on', () {
+    final today = DateTime.utc(2026, 12, 8);
+    FakeInvestments paying(List<DateTime> days) => FakeInvestments(
+      day: today,
+      holdings: const [
+        Holding('00929', '月配', shares: 1000, price: 18, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2024, 11, 1),
+          18000,
+          code: '00929',
+          shares: 1000,
+        ),
+        for (final (i, day) in days.indexed)
+          trade('d$i', EntryType.dividend, day, 100, code: '00929'),
+      ],
+    );
+    List<DateTime> months(FakeInvestments book) => [
+      for (final g in Returns(book, today: today).expectedDividends()) g.month,
+    ];
+    DateTime month(int k) => DateTime.utc(2026, 12 + k);
+
+    test('a monthly payer keeps every month of the year to come', () {
+      final book = paying([
+        for (var k = 0; k < 24; k++) DateTime.utc(2024, 12 + k, 18),
+      ]);
+      expect(months(book), [for (var k = 0; k < 12; k++) month(k)]);
+      // D156: this month's, not yet paid, is 下次.
+      expect(
+        Returns(book, today: today).nextDividend('00929')?.month,
+        month(0),
+      );
+    });
+
+    test('an every-other-month payer keeps its six', () {
+      final book = paying([
+        for (var k = 0; k < 24; k += 2) DateTime.utc(2024, 12 + k, 18),
+      ]);
+      expect(months(book), [for (var k = 0; k < 12; k += 2) month(k)]);
+    });
+
+    test('a payer twice a month keeps both of each month', () {
+      final book = paying([
+        for (var k = 0; k < 23; k++) ...[
+          DateTime.utc(2025, 1 + k, 5),
+          DateTime.utc(2025, 1 + k, 20),
+        ],
+      ]);
+      expect(months(book), [
+        month(0),
+        for (var k = 1; k < 12; k++) ...[month(k), month(k)],
+      ]);
+    });
+  });
+
+  test('R109-2: shares bought 25 days before the pay day are paid on', () {
+    final book = FakeInvestments(
+      day: DateTime.utc(2026, 12, 8),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2026, 6, 10),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        trade(
+          'd',
+          EntryType.dividend,
+          DateTime.utc(2026, 7, 5),
+          1500,
+          code: '0056',
+        ),
+      ],
+    );
+    final returns = Returns(book, today: book.today);
+    expect(
+      [for (final g in returns.expectedDividends()) (g.month, g.amount)],
+      [(DateTime.utc(2027, 7), 1500)],
+    );
+    expect(returns.nextDividend('0056')?.month, DateTime.utc(2027, 7));
   });
 
   test('R98-3: a dividend an old book dated after today is not counted', () {

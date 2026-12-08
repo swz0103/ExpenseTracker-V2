@@ -73,8 +73,9 @@ void main() {
   });
 
   test('no row says its test passes when enabled', () {
+    // Every known defect may be fixed or decided (D153–D156): the table can
+    // be empty, and then no row can claim a passing test.
     final rows = table();
-    expect(rows, isNotEmpty);
     final faults = [
       for (final r in rows)
         if (r.fails != 'yes') '${r.id}: fails-when-enabled is "${r.fails}"',

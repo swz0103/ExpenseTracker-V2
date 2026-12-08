@@ -306,6 +306,40 @@ void main() {
                 ),
         );
       }
+      // A stock paying every one, two or three months, its pay day
+      // moving by a few days (R109-1): the pairing of a year's dividends
+      // with the year before's.
+      final every = 1 + r.nextInt(3);
+      final payDay = 1 + r.nextInt(20);
+      entries.add(
+        Entry(
+          id: 'p${serial++}',
+          date: DateTime.utc(today.year - 3, today.month),
+          type: EntryType.buy,
+          amount: 50000,
+          account: 'bank',
+          category: '投資',
+          holding: 'P',
+          shares: 1000,
+        ),
+      );
+      for (var m = -30; m <= 0; m += every) {
+        entries.add(
+          Entry(
+            id: 'p${serial++}',
+            date: DateTime.utc(
+              today.year,
+              today.month + m,
+              payDay + r.nextInt(9) - 4,
+            ),
+            type: EntryType.dividend,
+            amount: 100 + r.nextInt(900),
+            account: 'bank',
+            category: '投資',
+            holding: 'P',
+          ),
+        );
+      }
       final ledger = book(entries, today: today);
       final kept = returnsOf(ledger);
       final before = WholeBookReturns(ledger);
@@ -319,7 +353,7 @@ void main() {
         reason: 'all',
       );
       expect(kept.expectedDividends(), before.expectedDividends());
-      for (final code in [...codes, 'none']) {
+      for (final code in [...codes, 'P', 'none']) {
         expect(
           kept.rate(code: code),
           before.rate(code: code),
