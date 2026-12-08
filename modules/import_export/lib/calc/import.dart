@@ -33,6 +33,7 @@ final class Import {
     this.lines = const [],
     this.untyped = false,
     this.reading,
+    this.waiting = 0,
   });
 
   final List<Entry> entries;
@@ -108,6 +109,11 @@ final class Import {
   /// What the positive amounts of an [untyped] file were read as; null
   /// until the person says.
   final UntypedReading? reading;
+
+  /// The lines of an [untyped] file waiting for that answer, none read
+  /// yet: what the preview says in place of 讀到 0 筆 (review 110,
+  /// R110-4).
+  final int waiting;
 
   /// What the preview says of [signs]; null for a file with no 支出.
   String? get signsWords => switch (signs) {

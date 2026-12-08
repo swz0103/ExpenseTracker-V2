@@ -42,6 +42,9 @@ void main() {
       '2026-10-03,,5,現金,,,,,,\n'
       '2026-10-03,,-5,現金,,,,,,\n',
       fallback: 'cash',
+      // Lines with no 類型: read as the person said their positive amounts
+      // are income (D155; review 110, R110-1).
+      reading: UntypedReading.income,
     );
     expect(found.problems, [
       ImportLineWords.skipped(
