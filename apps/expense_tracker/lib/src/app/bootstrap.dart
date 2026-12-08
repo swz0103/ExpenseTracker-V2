@@ -52,10 +52,10 @@ import 'package:design/recovery_code.dart';
 
 import 'shell.dart';
 import 'platform.dart';
-import '../core/platform/preferences.dart';
 import '../core/platform/screen_privacy.dart';
 import '../features/settings/ui/update_panel.dart';
 import 'platform_services.dart';
+import 'saved_choices.dart';
 import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
 import '../core/time/app_clock.dart';
@@ -81,7 +81,7 @@ class VaultRoot extends StatefulWidget {
 
   /// Hiding the screens from screenshots, on Android.
   final ScreenPrivacy? privacy;
-  final Preferences preferences;
+  final SavedChoices preferences;
 
   /// What a shortcut, the widget or a notification asked for, as the
   /// phone hands it over; the gate takes it from here.
@@ -101,7 +101,7 @@ class VaultRoot extends StatefulWidget {
 class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
   late final _gate = LockGate<AppRoute>(
     widget.startup,
-    autoLock: () => widget.preferences.autoLock,
+    autoLock: () => widget.preferences.lock.autoLock,
     clock: widget.awayClock,
   );
 
@@ -183,8 +183,7 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
   }
 
   /// Leaving and coming back go through [AppLifecycle] only: the gate
-  /// covers or locks the ledger before a frame of it is drawn, then the
-  /// open ledger's session runs, in that order.
+  /// covers or locks the ledger before a frame is drawn, then its session.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) =>
       _lifecycle.changed(state);
@@ -192,13 +191,14 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
   /// What a restore goes on from above: every revision a backup of
   /// this phone's ledger is known delivered or waiting at (review 28).
   int _deliveredRevision() =>
-      Outbox.deliveredRevision(widget.startup.directory, widget.preferences);
+      Outbox.deliveredRevision(_files, widget.preferences.backup);
+  Directory get _files => widget.startup.directory;
 
   @override
   Widget build(BuildContext context) {
     final startup = widget.startup;
     return ExpenseApp(
-      preferences: widget.preferences,
+      preferences: widget.preferences.app,
       cover: Platform.isAndroid,
       systemHides: Platform.isAndroid ? androidHidesRecents : null,
       navigatorKey: _navigator,
@@ -260,7 +260,7 @@ class OpenedLedger extends StatefulWidget {
   final Startup startup;
   final OpenVault vault;
   final ScreenPrivacy? privacy;
-  final Preferences preferences;
+  final SavedChoices preferences;
 
   /// The lock gate this opening of the ledger sits behind.
   final LockGate<AppRoute> gate;

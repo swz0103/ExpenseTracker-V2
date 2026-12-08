@@ -13,7 +13,7 @@ import 'package:design/words/words.dart';
 import '../../backup/model/backup_manager.dart';
 import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
-import '../../../core/platform/preferences.dart';
+import '../model/lock_settings.dart';
 import '../../../core/platform/preference_choices.dart';
 import '../../../core/messages/problem_messages.dart';
 import '../../../core/platform/screen_privacy.dart';
@@ -34,7 +34,7 @@ class SecuritySection extends StatefulWidget {
   final ScreenPrivacy? privacy;
 
   /// Where the auto-lock choice is kept.
-  final Preferences? preferences;
+  final LockSettings? preferences;
 
   // What search finds here (N8): each topic marks its card.
   static const topics = [
@@ -54,7 +54,7 @@ class SecuritySection extends StatefulWidget {
   static List<SettingTopic> offered({
     BackupManager? backupManager,
     ScreenPrivacy? privacy,
-    Preferences? preferences,
+    LockSettings? preferences,
   }) {
     final locked = backupManager?.hasPassword ?? false;
     return [
@@ -251,7 +251,7 @@ class _SecuritySectionState extends State<SecuritySection> {
   }
 
   /// How long away locks the ledger, from the one table of choices.
-  void _pickAutoLock(Preferences preferences) {
+  void _pickAutoLock(LockSettings preferences) {
     showCenterPanel(
       context,
       glyph: Glyph.hourglass,
@@ -259,7 +259,7 @@ class _SecuritySectionState extends State<SecuritySection> {
       title: LockWords.autoLock,
       detail: LockWords.autoLockWhy,
       body: (context) => ListenableBuilder(
-        listenable: preferences.watch(const {PreferenceTopic.lock}),
+        listenable: preferences.watch(const {LockTopic.lock}),
         builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -318,7 +318,7 @@ class _SecuritySectionState extends State<SecuritySection> {
         // A ledger without a password never locks.
         if (preferences != null && backupManager.hasPassword)
           ListenableBuilder(
-            listenable: preferences.watch(const {PreferenceTopic.lock}),
+            listenable: preferences.watch(const {LockTopic.lock}),
             builder: (context, _) => SettingCard(
               topic: SecurityTopics.autoLock,
               key: Keys.autoLock,

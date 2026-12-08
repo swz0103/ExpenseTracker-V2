@@ -24,6 +24,7 @@ void main() {
   EncryptedDatabase? store;
 
   Clock clock() => FixedClock(UtcInstant(DateTime.utc(2026, 10, 4, 4)));
+  final day = DateTime.utc(2026, 10, 4);
 
   EncryptedDatabase open() {
     store?.close();
@@ -250,10 +251,10 @@ void main() {
     writeLegacy(open());
     final s = store!;
     final before = [for (final r in s.rows()) (r.shelf, r.id, r.body)];
-    void fails(EncryptedDatabase store, RowWriter w) =>
+    void fails(EncryptedDatabase store, RowWriter w, DateTime today) =>
         throw StateError('a later step fails');
     expect(
-      () => bringUpBook(s, steps: [...bookSteps, fails]),
+      () => bringUpBook(s, today: day, steps: [...bookSteps, fails]),
       throwsStateError,
     );
     expect([for (final r in s.rows()) (r.shelf, r.id, r.body)], before);
@@ -282,8 +283,16 @@ void main() {
     await loadCounting();
     expect(copies, 1);
     // A later step reaches a book already at this version, by itself.
-    bringUpBook(store!, steps: [...bookSteps, (s, w) => steps++]);
-    bringUpBook(store!, steps: [...bookSteps, (s, w) => steps++]);
+    bringUpBook(
+      store!,
+      today: day,
+      steps: [...bookSteps, (s, w, t) => steps++],
+    );
+    bringUpBook(
+      store!,
+      today: day,
+      steps: [...bookSteps, (s, w, t) => steps++],
+    );
     expect(steps, 1);
     expect(store!.meta(EncryptedDatabase.bookVersionKey), bookVersion + 1);
   });

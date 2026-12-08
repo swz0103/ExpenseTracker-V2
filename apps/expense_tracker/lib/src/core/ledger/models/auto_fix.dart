@@ -1,3 +1,7 @@
+// Exception to ledger words: the archived account book step 9 makes is
+// written as data, with its name (missingAccountName), as a new book's
+// first accounts are.
+
 /// What the book step of D153 put right by itself in a record of an old
 /// shape, kept so the person can see it and check it.
 enum AutoFixKind {
@@ -15,7 +19,8 @@ enum AutoFixKind {
   fee,
 
   /// A record naming an account the book does not keep moved to the
-  /// archived account kept for such records (JRN-09).
+  /// archived account kept for such records (JRN-09): [AutoFix.from] is
+  /// the account it named.
   moved,
 }
 
@@ -26,6 +31,7 @@ final class AutoFix {
     required this.kind,
     required this.on,
     this.made,
+    this.from,
   });
 
   /// The id of the record changed.
@@ -39,16 +45,21 @@ final class AutoFix {
   /// The id of a record made beside it, the fee's spending of [AutoFixKind.fee].
   final String? made;
 
+  /// The id of the account a record of [AutoFixKind.moved] named before
+  /// it was moved; null when not known (moved before it was kept, R112-3).
+  final String? from;
+
   @override
   bool operator ==(Object other) =>
       other is AutoFix &&
       other.entry == entry &&
       other.kind == kind &&
       other.on == on &&
-      other.made == made;
+      other.made == made &&
+      other.from == from;
 
   @override
-  int get hashCode => Object.hash(entry, kind, on, made);
+  int get hashCode => Object.hash(entry, kind, on, made, from);
 
   @override
   String toString() => 'AutoFix(${kind.name} $entry)';
@@ -57,6 +68,10 @@ final class AutoFix {
 /// The id of the archived account kept for records naming an account the
 /// book does not keep (JRN-09, D153).
 const missingAccountId = 'missing-accounts';
+
+/// The name of the archived account of [missingAccountId], written into
+/// the book as data with the account; 待檢查紀錄 names it by this too.
+const missingAccountName = '找不到的帳戶';
 
 /// How long a record put right by itself is shown for the person to check.
 const autoFixShownDays = 30;

@@ -5,7 +5,7 @@ import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:design/display/date.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:design/design_system.dart' show SettingCard;
@@ -25,7 +25,7 @@ void main() {
   setUpAll(loadFonts);
 
   late Ledger ledger;
-  late Preferences preferences;
+  late ReminderSettings preferences;
   late _Phone phone;
   late FakeCalendars calendars;
   late Directory directory;
@@ -35,7 +35,7 @@ void main() {
   setUp(() {
     ledger = demoLedger();
     // Budget warnings are on until turned off; here everything starts off.
-    preferences = Preferences()..update(budgetAlerts: false);
+    preferences = ReminderSettings()..update(budgetAlerts: false);
     phone = _Phone();
     calendars = FakeCalendars();
     directory = Directory.systemTemp.createTempSync('reminders-section-');
@@ -62,9 +62,7 @@ void main() {
             children: [
               // As 設定 does, drawn again as the preferences change.
               ListenableBuilder(
-                listenable: preferences.watch(const {
-                  PreferenceTopic.reminders,
-                }),
+                listenable: preferences.watch(const {ReminderTopic.reminders}),
                 builder: (context, _) => RemindersSection(
                   ledger: ledger,
                   notifier: notifications ? Notifier(phone, preferences) : null,
@@ -202,7 +200,7 @@ void main() {
   });
 
   test('F45: budget reminders start off, so turning them on asks', () {
-    expect(Preferences().budgetAlerts, isFalse);
+    expect(ReminderSettings().budgetAlerts, isFalse);
   });
 
   testWidgets('到期提醒\'s details list what falls due within the plan', (

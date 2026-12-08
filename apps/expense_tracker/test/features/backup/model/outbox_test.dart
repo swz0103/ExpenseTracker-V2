@@ -1,21 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/outbox.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late Directory directory;
-  late Preferences preferences;
+  late BackupSettings preferences;
   late List<bool> scheduled;
   var revision = 1;
   var written = 0;
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('outbox-');
-    preferences = Preferences();
+    preferences = BackupSettings();
     scheduled = [];
     revision = 1;
     written = 0;

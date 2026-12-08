@@ -1,5 +1,13 @@
 import java.util.Properties
 
+// The Flutter Gradle Plugin's own dependencies come on this classpath:
+// locked in app/buildscript-gradle.lockfile (see `dependencyLocking` below).
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -132,6 +140,42 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Dependency locking (CI-1): the versions every Android library resolves
+// to, direct and transitive, are kept in app/gradle.lockfile for what
+// ships (the release builds) and what the Kotlin tests run on (the debug
+// builds), and the plugins' in the buildscript lockfiles (here, android/
+// and settings). An update to any of them is then a reviewed change of
+// the lockfile, which Dependabot cannot slip by and the supply-chain scan
+// (osv-scanner) reads.
+//
+// Gradle checks a lockfile only once it exists (the default lock mode):
+// a build that resolves a version other than the locked one, or a library
+// the lockfile does not list, fails. The lockfiles are written where the
+// Flutter engine's own Maven repository can be reached, by
+// .github/workflows/gradle-locks.yml (run by hand, on a branch whose
+// Android dependencies changed, a Dependabot one too), which keeps them
+// as an artifact to commit and fails while they differ from the committed
+// ones. tooling/architecture_checks/test/gradle_locking_test.dart keeps
+// this set-up in place.
+//
+// Left out of the locks:
+// - io.flutter:*, the engine (libflutter.so, the embedding): its version
+//   is the engine's commit, set by the Flutter SDK the workflows pin, and
+//   which architectures come depends on --target-platform.
+// - -PlenientDependencyLocks=true: the emulator workflow adds
+//   integration_test to the debug build on purpose (emulator.yml), which
+//   brings test libraries no lockfile lists; it only warns there.
+val lockedClasspath = Regex("^\\w+(Debug|Release)RuntimeClasspath$")
+configurations.matching { lockedClasspath.matches(it.name) }.configureEach {
+    resolutionStrategy.activateDependencyLocking()
+}
+dependencyLocking {
+    ignoredDependencies.add("io.flutter:*")
+    if (providers.gradleProperty("lenientDependencyLocks").orNull == "true") {
+        lockMode.set(LockMode.LENIENT)
+    }
 }
 
 dependencies {

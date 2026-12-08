@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/app/first_screen.dart';
 import 'package:design/keys.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter/material.dart';
@@ -39,13 +39,13 @@ void main() {
       privacy: (_) async => step('privacy', null),
       preferences: (_) async => step(
         'preferences',
-        Preferences()..update(appearance: Appearance.dark),
+        SavedChoices()..app.update(appearance: Appearance.dark),
       ),
       compose: (f, device, privacy, preferences) => step(
         'compose',
         Text(
           'app device=$device privacy=$privacy '
-          'look=${preferences.appearance.name}',
+          'look=${preferences.app.appearance.name}',
         ),
       ),
       started: (f) => did.add('started ${f.path}'),

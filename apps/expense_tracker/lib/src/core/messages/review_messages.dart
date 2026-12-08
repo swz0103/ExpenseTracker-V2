@@ -53,7 +53,9 @@ abstract final class ReviewMessages {
   };
 
   /// A record kept in the archived 找不到的帳戶 (JRN-09).
-  static const movedProblem = '原本的帳戶找不到了，已先收進封存的「找不到的帳戶」';
+  /// The same whether or not the fix kept the account it named
+  /// (`AutoFix.from`): an id means nothing to the person.
+  static const movedProblem = '原本的帳戶已不存在，已先收進封存的「$missingAccountName」';
   static const movedAction = '移到其他帳戶';
 
   /// What the book step did, for [AutoFixKind] other than moved.

@@ -14,6 +14,25 @@ import '../models/models.dart';
 final class EntryLists<K> {
   EntryLists(this._lists, this._before);
 
+  /// The entries of [ordered], already in [before]'s order, under each
+  /// key [keysOf] gives them.
+  factory EntryLists.of(
+    Iterable<Entry> ordered,
+    Iterable<K> Function(Entry e) keysOf,
+    bool Function(Entry, Entry) before,
+  ) {
+    final by = <K, List<Entry>>{};
+    for (final e in ordered) {
+      for (final key in keysOf(e)) {
+        (by[key] ??= []).add(e);
+      }
+    }
+    return EntryLists({
+      for (final MapEntry(:key, :value) in by.entries)
+        key: List.unmodifiable(value),
+    }, before);
+  }
+
   /// Each list as made: never changed once made, handed out as a view.
   final Map<K, List<Entry>> _lists;
 

@@ -13,16 +13,22 @@
 abstract final class AppFiles {
   // ---- in the files directory ----
 
-  /// The settings (`Preferences`): the choices, nothing that names the
-  /// person.
+  /// The settings up to 0.22, in one file: the choices, nothing that names
+  /// the person. Moved into [settings] once, and never written since
+  /// (`StateFolder`).
   static const preferences = 'preferences.json';
 
-  /// The settings that could name the person (the Google account, the
-  /// backup folder, the budgets told of), sealed by the phone's Keystore.
+  /// The settings up to 0.22 that could name the person (the Google
+  /// account, the backup folder, the budgets told of), sealed by the
+  /// phone's Keystore. Moved and kept as [preferences] is.
   static const preferencesSealed = 'preferences.sealed';
 
+  /// The settings, a file or two for each feature (`StateFolder`): the
+  /// choices plain, what could name the person sealed by the Keystore.
+  static const settings = 'settings';
+
   /// What the background jobs need of the settings, and no more
-  /// (`PreferenceFiles.backgroundPlan`; BackupWorker.kt, UpdateWorker.kt).
+  /// (`BackgroundPlan.plan`; BackupWorker.kt, UpdateWorker.kt).
   static const background = 'background.json';
 
   /// What the home-screen widget shows (`HomeWidget`).
@@ -84,6 +90,7 @@ abstract final class AppFiles {
   static const all = <String, String>{
     'PREFERENCES': preferences,
     'PREFERENCES_SEALED': preferencesSealed,
+    'SETTINGS': settings,
     'BACKGROUND': background,
     'WIDGET': widget,
     'RECEIPTS': receipts,

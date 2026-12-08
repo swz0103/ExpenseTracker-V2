@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/messages/backup_messages.dart';
-import '../../../core/platform/preferences.dart';
+import 'backup_settings.dart';
 import 'drive_backup.dart';
 import '../../../core/time/app_clock.dart';
 import 'backup_rules.dart';
@@ -26,7 +26,7 @@ final class DriveSync extends ChangeNotifier {
   }) : _clock = clock ?? AppClock.now;
 
   final DriveBackup _drive;
-  final Preferences _preferences;
+  final BackupSettings _preferences;
   final Future<void> Function(
     Future<void> Function(File file) use, {
     bool withPhotos,
@@ -56,7 +56,7 @@ final class DriveSync extends ChangeNotifier {
   /// The backups carry the receipt photos too.
   bool get photos => _preferences.drivePhotos;
 
-  /// Backups with the photos wait for Wi-Fi ([Preferences.photosOnWifi]).
+  /// Backups with the photos wait for Wi-Fi ([BackupSettings.photosOnWifi]).
   bool get photosOnWifi => _preferences.photosOnWifi;
 
   /// Lets backups with the photos go up on any network, or only on Wi-Fi.

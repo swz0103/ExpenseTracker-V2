@@ -36,6 +36,9 @@ import 'package:design/spacing.dart';
 
 import '../core/time/app_clock.dart';
 import '../core/platform/preferences.dart';
+import '../features/backup/model/backup_settings.dart';
+import '../features/overview/model/overview_settings.dart';
+import '../features/reminders/model/reminder_settings.dart';
 
 /// 設定與資料: a search box for any setting by name, the main card saying
 /// when the ledger was last backed up and which ways are on (gold after
@@ -88,13 +91,13 @@ class SettingsPage extends StatelessWidget {
         }),
         // The cards say the look chosen, the reminders on, how the backups
         // stand; 外觀與操作 says the widget's figures and the discount.
-        ?preferences?.watch(const {
-          PreferenceTopic.look,
-          PreferenceTopic.reminders,
-          PreferenceTopic.phoneBackup,
-          PreferenceTopic.driveBackup,
-          PreferenceTopic.homeWidget,
+        ?preferences?.app.watch(const {PreferenceTopic.look}),
+        ?preferences?.reminders.watch(const {ReminderTopic.reminders}),
+        ?preferences?.backup.watch(const {
+          BackupTopic.phoneBackup,
+          BackupTopic.driveBackup,
         }),
+        ?preferences?.overview.watch(const {OverviewTopic.homeWidget}),
         ?services.drive,
         ?services.phone,
       ]),
@@ -159,7 +162,7 @@ class SettingsPage extends StatelessWidget {
     final every = BackupRules.rhythm(
       drive: linked,
       phone: folder,
-      phoneDaily: services.preferences?.phoneDaily ?? false,
+      phoneDaily: services.preferences?.backup.phoneDaily ?? false,
     );
     final stale =
         latest != null &&
@@ -232,7 +235,7 @@ class SettingsPage extends StatelessWidget {
           glyph: Glyph.moon,
           color: SettingsColors.appearance,
           title: '外觀與操作',
-          detail: preferences.appearance.label,
+          detail: preferences.app.appearance.label,
           onTap: () => _open(SettingsDestination.appearance),
         ),
       _Row(
@@ -290,7 +293,7 @@ class SettingsPage extends StatelessWidget {
             backupManager: backupManager,
             drive: services.drive,
             phone: services.phone,
-            preferences: preferences,
+            preferences: preferences?.backup,
           ),
       ],
       // The module's cards (ShellPoints.settings), given the app's book
@@ -308,13 +311,14 @@ class SettingsPage extends StatelessWidget {
         SecuritySection(
           backupManager: backupManager,
           privacy: services.privacy,
-          preferences: preferences,
+          preferences: preferences?.lock,
         ),
       ],
       SettingsDestination.appearance => [
         if (preferences != null)
           AppearanceSection(
-            preferences: preferences,
+            preferences: preferences.app,
+            overview: preferences.overview,
             book: ledger.settings,
             setBroker: ledger.settingsCommands.setBroker,
             bookChanges: ledger.watch(const {}),

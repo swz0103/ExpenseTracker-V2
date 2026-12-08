@@ -60,7 +60,7 @@ void main() {
       for (final i in items)
         if (i['status'] == 'scattered') i,
     ];
-    expect(scattered, hasLength(23));
+    expect(scattered, hasLength(22));
     for (final i in scattered) {
       final plan = i['plan'];
       expect(plan, isA<String>(), reason: '${i['id']} has no plan');
