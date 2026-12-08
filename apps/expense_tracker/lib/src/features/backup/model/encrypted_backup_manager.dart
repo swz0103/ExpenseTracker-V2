@@ -172,7 +172,9 @@ final class EncryptedBackupManager implements BackupManager {
     return file.path;
   }
 
-  /// What a backup's file name starts with, before the time it was taken.
+  /// What a backup's file name starts with, before the time it was taken
+  /// (`BackupWords.phoneNameStart` finds them): a mark, not
+  /// `Words.appName`, that stays as it is whatever the app is called.
   static const _backupName = '記帳本';
 
   /// The backups being written, one after another: two at once could take

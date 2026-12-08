@@ -70,7 +70,8 @@ abstract final class ReportWords {
   static const pictureNotSaved = '沒有存成圖片';
 
   /// The file a report saved as a picture is named, by its period.
-  static String pictureName(String period) => '記帳本-報表-$period.png';
+  static String pictureName(String period) =>
+      '${Words.fileNameStart}報表-$period.png';
   static const tapCategory = '點分類看紀錄';
   static const nothingInPeriod = '這段時間沒有紀錄';
   static const monthlyAverage = '平均每月支出';

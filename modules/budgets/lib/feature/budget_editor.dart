@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:ledger_budgets/model/words.dart';
 import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
@@ -57,7 +58,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   Future<void> _calculate() async {
     final value = await widget.book.looks.calculator(
       context,
-      title: '每月額度',
+      title: BudgetWords.monthlyLimit,
       initial: _limit,
       color: AppColors.accent,
     );
@@ -117,7 +118,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             ),
             const SizedBox(height: Space.s4),
             const Text(
-              '用到幾成時提醒',
+              BudgetWords.warnAt,
               style: TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: FontWeight.w700,
@@ -176,7 +177,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                total ? '總預算' : name,
+                total ? BudgetWords.total : name,
                 style: TextStyle(
                   fontSize: TextSize.large,
                   fontWeight: FontWeight.w800,
@@ -184,9 +185,9 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                 ),
               ),
               Text(switch (scope) {
-                BudgetScope.all => '這個月所有支出',
-                BudgetScope.tag => '標籤額度',
-                BudgetScope.category => '分類額度',
+                BudgetScope.all => BudgetWords.allSpending,
+                BudgetScope.tag => BudgetWords.tagLimit,
+                BudgetScope.category => BudgetWords.categoryLimit,
               }, style: TextStyle(fontSize: TextSize.small, color: ink)),
             ],
           ),
@@ -196,7 +197,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             color: AppColors.white,
             borderRadius: BorderRadius.circular(Radii.large),
             child: IconButton(
-              tooltip: '刪除額度',
+              tooltip: BudgetWords.deleteLimit,
               // Told with 復原, not asked first (D82).
               onPressed: () {
                 final undo = widget.book.removeBudget(name);
@@ -222,7 +223,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '每月額度',
+          BudgetWords.monthlyLimit,
           style: TextStyle(
             fontSize: TextSize.small,
             fontWeight: FontWeight.w700,
@@ -230,7 +231,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
           ),
         ),
         widget.book.looks.amountTap(
-          label: '每月額度 $_limit',
+          label: BudgetWords.monthlyLimitIs('$_limit'),
           onTap: _calculate,
           child: Text.rich(
             TextSpan(
@@ -268,7 +269,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         Text.rich(
           TextSpan(
             children: [
-              const TextSpan(text: '這個月已用 '),
+              const TextSpan(text: BudgetWords.usedThisMonth),
               TextSpan(
                 text: widget.book.money(used),
                 style: const TextStyle(fontWeight: FontWeight.w800),
@@ -278,7 +279,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
           style: TextStyle(fontSize: TextSize.small, color: ink),
         ),
         Text(
-          '$_warning% 時提醒',
+          BudgetWords.warnAtPercent(_warning),
           style: TextStyle(fontSize: TextSize.small, color: ink),
         ),
       ],
@@ -340,20 +341,20 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '沒用完的留到下個月',
+                BudgetWords.carryOver,
                 style: TextStyle(
                   fontSize: TextSize.body,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text('上個月剩的，加到這個月的額度', style: mutedSmall),
+              Text(BudgetWords.carryOverHint, style: mutedSmall),
             ],
           ),
         ),
         TickSwitch(
           value: _carry,
           color: AppColors.accent,
-          label: '沒用完的留到下個月',
+          label: BudgetWords.carryOver,
           onChanged: (on) => setState(() => _carry = on),
         ),
       ],

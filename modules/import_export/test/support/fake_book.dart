@@ -159,6 +159,21 @@ final class FakeBook implements ImportBook {
     if (entry.parts.isNotEmpty && parts != entry.amount) {
       return SplitTotalMismatch(entry.amount - parts);
     }
+    // The book's rules of a transfer that need its accounts, which the
+    // import leaves to the book (review 101, R101-3).
+    Account? named(String? id) =>
+        [...accounts, ...opening].where((a) => a.id == id).firstOrNull;
+    final from = named(entry.account);
+    final to = named(entry.to);
+    if (entry.type == EntryType.transfer) {
+      if (from?.kind == AccountKind.card) return const CardTransferOut();
+      if (entry.fee > 0 && from != null && from.currency != homeCode) {
+        return const ForeignTransferFee();
+      }
+      if (to?.kind == AccountKind.card && entry.fee > 0) {
+        return const CardPaymentFee();
+      }
+    }
     final issues = entryShapeIssues(entry);
     return issues.isEmpty ? null : issues.first;
   }

@@ -21,7 +21,8 @@ abstract final class ReminderMessages {
 
   /// What starts the last line of each event the app writes into a
   /// calendar, before its key (`CalendarSync.mark`); the person sees it
-  /// there, and the events already written carry it.
+  /// there, and the events already written carry it. A mark, not
+  /// `Words.appName`: it stays as it is whatever the app is called.
   static const calendarMark = '記帳本#';
   static const testText = '提醒會像這樣出現';
 

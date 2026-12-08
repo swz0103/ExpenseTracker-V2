@@ -1,3 +1,4 @@
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/ledger/ledger.dart';
@@ -388,7 +389,7 @@ class _AppIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '記帳本',
+      label: Words.appName,
       child: GestureDetector(
         onTap: onTap,
         child: Column(
@@ -400,7 +401,7 @@ class _AppIcon extends StatelessWidget {
             ),
             const SizedBox(height: Space.s2),
             const Text(
-              '記帳本',
+              Words.appName,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: TextSize.caption,
