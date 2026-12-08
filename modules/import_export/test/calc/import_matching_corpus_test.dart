@@ -49,6 +49,118 @@ void main() {
       if (reading == null) expect(found.skipped, 0);
     });
   }
+  // R110-1: a 類型 column blank on some lines, or on all of them, asks
+  // too; the answer reads the blank lines only, a typed line as typed. As
+  // spending, the -40 at the shop takes back its 120 (D139).
+  for (final (name, rows, reading, expected) in [
+    (
+      'partly blank, not answered',
+      ['2026-10-04,,120', '2026-10-04,支出,80', '2026-10-04,,-40'],
+      null,
+      <String>[],
+    ),
+    (
+      'partly blank, as spending',
+      ['2026-10-04,,120', '2026-10-04,支出,80', '2026-10-04,,-40'],
+      UntypedReading.spending,
+      ['new expense', 'new expense', 'refund of line 2'],
+    ),
+    (
+      'partly blank, as income',
+      ['2026-10-04,,120', '2026-10-04,支出,80', '2026-10-04,,-40'],
+      UntypedReading.income,
+      ['new income', 'new expense', 'new expense'],
+    ),
+    (
+      'all blank, as spending',
+      ['2026-10-04,,120', '2026-10-04,,-40'],
+      UntypedReading.spending,
+      ['new expense', 'refund of line 2'],
+    ),
+    (
+      'all blank, as income',
+      ['2026-10-04,,120', '2026-10-04,,-40'],
+      UntypedReading.income,
+      ['new income', 'new expense'],
+    ),
+  ]) {
+    test('R110-1 a blank 類型, $name', () {
+      final found = importCsv(
+        FakeBook(),
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '${[for (final r in rows) '$r,現金,飲食日常,麵店'].join('\n')}\n',
+        fallback: 'cash',
+        reading: reading,
+      );
+      expect(found.untyped, isTrue);
+      expect([
+        for (final e in found.entries)
+          e.refundOf != null
+              ? 'refund of line ${found.lineOf(found.entries.indexWhere((x) => x.id == e.refundOf))}'
+              : 'new ${e.type.name}',
+      ], expected);
+    });
+  }
+
+  // R110-2: the same file with no 類型, read again with the other answer:
+  // each line the book holds the other way round is asked, unticked.
+  for (final (first, then) in [
+    (UntypedReading.income, UntypedReading.spending),
+    (UntypedReading.spending, UntypedReading.income),
+  ]) {
+    test('R110-2 read as $first, then as $then', () {
+      const text =
+          '日期,金額,帳戶,分類,商家\n'
+          '2026-10-04,120,現金,飲食日常,麵店\n'
+          '2026-10-04,-30,現金,飲食日常,麵店\n'
+          '2026-10-04,-70,現金,飲食日常,沒來過\n';
+      final book = FakeBook();
+      final once = importCsv(book, text, fallback: 'cash', reading: first);
+      book.entries.addAll(once.entries);
+      final again = importCsv(book, text, fallback: 'cash', reading: then);
+      expect(again.entries, hasLength(3));
+      for (final e in again.entries) {
+        expect(again.doubtful[e.id]?.reason, importOtherWayInBookWords);
+        expect(again.ticked, isNot(contains(e.id)));
+      }
+      // The same answer again: each in the book, asked nothing.
+      final same = importCsv(book, text, fallback: 'cash', reading: first);
+      expect(same.entries, isEmpty);
+      expect(same.skipped, 3);
+    });
+  }
+
+  // R110-6: the lines with no 類型 counted as D139 counts a signed file;
+  // a typed 支出 is not one of them.
+  for (final (text, mostly) in [
+    (
+      '日期,類型,金額\n2026-10-01,,-1\n2026-10-02,,-2\n'
+          '2026-10-03,,-3\n2026-10-04,,4\n',
+      true,
+    ),
+    (
+      '日期,類型,金額\n2026-10-01,,-1\n2026-10-02,,-2\n'
+          '2026-10-03,支出,-3\n2026-10-04,,4\n',
+      false,
+    ),
+    ('日期,金額\n2026-10-01,-1\n2026-10-02,2\n2026-10-03,3\n', false),
+  ]) {
+    test('R110-6 mostly negative: $mostly for ${text.split('\n')[1]}', () {
+      for (final reading in UntypedReading.values) {
+        final found = importCsv(
+          FakeBook(),
+          text,
+          fallback: 'cash',
+          reading: reading,
+        );
+        expect(found.untypedMostlyNegative, mostly);
+      }
+      // Not asked yet: nothing read, nothing said.
+      final asked = importCsv(FakeBook(), text, fallback: 'cash');
+      expect(asked.untypedMostlyNegative, isFalse);
+    });
+  }
+
   test('D155 a file with a 類型 column is never asked', () {
     final found = importCsv(
       FakeBook(),

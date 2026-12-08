@@ -85,8 +85,21 @@ class _ImportPageState extends State<ImportPage> {
   /// its lines are flagged anew (review 80, 5).
   final _leftAsDoubtful = <int>{};
 
-  /// The lines decided on (D147), by entry id, booked as spending.
-  final _otherWay = <String>{};
+  /// The lines decided on (D147), by their line in the file, booked the
+  /// other way: by line, as [_left], so a read again keeps them (review
+  /// 110, R110-7).
+  final _otherWay = <int>{};
+
+  /// The lines the person ticked, unticked or read the other way
+  /// themselves: kept as decided when the file is read again for another
+  /// 沒填帳戶時 account (review 110, R110-7).
+  final _decided = <int>{};
+
+  /// The ids of [found]'s entries on the lines read the other way.
+  Set<String> _otherWayIn(Import found) => {
+    for (final (i, e) in found.entries.indexed)
+      if (_otherWay.contains(found.lineOf(i))) e.id,
+  };
 
   Color get _color => widget.invoices ? _invoiceColor : _csvColor;
 
@@ -107,38 +120,64 @@ class _ImportPageState extends State<ImportPage> {
   /// not shown.
   var _reading = 0;
 
+  /// What was read of a file with no 類型, focused once answered, so a
+  /// screen reader lands on it (review 110, R110-5).
+  final _readFocus = FocusNode(debugLabel: 'importUntypedRead');
+
+  @override
+  void dispose() {
+    _readFocus.dispose();
+    super.dispose();
+  }
+
   /// Reads [_text] again; [keepLeft] keeps the lines the person unticked,
   /// as a flip of the reading does (the same lines, read the other way:
-  /// review 73 #5, by line: review 83, 3).
-  Future<void> _read({bool keepLeft = false}) async {
+  /// review 73 #5, by line: review 83, 3); [keepDecided] keeps every line
+  /// the person decided on, a D147 one read the other way included, as
+  /// another 沒填帳戶時 account reads the same lines (review 110, R110-7).
+  /// A file that cannot be read is said so and recorded (R110-8).
+  Future<void> _read({bool keepLeft = false, bool keepDecided = false}) async {
     final book = widget.book.importBook();
     final looks = widget.book.looks;
     final reading = ++_reading;
-    final found = widget.invoices
-        ? importInvoices(book, _text, account: _account)
-        : await importCsvApart(
-            book,
-            _text,
-            fallback: _account,
-            signs: _signs,
-            reading: _untyped,
-            apart: looks.readApart,
-            due: looks.sliceDue(),
-          );
+    final Import found;
+    try {
+      found = widget.invoices
+          ? importInvoices(book, _text, account: _account)
+          : await importCsvApart(
+              book,
+              _text,
+              fallback: _account,
+              signs: _signs,
+              reading: _untyped,
+              apart: looks.readApart,
+              due: looks.sliceDue(),
+            );
+    } on Object catch (error) {
+      // Kept in the app's error log by looks.record (ErrorLog.record).
+      looks.record(importReadingWhatWords, error);
+      if (mounted) showNote(context, importUnreadableFileWords);
+      return;
+    }
     if (!mounted || reading != _reading) return;
     setState(() {
-      if (keepLeft) {
+      if (keepLeft || keepDecided) {
         _left.removeAll(_leftAsDoubtful);
       } else {
         _left.clear();
       }
       _leftAsDoubtful.clear();
-      _otherWay.clear();
+      if (!keepDecided) {
+        _otherWay.clear();
+        _decided.clear();
+      }
       for (final (i, e) in found.entries.indexed) {
+        final line = found.lineOf(i);
         if (found.doubtful.containsKey(e.id) &&
             !found.ticked.contains(e.id) &&
-            _left.add(found.lineOf(i))) {
-          _leftAsDoubtful.add(found.lineOf(i));
+            !_decided.contains(line) &&
+            _left.add(line)) {
+          _leftAsDoubtful.add(line);
         }
       }
       _found = found;
@@ -168,7 +207,7 @@ class _ImportPageState extends State<ImportPage> {
       read = await files.readFile();
     } on Object catch (error) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
-      looks.record('讀取匯入檔', error);
+      looks.record(importReadingWhatWords, error);
       if (mounted) {
         showNote(
           context,
@@ -206,13 +245,14 @@ class _ImportPageState extends State<ImportPage> {
     );
     if (picked == null || !mounted) return;
     _account = picked;
-    await _read();
+    // The same lines, on another account: every decision kept (R110-7).
+    await _read(keepDecided: true);
   }
 
   /// What is ticked of what was read.
   Import? get _chosen {
     // Each line the person decides on read the way chosen (D147).
-    final found = _found?.readOtherWay(_otherWay);
+    final found = _found?.readOtherWay(_otherWayIn(_found!));
     if (found == null) return null;
     return found.only({
       for (var i = 0; i < found.entries.length; i++)
@@ -283,6 +323,7 @@ class _ImportPageState extends State<ImportPage> {
       final found = _found!;
       final line = found.lineOf(index);
       _leftAsDoubtful.remove(line);
+      _decided.add(line);
       if (ticked) {
         _left.add(line);
         for (final refund in found.refundsOfPlace(index)) {
@@ -299,8 +340,9 @@ class _ImportPageState extends State<ImportPage> {
 
   /// Books the line of [id] the other way, and ticks it (D147).
   void _flipLine(String id, int index) => setState(() {
-    if (!_otherWay.remove(id)) _otherWay.add(id);
     final line = _found!.lineOf(index);
+    if (!_otherWay.remove(line)) _otherWay.add(line);
+    _decided.add(line);
     _left.remove(line);
     _leftAsDoubtful.remove(line);
   });
@@ -387,7 +429,7 @@ class _ImportPageState extends State<ImportPage> {
   /// each entry under its day, the latest first.
   Widget _preview(Import found) {
     final chosen = _chosen!;
-    final shown = found.readOtherWay(_otherWay);
+    final shown = found.readOtherWay(_otherWayIn(found));
     final days = groupByDay(
       shown.entries.indexed,
       (indexed) => indexed.$2.date,
@@ -407,7 +449,7 @@ class _ImportPageState extends State<ImportPage> {
         _summary(found, chosen.totals((id) => _book.account(id).currency)),
         // A file with no 類型 column: what its positive amounts are, asked
         // first (D155); once said, a tap reads it the other way.
-        if (found.untyped) _untypedChoice(found.reading),
+        if (found.untyped) _untypedChoice(found),
         // A caption under the card: how the file's 支出 were read (D139).
         // A tap reads them the other way and reads the file again.
         if (found.signsWords case final s?)
@@ -478,20 +520,23 @@ class _ImportPageState extends State<ImportPage> {
                   ),
                 ),
                 Text(
-                  countOf(found.entries.length, CountUnit.entries),
+                  found.untyped && found.reading == null
+                      ? importUntypedWaitingWords(found.waiting)
+                      : countOf(found.entries.length, CountUnit.entries),
                   style: const TextStyle(
                     fontSize: TextSize.figure,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                Text(
-                  '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.book.moneySigned(value) : widget.book.orDots('${value < 0 ? '−' : '+'}'
-                          '${amountIn(value.abs(), key)}')].join('、')}',
-                  style: TextStyle(
-                    fontSize: TextSize.body,
-                    color: deepOf(color),
+                if (!found.untyped || found.reading != null)
+                  Text(
+                    '合計 ${[for (final MapEntry(:key, :value) in totals.entries) key == homeCode ? widget.book.moneySigned(value) : widget.book.orDots('${value < 0 ? '−' : '+'}'
+                            '${amountIn(value.abs(), key)}')].join('、')}',
+                    style: TextStyle(
+                      fontSize: TextSize.body,
+                      color: deepOf(color),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -604,30 +649,51 @@ class _ImportPageState extends State<ImportPage> {
   /// The question of a file with no 類型 column (D155), or, answered,
   /// what it was read as and the offer to read it the other way: each
   /// reads the file again, through the one matching of its lines.
-  Widget _untypedChoice(UntypedReading? reading) {
-    void read(UntypedReading as) {
+  Widget _untypedChoice(Import found) {
+    final reading = found.reading;
+    // The unticked lines kept, the same lines read the other way, as the
+    // D139 flip keeps them (review 110, R110-3).
+    Future<void> read(UntypedReading as) async {
       _untyped = as;
-      _read();
+      await _read(keepLeft: true);
+      if (mounted) _readFocus.requestFocus();
     }
 
+    const style = TextStyle(
+      fontSize: TextSize.body,
+      fontWeight: FontWeight.w700,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: Space.s2),
-        Text(
-          reading == null
-              ? importUntypedQuestionWords
-              : importUntypedReadWords(reading),
-          style: const TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w700,
+        // The question a heading; once answered, what was read is said
+        // as it changes (review 110, R110-5).
+        if (reading == null)
+          Semantics(
+            header: true,
+            child: const Text(importUntypedQuestionWords, style: style),
+          )
+        else
+          Focus(
+            focusNode: _readFocus,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(importUntypedReadWords(reading), style: style),
+            ),
           ),
-        ),
+        // Read as spending, a file mostly of negative amounts: likely
+        // the other way round (review 110, R110-6).
+        if (reading == UntypedReading.spending && found.untypedMostlyNegative)
+          Text(
+            importUntypedCautionWords,
+            style: TextStyle(fontSize: TextSize.small, color: deepOf(_color)),
+          ),
         if (reading == null)
           Wrap(
             children: [
-              for (final as in UntypedReading.values)
-                SmallLink(importUntypedAnswerWords(as), () => read(as)),
+              for (final answer in UntypedReading.values)
+                SmallLink(importUntypedAnswerWords(answer), () => read(answer)),
             ],
           )
         else

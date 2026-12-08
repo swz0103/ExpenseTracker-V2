@@ -124,6 +124,9 @@ final class FakeLooks {
   /// What writing an export apart throws, when anything.
   Error? writeError;
 
+  /// What reading an import apart throws, when anything.
+  Error? readError;
+
   ImportLooks get looks => ImportLooks(
     ensureAccount: (context, book) async {
       log.add('ensure');
@@ -161,7 +164,10 @@ final class FakeLooks {
     entryTone: (entry) => const Color(0xFF000000),
     boardTooOld: 'too old',
     fileTooLarge: (error) => error is TooLarge ? error.maxBytes : null,
-    readApart: (text) async => readCsvText(text),
+    readApart: (text) async {
+      if (readError case final error?) throw error;
+      return readCsvText(text);
+    },
     sliceDue: () =>
         () => false,
     writeApart: (export) async {

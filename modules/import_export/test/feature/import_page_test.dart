@@ -11,7 +11,8 @@ import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/feature/import_looks.dart';
 import 'package:ledger_import_export/feature/import_page.dart';
 import 'package:ledger_import_export/model/import_reads.dart';
-import 'package:ledger_import_export/calc/import_file.dart' show UntypedReading;
+import 'package:ledger_import_export/calc/import_file.dart'
+    show UntypedReading, readApartFrom;
 import 'package:ledger_import_export/model/words.dart';
 
 import '../support/fake_book.dart';
@@ -612,4 +613,138 @@ void main() {
       [EntryType.income, EntryType.expense],
     );
   });
+
+  group('review 110: a file with no 類型', () {
+    const untyped =
+        '日期,金額,商家\n'
+        '2026-10-04,120,麵店\n'
+        '2026-10-05,80,飯店\n';
+
+    Future<void> pasted(WidgetTester tester, String text) async {
+      clipboard(tester, text);
+      await tester.pumpWidget(opener(made()));
+      await tap(tester, 'open');
+      await tap(tester, '貼上');
+    }
+
+    testWidgets('R110-3: 改成… keeps the lines unticked', (tester) async {
+      await pasted(tester, untyped);
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      await tap(tester, '麵店');
+      expect(find.text('匯入 1 筆'), findsOneWidget);
+      await tap(tester, importUntypedOtherWords(UntypedReading.spending));
+      expect(find.text('匯入 1 筆'), findsOneWidget);
+      await tap(tester, '匯入 1 筆');
+      expect(
+        [for (final e in book.entries) (e.merchant, e.type)],
+        [('飯店', EntryType.income)],
+      );
+    });
+
+    testWidgets('R110-4: while asked, the card counts the lines waiting, '
+        'with no total', (tester) async {
+      await pasted(tester, untyped);
+      expect(find.text(importUntypedWaitingWords(2)), findsOneWidget);
+      expect(find.text('0 筆'), findsNothing);
+      expect(find.textContaining('合計'), findsNothing);
+      await tap(tester, importUntypedAnswerWords(UntypedReading.income));
+      expect(find.textContaining('合計'), findsOneWidget);
+    });
+
+    testWidgets('R110-4: a file of only its head asks nothing', (tester) async {
+      await pasted(tester, '日期,金額,商家\n');
+      expect(find.text(importUntypedQuestionWords), findsNothing);
+    });
+
+    testWidgets('R110-5: the question is a heading; the answer is focused '
+        'and said', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pasted(tester, untyped);
+      expect(
+        tester.getSemantics(find.text(importUntypedQuestionWords)),
+        isSemantics(isHeader: true),
+      );
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      final said = find.text(importUntypedReadWords(UntypedReading.spending));
+      expect(tester.getSemantics(said), isSemantics(isLiveRegion: true));
+      expect(
+        FocusManager.instance.primaryFocus?.debugLabel,
+        'importUntypedRead',
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('R110-6: 正數是支出 on a file mostly negative is cautioned', (
+      tester,
+    ) async {
+      await pasted(
+        tester,
+        '日期,金額,商家\n'
+        '2026-10-01,-120,甲\n'
+        '2026-10-02,-80,乙\n'
+        '2026-10-03,-60,丙\n'
+        '2026-10-04,45,丁\n',
+      );
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      expect(find.text(importUntypedCautionWords), findsOneWidget);
+      await tap(tester, importUntypedOtherWords(UntypedReading.spending));
+      expect(find.text(importUntypedCautionWords), findsNothing);
+    });
+
+    testWidgets('R110-6: a file mostly positive is not cautioned', (
+      tester,
+    ) async {
+      await pasted(tester, untyped);
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      expect(find.text(importUntypedCautionWords), findsNothing);
+    });
+  });
+
+  testWidgets('review 110, R110-7: another 沒填帳戶時 account keeps the '
+      'lines unticked and those read the other way', (tester) async {
+    clipboard(
+      tester,
+      '日期,類型,金額,分類,商家\n'
+      '2026-10-01,支出,-300,飲食日常,早餐店\n'
+      '2026-10-02,支出,-80,飲食日常,麵店\n'
+      '2026-10-03,支出,-60,飲食日常,飯店\n'
+      '2026-10-04,支出,45,飲食日常,測試小舖\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    await tap(tester, importReadAsWords(spending: true));
+    // Below the fold, the rows newest first.
+    await tester.ensureVisible(find.text('麵店', skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tap(tester, '麵店');
+    expect(find.text('匯入 3 筆'), findsOneWidget);
+    looks.account = 'card';
+    await tester.ensureVisible(find.text('現金 ›', skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tap(tester, '現金 ›');
+    expect(find.text('國泰卡 ›'), findsOneWidget);
+    expect(find.text('匯入 3 筆'), findsOneWidget);
+    await tap(tester, '匯入 3 筆');
+    expect(
+      book.entries.singleWhere((e) => e.merchant == '測試小舖').type,
+      EntryType.expense,
+    );
+    expect(book.entries.map((e) => e.merchant), isNot(contains('麵店')));
+    expect(book.entries.every((e) => e.account == 'card'), isTrue);
+  });
+
+  testWidgets('review 110, R110-8: a file that fails to read apart is said '
+      'and recorded', (tester) async {
+    looks.readError = StateError('isolate');
+    clipboard(tester, longFile);
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.text(importUnreadableFileWords), findsOneWidget);
+    expect(looks.log, contains('record 讀取匯入檔'));
+  });
 }
+
+/// A file long enough to be read apart.
+final longFile = '日期,金額,商家\n${'2026-10-04,120,麵店\n' * (readApartFrom ~/ 16)}';

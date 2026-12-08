@@ -74,7 +74,20 @@ void main() {
         _ => junk(r, 60),
       };
       final ledger = demoLedger();
-      final found = importCsv(importBookOf(ledger), text, fallback: 'bank');
+      var found = importCsv(importBookOf(ledger), text, fallback: 'bank');
+      // Lines with no 類型 wait for the person's answer (D155): nothing
+      // read; then read as one of the two answers.
+      UntypedReading? reading;
+      if (found.untyped) {
+        expect(found.entries, isEmpty, reason: 'case $i');
+        reading = UntypedReading.values[i % 2];
+        found = importCsv(
+          importBookOf(ledger),
+          text,
+          fallback: 'bank',
+          reading: reading,
+        );
+      }
       final accounts = {
         for (final a in ledger.accounts.all) a.id,
         for (final a in found.accounts) a.id,
@@ -108,7 +121,12 @@ void main() {
         expect(found.problems, hasLength(found.skipped), reason: 'case $i');
       }
       addImport(ledger.entryCommands, found);
-      final again = importCsv(importBookOf(ledger), text, fallback: 'bank');
+      final again = importCsv(
+        importBookOf(ledger),
+        text,
+        fallback: 'bank',
+        reading: reading,
+      );
       if (found.entries.isNotEmpty) {
         expect(
           again.entries.length,
