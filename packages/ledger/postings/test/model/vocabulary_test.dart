@@ -53,12 +53,17 @@ void main() {
         Fixed.currencyTrading,
         Fixed.realisedGains,
         Fixed.dividends,
+        Fixed.reconciliations,
         Fixed.outOfHoldings,
       ],
     );
     expect(
       [for (final a in Fixed.all) a.inFlowReports],
-      [true, true, true, false, true, true],
+      [true, true, true, false, true, true, true],
+    );
+    expect(
+      Fixed.all.firstWhere((a) => a.id == Fixed.reconciliations).cls,
+      AccountClass.equity,
     );
     expect(Owners.legacy, isNot(Owners.accounts));
   });
