@@ -28,6 +28,20 @@ void main() {
 
     final plain = ComposeDraft.read(ComposeDraft(entry, null).toJson())!;
     expect((plain.receipt, plain.lent), (null, null));
+    expect(plain.picked, isEmpty);
+    // What the person picked comes back picked (review 109, R109-4); a
+    // name this version does not know is left out.
+    final picked = ComposeDraft(entry, null, null, null, {
+      DraftPick.account,
+      DraftPick.category,
+    });
+    expect(ComposeDraft.read(picked.toJson())!.picked, {
+      DraftPick.account,
+      DraftPick.category,
+    });
+    final later = jsonDecode(picked.toJson()) as Map<String, Object?>;
+    later['picked'] = ['account', 'later'];
+    expect(ComposeDraft.read(jsonEncode(later))!.picked, {DraftPick.account});
   });
 
   test('a draft left on 今天 follows today when reopened (ENT-16)', () {
