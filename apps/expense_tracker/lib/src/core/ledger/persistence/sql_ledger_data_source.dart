@@ -15,6 +15,7 @@ import 'package:core/app_core.dart';
 import 'package:core/constants/retention.dart';
 import 'package:core/foundation_values.dart';
 import 'package:core/money/amount_parser.dart' show parseDecimal;
+import 'package:core/time/work_slice.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:domain/investments.dart'
     show DoubtedFigure, doubtsStanding, takesFetched;
@@ -671,7 +672,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   }
 
   /// Writes [batch] on a worker isolate (DAT-03): its rows are made here a
-  /// slice at a time, the screen drawn between slices ([_slice]), then
+  /// slice at a time, the screen drawn between slices ([workSlice]), then
   /// kept in one transaction apart; what this notes of them follows once
   /// they are kept, a slice at a time too.
   Future<void> _writeApart(WriteBatch batch) async {
@@ -679,7 +680,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     final after = <void Function()>[];
     final watch = Stopwatch()..start();
     Future<void> breathe() async {
-      if (watch.elapsed < _slice) return;
+      if (watch.elapsed < workSlice) return;
       await Future<void>.delayed(Duration.zero);
       watch.reset();
     }
@@ -711,12 +712,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       await breathe();
     }
   }
-
-  /// The longest the screen is kept waiting while the rows of a change
-  /// written apart are made: half a frame at 60 frames a second.
-  // Exception to the motion scale: a share of a frame's time, not a
-  // movement.
-  static const _slice = Duration(milliseconds: 8);
 
   /// The rows [batch] puts in place, moves and drops, handed to [put],
   /// [move] and [drop] in the order they are written, a record at a time:

@@ -158,6 +158,19 @@ void main() {
     expect(BoundedHttps.headersFor(headers, sameOrigin: true), headers);
   });
 
+  test('Drive and the update share one client: one wait to connect and '
+      'when idle (R115-6)', () {
+    final plain = BoundedHttps.client();
+    final named = BoundedHttps.client(userAgent: 'ExpenseTracker');
+    addTearDown(plain.close);
+    addTearDown(named.close);
+    for (final client in [plain, named]) {
+      expect(client.connectionTimeout, BoundedHttps.connectionWait);
+      expect(client.idleTimeout, BoundedHttps.connectionWait);
+    }
+    expect(named.userAgent, 'ExpenseTracker');
+  });
+
   test('the first origin is sent every header, Proxy-Authorization among '
       'them', () async {
     final seen = <String?>[];

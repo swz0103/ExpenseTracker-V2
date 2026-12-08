@@ -8,6 +8,7 @@ import '../../../core/widgets/pickers.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
+import 'package:design/motion.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
@@ -244,7 +245,7 @@ class _EntriesPageState extends State<EntriesPage> {
                 behavior: HitTestBehavior.translucent,
                 onHorizontalDragEnd: (details) {
                   final speed = details.primaryVelocity ?? 0;
-                  if (speed.abs() < 300) return;
+                  if (speed.abs() < Motion.flingSpeed) return;
                   _stepMonth(speed < 0 ? 1 : -1);
                 },
                 // One line per heading and per entry: only the lines on
