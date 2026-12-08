@@ -123,11 +123,12 @@ final class Ledger extends ChangeNotifier {
     Map<String, String> receipts = const {},
     Map<String, String> drafts = const {},
     BrokerSettings? broker,
+    List<AutoFix> autoFixes = const [],
     ReadHoldings? readHoldings,
     this.billing = const ScheduleBilling(),
   }) : _clock = clock ?? (() => today),
        _drafts = DraftRepository(drafts),
-       _settings = BookSettingsRepository(broker: broker),
+       _settings = BookSettingsRepository(broker: broker, autoFixes: autoFixes),
        _day = today,
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(

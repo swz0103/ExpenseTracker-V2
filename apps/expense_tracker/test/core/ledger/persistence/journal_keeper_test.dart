@@ -11,6 +11,7 @@ import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_postings/model/vocabulary.dart';
@@ -319,6 +320,10 @@ void main() {
         for (final row in kept.rows()) {
           w.put(row.shelf, row.id, row.body);
         }
+        // At this version, as the kept book is: book step 9 would put
+        // some of its old shapes right as it opens, writing rows the
+        // backup read before could not hold.
+        markCurrent(w);
       });
       kept.close();
       return open;
