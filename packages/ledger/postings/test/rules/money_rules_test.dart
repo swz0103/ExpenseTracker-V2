@@ -26,6 +26,34 @@ void main() {
     ]);
   });
 
+  test('D154: a reconciliation moves the account against equity, no '
+      'category', () {
+    final b = book();
+    for (final (id, amount) in [('r1', -2000), ('r2', 500)]) {
+      expect(
+        keep(
+          b,
+          Reconciliation(
+            id: IntentId(id),
+            date: day(9, 3),
+            seq: 2,
+            account: bank,
+            amount: amount,
+          ),
+        ),
+        isA<Written>(),
+      );
+    }
+    expect(linesOf(b, 'r1'), [
+      ('acct:bank', -2000, 'TWD', 20260903),
+      ('equity:reconciliation', 2000, 'TWD', 20260903),
+    ]);
+    expect(linesOf(b, 'r2'), [
+      ('acct:bank', 500, 'TWD', 20260903),
+      ('equity:reconciliation', -500, 'TWD', 20260903),
+    ]);
+  });
+
   test('a split spending, each part under its category', () {
     final b = book();
     keep(
@@ -142,6 +170,18 @@ void main() {
           OpeningBalance(
             id: const IntentId('o'),
             seq: 0,
+            account: food,
+            amount: 1,
+          ),
+        ).code,
+        'notAMoneyAccount',
+      );
+      expect(
+        refused(
+          Reconciliation(
+            id: const IntentId('r'),
+            date: day(1, 1),
+            seq: 1,
             account: food,
             amount: 1,
           ),

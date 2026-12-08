@@ -10,8 +10,6 @@ import '../../../core/widgets/calculator.dart';
 import '../../../core/widgets/problem_note.dart';
 import '../model/reconcile.dart';
 
-import 'package:design/words/words.dart';
-
 import '../../../core/messages/flow_messages.dart';
 
 /// 對帳: asks what [account] holds (or, for a card or loan, owes) as the
@@ -45,8 +43,7 @@ Future<void> reconcileAccount(
   final spent = entry.type == EntryType.expense;
   final ok = await confirm(
     context,
-    '記一筆「$reconcileNote」${spent ? Words.expense : Words.income}'
-        '（${entry.category}）？',
+    FlowWords.reconcileAsk(reconcileNote),
     '記下',
     body: FlowWords.reconcileGap(
       amountIn(book, account.currency),
