@@ -111,7 +111,18 @@ void main() {
     final text = workflow('gradle-locks.yml');
     final yaml = loadYaml(text) as YamlMap;
     final on = yaml['on'] as YamlMap;
-    expect(on.keys, ['workflow_dispatch'], reason: 'run by hand only');
+    expect(on.keys, ['workflow_dispatch', 'pull_request']);
+    final paths = ((on['pull_request'] as YamlMap)['paths'] as YamlList)
+        .cast<String>();
+    expect(
+      paths,
+      containsAll([
+        'apps/expense_tracker/android/**',
+        'apps/expense_tracker/pubspec.lock',
+        '.github/workflows/gradle-locks.yml',
+      ]),
+      reason: 'a change to the Android build is checked against its locks',
+    );
     expect((yaml['permissions'] as YamlMap)['contents'], 'read');
     final jobs = yaml['jobs'] as YamlMap;
     expect(jobs.keys, ['locks']);
