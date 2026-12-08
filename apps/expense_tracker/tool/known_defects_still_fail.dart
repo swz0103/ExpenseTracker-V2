@@ -96,8 +96,10 @@ void main(List<String> args) {
   final enabled = reporterEvents(File(args[1]).readAsStringSync());
   final count = knownDefectTests(skipped).length;
   if (count == 0) {
-    stderr.writeln('No known-defect test found in ${args[0]}.');
-    exit(1);
+    // Every known defect is fixed or decided (D153–D156): nothing is skipped,
+    // so nothing can have started passing unnoticed.
+    stdout.writeln('No known-defect test is skipped: none is open.');
+    return;
   }
   final stale = staleKnownDefects(skipped, enabled);
   if (stale.isEmpty) {
