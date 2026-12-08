@@ -110,7 +110,12 @@ void main() {
 
   testWidgets('存成圖片 where the phone can save', (tester) async {
     final reads = year();
-    final nav = FakeNav()..save = (name, bytes) async => true;
+    var asked = false;
+    final nav = FakeNav()
+      ..save = (name, bytes) async {
+        asked = true;
+        return true;
+      };
     tester.view.physicalSize = const Size(360, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -124,10 +129,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.byTooltip('存成圖片'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await _until(() => asked);
+      // The note asked for, a turn after the save.
+      await Future<void>.delayed(Duration.zero);
     });
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(errors, isEmpty);
+    expect(find.text('已存成圖片'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -154,7 +162,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.byTooltip('存成圖片'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await _until(() => errors.isNotEmpty);
     });
     await tester.pump();
     expect(errors, ['存成圖片']);
@@ -236,4 +244,16 @@ void main() {
     expect(ReportBook(reads, view, looks).hashCode, one.hashCode);
     expect(ReportBook(year(), view, looks), isNot(one));
   });
+}
+
+/// Waits in real time until [done]: the picture is drawn off the test's
+/// clock, and takes what the host takes, so the test waits on what it
+/// expects rather than for a set time a busy host may overrun (review
+/// 113, R113-7).
+Future<void> _until(bool Function() done) async {
+  final waited = Stopwatch()..start();
+  while (!done()) {
+    if (waited.elapsed > const Duration(minutes: 2)) fail('never done');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
 }

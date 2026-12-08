@@ -514,13 +514,9 @@ final class ImportReader {
       _place(index, made);
     }
     if (twin != null) _maybe[made.id] = twin;
-    // A line with no 類型 the book holds the other way round, the same
-    // day, amount, account and note: likely the file read before with the
-    // other answer (D155). Asked, unticked, not booked twice in silence
-    // (review 110, R110-2).
-    if (l.blank && _heldTheOtherWay(made)) {
-      _doubtful[made.id] = (reason: importOtherWayInBookWords, other: null);
-    }
+    // A line with no 類型 is looked for in the book the other way round
+    // once every line is built ([_otherWay]).
+    if (l.blank) _untyped[l.id] = (made, cell(ExchangeColumn.merchant));
     if (other != null) {
       _doubtful[made.id] = otherFailure == null
           ? (reason: importPositiveSpendingWords, other: other)
@@ -560,16 +556,45 @@ final class ImportReader {
   /// one with no 類型, read as the person said (review 110, R110-1).
   var _signedNow = false;
 
-  /// Whether the book holds [made] the other way round, not claimed by a
-  /// line: spending for income (a refund included), income for spending,
-  /// the same day, amount, account and note.
-  bool _heldTheOtherWay(Entry made) {
+  /// The entries made of the lines with no 類型, with the shop each line
+  /// names, by the id each takes: looked for in the book the other way
+  /// round once every line is built ([_otherWay]).
+  final _untyped = <String, (Entry, String)>{};
+
+  /// Each line with no 類型 the book holds the other way round: likely
+  /// the file read before with the other answer (D155). Asked, unticked,
+  /// not booked twice in silence (review 110, R110-2).
+  ///
+  /// Looked for once every line is built (review 113, R113-2), so no
+  /// book entry a line of the file is counts, whatever order the lines
+  /// come in; the lines in the file's order, each book entry the reason
+  /// for one line at most (R113-5).
+  Iterable<Import?> _otherWay() sync* {
+    final taken = <String>{};
+    for (final l in _lines) {
+      final (made, shop) = _untyped[l.id] ?? (null, '');
+      if (made == null) continue;
+      yield null;
+      if (_heldTheOtherWay(made, shop, taken) case final held?) {
+        taken.add(held.id);
+        _doubtful[made.id] = (reason: importOtherWayInBookWords, other: null);
+      }
+    }
+  }
+
+  /// The book's entry that is [made] the other way round, not a line of
+  /// the file and not in [taken]: spending for income (a refund
+  /// included), income for spending, the same day, amount, account and
+  /// note, and the same [shop] ([_shopOf]). Never the purchase [made]
+  /// takes back: a refund of the book's purchase is that reading (D139),
+  /// not the file read before.
+  Entry? _heldTheOtherWay(Entry made, String shop, Set<String> taken) {
     final flipped = switch (made.type) {
       EntryType.income => EntryType.expense,
       EntryType.expense => EntryType.income,
       _ => null,
     };
-    if (flipped == null) return false;
+    if (flipped == null) return null;
     final key = sameEntryKey(
       Entry(
         id: '',
@@ -582,10 +607,24 @@ final class ImportReader {
     );
     // Exception to as-of-today: a duplicate check looks at every entry
     // written.
-    return book
-        .inMonth(made.date.year, made.date.month)
-        .any((e) => !_claimed.contains(e.id) && sameEntryKey(e) == key);
+    for (final e in book.inMonth(made.date.year, made.date.month)) {
+      if (!_claimed.contains(e.id) &&
+          !taken.contains(e.id) &&
+          e.id != made.refundOf &&
+          sameEntryKey(e) == key &&
+          _shopOf(e) == shop) {
+        return e;
+      }
+    }
+    return null;
   }
+
+  /// The shop of the book's [e] as a line of a file names it: its own, or
+  /// a refund's, which keeps none, its purchase's.
+  String _shopOf(Entry e) => switch (e.refundOf) {
+    final of? when e.merchant.isEmpty => book.entry(of)?.merchant ?? '',
+    _ => e.merchant,
+  };
 
   /// The exact twin the refund being made takes back, asked about (R84-9):
   /// set by [_refund], read by [_build].
@@ -1013,6 +1052,7 @@ final class ImportReader {
         if (_build(l) case final why?) skip(l.line, why);
       }
     }
+    yield* _otherWay();
     // By day, then in the order read: each day's places gathered a step
     // at a time, then only the days sorted.
     final byDay = <int, List<int>>{};

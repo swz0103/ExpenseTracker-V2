@@ -117,6 +117,9 @@ final class TooLarge implements Exception {
 /// answers.
 final class FakeLooks {
   final log = <String>[];
+
+  /// The stack traces recorded with the errors, in order.
+  final stacks = <StackTrace>[];
   var hasAccount = true;
   String? account;
   DateTime? day;
@@ -158,7 +161,10 @@ final class FakeLooks {
       }
     },
     problemNote: (what, error) => '$what：$error',
-    record: (what, error) => log.add('record $what'),
+    record: (what, error, [stack]) {
+      log.add('record $what');
+      if (stack != null) stacks.add(stack);
+    },
     entryAmount: (entry, {currency = homeCode}) => '${entry.amount} $currency',
     entrySpoken: (entry, {currency = homeCode}) => 'spoken ${entry.amount}',
     entryTone: (entry) => const Color(0xFF000000),

@@ -120,6 +120,14 @@ void main() {
       final again = importCsv(book, text, fallback: 'cash', reading: then);
       expect(again.entries, hasLength(3));
       for (final e in again.entries) {
+        // As spending, the -30 at 麵店 takes back the book's 30 there
+        // (D139): a refund of the book's purchase is that reading, never
+        // asked as the file read before (review 113, R113-2).
+        if (book.entry(e.refundOf ?? '') != null) {
+          expect(then, UntypedReading.spending);
+          expect(again.doubtful, isNot(contains(e.id)));
+          continue;
+        }
         expect(again.doubtful[e.id]?.reason, importOtherWayInBookWords);
         expect(again.ticked, isNot(contains(e.id)));
       }
@@ -128,6 +136,88 @@ void main() {
       expect(same.entries, isEmpty);
       expect(same.skipped, 3);
     });
+  }
+
+  // R113-2, R113-5: the R110-2 doubt is looked for once every line is
+  // built: never for a book entry a line of the file is, whatever order
+  // the lines come in; only at the same shop; never for a refund of the
+  // book's purchase; and each book entry the reason for one line at most,
+  // the first in the file's order. Each row read as the file is, then
+  // with its lines the other way round.
+  for (final (name, book, rows, reading, expected, reversed) in [
+    (
+      'A a repayment and the dinner the book holds, read as income',
+      _of([_spent('dinner', 1000, shop: '', day: 4)]),
+      ['2026-10-04,1000,現金,飲食日常,', '2026-10-04,-1000,現金,飲食日常,'],
+      UntypedReading.income,
+      ['new', 'skip'],
+      ['skip', 'new'],
+    ),
+    (
+      'A a repayment, the dinner the book holds at another shop',
+      _of([_spent('dinner', 1000, shop: '餐廳', day: 4)]),
+      ['2026-10-04,1000,現金,飲食日常,', '2026-10-04,50,現金,飲食日常,'],
+      UntypedReading.income,
+      ['new', 'new'],
+      ['new', 'new'],
+    ),
+    (
+      'B the same day\'s full refund of the book\'s purchase, as spending',
+      _of([_spent('p', 500, shop: '全聯', day: 4)]),
+      ['2026-10-04,-500,現金,飲食日常,全聯', '2026-10-04,120,現金,飲食日常,麵店'],
+      UntypedReading.spending,
+      ['refund:p', 'new'],
+      ['new', 'refund:p'],
+    ),
+    (
+      'C two lines the same, one income the other way round, as spending',
+      _of([_earned('in', 120, day: 4)]),
+      [
+        '2026-10-04,120,現金,飲食日常,',
+        '2026-10-04,120,現金,飲食日常,',
+        '2026-10-04,50,現金,飲食日常,',
+      ],
+      UntypedReading.spending,
+      ['new+doubt', 'new', 'new'],
+      ['new', 'new+doubt', 'new'],
+    ),
+    (
+      'C two lines the same, two incomes the other way round, as spending',
+      _of([_earned('in', 120, day: 4), _earned('in2', 120, day: 4)]),
+      [
+        '2026-10-04,120,現金,飲食日常,',
+        '2026-10-04,120,現金,飲食日常,',
+        '2026-10-04,50,現金,飲食日常,',
+      ],
+      UntypedReading.spending,
+      ['new+doubt', 'new+doubt', 'new'],
+      ['new', 'new+doubt', 'new+doubt'],
+    ),
+  ]) {
+    for (final (order, lines, outcomes) in [
+      ('in order', rows, expected),
+      ('the other way round', rows.reversed.toList(), reversed),
+    ]) {
+      test('R113 $name, $order', () {
+        final found = importCsv(
+          book(),
+          '日期,金額,帳戶,分類,商家\n${lines.join('\n')}\n',
+          fallback: 'cash',
+          reading: reading,
+        );
+        final bookIds = {for (final e in book().entries) e.id};
+        final lineOfId = {
+          for (final (i, e) in found.entries.indexed) e.id: found.lineOf(i),
+        };
+        expect([
+          for (var n = 2; n < lines.length + 2; n++)
+            _outcome(n, found, bookIds, lineOfId),
+        ], outcomes);
+        for (final why in found.doubtful.values) {
+          expect(why.reason, importOtherWayInBookWords);
+        }
+      });
+    }
   }
 
   // R110-6: the lines with no 類型 counted as D139 counts a signed file;
@@ -268,6 +358,15 @@ Entry _back(String id, int amount, String of, {int day = 3}) => Entry(
   category: '飲食日常',
   merchant: '別家',
   refundOf: of,
+);
+
+Entry _earned(String id, int amount, {int day = 3}) => Entry(
+  id: id,
+  date: DateTime.utc(2026, 10, day),
+  type: EntryType.income,
+  amount: amount,
+  account: 'cash',
+  category: '飲食日常',
 );
 
 /// A line of [_head]: 支出 of [amount] (negative for spending in a

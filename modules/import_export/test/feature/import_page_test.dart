@@ -1,6 +1,7 @@
 import 'package:design/components/boards.dart' show QuoteRow;
 import 'package:design/components/marks.dart' show TickSwitch;
 import 'package:design/keys.dart';
+import 'package:design/display/amount.dart' show countOf, CountUnit;
 import 'package:domain/data_exchange.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -743,6 +744,45 @@ void main() {
     await tap(tester, '貼上');
     expect(find.text(importUnreadableFileWords), findsOneWidget);
     expect(looks.log, contains('record 讀取匯入檔'));
+    // Recorded with where it failed (review 113, R113-6).
+    expect(looks.stacks, hasLength(1));
+  });
+
+  testWidgets('review 113, R113-3: a read that fails after another 沒填帳戶時 '
+      'account keeps the account the lines shown were read on', (tester) async {
+    const lines = readApartFrom ~/ 21 + 1;
+    clipboard(tester, '日期,類型,金額,商家\n${'2026-10-04,支出,120,麵店\n' * lines}');
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    final importAll = '匯入 ${countOf(lines, CountUnit.entries)}';
+    expect(find.text(importAll), findsOneWidget);
+    looks.readError = StateError('isolate');
+    looks.account = 'card';
+    await tester.ensureVisible(find.text('現金 ›', skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tap(tester, '現金 ›');
+    expect(find.text(importUnreadableFileWords), findsOneWidget);
+    expect(looks.log, contains('record 讀取匯入檔'));
+    expect(find.text('現金 ›'), findsOneWidget);
+    expect(find.text('國泰卡 ›'), findsNothing);
+    looks.readError = null;
+    // The note gone from over the lines.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    // Drawn again, a line unticked: still the account the lines were
+    // read on, and booked there.
+    await tester.ensureVisible(find.text('麵店', skipOffstage: false).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('麵店').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('現金 ›', skipOffstage: false));
+    await tester.pumpAndSettle();
+    expect(find.text('現金 ›'), findsOneWidget);
+    expect(find.text('國泰卡 ›'), findsNothing);
+    await tap(tester, '匯入 ${countOf(lines - 1, CountUnit.entries)}');
+    expect(book.entries, hasLength(lines - 1));
+    expect(book.entries.every((e) => e.account == 'cash'), isTrue);
   });
 }
 
