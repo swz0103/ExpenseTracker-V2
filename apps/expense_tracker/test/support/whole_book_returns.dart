@@ -47,11 +47,11 @@ final class WholeBookReturns {
     final found = <DividendGuess>[];
     for (final h in ledger.holdings.all) {
       if (h.shares <= 0) continue;
-      // Told apart from Returns' own pairing (R108-2, R108-3): here each
-      // cash dividend, in date order, pays off the oldest one still unpaid
-      // at least 300 days before it; there each one, oldest first, takes
-      // the earliest later one still free. Both pair as many as can be,
-      // the oldest first, so the dividends paid off are the same.
+      // A dividend is paid off by the later one closest to a year on,
+      // 300 to 430 days after it, not taken by an older one (R108-2,
+      // R108-3, R109-1): here each one's candidates are ranked whole by
+      // how far from 365 days they fall, then the date, and the first
+      // still free is taken.
       final cash = [
         for (final e in countedOn(tradesOf(h.code), today))
           if (e.type == EntryType.dividend &&
@@ -60,16 +60,25 @@ final class WholeBookReturns {
             e,
       ]..sort((a, b) => a.date.compareTo(b.date));
       final paidOff = <Entry>[];
+      final used = <Entry>[];
       bool isPaidOff(Entry e) => paidOff.any((p) => identical(p, e));
-      for (final later in cash) {
-        for (final earlier in cash) {
-          if (isPaidOff(earlier)) continue;
-          if (earlier.date.add(const Duration(days: 300)).isAfter(later.date)) {
-            continue;
-          }
-          paidOff.add(earlier);
-          break;
-        }
+      bool isUsed(Entry e) => used.any((p) => identical(p, e));
+      for (final earlier in cash) {
+        int days(Entry later) => later.date.difference(earlier.date).inDays;
+        final ranked =
+            [
+              for (final later in cash)
+                if (days(later) >= 300 && days(later) <= 430) later,
+            ]..sort((a, b) {
+              final off = (days(a) - 365).abs().compareTo(
+                (days(b) - 365).abs(),
+              );
+              return off != 0 ? off : a.date.compareTo(b.date);
+            });
+        final free = ranked.where((l) => !isUsed(l)).firstOrNull;
+        if (free == null) continue;
+        used.add(free);
+        paidOff.add(earlier);
       }
       for (final e in countedOn(tradesOf(h.code), today)) {
         if (e.type != EntryType.dividend || e.isReduction) continue;

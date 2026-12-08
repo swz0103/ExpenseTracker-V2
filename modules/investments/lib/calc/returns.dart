@@ -195,24 +195,32 @@ final class Returns {
   }
 
   /// The cash dividends of [paid] (one stock's) that a later one repeats:
-  /// each paired, oldest first, with the earliest later dividend not yet
-  /// paired that came at least [repeatAfter] after it. One to one, and by
-  /// the days between rather than by calendar month, so a pay day that
-  /// moves into the month before still pairs (review 108, R108-2), and of
-  /// two paid in one month, one booked this year pairs with one only
-  /// (R108-3). A paired dividend's guess for a year on is paid already.
+  /// each paired, oldest first, with the later dividend not yet paired
+  /// that came closest to a year after it, within [repeatWindow] (the
+  /// earlier of two as close). One to one, and by the days between rather
+  /// than by calendar month, so a pay day that moves into the month
+  /// before still pairs (review 108, R108-2), and of two paid in one
+  /// month, one booked this year pairs with one only (R108-3). Closest to
+  /// a year, not the first past a floor: a monthly payer's dividend ten
+  /// months on is not its repeat (review 109, R109-1). A paired
+  /// dividend's guess for a year on is paid already.
   static Set<Entry> _repeated(List<Entry> paid) {
     final byDay = [...paid]..sort((a, b) => a.date.compareTo(b.date));
     final taken = Set<Entry>.identity();
     final repeated = Set<Entry>.identity();
     for (final e in byDay) {
-      final from = e.date.add(repeatAfter);
+      Entry? best;
+      var bestOff = 0;
       for (final later in byDay) {
-        if (later.date.isBefore(from) || taken.contains(later)) continue;
-        taken.add(later);
-        repeated.add(e);
-        break;
+        if (taken.contains(later)) continue;
+        final gap = later.date.difference(e.date);
+        if (gap < repeatWindow.$1 || gap > repeatWindow.$2) continue;
+        final off = (gap.inDays - 365).abs();
+        if (best == null || off < bestOff) (best, bestOff) = (later, off);
       }
+      if (best == null) continue;
+      taken.add(best);
+      repeated.add(e);
     }
     return repeated;
   }
@@ -223,10 +231,10 @@ final class Returns {
   /// ex-date; a trade in the last days before the ex-date is misread.
   static const exDateLead = Duration(days: 30);
 
-  /// How long after a dividend one paid again is taken as its repeat, a
-  /// year on: a pay day moves by weeks from year to year, never by a
-  /// quarter (R108-2).
-  static const repeatAfter = Duration(days: 300);
+  /// How long after a dividend one paid again may be its repeat, a year
+  /// on: a pay day moves by weeks from year to year (R108-2), and the one
+  /// closest to a year within it is taken (R109-1).
+  static const repeatWindow = (Duration(days: 300), Duration(days: 430));
 
   /// Whether [e] is a cash dividend received: no reduction, and net of
   /// its costs above nothing.
