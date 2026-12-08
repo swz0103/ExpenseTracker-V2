@@ -51,8 +51,8 @@ final class ImportReader {
   final _doubtful = <String, DoubtfulLine>{};
 
   /// The refunds read of a purchase the book holds as this very line with
-  /// no mark (R84-9), by entry id: that purchase, asked about once the
-  /// whole file is read ([_stillMaybe]).
+  /// no mark and no line of the file for it (R84-9), by entry id: that
+  /// purchase, asked about.
   final _maybe = <String, Entry>{};
 
   /// The entries read by their 編號 in the file, for a later refund.
@@ -82,23 +82,26 @@ final class ImportReader {
   /// once, on the first transfer into a loan with a fee (review 86, R86-2).
   List<Entry>? _withFees;
 
-  /// How many lines of the file were left out as the same as an entry of
-  /// the book with no 改記支出 mark, by what makes them the same.
-  final _matched = <Object, int>{};
+  /// The lines read, their entries still to make: matched to the book
+  /// once the whole file is read ([result]).
+  final _lines = <_Line>[];
 
-  /// How many lines were left out as the same as one marked as booked
-  /// from a positive 支出 (review 97, R97-1), counted apart.
-  final _matchedMarked = <Object, int>{};
+  /// The 編號 written in the file so far.
+  final _written = <String>{};
 
-  /// The plain purchase lines left out on a marked entry, there being no
-  /// unmarked one left, by what makes them the same: a positive line read
-  /// later takes the marked entry from the latest of them (review 100,
-  /// R100-1).
-  final _heldBack = <Object, List<({int line, Entry made, String id})>>{};
+  /// The book's entries a line of the file is (review 105): each is one
+  /// line's at most.
+  final _claimed = <String>{};
+
+  /// Those of [_claimed] that are the spending a positive 支出 was booked
+  /// as: never what a refund without a 退款對象 takes back.
+  final _claimedAsSpending = <String>{};
 
   /// The group each 群組 written in the file is kept under in the book.
   final _groupOf = <String, String>{};
-  final _problems = <String>[];
+
+  /// Why each line left out was, by its line.
+  final _problems = <(int, String)>[];
 
   /// The line of the file being read, and the id its entry takes.
   var _line = 1;
@@ -121,7 +124,7 @@ final class ImportReader {
 
   void skip(int line, String why) {
     _skipped++;
-    _problems.add(ImportLineWords.skipped(line, why));
+    _problems.add((line, ImportLineWords.skipped(line, why)));
   }
 
   Account _account(String id) {
@@ -192,9 +195,15 @@ final class ImportReader {
   /// with why, when the line cannot be kept for it.
   (String?, String?) _idOf(String written) {
     if (written.isEmpty) return (book.newId(), null);
-    if (book.entry(written) != null) return (null, ImportLineWords.inBook);
-    if (_byFileId.containsKey(written)) {
+    if (!_written.add(written)) {
       return (null, importRepeatedIdWords(written));
+    }
+    // Rule 1 of the matching: a 編號 the book holds is that entry, which
+    // no other line can then be (review 105, R105-2).
+    if (book.entry(written) case final held?) {
+      _claim(held, asSpending: held.mark == EntryMark.readAsSpending);
+      _byFileId[written] = held;
+      return (null, ImportLineWords.inBook);
     }
     return (book.inTrash(written) ? book.newId() : written, null);
   }
@@ -279,17 +288,94 @@ final class ImportReader {
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
     final note = cell(ExchangeColumn.note);
-    // A positive 支出 an earlier import booked as spending (D147, marked
-    // EntryMark.readAsSpending) is in the book as that spending: left out
-    // as already there, not read as a refund of the spending it made
-    // (review 80, 1). Spending without the mark, typed in or imported
-    // otherwise, is a purchase the line may take back (review 83, 2).
-    if (kind == LineKind.refund &&
-        named == LineKind.expense &&
-        signs == SpendingSigns.signed &&
-        _bookedAsSpending(day, account, amount, note)) {
-      return ImportLineWords.inBook;
+    // The entry is made, and matched to the book, once the whole file is
+    // read ([result]): one pass of rules, whatever order the lines come
+    // in (review 105).
+    _lines.add((
+      line: line,
+      cell: cell,
+      day: day,
+      account: account,
+      from: from,
+      amount: amount,
+      note: note,
+      kind: kind,
+      named: named,
+      mark: mark,
+      dayTrade: dayTrade,
+      fileId: fileId,
+      id: id,
+    ));
+    return null;
+  }
+
+  /// Rule 2 for [l], a positive 支出 of a signed file or a line marked
+  /// 改記支出: the book's spending booked from such a line (D148, marked
+  /// [EntryMark.readAsSpending]), the same as it ([sameEntryKey]), not
+  /// given back and not yet another line's, is this one: claimed, and the
+  /// line left out as in the book (review 80, 1). Whether one was.
+  bool _claimBookedAsSpending(_Line l) {
+    final key = _spendingKey(l);
+    // Exception to as-of-today: a duplicate check looks at every entry
+    // written.
+    for (final e in book.inMonth(l.day.year, l.day.month).reversed) {
+      if (e.mark == EntryMark.readAsSpending &&
+          !_claimed.contains(e.id) &&
+          sameEntryKey(e) == key &&
+          book.refundsOf(e.id).isEmpty) {
+        _claim(e, asSpending: true);
+        if (l.fileId.isNotEmpty) _byFileId[l.fileId] = e;
+        return true;
+      }
     }
+    return false;
+  }
+
+  /// [l] as the spending it would be booked as: what [sameEntryKey] finds
+  /// it by in the book.
+  static Object _spendingKey(_Line l) => sameEntryKey(
+    Entry(
+      id: '',
+      date: l.day,
+      type: EntryType.expense,
+      amount: l.amount,
+      account: l.account,
+      note: l.note,
+    ),
+  );
+
+  /// Whether [l] is the spending a positive 支出 was booked as: one of a
+  /// signed file, or a line marked 改記支出 (the app's own export).
+  bool _readsAsSpending(_Line l) =>
+      l.kind == LineKind.refund &&
+          l.named == LineKind.expense &&
+          signs == SpendingSigns.signed ||
+      l.kind == LineKind.expense && l.mark == LineMark.readAsSpending;
+
+  /// Notes [e] of the book as a line of this file: no other line is it,
+  /// and, when [asSpending], no refund without a 退款對象 takes it back.
+  void _claim(Entry e, {required bool asSpending}) {
+    _claimed.add(e.id);
+    if (asSpending) _claimedAsSpending.add(e.id);
+  }
+
+  /// Makes the entry of [l] and matches it to the book: why it is left
+  /// out, or null.
+  String? _build(_Line l) {
+    _line = l.line;
+    _id = l.id;
+    _askedTwin = null;
+    final ImportCell cell = l.cell;
+    final day = l.day;
+    final account = l.account;
+    final from = l.from;
+    final amount = l.amount;
+    final note = l.note;
+    final kind = l.kind;
+    final named = l.named;
+    final mark = l.mark;
+    final dayTrade = l.dayTrade;
+    final fileId = l.fileId;
     _spentReading = null;
     final entry = switch (kind) {
       LineKind.expense || LineKind.income => _cashFlow(
@@ -381,53 +467,21 @@ final class ImportReader {
     final otherFailure = other == null
         ? null
         : book.validate(other, holdings: false, opening: _accounts);
-    // One entry of the book stands for one line of the file (review 4
-    // F10): two lunches of 120 the same day, one kept, bring in the other.
-    // The book's entries marked as booked from a positive 支出 are kept
-    // apart for those lines to claim (review 97, R97-1): a purchase line
-    // takes an unmarked one first, a line itself marked a marked one
-    // first. A plain purchase line that falls back on a marked one only
-    // holds it until a positive line of the file claims it, which then
-    // gives the purchase line back as one to add (review 100, R100-1): the
-    // positive lines have it first, whatever order the lines come in.
-    final same = sameEntryKey(made);
-    final held = sameEntriesIn(book.inMonth, made);
-    final marked = _markedIn(made);
-    final plain = (counts: _matched, held: held - marked);
-    final flipped = (counts: _matchedMarked, held: marked);
-    for (final (:counts, held: of)
-        in made.mark == EntryMark.readAsSpending
-            ? [flipped, plain]
-            : [plain, flipped]) {
-      final matched = counts[same] ?? 0;
-      if (matched < of) {
-        counts[same] = matched + 1;
-        if (identical(counts, _matchedMarked) &&
-            made.mark != EntryMark.readAsSpending) {
-          (_heldBack[same] ??= []).add((line: _line, made: made, id: fileId));
-        }
-        return ImportLineWords.inBook;
-      }
+    // Rule 2 of the matching: one entry of the book stands for one line
+    // of the file (review 4 F10): two lunches of 120 the same day, one
+    // kept, bring in the other. A line booked as spending from a positive
+    // 支出 takes such an entry first, any other line only one not so
+    // marked, never one another line has (review 105, R105-1, R105-2).
+    if (_heldAs(made) case final held?) {
+      _claim(held, asSpending: false);
+      if (fileId.isNotEmpty) _byFileId[fileId] = held;
+      return ImportLineWords.inBook;
     }
     // A reversal of a purchase the book holds as this very line, with no
-    // mark and no refund, may be that line booked as spending by a D147
-    // build before the mark (R84-9): still read as the refund, ticked,
-    // and asked about, never left silent. Only the purchase it refunds
-    // is that line (review 88, R88-3).
-    final twin =
-        made.isRefund &&
-            named == LineKind.expense &&
-            signs == SpendingSigns.signed &&
-            cell(ExchangeColumn.refundOf).isEmpty
-        ? _heldUnmarked(
-            made.refundOf!,
-            day,
-            account,
-            amount,
-            note,
-            cell(ExchangeColumn.merchant),
-          )
-        : null;
+    // mark, no refund and no line of the file for it, may be that line
+    // booked as spending by a D147 build before the mark (R84-9): still
+    // read as the refund, ticked, and asked about, never left silent.
+    final twin = _askedTwin;
     if (made.isRefund) {
       _refunded[made.refundOf!] = (_refunded[made.refundOf!] ?? 0) + amount;
       (_refundsRead[made.refundOf!] ??= []).add(made);
@@ -450,111 +504,31 @@ final class ImportReader {
     return null;
   }
 
-  /// Whether the book holds the line of [day], [account], [amount] and
-  /// [note] as the spending an earlier import booked it as (D147: marked
-  /// [EntryMark.readAsSpending]), one not already matched to a line before
-  /// it ([sameEntryKey]); it is then matched to this one. Only that mark
-  /// says so: an unmarked purchase of the same key is one this line may
-  /// take back (review 83, 2), and one the book holds a refund of is
-  /// taken back already.
-  bool _bookedAsSpending(
-    DateTime day,
-    String account,
-    int amount,
-    String note,
-  ) {
-    final key = sameEntryKey(
-      Entry(
-        id: '',
-        date: day,
-        type: EntryType.expense,
-        amount: amount,
-        account: account,
-        note: note,
-      ),
-    );
-    final held = [
+  /// The entry of the book [made] is, not yet another line's: one marked
+  /// 改記支出 first for a line so marked, else one not so marked.
+  Entry? _heldAs(Entry made) {
+    final key = sameEntryKey(made);
+    Entry? held({required bool marked}) {
       // Exception to as-of-today: a duplicate check looks at every entry
       // written.
-      for (final e in book.inMonth(day.year, day.month))
-        if (e.mark == EntryMark.readAsSpending &&
-            sameEntryKey(e) == key &&
-            book.refundsOf(e.id).isEmpty)
-          e,
-    ].length;
-    final matched = _matchedMarked[key] ?? 0;
-    if (matched < held) {
-      _matchedMarked[key] = matched + 1;
-      return true;
-    }
-    // Held by a plain purchase line before: this line has it, and that
-    // line is one to add after all (review 100, R100-1).
-    final back = _heldBack[key];
-    if (back == null || back.isEmpty) return false;
-    final (:line, :made, :id) = back.removeLast();
-    _skipped--;
-    _problems.remove(ImportLineWords.skipped(line, ImportLineWords.inBook));
-    _found.add((line, made));
-    if (_spendingIndex case final index? when _isSpending(made)) {
-      _place(index, made);
-    }
-    _byId[made.id] = made;
-    if (id.isNotEmpty) _byFileId[id] = made;
-    return true;
-  }
-
-  /// How many entries of [entry]'s month are the same as it
-  /// ([sameEntryKey]) and marked as booked from a positive 支出.
-  int _markedIn(Entry entry) {
-    final key = sameEntryKey(entry);
-    // Exception to as-of-today: a duplicate check looks at every entry
-    // written.
-    return book
-        .inMonth(entry.date.year, entry.date.month)
-        .where((e) => e.mark == EntryMark.readAsSpending)
-        .where((e) => sameEntryKey(e) == key)
-        .length;
-  }
-
-  /// The purchase [id] a refund read takes back, when the book holds it
-  /// as the line of [day], [account], [amount], [note] and [shop] would
-  /// have been booked as spending ([sameEntryKey], the shop too), with no
-  /// mark and nothing given back of it in the book or by a line before
-  /// (R84-9, review 88, R88-3); else null.
-  Entry? _heldUnmarked(
-    String id,
-    DateTime day,
-    String account,
-    int amount,
-    String note,
-    String shop,
-  ) {
-    final held = book.entry(id);
-    if (held == null ||
-        held.mark != null ||
-        held.merchant != shop ||
-        book.refundsOf(id).isNotEmpty ||
-        (_refunded[id] ?? 0) != 0) {
+      for (final e in book.inMonth(made.date.year, made.date.month).reversed) {
+        if ((e.mark == EntryMark.readAsSpending) == marked &&
+            !_claimed.contains(e.id) &&
+            sameEntryKey(e) == key) {
+          return e;
+        }
+      }
       return null;
     }
-    final line = Entry(
-      id: '',
-      date: day,
-      type: EntryType.expense,
-      amount: amount,
-      account: account,
-      note: note,
-    );
-    return sameEntryKey(held) == sameEntryKey(line) ? held : null;
+
+    return made.mark == EntryMark.readAsSpending
+        ? held(marked: true) ?? held(marked: false)
+        : held(marked: false);
   }
 
-  /// Whether [twin] may still be a line booked as spending, the whole
-  /// file read: not when the file's own purchase lines were matched to
-  /// every entry of the book the same as it (review 88, R88-2), as then
-  /// the file holds that purchase and the line is its refund.
-  bool _stillMaybe(Entry twin) =>
-      (_matched[sameEntryKey(twin)] ?? 0) <
-      sameEntriesIn(book.inMonth, twin) - _markedIn(twin);
+  /// The exact twin the refund being made takes back, asked about (R84-9):
+  /// set by [_refund], read by [_build].
+  Entry? _askedTwin;
 
   /// The line being read as spending, beside its reading as income, when
   /// the person decides which (D147); null for any other line.
@@ -682,14 +656,20 @@ final class ImportReader {
       final index = _spendingIndex ??= _indexSpending();
       Entry? latestOf(String? at) =>
           _latestRefundable(index[(account, at)], day, amount);
-      // A positive 支出 of a signed file takes back its exact twin first,
-      // the one the R84-9 question is about, whatever was written before
-      // it that day (review 94, R94-1).
-      final twin = sameShop && signs == SpendingSigns.signed
-          ? _twinOf(index[(account, shop)]?[day], day, account, amount, note)
-          : null;
+      // Rule 3 of the matching. A positive 支出 of a signed file takes
+      // back its exact twin first (review 94, R94-1): one no line of the
+      // file is, asked about (R84-9); else one a purchase line of the file
+      // is, its refund then plain (review 88, R88-2). Else the latest of
+      // the shop (D139, D150), never the spending a positive 支出 was
+      // booked as (review 105, R105-1).
+      final twins = sameShop && signs == SpendingSigns.signed
+          ? _twinsOf(index[(account, shop)]?[day], day, account, amount, note)
+          : const <Entry>[];
+      final unclaimed = twins.where((e) => !_claimed.contains(e.id));
+      if (unclaimed.isNotEmpty) _askedTwin = unclaimed.first;
       final found =
-          twin ??
+          _askedTwin ??
+          twins.firstOrNull ??
           (shop.isEmpty ? null : latestOf(shop)) ??
           (sameShop ? null : latestOf(null));
       if (found == null) return importNoOriginalWords;
@@ -737,18 +717,18 @@ final class ImportReader {
     );
   }
 
-  /// Of [spent], one day's spending at a shop, the book's purchase the
+  /// Of [spent], one day's spending at a shop, the book's purchases the
   /// line of [day], [account], [amount] and [note] would have been booked
-  /// as ([sameEntryKey]), with no mark and nothing given back of it yet:
-  /// the first written; null when none.
-  Entry? _twinOf(
+  /// as ([sameEntryKey]), with no mark and nothing given back of them
+  /// yet, in the order written.
+  List<Entry> _twinsOf(
     List<Entry>? spent,
     DateTime day,
     String account,
     int amount,
     String note,
   ) {
-    if (spent == null) return null;
+    if (spent == null) return const [];
     final key = sameEntryKey(
       Entry(
         id: '',
@@ -759,16 +739,15 @@ final class ImportReader {
         note: note,
       ),
     );
-    for (final e in spent) {
-      if (e.mark == null &&
-          sameEntryKey(e) == key &&
-          book.entry(e.id) != null &&
-          book.refundsOf(e.id).isEmpty &&
-          (_refunded[e.id] ?? 0) == 0) {
-        return e;
-      }
-    }
-    return null;
+    return [
+      for (final e in spent)
+        if (e.mark == null &&
+            sameEntryKey(e) == key &&
+            book.entry(e.id) != null &&
+            book.refundsOf(e.id).isEmpty &&
+            (_refunded[e.id] ?? 0) == 0)
+          e,
+    ];
   }
 
   /// [written], entries in the order written, oldest day first; of a
@@ -797,6 +776,12 @@ final class ImportReader {
       at = spent.lastKeyBefore(at)
     ) {
       for (final e in spent[at]!) {
+        // Never the spending a positive 支出 was booked as (review 105,
+        // R105-1): that line's, not a purchase to take back.
+        if (e.mark == EntryMark.readAsSpending ||
+            _claimedAsSpending.contains(e.id)) {
+          continue;
+        }
         if (_left(e) >= amount) return e;
       }
     }
@@ -944,6 +929,29 @@ final class ImportReader {
   /// shares than are held by then: null after each step of the work, so
   /// a long file can be read a slice at a time, then the import, last.
   Iterable<Import?> result() sync* {
+    // The matching, the whole file read (review 105), a step a line:
+    // rule 1, a 編號 the book holds, was applied as each line was read.
+    // Rule 2: the lines booked as spending from a positive 支出 claim the
+    // spending so booked first, whatever order the lines come in.
+    final left = <_Line>[];
+    for (final l in _lines) {
+      yield null;
+      if (_readsAsSpending(l) && _claimBookedAsSpending(l)) {
+        skip(l.line, ImportLineWords.inBook);
+      } else {
+        left.add(l);
+      }
+    }
+    // Then every line but a refund, matched to the book or made, so every
+    // purchase of the file is known (_byFileId, the claims) before any
+    // refund is matched to what it takes back (rule 3).
+    for (final refunds in [false, true]) {
+      for (final l in left) {
+        if ((l.kind == LineKind.refund) != refunds) continue;
+        yield null;
+        if (_build(l) case final why?) skip(l.line, why);
+      }
+    }
     // By day, then in the order read: each day's places gathered a step
     // at a time, then only the days sorted.
     final byDay = <int, List<int>>{};
@@ -954,6 +962,13 @@ final class ImportReader {
       yield null;
     }
     final days = byDay.keys.toList()..sort();
+    // Each day's in the file's order, whatever order the lines were made
+    // in (review 105, R105-5): a day's places sorted by line, a day at a
+    // time.
+    for (final day in days) {
+      byDay[day]!.sort((a, b) => _found[a].$1.compareTo(_found[b].$1));
+      yield null;
+    }
     yield null;
     final kept = <Entry>[];
     final keptLines = <int>[];
@@ -990,11 +1005,15 @@ final class ImportReader {
         }
       }
     }
-    // Asked about once the whole file is read (review 88, R88-2).
-    final held = {
-      for (final e in kept)
-        if (_maybe[e.id] case final twin? when _stillMaybe(twin)) e.id: twin,
-    };
+    // Asked about (R84-9): a refund of an exact twin no line of the file
+    // is (review 88, R88-2).
+    final held = {for (final e in kept) e.id: ?_maybe[e.id]};
+    // Each line's note in the file's order.
+    final problems = [..._problems.indexed]
+      ..sort((a, b) {
+        final byLine = a.$2.$1.compareTo(b.$2.$1);
+        return byLine != 0 ? byLine : a.$1.compareTo(b.$1);
+      });
     yield Import(
       kept,
       _skipped,
@@ -1006,7 +1025,7 @@ final class ImportReader {
         for (final c in _categories)
           if (cats.contains(c.name)) c,
       ],
-      problems: _problems,
+      problems: [for (final (_, (_, why)) in problems) why],
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
       doubtful: {
@@ -1024,3 +1043,21 @@ final class ImportReader {
 /// Spending by its day, the days in order: one list of [ImportReader]'s
 /// index of what a refund may take back.
 typedef _ByDay = SplayTreeMap<DateTime, List<Entry>>;
+
+/// A line of the file read, its entry still to make: what [ImportReader]
+/// matches to the book once the whole file is read.
+typedef _Line = ({
+  int line,
+  ImportCell cell,
+  DateTime day,
+  String account,
+  Account from,
+  int amount,
+  String note,
+  LineKind kind,
+  LineKind? named,
+  LineMark? mark,
+  bool dayTrade,
+  String fileId,
+  String id,
+});

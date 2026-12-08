@@ -125,3 +125,13 @@ abstract interface class BackupManager {
   /// another backup in its place. Returns where the backup was kept.
   Future<String> restoreAnother();
 }
+
+/// A [BackupManager] that saves no file, as the preview's: 匯入與匯出 is
+/// then given no files ([filesOf]).
+abstract interface class KeepsNoFiles implements BackupManager {}
+
+/// Where 匯入與匯出 reads and saves files with [manager]: none for one
+/// that keeps no file, so an export is copied and an import pasted,
+/// rather than an export that silently does nothing (review 105, R105-4).
+BackupManager? filesOf(BackupManager? manager) =>
+    manager is KeepsNoFiles ? null : manager;
