@@ -214,12 +214,16 @@ extension TransferFields on ComposeForm {
 
   /// What [id] holds today without the entries the form was opened from:
   /// saving an edit replaces them, so they are not counted twice (ENT-06).
+  /// Only one that counts today is in today's balance to take out; one
+  /// dated ahead never was (review 109, R109-3).
   int _before(String id) {
     final balances = ledger.balanceService;
     var held = balances.balance(id);
     for (final opened in openedIds) {
       final was = ledger.entries.byId(opened);
-      if (was != null) held -= balances.effect(was, id);
+      if (was != null && countsOn(was.date, ledger.today)) {
+        held -= balances.effect(was, id);
+      }
     }
     return held;
   }

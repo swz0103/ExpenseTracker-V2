@@ -8,7 +8,7 @@ import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
-enum MoreDestination { categories, settings, tags }
+enum MoreDestination { categories, settings, tags, review }
 
 /// The pages under 設定與資料, each with a back arrow to it.
 enum SettingsDestination {
@@ -141,6 +141,9 @@ abstract final class AppRoutes {
   static const categories = SectionRoute(MoreDestination.categories);
   static const settings = SectionRoute(MoreDestination.settings);
   static const tags = SectionRoute(MoreDestination.tags);
+
+  /// 待檢查紀錄 (D153), from 更多 while it lists any.
+  static const review = SectionRoute(MoreDestination.review);
 
   static AppRoute account(String id) => AccountRoute(id);
 

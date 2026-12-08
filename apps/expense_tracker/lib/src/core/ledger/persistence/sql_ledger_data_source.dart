@@ -303,11 +303,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   }
 
   /// Brings the book up to this version before it is read: a new one is
-  /// given its first records, one kept by an earlier version goes through
-  /// the steps it lacks, once [beforeUpgrade] has kept a copy of it, or
-  /// without one when the person chose [withoutBackup]. A book that was
-  /// opened before is never given records again, even when the person
-  /// removed every account.
+  /// given its first records, one of an earlier version goes through the
+  /// steps it lacks, once [beforeUpgrade] has kept a copy of it, or not
+  /// when the person chose [withoutBackup]. A book opened before is never
+  /// given records again, even when the person removed every account.
   ///
   /// The copy that could not be kept, the book left as it was; null once
   /// the book is at this version (or later).
@@ -321,7 +320,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
             return no;
           }
         }
-        await _whenQuiet(() => bringUpBook(_store));
+        await _whenQuiet(() => bringUpBook(_store, today: _today()));
       case BookStanding.current || BookStanding.ahead:
         break;
     }
@@ -391,6 +390,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       receipts: book.receipts,
       drafts: book.drafts,
       broker: brokerSettingsKept(book.settings[brokerSettingId]),
+      autoFixes: autoFixesKept(book.settings[autoFixSettingId]),
       readHoldings: book.holdings,
       dataSource: this,
     );
