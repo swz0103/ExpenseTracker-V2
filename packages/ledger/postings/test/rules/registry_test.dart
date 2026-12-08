@@ -17,6 +17,7 @@ void main() {
       Sell.kind,
       Dividend.kind,
       OutOfHoldings.kind,
+      Reconciliation.kind,
     });
     expect(
       [for (final a in r.amenders) a.slot],

@@ -23,7 +23,7 @@ import 'package:ledger_trade_costs/calc/broker_discount.dart';
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/messages/flow_messages.dart';
 import 'account_form_periods.dart';
-import 'reconcile.dart' show countedBalance, reconcile, reconcileNote;
+import 'reconcile.dart' show countedBalance, reconcile;
 
 /// What the account form holds while it is filled in, and what saving
 /// it does to the ledger: a new account, or the changes to [old] with

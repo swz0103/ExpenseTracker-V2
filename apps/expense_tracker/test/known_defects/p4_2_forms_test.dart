@@ -166,4 +166,33 @@ void main() {
       expect((fresh.fromAfter, fresh.toAfter), (98000, 4000));
     },
   );
+
+  test(
+    'R109-3: editing a transfer dated ahead previews as entering it new',
+    () {
+      // Today is 10/4 in this book; the transfer is dated 10/20 (預定).
+      final ahead = entryOf(
+        't',
+        day(2026, 10, 20),
+        EntryType.transfer,
+        1000,
+        'bank',
+        to: 'cash',
+      );
+      final ledger = book([ahead]);
+      // Not in today's balances yet.
+      expect(ledger.balanceService.balance('bank'), 100000);
+      final form = ComposeForm(
+        ledger,
+        type: EntryType.transfer,
+        editing: ahead,
+      );
+      final fresh = ComposeForm(ledger, type: EntryType.transfer)
+        ..setFrom('bank')
+        ..setTo('cash')
+        ..setAmount(1000);
+      expect((form.fromAfter, form.toAfter), (99000, 3000));
+      expect((form.fromAfter, form.toAfter), (fresh.fromAfter, fresh.toAfter));
+    },
+  );
 }
