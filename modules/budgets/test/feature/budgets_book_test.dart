@@ -1,6 +1,6 @@
 import 'package:design/glyphs.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_budgets/model/budget.dart';
+import 'package:ledger_entries/model/budget.dart';
 
 import '../support/fake_book.dart';
 

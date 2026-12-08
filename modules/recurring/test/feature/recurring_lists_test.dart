@@ -1,7 +1,7 @@
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recurring/feature/recurring_lists.dart';
-import 'package:ledger_recurring/model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_reads.dart';

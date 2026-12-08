@@ -5,6 +5,7 @@
 /// of these asks the one predicate, `countsOn` (package ledger_entries).
 library;
 
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -96,7 +97,10 @@ void main() {
     expect(ledger.reportService.expense(2026, 11, account: 'bank'), 1000);
     // Budgets: 飲食 has 1,000 + 5,000 = 6,000 against it, not 6,300.
     final food = ledger.budgets.all.firstWhere((b) => b.category == '飲食');
-    expect(ledger.budgetService.spentAgainst(food, 2026, 11), 6000);
+    expect(
+      BudgetService.of(ledger.budgetSpending).spentAgainst(food, 2026, 11),
+      6000,
+    );
     // The card bill is not paid by a payment still to come: 11/30 is six
     // days away.
     expect(ledger.statementService.statementDue(ledger.account('card')), 5000);
@@ -140,7 +144,10 @@ void main() {
     // 6,000 + 300 = 6,300.
     expect(ledger.reportService.expense(2026, 11), 6300);
     final food = ledger.budgets.all.firstWhere((b) => b.category == '飲食');
-    expect(ledger.budgetService.spentAgainst(food, 2026, 11), 6300);
+    expect(
+      BudgetService.of(ledger.budgetSpending).spentAgainst(food, 2026, 11),
+      6300,
+    );
     expect(ledger.statementService.statementDue(ledger.account('card')), 0);
     expect(
       ledger.statementService.billStatus(ledger.account('card')),

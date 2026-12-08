@@ -1,4 +1,5 @@
-import '../model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
+
 import '../model/recurring_reads.dart';
 import 'recurring_schedule.dart';
 import 'subscriptions.dart';

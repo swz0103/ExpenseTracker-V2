@@ -10,7 +10,9 @@ import 'package:flutter/material.dart';
 
 import '../calc/recurring_totals.dart';
 import '../calc/subscriptions.dart' show perMonth;
-import '../model/recurring.dart';
+
+import 'package:ledger_entries/model/recurring.dart';
+
 import '../model/words.dart';
 import 'recurring_looks.dart';
 import 'recurring_rows.dart';

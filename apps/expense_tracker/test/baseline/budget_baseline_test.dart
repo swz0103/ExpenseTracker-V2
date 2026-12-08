@@ -1,5 +1,6 @@
 // Budgets: what counts against a limit, the month-end forecast, and the
 // one-month carry-over. Figures are counted by hand beside each assertion.
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,8 +53,14 @@ void main() {
         spend('e', day(2026, 12, 1), 800),
       ]);
       // 6000 + 1500 = 7500; the other category and months are not counted.
-      expect(ledger.budgetService.spentAgainst(food, 2026, 11), 7500);
-      expect(ledger.budgetService.spentAgainst(food, 2026, 10), 700);
+      expect(
+        BudgetService.of(ledger.budgetSpending).spentAgainst(food, 2026, 11),
+        7500,
+      );
+      expect(
+        BudgetService.of(ledger.budgetSpending).spentAgainst(food, 2026, 10),
+        700,
+      );
     });
 
     test('a refund takes its amount off the spending', () {
@@ -70,7 +77,10 @@ void main() {
         ),
       ]);
       // 6000 - 500 = 5500.
-      expect(ledger.budgetService.spentAgainst(food, 2026, 11), 5500);
+      expect(
+        BudgetService.of(ledger.budgetSpending).spentAgainst(food, 2026, 11),
+        5500,
+      );
       expect(ledger.reportService.expense(2026, 11), 5500);
       // A refund is not income.
       expect(ledger.reportService.income(2026, 11), 0);
@@ -83,11 +93,8 @@ void main() {
       ]);
       // 6000 + 999 = 6999.
       expect(
-        ledger.budgetService.spentAgainst(
-          const Budget(allSpending, 20000),
-          2026,
-          11,
-        ),
+        BudgetService.of(ledger.budgetSpending)
+            .spentAgainst(const Budget(allSpending, 20000), 2026, 11),
         6999,
       );
     });
@@ -102,9 +109,13 @@ void main() {
         ),
       ]);
       // 200 of the 300 is food.
-      expect(ledger.budgetService.spentAgainst(food, 2026, 11), 200);
       expect(
-        ledger.budgetService.spentAgainst(const Budget('居家', 500), 2026, 11),
+        BudgetService.of(ledger.budgetSpending).spentAgainst(food, 2026, 11),
+        200,
+      );
+      expect(
+        BudgetService.of(ledger.budgetSpending)
+            .spentAgainst(const Budget('居家', 500), 2026, 11),
         100,
       );
       expect(ledger.reportService.expense(2026, 11), 300);
@@ -118,10 +129,14 @@ void main() {
       ]);
       // 2000 + 300 = 2300.
       expect(
-        ledger.budgetService.spentAgainst(const Budget('#旅遊', 5000), 2026, 11),
+        BudgetService.of(ledger.budgetSpending)
+            .spentAgainst(const Budget('#旅遊', 5000), 2026, 11),
         2300,
       );
-      expect(ledger.budgetService.spentOnTag('家用', 2026, 11), 350);
+      expect(
+        BudgetService.of(ledger.budgetSpending).spentOnTag('家用', 2026, 11),
+        350,
+      );
     });
 
     test('a foreign-currency purchase counts at its NT\$ amount', () {
@@ -129,7 +144,10 @@ void main() {
         // US$12.50 is 1250 cents; worth NT$400 that day.
         spend('u', day(2026, 11, 3), 1250, account: 'usd', home: 400),
       ]);
-      expect(ledger.budgetService.spentAgainst(food, 2026, 11), 400);
+      expect(
+        BudgetService.of(ledger.budgetSpending).spentAgainst(food, 2026, 11),
+        400,
+      );
     });
 
     test('a transfer fee counts as spending, the transfer itself not', () {
@@ -153,35 +171,62 @@ void main() {
     test('this month is scaled by the days gone', () {
       final ledger = book(day(2026, 11, 20), const []);
       // 20 of 30 days gone: 6000 x 30 / 20 = 9000.
-      expect(ledger.budgetService.forecast(6000, 2026, 11), 9000);
+      expect(
+        BudgetService.of(ledger.budgetSpending).forecast(6000, 2026, 11),
+        9000,
+      );
     });
     test('rounds to the nearest whole dollar', () {
       final ledger = book(day(2026, 11, 7), const []);
       // 1000 x 30 / 7 = 4285.7 -> 4286.
-      expect(ledger.budgetService.forecast(1000, 2026, 11), 4286);
+      expect(
+        BudgetService.of(ledger.budgetSpending).forecast(1000, 2026, 11),
+        4286,
+      );
     });
     test('on the last day the forecast is what was spent', () {
       final ledger = book(day(2026, 11, 30), const []);
-      expect(ledger.budgetService.forecast(7777, 2026, 11), 7777);
+      expect(
+        BudgetService.of(ledger.budgetSpending).forecast(7777, 2026, 11),
+        7777,
+      );
     });
     test('a month gone by or still to come forecasts what it holds', () {
       final ledger = book(day(2026, 11, 15), const []);
-      expect(ledger.budgetService.forecast(4321, 2026, 10), 4321);
-      expect(ledger.budgetService.forecast(0, 2026, 12), 0);
+      expect(
+        BudgetService.of(ledger.budgetSpending).forecast(4321, 2026, 10),
+        4321,
+      );
+      expect(BudgetService.of(ledger.budgetSpending).forecast(0, 2026, 12), 0);
     });
     test('days gone are counted for the month length', () {
       final ledger = book(day(2026, 11, 15), const []);
-      expect(ledger.budgetService.daysGone(2026, 11), (15, 30));
+      expect(BudgetService.of(ledger.budgetSpending).daysGone(2026, 11), (
+        15,
+        30,
+      ));
       // Other months count all their days: February 2026 has 28,
       // 2028 (leap) 29, December 31.
-      expect(ledger.budgetService.daysGone(2026, 2), (28, 28));
-      expect(ledger.budgetService.daysGone(2028, 2), (29, 29));
-      expect(ledger.budgetService.daysGone(2026, 12), (31, 31));
+      expect(BudgetService.of(ledger.budgetSpending).daysGone(2026, 2), (
+        28,
+        28,
+      ));
+      expect(BudgetService.of(ledger.budgetSpending).daysGone(2028, 2), (
+        29,
+        29,
+      ));
+      expect(BudgetService.of(ledger.budgetSpending).daysGone(2026, 12), (
+        31,
+        31,
+      ));
     });
     test('in February of a leap year the pace uses 29 days', () {
       final ledger = book(day(2028, 2, 10), const []);
       // 1000 x 29 / 10 = 2900.
-      expect(ledger.budgetService.forecast(1000, 2028, 2), 2900);
+      expect(
+        BudgetService.of(ledger.budgetSpending).forecast(1000, 2028, 2),
+        2900,
+      );
     });
   });
 
@@ -194,39 +239,57 @@ void main() {
 
     test('without carry the allowance is the limit', () {
       final ledger = withOctober(6000, 0);
-      expect(ledger.budgetService.allowance(food, 2026, 11), 10000);
+      expect(
+        BudgetService.of(ledger.budgetSpending).allowance(food, 2026, 11),
+        10000,
+      );
     });
 
     test('with carry, last month\'s leftover is added', () {
       final ledger = withOctober(6000, 0);
       final carry = Budget('飲食', 10000, carry: true, since: day(2026, 10, 1));
       // 10000 - 6000 = 4000 left; 10000 + 4000 = 14000.
-      expect(ledger.budgetService.allowance(carry, 2026, 11), 14000);
+      expect(
+        BudgetService.of(ledger.budgetSpending).allowance(carry, 2026, 11),
+        14000,
+      );
     });
 
     test('an overspent month leaves nothing, and takes nothing off', () {
       final ledger = withOctober(12000, 0);
       final carry = Budget('飲食', 10000, carry: true, since: day(2026, 10, 1));
-      expect(ledger.budgetService.allowance(carry, 2026, 11), 10000);
+      expect(
+        BudgetService.of(ledger.budgetSpending).allowance(carry, 2026, 11),
+        10000,
+      );
     });
 
     test('only the month before counts, leftovers do not pile up', () {
       final ledger = withOctober(6000, 7500);
       final carry = Budget('飲食', 10000, carry: true, since: day(2026, 10, 1));
       // December: only November's leftover, 10000 - 7500 = 2500 -> 12500.
-      expect(ledger.budgetService.allowance(carry, 2026, 12), 12500);
+      expect(
+        BudgetService.of(ledger.budgetSpending).allowance(carry, 2026, 12),
+        12500,
+      );
     });
 
     test('a month before the budget began is not carried', () {
       final ledger = withOctober(6000, 0);
       final carry = Budget('飲食', 10000, carry: true, since: day(2026, 11, 1));
-      expect(ledger.budgetService.allowance(carry, 2026, 11), 10000);
+      expect(
+        BudgetService.of(ledger.budgetSpending).allowance(carry, 2026, 11),
+        10000,
+      );
     });
 
     test('a budget with no limit has no allowance to carry', () {
       final ledger = withOctober(6000, 0);
       final carry = Budget('飲食', 0, carry: true, since: day(2026, 10, 1));
-      expect(ledger.budgetService.allowance(carry, 2026, 11), 0);
+      expect(
+        BudgetService.of(ledger.budgetSpending).allowance(carry, 2026, 11),
+        0,
+      );
     });
   });
 
