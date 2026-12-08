@@ -8,12 +8,9 @@ The expectations were written against today's APIs. A fix that changes an API (f
 
 | id | package | test file | fails-when-enabled | note |
 |---|---|---|---|---|
-| ACC-01 | 2.4 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending |
-| F22 | 2.5 | p2_5_market_test.dart | yes | only the silent-failure part: an unreadable board writes nothing to the diagnostics log; the live parse failure itself is not reproducible offline |
-| INV-02 | 2.5 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000 |
-| ENT-05 | 4.2 | p4_2_forms_test.dart | yes | picking a merchant replaces the chosen account (card) with cash |
-| ENT-06 | 4.2 | p4_2_forms_test.dart | yes | editing a transfer previews fromAfter 98,000, expected 99,000 |
-| IMP-01 | 6.1 | p6_1_import_test.dart | yes | a positive amount with no type column is imported as income |
+| ACC-01 | 待決定 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending; the owner confirmed it as provisional (D130): counting it or not is theirs to choose |
+| INV-02 | 待決定 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000; taking it in changes the chart's months (this month and 12 more, or 12 that drop another), the owner's choice |
+| IMP-01 | 待決定 | p6_1_import_test.dart | yes | a positive amount with no type column is imported as income; whether a positive amount is spending, income or asked in the preview is the owner's choice, and FIX-R73 is redoing the import's matching |
 | JRN-01 | 待決定 | p2_0_journal_test.dart | yes | old shape: foreign spending/income with no worth at home, posted as the same number (1 in the kept awkward book) |
 | JRN-02 | 待決定 | p2_0_journal_test.dart | yes | old shape: transfer across currencies with no amount received, the same number arrives (1) |
 | JRN-03 | 待決定 | p2_0_journal_test.dart | yes | old shape: income under a spending category, counted as income (1) |
@@ -24,9 +21,16 @@ The expectations were written against today's APIs. A fix that changes an API (f
 | JRN-08 | 待決定 | p2_0_journal_test.dart | yes | old shape: a trade paid from or into a foreign account, the same number (1) |
 | JRN-09 | 待決定 | p2_0_journal_test.dart | yes | old shape: a record naming an account the book does not keep (1) |
 | JRN-10 | 待決定 | p2_0_journal_test.dart | yes | old shape: instalments on an account that is not a card (1) |
-| DAY-01 | 待決定 | r15_day_targets_test.dart | yes | 2 tests; the week strip and the recurring calendar have day cells 37-47 dp wide at 320 and 360 dp (seven across), under Android's 48 dp |
 
-17 findings covered.
+13 findings covered.
+
+## fixed in KD-1
+
+- ENT-05 (4.2): picking a merchant brings its last account and category only where the person has not picked them on this tab (`ComposeForm.pickAccount`, used by the account card and a transfer's 轉出; `pickCategory`). `p4_2_forms_test.dart` (an account and category picked stay; nothing picked, the merchant brings both; an account picked through `receiveInto`).
+- ENT-06 (4.2): a transfer opened again previews what each end holds without the transfer itself (and the others written as one with it), so saving it unchanged leaves the balances as they are. `p4_2_forms_test.dart` (99,000 and 3,000 unchanged; changed to 1,500, 98,500 and 3,500; a new transfer still counts against today's balances).
+- F22 (2.5), the silent-failure part: a rate board had but not readable (`Bad board`, `Bad rate`) is written to the diagnostics log as 讀取匯率牌告 (`ErrorSteps.rateBoard`); no board had at all (offline, a server down) is not, as before. `p2_5_market_test.dart` (two tests). The live parse failure itself is still not reproducible offline.
+- DAY-01: won't fix, by design (D107): the week strip of 總覽 and the recurring calendar stay seven across, not scrolled sideways, so under about 376 dp a day cell is narrower than Android's 48 dp. `r15_day_targets_test.dart` now holds D107's floor instead: every target of both places at least 24 by 24 dp (WCAG 2.2, 2.5.8) at 320 and 360 dp; `test/rules/accessibility_test.dart` keeps 48 dp everywhere else.
+- ACC-01, IMP-01 and INV-02 are still open and now wait for the owner (待決定), with JRN-01–10: each fix changes what the owner sees (spending and budgets, how a file is read, the months of 預計配息). Each is set out with its options and a recommendation in the owner's decision table of KD-1 (JRN決策表).
 
 ## fixed in DS-1
 

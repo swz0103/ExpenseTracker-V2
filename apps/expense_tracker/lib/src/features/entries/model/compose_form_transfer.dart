@@ -206,19 +206,28 @@ extension TransferFields on ComposeForm {
 
   /// What the account paid from holds once the transfer is made: less
   /// the amount and any fee.
-  int get fromAfter =>
-      ledger.balanceService.balance(account) - amount - (takesFee ? fee : 0);
+  int get fromAfter => _before(account) - amount - (takesFee ? fee : 0);
 
   /// What the account paid into holds once the transfer is made: more
   /// what arrives, in its own currency when they differ.
-  int get toAfter =>
-      ledger.balanceService.balance(to) +
-      (crossing ? receivedValue ?? 0 : amount);
+  int get toAfter => _before(to) + (crossing ? receivedValue ?? 0 : amount);
+
+  /// What [id] holds today without the entries the form was opened from:
+  /// saving an edit replaces them, so they are not counted twice (ENT-06).
+  int _before(String id) {
+    final balances = ledger.balanceService;
+    var held = balances.balance(id);
+    for (final opened in openedIds) {
+      final was = ledger.entries.byId(opened);
+      if (was != null) held -= balances.effect(was, id);
+    }
+    return held;
+  }
 
   /// Pays from [id] instead; an amount received was in the other end's
   /// terms, so it is worked out again.
   void setFrom(String id) {
-    account = id;
+    pickAccount(id);
     received = null;
   }
 

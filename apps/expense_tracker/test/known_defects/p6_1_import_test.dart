@@ -33,7 +33,7 @@ void main() {
       // The direction is not known: it must not silently become income.
       expect(found.entries.where((e) => e.type == EntryType.income), isEmpty);
     },
-    skip: knownDefect('IMP-01', '6.1'),
+    skip: knownDefect('IMP-01', '待決定'),
   );
 
   // IMP-02's book, exported by the app and imported into another book
