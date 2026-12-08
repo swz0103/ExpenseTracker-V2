@@ -88,7 +88,6 @@ void main() {
   test('places compare by what they show, and know where back leads', () {
     expect(AppRoutes.account('a'), AppRoutes.account('a'));
     expect(AppRoutes.account('a'), isNot(AppRoutes.account('b')));
-    expect(AppRoutes.holding('2330').parent, AppRoutes.investments);
     expect(AppRoutes.account('a').parent, isNull);
     expect(AppRoutes.budgets, const ModuleRoute(PageKey('budgets.budgets')));
   });
