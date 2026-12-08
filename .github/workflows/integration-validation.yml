@@ -142,7 +142,9 @@ jobs:
   flutter-host:
     runs-on: ubuntu-latest
     # Main's screenshots as well on a pull request: a few minutes more.
-    timeout-minutes: 28
+    # A slow runner took 12 minutes for the app suite alone (8.5 usually)
+    # and was stopped at 28 after every test had passed.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
