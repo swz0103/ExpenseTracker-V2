@@ -24,11 +24,7 @@ void main() {
     expect((tally.income, tally.expense), (month.income, month.expense));
     expect(tally.count, month.count);
     expect(
-      reads.totalsBetween(from, today),
-      ledger.reportService.totalsBetween(from, today),
-    );
-    expect(
-      reads.spendingBetween(from, today),
+      reads.tallyBetween(from, today).spending,
       ledger.reportService.spendingBetween(from, today),
     );
     expect(reads.netWorthAt(today), ledger.balanceService.netWorthAt(today));

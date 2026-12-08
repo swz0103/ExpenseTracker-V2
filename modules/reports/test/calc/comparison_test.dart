@@ -37,4 +37,14 @@ void main() {
       ('餐飲', 0, 300),
     ]);
   });
+
+  test('a tie in the difference goes by name, whatever order the sums '
+      'met the categories in (R93-3)', () {
+    const a = PeriodSums(0, 300, {'餐飲': 100, '交通': 200});
+    const b = PeriodSums(0, 300, {'交通': 300, '餐飲': 0});
+    const c = PeriodSums(0, 300, {'交通': 200, '餐飲': 100});
+    final rows = compare(a, b).skip(3).map((r) => r.$1);
+    expect(rows, ['交通', '餐飲']);
+    expect(compare(c, b), compare(a, b));
+  });
 }

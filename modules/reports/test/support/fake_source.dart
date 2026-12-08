@@ -19,16 +19,6 @@ class FakeSource implements ReportSource {
   ], today);
 
   @override
-  (int, int) totalsBetween(DateTime from, DateTime to) {
-    final t = tallyBetween(from, to);
-    return (t.income, t.expense);
-  }
-
-  @override
-  Map<String, int> spendingBetween(DateTime from, DateTime to) =>
-      tallyBetween(from, to).spending;
-
-  @override
   int netWorthAt(DateTime day) => [
     for (final e in countedOn(entries, today))
       if (!e.date.isAfter(day)) e.earning - e.spending,
