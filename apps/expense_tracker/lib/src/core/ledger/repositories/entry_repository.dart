@@ -175,29 +175,24 @@ final class EntryRepository implements EntryReader {
   /// [versionOf] changes with it.
   var _generation = 0;
 
-  /// The changes followed one by one since.
   final _log = EntryChangeLog();
 
   /// Notes that [e] was [added] or taken away.
-  void _touch(Entry e, {required bool added}) =>
-      _log.note(e, _accountsOf(e), added: added);
+  void _touch(Entry e, {required bool added}) => _log.note(e, added: added);
 
   @override
-  int versionOf(String account) => _generation << 32 | _log.countOf(account);
+  int versionOf(String account) => _log.versionOf(account, _generation);
 
   @override
   List<EntryChange>? changesOf(String account, int since) =>
-      since >> 32 != _generation ? null : _log.since(account, since & _low);
+      _log.changesOf(account, since, _generation);
 
   @override
-  int get holdingsVersion => _generation << 32 | _log.stockCount;
+  int get holdingsVersion => _log.holdingsVersion(_generation);
 
   @override
   Set<String>? holdingsChangedSince(int since) =>
-      since >> 32 != _generation ? null : _log.stocksSince(since & _low);
-
-  /// The count within a version, below its generation.
-  static const _low = 0xffffffff;
+      _log.holdingsChangedSince(since, _generation);
 
   void _discard() {
     _generation++;
@@ -466,10 +461,11 @@ final class EntryRepository implements EntryReader {
     }
   }
 
-  /// Puts [element] at [index], before the entry there, as an undo puts
-  /// back what it took: at the place it kept, or one between its
-  /// neighbours'.
+  /// Puts [element] before the entry at [index] (or where its kept place
+  /// fits among the places, [fittingIndex]), as an undo puts back what it
+  /// took: at the place it kept, or one between its neighbours'.
   void insert(int index, Entry element) {
+    index = fittingIndex(_orders, index, _kept[element.id]);
     final upper = index < _orders.length ? _orders[index] : null;
     final lower = index > 0 ? _orders[index - 1] : null;
     var place = _kept.remove(element.id);
