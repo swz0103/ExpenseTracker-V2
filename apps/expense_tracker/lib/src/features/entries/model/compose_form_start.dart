@@ -5,6 +5,7 @@ import 'package:ledger_import_export/calc/invoices.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart'
     show categoryGoneWords, personGoneWords;
+import 'compose_draft.dart' show DraftPick;
 import 'compose_form.dart';
 
 // How a form starts other than empty: from a paper e-invoice, from a
@@ -97,8 +98,9 @@ extension StartFields on ComposeForm {
     return null;
   }
 
-  /// Brings back a form put aside ([entry], its photo), on open accounts.
-  void restore(Entry entry, String? photo) {
+  /// Brings back a form put aside ([entry], its photo), on open accounts,
+  /// what the person [picked] picked again (review 109, R109-4).
+  void restore(Entry entry, String? photo, {Set<DraftPick> picked = const {}}) {
     refunded = ledger.entryQueryService.originalOf(entry) ?? refunded;
     _noteCategoriesGone(entry);
     load(entry);
@@ -111,5 +113,7 @@ extension StartFields on ComposeForm {
       account = accounts.first.id;
     }
     if (!open.contains(to)) to = account;
+    accountPicked = picked.contains(DraftPick.account);
+    categoryPicked = picked.contains(DraftPick.category);
   }
 }
