@@ -376,6 +376,8 @@ final class _RandomBook {
         mark: switch (r.nextInt(6)) {
           0 when onCard => EntryMark.annualFee,
           1 when !foreign => EntryMark.invoice,
+          // D154: a reconciliation goes and comes back as itself.
+          2 => EntryMark.reconciliation,
           _ => null,
         },
       ),
@@ -396,7 +398,11 @@ final class _RandomBook {
         note: _pick(_notes),
         tags: _someTags(),
         home: account == 'usd' ? 1 + r.nextInt(100000) : null,
-        mark: account == 'card' && r.nextBool() ? EntryMark.reward : null,
+        mark: switch (r.nextInt(4)) {
+          0 || 1 when account == 'card' => EntryMark.reward,
+          2 => EntryMark.reconciliation,
+          _ => null,
+        },
       ),
     );
   }

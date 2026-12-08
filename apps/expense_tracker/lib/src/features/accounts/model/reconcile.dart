@@ -45,5 +45,7 @@ Entry? reconcile(
     account: account.id,
     category: found ? reconcileIncome : reconcileSpending,
     note: reconcileNote,
+    // Told by its mark from now on, whatever its note (D154).
+    mark: EntryMark.reconciliation,
   );
 }

@@ -72,6 +72,22 @@ void main() {
     expect(ledger.balanceService.balance('cash'), 3500);
     expect(ledger.reportService.income(2026, 10), 0);
     expect(ledger.reportService.expense(2026, 10), 0);
+    // Marked, so a new note changes nothing it counts.
+    expect(adjustment.mark, EntryMark.reconciliation);
+    ledger.entryCommands.replace(
+      Entry(
+        id: adjustment.id,
+        date: adjustment.date,
+        type: adjustment.type,
+        amount: adjustment.amount,
+        account: adjustment.account,
+        category: adjustment.category,
+        note: '盤點差額',
+        mark: adjustment.mark,
+      ),
+    );
+    expect(ledger.reportService.expense(2026, 10), 0);
+    expect(ledger.balanceService.balance('cash'), 3500);
   });
 
   test('ACC-02: changing an account\'s kind does not flip its balance', () {
