@@ -45,19 +45,21 @@ class BudgetPaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (book.service.pace(spent, total, year, month)) {
       case PastPace(:final days, :final perDay, :final saved):
-        return CardGrid(gap: 10, [
+        final daily = book.money(perDay);
+        final against = '${saved >= 0 ? '省' : '超'} ${book.money(saved.abs())}';
+        return CardGrid(gap: 10, fit: _Figure.fitOf([daily, against]), [
           _Figure(
             glyph: Glyph.cash,
             color: AppColors.positive,
             label: '平均每天花',
-            value: book.money(perDay),
+            value: daily,
             sub: '$month 月 ${countOf(days, CountUnit.days)}',
           ),
           _Figure(
             glyph: Glyph.calendar,
             color: AppColors.accent,
             label: '跟預算比',
-            value: '${saved >= 0 ? '省' : '超'} ${book.money(saved.abs())}',
+            value: against,
             valueColor: saved >= 0 ? AppColors.accent : AppColors.negative,
             sub: '用了 ${wholePercent(spent, total)}',
           ),
@@ -65,19 +67,21 @@ class BudgetPaceCard extends StatelessWidget {
       case final CurrentPace pace:
         final heading = pace.forecast;
         final over = pace.overBudget;
-        return CardGrid(gap: 10, [
+        final daily = book.money(pace.perDay);
+        final end = heading == null ? '—' : book.money(heading);
+        return CardGrid(gap: 10, fit: _Figure.fitOf([daily, end]), [
           _Figure(
             glyph: Glyph.cash,
             color: AppColors.positive,
             label: '每天可以花',
-            value: book.money(pace.perDay),
+            value: daily,
             sub: '剩 ${countOf(pace.daysLeft, CountUnit.days)}',
           ),
           _Figure(
             glyph: Glyph.calendar,
             color: over ? AppColors.negative : AppColors.accent,
             label: '月底預估',
-            value: heading == null ? '—' : book.money(heading),
+            value: end,
             valueColor: over ? AppColors.negative : null,
             sub: heading == null
                 ? '第 ${BudgetService.forecastFrom} 天起估算'
@@ -107,6 +111,20 @@ class _Figure extends StatelessWidget {
   final String value;
   final String sub;
   final Color? valueColor;
+
+  /// What the figure is set in.
+  static const _style = TextStyle(
+    fontSize: TextSize.heading,
+    fontWeight: FontWeight.w800,
+  );
+
+  /// Cards showing [figures]: one to a row when they do not fit (D160).
+  /// Across a card besides its figure: its padding, the icon and the gap.
+  static FigureFit fitOf(List<String> figures) => FigureFit(
+    figures,
+    _style,
+    across: 2 * Space.s2 + IconTile.row + Space.s2,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -142,11 +160,7 @@ class _Figure extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     value,
-                    style: TextStyle(
-                      fontSize: TextSize.heading,
-                      fontWeight: FontWeight.w800,
-                      color: valueColor ?? color,
-                    ),
+                    style: _style.copyWith(color: valueColor ?? color),
                   ),
                 ),
                 OneLine(sub, style: mutedSmall),
@@ -177,6 +191,37 @@ class BudgetLimit extends StatelessWidget {
   final int used;
   final int limit;
   final VoidCallback onTap;
+
+  /// What the figure is set in.
+  static const _style = TextStyle(
+    fontSize: TextSize.heading,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+  );
+
+  /// The square's figure: what is over, or 剩 and what is left.
+  static String figureOf(
+    BudgetsBook book,
+    Budget budget, {
+    required int used,
+    required int limit,
+  }) {
+    final status = budgetStatus(
+      spent: used,
+      limit: limit,
+      warningPercent: budget.warning,
+    );
+    final figure = book.looks.figure(status);
+    return status is BudgetOver
+        ? book.money(figure)
+        : '${StatusWords.left} ${book.money(figure)}';
+  }
+
+  /// Squares showing [figures] ([figureOf]): one to a row when they do
+  /// not fit two to a row (D160). Across a square besides its figure: its
+  /// padding.
+  static FigureFit fitOf(List<String> figures) =>
+      FigureFit(figures, _style, across: Space.s3 + Space.s2);
 
   @override
   Widget build(BuildContext context) {
@@ -231,14 +276,8 @@ class BudgetLimit extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              status is BudgetOver
-                  ? book.money(figure)
-                  : '${StatusWords.left} ${book.money(figure)}',
-              style: const TextStyle(
-                fontSize: TextSize.heading,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
+              figureOf(book, budget, used: used, limit: limit),
+              style: _style,
             ),
           ),
           Text(

@@ -80,9 +80,6 @@ Widget reportTreemap(
   required ValueChanged<String> onCategory,
 }) {
   final names = report.names;
-  // The shares are of what the blocks spent, refunds below nothing
-  // left aside (review 48 #1).
-  final expense = report.spentOnBlocks;
   final scale = textGrowth(context);
   final width = box.maxWidth;
   // What a block needs: its name with the share over its amount.
@@ -99,48 +96,83 @@ Widget reportTreemap(
         CategoryBlock.amountStyle(large: large),
       ) +
       2 * Space.s2;
-  // How well [rects] hold [blocks]: 1 or more when every block has the
-  // room it needs, else the share of it the tightest one has.
-  double roomOf(List<ReportShare> blocks, List<Rect> rects) => [
+  // How well each of [rects] holds its block of [blocks]: 1 or more when
+  // it has the room the block needs.
+  List<double> roomsOf(List<ReportShare> blocks, List<Rect> rects) => [
     for (final (i, r) in rects.indexed)
       min(
         (r.width - 8) /
             max(minWidth, amountWidth(blocks[i].amount, large: i == 0)),
         (r.height - 8) / minHeight,
       ),
-  ].fold(double.infinity, min);
+  ];
+  List<Rect> laid(List<ReportShare> blocks, double height) => treemapLayout([
+    for (final b in blocks) b.amount,
+  ], Rect.fromLTWH(0, 0, width, height));
   var height = base;
   var blocks = report.blocks(names.length);
   var rects = <Rect>[];
-  var fits = false;
-  ({double room, List<ReportShare> blocks, List<Rect> rects, double height})?
-  nearest;
   // Taller first, then fewer blocks: a category merged into 其他
   // only when no height up to half again more makes room for it.
-  search:
   for (var count = min(7, names.length); count >= 1; count--) {
     blocks = report.blocks(count);
     for (final stretch in const [1.0, 1.2, 1.4, 1.6]) {
       height = base * stretch;
-      rects = treemapLayout([
-        for (final b in blocks) b.amount,
-      ], Rect.fromLTWH(0, 0, width, height));
-      final room = roomOf(blocks, rects);
-      if (room >= 1) {
-        fits = true;
-        break search;
-      }
-      if (room > (nearest?.room ?? 0)) {
-        nearest = (room: room, blocks: blocks, rects: rects, height: height);
+      rects = laid(blocks, height);
+      if (roomsOf(blocks, rects).every((room) => room >= 1)) {
+        return _treemap(
+          context,
+          book,
+          report,
+          blocks,
+          rects,
+          height,
+          onCategory: onCategory,
+        );
       }
     }
   }
-  // When none has room: the layout that comes nearest, while its
-  // tightest block is still read at three quarters of its size, as a
-  // large book's amounts need; else the fewest blocks, as ever.
-  if (!fits && nearest != null && nearest.room >= 0.75) {
-    (blocks, rects, height) = (nearest.blocks, nearest.rects, nearest.height);
+  // When none has room, as with a large book's amounts at large text:
+  // more categories folded into 其他 at the plain height rather than
+  // taller blocks (D160), down to every one, until each category's block
+  // has room; a 其他 too small to fill is drawn as it comes, as ever.
+  height = base;
+  for (var count = min(7, names.length); count >= 0; count--) {
+    blocks = report.blocks(count);
+    rects = laid(blocks, height);
+    final rooms = roomsOf(blocks, rects);
+    if (count == 0 ||
+        [
+          for (final (i, room) in rooms.indexed)
+            if (blocks[i] is CategoryShare) room,
+        ].every((room) => room >= 1)) {
+      break;
+    }
   }
+  return _treemap(
+    context,
+    book,
+    report,
+    blocks,
+    rects,
+    height,
+    onCategory: onCategory,
+  );
+}
+
+/// [blocks] drawn in [rects], [height] high.
+Widget _treemap(
+  BuildContext context,
+  ReportBook book,
+  Report report,
+  List<ReportShare> blocks,
+  List<Rect> rects,
+  double height, {
+  required ValueChanged<String> onCategory,
+}) {
+  // The shares are of what the blocks spent, refunds below nothing
+  // left aside (review 48 #1).
+  final expense = report.spentOnBlocks;
   return SizedBox(
     height: height,
     child: Stack(
