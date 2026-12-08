@@ -21,7 +21,7 @@ import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
 import '../features/categories/ui/categories_page.dart';
-import '../features/entries/ui/review_page.dart';
+import 'review_page.dart';
 import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';

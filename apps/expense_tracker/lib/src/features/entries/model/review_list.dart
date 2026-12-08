@@ -1,3 +1,7 @@
+// Exception to models take what they use: the list is of the whole book,
+// read as the journal reads it (its records, accounts and categories)
+// with what book step 9 put right, and it is worked out by the ledger.
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/review_messages.dart';
 
