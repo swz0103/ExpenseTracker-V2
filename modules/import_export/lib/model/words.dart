@@ -15,6 +15,8 @@ import 'package:ledger_entries/model.dart'
     show AccountKind, Entry, maxDaysAhead;
 import 'package:shell/setting_topic.dart';
 
+import '../calc/import_lines.dart' show UntypedReading;
+
 // The import and export module's words (B9): what 掃發票 says, the words
 // a file's account names and merchants are told by, and an invoice
 // note's.
@@ -337,3 +339,24 @@ String unreadableColumnWords(String column, String why) => '$column看不懂：$
 /// person is told (review 100, R100-4).
 const exportCopyStep = '複製匯出檔';
 const exportCopyFailedWords = '複製失敗';
+
+/// What the preview asks of a file with no 類型 column, before anything
+/// is read (D155), and its two answers.
+const importUntypedQuestionWords = '這個檔案的正數是收入還是支出';
+String importUntypedAnswerWords(UntypedReading reading) => switch (reading) {
+  UntypedReading.income => '正數是收入',
+  UntypedReading.spending => '正數是支出',
+};
+
+/// The import's button while that is not yet answered: why it waits.
+const importUntypedFirstWords = '先選正數是收入還是支出，才能匯入';
+
+/// What the preview says of such a file once answered, and its offer to
+/// read it the other way.
+String importUntypedReadWords(UntypedReading reading) =>
+    '沒有「類型」欄：${importUntypedAnswerWords(reading)}';
+String importUntypedOtherWords(UntypedReading reading) =>
+    '改成${importUntypedAnswerWords(switch (reading) {
+      UntypedReading.income => UntypedReading.spending,
+      UntypedReading.spending => UntypedReading.income,
+    })}';

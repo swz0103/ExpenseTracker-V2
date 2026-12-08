@@ -10,13 +10,14 @@ import '../model/import_book.dart';
 import '../model/words.dart';
 import 'exchange_cells.dart';
 import 'import.dart';
-import 'import_lines.dart' show SpendingSigns;
+import 'import_lines.dart' show SpendingSigns, UntypedReading;
 import 'import_reader.dart';
 import 'invoices.dart';
 
 export 'exchange_cells.dart';
 export 'import.dart';
-export 'import_lines.dart' show SpendingSigns, signedSpendingAtLeast;
+export 'import_lines.dart'
+    show SpendingSigns, UntypedReading, signedSpendingAtLeast;
 
 /// [entries] ([exportOrder]) as CSV with the header line of
 /// [ExchangeColumn], which Excel opens as UTF-8. Every kind of entry is
@@ -119,12 +120,14 @@ Import importCsv(
   String text, {
   required String fallback,
   SpendingSigns? signs,
+  UntypedReading? reading,
 }) => switch (readCsvText(text)) {
   (rows: final rows?, unreadable: _) => _importing(
     book,
     rows,
     fallback,
     signs,
+    reading,
   ).last!,
   (rows: _, :final unreadable) => _unreadableFile(unreadable!),
 };
@@ -143,6 +146,7 @@ Future<Import> importCsvApart(
   required Future<CsvRead> Function(String text) apart,
   required bool Function() due,
   SpendingSigns? signs,
+  UntypedReading? reading,
 }) async {
   final read = text.length < readApartFrom
       ? readCsvText(text)
@@ -150,7 +154,7 @@ Future<Import> importCsvApart(
   final rows = read.rows;
   if (rows == null) return _unreadableFile(read.unreadable!);
   Import? found;
-  for (final step in _importing(book, rows, fallback, signs)) {
+  for (final step in _importing(book, rows, fallback, signs, reading)) {
     found = step;
     if (due()) await Future<void>.delayed(Duration.zero);
   }
@@ -211,6 +215,7 @@ Iterable<Import?> _importing(
   List<CsvRecord> rows,
   String fallback, [
   SpendingSigns? chosen,
+  UntypedReading? reading,
 ]) sync* {
   if (rows.isEmpty) {
     yield const Import([], 0);
@@ -219,6 +224,13 @@ Iterable<Import?> _importing(
   final head = ExchangeHeader(rows.first.cells);
   if (head.missing.isNotEmpty) {
     yield Import(const [], rows.length, problems: [importHeaderWords]);
+    return;
+  }
+  // No 類型 column: what a positive amount is, the person says first
+  // (D155); nothing is read, nor guessed, until then.
+  final untyped = !head.has(ExchangeColumn.kind);
+  if (untyped && reading == null) {
+    yield const Import([], 0, untyped: true);
     return;
   }
   // The file's way with the sign of 支出, from all its lines first (D139).
@@ -247,6 +259,7 @@ Iterable<Import?> _importing(
   final reader = ImportReader(
     book,
     fallback,
+    reading: untyped ? reading : null,
     signs: spending == 0
         ? SpendingSigns.none
         : chosen ?? SpendingSigns.of(negative, spending),
