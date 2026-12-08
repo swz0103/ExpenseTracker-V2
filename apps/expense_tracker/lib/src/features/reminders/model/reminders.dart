@@ -71,6 +71,7 @@ final class ReminderBook implements Listenable {
   ReminderBook({
     required this._changes,
     required this._clock,
+    required this._revision,
     required this.recurring,
     required this.recurringService,
     required this.accounts,
@@ -85,6 +86,11 @@ final class ReminderBook implements Listenable {
   /// Changes of [reminderTopics] only.
   final Listenable _changes;
   final DateTime Function() _clock;
+
+  /// The ledger's revision (`Ledger.revision`), which moves on with every
+  /// change of the records what falls due is read from.
+  final int Function() _revision;
+
   final RecurringReader recurring;
   final RecurringService recurringService;
   final AccountReader accounts;
@@ -121,9 +127,39 @@ final class ReminderBook implements Listenable {
   /// day is in both, or in neither.
   DateTime get windowStart => today.subtract(ReminderKind.due.grace);
 
+  /// The ledger's revision and day what is kept in [_kept] was worked
+  /// out for.
+  (int, DateTime)? _keptFor;
+
+  /// The answers of [keptPerChange], by key.
+  final _kept = <Object, Object>{};
+
+  /// What [make] works out, once per change of the ledger and per day,
+  /// under [key] (which holds whatever else the answer depends on): the
+  /// notifications' plan, their budget notices and the calendar all
+  /// follow the book and ask after each change (review 113, R113-4), and
+  /// share the one answer, which [make] gives unmodifiable as it is
+  /// shared. [key] holds nothing [make] reads through the clock or the
+  /// ledger: those move the revision or the day on.
+  T keptPerChange<T extends Object>(Object key, T Function() make) {
+    final now = (_revision(), today);
+    if (now != _keptFor) {
+      _kept.clear();
+      _keptFor = now;
+    }
+    if (_kept[key] case final T kept) return kept;
+    final made = make();
+    _kept[key] = made;
+    return made;
+  }
+
   /// What falls due in the window from [windowStart] to the horizon: what
-  /// the notifications are about and what the calendar holds.
-  List<Reminder> dueReminders() => reminders(since: windowStart);
+  /// the notifications are about and what the calendar holds. Worked out
+  /// once per change and day ([keptPerChange]).
+  List<Reminder> dueReminders() => keptPerChange(
+    #dueReminders,
+    () => List<Reminder>.unmodifiable(reminders(since: windowStart)),
+  );
 
   /// What falls due from [since] (today unless given) to [days] days
   /// from today, soonest first: each day of an active recurring item the

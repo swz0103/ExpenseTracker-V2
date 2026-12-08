@@ -121,17 +121,13 @@ abstract interface class NotifyPort {
 /// The tag of the daily nudge.
 const nudgeTag = 'nudge';
 
-/// What falls due that notifications are about: from as far back as a
-/// due date is still told (its grace) to the horizon.
-List<Reminder> _dueReminders(ReminderBook book) => book.dueReminders();
-
 /// The tags of notifications that still apply: what is still due, and the
 /// nudge while nothing was recorded today. Others showing are taken away,
 /// so recording something clears today's nudge and booking or paying an
 /// item clears its notice.
 Set<String> wantedTags(ReminderBook book, Preferences preferences) => {
   if (preferences.dueAlerts)
-    for (final r in _dueReminders(book)) 'due:${r.key}',
+    for (final r in book.dueReminders()) 'due:${r.key}',
   // Exception to as-of-today: an entry dated today is never 預定; anything
   // written for today will do.
   if (preferences.dailyNudge && book.entries.onDay(book.today).isEmpty)
@@ -170,7 +166,9 @@ String budgetIdOf(ReminderBook book, Budget b) {
 /// The budgets past their warning share (or used up) this month, each as
 /// the notification to post once: its key names the month, budget and
 /// level, so the warning and the used up notice come once
-/// each. None when budget notifications are off.
+/// each. None when budget notifications are off. What each budget allows
+/// and has spent is worked out once per change and day ([_budgetsUsed]),
+/// shared by [wantedTags] and [Notifier.postBudgets].
 List<BudgetCrossing> budgetCrossings(
   ReminderBook book,
   Preferences preferences,
@@ -179,31 +177,28 @@ List<BudgetCrossing> budgetCrossings(
   final today = book.today;
   final month = '${today.year}-${today.month}';
   final found = <BudgetCrossing>[];
-  for (final b in book.budgets.all) {
-    if (b.limit <= 0) continue;
-    final allowed = book.budgetService.allowance(b, today.year, today.month);
-    if (allowed <= 0) continue;
-    final spent = book.budgetService.spentAgainst(b, today.year, today.month);
+  for (final (:budget, :allowed, :spent, :id) in _budgetsUsed(book)) {
     final share = percent(spent, allowed);
-    final name = b.category == allSpending ? '本月總預算' : '「${b.category}」預算';
+    final name = budget.category == allSpending
+        ? '本月總預算'
+        : '「${budget.category}」預算';
     // The tag Android keeps names the budget by an id, never its name.
-    final tag = budgetTag(b.category, preferences.noticeSalt);
-    final id = budgetIdOf(book, b);
+    final tag = budgetTag(budget.category, preferences.noticeSalt);
     final BudgetCrossing crossing;
     if (spent > allowed) {
       crossing = (
         key: '$month|$id|over',
-        named: '$month|${b.category}|over',
+        named: '$month|${budget.category}|over',
         tag: tag,
         title: '$name已${StatusWords.over}',
         text: book.amountsHidden
             ? ''
             : '已用 ${groupDigits(spent)}，超出 ${groupDigits(spent - allowed)}',
       );
-    } else if (spent * 100 >= b.warning * allowed) {
+    } else if (spent * 100 >= budget.warning * allowed) {
       crossing = (
-        key: '$month|$id|${b.warning}',
-        named: '$month|${b.category}|${b.warning}',
+        key: '$month|$id|${budget.warning}',
+        named: '$month|${budget.category}|${budget.warning}',
         tag: tag,
         title: '$name已用 $share%',
         text: book.amountsHidden ? '' : '還剩 ${groupDigits(allowed - spent)}',
@@ -215,6 +210,30 @@ List<BudgetCrossing> budgetCrossings(
   }
   return found;
 }
+
+/// Each budget that allows something this month, with what it allows,
+/// what was spent against it and the id it is known by ([budgetIdOf]):
+/// what [budgetCrossings] reads, worked out once per change and day
+/// ([ReminderBook.keptPerChange]), as it is asked twice per change
+/// (review 113, R113-4).
+List<({Budget budget, int allowed, int spent, String id})> _budgetsUsed(
+  ReminderBook book,
+) => book.keptPerChange(#budgetsUsed, () {
+  final today = book.today;
+  final service = book.budgetService;
+  return List.unmodifiable([
+    for (final b in book.budgets.all)
+      if (b.limit > 0)
+        if (service.allowance(b, today.year, today.month) case final allowed
+            when allowed > 0)
+          (
+            budget: b,
+            allowed: allowed,
+            spent: service.spentAgainst(b, today.year, today.month),
+            id: budgetIdOf(book, b),
+          ),
+  ]);
+});
 
 /// Whether [alert] goes to the phone when the plan is written at [now]:
 /// still to come, or (for a kind told late) past by no more than its
@@ -238,7 +257,7 @@ List<Alert> alertsFor(
 ) {
   final alerts = <Alert>[];
   if (preferences.dueAlerts) {
-    for (final due in _dueReminders(book)) {
+    for (final due in book.dueReminders()) {
       // With amounts hidden, none on the phone's shade either.
       final r = book.amountsHidden ? due.withoutAmount : due;
       DateTime at(int daysBefore) => DateTime(

@@ -690,6 +690,44 @@ runs, two gate runs each:
 What is left of `recurring` at either size is each item's own work (its
 months of days due, its bookings), the same in both books.
 
+### Review 113: what falls due, once per change (WP-u)
+
+`plan`, a row of the same gate: what the notifications and the calendar
+work out after an ordinary save, on any tab, as they follow the book
+(`Notifier.sync`: `planFor`, then `postBudgets`' `budgetCrossings`;
+`CalendarSync.sync`: `dueReminders()`), every reminder asked for, at
+100,000 entries against 3,600, the books of `recurring` with five
+budgets (two categories', all spending's, a carried one, a tag's). Before,
+each change worked out `dueReminders()` three times and
+`budgetCrossings` twice, on two books (R113-4); now one book per ledger
+(`reminderBookOf`) keeps both per ledger revision and day
+(`ReminderBook.keptPerChange`), and each asks it for the one answer.
+`shared_plan_property_test.dart` holds the plan, the tags wanted, the
+budget notices and the calendar's events to what a book made afresh for
+each call gives, over random saves and day turns past month ends.
+
+Measured 2026-12-08 on the Linux host: before (WP-m merged) one gate
+run at load/core 0.6, four of five runs clean, and three more taking
+turns with the code after at load/core 1.9 (contended); after, five gate
+runs at load/core 0.6–2.1, nearly all contended (PSI 30–76%). The
+ranges of every run, each the least of seven tries:
+
+| figure | before | after | limit |
+|---|---|---|---|
+| `plan` after a save, 100k / 3.6k | ×1.8–2.1 clean (2.6–3.9 ms at 100k; 1.3–1.9 ms at 3.6k; 2.6–6.0 ms contended) | ×1.4–3.1 (2.2–3.9 ms at 100k, 5.0 once contended; 1.1–2.4 ms) | 6 |
+
+The same three reads, the least of 30 after a save each, outside the
+gate: 2.0–2.1 ms at 100k before, 1.6–1.9 ms after (2.4 once
+contended) (0.96–1.13 and
+0.85–0.88 ms at 3.6k); asked again within the same change (as the
+second and third callers did), 0.83–0.98 ms before, 0.43–0.57 ms after,
+which is `planFor`'s own alerts, the same at either size. R113-4's
+6.5–11.2 ms at 100k was before WP-m, whose `ofRecurring` took the
+whole-book walk out of the first `dueReminders()`. What still grows
+with the book is the budgets' month (`allowance` of a carried budget
+and `spentAgainst`: 0.7 ms at 100k against 0.05 ms), each worked out
+once per change now.
+
 ## Review 106: a card's balance read cold, heavy in instalments (`instalment_balance_gate_test.dart`)
 
 FIX-R72 billed each instalment on the statements as they come, walking
