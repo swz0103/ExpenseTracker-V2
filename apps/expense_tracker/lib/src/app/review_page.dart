@@ -83,7 +83,7 @@ class ReviewPage extends StatelessWidget {
       entry: item.entry,
       brokerDiscount: broker.discount,
       brokerMinimums: broker.minimums,
-      note: '${item.problem}${item.action}。',
+      note: ReviewMessages.formNote(item.problem, item.action),
     );
   }
 }
@@ -111,6 +111,7 @@ class ReviewCard extends StatelessWidget {
       if (to != null && to.isNotEmpty) ledger.account(to).name,
     ].join(' → ');
     return Padding(
+      key: Keys.review(e.id),
       padding: const EdgeInsets.only(bottom: Space.s2),
       child: GroupBox(
         padding: const EdgeInsets.fromLTRB(
@@ -123,10 +124,7 @@ class ReviewCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '${e.date.year}/${formatMd(e.date)} · $accounts',
-              style: mutedSmall,
-            ),
+            Text('${formatYMd(e.date)} · $accounts', style: mutedSmall),
             ExcludeSemantics(
               child: IgnorePointer(
                 child: EntryTile(
@@ -164,6 +162,7 @@ class ReviewEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
+    key: Keys.tool(ReviewMessages.title),
     padding: const EdgeInsets.only(top: Space.s3),
     child: GroupBox(
       onTap: onTap,
