@@ -252,11 +252,15 @@ final class ImportReader {
     if (read case DayRefused(:final problem)) return dayProblemWords(problem);
     final day = utcDayOf(read)!;
     final LineKind? named;
+    final bool blank;
     switch (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind))) {
       case KindUnknown(:final words):
         return ImportLineWords.unknownKind(words);
       case KindNamed(:final kind):
-        // A file with no 類型 read as spending: each line a 支出 (D155).
+        // A line with no 類型, the column missing or its cell blank, read
+        // as the person said (D155; review 110, R110-1): as spending, a
+        // 支出 of a plain file, whatever the signs of the typed lines.
+        blank = kind == null;
         named =
             kind ??
             (reading == UntypedReading.spending ? LineKind.expense : null);
@@ -293,7 +297,7 @@ final class ImportReader {
     final kind = lineKindRead(
       named,
       value,
-      signed: signs == SpendingSigns.signed,
+      signed: signs == SpendingSigns.signed && !blank,
     );
     final stock = kind == LineKind.stock || kind == LineKind.split;
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
@@ -316,6 +320,7 @@ final class ImportReader {
       dayTrade: dayTrade,
       fileId: fileId,
       id: id,
+      blank: blank,
     ));
     return null;
   }
@@ -360,7 +365,8 @@ final class ImportReader {
   bool _readsAsSpending(_Line l) =>
       l.kind == LineKind.refund &&
           l.named == LineKind.expense &&
-          signs == SpendingSigns.signed ||
+          signs == SpendingSigns.signed &&
+          !l.blank ||
       l.kind == LineKind.expense && l.mark == LineMark.readAsSpending;
 
   /// Notes [e] of the book as a line of this file: no other line is it,
@@ -376,6 +382,7 @@ final class ImportReader {
     _line = l.line;
     _id = l.id;
     _askedTwin = null;
+    _signedNow = signs == SpendingSigns.signed && !l.blank;
     final ImportCell cell = l.cell;
     final day = l.day;
     final account = l.account;
@@ -409,7 +416,7 @@ final class ImportReader {
         note,
         sameShop: true,
       )) {
-        importNoOriginalWords when signs == SpendingSigns.signed => _eitherWay(
+        importNoOriginalWords when _signedNow => _eitherWay(
           cell,
           day,
           account,
@@ -536,6 +543,10 @@ final class ImportReader {
         ? held(marked: true) ?? held(marked: false)
         : held(marked: false);
   }
+
+  /// Whether the line being made is a 支出 of a signed file (D139): not
+  /// one with no 類型, read as the person said (review 110, R110-1).
+  var _signedNow = false;
 
   /// The exact twin the refund being made takes back, asked about (R84-9):
   /// set by [_refund], read by [_build].
@@ -673,7 +684,7 @@ final class ImportReader {
       // is, its refund then plain (review 88, R88-2). Else the latest of
       // the shop (D139, D150), never the spending a positive 支出 was
       // booked as (review 105, R105-1).
-      final twins = sameShop && signs == SpendingSigns.signed
+      final twins = sameShop && _signedNow
           ? _twinsOf(index[(account, shop)]?[day], day, account, amount, note)
           : const <Entry>[];
       final unclaimed = twins.where((e) => !_claimed.contains(e.id));
@@ -1073,4 +1084,5 @@ typedef _Line = ({
   bool dayTrade,
   String fileId,
   String id,
+  bool blank,
 });

@@ -226,11 +226,24 @@ Iterable<Import?> _importing(
     yield Import(const [], rows.length, problems: [importHeaderWords]);
     return;
   }
-  // No 類型 column: what a positive amount is, the person says first
-  // (D155); nothing is read, nor guessed, until then.
-  final untyped = !head.has(ExchangeColumn.kind);
+  // A line with an amount and no 類型, the column missing or the cell
+  // blank: what a positive amount is, the person says first (D155;
+  // review 110, R110-1); nothing is read, nor guessed, until then. A file
+  // of no line is only empty, asked nothing (R110-4).
+  var untyped = false;
+  for (final (line: _, cells: row) in rows.skip(1)) {
+    yield null;
+    String cell(ExchangeColumn column) => head.cell(row, column);
+    if (cell(ExchangeColumn.amount).isEmpty) continue;
+    if (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind)) case KindNamed(
+      kind: null,
+    )) {
+      untyped = true;
+      break;
+    }
+  }
   if (untyped && reading == null) {
-    yield const Import([], 0, untyped: true);
+    yield Import(const [], 0, untyped: true, waiting: rows.length - 1);
     return;
   }
   // The file's way with the sign of 支出, from all its lines first (D139).

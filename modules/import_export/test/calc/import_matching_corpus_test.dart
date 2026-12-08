@@ -49,6 +49,59 @@ void main() {
       if (reading == null) expect(found.skipped, 0);
     });
   }
+  // R110-1: a 類型 column blank on some lines, or on all of them, asks
+  // too; the answer reads the blank lines only, a typed line as typed. As
+  // spending, the -40 at the shop takes back its 120 (D139).
+  for (final (name, rows, reading, expected) in [
+    (
+      'partly blank, not answered',
+      ['2026-10-04,,120', '2026-10-04,支出,80', '2026-10-04,,-40'],
+      null,
+      <String>[],
+    ),
+    (
+      'partly blank, as spending',
+      ['2026-10-04,,120', '2026-10-04,支出,80', '2026-10-04,,-40'],
+      UntypedReading.spending,
+      ['new expense', 'new expense', 'refund of line 2'],
+    ),
+    (
+      'partly blank, as income',
+      ['2026-10-04,,120', '2026-10-04,支出,80', '2026-10-04,,-40'],
+      UntypedReading.income,
+      ['new income', 'new expense', 'new expense'],
+    ),
+    (
+      'all blank, as spending',
+      ['2026-10-04,,120', '2026-10-04,,-40'],
+      UntypedReading.spending,
+      ['new expense', 'refund of line 2'],
+    ),
+    (
+      'all blank, as income',
+      ['2026-10-04,,120', '2026-10-04,,-40'],
+      UntypedReading.income,
+      ['new income', 'new expense'],
+    ),
+  ]) {
+    test('R110-1 a blank 類型, $name', () {
+      final found = importCsv(
+        FakeBook(),
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '${[for (final r in rows) '$r,現金,飲食日常,麵店'].join('\n')}\n',
+        fallback: 'cash',
+        reading: reading,
+      );
+      expect(found.untyped, isTrue);
+      expect([
+        for (final e in found.entries)
+          e.refundOf != null
+              ? 'refund of line ${found.lineOf(found.entries.indexWhere((x) => x.id == e.refundOf))}'
+              : 'new ${e.type.name}',
+      ], expected);
+    });
+  }
+
   test('D155 a file with a 類型 column is never asked', () {
     final found = importCsv(
       FakeBook(),
