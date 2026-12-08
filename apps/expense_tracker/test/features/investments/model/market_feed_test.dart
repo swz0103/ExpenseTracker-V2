@@ -173,6 +173,48 @@ final class _Listed2024 implements MarketTransport {
   }
 }
 
+/// A stock that moved from 上櫃 to 上市 in 2024: TWSE has it from then on
+/// (its month and year reports), TPEx has a close on the 10th of every
+/// month before; with [tpexDown], TPEx fails instead.
+final class _MovedIn2024 implements MarketTransport {
+  final inner = _FiveYears();
+  var tpexDown = false;
+
+  List<Uri> get asked => inner.asked;
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    final date = uri.queryParameters['date'];
+    if (date != null &&
+        uri.host == MarketDataGateway.twseHistoryHost &&
+        int.parse(date.substring(0, 4)) < 2024) {
+      inner.asked.add(uri);
+      return MarketResponse(200, jsonEncode({'stat': '很抱歉，沒有符合條件的資料!'}));
+    }
+    if (date != null && uri.host == 'www.tpex.org.tw') {
+      inner.asked.add(uri);
+      if (tpexDown) return const MarketResponse(500, '');
+      final year = int.parse(date.substring(0, 4));
+      final month = date.substring(5, 7);
+      return MarketResponse(
+        200,
+        jsonEncode({
+          'stat': 'ok',
+          'tables': [
+            {
+              'fields': ['日期', '收盤'],
+              'data': [
+                if (year < 2024) ['${year - 1911}/$month/10', '$month.00'],
+              ],
+            },
+          ],
+        }),
+      );
+    }
+    return inner.get(uri);
+  }
+}
+
 /// [inner], with every TWSE year report refused.
 final class _YearRefused implements MarketTransport {
   _YearRefused(this.inner);
@@ -613,8 +655,8 @@ void main() {
       );
     });
 
-    test('R98-5: a month found with no trade is not asked for its days, '
-        'this run or the next', () async {
+    test('R98-5: a month found with no trade is asked once, by both '
+        'exchanges, and never again', () async {
       // Listed in 2024: the year reports find 2021-10 to 2023-12 with no
       // trade.
       final exchanges = _Listed2024();
@@ -622,7 +664,7 @@ void main() {
         for (final u in exchanges.asked)
           if (!u.path.contains('FMSRFK'))
             if (u.queryParameters['date'] case final date?)
-              date.substring(0, 6),
+              date.replaceAll('/', '').substring(0, 6),
       ];
       bool beforeListing(String month) => int.parse(month) < 202401;
       final (_, chart) = await open(exchanges, kept: true, pause: (_) async {});
@@ -631,12 +673,46 @@ void main() {
         (await keptMonths())['2330']!.noTrade,
         containsAll(['2021-10', '2022-06', '2023-12']),
       );
-      expect(monthsAsked().where(beforeListing), isEmpty);
-      expect(monthsAsked(), isNotEmpty);
+      // Each of the 27 months asked once of each exchange (R108-1).
+      final first = monthsAsked().where(beforeListing).toList();
+      expect(first.toSet(), hasLength(27));
+      expect(first, hasLength(27 * 2));
       exchanges.asked.clear();
       final (_, again) = await open(exchanges, kept: true, pause: (_) async {});
       await again.history('2330', DateTime.utc(2021, 10));
       expect(monthsAsked().where(beforeListing), isEmpty);
+    });
+
+    test('R108-1: a stock moved from 上櫃 to 上市 keeps its TPEx closes, '
+        'this run and the next', () async {
+      final exchanges = _MovedIn2024();
+      int before2024(List<(DateTime, double)> closes) =>
+          closes.where((c) => c.$1.year < 2024).length;
+      final (_, chart) = await open(exchanges, kept: true, pause: (_) async {});
+      final first = await chart.history('2330', DateTime.utc(2021, 10));
+      expect(before2024(first), 27);
+      // The months TPEx had are no longer marked as without trade.
+      final marks = (await keptMonths())['2330']!.noTrade;
+      expect(marks.where((m) => m.compareTo('2024') < 0), isEmpty);
+      final (_, again) = await open(exchanges, kept: true, pause: (_) async {});
+      final second = await again.history('2330', DateTime.utc(2021, 10));
+      expect(before2024(second), 27);
+    });
+
+    test("R108-1: marks an earlier build wrote without the month's fetch are "
+        'mended', () async {
+      // TPEx down: the year reports mark 2021-10 to 2023-12, and no month
+      // of them is kept, the state the FIX-R67 build left.
+      final exchanges = _MovedIn2024()..tpexDown = true;
+      final (_, chart) = await open(exchanges, kept: true, pause: (_) async {});
+      await chart.history('2330', DateTime.utc(2021, 10));
+      final kept = (await keptMonths())['2330']!;
+      expect(kept.noTrade, contains('2023-12'));
+      expect(kept.months.keys, isNot(contains('2023-12')));
+      exchanges.tpexDown = false;
+      final (_, again) = await open(exchanges, kept: true, pause: (_) async {});
+      final closes = await again.history('2330', DateTime.utc(2021, 10));
+      expect(closes.where((c) => c.$1.year < 2024), hasLength(27));
     });
 
     test('D137: a month\'s figure is drawn, never a close: kept when the '
