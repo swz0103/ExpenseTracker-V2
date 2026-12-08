@@ -10,6 +10,7 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/platform/app_files.dart';
+import '../../../core/platform/replaced_files.dart';
 
 /// Backups that reach the phone's folder and Google Drive without the app
 /// being opened. The ledger's key is only in the open app, so the backup
@@ -258,10 +259,12 @@ final class Outbox {
   /// Written beside, then renamed over: the job never reads half a file.
   static Future<void> _save(File file, Map<String, Object?> json) async {
     await file.parent.create(recursive: true);
-    final next = File('${file.path}.${Random.secure().nextInt(1 << 30)}.new');
-    await next.writeAsString(jsonEncode(json), flush: true);
-    await next.rename(file.path);
+    await replaceFile(file, utf8.encode(jsonEncode(json)));
   }
+
+  /// The files the app and the job write here, whose copies a stop part
+  /// way leaves beside them.
+  static const replaced = {AppFiles.outboxReady, AppFiles.outboxDelivered};
 }
 
 /// Where the background job delivers a backup, by the name it notes it

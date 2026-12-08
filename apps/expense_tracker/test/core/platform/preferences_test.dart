@@ -134,7 +134,11 @@ void main() {
     former.writeAsStringSync('{"haptics":true}');
     expect((await open()).vibration, Vibration.standard);
     // Written again in the way of now.
-    (await open()).update(vibration: Vibration.light);
+    final changed = await open()
+      ..update(vibration: Vibration.light);
+    // Written before the next opening, whose start clears what a stop
+    // part way left beside the files: a write still under way included.
+    await changed.saved;
     expect((await open()).vibration, Vibration.light);
   });
 

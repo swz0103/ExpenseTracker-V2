@@ -129,6 +129,74 @@ void main() {
     );
   });
 
+  test('over Taipei\'s midnight, a month\'s and a year\'s end, the closes '
+      'are the ones 06:30 UTC gave', () {
+    // The rule as it was written here before the market owned it: the
+    // Taipei day by hand, the close as 06:30 UTC.
+    List<DateTime> before(DateTime now) {
+      final utc = now.toUtc();
+      final taipei = utc.add(const Duration(hours: 8));
+      DateTime close(int days) =>
+          DateTime.utc(taipei.year, taipei.month, taipei.day + days, 6, 30);
+      final first = utc.isBefore(close(0)) ? -1 : 0;
+      return [for (var i = 0; i < 8; i++) close(first + i)];
+    }
+
+    for (final start in [
+      DateTime.utc(2026, 11, 16, 12), // 20:00 in Taipei, to its midnight
+      DateTime.utc(2026, 11, 30, 12), // into December
+      DateTime.utc(2026, 12, 31, 0), // into 2027
+      DateTime.utc(2028, 2, 28, 12), // a leap day
+    ]) {
+      for (var minutes = 0; minutes <= 24 * 60; minutes += 15) {
+        final now = start.add(Duration(minutes: minutes));
+        expect(
+          CachedMarketTransport.closesFrom(now),
+          before(now),
+          reason: '$now',
+        );
+      }
+    }
+    // 00:15 on 2027-01-01 in Taipei, still 2026 in UTC: the close before
+    // is Taipei's 2026-12-31, the next its 2027-01-01.
+    final closes = CachedMarketTransport.closesFrom(
+      DateTime.utc(2026, 12, 31, 16, 15),
+    );
+    expect(closes.take(2), [
+      DateTime.utc(2026, 12, 31, 6, 30),
+      DateTime.utc(2027, 1, 1, 6, 30),
+    ]);
+  });
+
+  test('a list is weighed by Taipei\'s day, not UTC\'s', () {
+    // 00:30 on 2027-01-01 in Taipei: today's close is still to come, so
+    // one fetched the evening before (UTC's same day) is fresh.
+    final early = CachedMarketTransport(
+      _Network(),
+      dir,
+      clock: () => DateTime.utc(2026, 12, 31, 16, 30),
+    );
+    expect(
+      early.fresh(MarketDataGateway.twseUri, DateTime.utc(2026, 12, 31, 7)),
+      isTrue,
+    );
+    // 23:59 on 2026-12-31 in Taipei: that day's close is past; one
+    // fetched before it is stale, one after it fresh.
+    final late = CachedMarketTransport(
+      _Network(),
+      dir,
+      clock: () => DateTime.utc(2026, 12, 31, 15, 59),
+    );
+    expect(
+      late.fresh(MarketDataGateway.twseUri, DateTime.utc(2026, 12, 31, 6)),
+      isFalse,
+    );
+    expect(
+      late.fresh(MarketDataGateway.twseUri, DateTime.utc(2026, 12, 31, 6, 31)),
+      isTrue,
+    );
+  });
+
   test('the app keeps its half-written copy apart from the job\'s', () async {
     final now = DateTime.utc(2026, 11, 16, 8);
     final cache = CachedMarketTransport(_Network(), dir, clock: () => now);

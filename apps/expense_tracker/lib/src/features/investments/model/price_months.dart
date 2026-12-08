@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:core/time/utc_days.dart';
 
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/formatting/json_fields.dart';
+import '../../../core/platform/replaced_files.dart';
 
 /// One stock's finished months of daily closes, by `yyyy-mm`; its month
 /// figures from TWSE's year report (a month's weighted average price,
@@ -163,8 +163,6 @@ final class PriceMonths {
   Future<void> _write(Map<String, CodeMonths> codes) async {
     await read();
     if (_unread) return;
-    final file = _file;
-    final next = File('${file.path}.${Random.secure().nextInt(1 << 30)}.new');
     try {
       final plain = utf8.encode(
         jsonEncode({
@@ -186,15 +184,9 @@ final class PriceMonths {
         }),
       );
       await directory.create(recursive: true);
-      await next.writeAsBytes(await seal(name, plain), flush: true);
-      await next.rename(file.path);
+      await replaceFile(_file, await seal(name, plain));
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.priceHistory, error, stack);
-      try {
-        if (next.existsSync()) await next.delete();
-      } on Object catch (error, stack) {
-        ErrorLog.instance.record(ErrorSteps.priceHistory, error, stack);
-      }
     }
   }
 }

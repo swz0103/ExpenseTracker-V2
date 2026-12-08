@@ -55,6 +55,34 @@ void main() {
   MarketDataGateway gateway(FakeTransport transport) =>
       MarketDataGateway(transport: transport, clock: () => now);
 
+  test('the market\'s day and close are Taipei\'s, over its midnight', () {
+    // 23:59 and 00:00 in Taipei, both on 2026-12-31 in UTC.
+    expect(
+      marketDate(DateTime.utc(2026, 12, 31, 15, 59)),
+      BusinessDate(2026, 12, 31),
+    );
+    expect(
+      marketDate(DateTime.utc(2026, 12, 31, 16)),
+      BusinessDate(2027, 1, 1),
+    );
+    // The same from a phone on another clock.
+    expect(
+      marketDate(DateTime.utc(2026, 12, 31, 16).toLocal()),
+      BusinessDate(2027, 1, 1),
+    );
+    expect(marketClose, (hour: 14, minute: 30));
+    expect(taipeiOffset, const Duration(hours: 8));
+    // 14:30 in Taipei is 06:30 UTC, on the same date.
+    expect(
+      marketCloseOn(BusinessDate(2027, 1, 1)),
+      DateTime.utc(2027, 1, 1, 6, 30),
+    );
+    expect(
+      marketCloseOn(BusinessDate(2028, 2, 29)),
+      DateTime.utc(2028, 2, 29, 6, 30),
+    );
+  });
+
   test('TWSE and TPEx closes are exact and share one snapshot each', () async {
     String rows(Uri uri) =>
         uri == MarketDataGateway.twseUri ? twseRows : tpexRows;

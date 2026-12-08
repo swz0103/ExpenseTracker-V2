@@ -44,10 +44,6 @@ final class CachedMarketTransport implements MarketTransport {
   /// How long the bank's rates are kept: they move through the day.
   static const rateMaxAge = Duration(hours: 3);
 
-  /// The exchanges' close, 14:30 in Taipei, as hour and minute in UTC.
-  static const _closeHourUtc = 6;
-  static const _closeMinuteUtc = 30;
-
   /// How many closes, from the last one on, the background job is told
   /// of each time the list is written: a week and a day, so it keeps
   /// the closes coming while the app stays closed that long.
@@ -57,23 +53,16 @@ final class CachedMarketTransport implements MarketTransport {
   /// the app's has its own name, so the two never write into one file.
   static const _partSuffix = '.app.part';
 
-  /// The close of the Taipei day [taipei] (a time shifted to Taipei's
-  /// clock), [days] later.
-  static DateTime _close(DateTime taipei, [int days = 0]) => DateTime.utc(
-    taipei.year,
-    taipei.month,
-    taipei.day + days,
-    _closeHourUtc,
-    _closeMinuteUtc,
-  );
+  /// The exchanges' close ([marketClose]) on the market's day at [now]
+  /// ([marketDate]), [days] later.
+  static DateTime _close(DateTime now, [int days = 0]) =>
+      marketCloseOn(marketDate(now).addDays(days));
 
   /// The last close at or before [now], then the next ones: in all
   /// [toldCloses].
   static List<DateTime> closesFrom(DateTime now) {
-    final utc = now.toUtc();
-    final taipei = utc.add(const Duration(hours: 8));
-    final first = utc.isBefore(_close(taipei)) ? -1 : 0;
-    return [for (var i = 0; i < toldCloses; i++) _close(taipei, first + i)];
+    final first = now.isBefore(_close(now)) ? -1 : 0;
+    return [for (var i = 0; i < toldCloses; i++) _close(now, first + i)];
   }
 
   /// Tells the background job what to fetch, a line each, tabs between:
@@ -112,7 +101,7 @@ final class CachedMarketTransport implements MarketTransport {
   }
 
   /// Whether a list fetched at [at] still holds the latest close: fetched
-  /// within [stockMaxAge], and after today's close (about 14:30 in
+  /// within [stockMaxAge], and after today's close ([marketClose] in
   /// Taipei) once that has passed. The bank's rates move through the day,
   /// so they are kept [rateMaxAge].
   bool fresh(Uri uri, DateTime at) {
@@ -121,8 +110,8 @@ final class CachedMarketTransport implements MarketTransport {
     if (age.isNegative) return false;
     if (uri == MarketDataGateway.bankRatesUri) return age < rateMaxAge;
     if (age >= stockMaxAge) return false;
-    final close = _close(now.toUtc().add(const Duration(hours: 8)));
-    return now.toUtc().isBefore(close) || !at.toUtc().isBefore(close);
+    final close = _close(now);
+    return now.isBefore(close) || !at.isBefore(close);
   }
 
   @override
