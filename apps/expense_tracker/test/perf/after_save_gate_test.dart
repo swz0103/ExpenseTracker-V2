@@ -44,6 +44,18 @@ import '../support/trade_book.dart';
 ///   summing both spans from their entries, which is what it did before:
 ///   now it adds up the month tallies kept and works out again only the
 ///   month the save touched.
+/// - `recurring`: 總覽's 即將扣款 and 定期交易's `due` and `upcoming`
+///   after an ordinary save (review 111, R111-1: every save grouped the
+///   bookings of every item from the whole book again), at 100,000
+///   against 3,600, on books of eight monthly items booked for three
+///   years;
+/// - `dayTurn`: the ledger's day turned (`checkDay`) with a buy an old
+///   book dated into the new day, and the first trade saved on it, at
+///   100,000 entries with 60 trades, against one replay of the whole
+///   book's holdings (R111-2: the turn replayed every holding from every
+///   entry, and that trade's save replayed them all again): what it
+///   costs is the stocks with trades dated into the new day, and the
+///   stock traded.
 ///
 /// Each ratio is the median of the runs the contention witness did not
 /// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
@@ -54,8 +66,8 @@ void main() {
 
   test('the reads after a save, and a trade saved, do not grow with the '
       'book', () async {
-    final large = tradeBook();
-    final small = tradeBook(size: _small);
+    final large = tradeBook(recurring: _items);
+    final small = tradeBook(size: _small, recurring: _items);
     expect(large.entries.length, 100000);
     expect(small.entries.length, _small);
     var n = 0;
@@ -129,6 +141,11 @@ void main() {
         _rawSums(ledger, year, today);
         _rawSums(ledger, lastYear, dayBefore);
       });
+      commands.add(spend());
+      final recurring = timed(() {
+        final service = ledger.recurringService;
+        expect(service.due.length + service.upcoming.length, _items);
+      });
 
       final whole = timed(
         () => readHoldings(const [], ledger.entries.all, today),
@@ -141,7 +158,46 @@ void main() {
         'usual': usual,
         'compare': compare,
         'raw': raw,
+        'recurring': recurring,
       };
+    }
+
+    // The day turned on a book of few trades, which a turn replaying
+    // every holding reads whole.
+    var day = today;
+    final turning = tradeBook(lots: 2, ahead: 200, clock: () => day);
+
+    /// The least of [_tries] of a day's turn and the first trade saved on
+    /// the new day (an ordinary save before them), and of one whole
+    /// replay, in µs.
+    ({int turn, int whole}) leastTurn() {
+      var turn = 1 << 62;
+      var whole = 1 << 62;
+      for (var i = 0; i < _tries; i++) {
+        final next = day.add(const Duration(days: 1));
+        turning.entryCommands.add(spend());
+        day = next;
+        final watch = Stopwatch()..start();
+        turning.checkDay();
+        turning.entryCommands.add(
+          Entry(
+            id: 'x${n++}',
+            date: day,
+            type: EntryType.buy,
+            amount: 1000,
+            account: 'bank',
+            holding: '${1101 + r.nextInt(20)}',
+            shares: 10,
+          ),
+        );
+        turn = min(turn, watch.elapsedMicroseconds);
+        watch
+          ..reset()
+          ..start();
+        readHoldings(const [], turning.entries.all, day);
+        whole = min(whole, watch.elapsedMicroseconds);
+      }
+      return (turn: turn, whole: whole);
     }
 
     /// The least of [_tries] of the rate of everything right after a
@@ -180,12 +236,18 @@ void main() {
       returnsOf(ledger).rate();
       leastRate(ledger);
     }
+    leastTurn();
     final result = await mediansOf(
       run: () async {
         final held = await timeHeld(() async {
           final big = least(large);
           final few = least(small);
+          final turned = leastTurn();
           if (bench) {
+            // ignore: avoid_print
+            print(
+              'day turn: ${turned.turn}, whole replay ${turned.whole} (µs)',
+            );
             // ignore: avoid_print
             print('100k $big; 3.6k $few (µs)');
             // ignore: avoid_print
@@ -195,11 +257,12 @@ void main() {
             );
           }
           return {
-            for (final key in ['balance', 'netWorth', 'usual'])
+            for (final key in ['balance', 'netWorth', 'usual', 'recurring'])
               key: big[key]! / max(1, few[key]!),
             'trade': big['trade']! / max(1, big['whole']!),
             'compare': big['compare']! / max(1, big['raw']!),
             'rate': leastRate(fewLarge) / max(1, leastRate(fewSmall)),
+            'dayTurn': turned.turn / max(1, turned.whole),
           };
         });
         return Held(held.result, held.heldUs, held.load);
@@ -211,11 +274,15 @@ void main() {
         'usual': _usualMost,
         'compare': _compareMost,
         'rate': _rateMost,
+        'recurring': _recurringMost,
+        'dayTurn': _dayTurnMost,
       },
     );
     // Over a limit: a save rebuilt the account's running balance, a
-    // trade replayed every stock, `usual()` grew with the book, the rate
-    // read every entry, or 比較 summed every entry of its spans.
+    // trade replayed every stock, `usual()` grew with the book, the
+    // rate read every entry, 比較 summed every entry of its spans, the
+    // recurring items' bookings were grouped from the whole book, or the
+    // day's turn replayed every holding.
     expectShare(result, 'after a save, 100k against 3.6k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
@@ -285,3 +352,16 @@ const _compareMost = 0.05;
   }
   return (income, expense, byCategory);
 }
+
+/// How many monthly recurring items the books for `recurring` hold.
+const _items = 8;
+
+/// The largest ratio `due` and `upcoming` after a save may take, 100k
+/// against 3.6k: about twice the largest measured (thresholds.md; ×15–27
+/// when the bookings were grouped from every entry, R111-1).
+const _recurringMost = 5.0;
+
+/// The largest share of one whole replay of the holdings a day's turn
+/// and the first trade saved on it may take: about twice the largest
+/// measured (1.7–3.1 when both replayed every holding, R111-2).
+const _dayTurnMost = 0.1;
