@@ -9,6 +9,16 @@ import 'package:ledger_entries/model/budget_reads.dart';
 
 import 'budget_status.dart';
 
+/// The one [BudgetService] of a book, as every reader takes it (review
+/// 115, R115-3): the app's ledger keeps its book apart from this module
+/// (core needs no module, R86-4), so the ledger cannot hand the service
+/// out itself; `ledger.budgetSpending.budgetService` is the one way the
+/// app spells it, and no library of the app makes one of its own.
+extension KeptBudgetService on BudgetSpending {
+  /// [BudgetService.of] this book: made once, kept as long as it is.
+  BudgetService get budgetService => BudgetService.of(this);
+}
+
 /// What has been spent against a budget, and where a month is heading,
 /// read from [_book].
 final class BudgetService {
