@@ -10,11 +10,63 @@ final tradeBookToday = DateTime.utc(2026, 10, 4);
 /// shares every 10 days and a sale of 500 every 20, the rest spending.
 /// What the trade gates check sales against. With [lots], each stock has
 /// that many buys rather than 100: a book of few trades among many
-/// entries.
-Ledger tradeBook({int size = 100000, int lots = 100}) {
+/// entries. With [recurring], that many monthly items, each booked every
+/// month of the three years up to the last (this month's still to book),
+/// those bookings among the [size]. With [ahead], a buy dated on each of
+/// that many days after today, as an old book could date them (D70),
+/// among the [size] too. With [clock], the ledger's day is
+/// read from it, so a test can turn it.
+Ledger tradeBook({
+  int size = 100000,
+  int lots = 100,
+  int recurring = 0,
+  int ahead = 0,
+  DateTime Function()? clock,
+}) {
   final today = tradeBookToday;
   final r = Random(7);
   final entries = <Entry>[];
+  final items = [
+    for (var k = 0; k < recurring; k++)
+      Recurring(
+        id: 'r$k',
+        name: '定期$k',
+        amount: 100 + k,
+        day: 1 + (k * 5) % 28,
+        unit: RepeatUnit.month,
+        account: 'bank',
+        category: '居家',
+        start: DateTime.utc(today.year - 3, today.month),
+      ),
+  ];
+  for (var d = 1; d <= ahead; d++) {
+    entries.add(
+      Entry(
+        id: 'a$d',
+        date: today.add(Duration(days: d)),
+        type: EntryType.buy,
+        amount: 1000,
+        account: 'bank',
+        holding: '${1101 + d % 20}',
+        shares: 10,
+      ),
+    );
+  }
+  for (final item in items) {
+    for (var m = 36; m >= 1; m--) {
+      entries.add(
+        Entry(
+          id: '${item.id}-$m',
+          date: DateTime.utc(today.year, today.month - m, item.day),
+          type: EntryType.expense,
+          amount: item.amount,
+          account: 'bank',
+          category: '居家',
+          recurring: item.id,
+        ),
+      );
+    }
+  }
   for (var s = 0; s < 20; s++) {
     for (var k = 0; k < lots; k++) {
       final date = today.subtract(Duration(days: 1000 - k * 10 - s % 7));
@@ -58,12 +110,13 @@ Ledger tradeBook({int size = 100000, int lots = 100}) {
   }
   return Ledger(
     today: today,
+    clock: clock,
     accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
     categories: const [],
     entries: entries,
     holdings: const [],
     budgets: const [],
-    recurring: const [],
+    recurring: items,
   );
 }
 

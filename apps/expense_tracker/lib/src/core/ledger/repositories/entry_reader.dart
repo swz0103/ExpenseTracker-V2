@@ -28,17 +28,19 @@ abstract interface class EntryReader {
   /// Entries on [day], in [inMonth] order.
   List<Entry> onDay(DateTime day);
 
-  /// Every entry, the oldest day first and within a day in the order
-  /// written: read from the month index, with nothing to sort.
-  Iterable<Entry> get byDate;
-
   /// Each month's entries in [inMonth] order, the newest month first:
   /// every entry newest first, a month at a time.
   Iterable<List<Entry>> get newestMonths;
 
-  /// The entries paid from or into [account], in [byDate] order. The list
-  /// cannot be changed.
+  /// The entries paid from or into [account], the oldest day first and
+  /// within a day in the order written. The list cannot be changed.
   List<Entry> ofAccount(String account);
+
+  /// The entries booking the recurring item [id], in [ofAccount] order
+  /// (a booking written ahead, 預定, among them). The list cannot be
+  /// changed, and the same list is handed out until a booking of [id]
+  /// changes.
+  List<Entry> ofRecurring(String id);
 
   /// The entries written as one under [group], in the order written. The
   /// list cannot be changed.

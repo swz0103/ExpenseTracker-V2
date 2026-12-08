@@ -434,16 +434,15 @@ final class EntryBookkeeping {
   ];
 
   bool _bookedElsewhere(Entry e) {
-    if (e.recurring == null) return false;
+    final id = e.recurring;
+    if (id == null) return false;
     // Out of the book, the day it stood for is the one its deletion kept.
     final day = letGoOf({e.id})[e.id] ?? dayOf(e.date);
     // Exception to as-of-today: a booking dated ahead books its day too.
-    return _entries.all.any(
-      (o) =>
-          o.id != e.id &&
-          o.recurring == e.recurring &&
-          _recurringService.dueDayOf(o) == day,
-    );
+    // Its item's bookings alone, not the whole book (review 111, R111-1).
+    return _entries
+        .ofRecurring(id)
+        .any((o) => o.id != e.id && _recurringService.dueDayOf(o) == day);
   }
 
   static Entry _unlinked(Entry e) =>

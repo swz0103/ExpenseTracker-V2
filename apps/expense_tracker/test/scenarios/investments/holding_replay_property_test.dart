@@ -19,8 +19,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// - trades added, edited (another stock, kind or day), deleted, put
 ///   back, one to five saves between two replays;
 /// - the day moving on, with a replay or without;
-/// - a lenient replay midway (the day checked, a reload), new starting
-///   positions;
+/// - the day turned, forward or back, one turn or several, the stocks of
+///   the trades dated between the two days alone replayed
+///   (`HoldingRepository.turnDay`, review 111, R111-2), against a
+///   lenient replay of every entry, the next save followed stock by
+///   stock;
+/// - a lenient replay midway (a reload), new starting positions;
 /// - a batch of more than the entries follow one by one.
 void main() {
   const codes = [
@@ -182,7 +186,7 @@ void main() {
         final saves = r.nextInt(4) == 0 ? 2 + r.nextInt(4) : 1;
         var replayNow = true;
         for (var s = 0; s < saves; s++) {
-          final op = r.nextInt(16);
+          final op = r.nextInt(18);
           if (op < 4 || entries.isEmpty) {
             final e = trade();
             entries.add(e);
@@ -204,9 +208,22 @@ void main() {
           } else if (op == 10) {
             today = today.add(Duration(days: 1 + r.nextInt(20)));
           } else if (op == 11) {
-            // checkDay / reload: a lenient replay of both.
-            inc.replay(entries.all, today: today, lenient: true);
+            // A reload: a lenient replay of both; or the day checked
+            // with no new day.
+            if (r.nextBool()) {
+              inc.replay(entries.all, today: today, lenient: true);
+            } else {
+              inc.turnDay(entries, today: today);
+            }
             full.replay(entries.all, today: today, lenient: true);
+          } else if (op >= 16) {
+            // The day turned (checkDay), forward or back, once or more.
+            for (var k = r.nextInt(3); k >= 0; k--) {
+              today = today.add(Duration(days: r.nextInt(40) - 8));
+              inc.turnDay(entries, today: today);
+              full.replay(entries.all, today: today, lenient: true);
+            }
+            expect(read(inc), read(full), reason: 'step $step: turned');
           } else if (op == 12) {
             start = startOf(r);
             inc.replaceStart(start);
@@ -240,6 +257,51 @@ void main() {
       expect(refused, greaterThan(0));
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
+
+  test('a short trade a buy since made whole is held short again after '
+      'the day turned, as a whole replay holds it', () {
+    // Review 111, R111-2: the day's turn keeps only the short trades a
+    // lenient replay of every entry finds, not every one kept before.
+    final d = DateTime.utc(2026, 3, 2);
+    final sale = Entry(
+      id: 'sale',
+      date: d,
+      type: EntryType.sell,
+      amount: 5000,
+      account: 'bank',
+      holding: '1101',
+      shares: 100,
+    );
+    final buy = Entry(
+      id: 'buy',
+      date: d.subtract(const Duration(days: 1)),
+      type: EntryType.buy,
+      amount: 9000,
+      account: 'bank',
+      holding: '1101',
+      shares: 200,
+    );
+    for (final turned in [false, true]) {
+      final entries = EntryRepository([sale]);
+      final h = HoldingRepository(const [], moveOf: (_) => null)
+        ..replay(entries.all, today: d, lenient: true)
+        ..replayChanged(entries, today: d);
+      entries.add(buy);
+      h.replayChanged(entries, today: d);
+      final next = d.add(const Duration(days: 1));
+      if (turned) {
+        h.turnDay(entries, today: next);
+      } else {
+        h.replay(entries.all, today: next, lenient: true);
+      }
+      entries.remove(buy);
+      expect(
+        () => h.replayChanged(entries, today: next),
+        throwsA(isA<OversoldTrade>()),
+        reason: turned ? 'turnDay' : 'whole replay',
+      );
+    }
+  });
 }
 
 String _said(Holding h) =>
