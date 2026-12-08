@@ -212,12 +212,14 @@ class CardPage extends StatelessWidget {
     final limit = card.limit;
     final available = card.available;
     final used = card.usedShare;
-    return CardRow([
+    final spent = _money(card.spentSince);
+    final left = available == null ? '—' : _money(available);
+    return CardRow(fit: FigureCard.fitOf([spent, left]), [
       FigureCard(
         color: Palette.orange,
         icon: Glyph.calendar,
         label: CardWords.unbilled,
-        value: _money(card.spentSince),
+        value: spent,
         sub: CardWords.dayOf(
           card.daysGone,
           countOf(card.cycleDays, CountUnit.days),
@@ -240,7 +242,7 @@ class CardPage extends StatelessWidget {
         color: Palette.teal,
         icon: Glyph.budget,
         label: CardWords.available,
-        value: available == null ? '—' : _money(available),
+        value: left,
         sub: limit == null
             ? CardWords.noLimit
             : card.pending == 0
@@ -278,34 +280,38 @@ class CardPage extends StatelessWidget {
   }
 
   /// Cashback and fees this year, each with ＋ to record one.
-  Widget _extras(CardSummary card) => CardRow([
-    FigureCard(
-      color: AppColors.positive,
-      icon: Glyph.sparkle,
-      label: CardWords.rewardThisYear,
-      value: _money(card.markedThisYear(EntryMark.reward)),
-      valueColor: AppColors.positive,
-      sub: CardWords.sinceClose(
-        _money(card.markedSinceClose(EntryMark.reward)),
+  Widget _extras(CardSummary card) {
+    final reward = _money(card.markedThisYear(EntryMark.reward));
+    final fee = _money(card.markedThisYear(EntryMark.annualFee));
+    return CardRow(fit: FigureCard.fitOf([reward, fee]), [
+      FigureCard(
+        color: AppColors.positive,
+        icon: Glyph.sparkle,
+        label: CardWords.rewardThisYear,
+        value: reward,
+        valueColor: AppColors.positive,
+        sub: CardWords.sinceClose(
+          _money(card.markedSinceClose(EntryMark.reward)),
+        ),
+        trailing: const GlyphIcon(Glyph.add, size: 16),
+        onTap: () => nav.compose(
+          type: EntryType.income,
+          draft: card.extra(EntryType.income),
+        ),
       ),
-      trailing: const GlyphIcon(Glyph.add, size: 16),
-      onTap: () => nav.compose(
-        type: EntryType.income,
-        draft: card.extra(EntryType.income),
+      FigureCard(
+        color: AppColors.negative,
+        icon: Glyph.ticket,
+        label: CardWords.feeThisYear,
+        value: fee,
+        trailing: const GlyphIcon(Glyph.add, size: 16),
+        onTap: () => nav.compose(
+          type: EntryType.expense,
+          draft: card.extra(EntryType.expense),
+        ),
       ),
-    ),
-    FigureCard(
-      color: AppColors.negative,
-      icon: Glyph.ticket,
-      label: CardWords.feeThisYear,
-      value: _money(card.markedThisYear(EntryMark.annualFee)),
-      trailing: const GlyphIcon(Glyph.add, size: 16),
-      onTap: () => nav.compose(
-        type: EntryType.expense,
-        draft: card.extra(EntryType.expense),
-      ),
-    ),
-  ]);
+    ]);
+  }
 
   /// The purchases still being paid in instalments.
   List<Widget> _plans(CardSummary card) => [
