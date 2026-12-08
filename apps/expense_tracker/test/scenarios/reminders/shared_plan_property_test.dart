@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminders.dart';
@@ -113,7 +113,7 @@ void main() {
         categories: ledger.categories,
         amountsHidden: () => ledger.amounts.hidden,
       );
-      final preferences = Preferences()
+      final preferences = ReminderSettings()
         ..update(dueAlerts: true, dailyNudge: true, budgetAlerts: true);
       var n = 0;
 
@@ -249,7 +249,7 @@ void main() {
       recurring: items,
     );
     final book = reminderBookOf(ledger);
-    final preferences = Preferences()..update(budgetAlerts: true);
+    final preferences = ReminderSettings()..update(budgetAlerts: true);
     final due = book.dueReminders();
     expect(identical(book.dueReminders(), due), isTrue);
     expect(() => due.add(due.first), throwsUnsupportedError);
