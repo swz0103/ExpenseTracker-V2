@@ -49,8 +49,8 @@ class _NewPasswordViewState extends State<NewPasswordView> {
     });
     try {
       await step();
-    } on Object catch (error) {
-      ErrorLog.instance.record(KeyWords.newPasswordTitle, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(KeyWords.newPasswordTitle, error, stack);
       if (mounted) {
         setState(() {
           _busy = false;

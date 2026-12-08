@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:vault/ledger_backup.dart';
 
 import '../diagnostics/error_log.dart';
+import '../diagnostics/error_steps.dart';
 import '../time/app_clock.dart';
 import 'app_files.dart';
 
@@ -36,8 +37,8 @@ final class LedgerFolder {
     if (!cloudCopy.existsSync()) return null;
     try {
       return await LedgerBackup.readHeader(cloudCopy);
-    } on Object catch (error) {
-      ErrorLog.instance.record('讀取備份標頭', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.keptCopyHeader, error, stack);
       return null;
     }
   }
@@ -80,8 +81,8 @@ final class LedgerFolder {
       BackupHeader? header;
       try {
         header = await LedgerBackup.readHeader(file);
-      } on Object catch (error) {
-        ErrorLog.instance.record('讀取備份標頭', error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.keptCopyHeader, error, stack);
       }
       kept.add((file, header));
     }

@@ -40,8 +40,8 @@ Future<UpgradeBackup> keepUpgradeBackup(Future<void> Function() keep) async {
   try {
     await keep();
     return const UpgradeBackupKept();
-  } on Object catch (error) {
-    ErrorLog.instance.record(ErrorSteps.upgradeBackup, error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(ErrorSteps.upgradeBackup, error, stack);
     return UpgradeBackupFailed.of(error);
   }
 }

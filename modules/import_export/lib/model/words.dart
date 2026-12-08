@@ -340,6 +340,9 @@ String unreadableColumnWords(String column, String why) => '$column看不懂：$
 const exportCopyStep = '複製匯出檔';
 const exportCopyFailedWords = '複製失敗';
 
+/// What an export that could not be downloaded is recorded as.
+const exportDownloadStep = '下載匯出檔';
+
 /// What the preview asks of a file with no 類型 column, before anything
 /// is read (D155), and its two answers.
 const importUntypedQuestionWords = '這個檔案的正數是收入還是支出';

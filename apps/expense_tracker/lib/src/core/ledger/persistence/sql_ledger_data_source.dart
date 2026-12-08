@@ -191,8 +191,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     try {
       final entry = entryFromJson(upgradeRecord(row.shelf, json), _refs);
       return (entry: entry, seq: row.seq);
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.journalUpdate, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.journalUpdate, error, stack);
       return null;
     }
   }
@@ -421,9 +421,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         _whenQuiet(() {
           if (!foldStillApplies(fold.from, _store.rows(shelf: _market))) return;
           _store.write((w) => _apply(w, fold.changes), counts: false);
-        }).catchError((Object error) {
+        }).catchError((Object error, StackTrace stack) {
           // The fold is only a smaller table: the next opening tries again.
-          ErrorLog.instance.record('讀取行情', error);
+          ErrorLog.instance.record(ErrorSteps.marketRead, error, stack);
         });
   }
 
@@ -1001,7 +1001,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// close or rate kept that cannot is fetched again, and noted.
   static Market _readMarket(List<StoredRow>? rows) => readMarket(
     rows,
-    report: (error) => ErrorLog.instance.record('讀取行情', error),
+    report: (error, stack) =>
+        ErrorLog.instance.record(ErrorSteps.marketRead, error, stack),
   );
 
   // Market data.
@@ -1267,8 +1268,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         if (fallback.value != null) result = fallback;
       }
       return (close: result.value, failed: result.value == null && failed);
-    } on Object catch (error) {
-      ErrorLog.instance.record('收盤價', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.closingPrice, error, stack);
       return (close: null, failed: true);
     }
   }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../diagnostics/error_log.dart';
+import '../diagnostics/error_steps.dart';
 import '../time/app_clock.dart';
 
 /// Copies a secret, such as the recovery code, as one: on Android flagged
@@ -58,8 +59,8 @@ abstract final class SensitiveClipboard {
     final ClipboardData? data;
     try {
       data = await Clipboard.getData(Clipboard.kTextPlain);
-    } on PlatformException catch (error) {
-      ErrorLog.instance.record('清除剪貼簿', error);
+    } on PlatformException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.clipboardClear, error, stack);
       return;
     }
     final text = data?.text;

@@ -394,8 +394,8 @@ final class Notifier {
         _given = plan;
       }
       await postBudgets(book);
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.notifications, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.notifications, error, stack);
     }
   }
 

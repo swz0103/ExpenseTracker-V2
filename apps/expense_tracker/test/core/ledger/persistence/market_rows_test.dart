@@ -17,7 +17,7 @@ void main() {
       final folded = foldedMarket(
         [day('2025-03-01', 'not json')],
         today,
-        report: errors.add,
+        report: (error, _) => errors.add(error),
       );
       expect(folded.changes, isEmpty);
       expect(folded.from, isEmpty);

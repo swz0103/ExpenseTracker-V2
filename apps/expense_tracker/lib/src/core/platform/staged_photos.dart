@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../diagnostics/error_log.dart';
+import '../diagnostics/error_steps.dart';
 import 'app_files.dart';
 
 /// The receipt photos a backup carries, staged as it is restored: still
@@ -29,7 +30,7 @@ final class StagedPhotos {
   void noteSkipped() {
     if (_skipped == 0) return;
     ErrorLog.instance.record(
-      '還原備份',
+      ErrorSteps.restore,
       StateError('$_skipped files with names not kept were skipped'),
     );
   }

@@ -141,8 +141,12 @@ class _RemindersSectionState extends State<RemindersSection>
       bool allowed;
       try {
         allowed = await notifier.port.access();
-      } on Object catch (error) {
-        ErrorLog.instance.record('通知權限', error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(
+          ErrorSteps.notificationPermission,
+          error,
+          stack,
+        );
         allowed = false;
       }
       if (!allowed) {
@@ -164,8 +168,8 @@ class _RemindersSectionState extends State<RemindersSection>
     bool allowed;
     try {
       allowed = await notifier.port.access();
-    } on Object catch (error) {
-      ErrorLog.instance.record('通知權限', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.notificationPermission, error, stack);
       allowed = false;
     }
     // Exception to glossary: a switch in the system settings, which is turned on (開啟).
@@ -203,8 +207,8 @@ class _RemindersSectionState extends State<RemindersSection>
     try {
       await notifier.port.test(exact: notifier.preferences.exactReminders);
       if (mounted) showNote(context, '一分鐘後會跳出一則測試通知');
-    } on Object catch (error) {
-      ErrorLog.instance.record('測試通知', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.testNotification, error, stack);
       if (mounted) showNote(context, problemNote('無法傳送測試通知', error));
     }
   }
@@ -219,8 +223,8 @@ class _RemindersSectionState extends State<RemindersSection>
   Future<void> _battery(Notifier notifier) async {
     try {
       await notifier.port.openBatterySettings();
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.notificationStatus, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.notificationStatus, error, stack);
     }
     if (mounted) showNote(context, ReminderMessages.batteryHow);
   }

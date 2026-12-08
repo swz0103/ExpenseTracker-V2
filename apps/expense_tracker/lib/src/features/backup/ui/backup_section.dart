@@ -52,8 +52,8 @@ Future<void> restoreFromBackup(
   if (!ok) return;
   try {
     await backupManager.restoreAnother();
-  } on Object catch (error) {
-    ErrorLog.instance.record(Words.restore, error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(Words.restore, error, stack);
     if (context.mounted) {
       showNote(context, problemNote('沒有開始還原', error));
     }
@@ -136,8 +136,8 @@ class _BackupSectionState extends State<BackupSection> {
       }
       // The page says when the ledger was last backed up, this one too.
       if (saved) setState(() {});
-    } on Object catch (error) {
-      ErrorLog.instance.record('匯出備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backupExport, error, stack);
       if (mounted) showNote(context, problemNote('匯出失敗', error));
     }
   }
@@ -158,11 +158,11 @@ class _BackupSectionState extends State<BackupSection> {
       note = await drive.link()
           ? '已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次'
           : '沒有連結 Google 雲端硬碟';
-    } on DriveException catch (error) {
-      ErrorLog.instance.record(ErrorSteps.driveBackup, error);
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
       note = driveNote(error);
-    } on Object catch (error) {
-      ErrorLog.instance.record('備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backup, error, stack);
       note = problemNote('備份失敗', error);
     }
     // The code changed even when the backup did not go up: shown anyway.
@@ -178,11 +178,11 @@ class _BackupSectionState extends State<BackupSection> {
     try {
       await drive.setPhotos(on);
       if (mounted && on) showNote(context, '已連同收據照片備份到雲端硬碟');
-    } on DriveException catch (error) {
-      ErrorLog.instance.record(ErrorSteps.driveBackup, error);
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
       if (mounted) showNote(context, driveNote(error));
-    } on Object catch (error) {
-      ErrorLog.instance.record('備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backup, error, stack);
       if (mounted) showNote(context, problemNote('備份失敗', error));
     }
   }
@@ -224,8 +224,8 @@ class _BackupSectionState extends State<BackupSection> {
               '請進到「文件（Documents）」或其他資料夾裡，再按「使用這個資料夾」。',
           '重新選',
         );
-      } on Object catch (error) {
-        ErrorLog.instance.record('手機資料夾備份', error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
         note = problemNote('沒有備份到手機資料夾', error);
         go = false;
       }

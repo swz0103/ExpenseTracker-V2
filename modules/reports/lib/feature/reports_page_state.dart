@@ -72,9 +72,9 @@ class ReportsPageState extends State<ReportsPage> {
         data.buffer.asUint8List(),
       );
       if (saved && mounted) showNote(context, ReportWords.pictureSaved);
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Kept in the app's error log through looks.record, and said.
-      widget.book.looks.record(ReportWords.savePicture, error);
+      widget.book.looks.record(ReportWords.savePicture, error, stack);
       if (mounted) {
         showNote(
           context,
