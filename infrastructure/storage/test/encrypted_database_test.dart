@@ -16,9 +16,46 @@ import 'package:test/test.dart';
 /// The crash worker the "killed writer" test starts: built here when it is
 /// missing or older than its source, the same way tooling/run-host-checks.ps1
 /// does, so a plain `dart test` works on a clean checkout.
+///
+/// The build must run on the SDK's `dart`, never on whatever runs this test.
+/// Under `flutter test`, [Platform.resolvedExecutable] is `flutter_tester`,
+/// which cannot load `build cli ...` as a script and then waits for ever
+/// (WP-ac). So `dart` is looked up, and the build gets no stdin, its own
+/// output directory and a time limit. Two runs in one checkout take turns
+/// through a lock file, and the worker is built once and kept until its
+/// sources change.
 Future<void> _ensureCrashWorker() async {
   final suffix = Platform.isWindows ? '.exe' : '';
   final built = File('.dart_tool/worker/bundle/bin/crash_worker$suffix');
+  if (_upToDate(built)) return;
+  Directory('.dart_tool').createSync(recursive: true);
+  final lock = File('.dart_tool/crash_worker.lock')
+      .openSync(mode: FileMode.append);
+  try {
+    await lock
+        .lock(FileLock.blockingExclusive)
+        .timeout(
+          _buildLimit,
+          onTimeout: () => fail(
+            'Another run in this checkout has held .dart_tool/'
+            'crash_worker.lock for over ${_buildLimit.inMinutes} minutes '
+            'while building the crash worker.',
+          ),
+        );
+    // Another run may have built it while this one waited.
+    if (_upToDate(built)) return;
+    await _buildCrashWorker(built);
+  } finally {
+    lock.closeSync();
+  }
+}
+
+/// Well inside the suite's five minutes, so the build fails with its own
+/// message rather than a bare timeout.
+const _buildLimit = Duration(minutes: 4);
+
+bool _upToDate(File built) {
+  if (!built.existsSync()) return false;
   final sources = [
     File('bin/crash_worker.dart'),
     for (final entity in Directory('lib').listSync(recursive: true))
@@ -28,40 +65,76 @@ Future<void> _ensureCrashWorker() async {
   final newest = sources
       .map((f) => f.lastModifiedSync())
       .reduce((a, b) => a.isAfter(b) ? a : b);
-  if (built.existsSync() && !built.lastModifiedSync().isBefore(newest)) return;
-  final out = Directory('.dart_tool/build-crash_worker');
-  final result = await Process.run(Platform.resolvedExecutable, [
+  return !built.lastModifiedSync().isBefore(newest);
+}
+
+/// The SDK's `dart`: this process when it is `dart`; else the `dart-sdk`
+/// above it (flutter_tester is in `FLUTTER/bin/cache/artifacts/engine/OS/`,
+/// the SDK in `FLUTTER/bin/cache/dart-sdk/`); else `PATH`.
+String _dart() {
+  final suffix = Platform.isWindows ? '.exe' : '';
+  final self = File(Platform.resolvedExecutable);
+  if (self.uri.pathSegments.last.toLowerCase() == 'dart$suffix') {
+    return self.path;
+  }
+  for (var dir = self.parent; dir.parent.path != dir.path; dir = dir.parent) {
+    final dart = File('${dir.path}/dart-sdk/bin/dart$suffix');
+    if (dart.existsSync()) return dart.path;
+  }
+  return 'dart$suffix';
+}
+
+Future<void> _buildCrashWorker(File built) async {
+  // A directory of its own, so a half-written build is never the one run.
+  final out = Directory('.dart_tool/build-crash_worker-$pid');
+  if (out.existsSync()) out.deleteSync(recursive: true);
+  final dart = _dart();
+  final arguments = [
     'build',
     'cli',
     '--target',
     'bin/crash_worker.dart',
     '--output',
     out.path,
+  ];
+  final command = '$dart ${arguments.join(' ')}';
+  final process = await Process.start(dart, arguments);
+  // Nothing is typed into a build: a closed stdin ends any read at once.
+  unawaited(process.stdin.close());
+  final output = Future.wait([
+    process.stdout.transform(utf8.decoder).join(),
+    process.stderr.transform(utf8.decoder).join(),
   ]);
-  if (result.exitCode != 0) {
+  var timedOut = false;
+  final exitCode = await process.exitCode.timeout(
+    _buildLimit,
+    onTimeout: () {
+      timedOut = true;
+      process.kill(ProcessSignal.sigkill);
+      return process.exitCode;
+    },
+  );
+  if (timedOut || exitCode != 0) {
+    final printed = await output.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => ['(no output)', ''],
+    );
+    if (out.existsSync()) out.deleteSync(recursive: true);
+    final what = timedOut
+        ? 'took over ${_buildLimit.inMinutes} minutes and was stopped'
+        : 'failed (exit $exitCode)';
     fail(
-      'Could not build the crash worker (dart build cli, exit '
-      '${result.exitCode}); the "killed writer" test needs it.\n'
-      '${result.stdout}\n${result.stderr}',
+      'Building the crash worker $what; the "killed writer" test needs it.\n'
+      '$command\n${printed.join('\n')}',
     );
   }
+  await output;
   final bundle = Directory('.dart_tool/worker/bundle');
   if (bundle.existsSync()) bundle.deleteSync(recursive: true);
-  bundle.createSync(recursive: true);
-  await _copy(Directory('${out.path}/bundle'), bundle);
-}
-
-Future<void> _copy(Directory from, Directory to) async {
-  for (final entity in from.listSync(recursive: true, followLinks: false)) {
-    final relative = entity.path.substring(from.path.length + 1);
-    final target = '${to.path}/$relative';
-    if (entity is Directory) {
-      Directory(target).createSync(recursive: true);
-    } else if (entity is File) {
-      Directory(target).parent.createSync(recursive: true);
-      entity.copySync(target);
-    }
-  }
+  bundle.parent.createSync(recursive: true);
+  Directory('${out.path}/bundle').renameSync(bundle.path);
+  out.deleteSync(recursive: true);
+  if (!built.existsSync()) fail('$command made no ${built.path}.');
 }
 
 void main() {
