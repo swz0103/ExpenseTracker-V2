@@ -9,7 +9,9 @@ import '../core/platform/sync_job.dart';
 
 /// The book as the returns read it ([TradeReads]), over the app's entries,
 /// holdings (replayed from the trades) and trade lists, each the one place
-/// its answer is decided.
+/// its answer is decided. A stock's trades are every one written; the
+/// returns take them through countedOn (the rate, the dividends expected
+/// and 配息月份, review 98, R98-3).
 final class LedgerTrades implements TradeReads {
   const LedgerTrades(this._entries, this._holdings, this._trades);
 
@@ -18,10 +20,7 @@ final class LedgerTrades implements TradeReads {
   final EntryQueryService _trades;
 
   @override
-  List<Entry> get entries =>
-      // Exception to as-of-today: every one written; the returns take
-      // them through countedOn, as they did before the move.
-      _entries.all;
+  Iterable<String> get codes => _entries.holdingCodes;
 
   @override
   List<Holding> get holdings => _holdings.all;
@@ -84,7 +83,7 @@ final class LedgerInvestments implements InvestmentsBook {
   bool get amountsHidden => ledger.amounts.hidden;
 
   @override
-  List<Entry> get entries => _trades.entries;
+  Iterable<String> get codes => _trades.codes;
 
   @override
   List<Holding> get holdings => _trades.holdings;
