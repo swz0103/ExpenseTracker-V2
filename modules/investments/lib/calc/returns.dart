@@ -1,5 +1,6 @@
 import 'package:core/percent/percent.dart' show divideRounded;
-import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
+import 'package:core/time/utc_days.dart'
+    show monthStart, monthsAfter, yearBefore;
 
 import 'dart:math';
 
@@ -212,11 +213,19 @@ final class Returns {
       e.type == EntryType.dividend && !e.isReduction && e.dividendNet > 0;
 
   /// The next dividend [code] is expected to pay, if any: its first in
-  /// [expectedDividends], worked out from its own trades alone.
+  /// [expectedDividends] after this month, worked out from its own trades
+  /// alone. After this month, as 預計配息 (`DividendOutlook`) shows the
+  /// twelve months after it: 下次 names what the chart shows first, never
+  /// a month the chart leaves out (review 108, R108-4). Whether this
+  /// month's guess belongs in the chart too is known defect INV-02, an
+  /// owner's decision (a thirteenth bar).
   DividendGuess? nextDividend(String code) {
     final held = book.holding(code);
     if (held == null) return null;
-    return _byMonth(_guessesOf(held)).firstOrNull;
+    final thisMonth = monthStart(today);
+    return _byMonth(_guessesOf(held))
+        .where((g) => g.month.isAfter(thisMonth))
+        .firstOrNull;
   }
 
   /// The months [code] paid cash dividends in over the last two years, in
