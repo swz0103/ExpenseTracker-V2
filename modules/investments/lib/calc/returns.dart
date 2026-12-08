@@ -94,6 +94,11 @@ final class Returns {
   /// and cost are not among the flows).
   /// Only what counts [today] ([countsOn]): a trade an old book dated
   /// later joins on its day, as the holdings take it.
+  /// Everything's is that of every stock an entry names
+  /// ([TradeReads.codes]): a buy, sale or dividend that names no stock (a
+  /// record an old or imported book may hold, flagged `MissingHolding`)
+  /// is not in it, as the holdings' replay leaves it out too (review 101,
+  /// R101-6; noted by review 108, R108-8).
   double? rate({String? code}) =>
       _rates.containsKey(code) ? _rates[code] : (_rates[code] = _rate(code));
 
