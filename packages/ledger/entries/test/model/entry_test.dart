@@ -251,4 +251,93 @@ void main() {
       ('x', 100, 'usd', '飲食', 'n'),
     );
   });
+
+  group('D154: a reconciliation adjustment is neither spending nor income', () {
+    Entry adjustment(
+      EntryType type, {
+      String? category,
+      String note = reconcileNote,
+      String? refundOf,
+      int installments = 0,
+      List<(String, int)> parts = const [],
+    }) => Entry(
+      id: 'r',
+      date: _day,
+      type: type,
+      amount: 2000,
+      account: 'cash',
+      category:
+          category ??
+          (type == EntryType.income ? otherIncomeCategory : feeCategory),
+      note: note,
+      refundOf: refundOf,
+      installments: installments,
+      parts: parts,
+    );
+
+    test("D130's shape, either way, as 對帳 writes it and old books hold it", () {
+      for (final type in [EntryType.expense, EntryType.income]) {
+        final e = adjustment(type);
+        expect(e.isReconciliation, isTrue, reason: '$type');
+        expect((e.spending, e.earning), (0, 0));
+        expect(e.spendingParts, isEmpty);
+      }
+    });
+
+    test('anything else of its note is spending or income as before', () {
+      final others = [
+        adjustment(EntryType.expense, note: '對帳調整了'),
+        adjustment(EntryType.expense, category: '飲食'),
+        adjustment(EntryType.income, category: feeCategory),
+        adjustment(EntryType.expense, installments: 3),
+        adjustment(
+          EntryType.expense,
+          parts: const [(feeCategory, 1000), ('飲食', 1000)],
+        ),
+        adjustment(EntryType.income, refundOf: 'x'),
+        adjustment(EntryType.transfer),
+      ];
+      for (final e in others) {
+        expect(e.isReconciliation, isFalse, reason: '$e');
+      }
+      expect(others[0].spending, 2000);
+      expect(others[2].earning, 2000);
+    });
+  });
+
+  test('D154: one marked a reconciliation is one whatever its note or '
+      'category; another mark, or a transfer, is not', () {
+    Entry marked(
+      EntryType type, {
+      String note = '',
+      String category = '飲食',
+      EntryMark mark = EntryMark.reconciliation,
+    }) => Entry(
+      id: 'm',
+      date: _day,
+      type: type,
+      amount: 700,
+      account: 'cash',
+      category: category,
+      note: note,
+      mark: mark,
+    );
+    for (final type in [EntryType.expense, EntryType.income]) {
+      final e = marked(type, note: '盤點差額');
+      expect(e.isReconciliation, isTrue, reason: '$type');
+      expect(e.isReconciliationByShape, isFalse);
+      expect((e.spending, e.earning), (0, 0));
+    }
+    expect(marked(EntryType.transfer).isReconciliation, isFalse);
+    // D130's shape under another mark is that mark's.
+    final reward = marked(
+      EntryType.income,
+      note: reconcileNote,
+      category: otherIncomeCategory,
+      mark: EntryMark.reward,
+    );
+    expect(reward.isReconciliationByShape, isTrue);
+    expect(reward.isReconciliation, isFalse);
+    expect(reward.earning, 700);
+  });
 }

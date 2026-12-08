@@ -26,6 +26,7 @@ LineMark? lineMarkOf(EntryMark? mark) => switch (mark) {
   EntryMark.annualFee => LineMark.annualFee,
   EntryMark.invoice => LineMark.invoice,
   EntryMark.readAsSpending => LineMark.readAsSpending,
+  EntryMark.reconciliation => LineMark.reconciliation,
 };
 
 /// The entry's mark a file's [mark] names.
@@ -35,6 +36,7 @@ EntryMark? entryMarkOf(LineMark? mark) => switch (mark) {
   LineMark.annualFee => EntryMark.annualFee,
   LineMark.invoice => EntryMark.invoice,
   LineMark.readAsSpending => EntryMark.readAsSpending,
+  LineMark.reconciliation => EntryMark.reconciliation,
 };
 
 /// [entries] in the order a file holds them: by day, a refund after the

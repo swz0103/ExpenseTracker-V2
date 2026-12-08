@@ -16,8 +16,9 @@ void main() {
       Sell.kind,
       Dividend.kind,
       OutOfHoldings.kind,
+      Reconciliation.kind,
     };
-    expect(kinds.length, 9);
+    expect(kinds.length, 10);
     final o = OpeningBalance(
       id: const IntentId('o'),
       seq: 0,

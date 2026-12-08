@@ -50,9 +50,16 @@ abstract final class InvestWords {
   static const outlookChart = '預計配息長條圖，點一個月份看那個月';
   static const noOutlook = '記下領到的股息後，這裡會推估接下來 12 個月的配息';
   static const guessNote = '依去年同月的配息推估，實際以公司公告為準';
-  static const aboutInAll = '合計約';
+
+  /// The outlook's total: what is expected within a year from today,
+  /// this month's unpaid dividends included (D156).
+  static const aboutInAll = '一年內合計約';
   static String monthlyAverage(String amount) => '- - - 每月平均 $amount';
   static String nextMonth(int month) => '$month 月是下一次';
+
+  /// A month under the outlook's bars, as a screen reader says it.
+  static String monthSpoken(int month, {required bool nextYear}) =>
+      '${nextYear ? '明年 ' : ''}$month 月';
   static String monthAbout(int month, String amount) => '$month 月 · 約 $amount';
 
   /// The months the outlook spans, the last one's year named when it is

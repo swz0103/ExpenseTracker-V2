@@ -8,10 +8,16 @@ The expectations were written against today's APIs. A fix that changes an API (f
 
 | id | package | test file | fails-when-enabled | note |
 |---|---|---|---|---|
-| ACC-01 | 待決定 | p2_4_accounts_test.dart | yes | a reconciliation adjustment of 2,000 counts as 2,000 of spending; the owner confirmed it as provisional (D130): counting it or not is theirs to choose |
-| INV-02 | 待決定 | p2_5_market_test.dart | yes | a dividend due on Nov 28 (a week out) gives an outlook total of 0, expected 1,000; taking it in changes the chart's months (this month and 12 more, or 12 that drop another), the owner's choice; until decided, a holding's 下次 leaves this month out too, so the two agree (R108-4) |
 
-2 findings covered.
+0 findings covered: every known defect is fixed or decided (D153–D156).
+
+## fixed in D154
+
+- ACC-01: the owner's decision D154, replacing D130's provisional spending or income: a reconciliation adjustment (對帳調整) moves the balance, and so net worth, to what was counted, and is neither spending nor income: reports, budgets, tags and the day's totals leave it out (`Entry.spending` and `earning` are 0 for it), and the journal posts it against equity (`Reconciliation`, `equity:reconciliation`, journal rules 5, so kept journals are posted afresh). The records list shows it as before, titled 對帳調整. An adjustment written from now on carries the mark `EntryMark.reconciliation` (kept by the record codec, read as none by an older app, written to and read from a CSV as 對帳調整, as 改記支出 is, D148), so its note or category can change and it still counts as one. Those old books hold, unmarked, under 其他支出 or 其他收入, are told by D130's shape when they have no mark (`Entry.isReconciliationByShape`: an expense under 其他支出 or an income under 其他收入, noted 對帳調整, no refund, split or instalments) and count the new way with nothing rewritten: no book step, so no version an older app or a backup reads differently; one edited in 記一筆 takes the mark as it is saved, so its note is free from then on. One whose note was renamed some other way before it was marked counts as spending or income again. `p2_4_accounts_test.dart` (runs in the ordinary suite), `packages/ledger/entries/test/model/entry_test.dart`, `packages/ledger/postings/test/rules/money_rules_test.dart`.
+
+## fixed in D156
+
+- INV-02: the owner's decision D156: 預計配息 shows this month and the twelve after it, thirteen bars, this month's dividends not yet paid in the first (`DividendOutlook.monthsShown`); its total reads 一年內合計約, what is expected within a year from today, and 每月平均 stays a twelfth of it. A holding's 下次 is the chart's first bar again, this month's when not yet paid (R108-4's stopgap, which left this month out of both, is undone). `p2_5_market_test.dart` (runs in the ordinary suite), `modules/investments/test/calc/dividend_outlook_test.dart`, `modules/investments/test/calc/returns_test.dart` (D156).
 
 ## fixed in D153 (Phase 5)
 
@@ -24,7 +30,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 - ENT-06 (4.2): a transfer opened again previews what each end holds without the transfer itself (and the others written as one with it), so saving it unchanged leaves the balances as they are. `p4_2_forms_test.dart` (99,000 and 3,000 unchanged; changed to 1,500, 98,500 and 3,500; a new transfer still counts against today's balances).
 - F22 (2.5), the silent-failure part: a rate board had but not readable (`Bad board`, `Bad rate`) is written to the diagnostics log as 讀取匯率牌告 (`ErrorSteps.rateBoard`); no board had at all (offline, a server down) is not, as before. `p2_5_market_test.dart` (two tests). The live parse failure itself is still not reproducible offline.
 - DAY-01: won't fix, by design (D107): the week strip of 總覽 and the recurring calendar stay seven across, not scrolled sideways, so under about 376 dp a day cell is narrower than Android's 48 dp. `r15_day_targets_test.dart` now holds D107's floor instead: every target of both places at least 24 by 24 dp (WCAG 2.2, 2.5.8) at 320 and 360 dp; `test/rules/accessibility_test.dart` keeps 48 dp everywhere else.
-- ACC-01 and INV-02 are still open and now wait for the owner (待決定), as JRN-01–10 did until D153: each fix changes what the owner sees (spending and budgets, the months of 預計配息). Each is set out with its options and a recommendation in the owner's decision table of KD-1 (JRN決策表).
+- No known defect is open: JRN-01–10 are listed on 待檢查紀錄 (D153); ACC-01, INV-02 and IMP-01 were decided by D154, D156 and D155 (their sections).
 
 ## fixed in D155
 

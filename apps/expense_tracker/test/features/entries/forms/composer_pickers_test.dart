@@ -183,6 +183,32 @@ void main() {
     expect((made.category, made.account), (last.category, last.account));
   });
 
+  for (final viaTab in [false, true]) {
+    testWidgets('review 109, R109-4: an account and category picked stay '
+        'picked when the form put aside comes back'
+        '${viaTab ? ', a tab switched to and back' : ''}', (tester) async {
+      final count = ledger.entries.length;
+      final last = ledger.entryQueryService.lastAt('台灣中油')!;
+      expect((last.category, last.account), isNot(('購物休閒', 'cash')));
+      await open(tester);
+      await amount(tester, '1000');
+      await go(tester, ['全部', '購物休閒', '付款帳戶', '隨身現金']);
+      // Put aside, and opened again: the draft comes back.
+      await tester.tap(find.byKey(Keys.discard));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      if (viaTab) await go(tester, ['收入', '支出']);
+      expect(find.bySemanticsLabel('付款帳戶：隨身現金'), findsOneWidget);
+      // A merchant picked now leaves both as the person picked them.
+      await go(tester, ['商家、標籤、備註', '台灣中油']);
+      await save(tester);
+      final made = added(count).single;
+      expect(made.merchant, '台灣中油');
+      expect((made.category, made.account), ('購物休閒', 'cash'));
+    });
+  }
+
   testWidgets('a paper e-invoice scanned fills the form, and is not taken '
       'twice', (tester) async {
     final count = ledger.entries.length;

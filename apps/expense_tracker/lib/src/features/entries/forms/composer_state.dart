@@ -92,7 +92,7 @@ class ComposerState extends State<Composer>
 
   /// Fills the form from [draft], and what it paid for others.
   void _takeDraft(ComposeDraft draft) {
-    form.restore(draft.entry, draft.receipt);
+    form.restore(draft.entry, draft.receipt, picked: draft.picked);
     form.date = draft.dateOn(composerLedger.today);
     if (draft.lent != null && form.mode == ComposeMode.expense) {
       form.lent = draft.lent;

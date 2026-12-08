@@ -29,6 +29,10 @@ abstract final class FlowWords {
   static const needAccountBody = '先新增一個帳戶，才能記帳';
   static const addAccount = '新增帳戶';
 
+  /// The question before a reconciling entry, [note] (對帳調整): it moves
+  /// the balance only, neither spending nor income (D154).
+  static String reconcileAsk(String note) => '記一筆「$note」？只調整餘額，不算收支';
+
   /// Under the question of a reconciling entry: the balance kept, the
   /// one counted and the gap the entry closes.
   static String reconcileGap(String book, String counted, String gap) =>

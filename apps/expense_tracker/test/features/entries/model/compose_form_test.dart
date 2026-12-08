@@ -52,6 +52,38 @@ void main() {
     expect(form.tags, ['旅行', '家用']);
   });
 
+  test('D154: a reconciliation a book kept before the mark takes it as it '
+      'is edited, so a new note leaves it one', () {
+    final old = Entry(
+      id: 'r',
+      date: DateTime.utc(2026, 9, 1),
+      type: EntryType.expense,
+      amount: 2000,
+      account: 'cash',
+      category: feeCategory,
+      note: reconcileNote,
+    );
+    expect((old.mark, old.isReconciliation), (null, true));
+    final form = ComposeForm(book(), type: EntryType.expense)..load(old);
+    form.note = '錢包盤點';
+    final edited = form.build();
+    expect(edited.mark, EntryMark.reconciliation);
+    expect((edited.isReconciliation, edited.spending), (true, 0));
+    // An ordinary spending takes no mark.
+    final plain = ComposeForm(book(), type: EntryType.expense)
+      ..load(
+        Entry(
+          id: 'p',
+          date: DateTime.utc(2026, 9, 1),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'bank',
+          category: '飲食',
+        ),
+      );
+    expect(plain.build().mark, isNull);
+  });
+
   test('a new expense starts on the first account, today', () {
     final form = ComposeForm(book(), type: EntryType.expense);
     expect(form.mode, ComposeMode.expense);
