@@ -305,17 +305,20 @@ extension CardBilling on Account {
   }
 
   /// How many instalments of [e] have been billed by [at]: those whose
-  /// statement has closed, on the ledger's own instalment schedule.
+  /// statement has closed, on the ledger's own instalment schedule. In
+  /// instalments, counted on [billingSteps], kept with the entry: walking
+  /// every statement of a plan on each read made a balance rebuild three
+  /// times slower (review 106 #2).
   int billedPeriods(Entry e, DateTime at) {
     if (e.installments < 1) return 0;
-    final until = _day(at);
+    final until = _utc(_day(at));
+    if (e.installments < 2) {
+      final close = installmentBillingDays(schedule, _day(e.date), 1).single;
+      return _utc(close).isAfter(until) ? 0 : 1;
+    }
     var periods = 0;
-    for (final day in installmentBillingDays(
-      schedule,
-      _day(e.date),
-      e.installments,
-    )) {
-      if (day.compareTo(until) > 0) break;
+    for (final (day, _) in billingSteps(e)) {
+      if (day.isAfter(until)) break;
       periods++;
     }
     return periods;

@@ -178,4 +178,68 @@ void main() {
       BusinessDate(2028, 6, 30),
     ]);
   });
+
+  test('the statements are walked as cycleFor walks them, close by close '
+      '(review 106 #2)', () {
+    // Each statement's close, as cycleFor gives the day after the last.
+    List<BusinessDate> walked(CardSchedule schedule, BusinessDate from, int n) {
+      final days = <BusinessDate>[];
+      var day = from;
+      for (var k = 0; k < n; k++) {
+        final close = schedule.cycleFor(day).closesOn;
+        days.add(close);
+        day = close.addDays(1);
+      }
+      return days;
+    }
+
+    final schedules = [
+      CardSchedule(closingDay: 31, dueDay: 15),
+      CardSchedule(closingDay: 5, dueDay: 25),
+      CardSchedule(
+        closingDay: 5,
+        dueDay: 25,
+        history: [
+          CardScheduleChange(
+            until: BusinessDate(2026, 4, 5),
+            closingDay: 29,
+            dueDay: 12,
+          ),
+        ],
+        overrides: [
+          // The old days' 3/29 joined into 4/5, then moved to 4/7.
+          CardCycleOverride(
+            scheduledClose: BusinessDate(2026, 3, 29),
+            closesOn: BusinessDate(2026, 4, 7),
+            dueOn: BusinessDate(2026, 4, 25),
+            joined: true,
+          ),
+          CardCycleOverride(
+            scheduledClose: BusinessDate(2026, 4, 5),
+            closesOn: BusinessDate(2026, 4, 7),
+            dueOn: BusinessDate(2026, 4, 25),
+          ),
+          CardCycleOverride(
+            scheduledClose: BusinessDate(2026, 6, 5),
+            closesOn: BusinessDate(2026, 6, 1),
+            dueOn: BusinessDate(2026, 6, 25),
+          ),
+        ],
+      ),
+    ];
+    for (final schedule in schedules) {
+      for (var d = 0; d < 200; d += 3) {
+        final from = BusinessDate(2026, 1, 1).addDays(d);
+        expect(
+          installmentBillingDays(schedule, from, 36),
+          walked(schedule, from, 36),
+          reason: '$from',
+        );
+      }
+    }
+    expect(
+      installmentBillingDays(schedules.first, BusinessDate(2026, 1, 1), 0),
+      [],
+    );
+  });
 }

@@ -104,6 +104,24 @@ final class CardSchedule {
   final List<CardScheduleChange> history;
   final List<CardCycleOverride> overrides;
 
+  /// Each month's scheduled closes and the days they actually close on,
+  /// by year and month, worked out once for this schedule: plans in
+  /// instalments on the same card walk the same months (review 106 #2).
+  final _months = <(int, int), List<(BusinessDate, BusinessDate)>>{};
+
+  /// The day each moved close closes on, by its scheduled day.
+  late final Map<BusinessDate, BusinessDate> _moved = {
+    for (final o in overrides) o.scheduledClose: o.closesOn,
+  };
+
+  /// The scheduled closes of [month] of [year], each with the day it
+  /// actually closes on.
+  List<(BusinessDate, BusinessDate)> _closingIn(int year, int month) =>
+      _months[(year, month)] ??= [
+        for (final close in _closesIn(year, month))
+          (close, _moved[close] ?? close),
+      ];
+
   /// The statement cycle containing [date], with the billing days in
   /// effect then and any actual dates the issuer used. A statement closes
   /// at the end of its day.
@@ -155,14 +173,67 @@ final class CardSchedule {
     final closes = <BusinessDate>[];
     for (var offset = -3; offset <= 3; offset++) {
       final (year, month) = _month(date.year, date.month, offset);
-      final days = {...history.map((h) => h.closingDay), closingDay};
-      final found = <BusinessDate>{
-        for (final day in days)
-          if (_daysOn(_day(year, month, day)).$1 == day) _day(year, month, day),
-      };
-      closes.addAll(found.toList()..sort());
+      closes.addAll(_closesIn(year, month));
     }
     return closes;
+  }
+
+  /// The scheduled closes in [month] of [year], in order.
+  List<BusinessDate> _closesIn(int year, int month) {
+    final days = {...history.map((h) => h.closingDay), closingDay};
+    final found = <BusinessDate>{
+      for (final day in days)
+        if (_daysOn(_day(year, month, day)).$1 == day) _day(year, month, day),
+    };
+    return found.toList()..sort();
+  }
+
+  /// The closes of [count] statements in a row, from the one [date]
+  /// falls in: each the close [cycleFor] gives the day after the one
+  /// before, worked out in one walk over the scheduled closes rather than
+  /// a window of seven months a statement (review 106 #2). Past the last
+  /// month a date may be in, the rest close with the last statement there
+  /// (review 106 #3).
+  List<BusinessDate> statementCloses(BusinessDate date, int count) {
+    final result = <BusinessDate>[];
+    if (count < 1) return result;
+    // From three months before, as cycleFor looks: a close earlier than
+    // that cannot reach the day.
+    var (year, month) = _month(date.year, date.month, -3);
+    final closes = <BusinessDate>[];
+    final actual = <BusinessDate>[];
+    // The last month walked is the one before the last a date may be in:
+    // a close in it can be due the month after.
+    bool more() {
+      if (year == maxYear && month == 12) return false;
+      for (final (close, on) in _closingIn(year, month)) {
+        closes.add(close);
+        actual.add(on);
+      }
+      (year, month) = shiftMonth(year, month, 1);
+      return true;
+    }
+
+    var day = date;
+    var i = 1;
+    while (result.length < count) {
+      while (i >= closes.length) {
+        if (!more()) {
+          // Past the last month: the rest with the last close found.
+          final last = result.isEmpty ? actual.last : result.last;
+          while (result.length < count) {
+            result.add(last);
+          }
+          return result;
+        }
+      }
+      if (day.compareTo(actual[i]) <= 0) {
+        result.add(actual[i]);
+        day = actual[i].addDays(1);
+      }
+      i++;
+    }
+    return result;
   }
 
   /// The closing day in effect on [date].
