@@ -103,7 +103,10 @@ List<AutoFix> autoFixesKept(String? body) {
               entry: entry,
               kind: k,
               on: day,
-              made: f['made'] is String ? f['made'] as String : null,
+              made: _textOrNull(f['made']),
             ),
   ];
 }
+
+/// [value] when it is text, else null.
+String? _textOrNull(Object? value) => value is String ? value : null;

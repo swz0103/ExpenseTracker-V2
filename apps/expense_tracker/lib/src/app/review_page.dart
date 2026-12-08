@@ -5,14 +5,15 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/review_messages.dart';
-import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/entry_tile.dart';
-import '../forms/composer.dart';
-import '../model/review_list.dart';
+import '../core/ledger/ledger.dart';
+import '../core/messages/review_messages.dart';
+import '../core/navigation/nav.dart';
+import '../core/widgets/entry_tile.dart';
+import '../features/entries/forms/composer.dart';
+import '../features/entries/model/review_list.dart';
 
-/// 待檢查紀錄 (D153, D124): the records an older version left in a shape
+/// 待檢查紀錄 (D153, D124), assembled here as it shows records of every
+/// kind and opens them in 記一筆: the records an older version left in a shape
 /// the app no longer writes, each with what is wrong in plain words and
 /// what to do; a tap opens it in 記一筆 with that said below the form.
 /// Put right, a record leaves the list. Below, the records the app put

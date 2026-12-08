@@ -8,11 +8,11 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/review_messages.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/entries/model/review_list.dart';
-import 'package:expense_tracker/src/features/entries/ui/review_page.dart';
+import 'package:expense_tracker/src/app/review_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../baseline/baseline_ledger.dart';
+import '../baseline/baseline_ledger.dart';
 
 /// 待檢查紀錄 (D153): every record of an old shape listed with what is
 /// wrong and what to do, opened in 記一筆 with that said; put right, it
