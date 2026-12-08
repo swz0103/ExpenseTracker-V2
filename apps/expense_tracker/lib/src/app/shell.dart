@@ -21,6 +21,7 @@ import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
 import '../features/categories/ui/categories_page.dart';
+import 'review_page.dart';
 import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
@@ -280,6 +281,7 @@ class _AppShellState extends State<AppShell> {
   Widget _morePage(Ledger ledger, MoreDestination page) => switch (page) {
     MoreDestination.categories => CategoriesPage(ledger: ledger, nav: _nav),
     MoreDestination.tags => TagsPage(ledger: ledger, nav: _nav),
+    MoreDestination.review => ReviewPage(ledger: ledger, nav: _nav),
     MoreDestination.settings => SettingsPage(
       ledger: ledger,
       nav: _nav,

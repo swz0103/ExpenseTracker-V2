@@ -44,6 +44,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   ScanQr? scan,
   int brokerDiscount = defaultBrokerDiscount,
   BrokerMinimums brokerMinimums = BrokerMinimums.standard,
+  String? note,
 }) async {
   if (!await ensureAccount(context, ledger) || !context.mounted) return null;
   return showSheet<(ComposeOutcome, Entry)>(
@@ -58,6 +59,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
       scan: scan,
       brokerDiscount: brokerDiscount,
       brokerMinimums: brokerMinimums,
+      note: note,
     ),
     capHeight: true,
   );
@@ -82,7 +84,12 @@ class Composer extends StatefulWidget {
     this.brokerDiscount = defaultBrokerDiscount,
     this.brokerMinimums = BrokerMinimums.standard,
     this.categoryEditor = showCategoryEditor,
+    this.note,
   });
+
+  /// What is said below the form as it opens, where a problem is said:
+  /// why a record listed for review needs putting right (D153).
+  final String? note;
 
   final Ledger ledger;
   final EntryType type;

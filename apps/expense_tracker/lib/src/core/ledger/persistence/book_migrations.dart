@@ -16,6 +16,7 @@ import '../models/models.dart' show Recurring, RepeatUnit;
 import 'codec/category_refs.dart';
 import 'codec/row_decoding.dart';
 import 'ledger_data_source.dart' show Collection;
+import 'old_shapes_step.dart';
 import 'record_version.dart';
 
 // The book's own version, and the steps that bring a book kept by an
@@ -48,6 +49,7 @@ const List<BookStep> bookSteps = [
   _loanStarts,
   _firstDueMonths,
   _firstAskedMonths,
+  _oldShapesPutRight,
 ];
 
 /// The version this app brings every book it opens up to.
@@ -81,17 +83,37 @@ BookStanding standingOf(EncryptedDatabase store) {
 /// then notes its version, all in one transaction: a step that throws
 /// leaves the book as it was. Not a change of the book: no backup is due
 /// for it. Nothing is done for a book at or past the version of [steps].
-void bringUpBook(EncryptedDatabase store, {List<BookStep>? steps}) {
+///
+/// [today] is the day a step that keeps what it did dates it by (step 9);
+/// the steps run in one go, so it is set for them alone.
+void bringUpBook(
+  EncryptedDatabase store, {
+  List<BookStep>? steps,
+  DateTime? today,
+}) {
   final ladder = steps ?? bookSteps;
   final at = store.meta(EncryptedDatabase.bookVersionKey) ?? 0;
   if (at >= ladder.length) return;
-  store.write((w) {
-    for (final step in ladder.skip(at)) {
-      step(store, w);
-    }
-    w.setMeta(EncryptedDatabase.bookVersionKey, ladder.length);
-  }, counts: false);
+  _stepDay = today;
+  try {
+    store.write((w) {
+      for (final step in ladder.skip(at)) {
+        step(store, w);
+      }
+      w.setMeta(EncryptedDatabase.bookVersionKey, ladder.length);
+    }, counts: false);
+  } finally {
+    _stepDay = null;
+  }
 }
+
+/// The day [bringUpBook] was given, while its steps run.
+DateTime? _stepDay;
+
+/// Version 8 to 9 (D153): the old shapes the app can put right by itself
+/// put right once, what was done kept to show (old_shapes_step.dart).
+void _oldShapesPutRight(EncryptedDatabase store, RowWriter w) =>
+    putOldShapesRight(store, w, _stepDay ?? DateTime.utc(1970));
 
 /// Notes, through [writer], that the book just given its first records
 /// is at this app's version.
