@@ -29,6 +29,7 @@ final class ImportReader {
     this.fallback, {
     this.signs = SpendingSigns.none,
     this.reading,
+    this.mostlyNegative = false,
   }) : _names = {for (final a in book.accounts) plainText(a.name): a.id},
        _categoryByName = {
          for (final c in book.categories.reversed) plainText(c.name): c,
@@ -44,6 +45,10 @@ final class ImportReader {
   /// What a positive amount is, for a file with no 類型 column (D155):
   /// as spending, every line is read as a 支出 of a plain file.
   final UntypedReading? reading;
+
+  /// Whether the lines with no 類型 are mostly negative, counted as D139
+  /// counts a signed file (review 110, R110-6).
+  final bool mostlyNegative;
   final Map<String, String> _names;
   final _accounts = <Account>[];
   final _categories = <Category>[];
@@ -1086,6 +1091,7 @@ final class ImportReader {
       signs: signs,
       untyped: reading != null,
       reading: reading,
+      untypedMostlyNegative: reading != null && mostlyNegative,
       doubtful: {
         for (final e in kept) e.id: ?_doubtful[e.id],
         for (final e in kept)

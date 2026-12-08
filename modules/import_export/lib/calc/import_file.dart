@@ -249,30 +249,44 @@ Iterable<Import?> _importing(
   // The file's way with the sign of 支出, from all its lines first (D139).
   var spending = 0;
   var negative = 0;
+  // And the way of the lines with no 類型, for a caution under 正數是支出
+  // (review 110, R110-6).
+  var blank = 0;
+  var blankNegative = 0;
   // A step a line, as the reading below: one pass over a long file at
   // once would hold the screen (the import gate).
   for (final (line: _, cells: row) in rows.skip(1)) {
     yield null;
     String cell(ExchangeColumn column) => head.cell(row, column);
-    if (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind)) case KindNamed(
-      kind: LineKind.expense,
-    )) {
-      final text = cell(ExchangeColumn.amount);
-      final (value, _) = readCellAmount(
-        book,
-        cell,
-        ExchangeColumn.amount,
-        AmountCell.codeOf(text) ?? homeCode,
-      );
-      if (value == null || value == 0) continue;
+    final kind = ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind));
+    final counted = switch (kind) {
+      KindNamed(kind: LineKind.expense) => true,
+      KindNamed(kind: null) => untyped,
+      _ => false,
+    };
+    if (!counted) continue;
+    final text = cell(ExchangeColumn.amount);
+    final (value, _) = readCellAmount(
+      book,
+      cell,
+      ExchangeColumn.amount,
+      AmountCell.codeOf(text) ?? homeCode,
+    );
+    if (value == null || value == 0) continue;
+    if (kind case KindNamed(kind: LineKind.expense)) {
       spending++;
       if (value < 0) negative++;
+    } else {
+      blank++;
+      if (value < 0) blankNegative++;
     }
   }
   final reader = ImportReader(
     book,
     fallback,
     reading: untyped ? reading : null,
+    mostlyNegative:
+        SpendingSigns.of(blankNegative, blank) == SpendingSigns.signed,
     signs: spending == 0
         ? SpendingSigns.none
         : chosen ?? SpendingSigns.of(negative, spending),

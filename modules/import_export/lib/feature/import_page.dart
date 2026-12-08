@@ -417,7 +417,7 @@ class _ImportPageState extends State<ImportPage> {
         _summary(found, chosen.totals((id) => _book.account(id).currency)),
         // A file with no 類型 column: what its positive amounts are, asked
         // first (D155); once said, a tap reads it the other way.
-        if (found.untyped) _untypedChoice(found.reading),
+        if (found.untyped) _untypedChoice(found),
         // A caption under the card: how the file's 支出 were read (D139).
         // A tap reads them the other way and reads the file again.
         if (found.signsWords case final s?)
@@ -617,7 +617,8 @@ class _ImportPageState extends State<ImportPage> {
   /// The question of a file with no 類型 column (D155), or, answered,
   /// what it was read as and the offer to read it the other way: each
   /// reads the file again, through the one matching of its lines.
-  Widget _untypedChoice(UntypedReading? reading) {
+  Widget _untypedChoice(Import found) {
+    final reading = found.reading;
     // The unticked lines kept, the same lines read the other way, as the
     // D139 flip keeps them (review 110, R110-3).
     Future<void> read(UntypedReading as) async {
@@ -648,6 +649,13 @@ class _ImportPageState extends State<ImportPage> {
               liveRegion: true,
               child: Text(importUntypedReadWords(reading), style: style),
             ),
+          ),
+        // Read as spending, a file mostly of negative amounts: likely
+        // the other way round (review 110, R110-6).
+        if (reading == UntypedReading.spending && found.untypedMostlyNegative)
+          Text(
+            importUntypedCautionWords,
+            style: TextStyle(fontSize: TextSize.small, color: deepOf(_color)),
           ),
         if (reading == null)
           Wrap(

@@ -670,5 +670,29 @@ void main() {
       );
       semantics.dispose();
     });
+    testWidgets('R110-6: 正數是支出 on a file mostly negative is cautioned', (
+      tester,
+    ) async {
+      await pasted(
+        tester,
+        '日期,金額,商家\n'
+        '2026-10-01,-120,甲\n'
+        '2026-10-02,-80,乙\n'
+        '2026-10-03,-60,丙\n'
+        '2026-10-04,45,丁\n',
+      );
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      expect(find.text(importUntypedCautionWords), findsOneWidget);
+      await tap(tester, importUntypedOtherWords(UntypedReading.spending));
+      expect(find.text(importUntypedCautionWords), findsNothing);
+    });
+
+    testWidgets('R110-6: a file mostly positive is not cautioned', (
+      tester,
+    ) async {
+      await pasted(tester, untyped);
+      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      expect(find.text(importUntypedCautionWords), findsNothing);
+    });
   });
 }

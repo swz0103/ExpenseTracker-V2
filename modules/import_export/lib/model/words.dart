@@ -369,3 +369,7 @@ const importOtherWayInBookWords = '帳本裡有一筆相同、方向相反的紀
 /// What the import's card says while the question of a file with no 類型
 /// waits: its [lines], none read yet (review 110, R110-4).
 String importUntypedWaitingWords(int lines) => '$lines 行，先回答下面的問題';
+
+/// Under 正數是支出, for a file whose amounts are mostly negative: likely
+/// the other answer (review 110, R110-6).
+const importUntypedCautionWords = '這個檔案大多是負數，正數可能是收入';
