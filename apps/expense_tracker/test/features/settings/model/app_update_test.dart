@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/bounded_https.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/settings/model/update_settings.dart';
 import 'package:expense_tracker/src/core/platform/update_status.dart';
 import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,13 +102,13 @@ final class _Port implements UpdatePort {
 void main() {
   late Directory cache;
   late _Port port;
-  late Preferences preferences;
+  late UpdateSettings preferences;
   late DateTime now;
 
   setUp(() {
     cache = Directory.systemTemp.createTempSync('app-update-');
     port = _Port();
-    preferences = Preferences();
+    preferences = UpdateSettings();
     now = DateTime.utc(2026, 10, 28, 9);
   });
   tearDown(() => cache.deleteSync(recursive: true));

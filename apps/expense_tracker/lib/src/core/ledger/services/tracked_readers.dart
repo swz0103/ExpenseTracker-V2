@@ -94,9 +94,9 @@ final class TrackedEntryReader implements EntryReader {
   }
 
   @override
-  Iterable<Entry> get byDate {
+  List<Entry> ofRecurring(String id) {
     _cache.noteReads(_topics);
-    return _inner.byDate;
+    return _inner.ofRecurring(id);
   }
 
   @override

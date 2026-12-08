@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/app/lifecycle_services.dart';
 import 'package:expense_tracker/src/app/quiet_failures.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,7 +78,7 @@ void main() {
     final s = LifecycleServices(
       startup: startup,
       vault: vault,
-      preferences: Preferences(),
+      preferences: SavedChoices(),
       say: said.add,
       offerUpdate: (_) async => fail('nothing to offer off Android'),
       run: run ?? aRun(),

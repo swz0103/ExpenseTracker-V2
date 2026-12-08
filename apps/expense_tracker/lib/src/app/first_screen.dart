@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../core/platform/startup_state.dart';
 
 import 'load_failed_page.dart';
+import 'saved_choices.dart';
 
 import 'package:design/theme.dart';
 
@@ -13,7 +14,6 @@ import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 import '../core/messages/loading_messages.dart';
 import '../core/platform/screen_privacy.dart';
-import '../core/platform/preferences.dart';
 
 /// What `main()` waits for before the first screen, each a step of its
 /// own, so a test can make each one fail (ARC-06).
@@ -46,14 +46,14 @@ final class StartSteps {
   /// The settings kept in [folder], read and opened off the UI thread.
   /// Without them the app starts with the defaults, kept in memory only,
   /// so the file is not written over.
-  final Future<Preferences> Function(Directory folder)? preferences;
+  final Future<SavedChoices> Function(Directory folder)? preferences;
 
   /// The app on what the steps found.
   final Widget Function(
     Directory folder,
     DeviceUnlock? device,
     ScreenPrivacy? privacy,
-    Preferences preferences,
+    SavedChoices preferences,
   )
   compose;
 
@@ -89,7 +89,7 @@ Future<Widget> firstScreen(
   } on Object catch (error, stack) {
     ErrorLog.instance.record(ErrorSteps.screenPrivacy, error, stack);
   }
-  Preferences? preferences;
+  SavedChoices? preferences;
   try {
     preferences = await steps.preferences?.call(folder);
   } on Object catch (error, stack) {
@@ -97,7 +97,7 @@ Future<Widget> firstScreen(
   }
   final Widget app;
   try {
-    app = steps.compose(folder, device, privacy, preferences ?? Preferences());
+    app = steps.compose(folder, device, privacy, preferences ?? SavedChoices());
   } on Object catch (error, stack) {
     ErrorLog.instance.record(ErrorSteps.startScreen, error, stack);
     return _failed(error, retry);

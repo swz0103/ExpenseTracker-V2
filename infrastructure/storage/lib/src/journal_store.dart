@@ -317,6 +317,15 @@ final class SqlPostingStore implements PostingStore {
     put.execute([_revisionKey, mark.revision]);
   }
 
+  /// Forgets the mark, the postings left as they are: nothing posted is
+  /// the records' own any more, and the book is posted afresh at its next
+  /// opening. Inside a write of the store's, it is part of that write, as
+  /// when the records change without moving the revision.
+  void forgetMark() {
+    _sql('DELETE FROM meta WHERE key IN (?, ?)')
+        .execute([_rulesKey, _revisionKey]);
+  }
+
   @override
   T transaction<T>(T Function() body) {
     if (_inTransaction) throw StateError('nested transaction');

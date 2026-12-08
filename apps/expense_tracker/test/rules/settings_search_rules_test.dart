@@ -11,7 +11,7 @@ import 'package:shell/setting_topic.dart';
 import 'package:expense_tracker/src/core/messages/reminder_messages.dart';
 import 'package:expense_tracker/src/core/messages/update_messages.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
@@ -191,7 +191,7 @@ void main() {
 
   testWidgets('備份與還原 with Google Drive and a folder: every setting is '
       'found by search', (tester) async {
-    final preferences = Preferences();
+    final preferences = BackupSettings();
     Future<void> withBackup(
       Future<void> Function(File) use, {
       bool withPhotos = true,

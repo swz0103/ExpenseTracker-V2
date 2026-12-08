@@ -23,7 +23,13 @@ void main() {
     Account('bank', '銀行', AccountKind.bank, 100000),
     Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
     Account('card', '信用卡', AccountKind.card, 0),
-    Account(missingAccountId, '找不到的帳戶', AccountKind.bank, 0, archived: true),
+    Account(
+      missingAccountId,
+      missingAccountName,
+      AccountKind.bank,
+      0,
+      archived: true,
+    ),
   ];
   final categories = [
     Category('飲食', 'food', 0xFF5C9A83),
@@ -109,6 +115,25 @@ void main() {
       );
       expect([for (final i in list.autoFixed) i.entry.id], ['fixed']);
       expect(list.count, 4);
+    });
+
+    test('a record moved to 找不到的帳戶 says its account no longer exists, '
+        'never the id the fix kept, nor whether one was kept (R112-3); '
+        'the words name the account by its one name', () {
+      for (final from in ['closed', null]) {
+        final moved = AutoFix(
+          entry: 'gone',
+          kind: AutoFixKind.moved,
+          on: day(2026, 10, 1),
+          from: from,
+        );
+        final item = ReviewList.of(book(fixes: [moved])).toFix
+            .singleWhere((i) => i.entry.id == 'gone');
+        expect(item.problem, ReviewMessages.movedProblem);
+        expect(item.problem, isNot(contains('closed')));
+      }
+      expect(ReviewMessages.movedProblem, startsWith('原本的帳戶已不存在'));
+      expect(ReviewMessages.movedProblem, contains('「$missingAccountName」'));
     });
 
     test('a record put right leaves the list', () {

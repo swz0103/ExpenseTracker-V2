@@ -33,22 +33,6 @@ final class RecurringService {
   final QueryCache _cache;
   final DateTime Function() _today;
 
-  /// Every entry booking each recurring item, by item id, oldest day
-  /// first and within a day in the order written.
-  Map<String, List<Entry>> _bookings() => _cache.remember(
-    'recurringBookings',
-    () {
-      final found = <String, List<Entry>>{};
-      // Exception to as-of-today: a booking written ahead, 預定, still books its
-      // day.
-      for (final e in _entries.byDate) {
-        final id = e.recurring;
-        if (id != null) (found[id] ??= []).add(e);
-      }
-      return found;
-    },
-  );
-
   /// The first month whose days [item] can still be due on: that of the
   /// day its first booking settled when it was written
   /// ([Recurring.firstDue], review 50 2), which an item saved since
@@ -60,10 +44,11 @@ final class RecurringService {
   /// and is not now; every day from it on that is neither booked nor let
   /// go is, however long ago (a day 恢復 brings back included, D66).
   DateTime firstOpenMonth(Recurring item) {
-    final booked = _bookings()[item.id];
+    // Exception to as-of-today: a booking written ahead, 預定, still books
+    // its day.
+    final booked = _entries.ofRecurring(item.id);
     var from =
-        item.firstMonth ??
-        (booked == null || booked.isEmpty ? _today() : booked.first.date);
+        item.firstMonth ?? (booked.isEmpty ? _today() : booked.first.date);
     final back = item.openFrom;
     if (back != null && back.isBefore(from)) from = back;
     return DateTime.utc(from.year, from.month);
@@ -85,7 +70,9 @@ final class RecurringService {
   );
 
   Map<String, DateTime> _settled(Recurring item) {
-    final booked = _bookings()[item.id] ?? const <Entry>[];
+    // Exception to as-of-today: a booking written ahead, 預定, still books
+    // its day.
+    final booked = _entries.ofRecurring(item.id);
     if (booked.isEmpty) return const {};
     final first = firstOpenMonth(item);
     final latest = booked.last.date.isAfter(_today())
@@ -163,14 +150,17 @@ final class RecurringService {
     return best;
   }
 
-  /// Every entry booking [item], oldest day first.
+  /// Every entry booking [item], oldest day first and within a day in
+  /// the order written ([EntryReader.ofRecurring]).
   List<Entry> bookingsOf(Recurring item) =>
-      _bookings()[item.id] ?? const <Entry>[];
+      // Exception to as-of-today: a booking written ahead, 預定, among them.
+      _entries.ofRecurring(item.id);
 
   /// The days [item] falls due that a booking settles, each with it.
   Map<DateTime, Entry> bookedDays(Recurring item) {
     final byId = {
-      for (final e in _bookings()[item.id] ?? const <Entry>[]) e.id: e,
+      // Exception to as-of-today: looked up by id.
+      for (final e in _entries.ofRecurring(item.id)) e.id: e,
     };
     return {
       for (final MapEntry(key: id, value: day) in settled(item).entries)

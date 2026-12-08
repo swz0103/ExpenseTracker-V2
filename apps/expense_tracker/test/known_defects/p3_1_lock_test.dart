@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:expense_tracker/src/app/bootstrap.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:design/feedback.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +31,7 @@ void main() {
       );
       await tester.runAsync(() => startup.setUp('correct horse battery'));
       await tester.pumpWidget(
-        VaultRoot(startup: startup, preferences: Preferences()),
+        VaultRoot(startup: startup, preferences: SavedChoices()),
       );
       // The ledger opens on the real encrypted store.
       for (var i = 0; i < 50 && find.byType(AppShell).evaluate().isEmpty; i++) {

@@ -1,11 +1,8 @@
-// Exception to ledger words: the archived account the step makes for
-// records naming an account the book does not keep is written as data,
-// with its name, as a new book's first accounts are.
-//
 // Book step 9 (D153): the old shapes of JRN-01, 02, 05 and 09 put right
 // once, as the book is brought up. Of the others, and of these where no
 // rate of the very day is kept, nothing is changed: the 待檢查紀錄 page
-// lists them for the person (D47), their figures as they were.
+// lists them for the person (D47), their figures as they were. Book step
+// 10 (review 112) repairs what the first release of step 9 left.
 import 'dart:convert';
 
 import 'package:core/foundation_values.dart' show BoardSide;
@@ -25,23 +22,40 @@ import 'market_rows.dart';
 import 'record_version.dart';
 import 'write_batch.dart';
 
-/// The name of the archived account of [missingAccountId].
-const missingAccountName = '找不到的帳戶';
+/// The archived account of [missingAccountId] as step 9 makes it: an
+/// empty NT\$ bank account, as the app read an account the book does not
+/// keep before, and outside net worth, where the journal posted such
+/// records (R112-1): moving them into it changes no figure.
+const missingAccount = Account(
+  missingAccountId,
+  missingAccountName,
+  AccountKind.bank,
+  0,
+  archived: true,
+  inNetWorth: false,
+);
 
 /// Puts right, in the rows of [store], through [w], the records of the
 /// book in an old shape the app can put right by itself (D153), and
 /// keeps what it did under [autoFixSettingId], dated [today]:
 ///
 /// - a record naming an account the book does not keep (JRN-09) names
-///   instead the archived NT\$ account [missingAccountId], made once, as
-///   the app read such an account before: an empty NT\$ bank account;
+///   instead [missingAccount], made once, the account it named kept in
+///   the fix ([AutoFix.from]). An account whose row is kept but cannot be
+///   read, or that a later version wrote, is kept all the same (R112-3):
+///   a record naming it is left exactly as it is. A transfer between two
+///   accounts the book does not keep is left as it is too, listed for the
+///   person (R112-7): moved, it would be a transfer to itself;
 /// - foreign spending or income with no worth at home (JRN-01) is given
 ///   one, a transfer across currencies that does not say what arrived
 ///   (JRN-02) what arrived, at the rates of its own day, as 記一筆 works
 ///   them out (`MarketDataReader.toHomeOn`, `convertOn`);
 /// - a transfer out of a foreign account with a fee (JRN-05) keeps no fee
 ///   and the fee becomes spending of its own on that account, under the
-///   fee's category, worth at home at its day's rate.
+///   fee's category, worth at home at its day's rate. The transfer keeps
+///   the fee's category, kept by name or by id alike, only when it repays
+///   a loan, where it marks the repayment as paid apart from its interest
+///   (`BalanceService.loanUnmarked`); any other loses it (R112-6).
 ///
 /// Only a rate kept for the record's very day is taken: one of an earlier
 /// day, or today's standing in, is a guess the person makes in the form.
@@ -50,8 +64,14 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
   final accountShelf = Collection.account.name;
   final entryShelf = Collection.entry.name;
   final accounts = <String, Account>{};
+  // Every account with a row, read or set aside: none of them is missing.
+  final kept = <String>{};
   for (final row in store.rows(shelf: accountShelf)) {
-    if (_read(row.body, accountFromJson) case final a?) accounts[a.id] = a;
+    kept.add(row.id);
+    if (_read(row.body, accountFromJson) case final a?) {
+      accounts[a.id] = a;
+      kept.add(a.id);
+    }
   }
   final categories = <Category>[];
   for (final row in store.rows(shelf: Collection.category.name)) {
@@ -73,39 +93,43 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
   }
 
   final fixes = <AutoFix>[];
-  void fixed(String id, AutoFixKind kind, {String? made}) =>
-      fixes.add(AutoFix(entry: id, kind: kind, on: today, made: made));
+  void fixed(String id, AutoFixKind kind, {String? made, String? from}) => fixes
+      .add(AutoFix(entry: id, kind: kind, on: today, made: made, from: from));
   for (final row in store.rows(shelf: entryShelf)) {
     var json = readableRecord(row.body);
     final read = _read(row.body, (j) => entryFromJsonBy(j, categories));
     if (json == null || read == null) continue;
+    final named = [
+      for (final key in const ['account', 'to'])
+        if (json[key] case final String id when id.isNotEmpty) (key, id),
+    ];
+    // An account set aside: the record is left for a version that reads it.
+    if (named.any((n) => kept.contains(n.$2) && !accounts.containsKey(n.$2))) {
+      continue;
+    }
+    final missing = [
+      for (final n in named)
+        if (!kept.contains(n.$2)) n,
+    ];
+    // Two accounts not kept, or one named twice: left, listed.
+    if (missing.length > 1) continue;
     var e = read;
     var changed = false;
     // JRN-09 first, so what follows reads the account it now names.
-    for (final key in const ['account', 'to']) {
-      final id = json![key];
-      if (id is! String || accounts.containsKey(id)) continue;
+    if (missing case [(final key, final id)]) {
       if (!accounts.containsKey(missingAccountId)) {
-        final made = Account(
-          missingAccountId,
-          missingAccountName,
-          AccountKind.bank,
-          0,
-          archived: true,
-        );
-        accounts[missingAccountId] = made;
+        accounts[missingAccountId] = missingAccount;
+        kept.add(missingAccountId);
         w.put(
           accountShelf,
           missingAccountId,
-          jsonEncode({...accountToJson(made), '_v': recordVersion}),
+          jsonEncode({...accountToJson(missingAccount), '_v': recordVersion}),
         );
       }
       json = {...json, key: missingAccountId};
+      e = entryFromJsonBy(json, categories);
       changed = true;
-    }
-    if (changed) {
-      e = entryFromJsonBy(json!, categories);
-      fixed(e.id, AutoFixKind.moved);
+      fixed(e.id, AutoFixKind.moved, from: id);
     }
     final shapes = BookMapping(
       accounts: accounts.values,
@@ -115,7 +139,7 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
     if (shapes.contains(OldShape.foreignWithoutHome) &&
         onTheDay(currency, e.date)) {
       if (rates.toHomeOn(e.amount, currency, e.date) case final home?) {
-        json = {...json!, 'home': home};
+        json = {...json, 'home': home};
         changed = true;
         fixed(e.id, AutoFixKind.home);
       }
@@ -126,7 +150,7 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
         onTheDay(currency, e.date) &&
         onTheDay(into, e.date, into: true)) {
       if (rates.convertOn(e.amount, currency, into, e.date) case final got?) {
-        json = {...json!, 'received': got};
+        json = {...json, 'received': got};
         changed = true;
         fixed(e.id, AutoFixKind.received);
       }
@@ -152,24 +176,56 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
             '_v': recordVersion,
           }),
         );
-        json = {...json!}
-          ..remove('fee')
-          ..remove('feeAs');
+        json = {...json}..remove('fee');
+        if (accounts[e.to]?.kind != AccountKind.loan) {
+          json
+            ..remove('feeAs')
+            ..remove('feeAsId');
+        }
         changed = true;
         fixed(e.id, AutoFixKind.fee, made: spent.id);
       }
     }
     if (changed) {
-      w.put(entryShelf, row.id, jsonEncode({...json!, '_v': recordVersion}));
+      w.put(entryShelf, row.id, jsonEncode({...json, '_v': recordVersion}));
     }
   }
   if (fixes.isEmpty) return;
-  final kept = store.row(settingShelf, autoFixSettingId)?.body;
+  final before = store.row(settingShelf, autoFixSettingId)?.body;
   w.put(
     settingShelf,
     autoFixSettingId,
-    autoFixesBody([...autoFixesKept(kept), ...fixes]),
+    autoFixesBody([...autoFixesKept(before), ...fixes]),
   );
+}
+
+/// Book step 10 (review 112): what the first release of step 9 left,
+/// repaired. It made [missingAccountId] counted in net worth, so the
+/// records it moved there changed net worth (R112-1). The account is put
+/// outside net worth, as [missingAccount] is made now, while it still
+/// stands as step 9 made it (archived, its name, an empty NT\$ bank
+/// account); one the person has made their own is left as they made it.
+/// The accounts the records it moved named were kept nowhere in the book
+/// and cannot be told again (the copy kept before the upgrade holds them).
+/// Nothing is done twice: an account outside net worth is left.
+///
+/// What the first release did to a fee's category (R112-6: `feeAsId`
+/// left on a transfer that is no loan's repayment, `feeAs` kept by name
+/// taken off one that is) is not repaired: only preview builds ran it.
+void keepMissingAccountOut(EncryptedDatabase store, RowWriter w) {
+  final shelf = Collection.account.name;
+  final body = store.row(shelf, missingAccountId)?.body;
+  final json = body == null ? null : readableRecord(body);
+  final a = body == null ? null : _read(body, accountFromJson);
+  if (json == null || a == null || !a.inNetWorth) return;
+  final asMade =
+      a.archived &&
+      a.name == missingAccount.name &&
+      a.kind == missingAccount.kind &&
+      a.opening == missingAccount.opening &&
+      a.currency == missingAccount.currency;
+  if (!asMade) return;
+  w.put(shelf, missingAccountId, jsonEncode({...json, 'inNetWorth': false}));
 }
 
 /// The record of [body] as [decode] reads it; null for one that cannot be

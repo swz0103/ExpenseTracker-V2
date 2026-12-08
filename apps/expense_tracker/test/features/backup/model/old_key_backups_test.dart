@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
 
@@ -139,7 +139,7 @@ void main() {
       '${directory.path}/ledger-damaged-2026-11-01T08-00-00.000Z.db',
     )..writeAsStringSync('old pages');
     final folder = FakeFolder();
-    final preferences = Preferences()
+    final preferences = BackupSettings()
       ..phoneFolderSet('content://tree/backups', name: '備份');
     var now = DateTime(2026, 11, 20, 9);
     final phone = PhoneBackup(
@@ -202,7 +202,7 @@ void main() {
     await startup.setUp(password);
     var manager = EncryptedBackupManager(startup, vaultOf(startup));
     final folder = FakeFolder();
-    final preferences = Preferences()
+    final preferences = BackupSettings()
       ..phoneFolderSet('content://tree/backups', name: '備份');
     // The reset and both backups fall in the same minute, 10:00.
     var now = DateTime(2026, 11, 24, 10, 0, 5);
@@ -262,7 +262,7 @@ void main() {
       'written time the folder does not give is kept, in the reset\'s '
       'minute (review 27 finding 1)', () async {
     final folder = FakeFolder();
-    final preferences = Preferences()
+    final preferences = BackupSettings()
       ..phoneFolderSet('content://tree/backups', name: '備份');
     final now = DateTime(2026, 11, 24, 10, 0, 50);
     final phone = PhoneBackup(

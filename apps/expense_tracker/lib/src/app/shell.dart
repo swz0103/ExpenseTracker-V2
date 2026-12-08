@@ -75,7 +75,7 @@ class _AppShellState extends State<AppShell> {
 
   void _toured() {
     setState(() => _touring = false);
-    widget.services.preferences?.update(started: true);
+    widget.services.preferences?.app.update(started: true);
   }
 
   Widget _tour() => Tour(
@@ -140,7 +140,7 @@ class _AppShellState extends State<AppShell> {
   /// Keeps the book's broker terms and the phone's copy in step (D146).
   late final _phoneBroker = PhoneBroker(
     widget.ledger,
-    widget.services.preferences,
+    widget.services.preferences?.app,
   );
   void _bringBrokerIntoBook() => _phoneBroker.keepInStep();
 
@@ -297,7 +297,7 @@ class _AppShellState extends State<AppShell> {
       _Tab.overview => OverviewPage(
         ledger: widget.ledger,
         nav: _nav,
-        preferences: widget.services.preferences,
+        preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
       ),
       _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
