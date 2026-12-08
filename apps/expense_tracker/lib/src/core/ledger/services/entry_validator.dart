@@ -144,11 +144,16 @@ final class EntryValidator {
   }
 
   /// The balance of [e]'s account today once [e] is kept in place of
-  /// [replacing].
-  int _balanceAfter(Entry e, Entry? replacing) =>
-      _balances.balance(e.account) -
-      (replacing == null ? 0 : _balances.effect(replacing, e.account)) +
-      _balances.effect(e, e.account);
+  /// [replacing]: that one taken out only if it counts today, as one
+  /// dated ahead is not in today's balance (review 109, R109-5).
+  int _balanceAfter(Entry e, Entry? replacing) {
+    final today = _today?.call();
+    final takenOut =
+        replacing != null && (today == null || countsOn(replacing.date, today));
+    return _balances.balance(e.account) -
+        (takenOut ? _balances.effect(replacing, e.account) : 0) +
+        _balances.effect(e, e.account);
+  }
 
   /// The shares of [code] held before [replacing], when that one is a
   /// reduction of them.
