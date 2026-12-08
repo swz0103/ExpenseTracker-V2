@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
@@ -109,7 +110,7 @@ void main() {
         statementService: ledger.statementService,
         entries: ledger.entries,
         budgets: ledger.budgets,
-        budgetService: ledger.budgetService,
+        budgetService: BudgetService.of(ledger.budgetSpending),
         categories: ledger.categories,
         amountsHidden: () => ledger.amounts.hidden,
       );
