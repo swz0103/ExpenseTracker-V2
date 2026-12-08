@@ -191,8 +191,9 @@ final class Ledger extends ChangeNotifier {
     final now = today;
     if (now == _day) return;
     _day = now;
-    // A trade an old book dated later joins the holdings on its day.
-    _holdings.replay(_entries.all, today: now, lenient: true);
+    // A trade an old book dated later joins the holdings on its day: the
+    // stocks of those dated into the new day replayed (review 111, R111-2).
+    _holdings.turnDay(_entries, today: now);
     // What the trash keeps no longer goes, as on opening (D77).
     entryCommands.expireTrash();
     // What was worked out for yesterday, such as the last statement,

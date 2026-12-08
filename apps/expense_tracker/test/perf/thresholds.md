@@ -660,6 +660,36 @@ book, and is kept per revision and day; it is gated so it does not grow
 further, not made to follow each save (its latest entry and first place
 by key would have to be found again when one is taken away).
 
+### Review 111: the recurring items after a save, and the day's turn (WP-m)
+
+Two rows of the same gate. `recurring`: `due` and `upcoming` (總覽's
+即將扣款, 定期交易) after an ordinary save, at 100,000 entries against
+3,600, the books of `tradeBook(recurring: 8)` (eight monthly items, each
+booked every month of three years). Each save grouped every item's
+bookings from the whole book again (R111-1); now they are read from
+`EntryReader.ofRecurring`, which the entries keep up to date as
+`ofHolding` and `refundsOf` are, and a booking put back looks among its
+item's bookings alone. `dayTurn`: the ledger's day turned (`checkDay`)
+and the first trade saved on the new day, on `tradeBook(lots: 2, ahead:
+200)` (60 trades, and a buy an old book dated on each of the next 200
+days), as a share of one whole replay of the holdings. The turn replayed
+every holding from every entry and left them unfollowed, so the trade's
+save replayed them all again (R111-2); now the turn replays the stocks
+with trades dated between the two days (and those of the short trades
+kept) and the save follows its stock alone.
+
+Measured 2026-12-08 on the Linux host at load/core 2.9–3.6, every run
+marked contended (PSI 53–100%), so the figures are the ranges of all
+runs, two gate runs each:
+
+| figure | before | after | limit |
+|---|---|---|---|
+| `recurring`: `due`+`upcoming` after a save, 100k / 3.6k | ×9.6–26.9 (8.3–23.9 ms at 100k; 0.57–1.0 ms at 3.6k) | ×0.87–2.16 (0.51–1.07 ms; 0.42–0.86 ms) | 5 |
+| `dayTurn`: a day's turn and the first trade saved on it, share of one whole replay | 1.70–3.06 (16–26 ms; the turn alone 0.88–1.05, 7.2–13.2 ms) | 0.035–0.054 (0.37–0.57 ms) | 0.1 |
+
+What is left of `recurring` at either size is each item's own work (its
+months of days due, its bookings), the same in both books.
+
 ## Review 106: a card's balance read cold, heavy in instalments (`instalment_balance_gate_test.dart`)
 
 FIX-R72 billed each instalment on the statements as they come, walking
