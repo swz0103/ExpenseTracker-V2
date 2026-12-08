@@ -142,6 +142,21 @@ final class BookMapping {
       return const SameNumber();
     }
 
+    // A reconciliation adjustment, of D130's shape old books hold too,
+    // moves the balance against equity, never a category (D154).
+    if (e.isReconciliation) {
+      return (
+        intent: Reconciliation(
+          id: id,
+          date: date,
+          seq: seq,
+          account: account,
+          amount: e.type == EntryType.income ? e.amount : -e.amount,
+        ),
+        accounts: accounts,
+        shapes: shapes,
+      );
+    }
     final LedgerIntent intent;
     switch (e.type) {
       case EntryType.expense:

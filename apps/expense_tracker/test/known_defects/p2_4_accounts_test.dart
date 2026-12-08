@@ -5,7 +5,6 @@ import 'package:expense_tracker/src/features/accounts/model/reconcile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 void main() {
   test(
@@ -59,7 +58,21 @@ void main() {
     // The 2,000 gap is no spending: reports and budgets stay at 0.
     expect(ledger.reportService.expense(2026, 10), 0);
     expect(ledger.reportService.income(2026, 10), 0);
-  }, skip: knownDefect('ACC-01', '待決定'));
+    // D154: net worth moves with the balance, and the money found the
+    // other way is no income either.
+    expect(ledger.balanceService.netWorth(day(2026, 10, 4)).net, 3000);
+    final found = reconcile(
+      ledger.balanceService,
+      ledger.account('cash'),
+      3500,
+      id: 'f',
+      today: day(2026, 10, 4),
+    )!;
+    ledger.entryCommands.add(found);
+    expect(ledger.balanceService.balance('cash'), 3500);
+    expect(ledger.reportService.income(2026, 10), 0);
+    expect(ledger.reportService.expense(2026, 10), 0);
+  });
 
   test('ACC-02: changing an account\'s kind does not flip its balance', () {
     final ledger = ledgerOf(

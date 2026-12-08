@@ -39,6 +39,10 @@ const interestCategory = '利息';
 /// cashback or money a reconcile found: [feeCategory]'s twin.
 const otherIncomeCategory = '其他收入';
 
+/// The note of a reconciliation adjustment (對帳調整, D130), written when
+/// the balance the person counts differs from the book's.
+const reconcileNote = '對帳調整';
+
 /// What an entry does. Buys, sells and dividends are investment entries.
 enum EntryType { expense, income, transfer, buy, sell, dividend }
 
@@ -187,6 +191,25 @@ final class Entry {
 
   bool get isRefund => refundOf != null;
 
+  /// A reconciliation adjustment (D154, replacing D130's provisional
+  /// spending or income): it moves the balance, and so net worth, to what
+  /// the person counted, and is neither spending nor income, so the
+  /// reports, budgets and tags leave it out. Told by D130's shape, which
+  /// 對帳 and a balance typed into an account's form write and books
+  /// already hold: an expense under [feeCategory] or an income under
+  /// [otherIncomeCategory], noted [reconcileNote], no refund, split or
+  /// instalments. Its note edited away, it is spending or income again.
+  bool get isReconciliation =>
+      note == reconcileNote &&
+      !isRefund &&
+      parts.isEmpty &&
+      installments <= 1 &&
+      switch (type) {
+        EntryType.expense => category == feeCategory,
+        EntryType.income => category == otherIncomeCategory,
+        _ => false,
+      };
+
   /// [amount] in whole NT$: [home] when the entry has one.
   int get worth => home ?? amount;
 
@@ -194,8 +217,9 @@ final class Entry {
   int get arrived => received ?? amount;
 
   /// What the entry adds to spending: an expense, a transfer's fee; a
-  /// refund takes some back.
+  /// refund takes some back. Not a reconciliation ([isReconciliation]).
   int get spending => switch (type) {
+    _ when isReconciliation => 0,
     EntryType.expense => worth,
     EntryType.transfer => fee,
     EntryType.income when isRefund => -worth,
@@ -227,8 +251,10 @@ final class Entry {
   int get dividendNet =>
       type == EntryType.dividend && !isReduction ? settlement : 0;
 
-  /// What the entry brings in: income and dividends, not refunds.
+  /// What the entry brings in: income and dividends, not refunds nor a
+  /// reconciliation ([isReconciliation]).
   int get earning => switch (type) {
+    _ when isReconciliation => 0,
     EntryType.income when !isRefund => worth,
     EntryType.dividend => dividendNet,
     _ => 0,

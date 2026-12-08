@@ -18,6 +18,14 @@ IntentRegistry todaysIntents({required ScheduleOf scheduleOf}) =>
           rule: OpeningBalanceRule(),
         ),
       )
+      ..register<Reconciliation>(
+        IntentSpec(
+          type: Reconciliation.kind,
+          owner: Owners.accounts,
+          rule: const ReconciliationRule(),
+          touches: (i) => [i.account],
+        ),
+      )
       ..register<Spending>(
         IntentSpec(
           type: Spending.kind,

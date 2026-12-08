@@ -1,12 +1,11 @@
 import '../../../core/ledger/ledger.dart';
 
-/// The category spending that the book missed goes under when an account
-/// is reconciled, and the one money found goes under.
+/// The categories of a reconciliation adjustment, D130's shape, which
+/// tells it (with [reconcileNote]) for neither spending nor income
+/// ([Entry.isReconciliation], D154): an expense when the book had more
+/// than was counted, an income when less.
 const reconcileSpending = feeCategory;
 const reconcileIncome = otherIncomeCategory;
-
-/// The note an adjustment carries, so it is told apart in the lists.
-const reconcileNote = '對帳調整';
 
 /// What the person counts in [account]: its balance as the bank or the
 /// wallet shows it, or for a card or loan what is owed, as a positive
@@ -22,8 +21,9 @@ int shownBalance(BalanceService balances, Account account) {
 }
 
 /// The entry that brings [account]'s balance to what the person
-/// [counted] (as [shownBalance] shows it), dated today: spending when the
-/// book has more than is there, income when less. Null when they agree.
+/// [counted] (as [shownBalance] shows it), dated today, of D130's shape: an
+/// expense when the book has more than is there, an income when less,
+/// neither counted as spending or income (D154). Null when they agree.
 /// Accounts in NT$ only: an adjustment elsewhere would need the day's rate.
 Entry? reconcile(
   BalanceService balances,
