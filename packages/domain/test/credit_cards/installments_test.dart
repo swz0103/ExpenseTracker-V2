@@ -242,4 +242,18 @@ void main() {
       [],
     );
   });
+
+  test('a plan running past the last month a date may be in bills the rest '
+      'on the last close, rather than failing (review 106 #3)', () {
+    final schedule = CardSchedule(closingDay: 5, dueDay: 25);
+    expect(installmentBillingDays(schedule, BusinessDate(9999, 10, 10), 3), [
+      BusinessDate(9999, 11, 5),
+      BusinessDate(9999, 11, 5),
+      BusinessDate(9999, 11, 5),
+    ]);
+    expect(
+      installmentBillingDays(schedule, BusinessDate(9997, 6, 1), 36),
+      hasLength(36),
+    );
+  });
 }

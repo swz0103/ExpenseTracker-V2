@@ -20,6 +20,10 @@ List<int> installmentShares(int total, int count) {
 /// effect after a change are all the schedule's own (review 104 #3: never
 /// a day of the month carried over from before a change). The one
 /// schedule the balances and the journal both bill instalments by.
+///
+/// A plan that would run past the last month a date may be in (an import
+/// near the year 9999) bills the rest on the last close there rather than
+/// failing, so the balances of the whole book still read (review 106 #3).
 List<BusinessDate> installmentBillingDays(
   CardSchedule schedule,
   BusinessDate postedOn,
