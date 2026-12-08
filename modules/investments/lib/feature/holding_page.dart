@@ -81,6 +81,7 @@ class HoldingPage extends StatelessWidget {
               today: book.today,
               price: book.holding(code)?.price,
               prices: book.prices,
+              hidden: book.amountsHidden,
               code: code,
               average: average.toDouble(),
               buys: [
@@ -311,12 +312,14 @@ class _TradeBoard extends StatelessWidget {
           },
           when: e.type == EntryType.dividend ? formatMd(e.date) : day(e.date),
           detail: e.shares != 0 && e.type != EntryType.dividend
+              // Dotted while 隱藏金額 is on: shares times price give the
+              // amount back (review 108, R108-7).
               ? InvestWords.sharesAt(
-                  groupDigits(e.shares),
-                  _price(e.amount / e.shares.abs()),
+                  book.shares(e.shares),
+                  book.orDots(_price(e.amount / e.shares.abs())),
                 )
               : e.shares != 0
-              ? InvestWords.sharesOf(groupDigits(e.shares.abs()))
+              ? InvestWords.sharesOf(book.shares(e.shares.abs()))
               : null,
           // What reached or left the account, as the balances count it.
           amount: book.orDots(signed(e.settlement)),
