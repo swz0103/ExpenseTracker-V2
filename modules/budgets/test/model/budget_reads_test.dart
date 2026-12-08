@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_budgets/model/budget.dart';
+import 'package:ledger_entries/model/budget.dart';
 import 'package:ledger_budgets/model/budget_book.dart';
-import 'package:ledger_budgets/model/budget_reads.dart';
+import 'package:ledger_entries/model/budget_reads.dart';
 import 'package:ledger_budgets/model/words.dart';
 
 import '../support/fake_book.dart';

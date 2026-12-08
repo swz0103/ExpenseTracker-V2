@@ -4,14 +4,25 @@ import 'package:core/time/utc_days.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show entryIsUnder, spendingUnder;
 
-import '../model/budget.dart';
-import '../model/budget_reads.dart';
+import 'package:ledger_entries/model/budget.dart';
+import 'package:ledger_entries/model/budget_reads.dart';
+
 import 'budget_status.dart';
 
 /// What has been spent against a budget, and where a month is heading,
 /// read from [_book].
 final class BudgetService {
   BudgetService(this._book);
+
+  /// The one service over [book], made the first time it is asked for and
+  /// kept as long as [book] is: the app's ledger keeps one book for its
+  /// life (`Ledger.budgetSpending`), so 預算管理, 總覽, the reminders and
+  /// the home widget all read the figures it remembers (review 86, R86-4:
+  /// the ledger itself no longer knows the module).
+  static BudgetService of(BudgetSpending book) =>
+      _kept[book] ??= BudgetService(book);
+
+  static final _kept = Expando<BudgetService>('budgets');
 
   final BudgetSpending _book;
 

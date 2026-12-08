@@ -1,3 +1,4 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_budgets/calc/budget_month.dart';
@@ -34,7 +35,7 @@ void main() {
     final month = BudgetMonth.of(
       YearMonth(2026, 10),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     expect((month.spent, month.total), (500, 1000));
     expect(month.lines, isEmpty);
@@ -48,7 +49,7 @@ void main() {
     final lines = BudgetMonth.of(
       YearMonth(2026, 10),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     ).lines;
     expect(
       [for (final l in lines) (l.budget.category, l.spent, l.allowance)],
@@ -99,7 +100,7 @@ void main() {
     final month = BudgetMonth.of(
       YearMonth(2026, 10),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     expect(month.spentOn(Budget(allSpending, 1)), 350);
     expect(month.spentOn(Budget('飲食', 1)), 300);
@@ -118,7 +119,7 @@ void main() {
     BudgetMonth of(int month) => BudgetMonth.of(
       YearMonth(2026, month),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     final september = of(9);
     expect((september.spent, september.total), (4000, 0));
@@ -144,7 +145,7 @@ void main() {
     BudgetMonth of(int month) => BudgetMonth.of(
       YearMonth(2026, month),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     expect(
       [for (final l in of(9).lines) (l.budget.category, l.spent, l.allowance)],

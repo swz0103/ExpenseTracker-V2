@@ -1,5 +1,5 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:ledger_budgets/model/budget.dart';
+import 'package:ledger_entries/model/budget.dart';
 import 'package:design/keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 

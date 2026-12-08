@@ -7,7 +7,8 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 
-import '../model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
+
 import '../model/words.dart';
 import 'recurring_looks.dart';
 

@@ -1,3 +1,4 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/design_system.dart';
@@ -151,5 +152,5 @@ WidgetBook widgetBookOf(Ledger ledger) => WidgetBook(
   clock: () => ledger.today,
   reportService: ledger.reportService,
   budgets: ledger.budgets,
-  budgetService: ledger.budgetService,
+  budgetService: BudgetService.of(ledger.budgetSpending),
 );

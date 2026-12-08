@@ -3,6 +3,7 @@
 // worth (D63), the credit a card has taken (D67), a category with its
 // subcategories (D54), a refund that mirrors its purchase (D65), a
 // month-end forecast never below nothing (D64).
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
 import 'package:ledger_cards/calc/card_summary.dart';
@@ -118,11 +119,8 @@ void main() {
               if (n == '飲食' || n == '早餐' || n == '宵夜') listed += v;
             }
           }
-          final spent = l.budgetService.spentAgainst(
-            l.budgets.forCategory('飲食'),
-            2026,
-            m,
-          );
+          final spent = BudgetService.of(l.budgetSpending)
+              .spentAgainst(l.budgets.forCategory('飲食'), 2026, m);
           if (listed != family || spent != family) {
             return '$m: family $family, list $listed, budget $spent';
           }
@@ -171,7 +169,8 @@ void main() {
         for (final today in [day(2026, 10, 9), day(2026, 10, 20)]) {
           final b = replay(l.entries.all.toList(), today: today);
           final spent = b.reportService.expense(2026, 10);
-          final f = b.budgetService.forecast(spent, 2026, 10);
+          final f = BudgetService.of(b.budgetSpending)
+              .forecast(spent, 2026, 10);
           if (f < 0) return '${today.day}: forecast $f for $spent';
         }
         return null;
@@ -197,7 +196,8 @@ void main() {
       ),
     ], today: day(2026, 10, 20));
     expect(
-      l.budgetService.forecast(l.reportService.expense(2026, 10), 2026, 10),
+      BudgetService.of(l.budgetSpending)
+          .forecast(l.reportService.expense(2026, 10), 2026, 10),
       0,
     );
   });

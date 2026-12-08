@@ -1,3 +1,4 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/accounts/model/reconcile.dart';
@@ -175,8 +176,14 @@ void main() {
   test('the month is heading where its pace so far takes it', () {
     final ledger = book(const []);
     // 20 of 31 days gone with 2,000 spent.
-    expect(ledger.budgetService.forecast(2000, 2026, 10), 3100);
+    expect(
+      BudgetService.of(ledger.budgetSpending).forecast(2000, 2026, 10),
+      3100,
+    );
     // A month gone by is what it was.
-    expect(ledger.budgetService.forecast(2000, 2026, 9), 2000);
+    expect(
+      BudgetService.of(ledger.budgetSpending).forecast(2000, 2026, 9),
+      2000,
+    );
   });
 }

@@ -9,7 +9,9 @@ import 'package:design/design_system.dart';
 
 import '../calc/budget_month.dart';
 import '../calc/budget_status.dart';
-import '../model/budget.dart';
+
+import 'package:ledger_entries/model/budget.dart';
+
 import 'budgets_book.dart';
 import 'budget_editor.dart';
 
