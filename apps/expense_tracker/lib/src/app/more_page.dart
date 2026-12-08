@@ -14,7 +14,7 @@ import 'package:design/words/words.dart';
 
 import 'package:shell/points.dart';
 
-import '../features/entries/model/review_list.dart';
+import 'review_list.dart';
 import 'review_page.dart' show ReviewEntry;
 import 'module_pages.dart';
 

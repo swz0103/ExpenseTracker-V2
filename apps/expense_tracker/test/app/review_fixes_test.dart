@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
-import 'package:expense_tracker/src/features/entries/model/review_list.dart';
+import 'package:expense_tracker/src/app/review_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../core/ledger/journal/posted_book.dart';
-import '../../../scenarios/ledger/journal/awkward_book.dart' show openKept;
+import '../core/ledger/journal/posted_book.dart';
+import '../scenarios/ledger/journal/awkward_book.dart' show openKept;
 
 /// D153: each record of an old shape can be put right in 記一筆, the form
 /// the review page opens it in: changed as the page says, the form finds

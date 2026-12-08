@@ -11,7 +11,7 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/core/ledger/journal/old_shapes.dart';
 import 'package:expense_tracker/src/core/messages/review_messages.dart';
-import 'package:expense_tracker/src/features/entries/model/review_list.dart';
+import 'package:expense_tracker/src/app/review_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../core/ledger/journal/posted_book.dart';
