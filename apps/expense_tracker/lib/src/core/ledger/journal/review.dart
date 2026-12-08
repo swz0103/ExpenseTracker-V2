@@ -98,7 +98,7 @@ final class InstalmentsOffCard extends NeedsReview {
 }
 
 /// The reason [record] needs looking at for [shape].
-NeedsReview _reviewOf(OldShape shape, String record) => switch (shape) {
+NeedsReview reviewOf(OldShape shape, String record) => switch (shape) {
   OldShape.foreignWithoutHome => NoWorthAtHome(record),
   OldShape.crossCurrencyWithoutReceived => NothingReceived(record),
   OldShape.incomeUnderSpendingCategory => IncomeUnderSpending(record),
@@ -125,7 +125,7 @@ List<NeedsReview> recordsNeedingReview({
   final out = {for (final id in leftOut) id};
   return [
     for (final (i, e) in entries.indexed) ...[
-      for (final shape in mapping.map(e, i).shapes) _reviewOf(shape, e.id),
+      for (final shape in mapping.map(e, i).shapes) reviewOf(shape, e.id),
       if (out.contains(e.id)) Oversold(e.id),
     ],
   ];

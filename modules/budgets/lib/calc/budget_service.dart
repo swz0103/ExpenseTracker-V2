@@ -4,14 +4,35 @@ import 'package:core/time/utc_days.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show entryIsUnder, spendingUnder;
 
-import '../model/budget.dart';
-import '../model/budget_reads.dart';
+import 'package:ledger_entries/model/budget.dart';
+import 'package:ledger_entries/model/budget_reads.dart';
+
 import 'budget_status.dart';
+
+/// The one [BudgetService] of a book, as every reader takes it (review
+/// 115, R115-3): the app's ledger keeps its book apart from this module
+/// (core needs no module, R86-4), so the ledger cannot hand the service
+/// out itself; `ledger.budgetSpending.budgetService` is the one way the
+/// app spells it, and no library of the app makes one of its own.
+extension KeptBudgetService on BudgetSpending {
+  /// [BudgetService.of] this book: made once, kept as long as it is.
+  BudgetService get budgetService => BudgetService.of(this);
+}
 
 /// What has been spent against a budget, and where a month is heading,
 /// read from [_book].
 final class BudgetService {
   BudgetService(this._book);
+
+  /// The one service over [book], made the first time it is asked for and
+  /// kept as long as [book] is: the app's ledger keeps one book for its
+  /// life (`Ledger.budgetSpending`), so 預算管理, 總覽, the reminders and
+  /// the home widget all read the figures it remembers (review 86, R86-4:
+  /// the ledger itself no longer knows the module).
+  static BudgetService of(BudgetSpending book) =>
+      _kept[book] ??= BudgetService(book);
+
+  static final _kept = Expando<BudgetService>('budgets');
 
   final BudgetSpending _book;
 

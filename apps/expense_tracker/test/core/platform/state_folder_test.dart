@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:core/foundation_values.dart' show NameSalt, PublicId;
 import 'package:expense_tracker/src/app/saved_choices.dart';
@@ -242,6 +243,7 @@ void main() {
         'unclaimed': {
           'aFutureKey': {'kept': 1},
         },
+        'elsewhere': <String>[],
       });
       // The old files are as they were.
       expect(former().readAsBytesSync(), plainBytes);
@@ -521,6 +523,158 @@ void main() {
     });
   });
 
+  group('review 114: a file that cannot be read', () {
+    final formerPlain = {
+      'appearance': 'dark',
+      'autoLock': 'never',
+      'phoneDaily': true,
+    };
+    final formerPrivate = {
+      'driveAccount': 'alice@example.com',
+      'phoneFolder': 'content://tree/backups',
+      'phoneFolderName': '備份',
+    };
+    File background() => File('${directory.path}/background.json');
+
+    test('R114-2: the old file at the move, with no folder yet: the '
+        'defaults for this run, in memory, nothing written; moved at the '
+        'next start, nothing of it lost', () async {
+      await writeFormer(formerPlain, formerPrivate);
+      final before = ErrorLog.instance.count;
+      final c = await IOOverrides.runWithIOOverrides(() async {
+        final c = await open();
+        // A choice made in this run, as with a folder that cannot be
+        // written: kept for the run, written nowhere.
+        c.app.update(appearance: Appearance.light);
+        c.backup.phoneBackup(DateTime.utc(2026, 12, 1), 9);
+        await c.saved;
+        return c;
+      }, _Unreadable({'preferences.json'}));
+      expect(ErrorLog.instance.count, greaterThan(before));
+      expect(c.app.appearance, Appearance.light);
+      expect(c.lock.autoLock, isNot(AutoLock.never));
+      expect(Directory('${directory.path}/settings').existsSync(), isFalse);
+      expect(background().existsSync(), isFalse);
+      expect(jsonDecode(former().readAsStringSync()), formerPlain);
+      // The next start reads it, and moves it.
+      final later = await open();
+      expect(later.app.appearance, Appearance.dark);
+      expect(later.lock.autoLock, AutoLock.never);
+      expect(later.backup.driveAccount, 'alice@example.com');
+      expect(later.backup.phoneFolder, 'content://tree/backups');
+      expect(settings(StateFolder.movedName).existsSync(), isTrue);
+      final plan = jsonDecode(background().readAsStringSync()) as Map;
+      expect(plan['phone'], isNotNull);
+      // And keeps what is chosen from then on.
+      later.app.update(appearance: Appearance.light);
+      await later.saved;
+      expect((await open()).app.appearance, Appearance.light);
+    });
+
+    test('R114-2: the old file at a later start, the folder moved before: '
+        'the folder read and kept as it is', () async {
+      await writeFormer(formerPlain, formerPrivate);
+      final first = await open();
+      first.lock.update(autoLock: AutoLock.oneMinute);
+      await first.saved;
+      final plan = background().readAsStringSync();
+      final c = await IOOverrides.runWithIOOverrides(() async {
+        final c = await open();
+        c.app.update(appearance: Appearance.light);
+        await c.saved;
+        return c;
+      }, _Unreadable({'preferences.json'}));
+      expect(c.lock.autoLock, AutoLock.oneMinute);
+      expect(c.backup.driveAccount, 'alice@example.com');
+      expect(background().readAsStringSync(), plan);
+      final later = await open();
+      expect(later.app.appearance, Appearance.light);
+      expect(later.lock.autoLock, AutoLock.oneMinute);
+    });
+
+    test('R114-3: a part\'s plain file at a start, its private part still '
+        'in the old sealed file: the pointer is written again with the '
+        'next change, and the private part read later', () async {
+      await writeFormer({}, formerPrivate);
+      final keystore = _FormerRefusing();
+      await open(keystore: keystore);
+      expect(plain('backup')[StateFiles.elsewhereKey], isTrue);
+      expect(
+        jsonDecode(settings(StateFolder.movedName).readAsStringSync()),
+        containsPair('elsewhere', ['reminders', 'backup']),
+      );
+      await IOOverrides.runWithIOOverrides(() async {
+        final c = await open(keystore: keystore);
+        // A background delivery noted while the file was unread.
+        c.backup.phoneBackup(DateTime.utc(2026, 12, 1), 9);
+        await c.saved;
+      }, _Unreadable({'backup.json'}));
+      expect(plain('backup')[StateFiles.elsewhereKey], isTrue);
+      expect(plain('backup')['phoneRevision'], 9);
+      keystore.refuse = false;
+      final read = await open(keystore: keystore);
+      expect(read.backup.driveAccount, 'alice@example.com');
+      expect(read.backup.phoneFolder, 'content://tree/backups');
+      expect(plain('backup').keys, isNot(contains(StateFiles.elsewhereKey)));
+    });
+
+    test('R114-3: read while the old sealed file opens, the private part '
+        'is sealed into its own with the next change', () async {
+      await writeFormer({}, formerPrivate);
+      final keystore = _FormerRefusing();
+      await open(keystore: keystore);
+      keystore.refuse = false;
+      await IOOverrides.runWithIOOverrides(() async {
+        final c = await open(keystore: keystore);
+        expect(c.backup.driveAccount, 'alice@example.com');
+        c.backup.phoneBackup(DateTime.utc(2026, 12, 1), 9);
+        await c.saved;
+      }, _Unreadable({'backup.json'}));
+      expect(plain('backup').keys, isNot(contains(StateFiles.elsewhereKey)));
+      expect(
+        await sealed('backup'),
+        containsPair('driveAccount', 'alice@example.com'),
+      );
+    });
+
+    test('R114-3: a part that has since had its own, and kept nothing '
+        'private, is not given the old sealed file\'s back', () async {
+      await writeFormer({}, formerPrivate);
+      final keystore = _FormerRefusing();
+      await open(keystore: keystore);
+      keystore.refuse = false;
+      final read = await open(keystore: keystore);
+      read.backup
+        ..driveAccountIs(null)
+        ..phoneFolderSet(null);
+      await read.saved;
+      expect(await sealed('backup'), {
+        'driveAccount': null,
+        'phoneFolder': null,
+        'phoneFolderName': '',
+        'phoneFolderId': null,
+      });
+      final c = await IOOverrides.runWithIOOverrides(
+        () => open(keystore: keystore),
+        _Unreadable({'backup.json'}),
+      );
+      expect(c.backup.driveAccount, isNull);
+      expect(c.backup.phoneFolder, isNull);
+    });
+
+    test('a part that never waited for the old sealed file keeps no '
+        'sealed file of its own once nothing private is kept', () async {
+      await writeFormer({}, formerPrivate);
+      final c = await open();
+      expect(await sealed('backup'), isNotNull);
+      c.backup
+        ..driveAccountIs(null)
+        ..phoneFolderSet(null);
+      await c.saved;
+      expect(settings('backup.sealed').existsSync(), isFalse);
+    });
+  });
+
   test('round trip: whatever 0.22 could keep is moved, read and written '
       'again as it was, each key once', () async {
     for (var seed = 0; seed < 40; seed++) {
@@ -662,4 +816,50 @@ final class _FormerRefusing implements DeviceKeyWrapper {
     'noticeSalt': NameSalt.generate().value,
   };
   return (plain, private);
+}
+
+/// Files as they are, but those named in [names] are there and cannot be
+/// read, as a failing disk or a file locked by another process.
+final class _Unreadable extends IOOverrides {
+  _Unreadable(this.names);
+
+  final Set<String> names;
+
+  @override
+  File createFile(String path) {
+    final file = super.createFile(path);
+    return names.contains(file.uri.pathSegments.last) ? _Refusing(file) : file;
+  }
+}
+
+final class _Refusing implements File {
+  _Refusing(this._file);
+
+  final File _file;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  Uri get uri => _file.uri;
+
+  @override
+  Future<bool> exists() => _file.exists();
+
+  @override
+  bool existsSync() => _file.existsSync();
+
+  FileSystemException get _refused =>
+      FileSystemException('read', path, const OSError('I/O error', 5));
+
+  @override
+  Future<Uint8List> readAsBytes() => Future.error(_refused);
+
+  @override
+  Future<String> readAsString({Encoding encoding = utf8}) =>
+      Future.error(_refused);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('not needed here');
 }

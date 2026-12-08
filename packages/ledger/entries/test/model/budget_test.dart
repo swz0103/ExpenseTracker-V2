@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_budgets/model/budget.dart';
+import 'package:test/test.dart';
+import 'package:ledger_entries/model/budget.dart';
 
 void main() {
   final october = DateTime.utc(2026, 10);

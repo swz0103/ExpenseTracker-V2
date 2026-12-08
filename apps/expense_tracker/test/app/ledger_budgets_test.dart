@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_budgets/calc/budget_month.dart';
@@ -34,7 +37,7 @@ void main() {
     final month = BudgetMonth.of(
       YearMonth(2026, 10),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     expect((month.spent, month.total), (500, 1000));
     expect(month.lines, isEmpty);
@@ -48,7 +51,7 @@ void main() {
     final lines = BudgetMonth.of(
       YearMonth(2026, 10),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     ).lines;
     expect(
       [for (final l in lines) (l.budget.category, l.spent, l.allowance)],
@@ -99,7 +102,7 @@ void main() {
     final month = BudgetMonth.of(
       YearMonth(2026, 10),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     expect(month.spentOn(Budget(allSpending, 1)), 350);
     expect(month.spentOn(Budget('飲食', 1)), 300);
@@ -118,7 +121,7 @@ void main() {
     BudgetMonth of(int month) => BudgetMonth.of(
       YearMonth(2026, month),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     final september = of(9);
     expect((september.spent, september.total), (4000, 0));
@@ -144,12 +147,34 @@ void main() {
     BudgetMonth of(int month) => BudgetMonth.of(
       YearMonth(2026, month),
       book: LedgerBudgets(ledger),
-      service: ledger.budgetService,
+      service: BudgetService.of(ledger.budgetSpending),
     );
     expect(
       [for (final l in of(9).lines) (l.budget.category, l.spent, l.allowance)],
       [('交通', 400, 1000)],
     );
     expect(of(10).lines, isEmpty);
+  });
+
+  test('the app takes the one service of the ledger, and makes none of '
+      'its own (review 115, R115-3)', () {
+    final ledger = _book(const [], const []);
+    expect(
+      identical(
+        LedgerBudgets(ledger).service,
+        ledger.budgetSpending.budgetService,
+      ),
+      isTrue,
+    );
+    final made = RegExp(r'\bBudgetService(?:\.of)?\(');
+    final found = <String>[];
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      for (final (i, line) in file.readAsLinesSync().indexed) {
+        if (line.trimLeft().startsWith('//')) continue;
+        if (made.hasMatch(line)) found.add('${file.path}:${i + 1}');
+      }
+    }
+    expect(found, isEmpty);
   });
 }

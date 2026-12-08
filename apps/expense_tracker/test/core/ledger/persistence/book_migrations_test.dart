@@ -251,7 +251,7 @@ void main() {
     writeLegacy(open());
     final s = store!;
     final before = [for (final r in s.rows()) (r.shelf, r.id, r.body)];
-    void fails(EncryptedDatabase store, RowWriter w, DateTime today) =>
+    void fails(RowStore store, RowWriter w, DateTime today) =>
         throw StateError('a later step fails');
     expect(
       () => bringUpBook(s, today: day, steps: [...bookSteps, fails]),

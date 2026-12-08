@@ -8,6 +8,13 @@ import 'entry_reader.dart' show EntryChange, EntryReader;
 /// running balance or a stock's holdings follow a save rather than being
 /// worked out again from every entry.
 final class EntryChangeLog {
+  /// Told of every entry added or taken away, one by one, and when the
+  /// changes are no longer followed one by one ([forget]: many entries
+  /// added at once, the entries put in place whole): what keeps an index
+  /// of its own of the entries (the records 待檢查紀錄 lists, review 112,
+  /// R112-4) follows each change rather than reading the whole book.
+  EntryFollower? follower;
+
   /// Each account's changes: how many, and the latest of them.
   final _logs = <String, _AccountLog>{};
 
@@ -26,6 +33,7 @@ final class EntryChangeLog {
   /// merchant renamed) costs about what counting them did
   /// (`batch_write_gate`).
   void note(Entry e, {required bool added}) {
+    follower?.note(e, added: added);
     if (e.holding case final code?) _stockChanged[code] = ++_stockCount;
     (_logs[e.account] ??= _AccountLog()).note(e, added);
     final to = e.to;
@@ -88,6 +96,7 @@ final class EntryChangeLog {
   /// Lets the changes kept go: a change not followed one by one makes
   /// them of no use.
   void forget() {
+    follower?.reset();
     for (final log in _logs.values) {
       log.forget();
     }
@@ -158,4 +167,14 @@ final class _AccountLog {
   }
 
   void forget() => forgotten = true;
+}
+
+/// What follows the entries change by change ([EntryChangeLog.follower]).
+abstract interface class EntryFollower {
+  /// [e], this very entry, was [added] to the entries or taken away.
+  void note(Entry e, {required bool added});
+
+  /// The changes are no longer followed one by one: nothing noted before
+  /// holds, and the entries are to be read whole again.
+  void reset();
 }

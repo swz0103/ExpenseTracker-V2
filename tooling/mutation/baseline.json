@@ -9,6 +9,7 @@
   "entries": 100,
   "loans": 100,
   "recurring": 100,
+  "reminders": 100,
   "report": 100,
   "statement": 100,
   "trade": 100

@@ -6,7 +6,9 @@ import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_entries/model.dart' show homeCode;
 
 import '../calc/budget_month.dart';
-import '../model/budget.dart';
+
+import 'package:ledger_entries/model/budget.dart';
+
 import 'budgets_book.dart';
 
 import 'package:design/glyphs.dart';

@@ -77,7 +77,7 @@ void main() {
     expect(third.$2.journal.lastParity, isA<InParity>());
   });
 
-  for (final version in [8, 9]) {
+  for (final version in [8, 9, 10]) {
     test('R112-2: a book of version $version, its journal kept, brought up '
         'by the book steps is posted afresh from what they wrote, in '
         'parity, its revision kept', () async {

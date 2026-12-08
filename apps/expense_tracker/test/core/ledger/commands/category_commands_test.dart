@@ -1,5 +1,6 @@
 // Merging categories (D60): the budget goes along, the subcategories
 // follow, and the command itself refuses a merge no form should offer.
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -230,7 +231,7 @@ void main() {
         Budget('早餐', 1000, since: day(2026, 6, 1)),
       ],
     );
-    final s = l.budgetService;
+    final s = BudgetService.of(l.budgetSpending);
     expect(s.allowance(l.budgets.forCategory('飲食'), 2026, 12), 5000);
     expect(l.categoryCommands.mergeCategory('早餐', '飲食'), isA<Merged>());
     final b = l.budgets.forCategory('飲食');

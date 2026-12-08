@@ -301,6 +301,11 @@ void main() {
       // 3/1 to 3/31 is 30 days: an earlier day's, taken.
       expect(usd, (figure: 30.6, of: y25(3, 1), found: FoundOn.earlierDay));
       expect(history.foldedMonths, {y25(3, 1)});
+      // A fetch on a later day, and the history the ledger reads, keep
+      // the month folded (review 115).
+      final fetched = MarketDayWrites(history)
+        ..keep(MarketSeries.buying, 'USD', y25(5, 2), 31.0);
+      expect(fetched.history.foldedMonths, {y25(3, 1)});
       // 3/31's close keeps the day after it as fetched on: a split on
       // 3/31 or before is in it, one after not.
       expect(history.closeFetchedOn('2330', y25(3, 1)), y25(4, 1));

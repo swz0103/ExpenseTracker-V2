@@ -189,6 +189,40 @@ void main() {
     expect(store.count, 1);
   });
 
+  test(
+    'a worker reads and writes the records as a RowStore, as here, in '
+    'one transaction, and the first write is told (review 112, R112-5)',
+    () async {
+      open()
+        ..write((w) {
+          w.put('entry', 'a', 'A');
+          w.put('account', 'b', 'B');
+          w.setMeta('book', 3);
+        })
+        ..close();
+      var told = 0;
+      final store = EncryptedDatabase.open(file, key, written: () => told++);
+      opened.add(store);
+      final RowStore here = store;
+      final seen = await store.writingApart(_readsAndWrites);
+      expect(seen, 'a,b; b; B; 3');
+      expect(told, 1);
+      expect(here.meta('book'), 4);
+      expect(here.row('entry', 'c')?.body, 'C');
+      expect([for (final r in here.rows()) r.id], ['a', 'b', 'c']);
+      // A write there that throws leaves the records as they were.
+      await expectLater(
+        store.writingApart(_writesThenThrows),
+        throwsStateError,
+      );
+      expect(here.row('entry', 'd'), isNull);
+      expect(here.meta('book'), 4);
+      here.writeWith((w) => w.put('entry', 'e', 'E'), counts: false);
+      expect(here.row('entry', 'e')?.body, 'E');
+      expect(here.journal, same(store.journal));
+    },
+  );
+
   test('the integrity check runs on a worker as here', () async {
     final store = open()..write((w) => w.put('entry', 'a', '{}'));
     expect(await store.workApart(_integrity), 'ok');
@@ -949,6 +983,27 @@ Future<({int? book, int layout})> _versions(StoreSnapshot s) async =>
 
 /// The integrity check, run on the worker of a work apart.
 Future<String> _integrity(ApartStore store) async => store.integrityCheck();
+
+Future<String> _readsAndWrites(ApartStore store) async {
+  final RowStore rows = store;
+  final seen =
+      '${[for (final r in rows.rows()) r.id].join(',')}; '
+      '${[for (final r in rows.rows(shelf: 'account')) r.id].join(',')}; '
+      '${rows.row('account', 'b')?.body}; ${rows.meta('book')}';
+  rows.writeWith((w) {
+    w.put('entry', 'c', 'C');
+    w.setMeta('book', 4);
+    rows.journal.forgetMark();
+  }, counts: false);
+  return seen;
+}
+
+Future<void> _writesThenThrows(ApartStore store) async => store.writeWith((w) {
+  w
+    ..put('entry', 'd', 'D')
+    ..setMeta('book', 5);
+  throw StateError('a step fails');
+});
 
 Future<String> _keptFew(ApartStore store) async {
   final rows = store.kept(const ['account', 'category'], few: true).toList();

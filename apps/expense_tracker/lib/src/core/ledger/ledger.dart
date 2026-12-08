@@ -36,7 +36,8 @@ import 'models/models.dart';
 import 'services/balance_service.dart';
 
 import 'package:ledger_accounts/billing.dart' show BillingPolicy;
-import 'package:ledger_budgets/calc/budget_service.dart';
+
+import 'package:ledger_entries/model/budget_reads.dart' show BudgetSpending;
 
 import 'services/ledger_budget_spending.dart';
 import 'services/entry_query_service.dart';
@@ -44,6 +45,7 @@ import 'services/entry_validator.dart';
 import 'services/integrity_service.dart';
 import 'services/recurring_service.dart';
 import 'services/report_service.dart';
+import 'journal/review_index.dart';
 import 'services/statement_service.dart';
 
 export 'card_cycle.dart';
@@ -164,6 +166,7 @@ final class Ledger extends ChangeNotifier {
         _entries.reserve(order, id: t.entry.id);
       }
     }
+    _entries.changes.follower = _review;
     amounts.addListener(_signal);
     final source = dataSource;
     if (source != null) {
@@ -380,15 +383,17 @@ final class Ledger extends ChangeNotifier {
     cache: _cache,
     today: _clock,
   );
-  late final budgetService = BudgetService(
-    LedgerBudgetSpending(
-      entries: _entries,
-      categories: _categories,
-      budgets: _budgets,
-      reports: reportService,
-      today: _clock,
-      revision: () => revision,
-    ),
+
+  /// The book as the budgets' figures read it: one for the ledger's life,
+  /// so the budgets module keeps one `BudgetService` over it
+  /// (`BudgetService.of`), every figure read once.
+  late final BudgetSpending budgetSpending = LedgerBudgetSpending(
+    entries: _entries,
+    categories: _categories,
+    budgets: _budgets,
+    reports: reportService,
+    today: _clock,
+    revision: () => revision,
   );
   late final recurringService = RecurringService(
     entries: _entries,
@@ -473,18 +478,25 @@ final class Ledger extends ChangeNotifier {
     draftRepository: _drafts,
   );
 
+  /// The records in an old shape, and those on 找不到的帳戶, kept as the
+  /// entries change (review 112, R112-4).
+  late final _review = ReviewIndex(
+    entries: _entries,
+    accounts: _accounts,
+    categories: _categories,
+    leftOut: () => _holdings.leftOut,
+  );
+
   /// The records in an old shape the person should look at (decision
   /// D47): each kept with today's figures, none changed; for a screen to
-  /// list, so they can be put right by hand.
-  List<review.NeedsReview> recordsNeedingReview() =>
-      review.recordsNeedingReview(
-        // Exception to as-of-today: a record to put right is one whatever
-        // its day.
-        entries: _entries.all,
-        accounts: _accounts.all,
-        categories: _categories.all,
-        leftOut: _holdings.leftOut,
-      );
+  /// list, so they can be put right by hand. Whatever their day, as
+  /// `review.recordsNeedingReview` reads them off the whole book; kept
+  /// change by change, not read off it again ([ReviewIndex]).
+  List<review.NeedsReview> recordsNeedingReview() => _review.records;
+
+  /// The records the book step moved to 找不到的帳戶 (D153) still on it,
+  /// whatever their day, in the order written.
+  List<Entry> recordsMovedAside() => _review.moved;
 
   /// Replaces everything with the contents of [fresh], for a demo reset.
   void resetTo(Ledger fresh) {

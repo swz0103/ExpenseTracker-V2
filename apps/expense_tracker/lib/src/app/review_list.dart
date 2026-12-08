@@ -18,7 +18,9 @@ final class ReviewItem {
 /// check ([autoFixed]). A record put right leaves [toFix] (the journal no
 /// longer finds its shape); one moved to 找不到的帳戶 stays in it until it
 /// is moved elsewhere. Worked out once per change of the records it
-/// rests on, as 更多 asks it at every change.
+/// rests on, as 更多 asks it at every change: from the records the ledger
+/// keeps change by change (`ReviewIndex`, review 112, R112-4), so a save
+/// costs the records listed, not the whole book.
 final class ReviewList {
   ReviewList._(this.toFix, this.autoFixed);
 
@@ -43,20 +45,11 @@ final class ReviewList {
       );
       listed.add(e.id);
     }
-    // Exception to as-of-today: a record to put right is one whatever its
-    // day.
-    for (final e in ledger.entries.all) {
-      if (listed.contains(e.id)) continue;
-      if (e.account == missingAccountId || e.to == missingAccountId) {
-        toFix.add(
-          ReviewItem(
-            e,
-            ReviewMessages.movedProblem,
-            ReviewMessages.movedAction,
-          ),
-        );
-        listed.add(e.id);
-      }
+    for (final e in ledger.recordsMovedAside()) {
+      if (!listed.add(e.id)) continue;
+      toFix.add(
+        ReviewItem(e, ReviewMessages.movedProblem, ReviewMessages.movedAction),
+      );
     }
     final since = ledger.today.subtract(const Duration(days: autoFixShownDays));
     final autoFixed = <ReviewItem>[];
