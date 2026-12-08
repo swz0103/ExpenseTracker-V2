@@ -59,7 +59,7 @@ void main() {
     // The 2,000 gap is no spending: reports and budgets stay at 0.
     expect(ledger.reportService.expense(2026, 10), 0);
     expect(ledger.reportService.income(2026, 10), 0);
-  }, skip: knownDefect('ACC-01', '2.4'));
+  }, skip: knownDefect('ACC-01', '待決定'));
 
   test('ACC-02: changing an account\'s kind does not flip its balance', () {
     final ledger = ledgerOf(

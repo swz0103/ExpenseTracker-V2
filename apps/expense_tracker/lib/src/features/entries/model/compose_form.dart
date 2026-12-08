@@ -14,11 +14,13 @@ import 'package:design/words/words.dart';
 export 'compose_form_refund.dart' show RefundFields;
 export 'compose_form_extras.dart' show ExtraFields;
 export 'compose_form_lending.dart' show Lending;
+export 'compose_form_picks.dart' show Picks;
 export 'compose_form_split.dart' show Splitting;
 export 'compose_form_start.dart' show StartFields;
 export 'compose_form_trade.dart' show SaveWarning, ShareChange, TradeFields;
 export 'compose_form_transfer.dart' show TransferFields;
 import 'compose_form_lending.dart';
+import 'compose_form_picks.dart';
 import 'compose_form_split.dart';
 import 'compose_form_start.dart';
 import 'compose_form_trade.dart';
@@ -259,6 +261,7 @@ final class ComposeForm {
   /// Empty fields with sensible first choices for the current tab.
   void fresh() {
     mark = null;
+    forgetPicks();
     final accounts = startAccounts;
     amount = 0;
     date = ledger.today;
@@ -313,27 +316,7 @@ final class ComposeForm {
   void pickCategory(String name) {
     mode = tab;
     category = name;
-  }
-
-  /// A merchant picked: on a new entry, the category it was last filed
-  /// under comes with it (unless split), and the account it was paid
-  /// from, while that account is open and in the same currency.
-  void pickMerchant(String name) {
-    merchant = name;
-    if (editing != null) return;
-    final last = ledger.entryQueryService.lastAt(name);
-    if (last == null) return;
-    if (parts == null) category = last.category;
-    _accountFrom(last);
-  }
-
-  /// [entry]'s account, when it is open and keeps the same currency as
-  /// the one chosen, so an amount typed stays in its unit.
-  void _accountFrom(Entry entry) {
-    final open = {for (final a in ledger.accounts.open) a.id};
-    if (!open.contains(entry.account)) return;
-    if (ledger.account(entry.account).currency != currency) return;
-    account = entry.account;
+    categoryPicked = true;
   }
 
   /// The accounts that keep what someone owes, one per person.
