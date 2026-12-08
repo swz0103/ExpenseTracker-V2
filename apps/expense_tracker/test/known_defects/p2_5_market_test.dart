@@ -132,40 +132,40 @@ void main() {
     expect(ErrorLog.instance.count, before);
   });
 
-  test(
-    'INV-02: a dividend expected later this month is in the 12-month outlook',
-    () {
-      final today = day(2026, 11, 21);
-      final ledger = ledgerOf(
-        today: today,
-        accounts: const [Account('bank', '銀行', AccountKind.bank, 1000000)],
-        entries: [
-          entryOf(
-            'b',
-            day(2024, 1, 5),
-            EntryType.buy,
-            100000,
-            'bank',
-            holding: '0050',
-            shares: 1000,
-          ),
-          // Paid 1,000 on Nov 28 last year: due again on Nov 28, a week out.
-          entryOf(
-            'd',
-            day(2025, 11, 28),
-            EntryType.dividend,
-            1000,
-            'bank',
-            holding: '0050',
-          ),
-        ],
-      );
-      final outlook = DividendOutlook.of(
-        returnsOf(ledger).expectedDividends(),
-        today,
-      );
-      expect(outlook.total, 1000);
-    },
-    skip: knownDefect('INV-02', '待決定'),
-  );
+  test('INV-02: a dividend expected later this month is in the outlook (D156: '
+      'this month and the twelve after it)', () {
+    final today = day(2026, 11, 21);
+    final ledger = ledgerOf(
+      today: today,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 1000000)],
+      entries: [
+        entryOf(
+          'b',
+          day(2024, 1, 5),
+          EntryType.buy,
+          100000,
+          'bank',
+          holding: '0050',
+          shares: 1000,
+        ),
+        // Paid 1,000 on Nov 28 last year: due again on Nov 28, a week out.
+        entryOf(
+          'd',
+          day(2025, 11, 28),
+          EntryType.dividend,
+          1000,
+          'bank',
+          holding: '0050',
+        ),
+      ],
+    );
+    final outlook = DividendOutlook.of(
+      returnsOf(ledger).expectedDividends(),
+      today,
+    );
+    expect(outlook.total, 1000);
+    expect(outlook.months.first, day(2026, 11, 1));
+    // The holding's 下次 is the chart's first bar.
+    expect(returnsOf(ledger).nextDividend('0050')?.month, day(2026, 11, 1));
+  });
 }

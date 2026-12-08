@@ -94,16 +94,9 @@ final class WholeBookReturns {
     return found..sort((a, b) => a.month.compareTo(b.month));
   }
 
-  /// The first guess of [code] after this month, the first 預計配息
-  /// shows (R108-4).
-  DividendGuess? nextDividend(String code) => expectedDividends()
-      .where(
-        (g) =>
-            g.code == code &&
-            (g.month.year > today.year ||
-                (g.month.year == today.year && g.month.month > today.month)),
-      )
-      .firstOrNull;
+  /// The first guess of [code], this month's included (D156).
+  DividendGuess? nextDividend(String code) =>
+      expectedDividends().where((g) => g.code == code).firstOrNull;
 
   List<int> payingMonths(String code) {
     final since = monthsAfter(today, -24);
