@@ -15,11 +15,27 @@ updates:
   - package-ecosystem: pub
     directories:
       - /apps/expense_tracker
-      - /packages/core
-      - /packages/domain
       - /infrastructure/market
       - /infrastructure/storage
       - /infrastructure/vault
+      - /modules/budgets
+      - /modules/cards
+      - /modules/import_export
+      - /modules/investments
+      - /modules/loans
+      - /modules/recurring
+      - /modules/reports
+      - /packages/core
+      - /packages/design
+      - /packages/domain
+      - /packages/kernel
+      - /packages/ledger/accounts
+      - /packages/ledger/entries
+      - /packages/ledger/postings
+      - /packages/ledger/trade_costs
+      - /packages/shell
+      - /tooling/architecture_checks
+      - /tooling/rules
     schedule:
       interval: weekly
     groups:
