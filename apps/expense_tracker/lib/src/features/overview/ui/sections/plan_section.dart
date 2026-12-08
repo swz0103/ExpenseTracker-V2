@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:ledger_budgets/calc/budget_status.dart';
-import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
@@ -57,7 +57,7 @@ class PlanSection extends StatelessWidget {
   Widget _budgetTile() {
     final (year, m) = month;
     final spent = ledger.reportService.expense(year, m);
-    final budgets = BudgetService.of(ledger.budgetSpending);
+    final budgets = ledger.budgetSpending.budgetService;
     final limit = budgets.allowance(
       ledger.budgets.forCategory(allSpending),
       year,

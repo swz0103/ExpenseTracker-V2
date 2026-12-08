@@ -14,7 +14,7 @@ final class LedgerBudgets implements BudgetBook {
   final Ledger ledger;
 
   @override
-  BudgetService get service => BudgetService.of(ledger.budgetSpending);
+  BudgetService get service => ledger.budgetSpending.budgetService;
 
   @override
   bool get amountsHidden => ledger.amounts.hidden;
