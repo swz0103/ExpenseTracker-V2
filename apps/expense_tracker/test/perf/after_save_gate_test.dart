@@ -6,10 +6,15 @@ import 'dart:math';
 
 import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:expense_tracker/src/app/ledger_reports.dart';
+import 'package:expense_tracker/src/app/review_list.dart';
 import 'package:ledger_reports/calc/comparison.dart' show sumsBetween;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
     show readHoldings;
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
+import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
+    show reminderBookOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
@@ -55,7 +60,16 @@ import '../support/trade_book.dart';
 ///   book's holdings (R111-2: the turn replayed every holding from every
 ///   entry, and that trade's save replayed them all again): what it
 ///   costs is the stocks with trades dated into the new day, and the
-///   stock traded.
+///   stock traded;
+/// - `plan`: what a change costs the notifications and the calendar,
+///   which follow the book on any tab (review 113, R113-4): `planFor`,
+///   the budget notices `postBudgets` posts and the calendar's
+///   `dueReminders()` after an ordinary save, every reminder asked for,
+///   at 100,000 against 3,600, on the books of `recurring` with five
+///   budgets;
+/// - `review`: 更多's count of 待檢查紀錄 (`ReviewList`) after an
+///   ordinary save (review 112, R112-4: every change mapped every entry
+///   of the book through `BookMapping` again), at 100,000 against 3,600.
 ///
 /// Each ratio is the median of the runs the contention witness did not
 /// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
@@ -66,8 +80,11 @@ void main() {
 
   test('the reads after a save, and a trade saved, do not grow with the '
       'book', () async {
-    final large = tradeBook(recurring: _items);
-    final small = tradeBook(size: _small, recurring: _items);
+    final large = tradeBook(recurring: _items, budgets: _budgets);
+    final small = tradeBook(size: _small, recurring: _items, budgets: _budgets);
+    final preferences = ReminderSettings()
+      ..update(dueAlerts: true, dailyNudge: true, budgetAlerts: true);
+    final noon = DateTime(today.year, today.month, today.day, 12);
     expect(large.entries.length, 100000);
     expect(small.entries.length, _small);
     var n = 0;
@@ -146,6 +163,19 @@ void main() {
         final service = ledger.recurringService;
         expect(service.due.length + service.upcoming.length, _items);
       });
+      // What the notifier (`sync`: `planFor`, then `postBudgets`) and
+      // the calendar (`sync`) work out after a save, as they follow it.
+      commands.add(spend());
+      final plan = timed(() {
+        final book = reminderBookOf(ledger);
+        final made = planFor(book, preferences, noon);
+        budgetCrossings(reminderBookOf(ledger), preferences);
+        reminderBookOf(ledger).dueReminders();
+        expect(made.alerts, isNotEmpty);
+      });
+
+      commands.add(spend());
+      final review = timed(() => ReviewList.of(ledger).count);
 
       final whole = timed(
         () => readHoldings(const [], ledger.entries.all, today),
@@ -159,6 +189,8 @@ void main() {
         'compare': compare,
         'raw': raw,
         'recurring': recurring,
+        'review': review,
+        'plan': plan,
       };
     }
 
@@ -257,7 +289,14 @@ void main() {
             );
           }
           return {
-            for (final key in ['balance', 'netWorth', 'usual', 'recurring'])
+            for (final key in [
+              'balance',
+              'netWorth',
+              'usual',
+              'recurring',
+              'review',
+              'plan',
+            ])
               key: big[key]! / max(1, few[key]!),
             'trade': big['trade']! / max(1, big['whole']!),
             'compare': big['compare']! / max(1, big['raw']!),
@@ -276,13 +315,16 @@ void main() {
         'rate': _rateMost,
         'recurring': _recurringMost,
         'dayTurn': _dayTurnMost,
+        'review': _reviewMost,
+        'plan': _planMost,
       },
     );
     // Over a limit: a save rebuilt the account's running balance, a
     // trade replayed every stock, `usual()` grew with the book, the
     // rate read every entry, 比較 summed every entry of its spans, the
-    // recurring items' bookings were grouped from the whole book, or
-    // the day's turn replayed every holding.
+    // recurring items' bookings were grouped from the whole book, the
+    // day's turn replayed every holding, what falls due grew with the
+    // book, or 更多's count mapped every entry again.
     expectShare(result, 'after a save, 100k against 3.6k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
@@ -365,3 +407,25 @@ const _recurringMost = 5.0;
 /// and the first trade saved on it may take: about twice the largest
 /// measured (1.7–3.1 when both replayed every holding, R111-2).
 const _dayTurnMost = 0.1;
+
+/// The budgets of the books for `plan`: a category's, all spending's,
+/// a tag's, one past its limit and one carried over.
+const _budgets = [
+  Budget('飲食', 50000),
+  Budget(allSpending, 100000),
+  Budget('居家', 500, carry: true),
+  Budget('#旅行', 3000),
+  Budget('交通', 2000, warning: 70),
+];
+
+/// The largest ratio what the notifications and the calendar work out
+/// after a save may take, 100k against 3.6k: about twice the largest
+/// measured (thresholds.md, review 113; ×1.8–2.1 before, when it was
+/// worked out three times a change, ×1.4–3.1 after). Its sharing is held
+/// by `shared_plan_property_test.dart`, which a ratio cannot see.
+const _planMost = 6.0;
+
+/// The largest ratio 更多's count after a save may take, 100k against
+/// 3.6k: about four times the largest measured (thresholds.md; ×31–61 when
+/// every change mapped the whole book, R112-4).
+const _reviewMost = 5.0;

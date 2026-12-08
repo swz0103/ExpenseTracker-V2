@@ -204,14 +204,19 @@ final class MarketDayWrites {
       _fetched = {
         for (final MapEntry(:key, :value) in history.closesFetched.entries)
           key: {...value},
-      };
+      },
+      _folded = history.foldedMonths;
 
   final Map<MarketSeries, Map<String, Map<BusinessDate, double>>> _tables;
   final Map<String, Map<BusinessDate, BusinessDate>> _fetched;
+
+  /// The months [history] keeps folded: a fetch adds days of its own, and
+  /// leaves them as they are (review 115).
+  final Set<BusinessDate> _folded;
   final _touched = <BusinessDate>{};
 
   /// The history with what was kept.
-  MarketHistory get history => _history(_tables, _fetched);
+  MarketHistory get history => _history(_tables, _fetched, _folded);
 
   /// Keeps [figure], taken from a fetch, for [key] on [day]. [kept] is
   /// the figure it replaces as the latest, of the day [keptOn]: a book

@@ -1,7 +1,6 @@
-// Exception to file length: the entries in the order written and every
-// index kept of them (by month, account, id, refund, group, stock,
-// recurring item) follow each
-// change together, one place at a time; apart, each change would be
+// Exception to file length: the entries in the order written and every index
+// kept of them (by month, account, id, refund, group, stock, recurring item)
+// follow each change together, one place at a time; apart, each change would be
 // told twice and could be followed in one but not the other.
 import 'dart:collection';
 
@@ -179,28 +178,29 @@ final class EntryRepository implements EntryReader {
   /// [versionOf] changes with it.
   var _generation = 0;
 
-  final _log = EntryChangeLog();
+  /// Each change noted; what follows the entries is told there too.
+  final changes = EntryChangeLog();
 
   /// Notes that [e] was [added] or taken away.
-  void _touch(Entry e, {required bool added}) => _log.note(e, added: added);
+  void _touch(Entry e, {required bool added}) => changes.note(e, added: added);
 
   @override
-  int versionOf(String account) => _log.versionOf(account, _generation);
+  int versionOf(String account) => changes.versionOf(account, _generation);
 
   @override
   List<EntryChange>? changesOf(String account, int since) =>
-      _log.changesOf(account, since, _generation);
+      changes.changesOf(account, since, _generation);
 
   @override
-  int get holdingsVersion => _log.holdingsVersion(_generation);
+  int get holdingsVersion => changes.holdingsVersion(_generation);
 
   @override
   Set<String>? holdingsChangedSince(int since) =>
-      _log.holdingsChangedSince(since, _generation);
+      changes.holdingsChangedSince(since, _generation);
 
   void _discard() {
     _generation++;
-    _log.forget();
+    changes.forget();
     _seqs = null;
     _months = null;
     _accounts = null;

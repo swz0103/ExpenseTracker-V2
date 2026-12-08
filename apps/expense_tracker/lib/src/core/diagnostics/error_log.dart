@@ -46,6 +46,10 @@ final class _Problem {
   }
 }
 
+/// A problem as one log hands it to another ([ErrorLog.carried]): the
+/// fault in words, where in the code, and how many times in a row.
+typedef CarriedProblem = ({String words, List<String> frames, int times});
+
 /// What did not work, kept for 設定 › 關於 › 診斷 so a fault can be seen and
 /// exported instead of passing unseen. Of an error only its type, a short
 /// message cleaned of anything the person wrote (names, notes, amounts,
@@ -365,10 +369,36 @@ final class ErrorLog {
   /// returns.
   void record(String what, Object error, [StackTrace? stack]) {
     if (!kReleaseMode) debugPrint('$what: $error');
-    final words = '$what：${describe(error)}';
-    final where = frames(
-      stack ?? (error is Error ? error.stackTrace : null) ?? StackTrace.current,
+    _keep(
+      '$what：${describe(error)}',
+      frames(
+        stack ??
+            (error is Error ? error.stackTrace : null) ??
+            StackTrace.current,
+      ),
     );
+  }
+
+  /// The problems kept, oldest first, each as often as it happened in a
+  /// row: for a worker isolate, whose log is its own and never written,
+  /// to hand what it recorded to the app's ([adopt]).
+  List<CarriedProblem> get carried => [
+    for (final p in _problems)
+      (words: p.words, frames: p.frames, times: p.times),
+  ];
+
+  /// Keeps [problems], as another isolate's log had them ([carried]), as
+  /// if recorded here now.
+  void adopt(List<CarriedProblem> problems) {
+    for (final p in problems) {
+      for (var i = 0; i < p.times; i++) {
+        _keep(p.words, p.frames);
+      }
+    }
+  }
+
+  /// Keeps the problem of [words] at [where].
+  void _keep(String words, List<String> where) {
     final last = _problems.isEmpty ? null : _problems.last;
     if (last != null && last.same(words, where)) {
       // The same again, as from a screen that fails each time it is

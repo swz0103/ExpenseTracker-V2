@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:design/findable.dart';
+import 'package:ledger_budgets/calc/budget_service.dart';
 
 import '../../../core/ledger/ledger.dart';
 
@@ -463,19 +464,27 @@ class _RemindersSectionState extends State<RemindersSection>
   }
 }
 
-/// What falls due in [ledger], as the calendar and the notifications
-/// follow it.
-ReminderBook reminderBookOf(Ledger ledger) => ReminderBook(
+/// What falls due in [book], as the calendar and the notifications
+/// follow it: one per ledger, so they share what it works out per change
+/// (review 113, R113-4).
+ReminderBook reminderBookOf(Ledger book) =>
+    _reminderBooks[book] ??= _reminderBookOf(book);
+
+/// The book of each ledger, kept for as long as the ledger is.
+final _reminderBooks = Expando<ReminderBook>('reminderBooks');
+
+ReminderBook _reminderBookOf(Ledger ledger) => ReminderBook(
   // Heard with how amounts are shown too: the notifications follow 隱藏金額.
   changes: ledger.watch(reminderTopics),
   clock: () => ledger.today,
+  revision: () => ledger.revision,
   recurring: ledger.recurring,
   recurringService: ledger.recurringService,
   accounts: ledger.accounts,
   statementService: ledger.statementService,
   entries: ledger.entries,
   budgets: ledger.budgets,
-  budgetService: ledger.budgetService,
+  budgetService: ledger.budgetSpending.budgetService,
   categories: ledger.categories,
   amountsHidden: () => ledger.amounts.hidden,
 );

@@ -9,6 +9,7 @@ import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
 import 'package:design/motion.dart';
 import 'package:design/words/words.dart';
+import 'package:ledger_budgets/calc/budget_service.dart';
 
 import '../features/entries/forms/composer.dart';
 import '../core/ledger/ledger.dart';
@@ -220,7 +221,7 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     // A firmer knock when this put a budget over its allowance.
-    if (ledger.budgetService.overAfter(saved)) {
+    if (ledger.budgetSpending.budgetService.overAfter(saved)) {
       Haptics.medium();
     } else {
       Haptics.light();

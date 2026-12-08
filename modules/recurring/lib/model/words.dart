@@ -6,7 +6,7 @@ library;
 import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/display/date.dart';
 
-import 'recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 
 /// The words of 定期交易 and the pages under it.
 abstract final class RecurringWords {

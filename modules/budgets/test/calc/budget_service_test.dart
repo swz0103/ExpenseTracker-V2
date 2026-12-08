@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:ledger_budgets/calc/budget_status.dart';
-import 'package:ledger_budgets/model/budget.dart';
+import 'package:ledger_entries/model/budget.dart';
 import 'package:ledger_entries/model.dart';
 
 import '../support/fake_book.dart';
@@ -11,6 +11,14 @@ void main() {
     final s = FakeBook().service;
     expect(s.daysGone(2026, 10), (4, 31));
     expect(s.daysGone(2026, 9), (30, 30));
+  });
+
+  test('a book has one service, the one BudgetService.of keeps (R115-3)', () {
+    final book = FakeBook();
+    final other = FakeBook();
+    expect(identical(book.budgetService, book.budgetService), isTrue);
+    expect(identical(book.budgetService, BudgetService.of(book)), isTrue);
+    expect(identical(book.budgetService, other.budgetService), isFalse);
   });
 
   test('a budget counts all spending, its tag or its category, '

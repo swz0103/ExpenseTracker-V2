@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue;
 import 'package:ledger_recurring/feature/recurring_looks.dart';
-import 'package:ledger_recurring/model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 import 'package:ledger_recurring/model/recurring_reads.dart';
 import 'package:shell/book.dart';
 

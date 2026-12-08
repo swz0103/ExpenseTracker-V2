@@ -1,12 +1,16 @@
-import 'package:ledger_entries/model.dart';
+/// The port the budgets module's figures read the book through, beside
+/// the [Budget] it reads: shared, so the app's ledger answers it without
+/// knowing the module (review 86, R86-4).
+library;
 
+import '../model.dart';
 import 'budget.dart';
 
 /// What the budgets' figures read of the book: the budgets, a month's
 /// spending and its entries, and which category is under which. The app
 /// answers each from the one place it decides it (its report service's
 /// month totals, its entries by month), so a budget and a report never
-/// disagree.
+/// disagree; the budgets module keeps one `BudgetService` for each.
 abstract interface class BudgetSpending {
   /// The book's day today: a 預定 entry counts from its day on.
   DateTime get today;

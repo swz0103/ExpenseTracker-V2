@@ -6,7 +6,7 @@ import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:ledger_budgets/calc/budget_status.dart';
 import 'package:ledger_budgets/feature/budgets_book.dart';
-import 'package:ledger_budgets/model/budget.dart';
+import 'package:ledger_entries/model/budget.dart';
 import 'package:ledger_budgets/model/budget_book.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';

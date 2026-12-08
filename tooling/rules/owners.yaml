@@ -410,12 +410,12 @@ items:
     owner:
       - modules/budgets/lib/calc/budget_service.dart
       - modules/budgets/lib/calc/budget_month.dart
-      - modules/budgets/lib/model/budget.dart
+      - packages/ledger/entries/lib/model/budget.dart
     target: modules/budgets/lib/calc/
     status: owned
     guard:
       - modules/budgets/test/calc/budget_service_test.dart
-      - modules/budgets/test/model/budget_test.dart
+      - packages/ledger/entries/test/model/budget_test.dart
   - id: recurring-due
     what: 定期項目哪幾期到期
     layer: ledger

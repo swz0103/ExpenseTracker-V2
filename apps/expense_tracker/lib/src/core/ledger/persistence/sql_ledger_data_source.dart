@@ -320,7 +320,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
             return no;
           }
         }
-        await _whenQuiet(() => bringUpBook(_store, today: _today()));
+        await _whenQuiet(() => bringUpOpened(_store, today: _today()));
       case BookStanding.current || BookStanding.ahead:
         break;
     }

@@ -1,5 +1,7 @@
 // Round 6 support: state fingerprints (every shown number + every record),
 // a book builder with recurring items, and a shrinker that keeps the setup.
+import 'package:ledger_budgets/calc/budget_service.dart';
+
 import 'dart:convert';
 import 'dart:math';
 
@@ -105,11 +107,12 @@ Map<String, String> stats(Ledger l) {
     }
     for (final bud in l.budgets.all) {
       out['budget:$m:${bud.category}'] =
-          '${l.budgetService.spentAgainst(bud, 2026, m)}';
+          '${BudgetService.of(l.budgetSpending).spentAgainst(bud, 2026, m)}';
     }
     out['budgetFood:$m'] =
-        '${l.budgetService.spentAgainst(const Budget('飲食', 1), 2026, m)}';
-    out['tagBudget:$m'] = '${l.budgetService.spentOnTag('旅遊', 2026, m)}';
+        '${BudgetService.of(l.budgetSpending).spentAgainst(const Budget('飲食', 1), 2026, m)}';
+    out['tagBudget:$m'] =
+        '${BudgetService.of(l.budgetSpending).spentOnTag('旅遊', 2026, m)}';
   }
   for (final (n, c, v) in r.merchantStats) {
     out['merchAll:$n'] = '$c/$v';
