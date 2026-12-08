@@ -38,6 +38,7 @@ import 'codec/market_days.dart';
 import 'codec/record_fields.dart';
 import 'codec/row_decoding.dart';
 import 'quarantine.dart';
+import 'rate_board_note.dart';
 import 'record_version.dart';
 import 'upgrade_backup.dart';
 import 'codec/record_json.dart';
@@ -1028,26 +1029,13 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     );
   }
 
-  /// Fetches 臺灣銀行's board: the spot buying and selling rate of each
-  /// currency, what a foreign balance held and owed is worth in NT$
-  /// (D59). Returns whether any rate changed.
-  /// The reasons [MarketDataGateway.bankRates] gives for a board it had
-  /// but could not read.
-  static const _unreadableBoard = {'Bad board', 'Bad rate'};
-
+  /// Fetches 臺灣銀行's board: each currency's spot buying and selling
+  /// rate, a foreign balance's worth in NT$ (D59); whether any changed.
   Future<bool> refreshRates() async {
     final gateway = _gateway;
     if (gateway == null) return false;
-    final fetched = await gateway.bankRates();
-    final board = fetched.value;
-    if (board == null) {
-      // A board had but not readable, as against none had (no connection,
-      // a server down): on record, not silent (F22).
-      if (fetched.reason case final why? when _unreadableBoard.contains(why)) {
-        ErrorLog.instance.record(ErrorSteps.rateBoard, why);
-      }
-      return false;
-    }
+    final board = boardOrNoted(await gateway.bankRates());
+    if (board == null) return false;
     final quoted = <String, double>{};
     final quotedSelling = <String, double>{};
     for (final MapEntry(key: code, value: row) in board.rates.entries) {
