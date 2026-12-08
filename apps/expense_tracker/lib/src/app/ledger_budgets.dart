@@ -4,16 +4,17 @@ import 'package:ledger_budgets/model/budget_book.dart';
 import '../core/ledger/ledger.dart';
 
 /// The book as the budgets module's page reads and changes it
-/// ([BudgetBook]), over the app's [ledger]: its budget service (kept by
-/// the ledger, so a figure is read once), its categories and tags, and
-/// its budget commands, each the one place that answer is decided.
+/// ([BudgetBook]), over the app's [ledger]: its budget service (one for
+/// the ledger's `budgetSpending`, so a figure is read once), its
+/// categories and tags, and its budget commands, each the one place that
+/// answer is decided.
 final class LedgerBudgets implements BudgetBook {
   const LedgerBudgets(this.ledger);
 
   final Ledger ledger;
 
   @override
-  BudgetService get service => ledger.budgetService;
+  BudgetService get service => BudgetService.of(ledger.budgetSpending);
 
   @override
   bool get amountsHidden => ledger.amounts.hidden;

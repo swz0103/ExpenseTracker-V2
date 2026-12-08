@@ -1,5 +1,5 @@
 name: ledger_entries
-description: "What an entry is, and whether a record may be kept: the one place the ledger's write rules are decided."
+description: "What an entry, a budget and a recurring item are, and whether a record may be kept: the one place the ledger's write rules are decided."
 version: 0.1.0
 publish_to: none
 environment:

@@ -8,7 +8,9 @@ import 'package:shell/book.dart';
 
 import '../calc/budget_service.dart';
 import '../calc/budget_status.dart';
-import '../model/budget.dart';
+
+import 'package:ledger_entries/model/budget.dart';
+
 import '../model/budget_book.dart';
 
 /// What the app draws and asks for 預算管理: a category's icon, the

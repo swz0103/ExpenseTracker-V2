@@ -1,7 +1,8 @@
 import 'package:core/foundation_values.dart' show YearMonth;
 
-import '../model/budget.dart';
-import '../model/budget_reads.dart';
+import 'package:ledger_entries/model/budget.dart';
+import 'package:ledger_entries/model/budget_reads.dart';
+
 import 'budget_service.dart';
 import 'budget_status.dart';
 

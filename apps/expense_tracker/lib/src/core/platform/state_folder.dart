@@ -34,6 +34,9 @@ import 'state_files.dart';
 /// and is moved again, as an older version's change is the person's last.
 /// A move that could not be finished (the folder cannot be written) reads
 /// the old file for this run, in memory, and is tried at the next start.
+/// An old file that cannot be read, with no folder yet, is the same
+/// (R114-2): the defaults for this run, in memory, nothing written, and
+/// the move tried at the next start; a folder already there is kept.
 final class StateFolder {
   StateFolder._(this.files, this._keystore);
 
@@ -47,6 +50,10 @@ final class StateFolder {
   /// What each part keeps, read from the old file, when moving it could
   /// not be finished: read in memory for this run, written nowhere.
   Map<String, ({JsonFields plain, JsonFields private})>? _unmoved;
+
+  /// The parts whose private fields were still in the old sealed file
+  /// when it was moved, as `moved.json` lists them (R114-3).
+  Set<String> _waited = const {};
 
   /// The note of the move, in [directory].
   static const movedName = 'moved.json';
@@ -97,6 +104,7 @@ final class StateFolder {
         elsewhere: (
           file: File('${files.path}/${AppFiles.preferencesSealed}'),
           context: formerContext,
+          waited: _waited.contains(state.part.name),
         ),
       ),
     );
@@ -119,17 +127,33 @@ final class StateFolder {
       plain = await _bytesOf(_formerPlain);
       sealed = await _bytesOf(_formerSealed);
     } on Object catch (error, stack) {
-      // Not read this time: the folder as it is, and the move asked again
-      // at the next start.
+      // Not read this time, and the move asked again at the next start.
+      // A folder already there is kept as it is. With none, nothing is
+      // written this run (R114-2): a part's file written now, with no
+      // note of a move beside it, would be cleared by that move, and the
+      // jobs' file written with none of the old file's choices.
       ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
+      if (await _folderThere()) {
+        _waited = {...?(await _note())?.texts('elsewhere')};
+      } else {
+        _unmoved = const {};
+      }
       return;
     }
     if (plain == null && sealed == null) return;
     final from = {'plain': fingerprint(plain), 'sealed': fingerprint(sealed)};
-    if (mapEquals(await _movedFrom(), from)) return;
+    if (await _note() case final note?
+        when mapEquals(note.object('from')?.json, from)) {
+      _waited = {...?note.texts('elsewhere')};
+      return;
+    }
     final moved = await _read(plain, sealed, parts);
     try {
       await _write(moved, from);
+      _waited = {
+        for (final MapEntry(:key, :value) in moved.parts.entries)
+          if (value.elsewhere) key,
+      };
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
       _unmoved = {
@@ -142,15 +166,27 @@ final class StateFolder {
     }
   }
 
-  /// The old files as `moved.json` noted them; null when there is no note.
-  Future<Map<String, Object?>?> _movedFrom() async {
+  /// The note of the move, `moved.json`: the old files as it found them
+  /// (`from`), and the parts left to read the old sealed file
+  /// (`elsewhere`); null when there is none.
+  Future<JsonFields?> _note() async {
     try {
       final note = File('${directory.path}/$movedName');
       if (!await note.exists()) return null;
-      return JsonFields.decode(await note.readAsString()).object('from')?.json;
+      return JsonFields.decode(await note.readAsString());
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
       return null;
+    }
+  }
+
+  /// Whether the folder is there; false when that cannot be told.
+  Future<bool> _folderThere() async {
+    try {
+      return await directory.exists();
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
+      return false;
     }
   }
 
@@ -229,7 +265,17 @@ final class StateFolder {
           .writeAsString(jsonEncode(plain), flush: true);
     }
     await File('${next.path}/$movedName').writeAsString(
-      jsonEncode({'v': 1, 'from': from, 'unclaimed': moved.unclaimed}),
+      jsonEncode({
+        'v': 1,
+        'from': from,
+        'unclaimed': moved.unclaimed,
+        // Never written again: which parts read the old sealed file, when
+        // their own plain file, which says so too, cannot be read.
+        'elsewhere': [
+          for (final MapEntry(:key, :value) in moved.parts.entries)
+            if (value.elsewhere) key,
+        ],
+      }),
       flush: true,
     );
     final settings = directory;

@@ -15,26 +15,28 @@ final packageDirective = RegExp(
 
 /// Every library under `lib/src`, with the app libraries it imports or
 /// exports, as paths from the app folder.
-Map<String, List<String>> appImports() {
+Map<String, List<String>> appImports() => {
+  for (final file in Directory(Layout.src).listSync(recursive: true))
+    if (file is File && file.path.endsWith('.dart'))
+      file.uri.path: libraryImports(file.uri.path),
+};
+
+/// The app libraries the library at [path] (from the app folder) imports
+/// or exports, as paths from the app folder.
+List<String> libraryImports(String path) {
   final directive = RegExp(
     // Up to the closing quote: a directive dart format wraps onto a
     // second line counts too (review 92, R92-6).
     r"^(?:import|export) '([^']+)'",
     multiLine: true,
   );
-  final found = <String, List<String>>{};
-  for (final file in Directory(Layout.src).listSync(recursive: true)) {
-    if (file is! File || !file.path.endsWith('.dart')) continue;
-    final path = file.uri.path;
-    found[path] = [
-      for (final match in directive.allMatches(file.readAsStringSync()))
-        if (match[1]!.startsWith('package:expense_tracker/'))
-          'lib/${match[1]!.substring('package:expense_tracker/'.length)}'
-        else if (!match[1]!.contains(':'))
-          File(path).parent.uri.resolve(match[1]!).path,
-    ];
-  }
-  return found;
+  return [
+    for (final match in directive.allMatches(File(path).readAsStringSync()))
+      if (match[1]!.startsWith('package:expense_tracker/'))
+        'lib/${match[1]!.substring('package:expense_tracker/'.length)}'
+      else if (!match[1]!.contains(':'))
+        File(path).parent.uri.resolve(match[1]!).path,
+  ];
 }
 
 /// The app's layers, as docs/architecture.md sets them out:
@@ -93,7 +95,7 @@ export 'package:ledger_loans/b.dart' show B;
   });
 
   test('core needs no module: a module may be removed without breaking '
-      'it (review 86, R86-4)', () {
+      'it (review 86, R86-4; review 101, R101-1)', () {
     // Every module package, by the name its pubspec gives it.
     final modules = {
       for (final m in Directory('../../modules').listSync())
@@ -104,20 +106,30 @@ export 'package:ledger_loans/b.dart' show B;
           ).firstMatch(File('${m.path}/pubspec.yaml').readAsStringSync())![1]!,
     };
     expect(modules, containsAll(['ledger_loans', 'ledger_reports']));
-    final directive = packageDirective;
+    // Core, and every app library it reaches: the app's design system
+    // (`lib/design_system/`) is outside lib/src, so an edge through it
+    // would not be seen by core's own imports alone (R101-1).
+    final reached = {
+      for (final file in imports.keys)
+        if (file.startsWith(Layout.coreDir)) file,
+    };
+    final todo = [...reached];
+    while (todo.isNotEmpty) {
+      final file = todo.removeLast();
+      for (final uri in imports[file] ?? libraryImports(file)) {
+        if (reached.add(uri)) todo.add(uri);
+      }
+    }
+    expect(reached, contains('lib/design_system/display/status_messages.dart'));
     final found = <String>{};
-    for (final file in imports.keys) {
-      if (!file.startsWith(Layout.coreDir)) continue;
-      for (final m in directive.allMatches(File(file).readAsStringSync())) {
+    for (final file in reached) {
+      for (final m in packageDirective.allMatches(
+        File(file).readAsStringSync(),
+      )) {
         if (modules.contains(m[1])) found.add('$file -> ${m[1]}/${m[2]}');
       }
     }
-    // What core still takes from the budgets and recurring modules, which
-    // moved with these in core (architecture.md, 模組 4 and 5): their
-    // records, kept by core's repositories, and the budget figures the
-    // ledger offers. It may only shrink: a new one fails, and one gone
-    // must be taken off.
-    expect(found, coreModuleImportsYetToMove, reason: 'core imports modules');
+    expect(found, isEmpty, reason: 'core imports modules');
   });
 
   test('features do not reach into how the app is put together', () {
@@ -480,13 +492,3 @@ export 'package:ledger_loans/b.dart' show B;
     expect(excused, ceilings.keys.toSet(), reason: 'a ceiling left behind');
   });
 }
-
-/// Each import of a module package left in core, as `file -> package/path`
-/// (review 86, R86-4): only ever fewer.
-const coreModuleImportsYetToMove = {
-  'lib/src/core/ledger/ledger.dart -> ledger_budgets/calc/budget_service.dart',
-  'lib/src/core/ledger/models/models.dart -> ledger_budgets/model/budget.dart',
-  'lib/src/core/ledger/models/models.dart -> ledger_recurring/model/recurring.dart',
-  'lib/src/core/ledger/services/ledger_budget_spending.dart -> ledger_budgets/model/budget_reads.dart',
-  'lib/src/core/navigation/nav.dart -> ledger_recurring/model/page_ids.dart',
-};

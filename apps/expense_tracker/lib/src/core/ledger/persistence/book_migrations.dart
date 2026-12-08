@@ -47,9 +47,9 @@ typedef BookStep = void Function(
 /// `bookSteps[n]` brings a book at version n to n + 1. A change across
 /// the records of a book adds a step at the end; a step is never changed
 /// once released, since books already through it will not run it again.
-/// Step 9 is the one exception (review 112): it was changed after its
-/// first release, and step 10 repairs what that release left in the books
-/// already through it.
+/// Step 9 is the one exception (reviews 112 and 114): it was changed
+/// after its first release, and again after its second, and steps 10 and
+/// 11 repair what those releases left in the books already through it.
 const List<BookStep> bookSteps = [
   _categoryIds,
   _namesToIds,
@@ -61,6 +61,7 @@ const List<BookStep> bookSteps = [
   _firstAskedMonths,
   putOldShapesRight,
   _missingAccountOut,
+  _receivedOffMoved,
 ];
 
 /// The version this app brings every book it opens up to.
@@ -123,6 +124,11 @@ void bringUpBook(
 /// step 9 made it put outside net worth ([keepMissingAccountOut]).
 void _missingAccountOut(RowStore store, RowWriter w, DateTime _) =>
     keepMissingAccountOut(store, w);
+
+/// Version 10 to 11 (review 114): what step 9 said arrived on a record
+/// it had just moved taken off again ([dropReceivedOnMoved]).
+void _receivedOffMoved(RowStore store, RowWriter w, DateTime _) =>
+    dropReceivedOnMoved(store, w);
 
 /// Notes, through [writer], that the book just given its first records
 /// is at this app's version.

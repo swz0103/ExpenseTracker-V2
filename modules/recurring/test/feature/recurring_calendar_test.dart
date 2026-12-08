@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:ledger_recurring/model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';

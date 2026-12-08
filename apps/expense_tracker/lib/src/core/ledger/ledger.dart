@@ -36,7 +36,8 @@ import 'models/models.dart';
 import 'services/balance_service.dart';
 
 import 'package:ledger_accounts/billing.dart' show BillingPolicy;
-import 'package:ledger_budgets/calc/budget_service.dart';
+
+import 'package:ledger_entries/model/budget_reads.dart' show BudgetSpending;
 
 import 'services/ledger_budget_spending.dart';
 import 'services/entry_query_service.dart';
@@ -382,15 +383,17 @@ final class Ledger extends ChangeNotifier {
     cache: _cache,
     today: _clock,
   );
-  late final budgetService = BudgetService(
-    LedgerBudgetSpending(
-      entries: _entries,
-      categories: _categories,
-      budgets: _budgets,
-      reports: reportService,
-      today: _clock,
-      revision: () => revision,
-    ),
+
+  /// The book as the budgets' figures read it: one for the ledger's life,
+  /// so the budgets module keeps one `BudgetService` over it
+  /// (`BudgetService.of`), every figure read once.
+  late final BudgetSpending budgetSpending = LedgerBudgetSpending(
+    entries: _entries,
+    categories: _categories,
+    budgets: _budgets,
+    reports: reportService,
+    today: _clock,
+    revision: () => revision,
   );
   late final recurringService = RecurringService(
     entries: _entries,

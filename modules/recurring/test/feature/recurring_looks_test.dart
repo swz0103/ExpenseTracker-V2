@@ -3,8 +3,7 @@ import 'package:design/theme.dart' show Palette;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recurring/feature/recurring_looks.dart';
-import 'package:ledger_recurring/model/page_ids.dart';
-import 'package:ledger_recurring/model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_reads.dart';
@@ -29,7 +28,7 @@ void main() {
   );
 
   test('the pages of 定期交易, the first opened from elsewhere by its id', () {
-    expect(RecurringPages.main, const PageKey(RecurringPageIds.main));
+    expect(RecurringPages.main, const PageKey('recurring.recurring'));
     expect({
       RecurringPages.main,
       RecurringPages.manage,

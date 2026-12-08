@@ -10,6 +10,7 @@ import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/old_shapes_step.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
@@ -270,7 +271,7 @@ void main() {
     );
   });
 
-  group('review 112', () {
+  group('reviews 112 and 114', () {
     final today = DateTime.utc(2026, 10, 4);
     String row(Map<String, Object?> json, {int v = 2}) =>
         jsonEncode({...json, '_v': v});
@@ -358,6 +359,25 @@ void main() {
           'account': 'bank',
           'to': 'closed2',
         },
+        // R114-1: across currencies, into and out of a foreign account,
+        // on a day with a board; one with a foreign fee.
+        {
+          'id': 'gone-usd-in',
+          'date': '2026-09-13',
+          'type': 'transfer',
+          'amount': 700000,
+          'account': 'closed-usd',
+          'to': 'usd',
+        },
+        {
+          'id': 'gone-usd-out',
+          'date': '2026-09-14',
+          'type': 'transfer',
+          'amount': 5000,
+          'account': 'usd',
+          'to': 'closed-usd',
+          'fee': 100,
+        },
         {
           'id': 'gone-both',
           'date': '2026-09-28',
@@ -389,10 +409,10 @@ void main() {
       );
     }
 
-    test('R112-1: net worth is what it was before the steps, on a book of '
-        'every old shape; only what JRN-02 now says arrived changes it, '
-        'as put right', () async {
-      final (before, _) = await openBook(everyShape, bookVersion);
+    test('R112-1, R114-1: net worth is what it was before the steps, on a '
+        'book of every old shape; only what JRN-02 now says arrived between '
+        'two accounts the book keeps changes it, as put right', () async {
+      final (before, written) = await openBook(everyShape, bookVersion);
       final (after, _) = await openBook(everyShape, 8);
       // Every old shape is there, and each fix the step makes was made.
       expect({
@@ -401,23 +421,51 @@ void main() {
       expect({
         for (final f in after.settings.autoFixes) f.kind,
       }, AutoFixKind.values.toSet());
+      // A record moved is moved and nothing more (R114-1); every other
+      // fix is of a record naming only accounts the book keeps.
+      final moved = {
+        for (final f in after.settings.autoFixes)
+          if (f.kind == AutoFixKind.moved) f.entry,
+      };
+      expect(moved, containsAll(['gone-usd-in', 'gone-usd-out']));
+      for (final f in after.settings.autoFixes) {
+        if (f.kind == AutoFixKind.moved) continue;
+        expect(moved, isNot(contains(f.entry)), reason: '$f');
+        final e = after.entries.byId(f.entry)!;
+        expect([e.account, e.to], isNot(contains(missingAccountId)));
+      }
+      expect(after.entries.byId('gone-usd-in')!.received, isNull);
+      expect(after.entries.byId('gone-usd-out')!.fee, 100);
+      expect(after.entries.byId('gone-usd-out-fee'), isNull);
+      final received = {
+        for (final f in after.settings.autoFixes)
+          if (f.kind == AutoFixKind.received)
+            f.entry: after.entries.byId(f.entry)!.received!,
+      };
       expect(
-        {
-          for (final f in after.settings.autoFixes)
-            if (f.kind == AutoFixKind.received) after.entries.byId(f.entry)!.to,
-        },
+        {for (final id in received.keys) after.entries.byId(id)!.to},
         {'jpy'},
       );
-      final was = before.balanceService.netWorth(today);
+      // The book as it was, with only what JRN-02 put right said by hand.
+      final (said, _) = await openBook((w) {
+        everyShape(w);
+        for (final MapEntry(key: id, value: got) in received.entries) {
+          final json = jsonDecode(
+            written.row('entry', id)!.body,
+          ) as Map<String, Object?>;
+          w.put('entry', id, jsonEncode({...json, 'received': got}));
+        }
+      }, bookVersion);
+      final was = said.balanceService.netWorth(today);
       final now = after.balanceService.netWorth(today);
-      int jpy(Ledger l) =>
-          l.balanceService.worthOf(l.account('jpy'), until: today);
-      final arrived = jpy(after) - jpy(before);
-      expect(arrived, isNot(0));
-      expect(now.net, was.net + arrived);
+      expect(was.net, isNot(before.balanceService.netWorth(today).net));
+      expect(now.net, was.net);
+      expect(now.saved, was.saved);
       expect(now.invested, was.invested);
+      expect(now.lent, was.lent);
+      expect(now.owed, was.owed);
       expect(now.owedBy, was.owedBy);
-      expect({...now.heldBy}..remove('jpy'), {...was.heldBy}..remove('jpy'));
+      expect(now.heldBy, was.heldBy);
       expect(now.heldBy.keys, isNot(contains(missingAccountId)));
       expect(after.account(missingAccountId).inNetWorth, isFalse);
     });
@@ -700,6 +748,395 @@ void main() {
       // Renamed by the person: theirs, left counted.
       final (own, _) = await openBook((w) => at9(w, made(name: '舊薪資帳戶')), 9);
       expect(own.account(missingAccountId).inNetWorth, isTrue);
+    });
+
+    // Review 114: a record step 9 moves is moved and nothing more, and
+    // step 11 takes off what the releases before said arrived on one.
+    void usdBook(RowWriter w) {
+      bank(w);
+      w.put(
+        'account',
+        'usd',
+        row({
+          'id': 'usd',
+          'name': '美元',
+          'kind': 'bank',
+          'opening': 0,
+          'currency': 'USD',
+        }),
+      );
+      w.put(
+        'market',
+        'day:2026-09-13',
+        jsonEncode({
+          'rates': {'USD': 32.0},
+          'sell': {'USD': 32.5},
+        }),
+      );
+    }
+
+    Map<String, Object?> transfer(
+      String id,
+      String from,
+      String to,
+      int amount, {
+      int? received,
+      int? fee,
+    }) => {
+      'id': id,
+      'date': '2026-09-13',
+      'type': 'transfer',
+      'amount': amount,
+      'account': from,
+      'to': to,
+      'received': ?received,
+      'fee': ?fee,
+    };
+
+    Map<String, Object?> keptJson(EncryptedDatabase s, String id) =>
+        jsonDecode(s.row('entry', id)!.body) as Map<String, Object?>;
+
+    /// The book [write] writes at version 8, through step 9 alone: what
+    /// it did, before step 11 could take anything off.
+    EncryptedDatabase stepNineAlone(void Function(RowWriter w) write) {
+      final dir = Directory.systemTemp.createTempSync('jrn-r114-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final s = EncryptedDatabase.open(File('${dir.path}/book.db'), key);
+      addTearDown(s.close);
+      s.write((w) {
+        write(w);
+        w.setMeta(EncryptedDatabase.bookVersionKey, 8);
+      });
+      bringUpBook(s, today: today, steps: bookSteps.take(9).toList());
+      expect(s.meta(EncryptedDatabase.bookVersionKey), 9);
+      return s;
+    }
+
+    List<AutoFix> fixesOf(EncryptedDatabase s) =>
+        autoFixesKept(s.row(settingShelf, autoFixSettingId)?.body);
+
+    for (final (way, from, to, worth) in [
+      ('into a kept US\$ account', 'old-usd', 'usd', 724000),
+      ('out of a kept US\$ account', 'usd', 'old-usd', 272500),
+    ]) {
+      test('R114-1: a transfer $way from or to an account not kept is moved '
+          'and nothing more: what arrived is not worked out, net worth as '
+          'it was (the probe)', () async {
+        void book(RowWriter w) {
+          usdBook(w);
+          entry(w, transfer('closing', from, to, 700000));
+        }
+
+        final (before, _) = await openBook(book, bookVersion);
+        final (after, s) = await openBook(book, 8);
+        final moved = AutoFix(
+          entry: 'closing',
+          kind: AutoFixKind.moved,
+          on: today,
+          from: 'old-usd',
+        );
+        // Step 9 itself works nothing out, and every step after it.
+        for (final kept in [stepNineAlone(book), s]) {
+          final json = keptJson(kept, 'closing');
+          expect(json.keys, isNot(contains('received')));
+          expect(json['amount'], 700000);
+          expect(
+            [json['account'], json['to']],
+            [
+              from == 'usd' ? 'usd' : missingAccountId,
+              to == 'usd' ? 'usd' : missingAccountId,
+            ],
+          );
+          expect(fixesOf(kept), [moved]);
+        }
+        expect(after.settings.autoFixes, [moved]);
+        expect(
+          after.balanceService.worthOf(after.account('usd'), until: today),
+          before.balanceService.worthOf(before.account('usd'), until: today),
+        );
+        expect(after.balanceService.netWorth(today).net, worth);
+        expect(before.balanceService.netWorth(today).net, worth);
+      });
+    }
+
+    test('R114-1: moved records keep their figures, of the same currency '
+        'and across, with a foreign fee', () async {
+      void book(RowWriter w) {
+        usdBook(w);
+        for (final e in [
+          // NT$ into NT$: the same currency on both sides now.
+          transfer('same', 'old-nt', 'bank', 7000),
+          // Of a currency not known into US$: across now.
+          transfer('across-in', 'old-jpy', 'usd', 300000),
+          // US$ out, with a US$ fee, into an account not kept.
+          transfer('fee-out', 'usd', 'old-x', 1000, fee: 500),
+          // US$ out into an account not kept, nothing said arrived.
+          transfer('across-out', 'usd', 'old-y', 2000),
+        ]) {
+          entry(w, e);
+        }
+      }
+
+      final (before, written) = await openBook(book, bookVersion);
+      final (after, s) = await openBook(book, 8);
+      final alone = stepNineAlone(book);
+      for (final kept in [alone, s]) {
+        for (final id in ['same', 'across-in', 'fee-out', 'across-out']) {
+          final was = jsonDecode(written.row('entry', id)!.body) as Map;
+          final now = keptJson(kept, id);
+          final key = now['account'] == missingAccountId ? 'account' : 'to';
+          expect({...now}..remove('_v'), {
+            ...({...was}..remove('_v')),
+            key: missingAccountId,
+          }, reason: id);
+        }
+        expect(kept.row('entry', 'fee-out-fee'), isNull);
+      }
+      expect(fixesOf(alone), after.settings.autoFixes);
+      expect(
+        {for (final f in after.settings.autoFixes) f.kind},
+        {AutoFixKind.moved},
+      );
+      expect(after.settings.autoFixes, hasLength(4));
+      final was = before.balanceService.netWorth(today);
+      final now = after.balanceService.netWorth(today);
+      expect(now.net, was.net);
+      expect(now.heldBy, was.heldBy);
+      expect(now.owedBy, was.owedBy);
+    });
+
+    /// A book as step 9 of [release] (1: no account named kept, 找不到的帳戶
+    /// in net worth; 2: as review 112 left it) left it, at the version that
+    /// release brought it to: the transfers moved, and what arrived worked
+    /// out on [repaired] as if NT\$ had been sent or had arrived.
+    void throughStep9(
+      RowWriter w,
+      int release,
+      List<(Map<String, Object?>, String)> repaired,
+    ) {
+      usdBook(w);
+      w.put(
+        'account',
+        missingAccountId,
+        row({
+          'id': missingAccountId,
+          'name': '找不到的帳戶',
+          'kind': 'bank',
+          'opening': 0,
+          'archived': true,
+          if (release == 2) 'inNetWorth': false,
+        }),
+      );
+      final on = DateTime.utc(2026, 10, 1);
+      w.put(
+        settingShelf,
+        autoFixSettingId,
+        autoFixesBody([
+          for (final (e, named) in repaired) ...[
+            AutoFix(
+              entry: e['id']! as String,
+              kind: AutoFixKind.moved,
+              on: on,
+              from: release == 2 ? named : null,
+            ),
+            AutoFix(
+              entry: e['id']! as String,
+              kind: AutoFixKind.received,
+              on: on,
+            ),
+          ],
+        ]),
+      );
+    }
+
+    for (final release in [1, 2]) {
+      test('R114-1 step 11: a book through release $release of step 9 has '
+          'what arrived on its moved records taken off, the fix with it; '
+          'net worth as before the step; once', () async {
+        // What release $release wrote: US$7,000 into `usd` said to have
+        // been NT\$7,000 at the 09-13 rate (the probe), and US$500 out of
+        // it said to have arrived as NT\$ at its rate.
+        final closing = transfer(
+          'closing',
+          missingAccountId,
+          'usd',
+          700000,
+          received: 2153846,
+        );
+        final back = transfer(
+          'back',
+          'usd',
+          missingAccountId,
+          50000,
+          received: 16000,
+        );
+        void book(RowWriter w) {
+          throughStep9(w, release, [(closing, 'old-usd'), (back, 'old-usd')]);
+          entry(w, closing);
+          entry(w, back);
+        }
+
+        // Before step 9: the records named the account not kept.
+        final (never, _) = await openBook((w) {
+          usdBook(w);
+          entry(w, transfer('closing', 'old-usd', 'usd', 700000));
+          entry(w, transfer('back', 'usd', 'old-usd', 50000));
+        }, bookVersion);
+        // As the release left it: net worth multiplied.
+        final (wrong, _) = await openBook(book, bookVersion);
+        final (after, s) = await openBook(book, release == 1 ? 9 : 10);
+        expect(s.meta(EncryptedDatabase.bookVersionKey), bookVersion);
+        expect(never.balanceService.netWorth(today).net, 708000);
+        expect(
+          wrong.balanceService.netWorth(today).net,
+          isNot(never.balanceService.netWorth(today).net),
+        );
+        expect(
+          after.balanceService.netWorth(today).net,
+          never.balanceService.netWorth(today).net,
+        );
+        for (final id in ['closing', 'back']) {
+          expect(keptJson(s, id).keys, isNot(contains('received')));
+          expect(after.entries.byId(id)!.received, isNull);
+        }
+        expect(
+          {for (final f in after.settings.autoFixes) (f.entry, f.kind)},
+          {('closing', AutoFixKind.moved), ('back', AutoFixKind.moved)},
+        );
+        // Listed again as it was before step 9: what arrived is not known.
+        expect(
+          {
+            for (final r in after.recordsNeedingReview())
+              if (r.shape == OldShape.crossCurrencyWithoutReceived) r.record,
+          },
+          {'closing', 'back'},
+        );
+        // Nothing done twice.
+        String rows() => [
+          for (final shelf in ['entry', 'account', settingShelf])
+            for (final r in s.rows(shelf: shelf)) r.body,
+        ].join('\n');
+        final once = rows();
+        s.write((w) => dropReceivedOnMoved(s, w));
+        expect(rows(), once);
+      });
+    }
+
+    test('R114-1 step 11: a record the person changed since, one moved '
+        'back, and what arrived between kept accounts are left; one in the '
+        'trash is put right there', () async {
+      final edited = transfer(
+        'edited',
+        missingAccountId,
+        'usd',
+        700000,
+        received: 700000,
+      );
+      final reNamed = transfer(
+        're-named',
+        'bank',
+        'usd',
+        700000,
+        received: 2153846,
+      );
+      final kept = transfer('kept', 'bank', 'usd', 700000, received: 2153846);
+      final trashed = transfer(
+        'trashed',
+        missingAccountId,
+        'usd',
+        700000,
+        received: 2153846,
+      );
+      void book(RowWriter w) {
+        throughStep9(w, 2, [
+          (edited, 'old-usd'),
+          (reNamed, 'old-usd'),
+          (trashed, 'old-usd'),
+        ]);
+        entry(w, edited);
+        entry(w, reNamed);
+        entry(w, kept);
+        w.put('trash', 'trashed', row({'on': '2026-10-02', 'entry': trashed}));
+        // JRN-02 put right between kept accounts: no move beside it.
+        final fixes = autoFixesKept(
+          jsonEncode({
+            'fixes': [
+              for (final id in ['edited', 're-named', 'trashed'])
+                for (final kind in ['moved', 'received'])
+                  {
+                    'entry': id,
+                    'kind': kind,
+                    'on': '2026-10-01',
+                    if (kind == 'moved') 'from': 'old-usd',
+                  },
+              {'entry': 'kept', 'kind': 'received', 'on': '2026-10-01'},
+            ],
+            '_v': 2,
+          }),
+        );
+        w.put(settingShelf, autoFixSettingId, autoFixesBody(fixes));
+      }
+
+      final (_, written) = await openBook(book, bookVersion);
+      final (after, s) = await openBook(book, 10);
+      for (final id in ['edited', 're-named', 'kept']) {
+        expect(s.row('entry', id)!.body, written.row('entry', id)!.body);
+      }
+      final inTrash =
+          jsonDecode(s.row('trash', 'trashed')!.body) as Map<String, Object?>;
+      expect((inTrash['entry']! as Map).keys, isNot(contains('received')));
+      expect(inTrash['on'], '2026-10-02');
+      expect(
+        {for (final f in after.settings.autoFixes) (f.entry, f.kind)},
+        {
+          ('edited', AutoFixKind.moved),
+          ('edited', AutoFixKind.received),
+          ('re-named', AutoFixKind.moved),
+          ('re-named', AutoFixKind.received),
+          ('trashed', AutoFixKind.moved),
+          ('kept', AutoFixKind.received),
+        },
+      );
+    });
+
+    test('R114-1 step 11: a kept journal is posted afresh from what the '
+        'step wrote, in parity', () async {
+      final dir = Directory.systemTemp.createTempSync('jrn-r114-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final s = EncryptedDatabase.open(File('${dir.path}/book.db'), key);
+      addTearDown(s.close);
+      final closing = transfer(
+        'closing',
+        missingAccountId,
+        'usd',
+        700000,
+        received: 2153846,
+      );
+      s.write((w) {
+        throughStep9(w, 2, [(closing, 'old-usd')]);
+        entry(w, closing);
+        w.setMeta(EncryptedDatabase.bookVersionKey, bookVersion);
+      });
+      Future<(Ledger, SqlLedgerDataSource)> open() async {
+        final source = SqlLedgerDataSource(s, clock: clock, keepsJournal: true);
+        final ledger = await source.load();
+        await source.journal.settled;
+        return (ledger, source);
+      }
+
+      // The journal of the book as release 2 left it, marked.
+      await open();
+      final marked = s.journal.mark!;
+      s.write(
+        (w) => w.setMeta(EncryptedDatabase.bookVersionKey, 10),
+        counts: false,
+      );
+      final (ledger, source) = await open();
+      expect(ledger.entries.byId('closing')!.received, isNull);
+      expect(s.revision, marked.revision);
+      expect(source.journal.lastReplay, isNotNull);
+      expect(source.journal.lastParity, isA<InParity>());
+      expect(ledger.balanceService.netWorth(today).net, 724000);
     });
   });
 
