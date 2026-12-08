@@ -90,6 +90,20 @@ jobs:
       # the sha256 package:sqlite3 ships, before its build hook needs them
       # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
       - uses: ./.github/actions/sqlite3-prebuilt
+      - name: Dependency locks
+        # Every Gradle run below checks the Android libraries' versions
+        # against the lockfiles (CI-1, android/app/build.gradle.kts): a
+        # version or library they do not list fails the build. Gradle checks
+        # a lockfile only once it is committed, so until gradle-locks.yml
+        # has written the first ones this only says nothing is checked yet.
+        working-directory: apps/expense_tracker/android
+        run: |
+          if [ -f app/gradle.lockfile ]; then
+            echo 'Checked against:'
+            find . -name '*.lockfile' -not -path '*/build/*' | sort
+          else
+            echo '::notice::No Gradle lockfiles are committed yet: the Android dependencies are not checked. Run the Gradle locks workflow (gradle-locks.yml) and commit its artifact.'
+          fi
       - name: Build the APK
         working-directory: apps/expense_tracker
         run: |
