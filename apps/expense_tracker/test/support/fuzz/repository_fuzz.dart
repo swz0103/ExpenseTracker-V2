@@ -26,6 +26,7 @@ void repositoryFuzz() {
         to: r.nextInt(4) == 0 ? 'a${r.nextInt(3)}' : null,
         group: r.nextInt(4) == 0 ? 'g${r.nextInt(3)}' : null,
         holding: r.nextInt(4) == 0 ? 'h${r.nextInt(3)}' : null,
+        recurring: r.nextInt(4) == 0 ? 'r${r.nextInt(3)}' : null,
         refundOf: serial > 3 && r.nextInt(4) == 0
             ? 'e${r.nextInt(serial)}'
             : null,
@@ -36,6 +37,7 @@ void repositoryFuzz() {
         if (r.nextInt(3) == 0) repo.ofAccount('a${r.nextInt(3)}');
         if (r.nextInt(3) == 0) repo.inGroup('g${r.nextInt(3)}');
         if (r.nextInt(3) == 0) repo.ofHolding('h${r.nextInt(3)}');
+        if (r.nextInt(3) == 0) repo.ofRecurring('r${r.nextInt(3)}');
         if (r.nextInt(3) == 0) repo.refundsOf('e${r.nextInt(max(serial, 1))}');
         if (r.nextInt(3) == 0) repo.byId('e${r.nextInt(max(serial, 1))}');
         if (r.nextInt(5) == 0) repo.firstDate;
@@ -89,6 +91,22 @@ void repositoryFuzz() {
             ]),
             reason: '$step stock in the order written',
           );
+          expect(
+            ids(repo.ofRecurring('r$a')),
+            ids(fresh.ofRecurring('r$a')),
+            reason: '$step recurring',
+          );
+          // As the whole book read day by day gives them (review 111,
+          // R111-1: what every save grouped them by before).
+          expect(
+            ids(repo.ofRecurring('r$a')),
+            ids([
+              for (final l in repo.newestMonths.toList().reversed)
+                for (final e in l.reversed)
+                  if (e.recurring == 'r$a') e,
+            ]),
+            reason: '$step recurring by day',
+          );
         }
         for (var i = 0; i <= serial; i++) {
           expect(
@@ -102,7 +120,6 @@ void repositoryFuzz() {
             reason: '$step byId',
           );
         }
-        expect(ids(repo.byDate), ids(fresh.byDate), reason: '$step byDate');
         expect(
           [for (final l in repo.newestMonths) ids(l)],
           [for (final l in fresh.newestMonths) ids(l)],
