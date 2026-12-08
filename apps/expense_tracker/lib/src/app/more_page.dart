@@ -14,8 +14,8 @@ import 'package:design/words/words.dart';
 
 import 'package:shell/points.dart';
 
-import '../features/review/model/review_list.dart';
-import '../features/review/ui/review_page.dart' show ReviewEntry;
+import '../features/entries/model/review_list.dart';
+import '../features/entries/ui/review_page.dart' show ReviewEntry;
 import 'module_pages.dart';
 
 /// 更多: the tools as big icon buttons, three to a row, in three groups,

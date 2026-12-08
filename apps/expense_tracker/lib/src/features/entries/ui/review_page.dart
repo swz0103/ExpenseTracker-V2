@@ -9,7 +9,7 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/review_messages.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/entry_tile.dart';
-import '../../entries/forms/composer.dart';
+import '../forms/composer.dart';
 import '../model/review_list.dart';
 
 /// 待檢查紀錄 (D153, D124): the records an older version left in a shape

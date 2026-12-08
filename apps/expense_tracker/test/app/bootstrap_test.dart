@@ -29,6 +29,7 @@ import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:expense_tracker/src/features/lock/ui/lock_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
@@ -529,9 +530,11 @@ void main() {
       '(review 33)', (tester) async {
     const note = '帳本健檢沒有通過，可在診斷匯出詳細資料';
     await setUpLedger(tester);
-    // An entry paid from an account the book does not have.
-    (startup.state as Ready).vault.store.write(
-      (w) => w.put(
+    // An entry paid from an account the book does not have, in a book
+    // at this version: book step 9 (D153) would move it to 找不到的帳戶.
+    (startup.state as Ready).vault.store.write((w) {
+      markCurrent(w);
+      w.put(
         'entry',
         'orphan',
         jsonEncode(
@@ -545,8 +548,8 @@ void main() {
             ),
           ),
         ),
-      ),
-    );
+      );
+    });
     await root(tester);
     await untilBook(tester);
     expect(find.text(note), findsOneWidget);

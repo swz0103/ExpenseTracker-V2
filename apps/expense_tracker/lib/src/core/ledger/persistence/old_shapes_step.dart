@@ -16,6 +16,8 @@ import '../journal/book_mapping.dart';
 import '../journal/old_shapes.dart';
 import '../models/models.dart';
 import '../repositories/market_data_repository.dart';
+import '../../diagnostics/error_log.dart';
+import '../../diagnostics/error_steps.dart';
 import 'codec/book_settings_json.dart';
 import 'codec/record_json.dart';
 import 'codec/row_decoding.dart';
@@ -49,24 +51,11 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
   final entryShelf = Collection.entry.name;
   final accounts = <String, Account>{};
   for (final row in store.rows(shelf: accountShelf)) {
-    final json = readableRecord(row.body);
-    if (json == null) continue;
-    try {
-      final a = accountFromJson(json);
-      accounts[a.id] = a;
-    } on Object {
-      // Left as it is: read, or set aside, as the book opens.
-    }
+    if (_read(row.body, accountFromJson) case final a?) accounts[a.id] = a;
   }
   final categories = <Category>[];
   for (final row in store.rows(shelf: Collection.category.name)) {
-    final json = readableRecord(row.body);
-    if (json == null) continue;
-    try {
-      categories.add(categoryFromJson(json));
-    } on Object {
-      // As above.
-    }
+    if (_read(row.body, categoryFromJson) case final c?) categories.add(c);
   }
   final market = readMarket(store.rows(shelf: marketShelf).toList());
   final rates = MarketDataRepository(
@@ -88,13 +77,8 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
       fixes.add(AutoFix(entry: id, kind: kind, on: today, made: made));
   for (final row in store.rows(shelf: entryShelf)) {
     var json = readableRecord(row.body);
-    if (json == null) continue;
-    final Entry read;
-    try {
-      read = entryFromJsonBy(json, categories);
-    } on Object {
-      continue;
-    }
+    final read = _read(row.body, (j) => entryFromJsonBy(j, categories));
+    if (json == null || read == null) continue;
     var e = read;
     var changed = false;
     // JRN-09 first, so what follows reads the account it now names.
@@ -186,4 +170,18 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
     autoFixSettingId,
     autoFixesBody([...autoFixesKept(kept), ...fixes]),
   );
+}
+
+/// The record of [body] as [decode] reads it; null for one that cannot be
+/// read, left as it is (the book's opening reads it again, or sets it
+/// aside), its failure noted.
+T? _read<T>(String body, T Function(Map<String, Object?> json) decode) {
+  final json = readableRecord(body);
+  if (json == null) return null;
+  try {
+    return decode(json);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(ErrorSteps.oldShapes, error, stack);
+    return null;
+  }
 }
