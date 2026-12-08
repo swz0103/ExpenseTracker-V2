@@ -154,8 +154,8 @@ flutter {
 // a build that resolves a version other than the locked one, or a library
 // the lockfile does not list, fails. The lockfiles are written where the
 // Flutter engine's own Maven repository can be reached, by
-// .github/workflows/gradle-locks.yml (run by hand, on a branch whose
-// Android dependencies changed, a Dependabot one too), which keeps them
+// .github/workflows/gradle-locks.yml (on a pull request that changes the
+// Android build, a Dependabot one too, or by hand), which keeps them
 // as an artifact to commit and fails while they differ from the committed
 // ones. tooling/architecture_checks/test/gradle_locking_test.dart keeps
 // this set-up in place.

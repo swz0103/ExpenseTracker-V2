@@ -46,9 +46,9 @@ updates:
   # in android/app/build.gradle.kts) and the Gradle plugins. One pull
   # request a week; the unit tests and both flavor builds (android.yml)
   # must pass. Once Gradle lockfiles are committed (CI-1), an update whose
-  # lockfiles were not rewritten with it fails those builds: run the
-  # Gradle locks workflow (gradle-locks.yml) on the update's branch and
-  # commit its artifact there.
+  # lockfiles were not rewritten with it fails those builds: the Gradle
+  # locks workflow (gradle-locks.yml) runs on the update's pull request;
+  # commit its artifact on that branch.
   - package-ecosystem: gradle
     directory: /apps/expense_tracker/android
     schedule:
