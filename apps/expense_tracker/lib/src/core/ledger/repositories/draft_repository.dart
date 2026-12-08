@@ -41,9 +41,9 @@ final class DraftRepository implements DraftReader {
       try {
         final file = JsonFields.decode(json).text('receipt');
         if (file != null) yield file;
-      } on FormatException catch (error) {
+      } on FormatException catch (error, stack) {
         // A form that cannot be read keeps no photo.
-        ErrorLog.instance.record(ErrorSteps.draft, error);
+        ErrorLog.instance.record(ErrorSteps.draft, error, stack);
       }
     }
   }

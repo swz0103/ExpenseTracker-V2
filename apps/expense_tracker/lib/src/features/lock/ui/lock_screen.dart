@@ -199,10 +199,12 @@ class _LockScreenState extends State<LockScreen> {
       // Turned down for the password: the person's choice, so nothing is
       // said and nothing noted.
       if (!opened && mounted) setState(() => _busy = false);
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Said to the person by its kind; a fault of the fingerprint is kept.
       final (:words, :kept) = describeDeviceFailure(error);
-      if (kept) ErrorLog.instance.record(LockWords.fingerprintHeading, error);
+      if (kept) {
+        ErrorLog.instance.record(LockWords.fingerprintHeading, error, stack);
+      }
       _fail(words);
     }
   }
@@ -219,8 +221,8 @@ class _LockScreenState extends State<LockScreen> {
   Future<void> _openQuietly() async {
     try {
       await widget.startup.openQuietly();
-    } on Object catch (error) {
-      ErrorLog.instance.record('打開帳本', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.bookOpen, error, stack);
       _fail(describeNoSpace(error) ?? problemNote(LockWords.notOpened, error));
     }
   }
@@ -233,8 +235,8 @@ class _LockScreenState extends State<LockScreen> {
     });
     try {
       await widget.startup.setUpWithoutPassword();
-    } on Object catch (error) {
-      ErrorLog.instance.record('建立帳本', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.bookCreate, error, stack);
       _fail(problemNote(LockWords.notCreated, error));
     }
   }
@@ -295,12 +297,12 @@ class _LockScreenState extends State<LockScreen> {
       await (recovery
           ? startup.unlockWithRecovery(secret.trim())
           : startup.unlockWithPassword(secret));
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Said to the person by its kind, in words; a wrong secret is
       // expected and not kept, anything unforeseen is.
       final said = describeTry(error, recovery: recovery, restore: _restoring);
       if (said == null) {
-        ErrorLog.instance.record(KeyWords.unforeseenHeading, error);
+        ErrorLog.instance.record(KeyWords.unforeseenHeading, error, stack);
       }
       _fail(said ?? problemNote(LockWords.notOpened, error));
       // A wrong one may have started a wait, and one not tried for the
@@ -395,11 +397,11 @@ class _LockScreenState extends State<LockScreen> {
         _file.text = path;
       });
       await _describe(path);
-    } on DriveException catch (error) {
-      ErrorLog.instance.record(ErrorSteps.backupDownload, error);
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backupDownload, error, stack);
       _fail(driveNote(error));
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.backupDownload, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backupDownload, error, stack);
       _fail(problemNote(LockWords.notDownloaded, error));
     }
   }
@@ -455,9 +457,9 @@ class _LockScreenState extends State<LockScreen> {
       try {
         await startup.cancelRestore();
         return;
-      } on Object catch (error) {
+      } on Object catch (error, stack) {
         // Asked for as usual below.
-        ErrorLog.instance.record(LockWords.cancelRestoreHeading, error);
+        ErrorLog.instance.record(LockWords.cancelRestoreHeading, error, stack);
         startup.lock();
         if (!mounted) return;
       }

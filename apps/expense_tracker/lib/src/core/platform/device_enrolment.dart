@@ -5,6 +5,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
 import '../diagnostics/error_log.dart';
+import '../diagnostics/error_steps.dart';
 import 'startup_state.dart';
 
 /// This phone's fingerprint (or face) as a key of the ledger: enrolled
@@ -123,14 +124,14 @@ final class DeviceEnrolment {
       final keys = await current.addDevice(device.id, device.wrapper);
       await open.updateKeys(keys);
       _reEnrol = false;
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Only turning the prompt down stops it, and that is the person's
       // choice, not a fault to note; a failure is noted and asks next
       // time.
       if (declined(error)) {
         await _noDevice.writeAsString('', flush: true);
       } else {
-        ErrorLog.instance.record('生物辨識登記', error);
+        ErrorLog.instance.record(ErrorSteps.deviceEnrolment, error, stack);
       }
     }
   }

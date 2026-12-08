@@ -177,8 +177,9 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
     if (privacy == null) return;
     privacy.showing(locked: widget.startup.state is! Ready).catchError((
       Object error,
+      StackTrace stack,
     ) {
-      ErrorLog.instance.record(ErrorSteps.screenPrivacy, error);
+      ErrorLog.instance.record(ErrorSteps.screenPrivacy, error, stack);
     });
   }
 
@@ -382,8 +383,8 @@ class _OpenedLedgerState extends State<OpenedLedger>
     try {
       // Exception to undo rule: no book opened; the lock screen asks.
       await _services.backupManager.restoreAnother();
-    } on Object catch (error) {
-      ErrorLog.instance.record(loadFailedRestore, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(loadFailedRestore, error, stack);
       widget.startup.lockToRestore();
     }
   }

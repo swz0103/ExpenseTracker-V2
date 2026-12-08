@@ -333,8 +333,8 @@ mixin CalendarActions on State<RemindersSection> {
             ? ReminderMessages.calendarNotSynced
             : ReminderMessages.calendarWritten(written),
       );
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.calendarSync, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.calendarSync, error, stack);
       if (mounted) {
         showNote(
           context,

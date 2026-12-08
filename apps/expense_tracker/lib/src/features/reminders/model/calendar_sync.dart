@@ -267,8 +267,8 @@ final class CalendarSync {
     if (before != null && before.$1 != calendar.id) {
       try {
         await _clear(before.$1, book.today);
-      } on Object catch (error) {
-        ErrorLog.instance.record(ErrorSteps.calendarClear, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.calendarClear, error, stack);
       }
     }
     await _write(calendar.id, calendar.name, amounts: amounts);
@@ -283,8 +283,8 @@ final class CalendarSync {
     try {
       await _clear(calendar.$1, book.today);
       return true;
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.calendarClear, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.calendarClear, error, stack);
       return false;
     } finally {
       try {
@@ -350,8 +350,8 @@ final class CalendarSync {
         _written = (calendar: calendar, from: from, events: wanted);
       }
       return wanted.length - (changes.insert.length - inserted);
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.calendarSync, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.calendarSync, error, stack);
       failed?.call();
       return null;
     }

@@ -219,8 +219,8 @@ final class DriveBackup {
     String? token;
     try {
       token = _cached ?? await _token(interactive: false);
-    } on Object catch (error) {
-      ErrorLog.instance.record('Google 授權', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.googleAuth, error, stack);
       token = null;
     }
     _cached = null;
@@ -505,9 +505,9 @@ final class DriveBackup {
       for (final old in kept.skip(keep)) {
         await trash(old.id, interactive: interactive);
       }
-    } on DriveException catch (error) {
+    } on DriveException catch (error, stack) {
       // Tried again after the next upload.
-      ErrorLog.instance.record(ErrorSteps.driveTrim, error);
+      ErrorLog.instance.record(ErrorSteps.driveTrim, error, stack);
     }
   }
 

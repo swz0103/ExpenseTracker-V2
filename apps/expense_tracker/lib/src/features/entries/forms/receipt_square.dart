@@ -47,8 +47,8 @@ class ReceiptSquare extends StatelessWidget {
     try {
       final name = await photos.take(camera: camera);
       if (name != null) onTaken(name);
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.receiptPhoto, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.receiptPhoto, error, stack);
       onFailed(camera: camera);
     }
   }

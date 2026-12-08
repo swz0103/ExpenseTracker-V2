@@ -193,7 +193,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       if (saved) note('已下載$what');
     } on Object catch (error, stack) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
-      looks.record('下載匯出檔', error, stack);
+      looks.record(exportDownloadStep, error, stack);
       note(looks.problemNote('匯出失敗', error));
     }
   }

@@ -18,7 +18,7 @@ Future<ScanOutcome> androidScanQr({void Function()? preparing}) async {
     if (!(ready ?? false)) preparing?.call();
     final text = await platformChannel.invokeMethod<String>('scanQr');
     return text == null ? const ScanClosed() : ScanRead(text);
-  } on PlatformException catch (error) {
+  } on PlatformException catch (error, stack) {
     final failure = switch (error.code) {
       'install' => ScanFailure.unavailable,
       'busy' => ScanFailure.busy,
@@ -29,11 +29,12 @@ Future<ScanOutcome> androidScanQr({void Function()? preparing}) async {
       ErrorLog.instance.record(
         ScanMessages.step,
         ScanFault(error.code, error.details),
+        stack,
       );
     }
     return ScanFailed(failure);
-  } on MissingPluginException catch (error) {
-    ErrorLog.instance.record(ScanMessages.step, error);
+  } on MissingPluginException catch (error, stack) {
+    ErrorLog.instance.record(ScanMessages.step, error, stack);
     return const ScanFailed(ScanFailure.failed);
   }
 }

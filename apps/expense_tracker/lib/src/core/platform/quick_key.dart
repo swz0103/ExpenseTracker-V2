@@ -7,6 +7,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart' show OpenVault;
 
 import '../diagnostics/error_log.dart';
+import '../diagnostics/error_steps.dart';
 
 /// The key of a ledger opened without a password, kept beside it sealed
 /// by the phone's Keystore ([keystore]), never in plain form: on Android a
@@ -80,9 +81,9 @@ final class QuickKey {
         final opened = await unlock(await read(next));
         await next.rename(sealed.path);
         return opened;
-      } on KeyringException catch (error) {
+      } on KeyringException catch (error, stack) {
         // The reset never finished: the old key is still the ledger's.
-        ErrorLog.instance.record('重設金鑰', error);
+        ErrorLog.instance.record(ErrorSteps.keyReset, error, stack);
         await next.delete();
       }
     }

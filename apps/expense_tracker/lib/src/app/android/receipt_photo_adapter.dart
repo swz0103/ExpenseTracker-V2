@@ -45,8 +45,8 @@ final class AndroidReceipts implements ReceiptPhotos {
       return await _seal(
         await platformChannel.invokeMethod<String>('takeLeftoverPhoto'),
       );
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.receiptPhoto, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.receiptPhoto, error, stack);
       failed(QuietStep.leftoverPhoto);
       return null;
     }

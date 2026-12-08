@@ -19,6 +19,7 @@ import '../../../core/ledger/ledger.dart';
 import 'overview_settings.dart';
 import '../../../core/platform/preference_choices.dart';
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/widget_messages.dart';
 
 import 'package:core/time/utc_days.dart';
@@ -302,8 +303,8 @@ final class HomeWidget {
         await next.rename(_file.path);
       }
       await _refresh();
-    } on Object catch (error) {
-      ErrorLog.instance.record('桌面小工具', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.homeWidget, error, stack);
     }
   }
 }

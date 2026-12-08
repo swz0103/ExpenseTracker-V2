@@ -62,8 +62,8 @@ BrokerSettings? brokerSettingsKept(String? body) {
   if (json == null) return null;
   try {
     return brokerSettingsFromJson(json);
-  } on FormatException catch (error) {
-    ErrorLog.instance.record(ErrorSteps.bookOpen, error);
+  } on FormatException catch (error, stack) {
+    ErrorLog.instance.record(ErrorSteps.bookOpen, error, stack);
     return null;
   }
 }

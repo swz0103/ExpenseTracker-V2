@@ -156,8 +156,8 @@ final class PhoneBackup extends ChangeNotifier {
     try {
       await _write();
       return true;
-    } on Object catch (error) {
-      ErrorLog.instance.record('手機資料夾備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
       // Exception to error words: kept for the log; the screen says only
       // that the last backup did not work (上次沒有成功).
       _problem = ErrorLog.describe(error);
@@ -225,8 +225,8 @@ final class PhoneBackup extends ChangeNotifier {
   Future<int?> _epochOf(String uri, FolderFile file, BackupHead head) async {
     try {
       return head.epochIn(await _folder.head(uri, file.id, head.reach));
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
       return null;
     }
   }

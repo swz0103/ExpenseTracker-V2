@@ -13,9 +13,9 @@ List<Violation> run(Rule rule, Map<String, String> sources) =>
     rule.check(Project(sources));
 
 void main() {
-  test('the registry has the thirteen rules with unique ids', () {
+  test('the registry has the fourteen rules with unique ids', () {
     final ids = [for (final r in allRules) r.id];
-    expect(ids.toSet(), hasLength(13));
+    expect(ids.toSet(), hasLength(14));
     expect(
       ids,
       containsAll([
@@ -31,6 +31,7 @@ void main() {
         'B10-group-digits',
         'D2-no-part',
         'E1-catch-handled',
+        'E2-error-records',
         'C1-tests-exist',
       ]),
     );
@@ -636,6 +637,62 @@ void f() {
   try { g(); } catch (e) { logger.record('x', e); }
   try { g(); } catch (e) { service.report(e); }
   try { g(); } catch (e, s) { completer.completeError(e, s); }
+}
+''',
+        }),
+        isEmpty,
+      );
+    });
+  });
+
+  group('E2-error-records', () {
+    const rule = ErrorRecords();
+    test('flags an inline label and a catch whose stack is not recorded', () {
+      final v = run(rule, {
+        '$_app/src/a.dart': '''
+void f() {
+  try { g(); } catch (e, s) { ErrorLog.instance.record('步驟', e, s); }
+  try { g(); } catch (e) { ErrorLog.instance.record(Steps.a, e); }
+  try { g(); } catch (e, s) { log.record(Steps.a, e); }
+  try { g(); } catch (e, s) { widget.looks.record(Steps.a, Fault(e)); }
+  try { g(); } catch (e, s) {
+    try { h(); } catch (f) { ErrorLog.instance.record(Steps.a, f, s); }
+  }
+  ErrorLog.instance.record('步驟', StateError('x'));
+}
+''',
+        '$_app/src/b.dart': '''
+void f() {
+  try { g(); } catch (e) { ErrorLog.instance.record('步驟', e); }
+}
+''',
+      });
+      expect(
+        [for (final x in v) '${x.file.split('/').last}:${x.line}'],
+        [
+          'a.dart:2',
+          'a.dart:3',
+          'a.dart:4',
+          'a.dart:5',
+          'a.dart:7',
+          'a.dart:9',
+          'b.dart:2',
+          'b.dart:2',
+        ],
+      );
+    });
+    test('passes named labels with their stacks, and other records', () {
+      expect(
+        run(rule, {
+          '$_app/src/a.dart': '''
+void f() {
+  try { g(); } catch (e, s) { ErrorLog.instance.record(Steps.a, e, s); }
+  try { g(); } on Object catch (error, stack) {
+    looks.record(exportStep, Fault(error), stack);
+  }
+  try { g(); } catch (e, s) { aside.record('shelf', e); }
+  ErrorLog.instance.record(Steps.a, StateError('x'));
+  f.catchError((Object e, StackTrace s) => log.record(Steps.a, e, s));
 }
 ''',
         }),

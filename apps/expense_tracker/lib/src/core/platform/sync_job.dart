@@ -58,8 +58,8 @@ abstract class SyncJob extends ChangeNotifier {
     try {
       _problem = await work();
       _failed = false;
-    } on Object catch (error) {
-      ErrorLog.instance.record(label, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(label, error, stack);
       _problem = failure;
       _failed = true;
     } finally {

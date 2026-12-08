@@ -342,14 +342,21 @@ void main() {
         StoredRow(0, marketShelf, 'day:2026-11-20', '{"rates":{"USD":32}}'),
       ];
       final told = <Object>[];
-      final folded = foldedMarket(kept, today, report: told.add);
+      final folded = foldedMarket(
+        kept,
+        today,
+        report: (error, _) => told.add(error),
+      );
       expect(told, hasLength(1));
       expect(
         [for (final r in folded.rows) r.id],
         ['quotes', 'day:2025-03-05', 'day:2026-11-20', 'day:2025-03-01'],
       );
       expect(folded.changes, hasLength(3));
-      final market = readMarket(folded.rows, report: told.add);
+      final market = readMarket(
+        folded.rows,
+        report: (error, _) => told.add(error),
+      );
       expect(market.history.buying.exactly('USD', y25(3, 1)), 31);
       expect(market.prices, {'2330': 1000.0});
       // Read without history, no day row is read at all.
