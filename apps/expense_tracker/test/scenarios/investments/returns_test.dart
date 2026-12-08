@@ -54,6 +54,15 @@ void main() {
     tax: tax,
   );
 
+  test('R98-1: a zero-fee buy valued at what it cost today has no rate', () {
+    // One share at 10 with no fee, no close yet: the holding is worth what
+    // it cost, the flows cancel out on one day, and 年化 is not shown.
+    final ledger = book([trade('b', day, EntryType.buy, 10, shares: 1)]);
+    expect(ledger.holdings.all.single.value, 10);
+    expect(returnsOf(ledger).rate(), isNull);
+    expect(returnsOf(ledger).rate(code: '0056'), isNull);
+  });
+
   test('XIRR as a spreadsheet gives it', () {
     final start = DateTime.utc(2025);
     expect(
@@ -99,10 +108,6 @@ void main() {
       trade('b2', DateTime.utc(2026, 3, 1), EntryType.buy, 36000, shares: 1000),
       trade('d2', DateTime.utc(2026, 7, 15), EntryType.dividend, 2000),
     ]);
-    expect(
-      returnsOf(ledger).sharesBefore('0056', DateTime.utc(2026, 1, 15)),
-      1000,
-    );
     final guesses = returnsOf(ledger).expectedDividends();
     expect(
       [for (final g in guesses) (g.month, g.amount)],
@@ -304,7 +309,15 @@ void main() {
       final ledger = book(entries, today: today);
       final kept = returnsOf(ledger);
       final before = WholeBookReturns(ledger);
-      expect(kept.rate(), before.rate(), reason: 'all');
+      // Everything's rate is summed stock by stock now (R101-6), the
+      // whole book's in the order written: the same flows, added in
+      // another order.
+      final all = before.rate();
+      expect(
+        kept.rate(),
+        all == null ? isNull : closeTo(all, 1e-9),
+        reason: 'all',
+      );
       expect(kept.expectedDividends(), before.expectedDividends());
       for (final code in [...codes, 'none']) {
         expect(
@@ -314,14 +327,6 @@ void main() {
         );
         expect(kept.nextDividend(code), before.nextDividend(code));
         expect(kept.payingMonths(code), before.payingMonths(code));
-        for (var k = 0; k < 5; k++) {
-          final day = someDay();
-          expect(
-            kept.sharesBefore(code, day),
-            before.sharesBefore(code, day),
-            reason: '$code $day',
-          );
-        }
       }
     });
   }

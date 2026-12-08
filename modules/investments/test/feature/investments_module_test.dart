@@ -6,6 +6,7 @@ import 'package:kernel/kernel.dart';
 import 'package:ledger_investments/feature/holding_page.dart';
 import 'package:ledger_investments/feature/investments.dart';
 import 'package:ledger_investments/feature/investments_module.dart';
+import 'package:ledger_investments/model/investments_book.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_investments.dart';
@@ -90,5 +91,42 @@ void main() {
     expect(find.text('+100,000'), findsOneWidget);
     await tester.tap(find.byType(ToolButton));
     expect(opened, [InvestmentsPages.investments]);
+  });
+
+  testWidgets('R98-4: with 隱藏金額 on, the button neither shows nor says '
+      'the gain', (tester) async {
+    final hidden = FakeInvestments(
+      holdings: const [
+        Holding(
+          '2330',
+          '台積電',
+          shares: 1000,
+          price: 600,
+          cost: 500000,
+          change: 0,
+        ),
+      ],
+      hidden: true,
+    );
+    final contributions = Contributions();
+    InvestmentsModule.install(
+      contributions,
+      const ModuleHost(),
+      reads: (_, _) => hidden,
+    );
+    final frame = FakeFrame(hidden);
+    final more = contributions.of(ShellPoints.moreEntries).single;
+    await onScreen(
+      tester,
+      Builder(
+        builder: (context) =>
+            more.build(context, MoreContext(book: frame, open: (_) {})),
+      ),
+    );
+    final button = tester.widget<ToolButton>(find.byType(ToolButton));
+    expect(button.detail, isNot(contains('100,000')));
+    expect(button.detail, hidden.orDots('+100,000'));
+    expect(button.spokenDetail, hidden.spoken(100000));
+    expect(button.spokenDetail, isNot(contains('100')));
   });
 }
