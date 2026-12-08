@@ -16,6 +16,10 @@ void main() => layoutTests(
     // below six tenths of its size; one card to a row, or the figure
     // under the icon, changes how the page looks: left for a decision
     // (WP-o report).
+    // 報表 › 分類's mosaic: at 200% no layout up to half again taller
+    // gives a block room for a nine-figure total; fewer blocks or a
+    // taller mosaic changes the page.
+    Waiver('報表 分類', 'shrunk too small to read', 2.0, 'mosaic blocks'),
     Waiver('信用卡', 'shrunk too small to read', 2.0, '本期應繳 cards'),
     Waiver('預算管理', 'shrunk too small to read', 2.0, 'pace cards, squares'),
     Waiver(
