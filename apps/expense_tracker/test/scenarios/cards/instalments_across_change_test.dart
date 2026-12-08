@@ -141,4 +141,29 @@ void main() {
       2000,
     ]);
   });
+
+  test('a plan imported near the year 9999 reads, its last periods billed '
+      'on the last close there (review 106 #3)', () {
+    final ledger = Ledger(
+      today: DateTime.utc(9999, 12, 20),
+      accounts: const [
+        Account('card', '卡', AccountKind.card, 0, closingDay: 5, dueDay: 25),
+      ],
+      categories: const [],
+      entries: [
+        Entry(
+          id: 'far',
+          date: DateTime.utc(9999, 10, 10),
+          type: EntryType.expense,
+          amount: 3000,
+          account: 'card',
+          installments: 3,
+        ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    expect(ledger.balanceService.balance('card'), -3000);
+  });
 }
