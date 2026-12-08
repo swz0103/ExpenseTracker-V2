@@ -610,9 +610,10 @@ void main() {
     );
     expect(found.problems, [
       ImportLineWords.skipped(2, ImportLineWords.transferInto),
-      ImportLineWords.skipped(3, ImportLineWords.cardTransfer),
-      ImportLineWords.skipped(4, ImportLineWords.cardPaymentFee),
-      ImportLineWords.skipped(5, ImportLineWords.foreignFee),
+      // The book's rules, in its words (review 101, R101-3).
+      ImportLineWords.skipped(3, 'issue:CardTransferOut'),
+      ImportLineWords.skipped(4, 'issue:CardPaymentFee'),
+      ImportLineWords.skipped(5, 'issue:ForeignTransferFee'),
       ImportLineWords.skipped(7, ImportLineWords.cardTrade),
       ImportLineWords.skipped(8, ImportLineWords.code),
       ImportLineWords.skipped(9, ImportLineWords.shares),

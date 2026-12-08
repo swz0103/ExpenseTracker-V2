@@ -42,12 +42,12 @@ class ImportExportSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const RuleHead('匯出'),
+        const RuleHead(ExportWords.exportHead),
         Findable(
           topic: ImportExportTopics.export,
           child: ColorCard(
             color: SettingsColors.csv,
-            label: '匯出 CSV',
+            label: ExportWords.exportCsv,
             onTap: () =>
                 showSheet<void>(context, (_) => _ExportSheet(book: book)),
             child: Row(
@@ -63,7 +63,7 @@ class ImportExportSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '匯出 CSV',
+                        ExportWords.exportCsv,
                         style: TextStyle(
                           fontSize: TextSize.heading,
                           fontWeight: FontWeight.w800,
@@ -71,7 +71,7 @@ class ImportExportSection extends StatelessWidget {
                         ),
                       ),
                       OneLine(
-                        '一個月或全部，選好再匯出',
+                        ExportWords.exportHint,
                         style: TextStyle(
                           fontSize: TextSize.small,
                           color: deepOf(SettingsColors.csv),
@@ -84,22 +84,22 @@ class ImportExportSection extends StatelessWidget {
             ),
           ),
         ),
-        const RuleHead('匯入'),
+        const RuleHead(ExportWords.importHead),
         CardGrid([
           SettingCard(
             topic: ImportExportTopics.importCsv,
             glyph: Glyph.records,
             color: SettingsColors.importExport,
-            title: 'CSV 檔案',
-            detail: '別的 App 匯出的',
+            title: ExportWords.csvFile,
+            detail: ExportWords.csvFileDetail,
             onTap: () => importInto(context, book),
           ),
           SettingCard(
             topic: ImportExportTopics.invoices,
             glyph: Glyph.scan,
             color: SettingsColors.invoice,
-            title: '電子發票',
-            detail: '掃載具或 QR',
+            title: ExportWords.invoices,
+            detail: ExportWords.invoicesDetail,
             onTap: () => importInto(context, book, invoices: true),
           ),
         ]),
@@ -139,10 +139,10 @@ class _ExportSheetState extends State<_ExportSheet> {
     String day(DateTime d) => BusinessDate.of(d).compact;
     final t = _today;
     return switch (span) {
-      ExportSpan.month => '記帳本-${YearMonth.of(t)}.csv',
-      ExportSpan.year => '記帳本-${t.year}.csv',
-      ExportSpan.all => '記帳本-全部.csv',
-      ExportSpan.custom => '記帳本-${day(_from)}-${day(_to)}.csv',
+      ExportSpan.month => ExportWords.fileName('${YearMonth.of(t)}'),
+      ExportSpan.year => ExportWords.fileName('${t.year}'),
+      ExportSpan.all => ExportWords.fileName(ExportWords.all),
+      ExportSpan.custom => ExportWords.fileName('${day(_from)}-${day(_to)}'),
     };
   }
 
@@ -152,7 +152,7 @@ class _ExportSheetState extends State<_ExportSheet> {
   Future<void> _export() async {
     final entries = _entries(_span);
     final name = _name(_span);
-    final what = ' ${countOf(entries.length, CountUnit.entries)}紀錄的 CSV';
+    final what = ExportWords.what(countOf(entries.length, CountUnit.entries));
     final files = widget.book.reads.files;
     final looks = widget.book.looks;
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -169,7 +169,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       Future<void> copy() async {
         try {
           await Clipboard.setData(ClipboardData(text: writeExport(export)));
-          note('已複製$what');
+          note(ExportWords.copied(what));
         } on Object catch (error, stack) {
           // Kept in the app's error log by looks.record (ErrorLog.record).
           looks.record(exportCopyStep, error, stack);
@@ -190,18 +190,18 @@ class _ExportSheetState extends State<_ExportSheet> {
     try {
       final text = await looks.writeApart(export);
       final saved = await files.exportFile(name, text);
-      if (saved) note('已下載$what');
+      if (saved) note(ExportWords.downloaded(what));
     } on Object catch (error, stack) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
-      looks.record('下載匯出檔', error, stack);
-      note(looks.problemNote('匯出失敗', error));
+      looks.record(exportDownloadStep, error, stack);
+      note(looks.problemNote(exportFailedWords, error));
     }
   }
 
   Future<void> _pick({required bool first}) async {
     final picked = await widget.book.looks.pickDate(
       context,
-      title: first ? '從哪天' : '到哪天',
+      title: first ? ExportWords.fromWhen : ExportWords.toWhen,
       selected: first ? _from : _to,
       latest: _today,
       today: _today,
@@ -222,16 +222,16 @@ class _ExportSheetState extends State<_ExportSheet> {
   Widget _spans() {
     final t = _today;
     String sub(ExportSpan span) => switch (span) {
-      ExportSpan.month => '${t.month} 月',
-      ExportSpan.year => t.month == 1 ? '1 月' : '1–${t.month} 月',
-      ExportSpan.all => '${groupDigits(_book.entries.length)} 筆',
-      ExportSpan.custom => '選日期',
+      ExportSpan.month => ExportWords.month(t.month),
+      ExportSpan.year => ExportWords.yearTo(t.month),
+      ExportSpan.all => ExportWords.entries(groupDigits(_book.entries.length)),
+      ExportSpan.custom => ExportWords.pickDays,
     };
     const names = {
-      ExportSpan.month: '這個月',
-      ExportSpan.year: '今年',
-      ExportSpan.all: '全部',
-      ExportSpan.custom: '自訂',
+      ExportSpan.month: ExportWords.thisMonth,
+      ExportSpan.year: ExportWords.thisYear,
+      ExportSpan.all: ExportWords.all,
+      ExportSpan.custom: ExportWords.custom,
     };
     return IntrinsicHeight(
       child: Row(
@@ -265,7 +265,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         children: [
           Expanded(
             child: _DayEnd(
-              label: '從',
+              label: ExportWords.from,
               day: _from,
               color: _color,
               onTap: () => _pick(first: true),
@@ -288,7 +288,7 @@ class _ExportSheetState extends State<_ExportSheet> {
           ),
           Expanded(
             child: _DayEnd(
-              label: '到',
+              label: ExportWords.to,
               day: _to,
               color: _color,
               onTap: () => _pick(first: false),
@@ -312,7 +312,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         children: [
           const Center(
             child: Text(
-              '匯出多少',
+              ExportWords.howMuch,
               style: TextStyle(
                 fontSize: TextSize.heading,
                 fontWeight: FontWeight.w800,
@@ -327,7 +327,7 @@ class _ExportSheetState extends State<_ExportSheet> {
           ],
           const SizedBox(height: Space.s4),
           PanelButton(
-            '匯出 ${groupDigits(count)} 筆',
+            ExportWords.export(groupDigits(count)),
             color: _color,
             onTap: count == 0 ? null : _export,
           ),

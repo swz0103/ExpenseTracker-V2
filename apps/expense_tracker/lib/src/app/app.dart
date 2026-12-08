@@ -1,3 +1,4 @@
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -101,7 +102,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: MaterialApp(
-        title: '記帳本',
+        title: Words.appName,
         navigatorKey: widget.navigatorKey,
         scaffoldMessengerKey: appMessenger,
         debugShowCheckedModeBanner: false,
@@ -138,7 +139,9 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
               ? PrivacyCover(systemHides: widget.systemHides, child: framed)
               : framed;
         },
-        home: widget.home ?? const Scaffold(body: Center(child: Text('記帳本'))),
+        home:
+            widget.home ??
+            const Scaffold(body: Center(child: Text(Words.appName))),
       ),
     );
   }

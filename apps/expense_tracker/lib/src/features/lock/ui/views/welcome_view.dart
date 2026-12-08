@@ -1,3 +1,4 @@
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
@@ -152,7 +153,7 @@ class _WelcomeViewState extends State<WelcomeView>
           left: (space.width - size) / 2,
           top: centreY - size / 2,
           child: Semantics(
-            label: '記帳本',
+            label: Words.appName,
             child: OpeningMark(t: opening.value, size: size),
           ),
         ),
@@ -163,7 +164,7 @@ class _WelcomeViewState extends State<WelcomeView>
           child: _rise(
             come,
             const Text(
-              '記帳本',
+              Words.appName,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: TextSize.figure,

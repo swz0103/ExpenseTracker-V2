@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:design/findable.dart';
 import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/model/words.dart';
 
 import '../../../core/ledger/ledger.dart';
 
@@ -292,7 +293,7 @@ class _RemindersSectionState extends State<RemindersSection>
                           color: SettingsColors.budget,
                           top: '用到',
                           bottom:
-                              '${b.category == allSpending ? '總預算' : b.category} ${b.warning}%',
+                              '${b.category == allSpending ? BudgetWords.total : b.category} ${b.warning}%',
                         ),
                     ], gap: 10),
             ),
