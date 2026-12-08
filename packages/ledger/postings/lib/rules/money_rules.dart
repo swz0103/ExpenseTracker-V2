@@ -32,6 +32,25 @@ final class OpeningBalanceRule implements PostingRule<OpeningBalance> {
   }
 }
 
+/// A reconciliation moves the account against equity: no category, so no
+/// flow report counts it (D154).
+final class ReconciliationRule implements PostingRule<Reconciliation> {
+  const ReconciliationRule();
+
+  @override
+  Iterable<String> streams(Reconciliation intent) => const [];
+
+  @override
+  Posted post(Reconciliation i, RuleContext context) {
+    final (currency, refused) = _currencyOf(context, i.account);
+    if (currency == null) return refused!;
+    return Lines([
+      Line(i.account, i.amount, currency),
+      Line(Fixed.reconciliations, -i.amount, currency),
+    ]);
+  }
+}
+
 final class SpendingRule implements PostingRule<Spending> {
   const SpendingRule();
 

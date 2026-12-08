@@ -38,7 +38,8 @@ void main() {
     );
     await onScreen(tester, InvestReturns(book: book));
     expect(find.text('預計配息'), findsOneWidget);
-    expect(find.text('11 月 – 明年 10 月'), findsOneWidget);
+    expect(find.text('10 月 – 明年 10 月'), findsOneWidget);
+    expect(find.text('一年內合計約'), findsOneWidget);
     expect(find.text('1 月是下一次'), findsOneWidget);
   });
 }

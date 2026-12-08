@@ -85,6 +85,10 @@ abstract final class Fixed {
   /// Dividends, by stock (sub key).
   static const dividends = AccountId('income:dividends');
 
+  /// The other side of reconciliation adjustments (D154): a balance
+  /// brought to what was counted moves net worth, not the flows.
+  static const reconciliations = AccountId('equity:reconciliation');
+
   /// The other side of trades an old book keeps but its holdings leave
   /// out (sold more than was held, or naming no stock).
   static const outOfHoldings = AccountId('equity:out-of-holdings');
@@ -120,6 +124,12 @@ abstract final class Fixed {
       cls: AccountClass.income,
       name: 'dividends',
       owner: Owners.investments,
+    ),
+    LedgerAccount(
+      id: reconciliations,
+      cls: AccountClass.equity,
+      name: 'reconciliations',
+      owner: Owners.accounts,
     ),
     LedgerAccount(
       id: outOfHoldings,
