@@ -130,6 +130,37 @@ void main() {
     });
   }
 
+  // R110-6: the lines with no 類型 counted as D139 counts a signed file;
+  // a typed 支出 is not one of them.
+  for (final (text, mostly) in [
+    (
+      '日期,類型,金額\n2026-10-01,,-1\n2026-10-02,,-2\n'
+          '2026-10-03,,-3\n2026-10-04,,4\n',
+      true,
+    ),
+    (
+      '日期,類型,金額\n2026-10-01,,-1\n2026-10-02,,-2\n'
+          '2026-10-03,支出,-3\n2026-10-04,,4\n',
+      false,
+    ),
+    ('日期,金額\n2026-10-01,-1\n2026-10-02,2\n2026-10-03,3\n', false),
+  ]) {
+    test('R110-6 mostly negative: $mostly for ${text.split('\n')[1]}', () {
+      for (final reading in UntypedReading.values) {
+        final found = importCsv(
+          FakeBook(),
+          text,
+          fallback: 'cash',
+          reading: reading,
+        );
+        expect(found.untypedMostlyNegative, mostly);
+      }
+      // Not asked yet: nothing read, nothing said.
+      final asked = importCsv(FakeBook(), text, fallback: 'cash');
+      expect(asked.untypedMostlyNegative, isFalse);
+    });
+  }
+
   test('D155 a file with a 類型 column is never asked', () {
     final found = importCsv(
       FakeBook(),
