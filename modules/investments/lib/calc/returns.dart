@@ -12,16 +12,19 @@ import '../model/trade_reads.dart';
 /// The yearly rate at which [flows] (money in positive, money out
 /// negative, by day) come to nothing: the money-weighted return, as
 /// spreadsheets' XIRR gives it. Null when there is no such rate: flows of
-/// one sign only, fewer than two, or all on one day, where no time passed
-/// for a rate to work over (review 98, R98-1: a zero-fee buy valued at
-/// what it cost read 年化 +4950%).
+/// one sign only, fewer than two, or over less than [shortestYearly] from
+/// the first to the last, too short a time for a yearly rate to mean
+/// anything (review 98, R98-1: a zero-fee buy valued at what it cost read
+/// 年化 +4950%; review 108, R108-5: one bought yesterday, up 1%, read
+/// +3,678%). The pages then show 「—」.
 double? xirr(List<(DateTime, int)> flows) {
   if (flows.length < 2) return null;
   if (!flows.any((f) => f.$2 < 0) || !flows.any((f) => f.$2 > 0)) {
     return null;
   }
   final first = flows.map((f) => f.$1).reduce((a, b) => a.isBefore(b) ? a : b);
-  if (flows.every((f) => f.$1.difference(first).inDays == 0)) return null;
+  final last = flows.map((f) => f.$1).reduce((a, b) => a.isAfter(b) ? a : b);
+  if (last.difference(first) < shortestYearly) return null;
   double worth(double rate) {
     var sum = 0.0;
     for (final (day, amount) in flows) {
@@ -50,6 +53,10 @@ double? xirr(List<(DateTime, int)> flows) {
   }
   return (low + high) / 2;
 }
+
+/// The shortest time from the first flow to the last that [xirr] gives a
+/// yearly rate for (R108-5).
+const shortestYearly = Duration(days: 30);
 
 /// A dividend expected in `month`, from what `code` paid a year before.
 typedef DividendGuess = ({

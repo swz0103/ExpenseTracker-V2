@@ -20,6 +20,13 @@ void main() {
     expect(xirr([(day, -1000), (day, 1000)]), isNull);
     expect(xirr([(day, -1020), (day, 1000)]), isNull);
     expect(xirr([(day, -10), (day.add(const Duration(hours: 5)), 10)]), isNull);
+    // Over less than 30 days, none either (R108-5): bought yesterday and
+    // up 1% read +3,678%.
+    final yesterday = day.subtract(const Duration(days: 1));
+    expect(xirr([(yesterday, -10000), (day, 10100)]), isNull);
+    final under = day.add(shortestYearly - const Duration(days: 1));
+    expect(xirr([(day, -10000), (under, 10200)]), isNull);
+    expect(xirr([(day, -10000), (day.add(shortestYearly), 10200)]), isNotNull);
   });
 
   group('over a book of one stock', () {
