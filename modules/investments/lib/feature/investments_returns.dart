@@ -30,6 +30,11 @@ class InvestReturns extends StatefulWidget {
 class _ReturnsState extends State<InvestReturns> {
   int? _picked;
 
+  /// What 每月平均 divides the total by: the guesses are a year's
+  /// dividends, each a year on from when it was paid, so the total is
+  /// what is expected within a year from today (D156).
+  static const _monthsInAYear = 12;
+
   /// Holdings' colours in the stacks, by how much each pays.
   static const _colors = [
     Palette.indigo,
@@ -44,13 +49,19 @@ class _ReturnsState extends State<InvestReturns> {
   Widget _monthLabels(List<DateTime> months, int picked) => Row(
     children: [
       for (final (k, m) in months.indexed)
-        // A twelfth of the width: two digits shrink a little with
+        // A thirteenth of the width: two digits shrink a little with
         // the phone's largest text rather than wrap.
         Expanded(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               '${m.month}',
+              // Thirteen months show this one twice: a screen reader tells
+              // next year's apart (D156).
+              semanticsLabel: InvestWords.monthSpoken(
+                m.month,
+                nextYear: m.year != widget.book.today.year,
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: TextSize.caption,
@@ -73,9 +84,10 @@ class _ReturnsState extends State<InvestReturns> {
     child: LayoutBuilder(
       builder: (context, box) => GestureDetector(
         onTapDown: (d) => setState(
-          () => _picked = (d.localPosition.dx / box.maxWidth * 12)
-              .floor()
-              .clamp(0, 11),
+          () => _picked =
+              (d.localPosition.dx / box.maxWidth * outlook.months.length)
+                  .floor()
+                  .clamp(0, outlook.months.length - 1),
         ),
         child: CustomPaint(
           size: Size(box.maxWidth, 170),
@@ -88,7 +100,7 @@ class _ReturnsState extends State<InvestReturns> {
                 ],
             ],
             sums: outlook.sums,
-            average: outlook.total / 12,
+            average: outlook.total / _monthsInAYear,
             picked: picked,
             hidden: widget.book.amountsHidden,
             words: AppColors.muted,
@@ -122,7 +134,7 @@ class _ReturnsState extends State<InvestReturns> {
     };
     final first = outlook.first;
     final picked = _picked ?? first;
-    final average = outlook.total / 12;
+    final average = outlook.total / _monthsInAYear;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -165,8 +177,8 @@ class _ReturnsState extends State<InvestReturns> {
   }
 }
 
-/// 預計配息's heading: the months it covers on the left, 合計約 the twelve
-/// months' total on the right.
+/// 預計配息's heading: the months it covers on the left, on the right
+/// what is expected within a year from today (D156).
 class _ReturnsHeading extends StatelessWidget {
   const _ReturnsHeading({required this.book, required this.outlook});
 
@@ -310,7 +322,7 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// Twelve stacked bars with their sums above, a dot for an empty month,
+/// Thirteen stacked bars with their sums above, a dot for an empty month,
 /// the picked month on a band, and the average dashed across.
 class _StackPainter extends CustomPainter {
   _StackPainter({
