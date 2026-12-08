@@ -23,12 +23,6 @@ abstract interface class ReportSource {
   /// that count today summed, the 預定 ones listed apart (D25).
   PeriodTally tallyBetween(DateTime from, DateTime to);
 
-  /// Income and spending from [from] to [to], as of today.
-  (int, int) totalsBetween(DateTime from, DateTime to);
-
-  /// Spending by category from [from] to [to], as of today.
-  Map<String, int> spendingBetween(DateTime from, DateTime to);
-
   /// Net worth at the end of [day].
   int netWorthAt(DateTime day);
 

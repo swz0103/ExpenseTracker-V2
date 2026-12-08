@@ -5,6 +5,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
+import 'package:expense_tracker/src/app/ledger_reports.dart';
+import 'package:ledger_reports/calc/comparison.dart' show sumsBetween;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
     show readHoldings;
@@ -36,7 +38,12 @@ import '../support/trade_book.dart';
 ///   101, R101-6: it read every entry of the book for a handful of
 ///   trades), at 100,000 against 3,600, on books of 60 trades
 ///   (`tradeBook(lots: 2)`) so the trades do not hide the rest: what it
-///   reads is each stock's trades, the same in both books.
+///   reads is each stock's trades, the same in both books;
+/// - `compare`: 報表 › 比較 after a save (WP-f, R93-3), this year to
+///   today against the same days last year, at 100,000, as a share of
+///   summing both spans from their entries, which is what it did before:
+///   now it adds up the month tallies kept and works out again only the
+///   month the save touched.
 ///
 /// Each ratio is the median of the runs the contention witness did not
 /// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
@@ -107,6 +114,21 @@ void main() {
       });
       commands.add(spend());
       final usual = timed(() => ledger.entryQueryService.usual());
+      // 比較 after a save: this year against last (WP-f, R93-3), and the
+      // same two spans summed from their entries, as a measure.
+      commands.add(spend());
+      final year = DateTime.utc(today.year);
+      final lastYear = DateTime.utc(today.year - 1);
+      final dayBefore = DateTime.utc(today.year - 1, today.month, today.day);
+      final reports = LedgerReports(ledger);
+      final compare = timed(() {
+        sumsBetween(reports, year, today);
+        sumsBetween(reports, lastYear, dayBefore);
+      });
+      final raw = timed(() {
+        _rawSums(ledger, year, today);
+        _rawSums(ledger, lastYear, dayBefore);
+      });
 
       final whole = timed(
         () => readHoldings(const [], ledger.entries.all, today),
@@ -117,6 +139,8 @@ void main() {
         'netWorth': worth,
         'trade': trade,
         'usual': usual,
+        'compare': compare,
+        'raw': raw,
       };
     }
 
@@ -174,6 +198,7 @@ void main() {
             for (final key in ['balance', 'netWorth', 'usual'])
               key: big[key]! / max(1, few[key]!),
             'trade': big['trade']! / max(1, big['whole']!),
+            'compare': big['compare']! / max(1, big['raw']!),
             'rate': leastRate(fewLarge) / max(1, leastRate(fewSmall)),
           };
         });
@@ -184,12 +209,13 @@ void main() {
         'netWorth': _worthMost,
         'trade': _tradeMost,
         'usual': _usualMost,
+        'compare': _compareMost,
         'rate': _rateMost,
       },
     );
     // Over a limit: a save rebuilt the account's running balance, a
-    // trade replayed every stock, `usual()` grew with the book, or the
-    // rate read every entry.
+    // trade replayed every stock, `usual()` grew with the book, the rate
+    // read every entry, or 比較 summed every entry of its spans.
     expectShare(result, 'after a save, 100k against 3.6k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
@@ -223,3 +249,39 @@ const _usualMost = 45.0;
 /// against 3.6k: about twice the largest measured (thresholds.md; it read
 /// every entry before, R101-6).
 const _rateMost = 3.0;
+
+/// The largest share of summing the two spans from their entries that
+/// 比較 after a save may take, at 100k (WP-f, R93-3): about twice the
+/// largest measured (thresholds.md; it was 1.9–2.1 when 比較 summed
+/// both spans' entries on every build).
+const _compareMost = 0.05;
+
+/// What [from] to [to] came to, summed from every entry of those days
+/// that counts: what 比較 summed on every build before WP-f.
+(int, int, Map<String, int>) _rawSums(
+  Ledger ledger,
+  DateTime from,
+  DateTime to,
+) {
+  var income = 0;
+  var expense = 0;
+  final byCategory = <String, int>{};
+  for (
+    var m = DateTime.utc(from.year, from.month);
+    !m.isAfter(to);
+    m = DateTime.utc(m.year, m.month + 1)
+  ) {
+    for (final e in countedOn(
+      ledger.entries.inMonth(m.year, m.month),
+      ledger.today,
+    )) {
+      if (e.date.isBefore(from) || e.date.isAfter(to)) continue;
+      income += e.earning;
+      expense += e.spending;
+      for (final (name, value) in e.spendingParts) {
+        byCategory[name] = (byCategory[name] ?? 0) + value;
+      }
+    }
+  }
+  return (income, expense, byCategory);
+}
