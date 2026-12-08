@@ -6,7 +6,6 @@ import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 Ledger book(List<Account> accounts, List<Entry> entries) => ledgerOf(
   today: day(2026, 10, 20),
@@ -31,9 +30,11 @@ void main() {
         fallback: 'bank',
       );
       // The direction is not known: it must not silently become income.
+      // D155: nothing is read until the person says what it is.
       expect(found.entries.where((e) => e.type == EntryType.income), isEmpty);
+      expect(found.untyped, isTrue);
+      expect(found.reading, isNull);
     },
-    skip: knownDefect('IMP-01', '待決定'),
   );
 
   // IMP-02's book, exported by the app and imported into another book

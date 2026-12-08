@@ -37,6 +37,12 @@ LineKind? lineKindRead(LineKind? named, int? value, {bool signed = false}) {
   };
 }
 
+/// What a positive amount of a file with no 類型 column is (D155): the
+/// person says, in the preview, before anything is imported. As income,
+/// a negative amount is spending, as before; as spending, every line is
+/// read as a 支出 of a plain file (D139): a negative one taken back.
+enum UntypedReading { income, spending }
+
 /// How many 支出 lines of a file, at least, must be negative for it to
 /// read as [SpendingSigns.signed] (review 70, 2): a small file of one
 /// purchase and its returns typed negative is plain, not a bank's way.

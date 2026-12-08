@@ -68,6 +68,11 @@ class _ImportPageState extends State<ImportPage> {
   /// 70, 2); null for the way found from its lines.
   SpendingSigns? _signs;
 
+  /// What the positive amounts of a file with no 類型 column are, as the
+  /// person said for this file (D155): asked again for each file read,
+  /// never kept beyond it.
+  UntypedReading? _untyped;
+
   /// The lines of the file unticked, left out of the import, by their
   /// line in the file ([Import.lineOf]): a reading the other way may make
   /// more or fewer entries of the file, so a place would name another
@@ -116,6 +121,7 @@ class _ImportPageState extends State<ImportPage> {
             _text,
             fallback: _account,
             signs: _signs,
+            reading: _untyped,
             apart: looks.readApart,
             due: looks.sliceDue(),
           );
@@ -150,6 +156,7 @@ class _ImportPageState extends State<ImportPage> {
     }
     _text = text;
     _signs = null;
+    _untyped = null;
     await _read();
   }
 
@@ -181,6 +188,7 @@ class _ImportPageState extends State<ImportPage> {
       case TextRead(:final text):
         _text = text;
         _signs = null;
+        _untyped = null;
         await _read();
     }
   }
@@ -397,6 +405,9 @@ class _ImportPageState extends State<ImportPage> {
       ),
       children: [
         _summary(found, chosen.totals((id) => _book.account(id).currency)),
+        // A file with no 類型 column: what its positive amounts are, asked
+        // first (D155); once said, a tap reads it the other way.
+        if (found.untyped) _untypedChoice(found.reading),
         // A caption under the card: how the file's 支出 were read (D139).
         // A tap reads them the other way and reads the file again.
         if (found.signsWords case final s?)
@@ -590,10 +601,55 @@ class _ImportPageState extends State<ImportPage> {
     );
   }
 
+  /// The question of a file with no 類型 column (D155), or, answered,
+  /// what it was read as and the offer to read it the other way: each
+  /// reads the file again, through the one matching of its lines.
+  Widget _untypedChoice(UntypedReading? reading) {
+    void read(UntypedReading as) {
+      _untyped = as;
+      _read();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: Space.s2),
+        Text(
+          reading == null
+              ? importUntypedQuestionWords
+              : importUntypedReadWords(reading),
+          style: const TextStyle(
+            fontSize: TextSize.body,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (reading == null)
+          Wrap(
+            children: [
+              for (final as in UntypedReading.values)
+                SmallLink(importUntypedAnswerWords(as), () => read(as)),
+            ],
+          )
+        else
+          SmallLink(
+            importUntypedOtherWords(reading),
+            () => read(
+              reading == UntypedReading.income
+                  ? UntypedReading.spending
+                  : UntypedReading.income,
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _bottom() {
     final chosen = _chosen;
     final count = chosen?.entries.length ?? 0;
     final marked = chosen?.marking.length ?? 0;
+    // Nothing is imported before a file with no 類型 says what its
+    // positive amounts are (D155).
+    final asking = _found?.untyped == true && _found?.reading == null;
     return Container(
       color: AppColors.paper,
       padding: const EdgeInsets.fromLTRB(
@@ -603,14 +659,16 @@ class _ImportPageState extends State<ImportPage> {
         Space.s4,
       ),
       child: PanelButton(
-        count > 0
+        asking
+            ? importUntypedFirstWords
+            : count > 0
             ? '匯入 ${countOf(count, CountUnit.entries)}'
             : marked > 0
             ? importMarkOnlyWords(marked)
             : '沒有勾選的紀錄',
-        color: count == 0 && marked == 0 ? null : _color,
+        color: asking || count == 0 && marked == 0 ? null : _color,
         // A line left out may still be an answer to keep (R88-1, R94-2).
-        onTap: count == 0 && marked == 0 ? null : _add,
+        onTap: asking || count == 0 && marked == 0 ? null : _add,
       ),
     );
   }

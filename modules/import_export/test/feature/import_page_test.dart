@@ -11,6 +11,7 @@ import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/feature/import_looks.dart';
 import 'package:ledger_import_export/feature/import_page.dart';
 import 'package:ledger_import_export/model/import_reads.dart';
+import 'package:ledger_import_export/calc/import_file.dart' show UntypedReading;
 import 'package:ledger_import_export/model/words.dart';
 
 import '../support/fake_book.dart';
@@ -574,5 +575,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(ticked('30 TWD'), isTrue);
     expect(ticked('10 TWD'), isTrue);
+  });
+
+  testWidgets('D155: a file with no 類型 asks what its positive amounts '
+      'are; nothing is imported before', (tester) async {
+    clipboard(
+      tester,
+      '日期,金額,帳戶,分類,商家\n'
+      '2026-10-04,120,現金,飲食日常,麵店\n'
+      '2026-10-04,-50,現金,飲食日常,沒來過\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.text(importUntypedQuestionWords), findsOneWidget);
+    expect(find.text(importUntypedFirstWords), findsOneWidget);
+    // The button waits: a tap imports nothing.
+    await tester.tap(find.text(importUntypedFirstWords));
+    await tester.pumpAndSettle();
+    expect(book.entries, isEmpty);
+    await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+    expect(
+      find.text(importUntypedReadWords(UntypedReading.spending)),
+      findsOneWidget,
+    );
+    expect(find.text('匯入 2 筆'), findsOneWidget);
+    // Read the other way, then imported.
+    await tap(tester, importUntypedOtherWords(UntypedReading.spending));
+    expect(
+      find.text(importUntypedReadWords(UntypedReading.income)),
+      findsOneWidget,
+    );
+    await tap(tester, '匯入 2 筆');
+    expect(
+      [for (final e in book.entries) e.type],
+      [EntryType.income, EntryType.expense],
+    );
   });
 }
