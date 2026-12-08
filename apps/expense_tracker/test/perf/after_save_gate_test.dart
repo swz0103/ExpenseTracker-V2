@@ -10,7 +10,7 @@ import 'package:ledger_reports/calc/comparison.dart' show sumsBetween;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
     show readHoldings;
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
     show reminderBookOf;
@@ -78,7 +78,7 @@ void main() {
       'book', () async {
     final large = tradeBook(recurring: _items, budgets: _budgets);
     final small = tradeBook(size: _small, recurring: _items, budgets: _budgets);
-    final preferences = Preferences()
+    final preferences = ReminderSettings()
       ..update(dueAlerts: true, dailyNudge: true, budgetAlerts: true);
     final noon = DateTime(today.year, today.month, today.day, 12);
     expect(large.entries.length, 100000);
