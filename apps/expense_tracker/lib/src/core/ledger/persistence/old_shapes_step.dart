@@ -208,6 +208,10 @@ void putOldShapesRight(EncryptedDatabase store, RowWriter w, DateTime today) {
 /// The accounts the records it moved named were kept nowhere in the book
 /// and cannot be told again (the copy kept before the upgrade holds them).
 /// Nothing is done twice: an account outside net worth is left.
+///
+/// What the first release did to a fee's category (R112-6: `feeAsId`
+/// left on a transfer that is no loan's repayment, `feeAs` kept by name
+/// taken off one that is) is not repaired: only preview builds ran it.
 void keepMissingAccountOut(EncryptedDatabase store, RowWriter w) {
   final shelf = Collection.account.name;
   final body = store.row(shelf, missingAccountId)?.body;

@@ -53,13 +53,10 @@ abstract final class ReviewMessages {
   };
 
   /// A record kept in the archived 找不到的帳戶 (JRN-09).
-  static const movedProblem = '原本的帳戶找不到了，已先收進封存的「$missingAccountName」';
+  /// The same whether or not the fix kept the account it named
+  /// (`AutoFix.from`): an id means nothing to the person.
+  static const movedProblem = '原本的帳戶已不存在，已先收進封存的「$missingAccountName」';
   static const movedAction = '移到其他帳戶';
-
-  /// [movedProblem], with the id of the account the record named before
-  /// it was moved, when kept (R112-3).
-  static String movedProblemFrom(String? from) =>
-      from == null ? movedProblem : '$movedProblem（原本的帳戶：$from）';
 
   /// What the book step did, for [AutoFixKind] other than moved.
   static String autoFixedOf(AutoFixKind kind) => switch (kind) {
