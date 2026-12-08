@@ -273,22 +273,22 @@ final class ReportService {
       });
 
   /// Every entry carrying [tag], newest first, 預定 ones too (each list
-  /// marks them): read from the month counts.
-  List<Entry> tagged(String tag) => _cache.remember(
-    ('tagged', tag, _today()),
-    () => List.unmodifiable(
-      _tallies.tagged(tag, _today()).toList()..sort(newestFirst(_entries)),
-    ),
-  );
+  /// marks them): read from the month counts, already in [newestFirst]
+  /// order, the newest month first and each month as the book keeps it,
+  /// so nothing to sort (review 93, R93-4).
+  List<Entry> tagged(String tag) => _cache.remember((
+    'tagged',
+    tag,
+    _today(),
+  ), () => List.unmodifiable(_tallies.tagged(tag, _today())));
 
   /// The visits to [merchant], a name, newest first, 預定 ones too: read
-  /// from the month counts.
-  List<Entry> visitsTo(String merchant) => _cache.remember(
-    ('visitsTo', merchant, _today()),
-    () => List.unmodifiable(
-      _tallies.visits(merchant, _today()).toList()..sort(newestFirst(_entries)),
-    ),
-  );
+  /// from the month counts, already in [newestFirst] order (R93-4).
+  List<Entry> visitsTo(String merchant) => _cache.remember((
+    'visitsTo',
+    merchant,
+    _today(),
+  ), () => List.unmodifiable(_tallies.visits(merchant, _today())));
 
   /// Every merchant with how many entries name it and their spending,
   /// most used first: worked out once per change of the entries. Those
