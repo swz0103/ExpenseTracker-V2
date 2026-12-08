@@ -13,7 +13,9 @@ import 'package:shell/book.dart' show PageKey;
 
 import '../calc/recurring_schedule.dart';
 import '../calc/recurring_totals.dart';
-import '../model/recurring.dart';
+
+import 'package:ledger_entries/model/recurring.dart';
+
 import '../model/words.dart';
 import 'recurring_calendar.dart';
 import 'recurring_looks.dart';

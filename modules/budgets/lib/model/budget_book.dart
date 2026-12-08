@@ -1,7 +1,8 @@
 import 'package:ledger_accounts/model.dart' show Category;
 
 import '../calc/budget_service.dart';
-import 'budget_reads.dart';
+
+import 'package:ledger_entries/model/budget_reads.dart';
 
 /// What 預算管理 reads of the book and changes in it, past what the
 /// figures read ([BudgetSpending]): the app's own [service] (kept by the

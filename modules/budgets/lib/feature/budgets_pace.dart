@@ -13,7 +13,9 @@ import 'package:design/design_system.dart';
 
 import '../calc/budget_service.dart';
 import '../calc/budget_status.dart';
-import '../model/budget.dart';
+
+import 'package:ledger_entries/model/budget.dart';
+
 import 'budgets_book.dart';
 
 import 'package:design/shape.dart';

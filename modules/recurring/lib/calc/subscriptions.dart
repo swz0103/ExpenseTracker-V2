@@ -1,7 +1,8 @@
 import 'package:core/percent/percent.dart' show divideRounded;
 import 'package:core/time/utc_days.dart';
 
-import '../model/recurring.dart';
+import 'package:ledger_entries/model/recurring.dart';
+
 import '../model/recurring_reads.dart';
 
 /// 訂閱總覽: each active spending item with what it costs over the next

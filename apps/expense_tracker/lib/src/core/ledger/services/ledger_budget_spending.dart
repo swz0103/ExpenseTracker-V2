@@ -1,4 +1,4 @@
-import 'package:ledger_budgets/model/budget_reads.dart';
+import 'package:ledger_entries/model/budget_reads.dart';
 
 import '../models/models.dart';
 import '../repositories/budget_repository.dart';

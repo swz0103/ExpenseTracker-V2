@@ -1,8 +1,14 @@
+/// A budget as the book keeps it (review 86, R86-4): shared by the
+/// app's ledger, which keeps and writes it, and the budgets module, which
+/// works out its figures. Whether one may be kept is `budgetIssues`.
+library;
+
 import 'package:core/time/utc_days.dart' show monthStart;
 
-import 'words.dart' show allSpending;
-
-export 'words.dart' show allSpending;
+/// What a budget for all spending is kept under, in place of a category.
+// Exception to ledger words: a name the book keeps as data, which cannot
+// follow what the screens say.
+const allSpending = '全部支出';
 
 final class Budget {
   const Budget(

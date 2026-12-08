@@ -1,3 +1,4 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -128,7 +129,8 @@ void main() {
       budgets: const [Budget('飲食', 1000, carry: true)],
     );
     int allowance(int month) =>
-        l.budgetService.allowance(l.budgets.forCategory('飲食'), 2026, month);
+        BudgetService.of(l.budgetSpending)
+            .allowance(l.budgets.forCategory('飲食'), 2026, month);
     expect([allowance(10), allowance(11), allowance(12)], [2000, 1000, 1700]);
     l.budgetCommands.setBudget('飲食', 1000, warning: 90);
     final b = l.budgets.forCategory('飲食');
