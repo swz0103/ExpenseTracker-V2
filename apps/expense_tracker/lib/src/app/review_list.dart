@@ -1,9 +1,5 @@
-// Exception to models take what they use: the list is of the whole book,
-// read as the journal reads it (its records, accounts and categories)
-// with what book step 9 put right, and it is worked out by the ledger.
-
-import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/review_messages.dart';
+import '../core/ledger/ledger.dart';
+import '../core/messages/review_messages.dart';
 
 /// One record 待檢查紀錄 lists: the record, what is wrong in plain words
 /// and what the person does about it.
@@ -15,7 +11,8 @@ final class ReviewItem {
   final String action;
 }
 
-/// What 待檢查紀錄 lists (D153): the records in an old shape for the
+/// What 待檢查紀錄 lists (D153), read off the whole book as the journal
+/// reads it, so put together here with the ledger: the records in an old shape for the
 /// person to put right ([toFix]), each shape it has once, and those the
 /// book step put right by itself in the last [autoFixShownDays] days, to
 /// check ([autoFixed]). A record put right leaves [toFix] (the journal no
