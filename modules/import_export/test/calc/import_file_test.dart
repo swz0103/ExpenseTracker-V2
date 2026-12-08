@@ -528,13 +528,20 @@ void main() {
 
   test('a line the book holds is left out once for each it holds; one '
       'with an id the book or the file has is left out', () {
-    final book = FakeBook(entries: [_spent('e1', 120, note: '午餐')]);
+    // A line whose 編號 the book holds is that entry, no other line's
+    // (review 105, rule 1).
+    final book = FakeBook(
+      entries: [
+        _spent('e1', 120, note: '午餐'),
+        _spent('e2', 10),
+      ],
+    );
     final found = _csv(
       book,
       '日期,類型,金額,帳戶,分類,備註,編號\n'
       '2026-10-03,支出,120,現金,飲食日常,午餐,\n'
       '2026-10-03,支出,120,現金,飲食日常,午餐,\n'
-      '2026-10-03,支出,10,現金,飲食日常,,e1\n'
+      '2026-10-03,支出,10,現金,飲食日常,,e2\n'
       '2026-10-03,支出,10,現金,飲食日常,,x\n'
       '2026-10-03,支出,10,現金,飲食日常,,x\n'
       '2026-10-03,支出,10,現金,飲食日常,,gone\n',
@@ -609,8 +616,9 @@ void main() {
       ImportLineWords.skipped(7, ImportLineWords.cardTrade),
       ImportLineWords.skipped(8, ImportLineWords.code),
       ImportLineWords.skipped(9, ImportLineWords.shares),
-      contains('台幣金額'),
+      // In the file's order (review 105).
       ImportLineWords.skipped(11, ImportLineWords.short('2330')),
+      contains('台幣金額'),
     ]);
     final loan = found.entries.firstWhere((e) => e.to == 'loan');
     expect(loan.feeAs, '利息');
