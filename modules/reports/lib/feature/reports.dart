@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/spacing.dart';
 
 import '../model/report_reads.dart';
 import 'report_book.dart';
@@ -88,24 +89,44 @@ Widget reportTreemap(
   final minWidth = 84 * scale;
   final minHeight = 56 * scale;
   final base = width * 0.82;
+  // And its amount whole on a line, which a large book's nine digits
+  // need more room for than the name does (R111-4).
+  double amountWidth(List<ReportShare> blocks, int i) =>
+      wordsWidth(
+        context,
+        book.money(blocks[i].amount),
+        CategoryBlock.amountStyle(large: i == 0),
+      ) +
+      2 * Space.s2;
+  // How well [rects] hold [blocks]: 1 or more when every block has the
+  // room it needs, else the share of it the tightest one has.
+  double roomOf(List<ReportShare> blocks, List<Rect> rects) => [
+    for (final (i, r) in rects.indexed)
+      min(
+        (r.width - 8) / max(minWidth, amountWidth(blocks, i)),
+        (r.height - 8) / minHeight,
+      ),
+  ].fold(double.infinity, min);
   var height = base;
   var blocks = report.blocks(names.length);
   var rects = <Rect>[];
+  var best = double.negativeInfinity;
   // Taller first, then fewer blocks: a category merged into 其他
-  // only when no height up to half again more makes room for it.
+  // only when no height up to half again more makes room for it. When
+  // none does, the layout whose tightest block comes nearest.
   search:
   for (var count = min(7, names.length); count >= 1; count--) {
-    blocks = report.blocks(count);
+    final tried = report.blocks(count);
     for (final stretch in const [1.0, 1.2, 1.4, 1.6]) {
-      height = base * stretch;
-      rects = treemapLayout([
-        for (final b in blocks) b.amount,
-      ], Rect.fromLTWH(0, 0, width, height));
-      if (rects.every(
-        (r) => r.width - 8 >= minWidth && r.height - 8 >= minHeight,
-      )) {
-        break search;
+      final tall = base * stretch;
+      final laid = treemapLayout([
+        for (final b in tried) b.amount,
+      ], Rect.fromLTWH(0, 0, width, tall));
+      final room = roomOf(tried, laid);
+      if (room > best) {
+        (best, blocks, rects, height) = (room, tried, laid, tall);
       }
+      if (room >= 1) break search;
     }
   }
   return SizedBox(
