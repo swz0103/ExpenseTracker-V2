@@ -45,9 +45,10 @@ class ComposerState extends State<Composer>
   final note = TextEditingController();
   String? shownProblem;
 
-  /// An entry opened from a list is shown first; 編輯 unlocks it.
+  /// An entry opened from a list is shown first; 編輯 unlocks it. One
+  /// opened with a note, to put it right (D153), opens to change at once.
   @override
-  late var viewing = widget.entry != null;
+  late var viewing = widget.entry != null && widget.note == null;
 
   Ledger get composerLedger => widget.ledger;
 
@@ -81,6 +82,7 @@ class ComposerState extends State<Composer>
       ..text = form.note
       ..addListener(() => form.note = note.text);
     _opened = formPrint(form);
+    shownProblem = widget.note;
   }
 
   /// The form as it opened (a draft taken back included), to ask before

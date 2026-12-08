@@ -14,6 +14,8 @@ import 'package:design/words/words.dart';
 
 import 'package:shell/points.dart';
 
+import '../features/review/model/review_list.dart';
+import '../features/review/ui/review_page.dart' show ReviewEntry;
 import 'module_pages.dart';
 
 /// 更多: the tools as big icon buttons, three to a row, in three groups,
@@ -66,6 +68,11 @@ class MorePage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
         header: const PageHeader('更多'),
         children: [
+          if (ReviewList.of(ledger) case final review when !review.isEmpty)
+            ReviewEntry(
+              count: review.count,
+              onTap: () => nav.open(AppRoutes.review),
+            ),
           const RuleHead('報表與投資'),
           _reports(context),
           const RuleHead('預算與往來'),
