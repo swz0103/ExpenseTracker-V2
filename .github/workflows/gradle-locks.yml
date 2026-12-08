@@ -1,0 +1,99 @@
+name: Gradle locks
+
+# Writes the Android build's dependency lockfiles (CI-1; how the locks
+# work is in apps/expense_tracker/android/app/build.gradle.kts) where the
+# Flutter engine's Maven repository can be reached, keeps them as the
+# artifact `gradle-lockfiles`, and fails while they differ from the ones
+# committed, so a run on a branch says whether its locks are current.
+#
+# Run by hand (Actions › Gradle locks › Run workflow) on the branch whose
+# Android dependencies changed, a Dependabot one too: download the
+# artifact, unzip it into apps/expense_tracker/android and commit what
+# changed. The first run, before any lockfile is committed, fails by
+# design: every lockfile is new. Until then android.yml's builds check
+# nothing (Gradle checks a lockfile only once it exists).
+#
+# It reads the repository and writes nothing back: the lockfiles leave
+# only as the artifact, to be reviewed and committed like any change.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-locks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  locks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      # Gradle's downloads under a key of its own (an exact hit is never
+      # saved again; see emulator.yml), seeded from android.yml's; v6.1.0.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-locks-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
+          restore-keys: |
+            gradle-locks-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+      - name: Write the locks
+        # The Android project as `flutter build` makes it (local.properties,
+        # the wrapper, the plugins' projects), then one Gradle run that
+        # resolves every locked classpath of the app (the release and debug
+        # builds of both flavors; the dependencies report resolves them all,
+        # where a build resolves only its own) and the buildscripts', with
+        # --write-locks. Nothing relaxes the locks here: the lockfiles are
+        # written from what the build itself resolves.
+        working-directory: apps/expense_tracker
+        run: |
+          set -euo pipefail
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          flutter build apk --config-only
+          cd android
+          # The report itself is long and not needed: only its last lines,
+          # which name each lock state written.
+          ./gradlew --no-daemon --console=plain --write-locks :app:dependencies \
+            > "$RUNNER_TEMP/dependencies.txt"
+          grep 'dependency lock state' "$RUNNER_TEMP/dependencies.txt"
+          find . -name '*.lockfile' -not -path '*/build/*' | sort
+      - name: Keep the locks
+        # Unzipped into apps/expense_tracker/android, the files land where
+        # they belong (app/gradle.lockfile, settings-gradle.lockfile, ...).
+        # v7.0.2.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gradle-lockfiles
+          path: apps/expense_tracker/android/**/*.lockfile
+          if-no-files-found: error
+          retention-days: 14
+      - name: The committed locks are current
+        # Drift: a lockfile written differently from the committed one, or
+        # one that is not committed at all.
+        run: |
+          set -euo pipefail
+          changed="$(git status --porcelain --untracked-files=all -- apps/expense_tracker/android |
+            awk '$NF ~ /\.lockfile$/ { print $NF }')"
+          if [ -n "$changed" ]; then
+            git diff -- apps/expense_tracker/android || true
+            echo "$changed" | while read -r file; do
+              echo "::error file=$file::$file is not the lockfile the build writes: download the gradle-lockfiles artifact, unzip it into apps/expense_tracker/android and commit it."
+            done
+            exit 1
+          fi
+          echo 'The committed Gradle lockfiles are current.'

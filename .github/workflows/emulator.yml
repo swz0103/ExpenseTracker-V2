@@ -158,10 +158,14 @@ jobs:
           working-directory: apps/expense_tracker
           # The bench, then the Android side's own tests on the phone itself:
           # the Keystore, notifications and photos (android/app/src/androidTest).
+          # The debug build here carries integration_test, added above, and
+          # its test libraries, which no Gradle lockfile lists: the locks
+          # only warn here (android/app/build.gradle.kts). android.yml
+          # builds without it and checks them.
           script: |
             echo "::notice::The emulator booted in $(( $(date +%s) - BOOT_START )) s (snapshot kept: ${{ steps.avd.outputs.cache-hit == 'true' }})."
             flutter drive --profile --flavor sideload --driver=test_driver/integration_test.dart --target=integration_test/bench_test.dart --no-dds
-            cd android && ./gradlew --no-daemon --console=plain :app:connectedSideloadDebugAndroidTest
+            cd android && ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true :app:connectedSideloadDebugAndroidTest
       - name: Timings
         if: always()
         working-directory: apps/expense_tracker
