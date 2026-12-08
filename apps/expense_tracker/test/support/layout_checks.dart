@@ -16,12 +16,18 @@ import 'places.dart';
 /// how a page breaks on a real phone though it looked right at one size.
 ///
 /// Each width is a file of its own (layout_*_test.dart), so the three
-/// run side by side.
+/// run side by side. [at] checks other places than [allPlaces], such as
+/// [largePlaces], and [what] says so in the test's name. [waived] are
+/// faults known and waiting on a design decision: each must still
+/// happen, so one fixed is taken off the list.
 void layoutTests(
   double width, {
   List<bool> dark = const [false],
   List<double> texts = const [1.0, 1.3, 1.5],
   bool android200 = true,
+  List<Place>? at,
+  String what = '',
+  List<Waiver> waived = const [],
 }) {
   setUpAll(loadFonts);
 
@@ -33,12 +39,12 @@ void layoutTests(
     if (android200) (2.0, false),
   ]) {
     testWidgets('${width.toInt()} dp, text ${(text * 100).round()}%'
-        '${dark ? ', dark' : ''}: '
+        '${dark ? ', dark' : ''}$what: '
         'nothing overflows and no words overlap', (tester) async {
       Shade.dark = dark;
       addTearDown(() => Shade.dark = false);
       final faults = <String>[];
-      for (final place in allPlaces) {
+      for (final place in at ?? allPlaces) {
         final name = place.name;
         await place.open(
           tester,
@@ -69,9 +75,36 @@ void layoutTests(
           faults.add('$name: 「$words」 wraps onto a second line');
         }
       }
+      final open = <String>[];
+      for (final waiver in waived.where((w) => w.text == text)) {
+        final hits = faults.where(waiver.covers).toList();
+        if (hits.isEmpty) {
+          open.add(
+            '${waiver.place}: waived 「${waiver.kind}」 no longer happens; '
+            'take it off the list',
+          );
+        }
+        faults.removeWhere(waiver.covers);
+      }
+      faults.addAll(open);
       expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
+}
+
+/// A fault of [kind] (such as `shrunk too small to read`) on [place] at
+/// the text size [text], left for a decision on the page's design, as
+/// [why] says.
+final class Waiver {
+  const Waiver(this.place, this.kind, this.text, this.why);
+
+  final String place;
+  final String kind;
+  final double text;
+  final String why;
+
+  bool covers(String fault) =>
+      fault.startsWith('$place: ') && fault.endsWith(kind);
 }
 
 /// Short words, such as a label or a figure, laid out on two lines or

@@ -97,25 +97,28 @@ class BalanceHero extends StatelessWidget {
   Widget _figure() {
     final left = income - expense;
     final kept = percent(left, income);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    // 結餘率 goes under the figure when both do not fit on the line, as
+    // with a large book's nine digits (R111-4).
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Space.s2,
+      runSpacing: Space.s1,
       children: [
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              ledger.money(left),
-              style: TextStyle(
-                fontSize: size ?? TextSize.big,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
-                color: AppColors.ofBalance(left),
-              ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            ledger.money(left),
+            style: TextStyle(
+              fontSize: size ?? TextSize.big,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              color: AppColors.ofBalance(left),
             ),
           ),
         ),
-        if (rate) ...[const SizedBox(width: Space.s2), Pill('結餘率 $kept%')],
+        if (rate) Pill('結餘率 $kept%'),
       ],
     );
   }

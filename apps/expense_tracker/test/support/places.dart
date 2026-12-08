@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'built_places.dart';
 import 'fake_calendar.dart';
+import 'large_book.dart';
 import 'place.dart';
 import 'review_book.dart';
 
@@ -131,7 +133,12 @@ const reviewPaths = <(String, List<String>)>[
 ];
 
 /// [reviewPaths] on [reviewLedger], with its keys and calendar.
-final reviewPlaces = <Place>[
+final reviewPlaces = reviewPlacesOn(reviewLedger);
+
+/// [reviewPaths] on [book] (a [reviewLedger], as is or with more on it),
+/// with the review book's keys and calendar; each name starts with
+/// `review: `.
+List<Place> reviewPlacesOn(Ledger Function() book) => [
   for (final (name, taps) in reviewPaths)
     Place('review: $name', (tester, look) async {
       final dir = Directory.systemTemp.createTempSync('places-');
@@ -143,7 +150,7 @@ final reviewPlaces = <Place>[
         height: look.height,
         still: look.still,
         scaler: look.scaler,
-        book: reviewLedger(),
+        book: book(),
         keys: ReviewKeys(),
         calendar: CalendarSync(FakeCalendars(), dir),
       );
@@ -151,10 +158,8 @@ final reviewPlaces = <Place>[
     }),
 ];
 
-/// Every place, to check: the paths of [places] on the demo ledger, the
-/// paths of [reviewPaths] on [reviewLedger], and what is built where it
-/// stands ([builtPlaces]).
-final allPlaces = <Place>[
+/// The paths of [places] on [book], the demo ledger unless given.
+List<Place> placesOn([Ledger Function()? book]) => [
   for (final (name, taps) in places)
     Place(name, (tester, look) async {
       await show(
@@ -164,11 +169,24 @@ final allPlaces = <Place>[
         height: look.height,
         still: look.still,
         scaler: look.scaler,
+        book: book?.call(),
       );
       await go(tester, taps);
     }),
-  ...reviewPlaces,
-  ...builtPlaces,
+];
+
+/// Every place, to check: the paths of [places] on the demo ledger, the
+/// paths of [reviewPaths] on [reviewLedger], and what is built where it
+/// stands ([builtPlaces]).
+final allPlaces = <Place>[...placesOn(), ...reviewPlaces, ...builtPlaces];
+
+/// The paths of [places] and [reviewPaths] again, on their books with
+/// figures of eight and nine digits and a long category name added
+/// ([withLarge]): what a large book shows on every page that shows the
+/// book.
+final largePlaces = <Place>[
+  ...placesOn(largeLedger),
+  ...reviewPlacesOn(() => withLarge(reviewLedger())),
 ];
 
 /// The demo ledger's app, [width] wide and [height] high, with the text
@@ -232,10 +250,18 @@ Future<void> show(
 /// fails here. `@` before the words is the same, kept for paths written
 /// so; `~` presses a button by its tooltip instead; `^` takes the last
 /// one found, as a sheet over a page that holds the same words.
-Future<void> go(WidgetTester tester, List<String> taps) async {
+///
+/// With [scroll], a step not on the screen is scrolled to, down the page
+/// on top, as a screen reader user swipes on: on a large book a demo
+/// entry or merchant lies below the first screen of many.
+Future<void> go(
+  WidgetTester tester,
+  List<String> taps, {
+  bool scroll = false,
+}) async {
   final semantics = tester.ensureSemantics();
   try {
-    await _go(tester, taps);
+    await _go(tester, taps, scroll: scroll);
   } finally {
     semantics.dispose();
   }
@@ -267,7 +293,11 @@ SemanticsNode? _named(String words, {required bool last}) {
   return null;
 }
 
-Future<void> _go(WidgetTester tester, List<String> taps) async {
+Future<void> _go(
+  WidgetTester tester,
+  List<String> taps, {
+  required bool scroll,
+}) async {
   for (final step in taps) {
     final last = step.startsWith('^');
     final words = last ? step.substring(1) : step;
@@ -279,10 +309,38 @@ Future<void> _go(WidgetTester tester, List<String> taps) async {
       await tester.tap(button.first, warnIfMissed: false);
     } else {
       final read = words.startsWith('@') ? words.substring(1) : words;
-      final node = _named(read, last: last);
+      var node = _named(read, last: last);
+      while (node == null && scroll && await _scrollOn(tester)) {
+        node = _named(read, last: last);
+      }
       expect(node, isNotNull, reason: 'no 「$read」 a screen reader can press');
       tester.semantics.tap(find.semantics.byPredicate((n) => n == node));
     }
     await tester.pumpAndSettle();
   }
+}
+
+/// Scrolls the page on top down by most of a screen; false when it is
+/// at its end already, or has nothing to scroll.
+Future<bool> _scrollOn(WidgetTester tester) async {
+  for (final element in find.byType(Scrollable).evaluate()) {
+    final route = ModalRoute.of(element);
+    if (route != null && !route.isCurrent) continue;
+    final state = (element as StatefulElement).state as ScrollableState;
+    final position = state.position;
+    if (axisDirectionToAxis(state.axisDirection) != Axis.vertical ||
+        position.maxScrollExtent <= 0) {
+      continue;
+    }
+    if (position.pixels >= position.maxScrollExtent) return false;
+    position.jumpTo(
+      math.min(
+        position.pixels + position.viewportDimension * 0.8,
+        position.maxScrollExtent,
+      ),
+    );
+    await tester.pumpAndSettle();
+    return true;
+  }
+  return false;
 }

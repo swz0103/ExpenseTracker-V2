@@ -203,17 +203,24 @@ class ReportHero extends StatelessWidget {
     spacing: 12,
     runSpacing: 4,
     children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
+      // The change goes under 支出 when it does not fit beside it, as a
+      // large book's does (R111-4).
+      Wrap(
+        spacing: Space.s2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const LegendKey(AppColors.negative, Words.expense),
-          const SizedBox(width: Space.s2),
-          Text(
-            book.money(expense),
-            style: const TextStyle(fontWeight: FontWeight.w800),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const LegendKey(AppColors.negative, Words.expense),
+              const SizedBox(width: Space.s2),
+              Text(
+                book.money(expense),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ],
           ),
-          if (change != null) ...[
-            const SizedBox(width: Space.s2),
+          if (change != null)
             Text(
               '${change >= 0 ? '▲' : '▼'}${change.abs()}%',
               style: TextStyle(
@@ -222,7 +229,6 @@ class ReportHero extends StatelessWidget {
                 color: AppColors.ofSpendingChange(change),
               ),
             ),
-          ],
         ],
       ),
       Row(
@@ -367,6 +373,13 @@ class CategoryBlock extends StatelessWidget {
   final bool large;
   final VoidCallback? onTap;
 
+  /// What a block's amount is set in, larger on the [large] one: the
+  /// mosaic gives each block room for it.
+  static TextStyle amountStyle({required bool large}) => TextStyle(
+    fontSize: large ? TextSize.large : TextSize.title,
+    fontWeight: FontWeight.w800,
+  );
+
   @override
   Widget build(BuildContext context) {
     final color = shownColor(Color(category.color));
@@ -387,6 +400,30 @@ class CategoryBlock extends StatelessWidget {
         builder: (context, box) {
           final roomy = box.maxHeight > 70 && box.maxWidth > 70;
           final top = roomy || (change != null && box.maxHeight > 52);
+          final iconSize = large ? 40.0 : 28.0;
+          final shown = change != null && box.maxWidth > 60
+              ? _changeWords(change)
+              : null;
+          final changeStyle = TextStyle(
+            fontSize: TextSize.caption,
+            fontWeight: FontWeight.w800,
+            color: change == null ? null : AppColors.ofSpendingChange(change),
+          );
+          // On a narrow block a large change (▲ 3824517%) does not fit
+          // beside the icon: it goes on a line of its own under it, never
+          // shrunk and never over the icon (R111-4).
+          final beside =
+              shown == null ||
+              !roomy ||
+              iconSize + _unscaledWidth(context, shown, changeStyle) <=
+                  box.maxWidth;
+          final changeText = shown == null
+              ? null
+              : Text(
+                  shown,
+                  textScaler: TextScaler.noScaling,
+                  style: changeStyle,
+                );
           // A column, not a stack: the words at the foot shrink to the
           // room under the top row and never run into it.
           return Column(
@@ -397,24 +434,13 @@ class CategoryBlock extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (roomy)
-                      SquareIcon(
-                        book.glyphOf(category),
-                        color,
-                        size: large ? 40 : 28,
-                      ),
+                      SquareIcon(book.glyphOf(category), color, size: iconSize),
                     const Spacer(),
-                    if (change != null && box.maxWidth > 60)
-                      Text(
-                        '${change >= 0 ? '▲' : '▼'} ${change.abs()}%',
-                        textScaler: TextScaler.noScaling,
-                        style: TextStyle(
-                          fontSize: TextSize.caption,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ofSpendingChange(change),
-                        ),
-                      ),
+                    if (beside && changeText != null) changeText,
                   ],
                 ),
+              if (top && !beside && changeText != null)
+                Align(alignment: Alignment.centerRight, child: changeText),
               Expanded(
                 child: Align(
                   alignment: Alignment.bottomLeft,
@@ -434,10 +460,7 @@ class CategoryBlock extends StatelessWidget {
                         ),
                         Text(
                           book.money(amount),
-                          style: TextStyle(
-                            fontSize: large ? TextSize.large : TextSize.title,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: amountStyle(large: large),
                         ),
                       ],
                     ),
@@ -450,6 +473,26 @@ class CategoryBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A change on last year's same stretch as a block shows it: ▲ 12%.
+String _changeWords(int change) =>
+    '${change >= 0 ? '▲' : '▼'} ${change.abs()}%';
+
+/// The width [words] take on one line in [style] at their own size, as
+/// a block's change is drawn (it does not grow with the phone's text).
+double _unscaledWidth(BuildContext context, String words, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: words,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }
 
 /// A dashed rule across, for an average.
