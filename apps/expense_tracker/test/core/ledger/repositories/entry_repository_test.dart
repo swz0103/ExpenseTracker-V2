@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/entry_lists.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/entry_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -714,6 +715,37 @@ void main() {
     // A change not followed entry by entry.
     entries.addAll([for (var i = 0; i < 65; i++) at('m$i', 'a')]);
     expect(entries.changesOf('a', d), isNull);
+  });
+
+  test('R102-5: entries put back out of turn keep the places in order '
+      'along the list', () {
+    final entries = EntryRepository([
+      for (var i = 0; i < 12; i++) _entry('e$i', _day(10, 1 + i % 3)),
+    ]);
+    // Taken away one after another, then put back first-taken first at
+    // the places they were taken from, which no longer fit.
+    final taken = [
+      for (final i in [2, 5, 7, 1]) (i, entries.removeAt(i)),
+    ];
+    for (final (i, e) in taken) {
+      entries.insert(i, e);
+    }
+    final places = [for (final e in entries.all) entries.orderOf(e.id)];
+    expect(places, [...places]..sort(), reason: 'places along the list');
+    expect(_ids(entries.all), [for (var i = 0; i < 12; i++) 'e$i']);
+  });
+
+  test('fittingIndex: at the index when the kept place fits there, else '
+      'where it does', () {
+    const orders = [10, 20, 30, 40];
+    expect(fittingIndex(orders, 2, null), 2);
+    expect(fittingIndex(orders, 2, 25), 2);
+    expect(fittingIndex(orders, 0, 5), 0);
+    expect(fittingIndex(orders, 4, 45), 4);
+    expect(fittingIndex(orders, 0, 35), 3);
+    expect(fittingIndex(orders, 4, 15), 1);
+    // A place another entry holds: left as asked.
+    expect(fittingIndex(orders, 0, 30), 0);
   });
 
   group('order written', () {

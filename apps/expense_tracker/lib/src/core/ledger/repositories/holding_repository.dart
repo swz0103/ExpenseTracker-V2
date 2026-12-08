@@ -134,7 +134,7 @@ final class HoldingRepository implements HoldingReader {
     Iterable<Holding> start, {
     required this._moveOf,
     DateTime? Function(String code)? quoteDayOf,
-  }) : _start = [...start],
+  }) : _start = distinctStart(start),
        _quoteDayOf = quoteDayOf ?? ((_) => null);
 
   final List<Holding> _start;
@@ -392,7 +392,7 @@ final class HoldingRepository implements HoldingReader {
   /// are read again.
   void replaceStart(Iterable<Holding> start) {
     _followed = null;
-    final copy = [...start];
+    final copy = distinctStart(start);
     _start
       ..clear()
       ..addAll(copy);
@@ -428,3 +428,12 @@ ReadHoldings readHoldings(
     faulty: all.faulty,
   );
 }
+
+/// [start] with each stock once (review 102, R102-3): where an older or
+/// damaged book names a code twice, the last position kept, in the place
+/// of the first, as a replay of every trade has always read it (its map
+/// by code). A stock listed twice would otherwise count twice once its
+/// holdings were spliced.
+List<Holding> distinctStart(Iterable<Holding> start) => [
+  ...{for (final h in start) h.code: h}.values,
+];

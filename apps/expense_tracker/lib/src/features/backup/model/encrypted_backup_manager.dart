@@ -217,10 +217,13 @@ final class EncryptedBackupManager implements BackupManager {
     // the phone stops the app, never looks like a backup, and so never
     // takes the place of one of the good ones kept. Its name is its own,
     // so no other write can take it away before the rename (F65).
-    final part = File(
-      '${file.path}.${Random.secure().nextInt(1 << 32).toRadixString(36)}'
-      '.part',
-    );
+    // Two draws below 2^30: `1 << 32` is 0 on the web, where
+    // `nextInt(0)` throws (review 102, R102-1).
+    final random = Random.secure();
+    final tag = [
+      for (var i = 0; i < 2; i++) random.nextInt(_draw).toRadixString(36),
+    ].join();
+    final part = File('${file.path}.$tag.part');
     // A large change being kept on a worker is waited for: the backup
     // reads the whole book in one read on a worker (readApart, D41), as
     // one state (DAT-03). Nothing waits between this and that read.
@@ -516,3 +519,7 @@ final class EncryptedBackupManager implements BackupManager {
     return kept;
   }
 }
+
+/// The bound of each draw naming a backup's part file: 2^30, below the
+/// 2^32 `Random.nextInt` takes on every platform.
+const _draw = 1073741824;
