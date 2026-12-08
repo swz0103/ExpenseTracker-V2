@@ -8,18 +8,8 @@ The expectations were written against today's APIs. A fix that changes an API (f
 
 | id | package | test file | fails-when-enabled | note |
 |---|---|---|---|---|
-| JRN-01 | 待決定 | p2_0_journal_test.dart | yes | old shape: foreign spending/income with no worth at home, posted as the same number (1 in the kept awkward book) |
-| JRN-02 | 待決定 | p2_0_journal_test.dart | yes | old shape: transfer across currencies with no amount received, the same number arrives (1) |
-| JRN-03 | 待決定 | p2_0_journal_test.dart | yes | old shape: income under a spending category, counted as income (1) |
-| JRN-04 | 待決定 | p2_0_journal_test.dart | yes | old shape: spending under an income category, counted as spending (1) |
-| JRN-05 | 待決定 | p2_0_journal_test.dart | yes | old shape: a transfer fee paid in a foreign currency, its number counted as NT$ (1) |
-| JRN-06 | 待決定 | p2_0_journal_test.dart | yes | old shape: a sale taking more shares than held, left out of the holdings (1) |
-| JRN-07 | 待決定 | p2_0_journal_test.dart | yes | old shape: a trade naming no stock, left out of the holdings (1) |
-| JRN-08 | 待決定 | p2_0_journal_test.dart | yes | old shape: a trade paid from or into a foreign account, the same number (1) |
-| JRN-09 | 待決定 | p2_0_journal_test.dart | yes | old shape: a record naming an account the book does not keep (1) |
-| JRN-10 | 待決定 | p2_0_journal_test.dart | yes | old shape: instalments on an account that is not a card (1) |
 
-10 findings covered.
+0 findings covered: every known defect is fixed or decided (D153–D156).
 
 ## fixed in D154
 
@@ -29,13 +19,18 @@ The expectations were written against today's APIs. A fix that changes an API (f
 
 - INV-02: the owner's decision D156: 預計配息 shows this month and the twelve after it, thirteen bars, this month's dividends not yet paid in the first (`DividendOutlook.monthsShown`); its total reads 一年內合計約, what is expected within a year from today, and 每月平均 stays a twelfth of it. A holding's 下次 is the chart's first bar again, this month's when not yet paid (R108-4's stopgap, which left this month out of both, is undone). `p2_5_market_test.dart` (runs in the ordinary suite), `modules/investments/test/calc/dividend_outlook_test.dart`, `modules/investments/test/calc/returns_test.dart` (D156).
 
+## fixed in D153 (Phase 5)
+
+- JRN-01–10 (D47, D124, D153): every record of an old shape is listed on 待檢查紀錄 (更多, shown only while it lists any; `ReviewPage`, `ReviewList`), each with what is wrong in plain words and what to do (`ReviewMessages`); a tap opens it in 記一筆 to change at once, that said below the form; put right, it leaves the list, its figures as they were until then. `p2_0_journal_test.dart` now states this for the kept book's record of each shape (ten tests, none skipped); `test/app/review_page_test.dart`, `test/app/review_list_test.dart` (each shape put right in 記一筆).
+- Book step 9 (`old_shapes_step.dart`) puts JRN-01, 02 and 05 right by itself where a rate of the record's very day is kept (the worth at home, what arrived; a foreign fee taken out as spending of its own under the fee's category), and moves JRN-09's records to the archived account 找不到的帳戶, made once; what it did is kept on the setting shelf (`autoFixes`) and shown under 已自動補上，請確認 for 30 days. The journal stays in parity: `test/core/ledger/persistence/old_shapes_step_test.dart`.
+
 ## fixed in KD-1
 
 - ENT-05 (4.2): picking a merchant brings its last account and category only where the person has not picked them on this tab (`ComposeForm.pickAccount`, used by the account card and a transfer's 轉出; `pickCategory`). `p4_2_forms_test.dart` (an account and category picked stay; nothing picked, the merchant brings both; an account picked through `receiveInto`).
 - ENT-06 (4.2): a transfer opened again previews what each end holds without the transfer itself (and the others written as one with it), so saving it unchanged leaves the balances as they are. `p4_2_forms_test.dart` (99,000 and 3,000 unchanged; changed to 1,500, 98,500 and 3,500; a new transfer still counts against today's balances).
 - F22 (2.5), the silent-failure part: a rate board had but not readable (`Bad board`, `Bad rate`) is written to the diagnostics log as 讀取匯率牌告 (`ErrorSteps.rateBoard`); no board had at all (offline, a server down) is not, as before. `p2_5_market_test.dart` (two tests). The live parse failure itself is still not reproducible offline.
 - DAY-01: won't fix, by design (D107): the week strip of 總覽 and the recurring calendar stay seven across, not scrolled sideways, so under about 376 dp a day cell is narrower than Android's 48 dp. `r15_day_targets_test.dart` now holds D107's floor instead: every target of both places at least 24 by 24 dp (WCAG 2.2, 2.5.8) at 320 and 360 dp; `test/rules/accessibility_test.dart` keeps 48 dp everywhere else.
-- JRN-01–10 still wait for the owner (待決定), each set out with its options and a recommendation in the owner's decision table of KD-1 (JRN決策表). ACC-01, INV-02 and IMP-01 were decided by D154, D156 and D155 (their sections).
+- No known defect is open: JRN-01–10 are listed on 待檢查紀錄 (D153); ACC-01, INV-02 and IMP-01 were decided by D154, D156 and D155 (their sections).
 
 ## fixed in D155
 

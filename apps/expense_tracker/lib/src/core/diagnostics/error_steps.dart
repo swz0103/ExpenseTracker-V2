@@ -168,4 +168,8 @@ abstract final class ErrorSteps {
   static const doubtfulQuote = '可疑的行情';
 
   static const bookOpen = '打開帳本';
+
+  /// A record book step 9 could not read as it put old shapes right
+  /// (D153): left as it is, for the opening to read or set aside.
+  static const oldShapes = '自動修正舊資料';
 }

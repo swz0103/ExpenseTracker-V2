@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/auto_fix.dart';
 import '../models/broker_settings.dart';
 
 /// What the screens may ask of the book's own settings (D146).
@@ -12,6 +13,9 @@ abstract interface class BookSettingsReader {
   /// over once from the phone's old preference.
   bool get brokerKept;
 
+  /// What the book step of D153 put right by itself, oldest first.
+  List<AutoFix> get autoFixes;
+
   /// Told when the settings change, and when the book is read again
   /// (reloaded or reset): never by an entry or any other record, so what
   /// follows the settings does no work when an entry is saved.
@@ -21,9 +25,14 @@ abstract interface class BookSettingsReader {
 /// The settings kept in the book rather than on the phone, so a backup
 /// carries them. Plain state; the ledger decides when a change is kept.
 final class BookSettingsRepository implements BookSettingsReader {
-  BookSettingsRepository({this._broker});
+  BookSettingsRepository({this._broker, List<AutoFix> autoFixes = const []})
+    : _autoFixes = List.unmodifiable(autoFixes);
 
   BrokerSettings? _broker;
+  List<AutoFix> _autoFixes;
+
+  @override
+  List<AutoFix> get autoFixes => _autoFixes;
 
   @override
   BrokerSettings get broker => _broker ?? BrokerSettings.standard;
@@ -40,7 +49,10 @@ final class BookSettingsRepository implements BookSettingsReader {
 
   /// Takes the settings of [other], as when the book is read again.
   /// The ledger tells [changes] once the whole book is taken.
-  void replaceWith(BookSettingsRepository other) => _broker = other._broker;
+  void replaceWith(BookSettingsRepository other) {
+    _broker = other._broker;
+    _autoFixes = other._autoFixes;
+  }
 
   @override
   Listenable get changes => _changes;
