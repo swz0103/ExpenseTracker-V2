@@ -15,13 +15,15 @@ final tradeBookToday = DateTime.utc(2026, 10, 4);
 /// those bookings among the [size]. With [ahead], a buy dated on each of
 /// that many days after today, as an old book could date them (D70),
 /// among the [size] too. With [clock], the ledger's day is
-/// read from it, so a test can turn it.
+/// read from it, so a test can turn it. With [budgets], the book keeps
+/// them.
 Ledger tradeBook({
   int size = 100000,
   int lots = 100,
   int recurring = 0,
   int ahead = 0,
   DateTime Function()? clock,
+  List<Budget> budgets = const [],
 }) {
   final today = tradeBookToday;
   final r = Random(7);
@@ -115,7 +117,7 @@ Ledger tradeBook({
     categories: const [],
     entries: entries,
     holdings: const [],
-    budgets: const [],
+    budgets: budgets,
     recurring: items,
   );
 }
