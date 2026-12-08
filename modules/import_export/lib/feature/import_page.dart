@@ -85,8 +85,21 @@ class _ImportPageState extends State<ImportPage> {
   /// its lines are flagged anew (review 80, 5).
   final _leftAsDoubtful = <int>{};
 
-  /// The lines decided on (D147), by entry id, booked as spending.
-  final _otherWay = <String>{};
+  /// The lines decided on (D147), by their line in the file, booked the
+  /// other way: by line, as [_left], so a read again keeps them (review
+  /// 110, R110-7).
+  final _otherWay = <int>{};
+
+  /// The lines the person ticked, unticked or read the other way
+  /// themselves: kept as decided when the file is read again for another
+  /// 沒填帳戶時 account (review 110, R110-7).
+  final _decided = <int>{};
+
+  /// The ids of [found]'s entries on the lines read the other way.
+  Set<String> _otherWayIn(Import found) => {
+    for (final (i, e) in found.entries.indexed)
+      if (_otherWay.contains(found.lineOf(i))) e.id,
+  };
 
   Color get _color => widget.invoices ? _invoiceColor : _csvColor;
 
@@ -119,8 +132,10 @@ class _ImportPageState extends State<ImportPage> {
 
   /// Reads [_text] again; [keepLeft] keeps the lines the person unticked,
   /// as a flip of the reading does (the same lines, read the other way:
-  /// review 73 #5, by line: review 83, 3).
-  Future<void> _read({bool keepLeft = false}) async {
+  /// review 73 #5, by line: review 83, 3); [keepDecided] keeps every line
+  /// the person decided on, a D147 one read the other way included, as
+  /// another 沒填帳戶時 account reads the same lines (review 110, R110-7).
+  Future<void> _read({bool keepLeft = false, bool keepDecided = false}) async {
     final book = widget.book.importBook();
     final looks = widget.book.looks;
     final reading = ++_reading;
@@ -137,18 +152,23 @@ class _ImportPageState extends State<ImportPage> {
           );
     if (!mounted || reading != _reading) return;
     setState(() {
-      if (keepLeft) {
+      if (keepLeft || keepDecided) {
         _left.removeAll(_leftAsDoubtful);
       } else {
         _left.clear();
       }
       _leftAsDoubtful.clear();
-      _otherWay.clear();
+      if (!keepDecided) {
+        _otherWay.clear();
+        _decided.clear();
+      }
       for (final (i, e) in found.entries.indexed) {
+        final line = found.lineOf(i);
         if (found.doubtful.containsKey(e.id) &&
             !found.ticked.contains(e.id) &&
-            _left.add(found.lineOf(i))) {
-          _leftAsDoubtful.add(found.lineOf(i));
+            !_decided.contains(line) &&
+            _left.add(line)) {
+          _leftAsDoubtful.add(line);
         }
       }
       _found = found;
@@ -216,13 +236,14 @@ class _ImportPageState extends State<ImportPage> {
     );
     if (picked == null || !mounted) return;
     _account = picked;
-    await _read();
+    // The same lines, on another account: every decision kept (R110-7).
+    await _read(keepDecided: true);
   }
 
   /// What is ticked of what was read.
   Import? get _chosen {
     // Each line the person decides on read the way chosen (D147).
-    final found = _found?.readOtherWay(_otherWay);
+    final found = _found?.readOtherWay(_otherWayIn(_found!));
     if (found == null) return null;
     return found.only({
       for (var i = 0; i < found.entries.length; i++)
@@ -293,6 +314,7 @@ class _ImportPageState extends State<ImportPage> {
       final found = _found!;
       final line = found.lineOf(index);
       _leftAsDoubtful.remove(line);
+      _decided.add(line);
       if (ticked) {
         _left.add(line);
         for (final refund in found.refundsOfPlace(index)) {
@@ -309,8 +331,9 @@ class _ImportPageState extends State<ImportPage> {
 
   /// Books the line of [id] the other way, and ticks it (D147).
   void _flipLine(String id, int index) => setState(() {
-    if (!_otherWay.remove(id)) _otherWay.add(id);
     final line = _found!.lineOf(index);
+    if (!_otherWay.remove(line)) _otherWay.add(line);
+    _decided.add(line);
     _left.remove(line);
     _leftAsDoubtful.remove(line);
   });
@@ -397,7 +420,7 @@ class _ImportPageState extends State<ImportPage> {
   /// each entry under its day, the latest first.
   Widget _preview(Import found) {
     final chosen = _chosen!;
-    final shown = found.readOtherWay(_otherWay);
+    final shown = found.readOtherWay(_otherWayIn(found));
     final days = groupByDay(
       shown.entries.indexed,
       (indexed) => indexed.$2.date,
