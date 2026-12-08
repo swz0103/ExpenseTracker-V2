@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -290,7 +292,7 @@ class _LockSplashState extends State<LockSplash>
       backgroundColor: AppColors.paper,
       body: Center(
         child: Semantics(
-          label: '記帳本',
+          label: Words.appName,
           child: AnimatedBuilder(
             animation: opening,
             builder: (context, _) => OpeningMark(t: opening.value),

@@ -1,7 +1,6 @@
 import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:ledger_budgets/model/words.dart';
 import 'package:flutter/material.dart';
-
-import 'package:design/words/status_words.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -132,7 +131,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
         final current = _month == _now;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
-          header: CenterHeader('預算管理', onBack: widget.nav.back),
+          header: CenterHeader(BudgetWords.title, onBack: widget.nav.back),
           children: [
             _MonthRow(
               month: month,
@@ -203,7 +202,7 @@ class _LimitsHeading extends StatelessWidget {
       children: [
         const Expanded(
           child: OneLine(
-            '分類與標籤額度',
+            BudgetWords.limitsHeading,
             style: TextStyle(
               fontSize: TextSize.heading,
               fontWeight: FontWeight.w800,
@@ -211,7 +210,7 @@ class _LimitsHeading extends StatelessWidget {
           ),
         ),
         Text(
-          current ? '${StatusWords.over}、${StatusWords.near}的排前面' : '$month 月',
+          current ? BudgetWords.overFirst : BudgetWords.monthName(month),
           style: mutedSmall,
         ),
       ],
@@ -231,14 +230,14 @@ class _AddLimitCard extends StatelessWidget {
     color: AppColors.faint,
     amount: 0.22,
     onTap: onTap,
-    label: '為分類或標籤設定額度',
+    label: BudgetWords.addLimitLabel,
     padding: const EdgeInsets.symmetric(vertical: Space.s6),
     child: const Column(
       children: [
         GlyphIcon(Glyph.add, size: 24, color: AppColors.accent),
         SizedBox(height: Space.s2),
         Text(
-          '分類或標籤',
+          BudgetWords.addLimit,
           style: TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w800,
@@ -296,7 +295,7 @@ class _MonthRow extends StatelessWidget {
       overflowAlignment: OverflowBarAlignment.end,
       children: [
         ReadAsButton(
-          label: '$month 月，選月份',
+          label: BudgetWords.pickMonth(month),
           onTap: onPick,
           child: InkWell(
             onTap: onPick,
@@ -309,7 +308,7 @@ class _MonthRow extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    '$month 月',
+                    BudgetWords.monthName(month),
                     style: const TextStyle(
                       fontSize: TextSize.big,
                       fontWeight: FontWeight.w800,
@@ -342,7 +341,7 @@ class _MonthRow extends StatelessWidget {
                   radius: Radii.largeIncreased,
                 ),
                 child: const Text(
-                  '回到本月',
+                  BudgetWords.backToThisMonth,
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
@@ -404,16 +403,16 @@ class _Main extends StatelessWidget {
           Text.rich(
             TextSpan(
               children: [
-                const TextSpan(text: '已用 '),
+                const TextSpan(text: BudgetWords.used),
                 TextSpan(
                   text: book.money(spent),
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 TextSpan(
                   text:
-                      ' / 總預算 ${book.money(total)}'
-                      '${carried > 0 ? '（含上月剩 ${book.money(carried)}）' : ''}'
-                      '${current ? '' : ' · 已結束'}',
+                      '${BudgetWords.ofTotal(book.money(total))}'
+                      '${carried > 0 ? BudgetWords.withCarried(book.money(carried)) : ''}'
+                      '${current ? '' : BudgetWords.ended}',
                 ),
               ],
             ),
@@ -425,7 +424,10 @@ class _Main extends StatelessWidget {
           if (current)
             _dayMarks(passed, days)
           else if (whole.carry && left > 0)
-            Text('剩下的 ${book.money(left)} 已加到 $next 月', style: mutedSmall),
+            Text(
+              BudgetWords.carriedTo(book.money(left), next),
+              style: mutedSmall,
+            ),
         ],
       ),
     );
@@ -443,7 +445,7 @@ class _Main extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${current ? '本月' : '$month 月'}${book.looks.lead(status)}',
+                '${BudgetWords.monthOf(month, current: current)}${book.looks.lead(status)}',
                 style: TextStyle(
                   fontSize: TextSize.body,
                   fontWeight: FontWeight.w800,
@@ -469,7 +471,7 @@ class _Main extends StatelessWidget {
           color: AppColors.white,
           borderRadius: BorderRadius.circular(Radii.large),
           child: IconButton(
-            tooltip: '改總預算',
+            tooltip: BudgetWords.editTotal,
             onPressed: onEdit,
             icon: const GlyphIcon(
               Glyph.edit,
@@ -489,7 +491,7 @@ class _Main extends StatelessWidget {
         Text('$month/1', style: mutedSmall),
         const Spacer(),
         Text(
-          '今天 $month/$passed',
+          BudgetWords.today(month, passed),
           style: const TextStyle(
             fontSize: TextSize.small,
             fontWeight: FontWeight.w800,
@@ -534,7 +536,9 @@ class _NoBudget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 OneLine(
-                  '${current ? '本月' : '$month 月'}花了',
+                  BudgetWords.spentIn(
+                    BudgetWords.monthOf(month, current: current),
+                  ),
                   style: const TextStyle(
                     fontSize: TextSize.small,
                     fontWeight: FontWeight.w800,
@@ -561,7 +565,7 @@ class _NoBudget extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Space.s4),
             ),
             child: const Text(
-              '設定預算',
+              BudgetWords.setBudget,
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
           ),

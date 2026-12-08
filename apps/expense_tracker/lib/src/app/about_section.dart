@@ -1,3 +1,5 @@
+import '../core/messages/diagnostics_messages.dart';
+
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
@@ -83,7 +85,10 @@ class AboutSection extends StatelessWidget {
     final backupManager = services.backupManager;
     if (backupManager == null) return _copy(context);
     try {
-      final saved = await backupManager.exportFile('記帳本-診斷紀錄.txt', _report);
+      final saved = await backupManager.exportFile(
+        diagnosticsReportName,
+        _report,
+      );
       if (context.mounted && saved) showNote(context, '已下載診斷紀錄');
     } on Object catch (error) {
       ErrorLog.instance.record('下載診斷紀錄', error);

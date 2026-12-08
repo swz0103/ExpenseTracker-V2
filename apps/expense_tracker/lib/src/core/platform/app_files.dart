@@ -55,7 +55,9 @@ abstract final class AppFiles {
   /// (res/xml/backup_rules.xml, data_extraction_rules.xml).
   static const cloud = 'cloud';
 
-  /// The encrypted copy of the ledger in [cloud].
+  /// The encrypted copy of the ledger in [cloud]. A mark, not
+  /// `Words.appName`: the copies already taken carry it, so it stays as
+  /// it is whatever the app is called.
   static const cloudCopy = '記帳本.etbk';
 
   /// The backup waiting for the background job (`Outbox`), with

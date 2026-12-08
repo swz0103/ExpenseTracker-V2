@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ledger_budgets/model/words.dart';
 
 import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
@@ -46,22 +47,25 @@ class BudgetPaceCard extends StatelessWidget {
     switch (book.service.pace(spent, total, year, month)) {
       case PastPace(:final days, :final perDay, :final saved):
         final daily = book.money(perDay);
-        final against = '${saved >= 0 ? '省' : '超'} ${book.money(saved.abs())}';
+        final against = BudgetWords.savedOrOver(
+          book.money(saved.abs()),
+          saved: saved >= 0,
+        );
         return CardGrid(gap: 10, fit: _Figure.fitOf([daily, against]), [
           _Figure(
             glyph: Glyph.cash,
             color: AppColors.positive,
-            label: '平均每天花',
+            label: BudgetWords.averagePerDay,
             value: daily,
-            sub: '$month 月 ${countOf(days, CountUnit.days)}',
+            sub: BudgetWords.monthDays(month, countOf(days, CountUnit.days)),
           ),
           _Figure(
             glyph: Glyph.calendar,
             color: AppColors.accent,
-            label: '跟預算比',
+            label: BudgetWords.againstBudget,
             value: against,
             valueColor: saved >= 0 ? AppColors.accent : AppColors.negative,
-            sub: '用了 ${wholePercent(spent, total)}',
+            sub: BudgetWords.usedPercent(wholePercent(spent, total)),
           ),
         ]);
       case final CurrentPace pace:
@@ -73,21 +77,21 @@ class BudgetPaceCard extends StatelessWidget {
           _Figure(
             glyph: Glyph.cash,
             color: AppColors.positive,
-            label: '每天可以花',
+            label: BudgetWords.perDayLeft,
             value: daily,
-            sub: '剩 ${countOf(pace.daysLeft, CountUnit.days)}',
+            sub: BudgetWords.daysLeft(countOf(pace.daysLeft, CountUnit.days)),
           ),
           _Figure(
             glyph: Glyph.calendar,
             color: over ? AppColors.negative : AppColors.accent,
-            label: '月底預估',
+            label: BudgetWords.monthEnd,
             value: end,
             valueColor: over ? AppColors.negative : null,
             sub: heading == null
-                ? '第 ${BudgetService.forecastFrom} 天起估算'
+                ? BudgetWords.forecastFrom(BudgetService.forecastFrom)
                 : over
-                ? '會超 ${book.money(heading - total)}'
-                : '約剩 ${book.money(total - heading)}',
+                ? BudgetWords.willOver(book.money(heading - total))
+                : BudgetWords.aboutLeft(book.money(total - heading)),
           ),
         ]);
     }

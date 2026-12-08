@@ -418,4 +418,44 @@ void main() {
       expect(found.entries.single.group, isNot('T'));
     });
   });
+
+  // Review 101, R101-3: the import leaves the book's rules of a transfer
+  // to the book, and a line it refuses is told in the book's words, as
+  // the composer tells it.
+  test('a card transfer, a card payment with a fee and a foreign transfer '
+      "with a fee are refused in the book's words", () {
+    final ledger = ledgerOf(
+      today: day(2026, 10, 20),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 0),
+        Account('usd', '美元帳戶', AccountKind.bank, 0, currency: 'USD'),
+        Account('usd2', '美元現鈔', AccountKind.cash, 0, currency: 'USD'),
+        Account('card', '信用卡', AccountKind.card, 0, closingDay: 20, dueDay: 5),
+      ],
+    );
+    final book = importBookOf(ledger);
+    final found = importCsv(
+      book,
+      // Exception to glossary: the file format's columns.
+      '日期,類型,金額,帳戶,轉入帳戶,手續費\n'
+      '2026-10-03,轉帳,100,信用卡,銀行,\n'
+      '2026-10-03,轉帳,100,銀行,信用卡,5\n'
+      '2026-10-03,轉帳,100,美元帳戶,美元現鈔,5\n',
+      fallback: 'bank',
+    );
+    expect(found.entries, isEmpty);
+    expect(found.problems, [
+      '第 2 行：信用卡不能轉出，請記成支出',
+      '第 3 行：繳卡費不記手續費，請另記一筆支出',
+      '第 4 行：外幣帳戶轉出時不能記手續費',
+    ]);
+    expect(found.problems, [
+      for (final (line, issue) in const [
+        (2, CardTransferOut()),
+        (3, CardPaymentFee()),
+        (4, ForeignTransferFee()),
+      ])
+        '第 $line 行：${book.explain(issue)}',
+    ]);
+  });
 }

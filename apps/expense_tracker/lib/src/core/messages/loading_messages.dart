@@ -85,13 +85,13 @@ const upgradeHeldConfirmAction = '仍要升級';
 
 /// The app could not start at all; what failed is in the diagnostics it
 /// copies, never said on the page (D84).
-const startFailedTitle = '記帳本無法啟動';
+const startFailedTitle = '${Words.appName}無法啟動';
 const startFailedBody = '啟動時發生問題，資料沒有被改動。可以再試一次；如果一直無法啟動，可以複製診斷資料回報問題。';
 const startFailedCopy = '複製診斷資料';
 const startFailedCopied = '已複製診斷資料';
 
 /// The name of the diagnostics file of an opening.
-const openingReportName = '記帳本-打開診斷.txt';
+const openingReportName = '${Words.fileNameStart}打開診斷.txt';
 
 /// The diagnostics of an opening, to export: which rows were set aside
 /// and why, or what stopped the book opening ([failure], already cleaned
@@ -102,7 +102,7 @@ String openingReport({
   String? failure,
   String log = '',
 }) => [
-  '記帳本 打開診斷',
+  '${Words.appName} 打開診斷',
   if (failure != null) '無法打開：$failure',
   if (rows.isNotEmpty) '隔離的資料：${rows.length} 筆',
   for (final row in rows)

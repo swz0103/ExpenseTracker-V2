@@ -310,15 +310,6 @@ abstract final class ImportLineWords {
   /// A transfer with no 轉入帳戶.
   static const transferInto = '轉帳要填轉入帳戶';
 
-  /// A transfer out of a card.
-  static const cardTransfer = '信用卡不能轉出，請記成支出';
-
-  /// A card's payment with a fee.
-  static const cardPaymentFee = '繳卡費不能有手續費';
-
-  /// A fee on a transfer out of a foreign account.
-  static const foreignFee = '外幣帳戶轉出不能記手續費';
-
   /// A trade with no stock code.
   static const code = '投資要填股票代號';
 
@@ -339,6 +330,11 @@ String unreadableColumnWords(String column, String why) => '$column看不懂：$
 /// person is told (review 100, R100-4).
 const exportCopyStep = '複製匯出檔';
 const exportCopyFailedWords = '複製失敗';
+
+/// What a download of an export that failed is recorded as, and what the
+/// person is told (review 91, R91-1).
+const exportDownloadStep = '下載匯出檔';
+const exportFailedWords = '匯出失敗';
 
 /// What the preview asks of a file with no 類型 column, before anything
 /// is read (D155), and its two answers.
@@ -376,3 +372,79 @@ const importUntypedCautionWords = '這個檔案大多是負數，正數可能是
 
 /// What the error log names a failure to read an import file by.
 const importReadingWhatWords = '讀取匯入檔';
+
+/// The words of 匯入與匯出's card and its sheet of 匯出多少 (review 101,
+/// R101-2).
+abstract final class ExportWords {
+  static const exportHead = '匯出';
+  static const exportCsv = '匯出 CSV';
+  static const exportHint = '一個月或全部，選好再匯出';
+  static const importHead = '匯入';
+  static const csvFile = 'CSV 檔案';
+  static const csvFileDetail = '別的 App 匯出的';
+  static const invoices = '電子發票';
+  static const invoicesDetail = '掃載具或 QR';
+
+  /// The name of an export's file, by what it holds: 「記帳本-2026-11.csv」.
+  static String fileName(String what) => '${Words.fileNameStart}$what.csv';
+
+  /// What an export of every entry holds, and its choice.
+  static const all = '全部';
+
+  /// What was exported, after 已複製 or 已下載: 「 12 筆紀錄的 CSV」.
+  static String what(String count) => ' $count紀錄的 CSV';
+  static String copied(String what) => '已複製$what';
+  static String downloaded(String what) => '已下載$what';
+
+  // 匯出多少.
+  static const howMuch = '匯出多少';
+  static const thisMonth = '這個月';
+  static const thisYear = '今年';
+  static const custom = '自訂';
+  static String month(int month) => '$month 月';
+
+  /// This year's months up to [month]: 「1–11 月」, or 「1 月」 in January.
+  static String yearTo(int month) => month == 1 ? '1 月' : '1–$month 月';
+  static String entries(String count) => '$count 筆';
+  static const pickDays = '選日期';
+  static const from = '從';
+  static const to = '到';
+  static const fromWhen = '從哪天';
+  static const toWhen = '到哪天';
+  static String export(String count) => '匯出 $count 筆';
+}
+
+/// The words of the import page: how a file comes in, its example, and
+/// what was read of it (review 101, R101-2).
+abstract final class ImportPageWords {
+  static const importInvoices = '匯入電子發票';
+  static const importCsv = '匯入 CSV';
+  static const clipboardEmpty = '剪貼簿是空的';
+  static const paste = '貼上';
+  static const pickFile = '選檔案';
+  static const example = '範例';
+
+  /// An e-invoice export's lines, as the example shows them.
+  static const invoiceExample =
+      'M|手機條碼|…|2026/11/03|…|全聯|AB12345678|268|開立\n'
+      'D|AB12345678|1|鮮奶 2 瓶';
+
+  /// A CSV's lines, as the example shows them.
+  static const csvExample =
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-11-03,支出,268,現金,飲食,全聯';
+
+  // The account lines with none are put on, or invoices paid from.
+  static const payFromAsk = '用哪個帳戶付款';
+  static const payFrom = '付款帳戶';
+  static const fallback = '沒填帳戶時';
+  static const fallbackTo = '沒填帳戶時記到';
+
+  // What was read.
+  static const read = '讀到';
+  static String totals(Iterable<String> figures) => '合計 ${figures.join('、')}';
+  static String skipped(int lines) => '略過 $lines 行 ⓘ';
+  static String transferTo(String account) => '轉到 $account';
+  static String importCount(String count) => '匯入 $count';
+  static const noneTicked = '沒有勾選的紀錄';
+}

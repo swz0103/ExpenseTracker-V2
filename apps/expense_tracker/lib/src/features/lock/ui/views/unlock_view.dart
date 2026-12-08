@@ -318,7 +318,7 @@ class _UnlockViewState extends State<UnlockView>
   Widget _name() => ConstrainedBox(
     constraints: BoxConstraints(minHeight: _nameBox),
     child: Text(
-      '記帳本',
+      Words.appName,
       style: TextStyle(
         fontSize: TextSize.large,
         fontWeight: FontWeight.w700,

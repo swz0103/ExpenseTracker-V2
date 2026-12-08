@@ -930,7 +930,6 @@ final class ImportReader {
     final to = _accountNamed(into, currency: arrived);
     if (_currencyRefused(to, arrived) case final why?) return why;
     final target = _account(to);
-    if (from.kind == AccountKind.card) return ImportLineWords.cardTransfer;
     final (charged, feeProblem) = readCellAmount(
       book,
       cell,
@@ -941,10 +940,9 @@ final class ImportReader {
         : readCellAmount(book, cell, ExchangeColumn.received, target.currency);
     if (feeProblem ?? receivedProblem case final why?) return why;
     final fee = charged ?? 0;
-    if (target.kind == AccountKind.card && fee > 0) {
-      return ImportLineWords.cardPaymentFee;
-    }
-    if (fee > 0 && from.foreign) return ImportLineWords.foreignFee;
+    // A card's transfer out, a fee on a card's payment or on a foreign
+    // transfer: refused by the book's rules when the line is checked as
+    // typed in, in their words (review 101, R101-3).
     // Into a loan, interest, as the composer books it (review 62, 7).
     final interest = fee > 0 && target.kind == AccountKind.loan
         ? loanInterestAmong(

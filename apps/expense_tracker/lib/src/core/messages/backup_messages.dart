@@ -52,7 +52,8 @@ abstract final class BackupWords {
 
   /// The folder on Google Drive the backups go into, and how the names of
   /// the backups in the phone's folder start: the person sees both, and
-  /// the backups already there carry them (`BackupRules`).
+  /// the backups already there carry them (`BackupRules`). Marks, not
+  /// [Words.appName]: they stay as they are whatever the app is called.
   static const driveFolder = '記帳本備份';
   static const phoneNameStart = '記帳本-';
 

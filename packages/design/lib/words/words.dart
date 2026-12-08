@@ -3,6 +3,18 @@
 /// on a panel, and the names of what a book holds. A page writes
 /// `Words.income`, never '收入' itself (`design_rules_test`).
 abstract final class Words {
+  /// The app's name, as people see it (review 101, R101-9).
+  ///
+  /// Marks that files, folders and events already carry are written out
+  /// apart, and must stay as they are whatever the app is called:
+  /// `ReminderMessages.calendarMark`, `AppFiles.cloudCopy`,
+  /// `BackupWords.driveFolder` and `BackupWords.phoneNameStart`.
+  static const appName = '記帳本';
+
+  /// How the name of a file the app writes for people starts, before
+  /// what it holds: 「記帳本-2026-11.csv」.
+  static const fileNameStart = '$appName-';
+
   // The kinds of money.
   static const income = '收入';
   static const expense = '支出';
