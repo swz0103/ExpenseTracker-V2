@@ -360,3 +360,19 @@ String importUntypedOtherWords(UntypedReading reading) =>
       UntypedReading.income => UntypedReading.spending,
       UntypedReading.spending => UntypedReading.income,
     })}';
+
+/// Why the preview asks about a line with no 類型 the book already holds
+/// the other way round (review 110, R110-2): likely this file read before
+/// with the other answer. Unticked, for the person to decide.
+const importOtherWayInBookWords = '帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過';
+
+/// What the import's card says while the question of a file with no 類型
+/// waits: its [lines], none read yet (review 110, R110-4).
+String importUntypedWaitingWords(int lines) => '$lines 行，先回答下面的問題';
+
+/// Under 正數是支出, for a file whose amounts are mostly negative: likely
+/// the other answer (review 110, R110-6).
+const importUntypedCautionWords = '這個檔案大多是負數，正數可能是收入';
+
+/// What the error log names a failure to read an import file by.
+const importReadingWhatWords = '讀取匯入檔';

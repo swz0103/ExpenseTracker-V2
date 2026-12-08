@@ -147,7 +147,7 @@
     "modules/budgets/lib/feature/budgets_pace.dart": 12,
     "modules/budgets/lib/feature/budgets_page.dart": 22,
     "modules/import_export/lib/feature/import_export_card.dart": 33,
-    "modules/import_export/lib/feature/import_page.dart": 21
+    "modules/import_export/lib/feature/import_page.dart": 20
   },
   "C1-tests-exist": {},
   "D2-no-part": {},

@@ -33,6 +33,8 @@ final class Import {
     this.lines = const [],
     this.untyped = false,
     this.reading,
+    this.waiting = 0,
+    this.untypedMostlyNegative = false,
   });
 
   final List<Entry> entries;
@@ -84,6 +86,7 @@ final class Import {
       signs: signs,
       untyped: untyped,
       reading: reading,
+      untypedMostlyNegative: untypedMostlyNegative,
       lines: lines,
       held: held,
       marking: marking,
@@ -108,6 +111,16 @@ final class Import {
   /// What the positive amounts of an [untyped] file were read as; null
   /// until the person says.
   final UntypedReading? reading;
+
+  /// The lines of an [untyped] file waiting for that answer, none read
+  /// yet: what the preview says in place of 讀到 0 筆 (review 110,
+  /// R110-4).
+  final int waiting;
+
+  /// Whether the amounts of the lines with no 類型 of an [untyped] file
+  /// are mostly negative, as D139 counts a signed file: an answer of
+  /// spending is then likely the wrong way round (review 110, R110-6).
+  final bool untypedMostlyNegative;
 
   /// What the preview says of [signs]; null for a file with no 支出.
   String? get signsWords => switch (signs) {
@@ -217,6 +230,7 @@ final class Import {
       signs: signs,
       untyped: untyped,
       reading: reading,
+      untypedMostlyNegative: untypedMostlyNegative,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
       held: {for (final e in chosen) e.id: ?held[e.id]},
       marking: [
