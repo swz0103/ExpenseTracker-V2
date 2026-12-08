@@ -6,14 +6,24 @@ name: Gradle locks
 # artifact `gradle-lockfiles`, and fails while they differ from the ones
 # committed, so a run on a branch says whether its locks are current.
 #
-# It runs on a pull request that changes the Android build or the app's
-# Dart dependencies (a Dependabot one too), and by hand (Actions › Gradle
-# locks › Run workflow) once this file is on main: download the
-# artifact, unzip it into apps/expense_tracker/android and commit what
-# changed. GitHub runs a workflow by hand only from the default branch,
-# so the pull request is what reaches a branch before it is merged. The first run, before any lockfile is committed, fails by
-# design: every lockfile is new. Until then android.yml's builds check
-# nothing (Gradle checks a lockfile only once it exists).
+# It runs on a pull request that changes the Android build, the app's
+# Dart dependencies (a Dependabot one too) or any workflow, and by hand
+# (Actions › Gradle locks › Run workflow) once this file is on main:
+# download the artifact, unzip it into apps/expense_tracker/android and
+# commit what changed. GitHub runs a workflow by hand only from the
+# default branch, so the pull request is what reaches a branch before it
+# is merged.
+#
+# Any workflow, because the workflows pin the Flutter SDK
+# (`flutter-version`, the same in every one; flutter_pin_test.dart in
+# tooling/architecture_checks keeps them equal): the engine itself is
+# left out of the locks, but the libraries its Android embedding brings
+# (androidx.window, androidx.fragment, ...) are locked, so a Flutter bump
+# needs fresh lockfiles (R114-4).
+#
+# The first run, before any lockfile is committed, fails by design: every
+# lockfile is new. Until then android.yml's builds check nothing (Gradle
+# checks a lockfile only once it exists).
 #
 # It reads the repository and writes nothing back: the lockfiles leave
 # only as the artifact, to be reviewed and committed like any change.
@@ -23,7 +33,7 @@ on:
     paths:
       - 'apps/expense_tracker/android/**'
       - 'apps/expense_tracker/pubspec.lock'
-      - '.github/workflows/gradle-locks.yml'
+      - '.github/workflows/*.yml'
 
 permissions:
   contents: read

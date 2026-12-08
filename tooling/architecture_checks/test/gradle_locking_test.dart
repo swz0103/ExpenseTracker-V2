@@ -6,8 +6,9 @@ import 'package:yaml/yaml.dart';
 
 /// The Android build's Gradle dependency locking (CI-1) stays in place:
 /// the app's release and debug runtime classpaths and the buildscripts are
-/// locked, the lockfiles are written by a workflow run by hand that also
-/// reports drift, and the builds CI runs check them, never rewrite them
+/// locked, the lockfiles are written by a workflow that runs on the pull
+/// requests that can change them (or by hand) and reports drift, and the
+/// builds CI runs check them, never rewrite them
 /// (android/app/build.gradle.kts says how it works).
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));
@@ -119,7 +120,9 @@ void main() {
       containsAll([
         'apps/expense_tracker/android/**',
         'apps/expense_tracker/pubspec.lock',
-        '.github/workflows/gradle-locks.yml',
+        // Every workflow, so a Flutter bump (flutter_pin_test.dart) and a
+        // change to this workflow itself are checked too (R114-4).
+        '.github/workflows/*.yml',
       ]),
       reason: 'a change to the Android build is checked against its locks',
     );

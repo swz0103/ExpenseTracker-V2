@@ -58,6 +58,8 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`，`pubspec.yam
 
 `compileSdk`、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不再跟著 Flutter 預設浮動。沒有 `android/key.properties` 時，release 的 APK 與 Bundle 建置會失敗並說明原因；要建 debug 簽章的 release（CI 就是，之後由 `sign` 換簽章）要明確加 `-PallowDebugSignedRelease=true`。
 
+Android 函式庫的版本鎖在 Gradle lockfile（`android/app/gradle.lockfile` 與 buildscript 的 lockfile，CI-1，做法寫在 `build.gradle.kts`）。lockfile 由 `gradle-locks.yml` 產生：改到 Android 建置、App 的 `pubspec.lock` 或任何工作流程的 PR 都會自動跑，也可以手動執行；它把新的 lockfile 存成 artifact，與已提交的不同就失敗，下載後解壓到 `apps/expense_tracker/android` 再提交。Flutter 引擎本身（`io.flutter:*`）不鎖，但它的 Android embedding 帶進來的函式庫（`androidx.window`、`androidx.fragment` 等）有鎖，所以升級 Flutter（各工作流程的 `flutter-version`，必須全部相同，由 `tooling/architecture_checks/test/flutter_pin_test.dart` 檢查）也要一起更新 lockfile。
+
 ## 桌面小工具
 
 「記一筆」（`QuickWidget.kt`）只有按鈕。「本月概況」（`SummaryWidget.kt`）顯示 App 寫在 `filesDir/widget.json` 的文字（`lib/src/features/overview/model/home_widget.dart`：帳本變動後 1 秒、或改了設定時重寫，再經 `refreshWidgets` 通知小工具），自己不讀帳本，所以帳本鎖著也能顯示。選「只顯示百分比」時檔案裡只有百分比；選「不顯示數字」時檔案刪除。每 3 小時重畫一次，月份不是這個月就請使用者打開 App。`widget.json` 不進雲端備份也不隨裝置轉移；`WidgetViewTest.kt` 驗證顯示規則。

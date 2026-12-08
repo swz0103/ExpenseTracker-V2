@@ -155,15 +155,21 @@ flutter {
 // the lockfile does not list, fails. The lockfiles are written where the
 // Flutter engine's own Maven repository can be reached, by
 // .github/workflows/gradle-locks.yml (on a pull request that changes the
-// Android build, a Dependabot one too, or by hand), which keeps them
+// Android build, a Dependabot one too, or any workflow, or by hand), which
+// keeps them
 // as an artifact to commit and fails while they differ from the committed
 // ones. tooling/architecture_checks/test/gradle_locking_test.dart keeps
 // this set-up in place.
 //
 // Left out of the locks:
-// - io.flutter:*, the engine (libflutter.so, the embedding): its version
-//   is the engine's commit, set by the Flutter SDK the workflows pin, and
-//   which architectures come depends on --target-platform.
+// - io.flutter:*, the engine's own artifacts (libflutter.so, the
+//   embedding): their version is the engine's commit, set by the Flutter
+//   SDK the workflows pin, and which architectures come depends on
+//   --target-platform. The libraries the embedding depends on
+//   (androidx.window, androidx.fragment, androidx.tracing, relinker, ...)
+//   are locked like any other, so a Flutter SDK bump needs fresh
+//   lockfiles: gradle-locks.yml runs on any workflow change, which is
+//   where the SDK is pinned (R114-4).
 // - -PlenientDependencyLocks=true: the emulator workflow adds
 //   integration_test to the debug build on purpose (emulator.yml), which
 //   brings test libraries no lockfile lists; it only warns there.
