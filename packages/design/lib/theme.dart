@@ -291,6 +291,10 @@ const mutedTiny = TextStyle(fontSize: TextSize.tiny, color: AppColors.muted);
 /// Words in the quiet colour at the size around them.
 const mutedText = TextStyle(color: AppColors.muted);
 
+/// How strongly a row drawn in its own colours is drawn once set aside,
+/// such as a record looked at on 待檢查紀錄 (D161).
+const setAsideOpacity = 0.5;
+
 /// A field's hint, fainter than words typed.
 const hintText = TextStyle(color: AppColors.faint);
 

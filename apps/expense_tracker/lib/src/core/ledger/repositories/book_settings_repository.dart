@@ -47,6 +47,20 @@ final class BookSettingsRepository implements BookSettingsReader {
     return true;
   }
 
+  /// Marks each of [fixes] seen (D161); those it marked, none when each
+  /// was seen already or is not kept.
+  List<AutoFix> markSeen(Iterable<AutoFix> fixes) {
+    final marked = [
+      for (final f in _autoFixes)
+        if (!f.seen && fixes.any(f.sameFix)) f,
+    ];
+    if (marked.isEmpty) return const [];
+    _autoFixes = List.unmodifiable([
+      for (final f in _autoFixes) marked.contains(f) ? f.asSeen : f,
+    ]);
+    return marked;
+  }
+
   /// Takes the settings of [other], as when the book is read again.
   /// The ledger tells [changes] once the whole book is taken.
   void replaceWith(BookSettingsRepository other) {

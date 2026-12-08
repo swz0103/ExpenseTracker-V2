@@ -5,6 +5,7 @@ import '../../../diagnostics/error_steps.dart';
 import '../../models/auto_fix.dart';
 import '../../models/broker_settings.dart';
 import '../record_version.dart';
+import '../write_batch.dart';
 import 'record_fields.dart';
 import 'row_decoding.dart';
 
@@ -68,7 +69,9 @@ BrokerSettings? brokerSettingsKept(String? body) {
   }
 }
 
-/// [fixes] as the row of [autoFixSettingId] keeps them.
+/// [fixes] as the row of [autoFixSettingId] keeps them; `seen` written
+/// only of a fix seen (D161), so a version before it reads the row as it
+/// did.
 String autoFixesBody(List<AutoFix> fixes) => jsonEncode({
   'id': autoFixSettingId,
   'fixes': [
@@ -79,13 +82,15 @@ String autoFixesBody(List<AutoFix> fixes) => jsonEncode({
         'on': f.on.toIso8601String().substring(0, 10),
         'made': ?f.made,
         'from': ?f.from,
+        if (f.seen) 'seen': true,
       },
   ],
   '_v': recordVersion,
 });
 
 /// What the row [body] of [autoFixSettingId] keeps; none for no row, and
-/// a fix that cannot be read is left out.
+/// a fix that cannot be read is left out. A fix kept before D161, or by a
+/// version without 看過了, is not seen.
 List<AutoFix> autoFixesKept(String? body) {
   if (body == null) return const [];
   final json = readableRecord(body);
@@ -106,9 +111,31 @@ List<AutoFix> autoFixesKept(String? body) {
               on: day,
               made: _textOrNull(f['made']),
               from: _textOrNull(f['from']),
+              seen: f['seen'] == true,
             ),
   ];
 }
 
 /// [value] when it is text, else null.
 String? _textOrNull(Object? value) => value is String ? value : null;
+
+/// The row [body] of [autoFixSettingId] with each fix that is one of
+/// [seen] kept seen (D161); the others as they were, a fix seen stays
+/// seen. Read off the row as kept, not the ledger's copy, so a fix written
+/// since by a book step is not lost.
+String autoFixesSeenBody(String? body, List<AutoFix> seen) => autoFixesBody([
+  for (final f in autoFixesKept(body)) seen.any(f.sameFix) ? f.asSeen : f,
+]);
+
+/// The rows of [settingShelf] [batch] changes, by id, each made from the
+/// row kept before it (null for none), at [at] (ms since the epoch): the
+/// broker's terms (D146), and the fixes the person said 看過了 of (D161).
+List<(String, String Function(String? kept))> settingRowsOf(
+  WriteBatch batch,
+  int at,
+) => [
+  if (batch.broker case final broker?)
+    (brokerSettingId, (kept) => brokerSettingsBody(broker, kept, at)),
+  if (batch.seenFixes case final seen when seen.isNotEmpty)
+    (autoFixSettingId, (kept) => autoFixesSeenBody(kept, seen)),
+];

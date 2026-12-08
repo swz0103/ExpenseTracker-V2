@@ -870,10 +870,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       after.add(() => _noteNames(collection.name, id, null));
       yield null;
     }
-    if (batch.broker case final broker?) {
-      mayChange(settingShelf, brokerSettingId);
-      final kept = _store.row(settingShelf, brokerSettingId)?.body;
-      put(settingShelf, brokerSettingId, brokerSettingsBody(broker, kept, at));
+    // The book's settings, each from its row as kept, in this same write.
+    for (final (id, body) in settingRowsOf(batch, at)) {
+      mayChange(settingShelf, id);
+      put(settingShelf, id, body(_store.row(settingShelf, id)?.body));
       yield null;
     }
     for (final MapEntry(key: tab, value: json) in batch.drafts.entries) {

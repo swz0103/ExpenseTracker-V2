@@ -51,11 +51,23 @@ class ReviewPage extends StatelessWidget {
             RuleHead(
               '${ReviewMessages.toFixHead}（${ReviewMessages.countPill(list.toFix.length)}）',
             ),
-            for (final item in list.toFix) _item(context, item),
+            for (final item in list.toFix)
+              _item(
+                context,
+                item,
+                onSeen: item.canBeSeen ? () => _see(item.fixes) : null,
+              ),
           ],
           if (list.autoFixed.isNotEmpty) ...[
             RuleHead(
               '${ReviewMessages.autoFixedHead}（${ReviewMessages.countPill(list.autoFixed.length)}）',
+              trailing: list.toCheck == 0
+                  ? null
+                  : SmallLink(
+                      ReviewMessages.seen,
+                      () => _see(list.autoFixedToSee),
+                      key: Keys.reviewSeenAll,
+                    ),
             ),
             const Padding(
               padding: EdgeInsets.only(bottom: Space.s2),
@@ -68,11 +80,17 @@ class ReviewPage extends StatelessWidget {
     },
   );
 
-  Widget _item(BuildContext context, ReviewItem item) => ReviewCard(
-    ledger: ledger,
-    item: item,
-    onOpen: () => _open(context, item),
-  );
+  Widget _item(BuildContext context, ReviewItem item, {VoidCallback? onSeen}) =>
+      ReviewCard(
+        ledger: ledger,
+        item: item,
+        onOpen: () => _open(context, item),
+        onSeen: onSeen,
+      );
+
+  /// Keeps [fixes] seen (D161): their records shown muted, and no longer
+  /// counted in 更多.
+  void _see(List<AutoFix> fixes) => ledger.settingsCommands.markSeen(fixes);
 
   /// Opens [item]'s record in 記一筆, what is wrong said below the form.
   Future<void> _open(BuildContext context, ReviewItem item) async {
@@ -89,22 +107,29 @@ class ReviewPage extends StatelessWidget {
 }
 
 /// One record of 待檢查紀錄: its day and accounts, the record as the lists
-/// show it, what is wrong and what to do.
+/// show it, what is wrong and what to do; muted once the person said
+/// 看過了 of it (D161), with 看過了 beside what to do while [onSeen] is
+/// given.
 class ReviewCard extends StatelessWidget {
   const ReviewCard({
     super.key,
     required this.ledger,
     required this.item,
     required this.onOpen,
+    this.onSeen,
   });
 
   final Ledger ledger;
   final ReviewItem item;
   final VoidCallback onOpen;
 
+  /// Says 看過了 of the record; none where it cannot be said of it alone.
+  final VoidCallback? onSeen;
+
   @override
   Widget build(BuildContext context) {
     final e = item.entry;
+    final seen = item.seen;
     final to = e.to;
     final accounts = [
       ledger.account(e.account).name,
@@ -127,23 +152,38 @@ class ReviewCard extends StatelessWidget {
             Text('${formatYMd(e.date)} · $accounts', style: mutedSmall),
             ExcludeSemantics(
               child: IgnorePointer(
-                child: EntryTile(
-                  ledger: ledger,
-                  entry: e,
-                  divider: false,
-                  onTap: onOpen,
+                child: Opacity(
+                  opacity: seen ? setAsideOpacity : 1,
+                  child: EntryTile(
+                    ledger: ledger,
+                    entry: e,
+                    divider: false,
+                    onTap: onOpen,
+                  ),
                 ),
               ),
             ),
-            Text(item.problem),
+            Text(item.problem, style: seen ? mutedText : null),
             const SizedBox(height: Space.s1),
-            Text(
-              '→ ${item.action}',
-              style: const TextStyle(
-                fontSize: TextSize.small,
-                fontWeight: FontWeight.w700,
-                color: AppColors.accent,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '→ ${item.action}',
+                    style: TextStyle(
+                      fontSize: TextSize.small,
+                      fontWeight: FontWeight.w700,
+                      color: seen ? AppColors.muted : AppColors.accent,
+                    ),
+                  ),
+                ),
+                if (onSeen case final see?)
+                  SmallLink(
+                    ReviewMessages.seen,
+                    see,
+                    key: Keys.reviewSeen(e.id),
+                  ),
+              ],
             ),
           ],
         ),
@@ -152,40 +192,60 @@ class ReviewCard extends StatelessWidget {
   }
 }
 
-/// 更多's way to 待檢查紀錄, shown only while it lists any: its name, how
-/// many records and a line on why to look.
+/// 更多's way to 待檢查紀錄, shown only while it lists any: its name, a
+/// line on why to look and, in red, how many records need the person
+/// ([count], D161). With none to count, the line says how many records
+/// put right by themselves are yet to be checked ([toCheck]), or that all
+/// were looked at, and nothing is red.
 class ReviewEntry extends StatelessWidget {
-  const ReviewEntry({super.key, required this.count, required this.onTap});
+  const ReviewEntry({
+    super.key,
+    required this.count,
+    required this.toCheck,
+    required this.onTap,
+  });
 
   final int count;
+  final int toCheck;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    key: Keys.tool(ReviewMessages.title),
-    padding: const EdgeInsets.only(top: Space.s3),
-    child: GroupBox(
-      onTap: onTap,
-      padding: const EdgeInsets.all(Space.s3),
-      child: Row(
-        children: [
-          const SquareIcon(Glyph.records, AppColors.negative),
-          const SizedBox(width: Space.s3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  ReviewMessages.title,
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(ReviewMessages.moreDetail(count), style: mutedSmall),
-              ],
+  Widget build(BuildContext context) {
+    final counted = count > 0;
+    return Padding(
+      key: Keys.tool(ReviewMessages.title),
+      padding: const EdgeInsets.only(top: Space.s3),
+      child: GroupBox(
+        onTap: onTap,
+        padding: const EdgeInsets.all(Space.s3),
+        child: Row(
+          children: [
+            SquareIcon(
+              Glyph.records,
+              counted ? AppColors.negative : AppColors.muted,
             ),
-          ),
-          Pill(ReviewMessages.countPill(count), color: AppColors.negative),
-        ],
+            const SizedBox(width: Space.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    ReviewMessages.title,
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(switch ((count, toCheck)) {
+                    (> 0, _) => ReviewMessages.moreDetail(count),
+                    (_, > 0) => ReviewMessages.moreToCheck(toCheck),
+                    _ => ReviewMessages.moreAllSeen,
+                  }, style: mutedSmall),
+                ],
+              ),
+            ),
+            if (counted)
+              Pill(ReviewMessages.countPill(count), color: AppColors.negative),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
