@@ -26,6 +26,7 @@ void main() {
     PriceHistory? prices, {
     List<Entry>? bought,
     double? price = 610,
+    bool hidden = false,
   }) => onScreen(
     tester,
     ListView(
@@ -37,6 +38,7 @@ void main() {
           code: '2330',
           average: 520,
           buys: bought ?? buys,
+          hidden: hidden,
         ),
       ],
     ),
@@ -94,6 +96,26 @@ void main() {
     }
     expect(found, isTrue);
     expect(find.textContaining('這幾批'), findsOneWidget);
+  });
+
+  testWidgets('R108-7: with 隱藏金額 on, a buy reads no shares or price', (
+    tester,
+  ) async {
+    final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
+    await open(tester, prices, price: null, hidden: true);
+    final box = tester.getRect(find.byType(CustomPaint).last);
+    var found = false;
+    for (var x = box.left + 2; x < box.right - 46 && !found; x += 2) {
+      for (var y = box.top; y < box.bottom && !found; y += 6) {
+        await tester.tapAt(Offset(x, y));
+        await tester.pump();
+        found = find.textContaining('股').evaluate().isNotEmpty;
+      }
+    }
+    expect(found, isTrue);
+    for (final clear in ['100 股', '200 股', '300 股', '@ 5', '@ 6']) {
+      expect(find.textContaining(clear), findsNothing, reason: clear);
+    }
   });
 
   testWidgets("a month's average stands in until its days are read", (

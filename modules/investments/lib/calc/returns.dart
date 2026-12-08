@@ -12,16 +12,19 @@ import '../model/trade_reads.dart';
 /// The yearly rate at which [flows] (money in positive, money out
 /// negative, by day) come to nothing: the money-weighted return, as
 /// spreadsheets' XIRR gives it. Null when there is no such rate: flows of
-/// one sign only, fewer than two, or all on one day, where no time passed
-/// for a rate to work over (review 98, R98-1: a zero-fee buy valued at
-/// what it cost read 年化 +4950%).
+/// one sign only, fewer than two, or over less than [shortestYearly] from
+/// the first to the last, too short a time for a yearly rate to mean
+/// anything (review 98, R98-1: a zero-fee buy valued at what it cost read
+/// 年化 +4950%; review 108, R108-5: one bought yesterday, up 1%, read
+/// +3,678%). The pages then show 「—」.
 double? xirr(List<(DateTime, int)> flows) {
   if (flows.length < 2) return null;
   if (!flows.any((f) => f.$2 < 0) || !flows.any((f) => f.$2 > 0)) {
     return null;
   }
   final first = flows.map((f) => f.$1).reduce((a, b) => a.isBefore(b) ? a : b);
-  if (flows.every((f) => f.$1.difference(first).inDays == 0)) return null;
+  final last = flows.map((f) => f.$1).reduce((a, b) => a.isAfter(b) ? a : b);
+  if (last.difference(first) < shortestYearly) return null;
   double worth(double rate) {
     var sum = 0.0;
     for (final (day, amount) in flows) {
@@ -50,6 +53,10 @@ double? xirr(List<(DateTime, int)> flows) {
   }
   return (low + high) / 2;
 }
+
+/// The shortest time from the first flow to the last that [xirr] gives a
+/// yearly rate for (R108-5).
+const shortestYearly = Duration(days: 30);
 
 /// A dividend expected in `month`, from what `code` paid a year before.
 typedef DividendGuess = ({
@@ -87,6 +94,11 @@ final class Returns {
   /// and cost are not among the flows).
   /// Only what counts [today] ([countsOn]): a trade an old book dated
   /// later joins on its day, as the holdings take it.
+  /// Everything's is that of every stock an entry names
+  /// ([TradeReads.codes]): a buy, sale or dividend that names no stock (a
+  /// record an old or imported book may hold, flagged `MissingHolding`)
+  /// is not in it, as the holdings' replay leaves it out too (review 101,
+  /// R101-6; noted by review 108, R108-8).
   double? rate({String? code}) =>
       _rates.containsKey(code) ? _rates[code] : (_rates[code] = _rate(code));
 
@@ -150,29 +162,29 @@ final class Returns {
 
   List<DividendGuess> _guessed(Holding h) {
     final since = yearBefore(today);
-    final thisMonth = monthStart(today);
     // Only what counts today: a dividend an old book dated later is not
     // yet paid, so nothing to expect a year on (review 98, R98-3).
     final trades = countedOn(book.tradesOf(h.code), today).toList();
-    // The months up to this one whose cash dividend is already in the book:
-    // their guess is paid, not to come (review 98, R98-2), so 下次 names
-    // what 預計配息 shows next.
-    final paid = {
+    final repeated = _repeated([
       for (final e in trades)
-        if (_isCash(e) && !monthStart(e.date).isAfter(thisMonth))
-          monthStart(e.date),
-    };
+        if (_isCash(e)) e,
+    ]);
     final found = <DividendGuess>[];
     for (final e in trades) {
       if (!_isCash(e) || !e.date.isAfter(since)) continue;
-      // The shares held on its eve in today's shares: a split or a
-      // reduction since changes what a share is paid, not what the
-      // holding is (review 52 #2). Shares given since (配股) still add.
-      final eve = e.date.subtract(const Duration(days: 1));
-      final then = book.sharesOn(h.code, eve);
+      // What it paid a share: over the shares it was paid on, those held
+      // on the ex-date, three to five weeks before the day it is paid and
+      // booked; a trade between the two changes the shares, not the cash
+      // (review 108, R108-6). The book keeps no ex-date, so the day
+      // [exDateLead] before the booking stands in for it. In today's
+      // shares: a split or a reduction since changes what a share is
+      // paid, not what the holding is (review 52 #2). Shares given since
+      // (配股) still add.
+      final then = book.sharesOn(h.code, e.date.subtract(exDateLead));
       if (then <= 0) continue;
+      // Paid again this year: its guess came true (R98-2, R108-2).
+      if (repeated.contains(e)) continue;
       final next = DateTime.utc(e.date.year + 1, e.date.month);
-      if (paid.contains(next)) continue;
       found.add((
         code: h.code,
         name: h.name,
@@ -183,17 +195,59 @@ final class Returns {
     return found;
   }
 
+  /// The cash dividends of [paid] (one stock's) that a later one repeats:
+  /// each paired, oldest first, with the earliest later dividend not yet
+  /// paired that came at least [repeatAfter] after it. One to one, and by
+  /// the days between rather than by calendar month, so a pay day that
+  /// moves into the month before still pairs (review 108, R108-2), and of
+  /// two paid in one month, one booked this year pairs with one only
+  /// (R108-3). A paired dividend's guess for a year on is paid already.
+  static Set<Entry> _repeated(List<Entry> paid) {
+    final byDay = [...paid]..sort((a, b) => a.date.compareTo(b.date));
+    final taken = Set<Entry>.identity();
+    final repeated = Set<Entry>.identity();
+    for (final e in byDay) {
+      final from = e.date.add(repeatAfter);
+      for (final later in byDay) {
+        if (later.date.isBefore(from) || taken.contains(later)) continue;
+        taken.add(later);
+        repeated.add(e);
+        break;
+      }
+    }
+    return repeated;
+  }
+
+  /// How long before a cash dividend's booking its ex-date is taken to be,
+  /// the book keeping none: the shares held then are those it was paid on
+  /// (R108-6). Taiwan's pay day falls three to five weeks after the
+  /// ex-date; a trade in the last days before the ex-date is misread.
+  static const exDateLead = Duration(days: 30);
+
+  /// How long after a dividend one paid again is taken as its repeat, a
+  /// year on: a pay day moves by weeks from year to year, never by a
+  /// quarter (R108-2).
+  static const repeatAfter = Duration(days: 300);
+
   /// Whether [e] is a cash dividend received: no reduction, and net of
   /// its costs above nothing.
   static bool _isCash(Entry e) =>
       e.type == EntryType.dividend && !e.isReduction && e.dividendNet > 0;
 
   /// The next dividend [code] is expected to pay, if any: its first in
-  /// [expectedDividends], worked out from its own trades alone.
+  /// [expectedDividends] after this month, worked out from its own trades
+  /// alone. After this month, as 預計配息 (`DividendOutlook`) shows the
+  /// twelve months after it: 下次 names what the chart shows first, never
+  /// a month the chart leaves out (review 108, R108-4). Whether this
+  /// month's guess belongs in the chart too is known defect INV-02, an
+  /// owner's decision (a thirteenth bar).
   DividendGuess? nextDividend(String code) {
     final held = book.holding(code);
     if (held == null) return null;
-    return _byMonth(_guessesOf(held)).firstOrNull;
+    final thisMonth = monthStart(today);
+    return _byMonth(_guessesOf(held))
+        .where((g) => g.month.isAfter(thisMonth))
+        .firstOrNull;
   }
 
   /// The months [code] paid cash dividends in over the last two years, in
