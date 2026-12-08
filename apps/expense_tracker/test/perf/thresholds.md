@@ -649,3 +649,26 @@ ranges of all runs:
 book, and is kept per revision and day; it is gated so it does not grow
 further, not made to follow each save (its latest entry and first place
 by key would have to be found again when one is taken away).
+
+## Review 106: a card's balance read cold, heavy in instalments (`instalment_balance_gate_test.dart`)
+
+FIX-R72 billed each instalment on the statements as they come, walking
+every statement of a plan with a full `cycleFor` (seven months of closes
+each), and `billedPeriods` did it again on every balance read. On a book
+of 100,000 entries from 2021, half on a card closing on the 31st and
+20,000 of those in 24 or 36 instalments, `balance('card')` on a ledger
+just made (its accounts and entries new, so nothing kept from a run
+before) took, on this container:
+
+| | with instalments | without | share |
+| --- | --- | --- | --- |
+| before FIX-R72 (`7dbb674`) | 1,006 ms | 58–61 ms | 17 |
+| FIX-R72 (`1628e4c`) | 6,700–7,200 ms | 50–85 ms | about 110 |
+| now | 680–930 ms | 56–74 ms | 12–14 |
+
+Now the walk is one pass over the scheduled closes (`statementCloses`),
+each month's closes worked out once per schedule, and `billedPeriods`
+counts the steps kept with the entry. The gate is the share of the same
+book with every purchase paid at once, the least of three runs each: at
+most 30, about twice the share before FIX-R72, which the regression
+(about 110) is far over.

@@ -24,16 +24,7 @@ List<BusinessDate> installmentBillingDays(
   CardSchedule schedule,
   BusinessDate postedOn,
   int count,
-) {
-  final days = <BusinessDate>[];
-  var day = postedOn;
-  for (var k = 0; k < count; k++) {
-    final close = schedule.cycleFor(day).closesOn;
-    days.add(close);
-    day = close.addDays(1);
-  }
-  return days;
-}
+) => schedule.statementCloses(postedOn, count);
 
 /// What refunds of a purchase in instalments do to what its card is
 /// billed (refund vs instalments): each refund cancels, on its own day,

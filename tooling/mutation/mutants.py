@@ -317,11 +317,11 @@ M('domain',IN,'total - each * (count - 1)','total - each * count')
 M('domain',IN,'if (count < 1 || total < 0) {','if (count < 2 || total < 0) {')
 M('domain',IN,'if (count < 1 || total < 0) {','if (count < 1 || total <= 0) {')
 M('domain',IN,'for (var i = 1; i < count; i++) each','for (var i = 1; i <= count; i++) each')
-M('domain',IN,'for (var k = 0; k < count; k++) {','for (var k = 1; k < count; k++) {')
-M('domain',IN,'day = close.addDays(1);','day = close.addDays(2);')
-M('domain',IN,'final close = schedule.cycleFor(day).closesOn;','final close = schedule.cycleFor(day).scheduledClose;')
 CB = 'packages/domain/lib/src/credit_cards/card_billing.dart'
 CR = 'packages/domain/lib/src/credit_cards/card_rules.dart'
+M('domain',CB,'if (day.compareTo(actual[i]) <= 0) {','if (day.compareTo(actual[i]) < 0) {')
+M('domain',CB,'day = actual[i].addDays(1);','day = actual[i].addDays(2);')
+M('domain',CB,'(close, _moved[close] ?? close),','(close, close),')
 M('domain',CR,'if (left > 0) return BillDue(dueOn, left);','if (left >= 0) return BillDue(dueOn, left);')
 M('domain',CR,'if (left == 0) return BillDueToday(dueOn);','if (left == 1) return BillDueToday(dueOn);')
 M('domain',CR,'if (owed <= 0) return const BillPaid();','if (owed < 0) return const BillPaid();')
@@ -526,7 +526,7 @@ M('cardcycle',CY,'count < 2 ? [total] : installmentShares(total, count);','count
 M('cardcycle',CY,'if (count < 2) return e.amount;','if (count < 1) return e.amount;')
 M('cardcycle',CY,'.take(periods)','.take(periods + 1)')
 M('cardcycle',CY,'_utc(cycle.startsAfter).add(const Duration(days: 1))','_utc(cycle.startsAfter)')
-M('cardcycle',CY,'if (day.compareTo(until) > 0) break;','if (day.compareTo(until) >= 0) break;')  # 05
+M('cardcycle',CY,'if (day.isAfter(until)) break;','if (!day.isBefore(until)) break;')  # 05
 M('cardcycle',CY,'if (e.installments < 1) return 0;','if (e.installments < 2) return 0;')
 M('cardcycle',CY,'for (var keep = a.history.length; keep >= 0; keep--) {','for (var keep = a.history.length; keep > 0; keep--) {')
 M('cardcycle',CY,'closingDay: a.closingDay ?? CardSchedule.defaultClosingDay,','closingDay: a.closingDay ?? CardSchedule.defaultClosingDay + 1,')
@@ -535,7 +535,7 @@ M('cardcycle',CY,'if (count < 2) return [(e.date, e.amount)];','if (count < 1) r
 M('cardcycle',CY,'(_utc(day), shares[k]),','(_utc(day), shares[0]),')  # 11
 M('cardcycle',CY,'_day(e.date),\n        count,\n      ).indexed)','_day(e.date.add(const Duration(days: 1))),\n        count,\n      ).indexed)')  # 12
 M('cardcycle',CY,'_utc(cycle.dueOn),','_utc(cycle.closesOn),')
-M('cardcycle',CY,'final until = _day(at);','final until = _day(at.add(const Duration(days: 1)));')
+M('cardcycle',CY,'final until = _utc(_day(at));','final until = _utc(_day(at.add(const Duration(days: 1))));')
 M('cardcycle',CY,'if (kept != null && identical(kept.$1, this)) return kept.$2;','if (kept != null) return kept.$2;')
 M('cardcycle',CY,'if (day.isAfter(at)) left += share;','if (!day.isBefore(at)) left += share;')
 M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      if (r.date.isAfter(at)) continue;','left += share;\n    }\n    for (final r in refunds) {')
