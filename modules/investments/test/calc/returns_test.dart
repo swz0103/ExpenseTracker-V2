@@ -165,6 +165,64 @@ void main() {
     });
   });
 
+  group('R108-2, R108-3: a dividend paid again pairs with one guess', () {
+    FakeInvestments paying(List<(DateTime, int)> dividends) => FakeInvestments(
+      day: DateTime.utc(2026, 12, 8),
+      holdings: const [
+        Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
+      ],
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 1, 2),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+        for (final (i, (day, amount)) in dividends.indexed)
+          trade('d$i', EntryType.dividend, day, amount, code: '0056'),
+      ],
+    );
+    List<(DateTime, int)> guesses(FakeInvestments book) => [
+      for (final g in Returns(book, today: book.today).expectedDividends())
+        (g.month, g.amount),
+    ];
+
+    test('a pay day moved into the month before still pairs', () {
+      final book = paying([
+        (DateTime.utc(2025, 12, 15), 1000),
+        (DateTime.utc(2026, 11, 28), 1100),
+      ]);
+      expect(guesses(book), [(DateTime.utc(2027, 11), 1100)]);
+      final returns = Returns(book, today: book.today);
+      expect(returns.nextDividend('0056')?.month, DateTime.utc(2027, 11));
+    });
+
+    test('of two paid in one month, one booked pays off one', () {
+      final book = paying([
+        (DateTime.utc(2025, 12, 10), 500),
+        (DateTime.utc(2025, 12, 26), 600),
+        (DateTime.utc(2026, 12, 3), 520),
+      ]);
+      expect(guesses(book), [
+        (DateTime.utc(2026, 12), 600),
+        (DateTime.utc(2027, 12), 520),
+      ]);
+    });
+
+    test('a quarter apart is no repeat', () {
+      final book = paying([
+        (DateTime.utc(2025, 12, 20), 300),
+        (DateTime.utc(2026, 9, 20), 300),
+      ]);
+      expect(guesses(book), [
+        (DateTime.utc(2026, 12), 300),
+        (DateTime.utc(2027, 9), 300),
+      ]);
+    });
+  });
+
   test('R98-3: a dividend an old book dated after today is not counted', () {
     final book = FakeInvestments(
       holdings: const [

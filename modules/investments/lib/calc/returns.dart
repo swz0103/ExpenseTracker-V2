@@ -1,6 +1,5 @@
 import 'package:core/percent/percent.dart' show divideRounded;
-import 'package:core/time/utc_days.dart'
-    show monthStart, monthsAfter, yearBefore;
+import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
 
 import 'dart:math';
 
@@ -150,18 +149,13 @@ final class Returns {
 
   List<DividendGuess> _guessed(Holding h) {
     final since = yearBefore(today);
-    final thisMonth = monthStart(today);
     // Only what counts today: a dividend an old book dated later is not
     // yet paid, so nothing to expect a year on (review 98, R98-3).
     final trades = countedOn(book.tradesOf(h.code), today).toList();
-    // The months up to this one whose cash dividend is already in the book:
-    // their guess is paid, not to come (review 98, R98-2), so 下次 names
-    // what 預計配息 shows next.
-    final paid = {
+    final repeated = _repeated([
       for (final e in trades)
-        if (_isCash(e) && !monthStart(e.date).isAfter(thisMonth))
-          monthStart(e.date),
-    };
+        if (_isCash(e)) e,
+    ]);
     final found = <DividendGuess>[];
     for (final e in trades) {
       if (!_isCash(e) || !e.date.isAfter(since)) continue;
@@ -171,8 +165,9 @@ final class Returns {
       final eve = e.date.subtract(const Duration(days: 1));
       final then = book.sharesOn(h.code, eve);
       if (then <= 0) continue;
+      // Paid again this year: its guess came true (R98-2, R108-2).
+      if (repeated.contains(e)) continue;
       final next = DateTime.utc(e.date.year + 1, e.date.month);
-      if (paid.contains(next)) continue;
       found.add((
         code: h.code,
         name: h.name,
@@ -182,6 +177,34 @@ final class Returns {
     }
     return found;
   }
+
+  /// The cash dividends of [paid] (one stock's) that a later one repeats:
+  /// each paired, oldest first, with the earliest later dividend not yet
+  /// paired that came at least [repeatAfter] after it. One to one, and by
+  /// the days between rather than by calendar month, so a pay day that
+  /// moves into the month before still pairs (review 108, R108-2), and of
+  /// two paid in one month, one booked this year pairs with one only
+  /// (R108-3). A paired dividend's guess for a year on is paid already.
+  static Set<Entry> _repeated(List<Entry> paid) {
+    final byDay = [...paid]..sort((a, b) => a.date.compareTo(b.date));
+    final taken = Set<Entry>.identity();
+    final repeated = Set<Entry>.identity();
+    for (final e in byDay) {
+      final from = e.date.add(repeatAfter);
+      for (final later in byDay) {
+        if (later.date.isBefore(from) || taken.contains(later)) continue;
+        taken.add(later);
+        repeated.add(e);
+        break;
+      }
+    }
+    return repeated;
+  }
+
+  /// How long after a dividend one paid again is taken as its repeat, a
+  /// year on: a pay day moves by weeks from year to year, never by a
+  /// quarter (R108-2).
+  static const repeatAfter = Duration(days: 300);
 
   /// Whether [e] is a cash dividend received: no reduction, and net of
   /// its costs above nothing.
