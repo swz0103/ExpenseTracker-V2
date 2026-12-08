@@ -102,6 +102,34 @@ void main() {
     });
   }
 
+  // R110-2: the same file with no 類型, read again with the other answer:
+  // each line the book holds the other way round is asked, unticked.
+  for (final (first, then) in [
+    (UntypedReading.income, UntypedReading.spending),
+    (UntypedReading.spending, UntypedReading.income),
+  ]) {
+    test('R110-2 read as $first, then as $then', () {
+      const text =
+          '日期,金額,帳戶,分類,商家\n'
+          '2026-10-04,120,現金,飲食日常,麵店\n'
+          '2026-10-04,-30,現金,飲食日常,麵店\n'
+          '2026-10-04,-70,現金,飲食日常,沒來過\n';
+      final book = FakeBook();
+      final once = importCsv(book, text, fallback: 'cash', reading: first);
+      book.entries.addAll(once.entries);
+      final again = importCsv(book, text, fallback: 'cash', reading: then);
+      expect(again.entries, hasLength(3));
+      for (final e in again.entries) {
+        expect(again.doubtful[e.id]?.reason, importOtherWayInBookWords);
+        expect(again.ticked, isNot(contains(e.id)));
+      }
+      // The same answer again: each in the book, asked nothing.
+      final same = importCsv(book, text, fallback: 'cash', reading: first);
+      expect(same.entries, isEmpty);
+      expect(same.skipped, 3);
+    });
+  }
+
   test('D155 a file with a 類型 column is never asked', () {
     final found = importCsv(
       FakeBook(),

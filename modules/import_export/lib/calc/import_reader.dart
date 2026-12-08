@@ -509,6 +509,13 @@ final class ImportReader {
       _place(index, made);
     }
     if (twin != null) _maybe[made.id] = twin;
+    // A line with no 類型 the book holds the other way round, the same
+    // day, amount, account and note: likely the file read before with the
+    // other answer (D155). Asked, unticked, not booked twice in silence
+    // (review 110, R110-2).
+    if (l.blank && _heldTheOtherWay(made)) {
+      _doubtful[made.id] = (reason: importOtherWayInBookWords, other: null);
+    }
     if (other != null) {
       _doubtful[made.id] = otherFailure == null
           ? (reason: importPositiveSpendingWords, other: other)
@@ -547,6 +554,33 @@ final class ImportReader {
   /// Whether the line being made is a 支出 of a signed file (D139): not
   /// one with no 類型, read as the person said (review 110, R110-1).
   var _signedNow = false;
+
+  /// Whether the book holds [made] the other way round, not claimed by a
+  /// line: spending for income (a refund included), income for spending,
+  /// the same day, amount, account and note.
+  bool _heldTheOtherWay(Entry made) {
+    final flipped = switch (made.type) {
+      EntryType.income => EntryType.expense,
+      EntryType.expense => EntryType.income,
+      _ => null,
+    };
+    if (flipped == null) return false;
+    final key = sameEntryKey(
+      Entry(
+        id: '',
+        date: made.date,
+        type: flipped,
+        amount: made.amount,
+        account: made.account,
+        note: made.note,
+      ),
+    );
+    // Exception to as-of-today: a duplicate check looks at every entry
+    // written.
+    return book
+        .inMonth(made.date.year, made.date.month)
+        .any((e) => !_claimed.contains(e.id) && sameEntryKey(e) == key);
+  }
 
   /// The exact twin the refund being made takes back, asked about (R84-9):
   /// set by [_refund], read by [_build].
