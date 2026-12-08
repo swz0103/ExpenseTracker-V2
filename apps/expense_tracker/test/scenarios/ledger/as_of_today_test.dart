@@ -190,10 +190,6 @@ final _readers = <String, Object? Function(Book)>{
   'dividends': (b) => b.reports.dividends(2026, 10),
   'spentOn today': (b) => b.reports.spentOn(day),
   'spentOn tomorrow': (b) => b.reports.spentOn(_tomorrow),
-  'totalsBetween': (b) => b.reports.totalsBetween(
-    DateTime.utc(2026, 9),
-    DateTime.utc(2026, 10, 31),
-  ),
   'spendingBetween': (b) => b.reports.spendingBetween(
     DateTime.utc(2026, 9),
     DateTime.utc(2026, 10, 31),

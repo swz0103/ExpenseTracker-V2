@@ -24,11 +24,7 @@ void main() {
     expect((tally.income, tally.expense), (month.income, month.expense));
     expect(tally.count, month.count);
     expect(
-      reads.totalsBetween(from, today),
-      ledger.reportService.totalsBetween(from, today),
-    );
-    expect(
-      reads.spendingBetween(from, today),
+      reads.tallyBetween(from, today).spending,
       ledger.reportService.spendingBetween(from, today),
     );
     expect(reads.netWorthAt(today), ledger.balanceService.netWorthAt(today));
@@ -61,6 +57,27 @@ void main() {
     expect(LedgerBook(ledger), LedgerBook(ledger));
     expect(LedgerBook(ledger).hashCode, LedgerBook(ledger).hashCode);
     expect(LedgerBook(demoLedger()), isNot(LedgerBook(ledger)));
+  });
+
+  test('a kept tally handed out cannot be changed, so no report can '
+      'spoil the next one\'s sums (R107-1)', () {
+    final book = demoLedger();
+    final reads = LedgerReports(book);
+    // One month to today: the kept part itself is handed out.
+    final kept = reads.tallyBetween(
+      DateTime.utc(book.today.year, book.today.month),
+      book.today,
+    );
+    final spending = {...kept.spending};
+    expect(() => kept.spending.clear(), throwsUnsupportedError);
+    expect(() => kept.weekdays[0] = 0, throwsUnsupportedError);
+    expect(() => kept.planned.clear(), throwsUnsupportedError);
+    final again = reads.tallyBetween(
+      DateTime.utc(book.today.year, book.today.month),
+      book.today,
+    );
+    expect(again, same(kept));
+    expect(again.spending, spending);
   });
 
   test('a span\'s sum is kept while its parts are, and added up again, '

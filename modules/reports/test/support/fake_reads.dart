@@ -42,10 +42,13 @@ class FakeReads extends FakeSource implements ReportReads {
   ];
 
   @override
-  (int, int) monthTotals(int year, int month) => totalsBetween(
-    DateTime.utc(year, month),
-    DateTime.utc(year, month + 1, 0),
-  );
+  (int, int) monthTotals(int year, int month) {
+    final t = tallyBetween(
+      DateTime.utc(year, month),
+      DateTime.utc(year, month + 1, 0),
+    );
+    return (t.income, t.expense);
+  }
 
   @override
   ReportCategory category(String name) =>

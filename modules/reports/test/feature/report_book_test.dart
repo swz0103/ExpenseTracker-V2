@@ -20,8 +20,10 @@ void main() {
     expect(book.revision, 0);
     expect(book.firstDay, DateTime.utc(2026, 9, 1));
     expect(book.monthTotals(2026, 9), (1000, 300));
-    expect(book.totalsBetween(today, today), (0, 0));
-    expect(book.spendingBetween(DateTime.utc(2026, 9), today), {'早餐': 300});
+    expect(book.tallyBetween(today, today).expense, 0);
+    expect(book.tallyBetween(DateTime.utc(2026, 9), today).spending, {
+      '早餐': 300,
+    });
     expect(book.netWorthAt(today), 700);
     expect(book.inMonth(2026, 9), hasLength(2));
     expect(book.parentOf('早餐'), '飲食');

@@ -109,14 +109,6 @@ final class LedgerReports implements ReportReads {
   }
 
   @override
-  (int, int) totalsBetween(DateTime from, DateTime to) =>
-      ledger.reportService.totalsBetween(from, to);
-
-  @override
-  Map<String, int> spendingBetween(DateTime from, DateTime to) =>
-      ledger.reportService.spendingBetween(from, to);
-
-  @override
   int netWorthAt(DateTime day) => ledger.balanceService.netWorthAt(day);
 
   @override

@@ -57,4 +57,26 @@ void main() {
     expect(t.tags, [('x', 700)]);
     expect(t.planned, hasLength(1));
   });
+
+  test('a tally handed out cannot be changed: the app keeps it for the '
+      'next report (R107-1)', () {
+    final month = PeriodTally.of([
+      spend(DateTime.utc(2026, 9, 1), 100, '餐飲'),
+      spend(DateTime.utc(2026, 9, 20), 70, '餐飲'),
+    ], today);
+    for (final t in [
+      month,
+      PeriodTally.sum([month, month]),
+    ]) {
+      expect(() => t.spending['餐飲'] = 0, throwsUnsupportedError);
+      expect(() => t.spending.clear(), throwsUnsupportedError);
+      expect(() => t.weekdays[0] = 1, throwsUnsupportedError);
+      expect(() => t.planned.clear(), throwsUnsupportedError);
+    }
+    // Summing reads the parts, never changes them.
+    expect(month.spending, {'餐飲': 100});
+    expect(month.planned, hasLength(1));
+    expect(PeriodTally.sum([month, month]).expense, 200);
+    expect(month.expense, 100);
+  });
 }
