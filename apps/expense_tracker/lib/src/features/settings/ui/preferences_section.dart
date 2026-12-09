@@ -66,7 +66,7 @@ class AppearanceSection extends StatelessWidget {
       context,
       glyph: Glyph.moon,
       color: SettingsColors.appearance,
-      title: '外觀',
+      title: AppearanceWords.look,
       body: (context) => ListenableBuilder(
         listenable: preferences.watch(const {PreferenceTopic.look}),
         builder: (context, _) => Row(
@@ -97,8 +97,8 @@ class AppearanceSection extends StatelessWidget {
       context,
       glyph: Glyph.vibrate,
       color: SettingsColors.haptics,
-      title: '震動',
-      detail: '標準比輕重一級',
+      title: AppearanceWords.vibration,
+      detail: AppearanceWords.vibrationDetail,
       body: (context) => ListenableBuilder(
         listenable: preferences.watch(const {PreferenceTopic.look}),
         builder: (context, _) => Segments(
@@ -117,8 +117,8 @@ class AppearanceSection extends StatelessWidget {
       context,
       glyph: Glyph.overview,
       color: SettingsColors.widget,
-      title: '桌面小工具',
-      detail: '桌面上任何人都看得到，帳本鎖定時也一樣',
+      title: AppearanceWords.homeWidget,
+      detail: AppearanceWords.homeWidgetDetail,
       body: (context) => ListenableBuilder(
         listenable: overview.watch(const {OverviewTopic.homeWidget}),
         builder: (context, _) => _WidgetChoices(
@@ -211,7 +211,7 @@ class AppearanceSection extends StatelessWidget {
         topic: AppearanceTopics.look,
         glyph: Glyph.moon,
         color: SettingsColors.appearance,
-        title: '外觀',
+        title: AppearanceWords.look,
         detail: preferences.appearance.label,
         onTap: () => _pickAppearance(context),
       ),
@@ -219,7 +219,7 @@ class AppearanceSection extends StatelessWidget {
         topic: AppearanceTopics.vibration,
         glyph: Glyph.vibrate,
         color: SettingsColors.haptics,
-        title: '震動',
+        title: AppearanceWords.vibration,
         detail: preferences.vibration.label,
         value: preferences.vibration != Vibration.off,
         // The tick turns it off, or back on as 標準; the card offers all
@@ -233,7 +233,7 @@ class AppearanceSection extends StatelessWidget {
         topic: AppearanceTopics.homeWidget,
         glyph: Glyph.overview,
         color: SettingsColors.widget,
-        title: '桌面小工具',
+        title: AppearanceWords.homeWidget,
         detail: overview.widgetFigures.label,
         onTap: () => _pickWidget(context),
       ),
@@ -241,8 +241,8 @@ class AppearanceSection extends StatelessWidget {
         topic: AppearanceTopics.blocks,
         glyph: Glyph.list,
         color: SettingsColors.sections,
-        title: '總覽區塊',
-        detail: '排序、隱藏',
+        title: AppearanceWords.blocks,
+        detail: AppearanceWords.blocksDetail,
         onTap: () => editOverview(context, overview),
       ),
       SettingCard(
@@ -414,14 +414,14 @@ class _WidgetChoices extends StatelessWidget {
 
   static const _samples = <WidgetFigures, Map<String, Object?>?>{
     WidgetFigures.amounts: {
-      'shortLabel': '10 月預算剩',
+      'shortLabel': AppearanceWords.sampleLeft,
       'shortFigure': '7,660',
       'progress': 62,
       'pace': 77,
     },
     WidgetFigures.percent: {
-      'shortLabel': '10 月預算',
-      'shortFigure': '已用 62%',
+      'shortLabel': AppearanceWords.sampleBudget,
+      'shortFigure': AppearanceWords.sampleUsed,
       'progress': 62,
       'pace': 77,
     },

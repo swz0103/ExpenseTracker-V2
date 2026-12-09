@@ -67,6 +67,17 @@ abstract final class Words {
   static const add = '新增';
   static const back = '返回';
 
+  /// What writes an entry: the bar's round button, an account's and a
+  /// card's action, and an empty list's way on (review 111 #7).
+  static const record = '記一筆';
+
+  /// What sets an account's balance to the one counted (an account's,
+  /// a card's and a loan's action).
+  static const reconcile = '對帳';
+
+  /// A thing's settings, and the action that sets one up (a password).
+  static const settings = '設定';
+
   /// Bring back what a backup holds, and set a thing back to how it
   /// began (review 55 #8: each was written in several places).
   static const restore = '還原';

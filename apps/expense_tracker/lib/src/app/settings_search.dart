@@ -11,6 +11,7 @@ import 'package:shell/points.dart'
     show SettingsItem, SettingsPageKey, ShellPoints;
 import 'package:shell/setting_topic.dart';
 
+import '../core/messages/settings_messages.dart';
 import '../core/navigation/nav.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/entries/ui/trash_section.dart';
@@ -168,7 +169,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
           controller: _text,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: '搜尋設定',
+            hintText: SettingsWords.searchHint,
             isDense: true,
             filled: true,
             fillColor: AppColors.white,
@@ -179,7 +180,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
             ),
             suffixIcon: searching
                 ? IconButton(
-                    tooltip: '清除搜尋',
+                    tooltip: SettingsWords.clearSearch,
                     onPressed: () => setState(_text.clear),
                     icon: const GlyphIcon(
                       Glyph.close,
@@ -200,7 +201,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
         else if (found.isEmpty)
           const Padding(
             padding: EdgeInsets.all(Space.s4),
-            child: Text('找不到這個設定', style: mutedSmall),
+            child: Text(SettingsWords.nothingFound, style: mutedSmall),
           )
         else
           GroupBox(
@@ -226,7 +227,7 @@ class _Found extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TapArea(
-    label: '${topic.topic.name}，在${topic.page.label}',
+    label: SettingsWords.foundLabel(topic.topic.name, topic.page.label),
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.symmetric(

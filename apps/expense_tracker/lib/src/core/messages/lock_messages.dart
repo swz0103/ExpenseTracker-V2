@@ -99,7 +99,10 @@ abstract final class LockWords {
 /// What search finds in SecuritySection (N8): each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
 abstract final class SecurityTopics {
-  static const password = SettingTopic('密碼', words: ['變更密碼', '設定密碼']);
+  static const password = SettingTopic(
+    KeyWords.password,
+    words: [KeyWords.changePassword, KeyWords.setPassword],
+  );
 
   static const fingerprint = SettingTopic(
     LockWords.fingerprint,
@@ -112,7 +115,7 @@ abstract final class SecurityTopics {
     words: LockWords.autoLockSearch,
   );
 
-  static const recovery = SettingTopic('救援碼', words: ['忘記密碼']);
+  static const recovery = SettingTopic(KeyWords.recoveryCode, words: ['忘記密碼']);
 
   static const passphrase = SettingTopic(KeyWords.passphrase, words: ['備份']);
 
@@ -123,5 +126,5 @@ abstract final class SecurityTopics {
 
   static const reset = SettingTopic(KeyWords.reset, words: ['金鑰', '外流']);
 
-  static const lockNow = SettingTopic('現在鎖上', words: ['鎖定']);
+  static const lockNow = SettingTopic(KeyWords.lockNow, words: ['鎖定']);
 }

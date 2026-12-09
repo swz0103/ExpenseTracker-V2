@@ -89,7 +89,7 @@ class _SecuritySectionState extends State<SecuritySection> {
         title: first ? KeyWords.setPassword : KeyWords.changePassword,
         detail: first
             ? backupManager.passwordRule
-            : '${backupManager.passwordRule}。${KeyWords.passwordScope}',
+            : KeyWords.changeRule(backupManager.passwordRule),
         askCurrent: !first,
         action: first ? KeyWords.set : KeyWords.change,
         actionKey: Keys.changePassword,
@@ -108,7 +108,7 @@ class _SecuritySectionState extends State<SecuritySection> {
           await showRecoveryCode(context, code, why: KeyWords.passwordFirstWhy);
         }
       } on Object catch (error) {
-        ErrorLog.instance.record('變更密碼', error);
+        ErrorLog.instance.record(KeyWords.changePassword, error);
         if (mounted) {
           showNote(context, problemNote(KeyWords.notReplaced, error));
         }
@@ -132,7 +132,7 @@ class _SecuritySectionState extends State<SecuritySection> {
       final code = await backupManager.newRecoveryCode();
       if (mounted) await showRecoveryCode(context, code);
     } on Object catch (error) {
-      ErrorLog.instance.record('變更密碼', error);
+      ErrorLog.instance.record(KeyWords.changePassword, error);
       if (mounted) {
         showNote(context, problemNote(KeyWords.notReplaced, error));
       }
@@ -182,7 +182,7 @@ class _SecuritySectionState extends State<SecuritySection> {
       setState(() {});
       showNote(context, KeyWords.passphraseRemoved);
     } on Object catch (error) {
-      ErrorLog.instance.record('備份密碼', error);
+      ErrorLog.instance.record(KeyWords.passphrase, error);
       if (mounted) showNote(context, _said(error));
     }
   }
@@ -290,12 +290,12 @@ class _SecuritySectionState extends State<SecuritySection> {
           color: backupManager.passwordBelowRule
               ? SettingsColors.warning
               : SettingsColors.password,
-          title: '密碼',
+          title: KeyWords.password,
           detail: !backupManager.hasPassword
-              ? '還沒設定 · 點了設定'
+              ? KeyWords.passwordNotSet
               : backupManager.passwordBelowRule
               ? KeyWords.passwordBelowRule
-              : '已設定 · 點了變更',
+              : KeyWords.passwordSetTap,
           onTap: () => _changePassword(backupManager),
         ),
         // Only where the phone can confirm one and there is a password
@@ -333,8 +333,8 @@ class _SecuritySectionState extends State<SecuritySection> {
           topic: SecurityTopics.recovery,
           glyph: Glyph.lifebuoy,
           color: SettingsColors.recovery,
-          title: '救援碼',
-          detail: '忘記密碼、換手機用',
+          title: KeyWords.recoveryCode,
+          detail: KeyWords.recoveryAbout,
           onTap: () => _newRecovery(backupManager),
         ),
         SettingCard(
@@ -380,8 +380,8 @@ class _SecuritySectionState extends State<SecuritySection> {
           key: Keys.lockNow,
           glyph: Glyph.lock,
           color: SettingsColors.about,
-          title: '現在鎖上',
-          detail: '回到解鎖畫面',
+          title: KeyWords.lockNow,
+          detail: KeyWords.lockNowAbout,
           onTap: backupManager.lock,
         ),
     ]);

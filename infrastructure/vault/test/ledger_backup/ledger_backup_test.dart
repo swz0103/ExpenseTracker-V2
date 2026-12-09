@@ -203,20 +203,27 @@ void main() {
     expect(target.count, source.count);
   });
 
-  test('a rotated backup key still restores older backups', () async {
+  test('a key reset still restores older backups', () async {
     final old = await backup();
-    final rotated = await keys.unlocked.rotateBackupKey();
-    final fresh = await backup(using: rotated);
-    expect((await LedgerBackup.readHeader(fresh)).backupEpoch, 2);
-    expect((await restore(old, using: rotated)).count, source.count);
-    expect((await restore(fresh)).count, source.count);
+    final reset = await keys.unlocked.reset(password: password);
+    final renewed = reset.unlocked;
+    final fresh = await backup(using: renewed);
+    final header = await LedgerBackup.readHeader(fresh);
+    expect(header.backupEpoch, 2);
+    expect((await restore(old, using: renewed)).count, source.count);
+    // The new backup opens with the new recovery code, from its own header.
+    final opened = await codec.unlockWithRecovery(
+      header.keyring,
+      reset.recoveryCode,
+    );
+    expect((await restore(fresh, using: opened)).count, source.count);
   });
 
   test('the header is read from the start of a backup alone, within its '
       'reach, and a start too short or not a backup is refused', () async {
     final old = await backup();
-    final rotated = await keys.unlocked.rotateBackupKey();
-    final fresh = await backup(using: rotated);
+    final renewed = (await keys.unlocked.reset(password: password)).unlocked;
+    final fresh = await backup(using: renewed);
     final bytes = fresh.readAsBytesSync();
     // A keyring with two epochs still fits well inside the reach.
     final headerEnd = 8 + 4 + frames(fresh)[1].length;
@@ -326,8 +333,8 @@ void main() {
     writeFrames(file, [...original, original[2]]);
     await expectLater(restore(file), fails(BackupProblem.invalidFormat));
 
-    final rotated = await keys.unlocked.rotateBackupKey();
-    final newer = await backup(using: rotated);
+    final renewed = (await keys.unlocked.reset(password: password)).unlocked;
+    final newer = await backup(using: renewed);
     await expectLater(
       restore(newer, using: keys.unlocked),
       fails(BackupProblem.authenticationFailed),

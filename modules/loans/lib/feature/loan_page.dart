@@ -108,7 +108,7 @@ class LoanPage extends StatelessWidget {
                   }),
                   DotsItem(
                     Glyph.check,
-                    LoansWords.reconcile,
+                    Words.reconcile,
                     () => page.edits.reconcile(context, loan.id),
                   ),
                 ]),

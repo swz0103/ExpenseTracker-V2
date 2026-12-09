@@ -48,7 +48,7 @@ void main() {
     // The statement already closed keeps its days.
     expect(card().cycleEnding(day(2026, 6, 17)), (juneStart, juneDue));
     // And the next is a whole month on the new days.
-    expect(card().closeAfter(day(2026, 7, 18)), day(2026, 8, 18));
+    expect(_closeAfter(card(), day(2026, 7, 18)), day(2026, 8, 18));
   });
 
   test('a statement joined across a change of days is due on the new days '
@@ -113,7 +113,7 @@ void main() {
       final found = <DateTime>[];
       var end = day(2026, 2, 28);
       for (var i = 0; i < 3; i++) {
-        end = card().closeAfter(end);
+        end = _closeAfter(card(), end);
         found.add(end);
       }
       return found;
@@ -172,8 +172,8 @@ void main() {
       return (
         moved,
         [
-          card().closeAfter(day(2026, 2, 28)),
-          card().closeAfter(day(2026, 4, 5)),
+          _closeAfter(card(), day(2026, 2, 28)),
+          _closeAfter(card(), day(2026, 4, 5)),
         ],
       );
     }
@@ -205,7 +205,7 @@ void main() {
     l.accountCommands.updateAccount(card().copyWith(closingDay: 5, dueDay: 25));
     expect(card().closes, isEmpty);
     // Onto the last close (3/29) its statement would vanish.
-    expect(card().canMoveClose(day(2026, 4, 5), day(2026, 3, 29)), isFalse);
+    expect(card().closesMoved(day(2026, 4, 5), day(2026, 3, 29)), isNull);
     expect(
       () => l.accountCommands.moveClose(
         'card',
@@ -543,3 +543,9 @@ final class _RefusesSecond implements LedgerDataSource {
     }
   }
 }
+
+/// The first statement close after [end]: the close of the statement that
+/// starts the day after it.
+DateTime _closeAfter(Account card, DateTime end) => const ScheduleBilling()
+    .statementOf(card, end.add(const Duration(days: 1)))
+    .$2;

@@ -164,7 +164,7 @@ Future<String?> _settleInto(
     final add = await confirm(
       context,
       SettleWords.noAccount(currencyName(account.currency)),
-      SettleWords.addAccount,
+      FlowWords.addAccount,
       body: SettleWords.noAccountBody(account.name),
       cancel: Words.keep,
     );
