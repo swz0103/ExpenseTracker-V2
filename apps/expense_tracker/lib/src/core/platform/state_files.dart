@@ -79,6 +79,15 @@ final class StateFiles {
 
   File get sealedFile => File('${folder.path}/${part.name}.sealed');
 
+  /// The sealed file, kept aside when its key was found gone for good
+  /// (review 127 LOW-1): read again at the next start, and put back when
+  /// it opens; deleted only once the person chooses anew.
+  File get lostFile => File('${folder.path}/${part.name}.sealed.lost');
+
+  /// A sealed part whose key was found gone is kept (the copy aside, or
+  /// the old file's pointer): nothing but a choice writes over it.
+  var _keptAside = false;
+
   /// The private part is still in the old file's sealed part, which did
   /// not open: this part has no sealed file of its own yet, and nothing
   /// chosen since has written one. Said in the plain file
@@ -123,16 +132,39 @@ final class StateFiles {
       elsewhereSaid = _waited;
     }
     final own = sealedFile;
+    final lost = lostFile;
     final elsewhere = this.elsewhere;
+    // Which file did not open: its own, the copy kept aside at an earlier
+    // start, or the old file's sealed part.
+    var from = 'own';
     try {
       if (await own.exists()) {
-        final bytes = await own.readAsBytes();
-        final open = await _unwrapped(bytes, contextOf(part.name));
+        final open = await _opened(own, contextOf(part.name), aside: lost);
         sealed(JsonFields.decode(utf8.decode(open)));
         _privateWritten = jsonEncode(_kept().private);
+        // A copy kept aside before is older than what opened.
+        await _dropLost();
+      } else if (await lost.exists()) {
+        from = 'lost';
+        _keptAside = true;
+        final open = await _unwrapped(
+          await lost.readAsBytes(),
+          contextOf(part.name),
+        );
+        sealed(JsonFields.decode(utf8.decode(open)));
+        _privateWritten = jsonEncode(_kept().private);
+        // The key works again: what it kept is back, as its own.
+        try {
+          await lost.rename(own.path);
+          _keptAside = false;
+        } on Object catch (error, stack) {
+          // Read from the copy again at the next start.
+          ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
+        }
       } else if (elsewhereSaid &&
           elsewhere != null &&
           await elsewhere.file.exists()) {
+        from = 'elsewhere';
         _elsewhereUnread = true;
         final bytes = await elsewhere.file.readAsBytes();
         final open = await _unwrapped(bytes, elsewhere.context);
@@ -144,19 +176,53 @@ final class StateFiles {
       // A Keystore that refused this once (busy at the start) opens it at
       // the next start: the sealed file stays until the person chooses
       // the account or the folder anew, and what it keeps is not known.
-      // A key gone for good (invalidated, or the Keystore reset: the
-      // blob opens with no key there is) never opens it: what it kept is
-      // gone, the folder is chosen again, and the backup reminder may
-      // say so (review 124 LOW-4). What the plain file had stays.
-      if (keyGone(error)) {
+      // A key gone for good (invalidated, or the Keystore reset) is never
+      // taken on one reading (review 127 LOW-1): its own sealed file is
+      // kept aside ([lostFile]) and read as one refused at this start;
+      // only when the copy does not open at a later start either is the
+      // folder to be chosen again, and the backup reminder may say so
+      // (review 124 LOW-4). Nothing but a choice writes over the copy or
+      // the old file's pointer: if the key works again, what they kept
+      // comes back. What the plain file had stays.
+      if (keyGone(error) && from != 'own') {
         _sealedUnread = false;
-        _elsewhereUnread = false;
+        _keptAside = true;
       } else {
         _sealedUnread = true;
       }
       ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
     }
     return read;
+  }
+
+  /// [file] opened for [context]; when its key is gone for good
+  /// ([keyGone]), it is first moved to [aside], kept, and the error
+  /// thrown.
+  Future<List<int>> _opened(
+    File file,
+    List<int> context, {
+    required File aside,
+  }) async {
+    try {
+      return await _unwrapped(await file.readAsBytes(), context);
+    } on Object catch (error) {
+      if (keyGone(error)) {
+        await file.rename(aside.path);
+        _keptAside = true;
+      }
+      rethrow;
+    }
+  }
+
+  /// Deletes the copy kept aside, once something newer is kept.
+  Future<void> _dropLost() async {
+    try {
+      final lost = lostFile;
+      if (await lost.exists()) await lost.delete();
+      _keptAside = false;
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
+    }
   }
 
   /// Whether [error], from opening a sealed part, says the key it was
@@ -193,8 +259,9 @@ final class StateFiles {
 
   /// The sealed part did not open at the start (the Keystore refused it)
   /// and nothing private was chosen since: what it keeps is not known,
-  /// not absent. Not when its key is gone for good ([keyGone]): then
-  /// it keeps nothing that will ever be read.
+  /// not absent. Not once its key was found gone for good ([keyGone]) at
+  /// two starts in a row, or for the old file's sealed part: then it is
+  /// kept aside, but not counted on.
   bool get sealedUnread => _sealedUnread;
 
   late final _writes = WriteLater(_writeOnce);
@@ -235,7 +302,9 @@ final class StateFiles {
     if (text == _privateWritten) return true;
     // Nothing chosen since the sealed part did not open: it stays, and
     // what is private now is kept plain beside it for this turn.
-    if (_sealedUnread && !kept.privateChosen) return kept.noPrivate;
+    if ((_sealedUnread || _keptAside) && !kept.privateChosen) {
+      return kept.noPrivate;
+    }
     try {
       if (kept.noPrivate && !_waited) {
         _sealedUnread = false;
@@ -249,6 +318,8 @@ final class StateFiles {
       }
       _elsewhereUnread = false;
       _privateWritten = text;
+      // Chosen anew: the copy kept aside is older than the choice.
+      if (_keptAside) await _dropLost();
       return true;
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
