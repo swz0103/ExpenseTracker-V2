@@ -28,6 +28,7 @@ on:
     paths:
       - '.github/workflows/android.yml'
       - '.github/actions/sqlite3-prebuilt/**'
+      - '.github/scripts/**'
       - 'tooling/sqlite3_prebuilt/**'
       - 'apps/**'
       - 'infrastructure/**'
