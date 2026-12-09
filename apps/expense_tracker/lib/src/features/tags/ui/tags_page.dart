@@ -240,9 +240,12 @@ class _TagsPageState extends State<TagsPage> {
     ];
     return [
       if (top.isNotEmpty)
-        // Taller with large text, where a name takes two lines.
+        // Taller with large text, where a name takes two lines; as
+        // before at 130% (review 128).
         SizedBox(
-          height: 220 + 100 * (textGrowth(context) - 1).clamp(0.0, 1.0),
+          height: largeText(context)
+              ? 220 + 100 * (textGrowth(context) - 1).clamp(0.0, 1.0)
+              : 220,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
