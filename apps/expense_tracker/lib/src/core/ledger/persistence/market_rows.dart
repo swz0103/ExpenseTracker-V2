@@ -49,7 +49,7 @@ Market marketFrom(List<StoredRow> rows) => _marketFrom(rows, {});
 /// most of the rows).
 Market readMarket(
   List<StoredRow>? rows, {
-  void Function(Object error) report = _unreported,
+  void Function(Object error, StackTrace stack) report = _unreported,
   bool history = true,
 }) {
   final latest = <StoredRow>[];
@@ -59,18 +59,18 @@ Market readMarket(
       if (!history) continue;
       try {
         days[marketDayOf(row.id)!] = dayFiguresOf(row.body);
-      } on Object catch (error) {
+      } on Object catch (error, stack) {
         // Told to [report]: a day that cannot be read is fetched again.
-        report(error);
+        report(error, stack);
       }
       continue;
     }
     try {
       marketFrom([row]);
       latest.add(row);
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Told to [report]: a row that cannot be read is left out.
-      report(error);
+      report(error, stack);
     }
   }
   return _marketFrom(latest, days);
@@ -178,7 +178,7 @@ Market _marketFrom(
   );
 }
 
-void _unreported(Object error) {}
+void _unreported(Object error, StackTrace stack) {}
 
 /// The market [rows] with the months ended more than
 /// [marketDaysKeptWhole] days before [today] folded into one day row
@@ -192,7 +192,7 @@ void _unreported(Object error) {}
 foldedMarket(
   List<StoredRow>? rows,
   BusinessDate today, {
-  void Function(Object error) report = _unreported,
+  void Function(Object error, StackTrace stack) report = _unreported,
 }) {
   final all = rows ?? const <StoredRow>[];
   final months = _foldedMonths(all, today, report);
@@ -204,9 +204,9 @@ foldedMarket(
       try {
         old[day] = dayFiguresOf(row.body);
         from[row.id] = row.body;
-      } on Object catch (error) {
+      } on Object catch (error, stack) {
         // Told to [report]: a row that cannot be read is left out.
-        report(error);
+        report(error, stack);
       }
     }
   }
@@ -260,7 +260,7 @@ String _monthOf(String id) {
 Map<BusinessDate, List<(BusinessDate, StoredRow)>> _foldedMonths(
   List<StoredRow> rows,
   BusinessDate today,
-  void Function(Object error) report,
+  void Function(Object error, StackTrace stack) report,
 ) {
   final cutoff = today.addDays(-marketDaysKeptWhole);
   final months = <BusinessDate, List<(BusinessDate, StoredRow)>>{};
@@ -269,9 +269,9 @@ Map<BusinessDate, List<(BusinessDate, StoredRow)>> _foldedMonths(
     final BusinessDate day;
     try {
       day = marketDayOf(row.id)!;
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Told to [report]: a row that cannot be read is left out.
-      report(error);
+      report(error, stack);
       continue;
     }
     final first = BusinessDate(day.year, day.month, 1);

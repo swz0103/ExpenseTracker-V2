@@ -175,11 +175,9 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
   void _hideScreen() {
     final privacy = widget.privacy;
     if (privacy == null) return;
-    privacy.showing(locked: widget.startup.state is! Ready).catchError((
-      Object error,
-    ) {
-      ErrorLog.instance.record(ErrorSteps.screenPrivacy, error);
-    });
+    void kept(Object e, StackTrace s) =>
+        ErrorLog.instance.record(ErrorSteps.screenPrivacy, e, s);
+    privacy.showing(locked: widget.startup.state is! Ready).catchError(kept);
   }
 
   /// Leaving and coming back go through [AppLifecycle] only: the gate
@@ -382,8 +380,8 @@ class _OpenedLedgerState extends State<OpenedLedger>
     try {
       // Exception to undo rule: no book opened; the lock screen asks.
       await _services.backupManager.restoreAnother();
-    } on Object catch (error) {
-      ErrorLog.instance.record(loadFailedRestore, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(loadFailedRestore, error, stack);
       widget.startup.lockToRestore();
     }
   }

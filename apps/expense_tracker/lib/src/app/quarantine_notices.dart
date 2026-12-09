@@ -27,9 +27,9 @@ final class QuarantineNotices {
     String? told;
     try {
       if (file.existsSync()) told = file.readAsStringSync().trim();
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Unreadable: told again, which is the safe side.
-      ErrorLog.instance.record(ErrorSteps.quarantineNotice, error);
+      ErrorLog.instance.record(ErrorSteps.quarantineNotice, error, stack);
     }
     final (:tell, :fingerprint) = quarantineToTell(rows, told: told);
     try {
@@ -38,8 +38,8 @@ final class QuarantineNotices {
       } else if (fingerprint != told) {
         await file.writeAsString(fingerprint, flush: true);
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.quarantineNotice, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.quarantineNotice, error, stack);
     }
     return tell;
   }

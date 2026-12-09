@@ -171,8 +171,8 @@ final class LedgerSession {
         await source.remove(item.name);
       }
       return outcome;
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.inbox, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.inbox, error, stack);
       failed?.call(QuietStep.autoBooking);
       return null;
     }
@@ -186,14 +186,14 @@ final class LedgerSession {
     final List<IntegrityProblem> found;
     try {
       found = ledger.integrityService.problems();
-    } on Object catch (error) {
-      ErrorLog.instance.record('帳本健檢', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.bookCheck, error, stack);
       failed?.call(QuietStep.integrityCheck);
       return;
     }
     final kinds = {for (final problem in found) '$problem': problem};
     for (final problem in kinds.values) {
-      ErrorLog.instance.record('帳本健檢', problem);
+      ErrorLog.instance.record(ErrorSteps.bookCheck, problem);
     }
     if (kinds.isNotEmpty) failed?.call(QuietStep.integrityCheck);
   }
@@ -204,8 +204,8 @@ final class LedgerSession {
   AutoBooking bookDue(Ledger ledger) {
     try {
       return ledger.recurringCommands.bookDue();
-    } on Object catch (error) {
-      ErrorLog.instance.record('定期自動入帳', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.autoBooking, error, stack);
       failed?.call(QuietStep.autoBooking);
       return AutoBooking.none;
     }

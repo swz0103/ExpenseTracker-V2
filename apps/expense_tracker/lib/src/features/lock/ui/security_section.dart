@@ -18,6 +18,7 @@ import '../../../core/platform/preference_choices.dart';
 import '../../../core/messages/problem_messages.dart';
 import '../../../core/platform/screen_privacy.dart';
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 
 /// 安全: the password, the fingerprint, the recovery code, the backup
 /// passphrase, how soon the ledger locks by itself, hiding the screens,
@@ -107,8 +108,8 @@ class _SecuritySectionState extends State<SecuritySection> {
         if (mounted) {
           await showRecoveryCode(context, code, why: KeyWords.passwordFirstWhy);
         }
-      } on Object catch (error) {
-        ErrorLog.instance.record('變更密碼', error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
         if (mounted) {
           showNote(context, problemNote(KeyWords.notReplaced, error));
         }
@@ -131,11 +132,9 @@ class _SecuritySectionState extends State<SecuritySection> {
     try {
       final code = await backupManager.newRecoveryCode();
       if (mounted) await showRecoveryCode(context, code);
-    } on Object catch (error) {
-      ErrorLog.instance.record('變更密碼', error);
-      if (mounted) {
-        showNote(context, problemNote(KeyWords.notReplaced, error));
-      }
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
+      if (mounted) showNote(context, problemNote(KeyWords.notReplaced, error));
     }
   }
 
@@ -181,8 +180,8 @@ class _SecuritySectionState extends State<SecuritySection> {
       if (!mounted) return;
       setState(() {});
       showNote(context, KeyWords.passphraseRemoved);
-    } on Object catch (error) {
-      ErrorLog.instance.record('備份密碼', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backupPassphrase, error, stack);
       if (mounted) showNote(context, _said(error));
     }
   }
@@ -220,8 +219,8 @@ class _SecuritySectionState extends State<SecuritySection> {
   Future<void> _hideScreen(ScreenPrivacy privacy, bool on) async {
     try {
       await privacy.turn(on: on);
-    } on Object catch (error) {
-      ErrorLog.instance.record(LockWords.hideScreenHeading, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(LockWords.hideScreenHeading, error, stack);
       if (mounted) showNote(context, LockWords.hideScreenFailed);
     }
     if (mounted) setState(() {});
@@ -241,8 +240,8 @@ class _SecuritySectionState extends State<SecuritySection> {
           on ? LockWords.fingerprintTurnedOn : LockWords.fingerprintTurnedOff,
         );
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record(LockWords.fingerprintSettingHeading, error);
+    } on Object catch (e, stack) {
+      ErrorLog.instance.record(LockWords.fingerprintSettingHeading, e, stack);
       if (mounted) {
         setState(() {});
         showNote(context, LockWords.fingerprintNotTurned);
@@ -515,8 +514,8 @@ class _SecretPanelState extends State<_SecretPanel> {
     try {
       await widget.submit(_current.text, _next.text);
       if (mounted) Navigator.of(context).pop(true);
-    } on Object catch (error) {
-      ErrorLog.instance.record(widget.title, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(widget.title, error, stack);
       if (mounted) {
         setState(() {
           _busy = false;

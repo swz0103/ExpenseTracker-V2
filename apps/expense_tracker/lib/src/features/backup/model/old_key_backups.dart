@@ -68,8 +68,8 @@ final class OldKeyBackups {
           for (final file in await list())
             if (file.epoch != '$epoch') file,
         ];
-      } on Object catch (error) {
-        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
         unreached = true;
       }
     }
@@ -78,8 +78,8 @@ final class OldKeyBackups {
     if (folderBackups case final list?) {
       try {
         folder = await list();
-      } on Object catch (error) {
-        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
         folderUnreached = true;
       }
     }
@@ -108,32 +108,32 @@ final class OldKeyBackups {
       try {
         await trashOnDrive?.call(file.id);
         gone++;
-      } on Object catch (error) {
-        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
       }
     }
     for (final (file, _) in found.local) {
       try {
         if (file.existsSync()) await file.delete();
         gone++;
-      } on Object catch (error) {
-        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
       }
     }
     for (final file in found.folder) {
       try {
         await deleteInFolder?.call(file.id);
         gone++;
-      } on Object catch (error) {
-        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
       }
     }
     for (final (file, _) in found.databases) {
       try {
         await deleteDatabase?.call(file);
         gone++;
-      } on Object catch (error) {
-        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
       }
     }
     return gone;

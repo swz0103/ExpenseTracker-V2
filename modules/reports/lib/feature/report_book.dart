@@ -34,8 +34,9 @@ final class ReportsLooks {
   /// What the person is told when a step failed, with the error.
   final String Function(String what, Object error) problemNote;
 
-  /// Keeps the error of a step in the error log.
-  final void Function(String what, Object error) record;
+  /// Keeps the error of a step in the error log, with where it was
+  /// thrown when known.
+  final void Function(String what, Object error, [StackTrace? stack]) record;
 }
 
 /// The book as the report's page reads and draws it: its [reads], the

@@ -136,8 +136,8 @@ final class DriveSync extends ChangeNotifier {
     try {
       final account = await _drive.account(interactive: interactive);
       if (account != null) _preferences.driveAccountIs(account);
-    } on Object catch (error) {
-      ErrorLog.instance.record(BackupWords.accountLookup, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(BackupWords.accountLookup, error, stack);
     }
   }
 

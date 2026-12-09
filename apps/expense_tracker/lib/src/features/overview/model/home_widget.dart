@@ -20,6 +20,7 @@ import 'overview_settings.dart';
 import '../../../core/platform/preference_choices.dart';
 import '../../../core/platform/replaced_files.dart';
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/widget_messages.dart';
 
 import 'package:core/time/utc_days.dart';
@@ -106,6 +107,19 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   final days = monthEnd(today.year, m).day;
   const noBudget = '沒有設定每月總預算';
 
+  // What each day spent once come, read once (review 115 R115-7), from
+  // the Sunday of the week written to the month's end: every day a face
+  // shows. A day's entries count from that day on (countsOn), so as of a
+  // later day it spent the same, and as of an earlier one nothing.
+  final from = startOfWeek(written).asUtcMidnight;
+  final last = written.asUtcMidnight.add(Duration(days: days - written.day));
+  final daily = <int>[];
+  for (var at = from; !at.isAfter(last); at = at.add(const Duration(days: 1))) {
+    daily.add(book.reportService.spentOn(at, asOf: at));
+  }
+  int spentBy(DateTime on, DateTime asOf) =>
+      countsOn(on, asOf) ? daily[on.difference(from).inDays] : 0;
+
   // What the widget shows on [day], the month having spent [spent] by
   // then: the one place each figure is worked out, for the day written
   // and every day ahead alike.
@@ -128,10 +142,7 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
     final first = startOfWeek(day).asUtcMidnight;
     final daySpent = [
       for (var i = 0; i < 7; i++)
-        book.reportService.spentOn(
-          first.add(Duration(days: i)),
-          asOf: day.asUtcMidnight,
-        ),
+        spentBy(first.add(Duration(days: i)), day.asUtcMidnight),
     ];
     final weekday = weekdayIndex(day);
     final week = _weekHeights(daySpent, weekday);
@@ -184,7 +195,7 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   final start = written.asUtcMidnight;
   for (var n = 1; written.day + n <= days; n++) {
     final at = start.add(Duration(days: n));
-    spent += book.reportService.spentOn(at, asOf: at);
+    spent += spentBy(at, at);
     ahead[BusinessDate.of(at).toString()] = face(BusinessDate.of(at), spent);
   }
   final amounts = figures == WidgetFigures.amounts;
@@ -299,8 +310,8 @@ final class HomeWidget {
         await replaceFile(_file, utf8.encode(text));
       }
       await _refresh();
-    } on Object catch (error) {
-      ErrorLog.instance.record('桌面小工具', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.homeWidget, error, stack);
     }
   }
 }

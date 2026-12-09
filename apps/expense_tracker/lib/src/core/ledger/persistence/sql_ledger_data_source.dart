@@ -15,6 +15,7 @@ import 'package:core/app_core.dart';
 import 'package:core/constants/retention.dart';
 import 'package:core/foundation_values.dart';
 import 'package:core/money/amount_parser.dart' show parseDecimal;
+import 'package:core/time/work_slice.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:domain/investments.dart'
     show DoubtedFigure, doubtsStanding, takesFetched;
@@ -191,8 +192,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     try {
       final entry = entryFromJson(upgradeRecord(row.shelf, json), _refs);
       return (entry: entry, seq: row.seq);
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.journalUpdate, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.journalUpdate, error, stack);
       return null;
     }
   }
@@ -421,9 +422,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         _whenQuiet(() {
           if (!foldStillApplies(fold.from, _store.rows(shelf: _market))) return;
           _store.write((w) => _apply(w, fold.changes), counts: false);
-        }).catchError((Object error) {
+        }).catchError((Object error, StackTrace stack) {
           // The fold is only a smaller table: the next opening tries again.
-          ErrorLog.instance.record('讀取行情', error);
+          ErrorLog.instance.record(ErrorSteps.marketRead, error, stack);
         });
   }
 
@@ -671,7 +672,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   }
 
   /// Writes [batch] on a worker isolate (DAT-03): its rows are made here a
-  /// slice at a time, the screen drawn between slices ([_slice]), then
+  /// slice at a time, the screen drawn between slices ([workSlice]), then
   /// kept in one transaction apart; what this notes of them follows once
   /// they are kept, a slice at a time too.
   Future<void> _writeApart(WriteBatch batch) async {
@@ -679,7 +680,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     final after = <void Function()>[];
     final watch = Stopwatch()..start();
     Future<void> breathe() async {
-      if (watch.elapsed < _slice) return;
+      if (watch.elapsed < workSlice) return;
       await Future<void>.delayed(Duration.zero);
       watch.reset();
     }
@@ -711,12 +712,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       await breathe();
     }
   }
-
-  /// The longest the screen is kept waiting while the rows of a change
-  /// written apart are made: half a frame at 60 frames a second.
-  // Exception to the motion scale: a share of a frame's time, not a
-  // movement.
-  static const _slice = Duration(milliseconds: 8);
 
   /// The rows [batch] puts in place, moves and drops, handed to [put],
   /// [move] and [drop] in the order they are written, a record at a time:
@@ -1001,7 +996,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// close or rate kept that cannot is fetched again, and noted.
   static Market _readMarket(List<StoredRow>? rows) => readMarket(
     rows,
-    report: (error) => ErrorLog.instance.record('讀取行情', error),
+    report: (error, stack) =>
+        ErrorLog.instance.record(ErrorSteps.marketRead, error, stack),
   );
 
   // Market data.
@@ -1267,8 +1263,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         if (fallback.value != null) result = fallback;
       }
       return (close: result.value, failed: result.value == null && failed);
-    } on Object catch (error) {
-      ErrorLog.instance.record('收盤價', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.closingPrice, error, stack);
       return (close: null, failed: true);
     }
   }

@@ -18,5 +18,6 @@ const List<Rule> allRules = [
   GroupDigitsByHand(),
   NoPart(),
   CatchHandled(),
+  ErrorRecords(),
   TestsExist(),
 ];

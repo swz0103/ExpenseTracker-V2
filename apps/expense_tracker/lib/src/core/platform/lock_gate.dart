@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:vault/ledger_vault.dart' show OpenVault;
 
 import '../diagnostics/error_log.dart';
+import '../diagnostics/error_steps.dart';
 import 'away_clock.dart';
 import 'errands.dart';
 import 'preference_choices.dart';
@@ -209,8 +210,8 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
     final session = _session;
     try {
       await _lock?.call();
-    } on Object catch (error) {
-      ErrorLog.instance.record('上鎖', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.lock, error, stack);
     }
     // Closed whatever happened to the changes: never left open.
     if (identical(_session, session)) startup.lock();

@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import '../../diagnostics/error_log.dart';
+import '../../diagnostics/error_steps.dart';
 import '../ledger.dart';
 import 'ledger_data_source.dart';
 
@@ -48,8 +49,8 @@ final class WriteQueue {
   Future<void> _keep(WriteBatch batch) async {
     try {
       await _dataSource.keep(batch);
-    } on Object catch (error) {
-      ErrorLog.instance.record('寫入帳本', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.bookWrite, error, stack);
       _refused++;
       problem.value = KeepFailed(error);
       _stale = true;
@@ -66,8 +67,8 @@ final class WriteQueue {
       } else {
         _stale = true;
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record('重新讀取帳本', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.bookReload, error, stack);
       problem.value = ReloadFailed(error);
       _stale = true;
     }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:core/time/work_slice.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_postings/model/intents.dart';
 import 'package:ledger_postings/model/vocabulary.dart';
@@ -20,11 +21,6 @@ import 'write_batch.dart';
 /// posted afresh when the book opens: raise it when a rule changes what a
 /// record posts.
 const journalRules = 5;
-
-// Exception to the motion scale: a slice of work, not a movement.
-/// How long the journal's work in the background runs before it lets the
-/// screen draw: half a frame at 60 Hz.
-const journalSlice = Duration(milliseconds: 8);
 
 /// How many intents one transaction posts when the whole book is posted
 /// afresh: about 12 ms of a desktop's time (journal bench), so the screen
@@ -565,7 +561,7 @@ final class JournalKeeper {
     }
   }
 
-  /// A pause that lets the screen draw once [journalSlice] has passed
+  /// A pause that lets the screen draw once [workSlice] has passed
   /// since the last one, and otherwise none.
   ///
   /// After any pause the store is ready again ([_blocked]) before the work
@@ -573,7 +569,7 @@ final class JournalKeeper {
   Future<void> Function() _slicer() {
     final watch = Stopwatch()..start();
     return () async {
-      if (watch.elapsed < journalSlice) return;
+      if (watch.elapsed < workSlice) return;
       await Future<void>.delayed(Duration.zero);
       while (_blocked) {
         await _quiet();

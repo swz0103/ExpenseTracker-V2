@@ -1,6 +1,7 @@
 // Exception to shared words: a CSV's columns and kinds are a file
 // format; they keep their spelling whatever the screens come to say.
 import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:core/time/work_slice.dart';
 import 'package:design/words/words.dart';
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_accounts/model.dart' show Account;
@@ -134,9 +135,9 @@ Import importCsv(
 
 /// [importCsv] without holding the screen still: a long [text] is read
 /// as CSV by [apart] (on a worker isolate: `compute` of [readCsvText]),
-/// and the screen is drawn whenever [due] says a slice ([importSlice]) is
+/// and the screen is drawn whenever [due] says a slice ([workSlice]) is
 /// spent, and its lines are read a slice of time at
-/// a time ([importSlice]), the screen drawn between slices. [signs]
+/// a time ([workSlice]), the screen drawn between slices. [signs]
 /// reads the file's 支出 the way the person chose in the preview, in
 /// place of the way found from its lines (review 70, 2).
 Future<Import> importCsvApart(
@@ -165,13 +166,7 @@ Future<Import> importCsvApart(
 /// worker isolate: a shorter one is read in a few milliseconds.
 const readApartFrom = 100000;
 
-// Exception to the motion scale: a share of a frame's time, not a
-// movement.
-/// How long [importCsvApart] reads lines before the screen is drawn:
-/// half a frame at 60 Hz.
-const importSlice = Duration(milliseconds: 8);
-
-/// Whether a slice of reading ([importSlice]) is spent, for
+/// Whether a slice of reading ([workSlice]) is spent, for
 /// [importCsvApart]'s `due`: the screen is drawn then. The slice starts
 /// again on the first call after a yes, once the screen has been drawn,
 /// so a slow frame does not eat the next slice (review 79 #1). [now] is
@@ -184,7 +179,7 @@ bool Function() sliceDueOn(Duration Function() now) {
       start = now();
       yielded = false;
     }
-    if (now() - start <= importSlice) return false;
+    if (now() - start <= workSlice) return false;
     return yielded = true;
   };
 }

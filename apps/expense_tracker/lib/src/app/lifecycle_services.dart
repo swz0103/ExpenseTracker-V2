@@ -214,8 +214,8 @@ final class LifecycleServices {
       // none is swept as it is saved.
       try {
         await sweepReceipts(_directory, ledger.attachmentCommands.receiptFiles);
-      } on Object catch (error) {
-        ErrorLog.instance.record('清除收據照片', error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.receiptSweep, error, stack);
         quiet.failed(QuietStep.receiptSweep);
       }
       _receipts = AndroidReceipts(
@@ -248,8 +248,8 @@ final class LifecycleServices {
           cache: await androidCacheDirectory(),
         );
         _beside(checkUpdate());
-      } on Object catch (error) {
-        ErrorLog.instance.record(UpdateMessages.checkStep, error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(UpdateMessages.checkStep, error, stack);
       }
     }
     calendar?.follow(reminderBookOf(ledger));
@@ -317,8 +317,8 @@ final class LifecycleServices {
         rates: wanted.rates,
       );
       await androidMarketJob(on: any);
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.marketCache, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.marketCache, error, stack);
     }
   }
 
@@ -348,8 +348,8 @@ final class LifecycleServices {
   Future<void> weeklyBackup() async {
     try {
       await backupManager.backUpIfDue();
-    } on Object catch (error) {
-      ErrorLog.instance.record('每週備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.weeklyBackup, error, stack);
       say('每週自動備份沒有完成，可以到「設定」手動備份');
     }
     collectOutbox();
@@ -358,13 +358,13 @@ final class LifecycleServices {
     if (drive == null) return;
     try {
       await drive.backUpIfDue();
-    } on DriveException catch (error) {
-      ErrorLog.instance.record('雲端硬碟備份', error);
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
       if (error.problem != DriveProblem.offline) {
         say('沒有備份到 Google 雲端硬碟，可以到「設定」重新連結');
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record('雲端硬碟備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
     }
   }
 
@@ -377,7 +377,7 @@ final class LifecycleServices {
     final problem = phone.problem;
     if (problem == null || run.phoneWarned) return;
     run.phoneWarned = true;
-    ErrorLog.instance.record('手機資料夾備份', problem);
+    ErrorLog.instance.record(ErrorSteps.phoneBackup, problem);
     say('沒有備份到手機資料夾，可以到「設定」重新選擇');
   }
 
@@ -405,8 +405,8 @@ final class LifecycleServices {
       // Android's own backup takes this copy, so a new phone can restore
       // the ledger from the welcome page.
       if (android) await backupManager.keepCloudCopy();
-    } on Object catch (error) {
-      ErrorLog.instance.record('Google 備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.cloudCopy, error, stack);
       run.backupFailed = true;
     }
     final outbox = _outbox;
@@ -415,8 +415,8 @@ final class LifecycleServices {
       // The settings the job is handed are written before it is started.
       await preferences.saved;
       await outbox.prepare();
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error, stack);
       run.backupFailed = true;
     }
   }
@@ -426,8 +426,8 @@ final class LifecycleServices {
   Future<void> emptyOutbox() async {
     try {
       await _outbox?.empty();
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.outboxEmpty, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.outboxEmpty, error, stack);
     }
   }
 
@@ -440,8 +440,8 @@ final class LifecycleServices {
         ErrorLog.instance.record(problem.step, problem);
         failed = true;
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error, stack);
       failed = true;
     }
     if (failed) quiet.failed(QuietStep.backgroundBackup);

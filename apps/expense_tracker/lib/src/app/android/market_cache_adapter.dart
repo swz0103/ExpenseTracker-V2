@@ -122,9 +122,9 @@ final class CachedMarketTransport implements MarketTransport {
       if (file.existsSync() && fresh(uri, file.lastModifiedSync())) {
         return MarketResponse(200, await file.readAsString());
       }
-    } on FileSystemException catch (error) {
+    } on FileSystemException catch (error, stack) {
       // Read from the network instead.
-      ErrorLog.instance.record(ErrorSteps.marketCache, error);
+      ErrorLog.instance.record(ErrorSteps.marketCache, error, stack);
     }
     final response = await inner.get(uri);
     if (response.statusCode == 200) {
@@ -133,9 +133,9 @@ final class CachedMarketTransport implements MarketTransport {
         final partial = File('${file.path}$_partSuffix');
         await partial.writeAsString(response.body);
         await partial.rename(file.path);
-      } on FileSystemException catch (error) {
+      } on FileSystemException catch (error, stack) {
         // Kept next time.
-        ErrorLog.instance.record(ErrorSteps.marketCache, error);
+        ErrorLog.instance.record(ErrorSteps.marketCache, error, stack);
       }
     }
     return response;

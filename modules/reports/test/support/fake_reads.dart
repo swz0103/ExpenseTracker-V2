@@ -105,7 +105,7 @@ final looks = ReportsLooks(
   entryRow: (book, entry, {required onOpen, required divider}) =>
       ListTile(title: Text('row ${entry.id}'), onTap: () => onOpen(entry)),
   problemNote: (what, error) => '$what: $error',
-  record: (what, error) => errors.add(what),
+  record: (what, error, [stack]) => errors.add(what),
 );
 
 /// [reads] as the page draws it.

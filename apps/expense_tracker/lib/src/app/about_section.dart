@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:design/display/amount.dart';
 
 import '../core/diagnostics/error_log.dart';
+import '../core/diagnostics/error_steps.dart';
 import '../core/diagnostics/performance_monitor.dart';
 
 import 'package:design/dialogs.dart';
@@ -90,8 +91,8 @@ class AboutSection extends StatelessWidget {
         _report,
       );
       if (context.mounted && saved) showNote(context, '已下載診斷紀錄');
-    } on Object catch (error) {
-      ErrorLog.instance.record('下載診斷紀錄', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.logExport, error, stack);
       if (context.mounted) {
         showNote(context, problemNote('下載失敗', error));
       }

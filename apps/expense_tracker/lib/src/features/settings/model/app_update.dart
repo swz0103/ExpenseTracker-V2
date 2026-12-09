@@ -390,6 +390,7 @@ final class AppUpdate extends ChangeNotifier {
         ErrorLog.instance.record(
           UpdateMessages.downloadStep,
           UpdateMessages.grewPastSize,
+          stack,
         );
         _failure = UpdateFailure.grewPastSize;
         return null;

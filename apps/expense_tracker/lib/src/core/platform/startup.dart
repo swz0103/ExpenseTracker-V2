@@ -591,9 +591,9 @@ final class Startup extends ChangeNotifier {
   Keyring? _keyring() {
     try {
       return Keyring.parse(_vault.keyringFile.readAsStringSync());
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Read again by the unlock, which says what is wrong.
-      ErrorLog.instance.record('讀取金鑰', error);
+      ErrorLog.instance.record(ErrorSteps.keyringRead, error, stack);
       return null;
     }
   }

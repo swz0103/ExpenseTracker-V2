@@ -10,8 +10,8 @@ void forgetPickedCopy(String path) {
   try {
     final file = File(path);
     if (file.existsSync()) file.deleteSync();
-  } on FileSystemException catch (error) {
+  } on FileSystemException catch (error, stack) {
     // Deleted at the next start.
-    ErrorLog.instance.record(ErrorSteps.cleanup, error);
+    ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
   }
 }

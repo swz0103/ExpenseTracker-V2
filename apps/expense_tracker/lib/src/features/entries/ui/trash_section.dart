@@ -22,6 +22,7 @@ import '../../../core/widgets/entry_tile.dart';
 import 'package:design/settings_colors.dart';
 
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
@@ -68,8 +69,8 @@ class TrashSection extends StatelessWidget {
       )) {
         showNote(context, '已放回「${trashed.entry.title}」');
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record('放回刪除的紀錄', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.trashRestore, error, stack);
       showNote(context, describeProblem(error));
     }
   }

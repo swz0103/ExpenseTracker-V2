@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:vault/backup_security.dart';
 
 import '../diagnostics/error_log.dart';
+import '../diagnostics/error_steps.dart';
 import '../formatting/json_fields.dart';
 import '../time/app_clock.dart';
 
@@ -76,8 +77,8 @@ final class UnlockAttempts {
       // Exception to the motion scale: a kept reading of the phone's
       // clock, not a movement.
       _readyUp = ready == null ? null : Duration(milliseconds: ready);
-    } on Object catch (error) {
-      ErrorLog.instance.record('解鎖次數', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.unlockAttempts, error, stack);
     }
   }
 
@@ -96,9 +97,9 @@ final class UnlockAttempts {
         flush: true,
       );
       next.renameSync(_file.path);
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       // Kept in memory for this run.
-      ErrorLog.instance.record('解鎖次數', error);
+      ErrorLog.instance.record(ErrorSteps.unlockAttempts, error, stack);
     }
   }
 
@@ -110,9 +111,9 @@ final class UnlockAttempts {
     if (_noUptime) return null;
     try {
       return await _uptime?.call();
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       _noUptime = true;
-      ErrorLog.instance.record('解鎖次數', error);
+      ErrorLog.instance.record(ErrorSteps.unlockAttempts, error, stack);
       return null;
     }
   }
@@ -169,8 +170,8 @@ final class UnlockAttempts {
     _readyUp = null;
     try {
       if (_file.existsSync()) _file.deleteSync();
-    } on FileSystemException catch (error) {
-      ErrorLog.instance.record('解鎖次數', error);
+    } on FileSystemException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.unlockAttempts, error, stack);
     }
   }
 }

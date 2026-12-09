@@ -13,10 +13,7 @@ import 'platform_channel.dart';
 final class AndroidUpdatePort implements UpdatePort {
   const AndroidUpdatePort();
 
-  HttpClient _client() => HttpClient()
-    ..connectionTimeout = const Duration(seconds: 20)
-    ..idleTimeout = const Duration(seconds: 20)
-    ..userAgent = 'ExpenseTracker';
+  HttpClient _client() => BoundedHttps.client(userAgent: 'ExpenseTracker');
 
   /// Where GitHub may send the update's two files on: its own hosts,
   /// over `https` ([BoundedHttps.open] refuses any other redirect).

@@ -36,8 +36,8 @@ Future<void> exportDiagnostics(
       ),
     );
     if (context.mounted && saved) showNote(context, diagnosticsExported);
-  } on Object catch (error) {
-    ErrorLog.instance.record(diagnosticsExport, error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(diagnosticsExport, error, stack);
     if (context.mounted) showNote(context, describeProblem(error));
   }
 }
