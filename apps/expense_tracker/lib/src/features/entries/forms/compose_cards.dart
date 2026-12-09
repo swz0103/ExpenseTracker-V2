@@ -31,38 +31,94 @@ class AllocationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (largeText(context)) {
-      return Padding(
-        padding: const EdgeInsets.only(top: Space.s3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, (category, amount)) in parts.indexed) ...[
-              if (i > 0) const SizedBox(height: Space.half),
-              _part(i, category, amount, row: true),
-            ],
-          ],
-        ),
-      );
-    }
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (category, amount)) in parts.indexed) ...[
+          if (i > 0) const SizedBox(height: Space.half),
+          _part(i, category, amount, row: true),
+        ],
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(top: Space.s3),
-      // 56 high, taller when the phone's text is larger.
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, (category, amount)) in parts.indexed) ...[
-              if (i > 0) const SizedBox(width: Space.half),
-              Expanded(
-                flex: amount <= 0 ? 1 : amount,
-                child: _part(i, category, amount, row: false),
-              ),
-            ],
-          ],
-        ),
-      ),
+      child: largeText(context)
+          ? rows
+          : LayoutBuilder(
+              builder: (context, box) {
+                final widths = shareWidths([
+                  for (final (_, amount) in parts) amount,
+                ], box.maxWidth - Space.half * (parts.length - 1));
+                // Too many parts for each to be pressed, or a figure with
+                // no room in its share even shrunk: a row each.
+                if (widths == null ||
+                    parts.indexed.any(
+                      (p) =>
+                          wordsWidth(context, groupDigits(p.$2.$2), _figure) *
+                              _least >
+                          widths[p.$1] - 2 * Space.s2,
+                    )) {
+                  return rows;
+                }
+                // 56 high, taller when the phone's text is larger.
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, (category, amount)) in parts.indexed) ...[
+                        if (i > 0) const SizedBox(width: Space.half),
+                        SizedBox(
+                          width: widths[i],
+                          child: _part(i, category, amount, row: false),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
     );
+  }
+
+  /// What a part's figure is set in.
+  static const _figure = TextStyle(
+    fontSize: TextSize.body,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// How far a part's figure may shrink in the bar ([OneLine]'s own).
+  static const _least = 0.75;
+
+  /// How wide each part of [amounts] is in [room]: as its share, but
+  /// never narrower than a finger ([Space.target]), the others giving up
+  /// the difference by their shares; null when [room] has no space for
+  /// that many.
+  static List<double>? shareWidths(List<int> amounts, double room) {
+    final n = amounts.length;
+    if (n == 0) return const [];
+    if (n * Space.target > room) return null;
+    final weights = [for (final a in amounts) a <= 0 ? 1 : a];
+    final fixed = List.filled(n, false);
+    while (true) {
+      final left = room - Space.target * fixed.where((f) => f).length;
+      var total = 0;
+      for (var i = 0; i < n; i++) {
+        if (!fixed[i]) total += weights[i];
+      }
+      var changed = false;
+      for (var i = 0; i < n; i++) {
+        if (!fixed[i] && left * weights[i] / total < Space.target) {
+          fixed[i] = true;
+          changed = true;
+        }
+      }
+      if (!changed) {
+        return [
+          for (var i = 0; i < n; i++)
+            fixed[i] ? Space.target : left * weights[i] / total,
+        ];
+      }
+    }
   }
 
   /// One part: its name over its amount in the bar, or beside it on a
@@ -80,14 +136,11 @@ class AllocationBar extends StatelessWidget {
     );
     final figure = OneLine(
       groupDigits(amount),
+      least: _least,
       alignment: row
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
-      style: TextStyle(
-        fontSize: TextSize.body,
-        fontWeight: FontWeight.w700,
-        color: wordsOn(fill),
-      ),
+      style: _figure.copyWith(color: wordsOn(fill)),
     );
     return Material(
       color: fill,
