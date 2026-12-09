@@ -11,7 +11,8 @@ import '../../../core/messages/key_failures.dart' as words;
 import '../../../core/platform/startup.dart';
 import 'backup_manager.dart';
 import 'hand_over.dart';
-import 'phone_backup.dart' show BackupHead;
+import 'backup_keeping.dart';
+import 'phone_backup.dart' show BackupFacts, BackupHead;
 import '../../../core/time/app_clock.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
@@ -120,6 +121,16 @@ final class EncryptedBackupManager implements BackupManager {
 
   static int _epochIn(List<int> leading) =>
       LedgerBackup.headerOf(leading).backupEpoch;
+
+  /// How a backup's revision is read from its first bytes alone, for those
+  /// in the folder chosen on the phone (`PhoneBackup`).
+  static const BackupFacts facts = (
+    reach: LedgerBackup.headerReach,
+    revisionIn: _revisionIn,
+  );
+
+  static int _revisionIn(List<int> leading) =>
+      LedgerBackup.headerOf(leading).revision;
 
   /// Writes a backup with the receipt photos where files wait to be handed
   /// over, gives it to [use], then deletes it.
@@ -291,28 +302,60 @@ final class EncryptedBackupManager implements BackupManager {
     ]..sort((a, b) => b.path.compareTo(a.path));
   }
 
-  /// Writes a backup when the newest one is older than [every] and the
-  /// ledger changed since, then keeps only the newest [keep]. Returns the
-  /// new backup's path, or null when none was due.
-  Future<String?> backUpIfDue({
-    Duration every = BackupRules.own,
-    int keep = BackupRules.keep,
-  }) async {
-    final files = _backups();
-    if (files.isNotEmpty) {
+  /// Writes a backup when one is due ([BackupRules.due]): none was taken
+  /// yet, the last is older than [every] and the ledger changed since, or
+  /// the last was taken by a clock set wrong, after now (COR-02). The new
+  /// one is read through before any is let go (PRF-07); then only those
+  /// [BackupKeeping] keeps stay. Returns the new backup's path, or null
+  /// when none was due.
+  Future<String?> backUpIfDue({Duration every = BackupRules.own}) async {
+    final now = AppClock.now();
+    final kept = <KeptBackup<File>>[];
+    // The last taken, of those not taken after now.
+    KeptBackup<File>? last;
+    for (final file in _backups()) {
       try {
-        final header = await LedgerBackup.readHeader(files.first);
-        final age = AppClock.now().difference(header.createdAt);
-        if (age < every || header.revision == _vault.store.revision) {
-          return null;
+        final header = await LedgerBackup.readHeader(file);
+        final backup = (
+          item: file,
+          revision: header.revision,
+          at: header.createdAt,
+        );
+        kept.add(backup);
+        if (!backup.at.isAfter(now) &&
+            (last == null || backup.at.isAfter(last.at))) {
+          last = backup;
         }
       } on Object catch (error, stack) {
-        // An unreadable newest backup is replaced by a good one.
+        // Unreadable: no backup to wait for, and let go as the others.
         ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
+        kept.add((item: file, revision: null, at: file.lastModifiedSync()));
       }
     }
+    final due = BackupRules.due(
+      last?.at,
+      now,
+      every: every,
+      changed: last?.revision != _vault.store.revision,
+    );
+    if (!due) return null;
     final path = await backUp();
-    for (final old in _backups().skip(keep)) {
+    final file = File(path);
+    final BackupHeader written;
+    try {
+      written = await LedgerBackup.verify(file, _vault.keys);
+    } on Object {
+      // Not whole: it never takes the place of a good one.
+      if (file.existsSync()) await file.delete();
+      rethrow;
+    }
+    kept.add((item: file, revision: written.revision, at: written.createdAt));
+    final gone = BackupKeeping.beyond(
+      kept,
+      current: written.revision,
+      kept: (f) => f.path == path,
+    );
+    for (final old in gone) {
       await old.delete();
     }
     return path;

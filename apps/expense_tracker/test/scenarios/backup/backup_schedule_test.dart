@@ -13,7 +13,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
-/// When the weekly backup is taken, how many are kept, and what is kept
+/// When the weekly backup is taken, which are kept, and what is kept
 /// before a restore, on the days the app's clock is set to.
 void main() {
   late Directory directory;
@@ -75,17 +75,30 @@ void main() {
     expect(kept(), hasLength(2));
   });
 
-  test('only the newest five are kept, by the day they were taken', () async {
-    for (var week = 0; week < 7; week++) {
+  test('kept by day, week and month: the newest 7, and the newest of each '
+      'of the 6 newest months (COR-06)', () async {
+    for (var week = 0; week < 30; week++) {
       await change();
       clock.advance(const Duration(days: 8));
       await backups.backUpIfDue();
     }
-    final names = kept();
-    expect(names, hasLength(5));
-    // Named by when they were taken: the two first ones are gone.
-    expect(names.first, contains('20261027'));
-    expect(names.last, contains('20261128'));
+    // Named by the day they were taken (yyyymmdd); 8 days apart, each in
+    // a week of its own.
+    String ymd(DateTime at) =>
+        '${at.year}${'${at.month}'.padLeft(2, '0')}'
+        '${'${at.day}'.padLeft(2, '0')}';
+    final taken = [
+      for (var round = 0; round < 30; round++)
+        ymd(clock.now().value.subtract(Duration(days: 8 * round))),
+    ];
+    final months = <String>{};
+    final expected = {
+      ...taken.take(7),
+      for (final day in taken)
+        if (months.length < 6 && months.add(day.substring(0, 6))) day,
+    };
+    expect({for (final name in kept()) name.split('-')[1]}, expected);
+    expect(months, hasLength(6));
   });
 
   test(
@@ -114,7 +127,8 @@ void main() {
       for (final name in kept())
         if (name.endsWith('.etbk')) name,
     ];
-    expect(whole, hasLength(5));
+    // Six taken, all within the 7 days kept.
+    expect(whole, hasLength(6));
     for (final name in whole) {
       // Every one kept opens.
       await LedgerBackup.readHeader(

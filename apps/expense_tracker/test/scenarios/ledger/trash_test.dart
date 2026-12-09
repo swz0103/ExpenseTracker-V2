@@ -29,7 +29,9 @@ void main() {
 
   test('D77: the day turning with the app open takes out what the trash '
       'no longer keeps, with its photo', () {
-    var now = DateTime.utc(2026, 10, 1);
+    // Opened the day the later one was deleted: none deleted after today
+    // (one would count as deleted today, review 119).
+    var now = DateTime.utc(2026, 10, 2);
     Entry spend(String id) => Entry(
       id: id,
       date: DateTime.utc(2026, 9, 30),
@@ -52,9 +54,12 @@ void main() {
       ],
       receipts: const {'old': 'old.jpg'},
     );
-    // 30 days after Oct 1 is Oct 31: both still kept.
-    now = DateTime.utc(2026, 10, 31);
-    ledger.checkDay();
+    // 30 days after Oct 1 is Oct 31: both still kept. Day by day, as the
+    // trash believes a clock that moves on a few days at a time (COR-03).
+    for (var day = 3; day <= 31; day++) {
+      now = DateTime.utc(2026, 10, day);
+      ledger.checkDay();
+    }
     expect(ledger.trash.all, hasLength(2));
     // Nov 1: 31 days after Oct 1.
     now = DateTime.utc(2026, 11, 1);

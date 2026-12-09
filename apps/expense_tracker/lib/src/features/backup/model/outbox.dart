@@ -6,6 +6,7 @@ import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'backup_settings.dart';
 import 'backup_rules.dart';
+import 'phone_backup.dart' show BackupFacts;
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
@@ -31,8 +32,15 @@ final class Outbox {
     required this._revision,
     required this._ledger,
     this._schedule,
+    this._facts,
     DateTime Function()? clock,
   }) : _clock = clock ?? AppClock.now;
+
+  /// How the backup written tells the revision it holds: handed over as
+  /// that, a change kept while it was written is never taken for a copy
+  /// that does not read back (review 119). None: the revision asked
+  /// before it was written.
+  final BackupFacts? _facts;
 
   /// The ledger's directory.
   final Directory directory;
@@ -131,7 +139,7 @@ final class Outbox {
       'file': file.uri.pathSegments.last,
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
-      'revision': revision,
+      'revision': await _revisionIn(file) ?? revision,
       'ledger': _ledger,
       'mark': BackupRules.markOf(_ledger),
       'at': at.toUtc().millisecondsSinceEpoch,
@@ -151,9 +159,28 @@ final class Outbox {
     return true;
   }
 
+  /// The revision [file]'s header names; null without [_facts] or when it
+  /// cannot be read.
+  Future<int?> _revisionIn(File file) async {
+    final facts = _facts;
+    if (facts == null) return null;
+    try {
+      final read = await file.open();
+      try {
+        return facts.revisionIn(await read.read(facts.reach));
+      } finally {
+        await read.close();
+      }
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.outboxFile, error, stack);
+      return null;
+    }
+  }
+
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
-  /// ([BackupRules.handover]).
-  static const _version = 2;
+  /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
+  /// (COR-06) in place of a count.
+  static const _version = 3;
 
   /// Writes [ready] again with this version's plan, taken for the time
   /// its backup was written.
@@ -244,8 +271,12 @@ final class Outbox {
     );
   }
 
-  static bool _newer(DateTime at, DateTime? than) =>
-      than == null || at.isAfter(than);
+  /// Whether a delivery noted at [at] is newer than the one noted
+  /// [than]. One noted after now was noted by a clock set wrong (COR-02):
+  /// taken, it would hold the next backups until that time, so the
+  /// app's own note stands and the next backup puts it right.
+  bool _newer(DateTime at, DateTime? than) =>
+      !at.isAfter(_clock()) && (than == null || at.isAfter(than));
 
   static Map<String, Object?>? _read(File file) {
     if (!file.existsSync()) return null;

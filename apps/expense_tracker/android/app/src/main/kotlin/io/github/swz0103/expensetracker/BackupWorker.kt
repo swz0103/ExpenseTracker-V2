@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -63,11 +64,24 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         if (e is BackgroundWork.Stopped || e is InterruptedException) throw e
     }
 
-    /** The rules the app handed over with the backup; null from an app that handed none. */
+    /**
+     * The rules the app handed over with the backup; null from an app that
+     * handed none. Those of a v2 ready.json keep the app's days, weeks and
+     * months ([BackupPlan.keeping]).
+     */
     private fun handed(json: JSONObject?): BackupPlan.Handed? = try {
         json?.let {
+            fun whole(name: String): Int? = if (it.has(name)) it.getInt(name) else null
+            val (days, weeks, months) = BackupPlan.keeping(
+                whole("keepDays"),
+                whole("keepWeeks"),
+                whole("keepMonths"),
+                whole("keep"),
+            ) ?: return@let null
             BackupPlan.Handed(
-                keep = it.getInt("keep"),
+                keepDays = days,
+                keepWeeks = weeks,
+                keepMonths = months,
                 daily = it.getLong("daily"),
                 weekly = it.getLong("weekly"),
                 drive = it.getLong("drive"),
@@ -114,21 +128,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val now = System.currentTimeMillis()
 
         // The last delivery of this ledger the app (in [handed]) or this
-        // job made there; to the folder of [folderId] for the phone.
+        // job made there, of those not after now; to the folder of
+        // [folderId] for the phone.
         fun last(place: String, handed: JSONObject, folderId: String?): Pair<Long?, Int?> {
-            var time = if (handed.isNull("at")) null else handed.optLong("at")
-            var made = if (handed.isNull("revision")) null else handed.optInt("revision")
-            val here = delivered.optJSONObject(place)
-            if (here != null && here.optString("ledger") == ledger &&
-                (folderId == null || here.optString("folder") == folderId)
-            ) {
-                val hereAt = here.getLong("at")
-                if (time == null || hereAt > time) {
-                    time = hereAt
-                    made = here.getInt("revision")
-                }
+            val time = if (handed.isNull("at")) null else handed.optLong("at")
+            val made = if (handed.isNull("revision")) null else handed.optInt("revision")
+            val here = delivered.optJSONObject(place)?.takeIf {
+                it.optString("ledger") == ledger && (folderId == null || it.optString("folder") == folderId)
             }
-            return time to made
+            return BackupPlan.lastOf(now, time, made, here?.getLong("at"), here?.getInt("revision"))
         }
 
         var phoneHas = true
@@ -144,7 +152,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             if (BackupPlan.due(now, at, made, revision, every)) {
                 stopIfAsked()
                 try {
-                    toFolder(openFolder(phone.getString("folder")), backup, plan)
+                    toFolder(openFolder(phone.getString("folder")), backup, plan, revision)
                     delivered.put("phone", entry(now, revision, ledger).put("folder", folderId))
                     problems.remove("phone")
                 } catch (e: Exception) {
@@ -227,16 +235,42 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         return Uri.parse(String(open, Charsets.UTF_8))
     }
 
-    /** Writes the backup into the folder and keeps the newest of this ledger. */
-    private fun toFolder(tree: Uri, backup: File, plan: BackupPlan.Handed) {
+    /**
+     * Writes the backup of [revision] into the folder, reads it back as
+     * that one (PRF-07), and keeps those of this ledger the plan keeps
+     * (COR-06), told apart by the revision each holds (COR-02).
+     */
+    private fun toFolder(tree: Uri, backup: File, plan: BackupPlan.Handed, revision: Int) {
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
-        FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
-        val listed = FolderFiles.list(resolver, tree)
-        val old = BackupPlan.beyondKept(listed.map { it["name"] as String }, plan).toSet()
-        for (file in listed) {
-            if ((file["name"] as String) in old) FolderFiles.delete(resolver, tree, file["id"] as String)
+        val written = FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
+        BackupPlan.readBack(written, revision, { revisionOf(resolver, tree, it) }) {
+            FolderFiles.delete(resolver, tree, it)
         }
+        val ours = FolderFiles.list(resolver, tree).filter { BackupPlan.isOurs(it["name"] as String, plan) }
+        val files = ours.map {
+            val id = it["id"] as String
+            BackupPlan.FolderBackup(
+                id,
+                it["name"] as String,
+                if (id == written) revision else revisionOf(resolver, tree, id),
+                it["modified"] as Long,
+            )
+        }
+        for (id in BackupPlan.beyondKept(files, plan, revision, written)) {
+            FolderFiles.delete(resolver, tree, id)
+        }
+    }
+
+    /** The revision the header of the folder's file [id] names; null when it is not read. */
+    private fun revisionOf(resolver: ContentResolver, tree: Uri, id: String): Int? = try {
+        val start = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START)
+        BackupPlan.headerLength(start)?.let {
+            BackupPlan.revisionIn(FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START + it))
+        }
+    } catch (e: Exception) {
+        // Unread: kept by its time alone.
+        null
     }
 
     private fun unmetered(): Boolean {

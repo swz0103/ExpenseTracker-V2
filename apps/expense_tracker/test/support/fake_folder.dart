@@ -19,6 +19,10 @@ final class FakeFolder implements FolderPort {
   var picks = true;
   var rejects = false;
 
+  /// Each file written is kept with its last byte changed, as a copy the
+  /// folder's storage spoiled.
+  var garbles = false;
+
   @override
   Future<({String uri, String name})?> pick() async {
     if (rejects) throw const FolderRejected();
@@ -37,10 +41,22 @@ final class FakeFolder implements FolderPort {
       (id: name, name: name, modified: modifiedAt[name] ?? DateTime(2026)),
   ];
 
+  /// A file written under a name already there is kept beside it, named
+  /// apart as Android's folders do (`name (1).etbk`); otherwise it is
+  /// written over.
+  var keepsBoth = false;
+
   @override
-  Future<void> write(String uri, File file, String name) async {
-    bytes[name] = file.readAsBytesSync();
-    files[name] = utf8.decode(bytes[name]!, allowMalformed: true);
+  Future<String> write(String uri, File file, String name) async {
+    var id = name;
+    final dot = name.lastIndexOf('.');
+    for (var n = 1; keepsBoth && files.containsKey(id); n++) {
+      id = '${name.substring(0, dot)} ($n)${name.substring(dot)}';
+    }
+    bytes[id] = file.readAsBytesSync();
+    if (garbles) bytes[id]!.last ^= 1;
+    files[id] = utf8.decode(bytes[id]!, allowMalformed: true);
+    return id;
   }
 
   @override

@@ -275,12 +275,15 @@ final class TrashCommands {
   /// Takes out of the trash, for good, the entries deleted longer ago
   /// than it keeps them ([trashRetention]), with their receipt photos, as
   /// opening the book does: also when the day turns with the app open
-  /// (D77), so nothing past its time is shown or restored. How many.
-  int expireTrash() {
-    final from = _context.today.subtract(trashRetention);
+  /// (D77), so nothing past its time is shown or restored. Those deleted
+  /// before [from] go: by default [trashRetention] before today, and as
+  /// the ledger asks it, by the day its `TrashClock` believes (COR-03).
+  /// How many.
+  int expireTrash({DateTime? from}) {
+    final before = from ?? _context.today.subtract(trashRetention);
     return discardTrashed([
       for (final t in _trash.all)
-        if (t.on.isBefore(from)) t,
+        if (t.on.isBefore(before)) t,
     ]);
   }
 

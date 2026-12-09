@@ -2,6 +2,7 @@ import 'package:core/foundation_values.dart' show BusinessDate, twoDigits;
 
 import '../../../core/messages/backup_messages.dart';
 import '../../../core/platform/app_files.dart';
+import 'backup_keeping.dart';
 
 /// The rules of the automatic backups, decided here once: how many stay,
 /// how often one is made, and how the files and the Drive folder are
@@ -11,9 +12,12 @@ import '../../../core/platform/app_files.dart';
 /// them with each backup ([handover], in the outbox's `ready.json`): it
 /// keeps no number, name or word of its own (review 32, 2.1).
 abstract final class BackupRules {
-  /// How many of a ledger's backups stay: in the app's own folder, the
-  /// phone's folder and on Drive.
-  static const keep = 5;
+  /// Which of a ledger's backups stay, in the app's own folder, the
+  /// phone's folder and on Drive alike: the newest of each of the last
+  /// days, weeks and months ([BackupKeeping], COR-06).
+  static const keepDays = BackupKeeping.days;
+  static const keepWeeks = BackupKeeping.weeks;
+  static const keepMonths = BackupKeeping.months;
 
   /// The two rhythms the person chooses between for the phone's folder;
   /// the app's own backups are weekly and Drive's daily.
@@ -48,9 +52,28 @@ abstract final class BackupRules {
 
   /// Whether the last backup, [last], is late at [now] for backups made
   /// every [every]: more whole days ago than the rhythm and its grace
-  /// (review 54 #2: a weekly backup is not late on days 4 to 7).
+  /// (review 54 #2: a weekly backup is not late on days 4 to 7). One
+  /// noted after [now] was noted by a clock set wrong (COR-02): how long
+  /// ago it was is not known, so it is late.
   static bool stale(DateTime last, DateTime now, {required Duration every}) =>
+      last.isAfter(now) ||
       now.difference(last).inDays > (every + staleGrace).inDays;
+
+  /// Whether a backup is due at [now] by a rhythm of [every]: none was
+  /// noted yet ([last] null), or the last is at least [every] old and the
+  /// ledger changed since ([changed]). One noted after [now] was noted by
+  /// a clock set wrong (COR-02): waiting for that time would hold every
+  /// backup until the real date catches up, so one is due at once, and
+  /// noting it puts the time right. BackupPlan.due says the same.
+  static bool due(
+    DateTime? last,
+    DateTime now, {
+    required Duration every,
+    required bool changed,
+  }) =>
+      last == null ||
+      last.isAfter(now) ||
+      (now.difference(last) >= every && changed);
 
   /// The folder on Google Drive the backups go into.
   static const driveFolder = BackupWords.driveFolder;
@@ -80,7 +103,9 @@ abstract final class BackupRules {
   /// marked [mark] written at [at]: the rules above, the name that backup
   /// takes in the phone's folder, and the words it may have to say.
   static Map<String, Object?> handover(String mark, DateTime at) => {
-    'keep': keep,
+    'keepDays': keepDays,
+    'keepWeeks': keepWeeks,
+    'keepMonths': keepMonths,
     'daily': daily.inMilliseconds,
     'weekly': weekly.inMilliseconds,
     'drive': drive.inMilliseconds,

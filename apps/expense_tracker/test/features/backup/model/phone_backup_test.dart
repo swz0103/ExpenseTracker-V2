@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
@@ -25,7 +26,17 @@ void main() {
   });
   tearDown(() => directory.deleteSync(recursive: true));
 
-  PhoneBackup backup() => PhoneBackup(
+  /// What the fake backups say of themselves: `backup 3` holds revision 3.
+  final BackupFacts facts = (
+    reach: 64,
+    revisionIn: (leading) {
+      final said = RegExp(r'^backup (\d+)$').firstMatch(utf8.decode(leading));
+      if (said == null) throw const FormatException('not a backup');
+      return int.parse(said[1]!);
+    },
+  );
+
+  PhoneBackup backup({bool reads = false}) => PhoneBackup(
     folder,
     preferences,
     withBackup: (use) async {
@@ -35,6 +46,7 @@ void main() {
     },
     revision: () => revision,
     ledger: ledger,
+    facts: reads ? facts : null,
     clock: () => now,
   );
 
@@ -78,26 +90,151 @@ void main() {
     expect(await phone.backUpIfDue(), isFalse, reason: 'nothing changed');
   });
 
-  test('the newest five of its own are kept; other files are left', () async {
+  test('COR-06: the newest of the last 7 days, 4 weeks and 6 months of its '
+      'own are kept; other files are left', () async {
     folder.files['相片.jpg'] = 'mine';
     // Another ledger's backup, such as the one before a restore.
     folder.files['記帳本-other-20260101-0900.etbk'] = 'other';
-    final phone = backup();
+    final phone = backup(reads: true);
     await phone.choose();
     phone.setDaily(true);
-    for (var day = 1; day <= 6; day++) {
+    final first = phone.nameAt(now);
+    for (var day = 1; day <= 120; day++) {
       now = now.add(const Duration(days: 1));
       revision++;
-      await phone.backUpIfDue();
+      expect(await phone.backUpIfDue(), isTrue);
     }
     final ours =
         folder.files.keys.where((n) => n.startsWith('記帳本-ledger-')).toList()
           ..sort();
-    // BackupRules.keep: the newest five stay.
-    expect(ours, hasLength(5));
+    expect(ours.length, inInclusiveRange(7, 7 + 4 + 6));
     expect(ours.last, phone.nameAt(now));
+    // A week of days, and one from about four months back.
+    expect(ours.reversed.take(7), [
+      for (var d = 0; d < 7; d++) phone.nameAt(now.subtract(Duration(days: d))),
+    ]);
+    expect(
+      ours.first.compareTo(
+        phone.nameAt(now.subtract(const Duration(days: 90))),
+      ),
+      lessThan(0),
+    );
+    expect(ours, isNot(contains(first)));
     expect(folder.files['相片.jpg'], 'mine');
     expect(folder.files['記帳本-other-20260101-0900.etbk'], 'other');
+  });
+
+  test('COR-02: a backup taken while the clock was a year on does not stop '
+      'the next ones once the clock is put right, and is not taken for '
+      'the newest', () async {
+    final phone = backup(reads: true);
+    phone.setDaily(true);
+    await phone.choose();
+    final right = now;
+    now = DateTime(2027, 10, 27, 9);
+    revision = 2;
+    expect(await phone.backUpIfDue(), isTrue);
+    final ahead = phone.nameAt(now);
+    now = right.add(const Duration(days: 1));
+    var written = 0;
+    for (var day = 0; day < 60; day++) {
+      now = now.add(const Duration(days: 1));
+      revision++;
+      if (await phone.backUpIfDue()) written++;
+    }
+    expect(written, 60);
+    expect(phone.backedUp, now);
+    // The last week of days kept, newest first by revision: the one named
+    // 2027 is the oldest, kept only as its own month's.
+    expect(
+      folder.files.keys,
+      containsAll([
+        for (var d = 0; d < 7; d++)
+          phone.nameAt(now.subtract(Duration(days: d))),
+      ]),
+    );
+    final named = folder.files.keys.toList()..sort();
+    expect(named.last, ahead);
+  });
+
+  test('COR-02: one written while the clock was reset to 2016 is not let '
+      'go as it is written for its name', () async {
+    final phone = backup(reads: true);
+    phone.setDaily(true);
+    await phone.choose();
+    for (var day = 1; day <= 20; day++) {
+      now = now.add(const Duration(days: 1));
+      revision++;
+      await phone.backUpIfDue();
+    }
+    now = DateTime(2016, 10, 8, 9);
+    revision++;
+    await phone.backUpNow();
+    expect(folder.files.keys, contains(phone.nameAt(now)));
+    expect(phone.backedUp, now);
+  });
+
+  test('PRF-07: a backup that does not read back as the one written lets '
+      'none go, is not noted, and is said', () async {
+    final phone = backup(reads: true);
+    phone.setDaily(true);
+    await phone.choose();
+    for (var day = 1; day <= 12; day++) {
+      now = now.add(const Duration(days: 1));
+      revision++;
+      await phone.backUpIfDue();
+    }
+    final before = {...folder.files.keys};
+    final noted = phone.backedUp;
+    folder.garbles = true;
+    now = now.add(const Duration(days: 1));
+    revision++;
+    expect(await phone.backUpIfDue(), isFalse);
+    expect(phone.problem, isNotNull);
+    expect(phone.backedUp, noted);
+    // Review 119: the copy that did not read back is taken away, so a
+    // backup tried again and again leaves none behind.
+    expect(folder.files.keys.toSet(), before);
+    now = now.add(const Duration(hours: 1));
+    expect(await phone.backUpIfDue(), isFalse);
+    expect(folder.files.keys.toSet(), before);
+  });
+
+  test('review 119: a change kept while the backup is written is noted as '
+      'the revision the backup holds, not said to be unread', () async {
+    final phone = PhoneBackup(
+      folder,
+      preferences,
+      withBackup: (use) async {
+        // An edit kept between asking the revision and writing.
+        revision++;
+        final file = File('${directory.path}/backup.etbk')
+          ..writeAsStringSync('backup $revision');
+        await use(file);
+      },
+      revision: () => revision,
+      ledger: ledger,
+      facts: facts,
+      clock: () => now,
+    );
+    await phone.choose();
+    expect(phone.problem, isNull);
+    expect(phone.backedUp, now);
+    expect(preferences.phoneRevision, 2);
+  });
+
+  test('review 119: two backups in one minute, the folder naming the second '
+      'apart, each read back as itself', () async {
+    folder.keepsBoth = true;
+    final phone = backup(reads: true);
+    await phone.choose();
+    revision = 2;
+    await phone.backUpNow();
+    expect(phone.problem, isNull);
+    expect(phone.backedUp, now);
+    expect(preferences.phoneRevision, 2);
+    // The one of revision 1 is let go, its day having a newer one.
+    expect(folder.files.values, ['backup 2']);
   });
 
   test('a folder no longer allowed is a problem, not a crash', () async {

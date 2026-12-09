@@ -473,7 +473,12 @@ void main() {
     now = DateTime.utc(2026, 11, 2, 4);
     ledger = await reopen();
     expect(ledger.trash.all, hasLength(1));
+    // A month on at once: believed on the third day seen so far on
+    // (COR-03, review 119), held till then.
     now = DateTime.utc(2026, 11, 4, 4);
+    ledger = await reopen();
+    expect(ledger.trash.all, hasLength(1));
+    now = DateTime.utc(2026, 11, 5, 4);
     ledger = await reopen();
     expect(ledger.trash.all, isEmpty);
     expect(store!.rows(shelf: Collection.trash.name), isEmpty);

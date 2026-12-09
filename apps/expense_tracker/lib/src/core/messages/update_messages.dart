@@ -3,6 +3,7 @@ import 'package:shell/setting_topic.dart';
 import 'package:design/display/amount.dart';
 
 import '../platform/update_status.dart';
+import 'legal_messages.dart';
 
 /// What 更新 says: how this build stands against the newest, and why a
 /// look or a download did not work (app_update.dart, UpdateGate.kt).
@@ -132,5 +133,15 @@ abstract final class AboutTopics {
   static const sampleReset = SettingTopic(
     AboutWords.sampleReset,
     words: ['範例'],
+  );
+
+  static const licenses = SettingTopic(
+    LicenseWords.title,
+    words: ['授權', 'GPL', '原始碼', '開放原始碼'],
+  );
+
+  static const privacy = SettingTopic(
+    PrivacyWords.title,
+    words: ['隱私', '隱私權政策', '資料'],
   );
 }

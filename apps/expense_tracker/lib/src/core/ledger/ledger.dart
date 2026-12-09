@@ -30,6 +30,7 @@ import 'repositories/holding_repository.dart';
 import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
 import 'repositories/entry_repository.dart';
+import 'trash_clock.dart';
 import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
@@ -118,6 +119,7 @@ final class Ledger extends ChangeNotifier {
     Map<String, double> rates = const {},
     Map<String, double> sellRates = const {},
     List<Trashed> trash = const [],
+    TrashClock? trashClock,
     Map<String, double> moves = const {},
     DateTime? quotedOn,
     Map<String, DateTime> quoteDays = const {},
@@ -132,6 +134,7 @@ final class Ledger extends ChangeNotifier {
        _drafts = DraftRepository(drafts),
        _settings = BookSettingsRepository(broker: broker, autoFixes: autoFixes),
        _day = today,
+       _trashClock = trashClock ?? (TrashClock()..from(today)),
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(
          rates: rates,
@@ -172,6 +175,19 @@ final class Ledger extends ChangeNotifier {
     if (source != null) {
       _writes = WriteQueue(source, problem: problem, onReloaded: _adopt);
     }
+    _redateTrash();
+  }
+
+  /// Keeps each entry deleted on a day after the one the trash believes,
+  /// by a clock that ran ahead and was put right since, as deleted on
+  /// that day: it then goes [TrashClock]'s 30 days after it, not 30 days
+  /// after the day the clock said (review 119). Not while a day far on
+  /// is still pending: believed later, that day is the deletion's own.
+  void _redateTrash() {
+    final day = _trashClock.seen;
+    if (day == null || _trashClock.ahead != null) return;
+    final moved = _trash.redate(day);
+    if (moved.isNotEmpty) _keep(WriteBatch(trash: moved));
   }
 
   @override
@@ -188,6 +204,9 @@ final class Ledger extends ChangeNotifier {
   /// The day the screens last showed.
   DateTime _day;
 
+  /// The day the trash goes by as it lets go of what it keeps.
+  final TrashClock _trashClock;
+
   /// Tells the screens when the day has changed since they last looked,
   /// as when the app comes back the next morning.
   void checkDay() {
@@ -197,8 +216,11 @@ final class Ledger extends ChangeNotifier {
     // A trade an old book dated later joins the holdings on its day: the
     // stocks of those dated into the new day replayed (review 111, R111-2).
     _holdings.turnDay(_entries, today: now);
-    // What the trash keeps no longer goes, as on opening (D77).
-    entryCommands.expireTrash();
+    // What the trash keeps no longer goes, as on opening (D77), by the
+    // day it believes: not a clock set a year on for a moment (COR-03).
+    final from = _trashClock.from(now);
+    _redateTrash();
+    entryCommands.expireTrash(from: from);
     // What was worked out for yesterday, such as the last statement,
     // is worked out again.
     notifyListeners();
