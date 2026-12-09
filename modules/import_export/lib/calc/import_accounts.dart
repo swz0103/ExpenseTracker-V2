@@ -111,11 +111,11 @@ final class ImportAccounts {
   var line = 0;
   LineCell? cell;
 
-  /// The questions, answered or not, whose answer to add an account joins
-  /// the one this import adds of the name (review 123, R123-6).
+  /// The questions answered to put the lines in the one this import adds
+  /// of the name ([joinAddedAnswer]; review 123, R123-6).
   Set<AccountKey> get joining => {
     for (final MapEntry(:key, :value) in _asked.entries)
-      if (value.joins) key,
+      if (value.answered && chosen[key] == joinAddedAnswer) key,
   };
 
   /// The questions not answered, in the order found: nothing of the file
@@ -126,19 +126,9 @@ final class ImportAccounts {
       for (final MapEntry(:key, :value) in _asked.entries)
         if (!value.answered) (key, value),
     ];
-    final latest = latestExamplesOf(book, {
-      for (final (_, a) in open)
-        for (final account in a.among)
-          if (book.holdsAccount(account.id)) account.id,
-    });
-    for (final (_, a) in open) {
-      for (final account in a.among) {
-        if (_noted[account.id]?.examples.firstOrNull case final first?
-            when !book.holdsAccount(account.id)) {
-          latest[account.id] = first;
-        }
-      }
-    }
+    final latest = accountExamplesOf(book, [
+      for (final (_, a) in open) ...a.among,
+    ], (id) => _noted[id]?.examples.firstOrNull);
     return [
       for (final (key, a) in open)
         (
@@ -156,7 +146,8 @@ final class ImportAccounts {
           },
           renamed: a.renamed,
           archived: a.archived,
-          joins: a.joins,
+          learned: a.learned,
+          joins: a.joins != null,
         ),
     ];
   }
@@ -228,13 +219,12 @@ final class ImportAccounts {
   }
 
   /// Notes that the file's account [fileId], called [name], is booked in
-  /// [booked] of the book, when that is of the name or of that very id.
+  /// [booked] of the book, whatever that is called now (review 125,
+  /// R125-1).
   void _learn(String name, String fileId, List<String> booked) {
     if (fileId.isEmpty) return;
     for (final id in booked) {
-      if (!book.holdsAccount(id)) continue;
-      if (id != fileId && plainText(book.account(id).name) != name) continue;
-      (_learned[(fileId, name)] ??= {}).add(id);
+      if (book.holdsAccount(id)) (_learned[(fileId, name)] ??= {}).add(id);
     }
   }
 
@@ -262,81 +252,121 @@ final class ImportAccounts {
   void _settle() {
     if (_settled) return;
     _settled = true;
-    // The book's account each id was found to be that is asked about:
-    // renamed since, or archived.
-    final asking = <String, Account>{};
+    // The book's account each account of the file was found to be that
+    // is asked about, renamed since, or archived: and whether found by
+    // the lines the book holds, not by its id.
+    final asking = <String, (Account, bool)>{};
     // 1. An id the book has as an account of that currency, whatever it
-    // is called now (review 123, R123-1).
-    for (final MapEntry(key: id, value: noted) in _noted.entries) {
-      if (!book.holdsAccount(id)) continue;
-      final account = book.account(id);
+    // is called now (review 123, R123-1): of an id the file gives two
+    // names, the one of the account's name, whatever the order written
+    // (review 125, R125-5), else one the lines the book holds of it are
+    // booked in it, else the first.
+    final byId = <String, List<String>>{};
+    for (final MapEntry(:key, value: noted) in _noted.entries) {
+      if (!book.holdsAccount(noted.fileId)) continue;
+      final account = book.account(noted.fileId);
       if (account.currency != (noted.currency ?? homeCode)) continue;
+      (byId[noted.fileId] ??= []).add(key);
+    }
+    for (final MapEntry(key: id, value: keys) in byId.entries) {
+      final account = book.account(id);
+      final now = plainText(account.name);
+      bool booked(String k) =>
+          _learned[(id, _noted[k]!.name)]?.contains(id) ?? false;
+      final key =
+          keys.where((k) => _noted[k]!.name == now).firstOrNull ??
+          keys.where(booked).firstOrNull ??
+          keys.first;
       _taken.add(id);
-      if (plainText(account.name) == noted.name && !account.archived) {
-        _byFileAccount[id] = id;
+      if (_noted[key]!.name == now && !account.archived) {
+        _byFileAccount[key] = id;
       } else {
-        asking[id] = account;
+        asking[key] = (account, false);
       }
     }
     // 2. What the lines the book holds say: one account of the book of
-    // the id's currency for one id (R123-2); one said of two ids (the
-    // two merged since) is neither's.
-    final keyOf = <(String, String), String>{
-      for (final MapEntry(:key, :value) in _noted.entries.toList().reversed)
-        (value.fileId, value.name): key,
-    };
+    // the account's currency (R123-2), whatever it is called now (review
+    // 125, R125-1), for one account of the file; one said of two (the two
+    // merged since) is neither's, but asked about, it first, when renamed
+    // or archived. Of the file's account's own name only: what lines of
+    // another name of its id say is not its (R125-2).
     final byLearning = <String, List<String>>{};
-    for (final MapEntry(key: (fileId, name), value: booked)
-        in _learned.entries) {
-      final key = keyOf[(fileId, name)] ?? fileId;
+    for (final MapEntry(:key, value: noted) in _noted.entries) {
       if (_byFileAccount.containsKey(key) || asking.containsKey(key)) continue;
-      final noted = _noted[key];
       final kept = [
-        for (final id in booked)
-          if (noted == null ||
-              book.account(id).currency == (noted.currency ?? homeCode))
-            id,
+        for (final id
+            in _learned[(noted.fileId, noted.name)] ?? const <String>{})
+          if (book.account(id).currency == (noted.currency ?? homeCode)) id,
       ];
       if (kept.length != 1 || _taken.contains(kept.single)) continue;
       (byLearning[kept.single] ??= []).add(key);
     }
-    for (final MapEntry(key: account, value: ids) in byLearning.entries) {
-      if (ids.length != 1) continue;
-      _taken.add(account);
-      if (book.account(account).archived && _noted.containsKey(ids.single)) {
-        asking[ids.single] = book.account(account);
-      } else {
-        _byFileAccount[ids.single] = account;
+    // An account of the file of no line but those the book holds: the
+    // book's account it is booked in is its, never another's (R121-1).
+    for (final MapEntry(key: (fileId, name), value: booked)
+        in _learned.entries) {
+      if (_noted.values.any((n) => n.fileId == fileId && n.name == name)) {
+        continue;
+      }
+      if (booked.length != 1 || _taken.contains(booked.single)) continue;
+      (byLearning[booked.single] ??= []).add('\u0001$fileId\u0000$name');
+    }
+    for (final MapEntry(key: id, value: keys) in byLearning.entries) {
+      final account = book.account(id);
+      final now = plainText(account.name);
+      if (keys.length == 1) _taken.add(id);
+      for (final key in keys) {
+        if (_noted[key] == null) continue;
+        if (account.archived || now != _noted[key]!.name) {
+          asking[key] = (account, true);
+        } else if (keys.length == 1) {
+          _byFileAccount[key] = id;
+        }
       }
     }
-    for (final MapEntry(key: id, value: account) in asking.entries) {
-      _settleFound(id, account);
-    }
-    // 3. The rest, by name and currency.
+    // 3. The rest, by name and currency: the one account of the book of
+    // the name for one account of the file taken before any account
+    // found by its id is asked about, so never offered for it too, two
+    // accounts of the file then merged unasked (review 125, R125-3).
     final groups = <(String, String?), List<String>>{};
-    for (final MapEntry(key: id, value: noted) in _noted.entries) {
-      if (_byFileAccount.containsKey(id) || asking.containsKey(id)) continue;
-      (groups[(noted.name, noted.currency)] ??= []).add(id);
+    for (final MapEntry(:key, value: noted) in _noted.entries) {
+      if (_byFileAccount.containsKey(key) || asking.containsKey(key)) continue;
+      (groups[(noted.name, noted.currency)] ??= []).add(key);
     }
     for (final MapEntry(key: (name, code), value: ids) in groups.entries) {
+      final among = _among(name, code);
+      if (among.length == 1 && ids.length == 1 && !among.single.archived) {
+        _byFileAccount[ids.single] = among.single.id;
+        _taken.add(among.single.id);
+      }
+    }
+    for (final MapEntry(key: id, value: (account, learned)) in asking.entries) {
+      _settleFound(id, account, learned: learned);
+    }
+    for (final MapEntry(key: (name, code), value: ids) in groups.entries) {
+      if (ids.any(_byFileAccount.containsKey)) continue;
       _settleGroup(name, code, ids);
     }
   }
 
-  /// Asks about the file's account [id], found by its id to be [account]
-  /// of the book but renamed since, or archived (review 123, R123-1,
-  /// R123-4): it offered first, then the book's others of the file's
-  /// name and currency no id is.
-  void _settleFound(String id, Account account) {
+  /// The book's accounts of [name] and [code] no id of the file is.
+  List<Account> _among(String name, String? code) => [
+    for (final a in _bookNamed[name] ?? const <Account>[])
+      if (a.currency == (code ?? homeCode) && !_taken.contains(a.id)) a,
+  ];
+
+  /// Asks about the file's account [id], found by its id, or by the lines
+  /// the book holds when [learned], to be [account] of the book but
+  /// renamed since, or archived (review 123, R123-1, R123-4; review 125,
+  /// R125-1): it offered first, then the book's others of the file's name
+  /// and currency no account of the file is.
+  void _settleFound(String id, Account account, {required bool learned}) {
     final noted = _noted[id]!;
     final code = noted.currency;
     final among = [
       account,
-      for (final a in _bookNamed[noted.name] ?? const <Account>[])
-        if (a.currency == (code ?? homeCode) &&
-            a.id != account.id &&
-            !_taken.contains(a.id))
-          a,
+      for (final a in _among(noted.name, code))
+        if (a.id != account.id) a,
     ];
     final now = plainText(account.name);
     final key = (name: noted.name, currency: code, fileId: id);
@@ -346,6 +376,7 @@ final class ImportAccounts {
             several: false,
             renamed: now == noted.name ? null : now,
             archived: account.archived,
+            learned: learned,
           )
           ..lines.addAll(noted.lines)
           ..examples.addAll(noted.examples);
@@ -359,10 +390,7 @@ final class ImportAccounts {
   /// Finds, adds or asks about the file's accounts [ids] of [name] and
   /// [code], none of them found by its id.
   void _settleGroup(String name, String? code, List<String> ids) {
-    final among = [
-      for (final a in _bookNamed[name] ?? const <Account>[])
-        if (a.currency == (code ?? homeCode) && !_taken.contains(a.id)) a,
-    ];
+    final among = _among(name, code);
     if (among.isEmpty) {
       for (final id in ids) {
         _byFileAccount[id] = _made(name, code, id);
@@ -447,26 +475,37 @@ final class ImportAccounts {
       for (final a in among)
         if (!_unsteady.contains(a.id)) a,
     ];
-    // To add one joins one this import adds of the name by an id made
-    // anew each read, so not offered: said so (review 123, R123-6).
-    final joins = among.where((a) => _unsteady.contains(a.id)).firstOrNull;
-    final asked = (_asked[key] ??= _Asked(offered, several: false))
-      ..joins = joins != null;
+    // One this import adds of the name by an id made anew each read, so
+    // not offered: the lines may be put in it, an answer of its own, so
+    // to add one adds one, whatever is answered before or after (review
+    // 123, R123-6; review 125, R125-4). Which one, as the question's
+    // first line is read.
+    final asked = _asked[key] ??= _Asked(
+      offered,
+      several: false,
+      joins: among.where((a) => _unsteady.contains(a.id)).firstOrNull?.id,
+    );
     if (asked.lines.add(line) && asked.examples.length < 2) {
       if (cell case final cell?) {
         asked.examples.add(lineExampleOf(cell, into: into));
       }
     }
-    final answer = _answer(key, offered);
-    if (answer != addAccountAnswer) return answer;
-    return _addedFor[key] ??= joins?.id ?? _made(name, code, '');
+    return switch (_answer(key, offered, joins: asked.joins != null)) {
+      addAccountAnswer => _addedFor[key] ??= _made(name, code, ''),
+      joinAddedAnswer => asked.joins,
+      final answer => answer,
+    };
   }
 
-  /// The person's answer to [key], one of [among] or to add one; null,
-  /// noted as not answered, when there is none.
-  String? _answer(AccountKey key, List<Account> among) {
+  /// The person's answer to [key], one of [among], to add one, or, when
+  /// it [joins] one added, that; null, noted as not answered, when there
+  /// is none.
+  String? _answer(AccountKey key, List<Account> among, {bool joins = false}) {
     final answer = chosen[key];
-    final ok = answer == addAccountAnswer || among.any((a) => a.id == answer);
+    final ok =
+        answer == addAccountAnswer ||
+        joins && answer == joinAddedAnswer ||
+        among.any((a) => a.id == answer);
     _asked[key]!
       ..among = among
       ..answered = ok;
@@ -533,22 +572,26 @@ final class _FileAccount {
 }
 
 /// A question: the accounts it may be, the lines that name it, the first
-/// of them, and whether answered; of an account found by its id, what the
-/// book calls it now when [renamed], and whether [archived]; whether to
-/// add one [joins] one this import adds.
+/// of them, and whether answered; of an account found by its id, or by
+/// the lines the book holds when [learned], what the book calls it now
+/// when [renamed], and whether [archived]; the account this import adds
+/// that the lines may be put in ([joins]).
 final class _Asked {
   _Asked(
     this.among, {
     required this.several,
     this.renamed,
     this.archived = false,
+    this.learned = false,
+    this.joins,
   });
 
   List<Account> among;
   final bool several;
   final String? renamed;
   final bool archived;
-  var joins = false;
+  final bool learned;
+  final String? joins;
   final lines = <int>{};
   final examples = <LineExample>[];
   var answered = false;

@@ -928,6 +928,20 @@ final class ImportReader {
     final arrived = AmountCell.codeOf(cell(ExchangeColumn.received));
     if (_currencyRefused(to, arrived) case final why?) return why;
     final target = _account(to);
+    // Of a file writing codes, what a foreign account of another currency
+    // got names it, as the app writes it: an amount of none is in NT\$,
+    // never read in the account's own (review 125, R125-6; R123-3).
+    if (arrived == null &&
+        accounts.codes &&
+        target.foreign &&
+        target.currency != from.currency &&
+        cell(ExchangeColumn.received).isNotEmpty) {
+      return importUncodedWords(
+        target.name,
+        kept: target.currency,
+        received: true,
+      );
+    }
     final (charged, feeProblem) = readCellAmount(
       book,
       cell,

@@ -29,6 +29,12 @@ typedef AccountKey = ({String name, String? currency, String? fileId});
 /// id, as those are never blank.
 const addAccountAnswer = '';
 
+/// The answer to an [AccountQuestion] that `joins` an account this import
+/// adds of its name: the lines put in it (review 123, R123-6), where
+/// [addAccountAnswer] adds one of their own whatever else is answered
+/// (review 125, R125-4). Never an account's id.
+const joinAddedAnswer = '\u0000';
+
 /// A line of a file, or an entry of the book, as a question shows it, so
 /// the person can tell two accounts of one name apart (review 121,
 /// R121-2): its `day`, `amount` and what it was (商家, 備註 or 分類), as
@@ -46,9 +52,10 @@ typedef LineExample = ({String day, String amount, String what});
 /// adds (its id in `adding`), its first line in the file (R121-2). Of
 /// an account the file gives an id the book has, `among` is that one
 /// first: `renamed` what the book calls it now when renamed since, and
-/// `archived` whether it is (review 123, R123-1, R123-4). `joins`: to
-/// add one puts the lines in one this import adds of the name already
-/// (R123-6).
+/// `archived` whether it is (review 123, R123-1, R123-4); `learned` when
+/// found by the lines the book holds, not by its id (review 125,
+/// R125-1). `joins`: the lines may be put in one this import adds of the
+/// name already ([joinAddedAnswer]; R123-6).
 typedef AccountQuestion = ({
   AccountKey key,
   List<Account> among,
@@ -59,6 +66,7 @@ typedef AccountQuestion = ({
   Set<String> adding,
   String? renamed,
   bool archived,
+  bool learned,
   bool joins,
 });
 
@@ -86,9 +94,8 @@ final class Import {
     this.joining = const {},
   });
 
-  /// The questions of [asking], or answered, whose answer to add an
-  /// account joins the one this import adds of the name already (review
-  /// 123, R123-6): what the answer is said as.
+  /// The questions answered to put the lines in the one this import adds
+  /// of the name already ([joinAddedAnswer]; review 123, R123-6).
   final Set<AccountKey> joining;
 
   /// The names of the file that are more than one account of the book,

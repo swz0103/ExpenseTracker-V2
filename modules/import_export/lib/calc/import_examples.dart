@@ -1,5 +1,6 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/data_exchange.dart';
+import 'package:ledger_accounts/model.dart' show Account;
 import 'package:ledger_entries/model.dart';
 
 import '../model/import_book.dart';
@@ -24,6 +25,26 @@ LineExample lineExampleOf(LineCell cell, {required bool into}) {
       cell(ExchangeColumn.category),
     ].firstWhere((w) => w.isNotEmpty, orElse: () => ''),
   );
+}
+
+/// What each of [accounts] offered is told by (review 121, R121-2): its
+/// latest entry in [book], or, of one an import adds, its first line in
+/// the file ([firstOf]).
+Map<String, LineExample> accountExamplesOf(
+  ImportBook book,
+  Iterable<Account> accounts,
+  LineExample? Function(String id) firstOf,
+) {
+  final found = latestExamplesOf(book, {
+    for (final a in accounts)
+      if (book.holdsAccount(a.id)) a.id,
+  });
+  for (final a in accounts) {
+    if (!book.holdsAccount(a.id)) {
+      if (firstOf(a.id) case final first?) found[a.id] = first;
+    }
+  }
+  return found;
 }
 
 /// The latest entry of [book] naming each of [ids], as a question shows

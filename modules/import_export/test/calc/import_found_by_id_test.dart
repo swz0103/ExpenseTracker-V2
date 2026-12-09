@@ -90,7 +90,7 @@ void main() {
           q.among.length,
           renamed: q.renamed,
         ),
-        contains('已改名為「老公現金」'),
+        contains('的帳戶編號對到帳本的「老公現金」（名稱不同）'),
       );
       expect(found.accounts, isEmpty);
       final read = _import(book, month, {q.key: 'w1'});
@@ -309,7 +309,7 @@ void main() {
       expect(importAccountAddWords('現金', joins: q.joins), '記到這次新增的「現金」帳戶');
       final read = _import(book, file, {
         first.key: addAccountAnswer,
-        q.key: addAccountAnswer,
+        q.key: joinAddedAnswer,
       });
       final made = read.accounts.single;
       expect(_accountOf(read).values.toSet(), {made.id});

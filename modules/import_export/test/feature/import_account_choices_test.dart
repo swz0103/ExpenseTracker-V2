@@ -151,6 +151,7 @@ void main() {
                 adding: const {},
                 renamed: null,
                 archived: false,
+                learned: false,
                 joins: false,
               ),
             ],
