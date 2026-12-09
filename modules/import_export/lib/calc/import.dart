@@ -15,6 +15,17 @@ import 'import_lines.dart' show SpendingSigns, UntypedReading;
 /// would refuse it read that way, `reason` then saying why (review 80, 6).
 typedef DoubtfulLine = ({String reason, Entry? other});
 
+/// An account a file names by `name` alone (a file of an earlier version,
+/// or written by hand), its amounts in `currency` (null when they name
+/// none): what the person's choice of account is kept by (COR-01).
+typedef AccountKey = ({String name, String? currency});
+
+/// A name of a file that is more than one account of the book, the
+/// currency of its amounts telling none apart (COR-01): which one the
+/// `lines` that name it go to is the person's to say ([Import.asking]),
+/// never guessed at.
+typedef AccountQuestion = ({AccountKey key, List<Account> among, int lines});
+
 /// What an import found: the entries to add, the accounts and categories
 /// they name that the book does not have yet, and the lines left out, as
 /// already in the book or unusable.
@@ -35,7 +46,14 @@ final class Import {
     this.reading,
     this.waiting = 0,
     this.untypedMostlyNegative = false,
+    this.asking = const [],
   });
+
+  /// The names of the file that are more than one account of the book,
+  /// in the order first written (COR-01): until the person says which
+  /// each is, nothing is read, the file's [waiting] lines held, as those
+  /// of an [untyped] file are.
+  final List<AccountQuestion> asking;
 
   final List<Entry> entries;
 
@@ -87,6 +105,8 @@ final class Import {
       untyped: untyped,
       reading: reading,
       untypedMostlyNegative: untypedMostlyNegative,
+      asking: asking,
+      waiting: waiting,
       lines: lines,
       held: held,
       marking: marking,
@@ -231,6 +251,8 @@ final class Import {
       untyped: untyped,
       reading: reading,
       untypedMostlyNegative: untypedMostlyNegative,
+      asking: asking,
+      waiting: waiting,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
       held: {for (final e in chosen) e.id: ?held[e.id]},
       marking: [
