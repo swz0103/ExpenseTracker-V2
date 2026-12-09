@@ -120,4 +120,72 @@ void main() {
     expect(many.accounts, {'cash'});
     expect(many.since, isNull);
   });
+
+  test('review 126 MED-1: a stock told by its dividends and realised gains '
+      'too, and by the codes its records were of before', () {
+    Posting keyed(AccountId account, String code) => Posting(
+      intent: const IntentId('d'),
+      line: 1,
+      account: account,
+      amount: -1,
+      currency: homeCurrency,
+      date: oct,
+      seq: 1,
+      sub: code,
+    );
+    final scope = scopeOfWrite(
+      WriteBatch(dropped: const [(Collection.entry, 'd')]),
+      postings: [
+        posting('d', moneyAccount('cash'), oct),
+        keyed(Fixed.dividends, '2330'),
+        keyed(Fixed.realisedGains, '0050'),
+      ],
+      unknownGone: false,
+      accounts: accounts,
+      formerCodes: {'2603'},
+    );
+    expect(scope.codes, {'2330', '0050', '2603'});
+    expect(scope.accounts, {'cash'});
+  });
+
+  test('review 126 LOW-1: past the reads, a record already posted rewritten '
+      'compares everything', () {
+    final batch = WriteBatch(
+      entries: [
+        entryOf('a', DateTime.utc(2026, 10, 2), EntryType.expense, 1, 'cash'),
+      ],
+    );
+    expect(
+      scopeOfWrite(
+        batch,
+        postings: null,
+        unknownGone: false,
+        accounts: accounts,
+        rewritten: true,
+      ),
+      everything,
+    );
+  });
+
+  test('widen: both scopes, from the earlier day', () {
+    const a = (
+      accounts: {'bank'},
+      months: {1},
+      codes: <String>{},
+      since: 20261002,
+    );
+    const b = (
+      accounts: {'cash'},
+      months: {2},
+      codes: {'2330'},
+      since: 20260903,
+    );
+    expect(widen(null, a), a);
+    final both = widen(a, b);
+    expect(both.accounts, {'bank', 'cash'});
+    expect(both.months, {1, 2});
+    expect(both.codes, {'2330'});
+    expect(both.since, 20260903);
+    expect(widen(a, everything), everything);
+  });
 }

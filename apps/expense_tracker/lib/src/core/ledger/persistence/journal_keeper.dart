@@ -15,6 +15,7 @@ import '../journal/valuation.dart';
 import '../ledger.dart';
 import '../repositories/holding_repository.dart';
 import 'journal_rebuild.dart' show Owed, catchesUp, owedBatch;
+import 'records_before.dart';
 import 'write_batch.dart';
 import 'write_scope.dart';
 
@@ -111,9 +112,9 @@ final class JournalKeeper {
   final _categories = <String, Category>{};
   List<Holding> _start = const [];
 
-  /// The purchase each refund kept gives back, by the refund's id: what a
-  /// refund changed or taken away was of, its new version not saying.
-  final _refundTo = <String, String>{};
+  /// What a record changed or taken away was, its new version not saying:
+  /// the purchase a refund gave back, the stock a trade was of.
+  final _before = RecordsBefore();
   ParityScope? _wanted;
   var _checking = false;
 
@@ -167,14 +168,7 @@ final class JournalKeeper {
       ..clear()
       ..addEntries(ledger.categories.all.map((c) => MapEntry(c.id, c)));
     _start = (ledger.holdings as HoldingRepository).start;
-    _refundTo
-      ..clear()
-      ..addEntries([
-        // Exception to as-of-today: every refund kept, whatever its day,
-        // gives back its purchase.
-        for (final e in ledger.entries.all)
-          if (e.refundOf case final of?) MapEntry(e.id, of),
-      ]);
+    _before.take(ledger.entries.all);
     _then(() => _open(posted), _wantAll, ErrorSteps.journalUpdate);
   }
 
@@ -254,10 +248,18 @@ final class JournalKeeper {
         ? _owed(mark!.revision, revision)
         : null;
     if (owed != null && catchesUp(owed)) {
-      await _apply(owedBatch(owed, (id) => _recordOf(id)?.entry), revision);
-    } else {
-      await _rebuild(revision);
+      try {
+        await _apply(owedBatch(owed, (id) => _recordOf(id)?.entry), revision);
+        return;
+      } on _Closed {
+        rethrow;
+      } on Object catch (error, stack) {
+        // Caught up by the same work every time: should it fail, it would
+        // fail at every opening. Posted afresh instead (review 126 LOW-2).
+        ErrorLog.instance.record(ErrorSteps.journalUpdate, error, stack);
+      }
     }
+    await _rebuild(revision);
   }
 
   void _remap() => _mapping = BookMapping(
@@ -377,7 +379,11 @@ final class JournalKeeper {
       if (seq == null) continue; // taken away by a later change, kept since
       post(e, seq);
     }
-    for (final id in _refundsToRepost(batch)) {
+    final also = _before.change(
+      batch,
+      (id) => _ledger?.entries.refundsOf(id) ?? const [],
+    );
+    for (final id in also.refunds) {
       if (_recordOf(id) case final kept?) post(kept.entry, kept.seq);
     }
     void mark() {
@@ -390,6 +396,9 @@ final class JournalKeeper {
     final reads = touched.length <= scopeReadsUpTo;
     final before = reads ? _postingsOf(touched) : null;
     final unknownGone = reads && _unknownGone(batch);
+    // Past the reads, a record already posted rewritten: what it was is
+    // not known (review 126 LOW-1).
+    final rewritten = !reads && touched.any((id) => _store.intent(id) != null);
     // Written whole: no follower left as it was (stale), which would
     // leave postings the records no longer say.
     bool whole(JournalResult r) => r is Written && r.report.stale.isEmpty;
@@ -436,6 +445,8 @@ final class JournalKeeper {
       postings: before == null ? null : [...before, ..._postingsOf(touched)],
       unknownGone: unknownGone,
       accounts: _accounts.values,
+      formerCodes: also.codes,
+      rewritten: rewritten,
     );
   }
 
@@ -449,55 +460,9 @@ final class JournalKeeper {
     (d) => d.$1 == Collection.entry && _store.intent(IntentId(d.$2)) == null,
   );
 
-  /// The refunds [batch] did not change whose postings it changes: what a
-  /// refund of a purchase in instalments cancels rests on the purchase and
-  /// on its other refunds (r14 F2). So every refund of a purchase changed
-  /// or taken away, and every other refund of the purchase a refund
-  /// changed or taken away gave back, before and after.
-  List<String> _refundsToRepost(WriteBatch batch) {
-    final changed = <String>{
-      for (final e in batch.entries) e.id,
-      for (final (collection, key) in batch.dropped)
-        if (collection == Collection.entry) key,
-    };
-    final purchases = <String>{};
-    for (final id in changed) {
-      purchases.add(id);
-      if (_refundTo.remove(id) case final was?) purchases.add(was);
-    }
-    for (final e in batch.entries) {
-      if (e.refundOf case final of?) {
-        _refundTo[e.id] = of;
-        purchases.add(of);
-      }
-    }
-    final ledger = _ledger;
-    if (ledger == null) return const [];
-    return [
-      for (final p in purchases)
-        for (final r in ledger.entries.refundsOf(p))
-          if (!changed.contains(r.id)) r.id,
-    ];
-  }
-
   void _wantAll() => _want(everything);
 
-  void _want(ParityScope scope) {
-    final was = _wanted;
-    Set<T>? both<T>(Set<T>? a, Set<T>? b) =>
-        a == null || b == null ? null : {...a, ...b};
-    _wanted = was == null
-        ? scope
-        : (
-            accounts: both(was.accounts, scope.accounts),
-            months: both(was.months, scope.months),
-            codes: both(was.codes, scope.codes),
-            since: switch ((was.since, scope.since)) {
-              (final a?, final b?) => a < b ? a : b,
-              _ => null,
-            },
-          );
-  }
+  void _want(ParityScope scope) => _wanted = widen(_wanted, scope);
 
   /// Compares once nothing else is queued and the ledger's own writes
   /// have all been kept, so both sides say the same book.
