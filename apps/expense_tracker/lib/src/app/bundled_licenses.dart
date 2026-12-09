@@ -116,16 +116,24 @@ abstract final class BundledLicenses {
   static Future<Map<String, List<String>>> googleLibraries(
     AssetBundle bundle,
   ) async {
-    final json = jsonDecode(
+    final decoded = jsonDecode(
       await bundle.loadString(googleNotices, cache: false),
-    ) as Map<String, Object?>;
-    final texts = (json['texts']! as List<Object?>).cast<String>();
-    final libraries = (json['libraries']! as Map<String, Object?>)
-        .cast<String, int>();
-    final byText = <String, List<String>>{};
-    for (final MapEntry(key: name, value: index) in libraries.entries) {
-      (byText[texts[index]] ??= []).add(name);
+    );
+    if (decoded case {
+      'texts': final List<Object?> texts,
+      'libraries': final Map<String, Object?> libraries,
+    }) {
+      final byText = <String, List<String>>{};
+      for (final MapEntry(key: name, value: index) in libraries.entries) {
+        if (index is! int || index < 0 || index >= texts.length) {
+          throw FormatException('$googleNotices: no text for $name');
+        }
+        if (texts[index] case final String text) {
+          (byText[text] ??= []).add(name);
+        }
+      }
+      return byText;
     }
-    return byText;
+    throw const FormatException('$googleNotices: not the notices');
   }
 }
