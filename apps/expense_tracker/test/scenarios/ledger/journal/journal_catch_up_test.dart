@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
@@ -205,5 +206,54 @@ void main() {
     expect(store.journal.mark, (rules: journalRules, revision: store.revision));
     expect(again.trash.all.single.entry.id, 'pay');
     expect(store.journal.intent(const IntentId('pay')), isNull);
+  });
+
+  test(
+    'review 126 LOW-4: an entry expiring from the trash as the book '
+    'opens is noted as owing nothing: caught up, not posted afresh',
+    () async {
+      final store = keptStore(scratch);
+      final (ledger, source) = await openWithJournal(store);
+      ledger.entryCommands.remove('fee');
+      await ledger.settled;
+      await source.journal.settled;
+      expect(source.journal.lastParity, isA<InParity>());
+      final kept = store.revision;
+      expect(store.journal.mark, (rules: journalRules, revision: kept));
+      // Deleted long ago, as if: it expires at the next opening. The
+      // date moved without a change of the book, as the trash's clock
+      // moves its dates.
+      final row = jsonDecode(store.row('trash', 'fee')!.body) as Map;
+      row['on'] = '2026-06-01';
+      store.write((w) => w.put('trash', 'fee', jsonEncode(row)), counts: false);
+      store.close();
+
+      final again = reopen();
+      addTearDown(again.close);
+      final (opened, reading) = await openWithJournal(again);
+      expect(again.revision, kept + 1, reason: 'the expired entry let go');
+      expect(again.row('trash', 'fee'), isNull);
+      expect(opened.trash.all.any((t) => t.entry.id == 'fee'), isFalse);
+      expect(reading.journal.lastReplay, isNull, reason: 'not posted afresh');
+      expect(again.journal.mark, (rules: journalRules, revision: kept + 1));
+      expect(reading.journal.lastParity, isA<InParity>());
+    },
+  );
+
+  test('review 126 LOW-3: a mark ahead of the records is not trusted: the '
+      'book is posted afresh', () async {
+    final store = keptStore(scratch);
+    await openWithJournal(store);
+    final now = store.revision;
+    store.journal.transaction(
+      () => store.journal.keepMark((rules: journalRules, revision: now + 3)),
+    );
+    store.close();
+    final again = reopen();
+    addTearDown(again.close);
+    final (_, source) = await openWithJournal(again);
+    expect(source.journal.lastReplay, isNotNull);
+    expect(again.journal.mark, (rules: journalRules, revision: now));
+    expect(source.journal.lastParity, isA<InParity>());
   });
 }

@@ -86,6 +86,13 @@ void main() {
     );
   });
 
+  test('review 126 LOW-3: a mark ahead of the records is not trusted', () {
+    store.write((w) => w.owe('', ''));
+    final now = store.revision;
+    expect(store.journal.owed(after: now, upTo: now), isEmpty);
+    expect(store.journal.owed(after: now + 1, upTo: now), isNull);
+  });
+
   test('a forgotten mark forgets what was owed', () {
     store.journal.keepMark((rules: 1, revision: store.revision));
     final from = store.revision;

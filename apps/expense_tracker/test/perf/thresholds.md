@@ -261,6 +261,18 @@ expect about two times these there (the emulator section above).
 | `every_balance_us` | every account's balance today, from the months' sums and this month's postings | 557–908 µs | 582–1,144 µs | 2,000 µs |
 | `month_report_us` | a month's income and spending by category | 38–55 µs | 44–63 µs | 130 µs |
 
+When the journal is behind its records at an opening (the app stopped
+between a save and its posting), only what each change noted in
+`journal_owed` is posted (WP4-F, PRF-08), not the whole book
+(`rebuild_100k_ms`). The whole book is still posted afresh, as is safe,
+when: a change noted nothing (one written apart, `_writeApart`, as a large
+import is; a book migration, `book_migrations`, which forgets the mark);
+a change of the accounts or categories; more than `catchUpMost` records
+owed; a mark ahead of the records' revision (review 126 LOW-3); and once
+when catching up itself fails (review 126 LOW-2). An entry expiring from
+the trash as the book opens notes that it keeps nothing the journal reads,
+so it no longer forces this (review 126 LOW-4).
+
 Before D51 the rebuild took 11,788–12,698 ms in the screen's isolate
 (limit then 26,000 ms). Where the time went at 100k before round 2
 (round 1's single worker, load 1.2): reading the rows 258–308 ms, decoding
