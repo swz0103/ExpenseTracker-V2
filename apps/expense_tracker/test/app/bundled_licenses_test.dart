@@ -140,4 +140,56 @@ void main() {
       File('../../LICENSE-EXCEPTION.md').readAsStringSync(),
     );
   });
+
+  test('MED-2 (review 120): the additional permission covers every non-free '
+      'Google group the release packages, in both languages, and leaves '
+      'the app\'s own source under GPL-3.0', () {
+    final text = File('../../LICENSE-EXCEPTION.md').readAsStringSync();
+    final quotes = [
+      for (final line in text.split('\n'))
+        if (line.startsWith('> ')) line,
+    ];
+    expect(quotes, hasLength(2), reason: 'the Chinese and English terms');
+    final (chinese, english) = (quotes[0], quotes[1]);
+    final groups = {
+      for (final library in _releaseLibraries())
+        for (final group in const [
+          'com.google.android.gms',
+          'com.google.mlkit',
+          'com.google.android.odml',
+        ])
+          if (library.startsWith('$group:')) group,
+    };
+    expect(groups, hasLength(3));
+    for (final group in groups) {
+      expect(chinese, contains('`$group`'));
+      expect(english, contains('`$group`'));
+    }
+    expect(chinese, contains('ML Kit'));
+    expect(english, contains('ML Kit'));
+    // Only the libraries' parts are under their own terms, never the
+    // whole combined work.
+    expect(chinese, isNot(contains('依該程式庫各自的授權條款傳遞')));
+    expect(chinese, contains('其中該程式庫的部分依其各自的授權條款'));
+    expect(chinese, contains('仍須包含本程式自己的原始碼'));
+    expect(english, contains('shall include the source code of the covered'));
+    // The list of the libraries used names every ML Kit one packaged.
+    for (final library in _releaseLibraries()) {
+      if (library.startsWith('com.google.mlkit:') ||
+          library.startsWith('com.google.android.odml:')) {
+        final name = library.substring(0, library.lastIndexOf(':'));
+        expect(text, contains(name));
+        expect(
+          File('assets/licenses/Google-terms.txt').readAsStringSync(),
+          contains(name.split(':')[1]),
+        );
+      }
+    }
+    expect(
+      File('assets/licenses/Google-terms.txt')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'\s+'), ' '),
+      allOf(contains('Google Play services and ML Kit'), contains('GPL-3.0')),
+    );
+  });
 }

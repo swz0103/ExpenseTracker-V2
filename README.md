@@ -77,4 +77,4 @@
 
 ## 授權
 
-[GPL-3.0](LICENSE)：可以使用、修改、再發布；改過後再發布，要用同樣的授權並公開原始碼。另附一條附加許可（[LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)），允許與 Google Play 服務等 Android 平台的非自由程式庫一起發布。字型 Nunito 與 Noto Sans TC 依 SIL Open Font License（`apps/expense_tracker/fonts/OFL-*.txt`）。App 內「設定 › 關於 › 開源授權」列出本 App 的授權與安裝檔內每個第三方元件的授權（含 SQLCipher、OpenSSL、字型與 Android 程式庫）。
+[GPL-3.0](LICENSE)：可以使用、修改、再發布；改過後再發布，要用同樣的授權並公開原始碼。另附一條附加許可（[LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)），允許與 Google Play 服務、ML Kit 等非自由程式庫一起發布（那些程式庫的部分依 Google 的條款，本 App 自己的原始碼仍依 GPL-3.0 公開）。字型 Nunito 與 Noto Sans TC 依 SIL Open Font License（`apps/expense_tracker/fonts/OFL-*.txt`）。App 內「設定 › 關於 › 開源授權」列出本 App 的授權與安裝檔內每個第三方元件的授權（含 SQLCipher、OpenSSL、字型與 Android 程式庫）。
