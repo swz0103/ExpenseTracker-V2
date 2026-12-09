@@ -4,9 +4,9 @@
 Apache-2.0 section 4(d): a work that ships a NOTICE file has its notices
 reproduced by whoever redistributes it. A library's NOTICE sits in its
 jar (META-INF/NOTICE, META-INF/NOTICE.txt, ...) or, for an AAR, in the
-AAR or its classes.jar; Android's build leaves META-INF/NOTICE* out of the
-APK, so the license page (lib/src/app/bundled_licenses.dart) shows them
-instead. This script reads every library of the release classpaths
+AAR or the jars it packages (classes.jar, libs/*.jar); Android's build
+leaves META-INF/NOTICE* out of the APK, so the license page
+(lib/src/app/bundled_licenses.dart) shows them instead. This script reads every library of the release classpaths
 (android/app/gradle.lockfile), from Gradle's cache when it is there and
 otherwise from Google's Maven or Maven Central, and writes:
 
@@ -105,19 +105,32 @@ def fetch(coordinate):
 
 
 def is_notice(name):
-    """A NOTICE file, at the root or under META-INF, whatever its suffix."""
-    return name.rsplit('/', 1)[-1].upper().startswith('NOTICE')
+    """A NOTICE file at the root or directly under META-INF, whatever its
+    suffix (NOTICE, NOTICE.txt, NOTICE.md). Not a resource that merely
+    starts so (res/raw/notice_*.xml is compiled XML, not a notice;
+    review 124 LOW-7)."""
+    folder, _, base = name.rpartition('/')
+    return folder.upper() in ('', 'META-INF') and base.upper().startswith('NOTICE')
 
 
-def notices(archive):
-    """The NOTICE texts of one library: its own and its classes.jar's."""
+def is_inner_jar(name):
+    """A jar an AAR packages: its classes.jar and each of libs/*.jar."""
+    folder, _, base = name.rpartition('/')
+    return base.endswith('.jar') and (
+        (folder == '' and base == 'classes.jar') or folder == 'libs'
+    )
+
+
+def notices(archive, inner=False):
+    """The NOTICE texts of one library: its own and those of the jars it
+    packages (an AAR's classes.jar and libs/*.jar; not a jar's jars)."""
     found = []
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         for name in sorted(z.namelist()):
             if is_notice(name):
                 found.append(z.read(name).decode('utf-8', 'replace').strip())
-            elif name == 'classes.jar':
-                found.extend(notices(z.read(name)))
+            elif not inner and is_inner_jar(name):
+                found.extend(notices(z.read(name), inner=True))
     return [text for i, text in enumerate(found) if text and text not in found[:i]]
 
 

@@ -70,6 +70,7 @@ jobs:
             gradle-locks-${{ runner.os }}-
             gradle-${{ runner.os }}-
       - name: Write the locks
+        id: write
         # The Android project as `flutter build` makes it (local.properties,
         # the wrapper, the plugins' projects), then one Gradle run that
         # resolves every locked classpath of the app (the release and debug
@@ -90,6 +91,17 @@ jobs:
             > "$RUNNER_TEMP/dependencies.txt"
           grep 'dependency lock state' "$RUNNER_TEMP/dependencies.txt"
           find . -name '*.lockfile' -not -path '*/build/*' | sort
+      - name: Keep the locks
+        # Unzipped into apps/expense_tracker/android, the files land where
+        # they belong (app/gradle.lockfile, settings-gradle.lockfile, ...).
+        # Before the notices, which ask the network and can fail: the locks
+        # are this workflow's purpose (review 124 MED-2). v7.0.2.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gradle-lockfiles
+          path: apps/expense_tracker/android/**/*.lockfile
+          if-no-files-found: error
+          retention-days: 14
       - name: The notices of the libraries locked
         # The license page lists what the release's Android libraries carry
         # (bundled_licenses_test checks both files against the lockfile):
@@ -112,19 +124,11 @@ jobs:
             apps/expense_tracker/assets/licenses/notice-files.json
           if-no-files-found: error
           retention-days: 14
-      - name: Keep the locks
-        # Unzipped into apps/expense_tracker/android, the files land where
-        # they belong (app/gradle.lockfile, settings-gradle.lockfile, ...).
-        # v7.0.2.
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: gradle-lockfiles
-          path: apps/expense_tracker/android/**/*.lockfile
-          if-no-files-found: error
-          retention-days: 14
       - name: The committed locks are current
         # Drift: a lockfile written differently from the committed one, or
-        # one that is not committed at all.
+        # one that is not committed at all. Run even when the notices
+        # failed (review 124 MED-2), once the locks were written.
+        if: ${{ !cancelled() && steps.write.outcome == 'success' }}
         run: |
           set -euo pipefail
           changed="$(git status --porcelain --untracked-files=all -- apps/expense_tracker/android |
