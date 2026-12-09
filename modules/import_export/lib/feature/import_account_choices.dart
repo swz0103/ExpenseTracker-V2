@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:ledger_accounts/model.dart' show Account;
 
 import '../calc/import.dart'
-    show AccountKey, AccountQuestion, LineExample, addAccountAnswer;
+    show
+        AccountKey,
+        AccountQuestion,
+        LineExample,
+        addAccountAnswer,
+        joinAddedAnswer;
 import '../model/words.dart';
 
 /// The import preview's question of each name of the file that is more
@@ -13,7 +18,9 @@ import '../model/words.dart';
 /// latest entry, or, of one this import adds, its first line (review 121,
 /// R121-2); and, once answered, what was chosen, with 重選 to choose
 /// again. [onChoose] is told the name and the account chosen
-/// ([addAccountAnswer] to add one), or null to choose again; never while
+/// ([addAccountAnswer] to add one, [joinAddedAnswer] to put the lines in
+/// the one the import adds), or null to choose again: what a choice made
+/// is said as, whatever is chosen after (review 125, R125-4); never while
 /// not [enabled], as while another file is read, the questions shown
 /// being the last file's (review 118, R118-5).
 class ImportAccountChoices extends StatelessWidget {
@@ -25,7 +32,6 @@ class ImportAccountChoices extends StatelessWidget {
     required this.onChoose,
     this.added = const [],
     this.examples = const {},
-    this.joining = const {},
     this.enabled = true,
   });
 
@@ -44,9 +50,6 @@ class ImportAccountChoices extends StatelessWidget {
   /// what a choice made is told by.
   final Map<AccountKey, List<LineExample>> examples;
 
-  /// The questions asked of this file whose answer to add one joins the
-  /// one the import adds of the name already (review 123, R123-6).
-  final Set<AccountKey> joining;
   final void Function(AccountKey key, String? id) onChoose;
 
   /// What [account] is offered as: its place among the book's accounts of
@@ -105,6 +108,7 @@ class ImportAccountChoices extends StatelessWidget {
                 examples: q.examples,
                 renamed: q.renamed,
                 archived: q.archived,
+                learned: q.learned,
               ),
               style: style,
             ),
@@ -121,8 +125,13 @@ class ImportAccountChoices extends StatelessWidget {
                   ),
                   () => choose(q.key, a.id),
                 ),
+              if (q.joins)
+                SmallLink(
+                  importAccountAddWords(q.key.name, joins: true),
+                  () => choose(q.key, joinAddedAnswer),
+                ),
               SmallLink(
-                importAccountAddWords(q.key.name, joins: q.joins),
+                importAccountAddWords(q.key.name),
                 () => choose(q.key, addAccountAnswer),
               ),
             ],
@@ -130,10 +139,10 @@ class ImportAccountChoices extends StatelessWidget {
         ],
         for (final MapEntry(:key, value: id) in chosen.entries)
           if (!asked.contains(key))
-            if (id == addAccountAnswer
+            if (id == addAccountAnswer || id == joinAddedAnswer
                     ? importAccountAddWords(
                         key.name,
-                        joins: joining.contains(key),
+                        joins: id == joinAddedAnswer,
                       )
                     : chosenLabel(id)
                 case final label?) ...[
