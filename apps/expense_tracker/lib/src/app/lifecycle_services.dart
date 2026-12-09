@@ -242,6 +242,7 @@ final class LifecycleServices {
       holdings: ledger.holdings,
       commands: ledger.holdingCommands,
       today: () => ledger.today,
+      ratesWanted: () => marketWanted(ledger).rates,
       kept: prices,
     );
     _beside(refreshMarket());

@@ -286,6 +286,7 @@ void main() {
     bool gateway = true,
     List<String> held = const [],
     bool letGo = true,
+    bool foreign = false,
     Future<void> Function(Duration gap)? pause,
   }) async {
     final vault = LedgerVault(
@@ -309,6 +310,11 @@ void main() {
     ledger.accountCommands.addAccount(
       const Account('broker', '證券戶', AccountKind.bank, 500000),
     );
+    if (foreign) {
+      ledger.accountCommands.addAccount(
+        const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      );
+    }
     for (final code in held) {
       ledger.entryCommands.add(buy(ledger, code));
     }
@@ -318,6 +324,7 @@ void main() {
       holdings: ledger.holdings,
       commands: ledger.holdingCommands,
       today: () => ledger.today,
+      ratesWanted: () => ledger.accounts.all.any((a) => a.foreign),
       clock: () => _now,
       kept: kept
           ? PriceMonths(ledgerDir(), seal: box.seal, open: box.open)
@@ -358,6 +365,52 @@ void main() {
     ledger.entryCommands.add(buy(ledger, '2330'));
     await pumpEventQueue();
     expect(ledger.holding('2330')!.price, 1234.5);
+  });
+
+  group('HIGH-1 (review 120): the bank\'s rates', () {
+    bool askedRates(_Exchanges exchanges) =>
+        exchanges.asked.contains(MarketDataGateway.bankRatesUri);
+
+    test('are not asked without an account in another currency', () async {
+      final exchanges = _Exchanges();
+      final (_, feed) = await open(exchanges, held: ['2330']);
+      await feed.refresh(force: true);
+      expect(exchanges.asked, contains(MarketDataGateway.twseUri));
+      expect(askedRates(exchanges), isFalse);
+    });
+
+    test('nor is anything asked without shares or such an account', () async {
+      final exchanges = _Exchanges();
+      final (_, feed) = await open(exchanges);
+      await feed.refresh(force: true);
+      expect(exchanges.asked, isEmpty);
+    });
+
+    test('are asked while an account is kept in another currency', () async {
+      final exchanges = _Exchanges();
+      final (_, feed) = await open(exchanges, foreign: true);
+      await feed.refresh(force: true);
+      expect(askedRates(exchanges), isTrue);
+    });
+
+    test('are asked at once when the first such account is kept', () async {
+      final exchanges = _Exchanges();
+      final (ledger, feed) = await open(exchanges);
+      await feed.refresh(force: true);
+      expect(askedRates(exchanges), isFalse);
+      ledger.accountCommands.addAccount(
+        const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      );
+      await pumpEventQueue();
+      expect(askedRates(exchanges), isTrue);
+      // Asked once: another change does not ask them again.
+      exchanges.asked.clear();
+      ledger.accountCommands.addAccount(
+        const Account('jpy', '日圓', AccountKind.bank, 0, currency: 'JPY'),
+      );
+      await pumpEventQueue();
+      expect(askedRates(exchanges), isFalse);
+    });
   });
 
   test('once let go, the feed no longer follows the ledger', () async {
