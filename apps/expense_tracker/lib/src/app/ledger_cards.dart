@@ -22,12 +22,6 @@ final class LedgerCards implements CardBook {
   BillingPolicy get billing => ledger.billing;
 
   @override
-  DateTime get today => ledger.today;
-
-  @override
-  bool get amountsHidden => ledger.amounts.hidden;
-
-  @override
   bool contains(String id) => ledger.accounts.contains(id);
 
   @override

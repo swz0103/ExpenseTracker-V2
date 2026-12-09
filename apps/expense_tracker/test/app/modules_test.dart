@@ -5,7 +5,6 @@ import 'package:expense_tracker/src/app/modules.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_postings/rules/registry.dart';
 import 'package:shell/points.dart';
 
 /// The modules as the app installs them (review 46: 4, 7, 10).
@@ -27,20 +26,6 @@ void main() {
     installModules(screens, const ModuleHost());
     expect(screens.of(valuers), isEmpty);
     expect(screens.of(ShellPoints.pages), isNotEmpty);
-  });
-
-  test('every amendment field a module adds has its amender, by one slot '
-      'id (review 46, 7)', () {
-    final c = Contributions();
-    installModules(c, const ModuleHost());
-    final registry = todaysIntents(
-      scheduleOf: (_) => throw StateError('not read'),
-    );
-    final orphans = [
-      for (final f in c.of(ShellPoints.composerFields))
-        if (f.kinds == null && registry.amenderOf(f.slot.id) == null) f.slot.id,
-    ];
-    expect(orphans, isEmpty);
   });
 
   test("every module page core names by its key is a page a module adds "

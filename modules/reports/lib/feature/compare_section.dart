@@ -54,7 +54,7 @@ class _CompareSectionState extends State<CompareSection> {
   DateTimeRange? _custom;
 
   DateTime get _today {
-    final t = widget.book.today;
+    final t = widget.book.view.today;
     return dayOf(t);
   }
 
@@ -89,7 +89,9 @@ class _CompareSectionState extends State<CompareSection> {
     }
     final book = widget.book;
     final today = _today;
-    final first = book.firstDay.isAfter(today) ? today : book.firstDay;
+    final first = book.reads.firstDay.isAfter(today)
+        ? today
+        : book.reads.firstDay;
     final (from, to) = _second;
     final picked = await pickDateRange(
       context,
@@ -167,8 +169,8 @@ class _CompareSectionState extends State<CompareSection> {
     final book = widget.book;
     final first = _first;
     final second = _second;
-    final a = sumsBetween(book, first.$1, first.$2);
-    final b = sumsBetween(book, second.$1, second.$2);
+    final a = sumsBetween(book.reads, first.$1, first.$2);
+    final b = sumsBetween(book.reads, second.$1, second.$2);
     final rows = compare(a, b);
     final largest = [
       a.income,
@@ -232,7 +234,7 @@ class _CompareSectionState extends State<CompareSection> {
                 for (final (name, now, before) in moved)
                   _MovedChip(
                     book: book,
-                    category: book.category(name),
+                    category: book.reads.category(name),
                     change: now - before,
                   ),
               ],

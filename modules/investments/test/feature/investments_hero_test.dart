@@ -13,7 +13,7 @@ void main() {
       ],
       quotedOn: DateTime.utc(2026, 10, 8),
     );
-    await onScreen(tester, InvestHero(book: book));
+    await onScreen(tester, InvestHero(book: pageBook(book)));
     expect(find.text('市值'), findsOneWidget);
     expect(find.text('60,000'), findsOneWidget);
     expect(find.text('+10,000'), findsOneWidget);
@@ -26,7 +26,7 @@ void main() {
     await onScreen(
       tester,
       HoldingRow(
-        book: book,
+        book: pageBook(book),
         held: const Holding(
           '2330',
           '台積電',

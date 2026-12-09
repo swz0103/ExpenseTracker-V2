@@ -1,6 +1,7 @@
 import 'package:design/design_system.dart';
 import 'package:design/display/date.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/theme.dart' show ToolColors;
 import 'package:design/words/words.dart';
 import 'package:kernel/kernel.dart';
 import 'package:shell/points.dart';
@@ -76,10 +77,10 @@ abstract final class RecurringModule {
           MoreEntry(
             key: 'recurring',
             group: MoreGroup.plans,
-            order: 20,
+            order: MoreOrder.recurring,
             build: (context, more) => ToolButton(
               glyph: Glyph.cycleCalendar,
-              color: recurringColor,
+              color: ToolColors.recurring,
               label: RecurringWords.title,
               // What is due shows here, not as a tile of its own.
               detail: moreDetail(reads(more.book), today: more.book.today),

@@ -37,15 +37,19 @@ class MorePage extends StatelessWidget {
   final ModulePages modules;
   final BookView book;
 
-  /// The app's own buttons of [group] (at 10, 20, 30…) with the modules'
-  /// of it, by their order.
-  List<Widget> _tools(BuildContext context, MoreGroup group, List<Widget> own) {
+  /// The app's own buttons of [group], each at its [MoreOrder], with the
+  /// modules' of it, by their order.
+  List<Widget> _tools(
+    BuildContext context,
+    MoreGroup group,
+    List<(int, Widget)> own,
+  ) {
     final more = MoreContext(
       book: book,
       open: (page) => nav.open(modules.route(page)),
     );
     final placed = [
-      for (final (i, tool) in own.indexed) ((i + 1) * 10, tool),
+      ...own,
       for (final e in modules.contributions.sorted(ShellPoints.moreEntries))
         if (e.group == group) (e.order, e.build(context, more)),
     ];
@@ -97,27 +101,36 @@ class MorePage extends StatelessWidget {
   /// 分類, 標籤與商家 and 設定, each with how many or what it holds.
   Widget _setup(BuildContext context) => _ToolRow(
     _tools(context, MoreGroup.setup, [
-      ToolButton(
-        glyph: Glyph.grid,
-        color: ToolColors.categories,
-        label: Words.category,
-        detail: countOf(ledger.categories.all.length, CountUnit.pieces),
-        onTap: () => nav.open(AppRoutes.categories),
+      (
+        MoreOrder.categories,
+        ToolButton(
+          glyph: Glyph.grid,
+          color: ToolColors.categories,
+          label: Words.category,
+          detail: countOf(ledger.categories.all.length, CountUnit.pieces),
+          onTap: () => nav.open(AppRoutes.categories),
+        ),
       ),
-      ToolButton(
-        glyph: Glyph.tag,
-        color: ToolColors.tags,
-        label: '標籤與商家',
-        detail:
-            '${countOf(ledger.reportService.tags.length, CountUnit.pieces)}標籤',
-        onTap: () => nav.open(AppRoutes.tags),
+      (
+        MoreOrder.tags,
+        ToolButton(
+          glyph: Glyph.tag,
+          color: ToolColors.tags,
+          label: '標籤與商家',
+          detail:
+              '${countOf(ledger.reportService.tags.length, CountUnit.pieces)}標籤',
+          onTap: () => nav.open(AppRoutes.tags),
+        ),
       ),
-      ToolButton(
-        glyph: Glyph.gear,
-        color: ToolColors.settings,
-        label: '設定',
-        detail: '備份、提醒',
-        onTap: () => nav.open(AppRoutes.settings),
+      (
+        MoreOrder.settings,
+        ToolButton(
+          glyph: Glyph.gear,
+          color: ToolColors.settings,
+          label: '設定',
+          detail: '備份、提醒',
+          onTap: () => nav.open(AppRoutes.settings),
+        ),
       ),
     ]),
   );

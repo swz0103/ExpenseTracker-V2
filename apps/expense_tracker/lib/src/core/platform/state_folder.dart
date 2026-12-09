@@ -324,6 +324,9 @@ final class StateFolder {
     if (bytes == null) return null;
     var hash = 0x811c9dc5;
     for (final byte in bytes) {
+      // Exception to web bits: this file reads files with dart:io and never
+      // runs on the web; on the VM an int is 64 bits, so the product is
+      // whole before it is cut to 32.
       hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
     }
     return '${bytes.length}:${hash.toRadixString(16)}';

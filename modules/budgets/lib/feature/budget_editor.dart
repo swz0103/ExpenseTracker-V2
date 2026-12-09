@@ -69,11 +69,11 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     final book = widget.book;
     final name = widget.budget.category;
     final category = BudgetScope.of(name) == BudgetScope.category
-        ? book.category(name)
+        ? book.reads.category(name)
         : null;
     final shade = category?.color;
     final color = shade == null ? AppColors.accent : Color(shade);
-    final today = book.today;
+    final today = book.reads.today;
     final used = budgetMonthOf(
       book,
       YearMonth.of(today),
@@ -138,7 +138,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                     Words.save,
                     color: AppColors.accent,
                     onTap: () {
-                      book.setBudget(
+                      book.reads.setBudget(
                         name,
                         _limit,
                         warning: _warning,
@@ -199,7 +199,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
               tooltip: '刪除額度',
               // Told with 復原, not asked first (D82).
               onPressed: () {
-                final undo = widget.book.removeBudget(name);
+                final undo = widget.book.reads.removeBudget(name);
                 if (undo != null) {
                   showUndo(context, DoneWords.budgetDeleted(name), undo);
                 }

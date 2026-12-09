@@ -47,7 +47,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
 
   BudgetsBook get book => widget.book;
 
-  late final _months = BudgetMonths(book);
+  late final _months = BudgetMonths(book.reads);
 
   YearMonth get _now => _months.now;
 
@@ -59,7 +59,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 
   Future<void> _edit(String category) =>
-      editBudget(context, book, book.budgetFor(category));
+      editBudget(context, book, book.reads.budgetFor(category));
 
   Future<void> _addLimit() async {
     final picked = await showSheet<String>(
@@ -382,7 +382,7 @@ class _Main extends StatelessWidget {
   Widget build(BuildContext context) {
     final left = total - spent;
     final carried = total - whole.limitIn(year, month);
-    final (passed, days) = book.service.daysGone(year, month);
+    final (passed, days) = book.reads.service.daysGone(year, month);
     final next = month == 12 ? 1 : month + 1;
     return HeroCard(
       padding: const EdgeInsets.fromLTRB(
@@ -573,4 +573,4 @@ class _NoBudget extends StatelessWidget {
 
 /// [month] of [book]'s budgets as the page shows it.
 BudgetMonth budgetMonthOf(BudgetsBook book, YearMonth month) =>
-    BudgetMonth.of(month, book: book, service: book.service);
+    BudgetMonth.of(month, book: book.reads, service: book.reads.service);

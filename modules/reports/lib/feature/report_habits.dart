@@ -258,7 +258,7 @@ Widget _weekdayName(String name, {required bool peak}) => Text(
 List<Widget> tagsSection(ReportBook book, Report report) {
   final rows = report.tags;
   if (rows.isEmpty) return const [];
-  final counts = {for (final (tag, n, _) in book.tagStats) tag: n};
+  final counts = {for (final (tag, n, _) in book.reads.tagStats) tag: n};
   return [
     const TitleRow(Words.tag),
     CardGrid(columns: 3, gap: 8, [

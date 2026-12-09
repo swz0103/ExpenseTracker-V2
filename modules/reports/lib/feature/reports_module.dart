@@ -24,10 +24,6 @@ abstract final class ReportsModule {
   /// Who the module's contributions are from.
   static const owner = OwnerId('reports');
 
-  /// Where 財務報表 stands among 報表與投資's buttons on 更多: first,
-  /// before the app's own (10, 20…).
-  static const moreOrder = 5;
-
   /// Adds the module's contributions to [contributions]: 財務報表's page
   /// and its button on 更多. [reads] reads the report's book from the
   /// one a page is given, and [looks] is what the app draws for it;
@@ -57,14 +53,11 @@ abstract final class ReportsModule {
           MoreEntry(
             key: 'reports',
             group: MoreGroup.reports,
-            order: moreOrder,
+            order: MoreOrder.reports,
             build: (context, more) {
-              final book = reads(more.book);
-              final today = book.today;
-              final (income, expense) = book.monthTotals(
-                today.year,
-                today.month,
-              );
+              final today = more.book.today;
+              final (income, expense) = reads(more.book)
+                  .monthTotals(today.year, today.month);
               return ToolButton(
                 glyph: Glyph.reports,
                 color: ToolColors.reports,

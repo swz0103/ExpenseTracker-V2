@@ -22,12 +22,6 @@ final class BookCards implements CardBook {
   BillingPolicy get billing => const ScheduleBilling();
 
   @override
-  DateTime get today => book.today;
-
-  @override
-  bool get amountsHidden => false;
-
-  @override
   bool contains(String id) => book.accounts.contains(id);
 
   @override

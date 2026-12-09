@@ -2,14 +2,9 @@ import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
 import 'package:flutter/widgets.dart';
-import 'package:ledger_accounts/model.dart' show Category;
-import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';
 
-import '../calc/budget_service.dart';
 import '../calc/budget_status.dart';
-
-import 'package:ledger_entries/model/budget.dart';
 
 import '../model/budget_book.dart';
 
@@ -59,8 +54,10 @@ final class BudgetsLooks {
 }
 
 /// The book as 預算管理 draws it: [reads], what the page reads and
-/// changes; [view], the page's book (what it follows); and [looks].
-final class BudgetsBook implements BudgetBook {
+/// changes; [view], the page's book (what it follows, and whether amounts
+/// are hidden); and [looks]. The page reads each from the one that
+/// answers it: nothing is forwarded (review 101, R101-7).
+final class BudgetsBook {
   const BudgetsBook(this.reads, this.view, this.looks);
 
   final BudgetBook reads;
@@ -75,64 +72,11 @@ final class BudgetsBook implements BudgetBook {
     BookTopic.categories,
   });
 
-  Shown get _shown => Shown(amountsHidden);
+  Shown get _shown => Shown(view.amountsHidden);
 
   /// [value] as the page writes an amount, dots when amounts are hidden.
   String money(int value) => _shown.money(value);
 
   /// The glyph of a category's [icon].
   Glyph glyphOf(String icon) => looks.glyphOf(icon);
-
-  @override
-  BudgetService get service => reads.service;
-
-  @override
-  bool get amountsHidden => reads.amountsHidden;
-
-  @override
-  List<Category> get spendingCategories => reads.spendingCategories;
-
-  @override
-  Category category(String name) => reads.category(name);
-
-  @override
-  List<String> get tags => reads.tags;
-
-  @override
-  void setBudget(String category, int limit, {int? warning, bool? carry}) =>
-      reads.setBudget(category, limit, warning: warning, carry: carry);
-
-  @override
-  // Exception to undo rule: the editor tells it with 復原.
-  void Function()? removeBudget(String category) {
-    // Exception to undo rule: the editor tells it with 復原.
-    return reads.removeBudget(category);
-  }
-
-  @override
-  DateTime get today => reads.today;
-
-  @override
-  DateTime get firstDay => reads.firstDay;
-
-  @override
-  int get revision => reads.revision;
-
-  @override
-  List<Budget> get budgets => reads.budgets;
-
-  @override
-  Budget budgetFor(String category) => reads.budgetFor(category);
-
-  @override
-  int expense(int year, int month) => reads.expense(year, month);
-
-  @override
-  List<Entry> inMonth(int year, int month) => reads.inMonth(year, month);
-
-  @override
-  Entry? byId(String id) => reads.byId(id);
-
-  @override
-  String? parentOf(String name) => reads.parentOf(name);
 }

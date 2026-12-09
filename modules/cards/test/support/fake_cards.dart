@@ -113,11 +113,8 @@ final class FakeCards implements CardBook {
   @override
   BillingPolicy get billing => const FixedBilling();
 
-  @override
+  /// The book's day, as the page's view ([FakeFrame]) gives it.
   DateTime get today => DateTime.utc(2026, 10, 25);
-
-  @override
-  bool get amountsHidden => hidden;
 
   @override
   bool contains(String id) => !gone && id == card.id;
