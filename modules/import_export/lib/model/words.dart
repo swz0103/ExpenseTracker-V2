@@ -15,7 +15,7 @@ import 'package:ledger_entries/model.dart'
     show AccountKind, Entry, maxDaysAhead;
 import 'package:shell/setting_topic.dart';
 
-import '../calc/import.dart' show LineExample;
+import '../calc/import.dart' show LineExample, joinAddedAnswer;
 import '../calc/import_lines.dart' show UntypedReading;
 
 // The import and export module's words (B9): what 掃發票 says, the words
@@ -158,9 +158,14 @@ String importCurrencyWords(
 
 /// A line of a file writing currencies' codes whose amount names none,
 /// so is in NT\$ (IMP-02), for the [account] kept in [kept] (review
-/// 123, R123-3): never read as [kept].
-String importUncodedWords(String account, {required String kept}) =>
-    '帳戶「$account」是${currencyName(kept)}，這一行的金額沒寫幣別，'
+/// 123, R123-3): never read as [kept]. Of the amount a transfer's
+/// receiving end got when [received] (review 125, R125-6).
+String importUncodedWords(
+  String account, {
+  required String kept,
+  bool received = false,
+}) =>
+    '帳戶「$account」是${currencyName(kept)}，這一行的${received ? '轉入' : ''}${Words.amount}沒寫幣別，'
     '這個檔案裡沒寫幣別的金額是新台幣；若是${currencyName(kept)}，請在金額前寫 $kept';
 
 /// A refund line with no spending it can give back: none named or found
@@ -390,8 +395,10 @@ String importLineExampleWords(LineExample line) =>
 /// the book has not by their ids (review 118, R118-2), that one, told by
 /// its lines (review 121, R121-2). Of one account of the book, it is
 /// archived (R121-7). Of an account found by the id the file gives it,
-/// the book's now called [renamed], or [archived] (review 123, R123-1,
-/// R123-4).
+/// or by where the lines the book holds of it are booked when [learned],
+/// the book's of another name, [renamed], or [archived] (review 123,
+/// R123-1, R123-4): what was found said, never that it is the same
+/// account, which an id alike does not make it (review 125, R125-7).
 String importAccountQuestionWords(
   String name,
   int lines,
@@ -400,16 +407,16 @@ String importAccountQuestionWords(
   List<LineExample> examples = const [],
   String? renamed,
   bool archived = false,
+  bool learned = false,
 }) {
   final like = examples.isEmpty
       ? ''
       : '，例如 ${examples.map(importLineExampleWords).join('；')}';
-  if (renamed != null) {
-    return '檔案裡的「$name」（$lines 行$like）是帳本裡的同一個帳戶，'
-        '但帳本裡已改名為「$renamed」${archived ? '並封存' : ''}，要記到它嗎？';
-  }
-  if (archived) {
-    return '檔案裡的「$name」（$lines 行$like）是帳本裡的同一個帳戶，但已封存，要記到它嗎？';
+  if (renamed != null || archived) {
+    final found = learned ? '先前匯入的幾行記在' : '的帳戶編號對到';
+    final what = [if (archived) '已封存', if (renamed != null) '名稱不同'];
+    return '檔案裡的「$name」（$lines 行$like）$found帳本的'
+        '「${renamed ?? name}」（${what.join('、')}），要記到它嗎？';
   }
   if (several) return '檔案裡有不只一個「$name」帳戶。其中一個（$lines 行$like）要記到哪一個？';
   return among == 1
@@ -418,8 +425,9 @@ String importAccountQuestionWords(
 }
 
 /// The offer to add an account of [name] for such a name, in place of
-/// one of the book's (review 118, R118-2); of one that [joins] the one
-/// this import adds of the name already, that (review 123, R123-6).
+/// one of the book's (review 118, R118-2); the offer to put the lines in
+/// the one this import adds of the name already when [joins] (review
+/// 123, R123-6), an answer of its own ([joinAddedAnswer]).
 String importAccountAddWords(String name, {bool joins = false}) =>
     joins ? '記到這次新增的「$name」帳戶' : '新增一個「$name」帳戶';
 

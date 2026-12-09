@@ -164,6 +164,17 @@ void main() {
     final q = _import(book, text).asking.single;
     expect([for (final a in q.among) a.id], ['cash', 'x']);
     expect(q.renamed, '現金');
+    // Review 125, R125-7: what was found said, never that it is the same
+    // account.
+    expect(
+      importAccountQuestionWords(
+        q.key.name,
+        q.lines,
+        q.among.length,
+        renamed: q.renamed,
+      ),
+      '檔案裡的「郵局」（1 行）的帳戶編號對到帳本的「現金」（名稱不同），要記到它嗎？',
+    );
     final found = _import(book, text, chosen: {q.key: 'x'});
     expect(_booked(found).values.single, ('x', 120));
   });
