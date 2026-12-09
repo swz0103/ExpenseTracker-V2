@@ -22,36 +22,31 @@ class MayShorten extends StatelessWidget {
 }
 
 /// Words of a row, such as a name or the line of details under it: on
-/// [lines] lines, cut short with an ellipsis past them, at the standard
+/// `lines` lines, cut short with an ellipsis past them, at the standard
 /// sizes; whole, on as many lines as they take, with [largeText], where a
 /// name cut to 「飲…」 is a guess (A11Y-01).
-class WholeText extends StatelessWidget {
+class WholeText extends Text {
   const WholeText(
-    this.text, {
+    super.data, {
     super.key,
-    this.style,
-    this.textAlign,
-    this.lines = 1,
-    this.semanticsLabel,
-  });
-
-  final String text;
-  final TextStyle? style;
-  final TextAlign? textAlign;
-  final int lines;
-  final String? semanticsLabel;
+    super.style,
+    super.textAlign,
+    int lines = 1,
+    super.semanticsLabel,
+  }) : super(maxLines: lines, overflow: TextOverflow.ellipsis);
 
   @override
   Widget build(BuildContext context) {
-    final whole = largeText(context);
+    if (!largeText(context)) return super.build(context);
+    // What a plain Text with no limit builds, in place: one widget, not a
+    // second within it, as a row's words are many on 總覽 and are built
+    // again on every change there (test/perf/rebuild_gate_test).
     return Text(
-      text,
+      data!,
       style: style,
       textAlign: textAlign,
       semanticsLabel: semanticsLabel,
-      maxLines: whole ? null : lines,
-      overflow: whole ? null : TextOverflow.ellipsis,
-    );
+    ).build(context);
   }
 }
 
