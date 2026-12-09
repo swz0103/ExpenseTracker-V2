@@ -111,7 +111,7 @@ internal class DriveUploader(
                 }
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-                val body = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+                val body = stream?.use { body(it) } ?: ""
                 if (status == 401 && attempt == 0) {
                     token = null
                     Tasks.await(
@@ -302,6 +302,16 @@ internal class DriveUploader(
 
         /** The property a backup's lineage is marked with (`DriveBackup.lineageProperty`). */
         private const val LINEAGE = "lineage"
+
+        /**
+         * The most of an answer read: Drive's answers here are a folder's
+         * id, a page of backups' names or an error's few lines (SEC-05).
+         */
+        const val MAX_ANSWER = 1024 * 1024
+
+        /** Drive's answer [input] as text, at most [MAX_ANSWER] bytes. */
+        fun body(input: java.io.InputStream): String =
+            CappedCopy.answer(input, MAX_ANSWER).toString(Charsets.UTF_8)
 
         /** Whether [location] is Google's own upload address, over HTTPS. */
         fun isGoogleUpload(location: String): Boolean {
