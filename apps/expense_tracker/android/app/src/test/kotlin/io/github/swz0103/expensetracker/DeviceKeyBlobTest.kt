@@ -62,6 +62,18 @@ class DeviceKeyBlobTest {
     }
 
     @Test
+    fun aBlobThatDoesNotOpenWithTheKeyThereIsIsAKeyGone() {
+        val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val blob = seal(ledgerKey)
+        val cipher = Cipher.getInstance(DeviceKeyBlob.TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, other, DeviceKeyBlob.ivOf(blob))
+        val error = runCatching { DeviceKeyBlob.open(cipher, blob, context) }.exceptionOrNull()
+        assertEquals("key-invalidated", DeviceKeyBlob.failure(error!!))
+        assertEquals("keystore", DeviceKeyBlob.failure(IllegalStateException("busy")))
+        assertEquals("keystore", DeviceKeyBlob.failure(java.security.KeyStoreException("busy")))
+    }
+
+    @Test
     fun onlyThePersonTurningItDownIsDeclined() {
         assertEquals("declined", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_USER_CANCELED))
         assertEquals("declined", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_NEGATIVE_BUTTON))

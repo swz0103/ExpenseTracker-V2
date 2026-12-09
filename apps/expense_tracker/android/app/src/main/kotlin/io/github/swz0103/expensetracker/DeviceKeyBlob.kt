@@ -1,6 +1,7 @@
 package io.github.swz0103.expensetracker
 
 import androidx.biometric.BiometricPrompt
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 
@@ -30,6 +31,17 @@ object DeviceKeyBlob {
         cipher.updateAAD(context)
         return cipher.doFinal(blob, IV_BYTES, blob.size - IV_BYTES)
     }
+
+    /**
+     * The app's word for [error], thrown opening a blob with the key that
+     * needs no confirmation: "key-invalidated" when the blob does not
+     * open with the key there is (the Keystore reset and a new key made
+     * since, or the blob changed), which no later try mends, as when the
+     * key is missing; "keystore" for anything else, which a later try may
+     * (review 124 LOW-4: the settings' sealed part is then let go).
+     */
+    fun failure(error: Throwable): String =
+        if (error is AEADBadTagException) "key-invalidated" else "keystore"
 
     /**
      * The app's word for a prompt that ended without a fingerprint:
