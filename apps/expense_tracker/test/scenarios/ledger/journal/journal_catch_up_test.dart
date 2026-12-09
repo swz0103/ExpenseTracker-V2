@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 import 'package:storage/storage.dart';
 
-import '../../../scenarios/ledger/journal/awkward_book.dart';
+import 'awkward_book.dart';
 
 /// PRF-08: the app stopped between a save and the journal's update
 /// leaves the journal behind its records by that save. The save noted
