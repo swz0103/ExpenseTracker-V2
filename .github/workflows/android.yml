@@ -171,6 +171,7 @@ jobs:
           listed=$(unzip -l "$RUNNER_TEMP/ExpenseTracker.apk")
           for notice in assets/licenses/SQLCipher.txt assets/licenses/Apache-2.0.txt \
               assets/licenses/GPL-3.0.txt assets/licenses/google-third-party.json \
+              assets/licenses/notice-files.json \
               fonts/OFL-NotoSansTC.txt fonts/OFL-Nunito.txt; do
             if ! grep -q "assets/flutter_assets/$notice\$" <<< "$listed"; then
               echo "::error::The APK lacks $notice: 關於 › 開源授權 would miss a license."

@@ -130,6 +130,62 @@ void main() {
     );
   });
 
+  group('LOW-5 (review 120): the NOTICE files of the Android libraries', () {
+    test('were read from every library the lockfile packages', () {
+      final json = jsonDecode(
+        File(BundledLicenses.noticeFiles).readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect(
+        json['checked'],
+        _releaseLibraries()..sort(),
+        reason:
+            'the Android libraries changed: run python3 tool/notice_files.py '
+            'in apps/expense_tracker and commit what it writes',
+      );
+    });
+
+    test('each is listed on the license page under its library', () {
+      final notices = BundledLicenses.noticesOf(
+        jsonEncode({
+          'checked': ['com.google.code.gson:gson:2.10.1', 'x.y:z:1'],
+          'notices': {
+            'com.google.code.gson:gson:2.10.1': 'Gson\nCopyright Google',
+            'x.y:z:1': 'Gson\nCopyright Google',
+          },
+        }),
+      );
+      expect(notices, {
+        'Gson\nCopyright Google': [
+          'Gson (com.google.code.gson:gson:2.10.1)',
+          'x.y:z:1',
+        ],
+      });
+      expect(
+        () => BundledLicenses.noticesOf('{"notices": {"a:b:1": 1}}'),
+        throwsFormatException,
+      );
+    });
+
+    test('the license page reads them', () async {
+      final entries = await BundledLicenses.entries(rootBundle).toList();
+      final kept =
+          (jsonDecode(File(BundledLicenses.noticeFiles).readAsStringSync())
+                  as Map<String, Object?>)['notices']
+              as Map<String, Object?>;
+      for (final text in kept.values) {
+        expect(
+          entries.where(
+            (e) => e.paragraphs
+                .map((p) => p.text)
+                .join('\n')
+                .contains((text as String).split('\n').first),
+          ),
+          isNotEmpty,
+        );
+      }
+    });
+  });
+
   test('the app license assets are the repository LICENSE files', () {
     expect(
       File('assets/licenses/GPL-3.0.txt').readAsStringSync(),
