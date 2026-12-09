@@ -145,10 +145,13 @@ final class BalanceService {
 
   /// The entries paid from or into [account], newest first: from the
   /// index the entries keep by account, rather than a pass over every
-  /// entry.
-  List<Entry> entriesOf(String account) =>
-      // Exception to as-of-today: the account's list shows 預定 entries marked.
-      List.unmodifiable(_entries.ofAccount(account).reversed);
+  /// entry, and copied once per change of the entries, not on every
+  /// build that asks (review 93, R93-6).
+  List<Entry> entriesOf(String account) => _cache.remember(
+    ('entriesOf', account),
+    // Exception to as-of-today: the account's list shows 預定 entries marked.
+    () => List<Entry>.unmodifiable(_entries.ofAccount(account).reversed),
+  );
 
   /// The day of [loan]'s first payment (D131): as its terms keep it, else
   /// the day of the first payment into it; null without either.

@@ -893,7 +893,7 @@ items:
     layer: design_system
     owner:
       - apps/expense_tracker/lib/design_system/display/status.dart
-      - apps/expense_tracker/lib/design_system/display/status_messages.dart
+      - packages/design/lib/words/status_words.dart
     target: apps/expense_tracker/lib/design_system/display/
     status: owned
   - id: form-behaviour

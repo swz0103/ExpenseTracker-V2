@@ -15,7 +15,7 @@ export 'package:core/money/amount_format.dart' show groupDigits;
 export 'package:core/percent/percent.dart' show divideRounded, isOver, percent;
 
 /// The home currency, whose amounts are written without a code.
-const _home = 'TWD';
+const _home = Currency.ntd;
 
 /// What a currency is called beside its figures: NT\$ for New Taiwan
 /// dollars, the code for the others, such as `USD`.
@@ -25,8 +25,9 @@ String currencyLabel(String currency) => currency == _home ? r'NT$' : currency;
 /// the app does not name.
 String currencyName(String currency) => _names[currency] ?? currency;
 
+/// The name of each of [Currency.supported], in its order.
 const _names = {
-  'TWD': '新台幣',
+  Currency.ntd: '新台幣',
   'USD': '美元',
   'JPY': '日圓',
   'EUR': '歐元',

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
 import '../models/models.dart';
@@ -45,11 +47,9 @@ final class ReportService {
   /// Spending of a month, less refunds, with transfer fees; with
   /// [account], only what was spent from it, as its card says (D20):
   /// transfers out, card payments and money lent are not spending.
-  int expense(int year, int month, {int? untilDay, String? account}) =>
-      _inMonth(year, month)
-          .where((e) => untilDay == null || e.date.day <= untilDay)
-          .where((e) => account == null || e.account == account)
-          .fold(0, (total, e) => total + e.spending);
+  int expense(int year, int month, {String? account}) => _inMonth(year, month)
+      .where((e) => account == null || e.account == account)
+      .fold(0, (total, e) => total + e.spending);
 
   /// What [entries] earned and spent, of those that count today
   /// ([countedOn]): the sums of a list as shown, where a 預定 entry is
@@ -108,7 +108,10 @@ final class ReportService {
   }
 
   /// Spending by merchant from [from] to [to], largest first, with how
-  /// many times each was paid.
+  /// many times each was paid, summed from every entry of those days:
+  /// what the tests check [merchantStats] against; the screens read that
+  /// (review 86, R86-8).
+  @visibleForTesting
   List<(String, int, int)> merchantsBetween(DateTime from, DateTime to) {
     final amounts = <String, int>{};
     final counts = <String, int>{};
@@ -125,7 +128,10 @@ final class ReportService {
     return rows;
   }
 
-  /// Spending by tag from [from] to [to], largest first.
+  /// Spending by tag from [from] to [to], largest first, summed from
+  /// every entry of those days: what the tests check [tagStats] against;
+  /// the screens read that (review 86, R86-8).
+  @visibleForTesting
   List<(String, int)> tagsBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
     for (final e in _between(from, to)) {

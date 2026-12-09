@@ -1,3 +1,6 @@
+// Exception to models paint nothing: [ReceiptPhotos.image] hands the
+// composer an `ImageProvider`; the interface moves to `forms/` once the
+// composer's files are free to change (review 93, R93-9).
 import 'package:flutter/widgets.dart';
 
 /// Receipt photos the phone keeps beside the ledger, by file name.

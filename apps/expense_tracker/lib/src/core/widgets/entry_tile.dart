@@ -19,7 +19,7 @@ import 'package:design/words/words.dart';
 
 import 'package:design/words/done_messages.dart';
 
-import '../../../design_system/display/status_messages.dart';
+import 'package:design/words/status_words.dart';
 
 import 'package:design/display/amount_text.dart';
 

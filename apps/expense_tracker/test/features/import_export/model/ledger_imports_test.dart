@@ -118,7 +118,7 @@ void main() {
   test('an export written apart, sent a chunk at a time, is the file '
       'written at once; a short one is written at once; a worker that '
       'fails says so', () async {
-    expect(writeApartFrom, lessThan(exportChunk));
+    expect(exportApartFrom, lessThan(exportChunk));
     final ledger = demoLedger();
     final book = importBookOf(ledger);
     final spent = book.entries.firstWhere((e) => e.type == EntryType.expense);

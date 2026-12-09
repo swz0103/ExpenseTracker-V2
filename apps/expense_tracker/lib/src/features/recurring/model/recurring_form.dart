@@ -2,7 +2,8 @@
 // page's state, across accounts, categories, entries and commands
 // (ADR-0013).
 
-import '../../../../design_system/display/status_messages.dart';
+import 'package:design/words/status_words.dart';
+
 import '../../../core/ledger/ledger.dart';
 
 import 'package:ledger_recurring/model/words.dart' show rhythmOf;

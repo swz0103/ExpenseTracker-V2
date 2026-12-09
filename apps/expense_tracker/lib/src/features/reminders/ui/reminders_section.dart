@@ -28,7 +28,8 @@ import 'package:design/spacing.dart';
 import 'package:design/shape.dart';
 import 'package:shell/setting_topic.dart';
 
-import '../../../../design_system/display/status_messages.dart';
+import 'package:design/words/status_words.dart';
+
 import '../../../core/diagnostics/error_steps.dart';
 import 'reminders_phone.dart';
 

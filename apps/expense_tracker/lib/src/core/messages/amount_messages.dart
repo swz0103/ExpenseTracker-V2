@@ -27,10 +27,6 @@ String? typedProblem(AmountResult typed) => switch (typed) {
   AmountRefused(:final problem) => amountProblemMessage(problem),
 };
 
-/// Why a [column] of an imported line is left out: 金額看不懂：不是有效的金額.
-String unreadableColumn(String column, AmountProblem problem) =>
-    '$column看不懂：${amountProblemMessage(problem)}';
-
 /// A sign between figures read as a word: 減 for −, 加 for + or ＋.
 String spokenSign(String sign) => sign == '−' ? '減' : '加';
 

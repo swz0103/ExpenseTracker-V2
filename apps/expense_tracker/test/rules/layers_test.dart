@@ -106,9 +106,9 @@ export 'package:ledger_loans/b.dart' show B;
           ).firstMatch(File('${m.path}/pubspec.yaml').readAsStringSync())![1]!,
     };
     expect(modules, containsAll(['ledger_loans', 'ledger_reports']));
-    // Core, and every app library it reaches: the app's design system
-    // (`lib/design_system/`) is outside lib/src, so an edge through it
-    // would not be seen by core's own imports alone (R101-1).
+    // Core, and every app library it reaches: an app library outside
+    // lib/src (`lib/design_system/`) would not be seen by core's own
+    // imports alone (R101-1).
     final reached = {
       for (final file in imports.keys)
         if (file.startsWith(Layout.coreDir)) file,
@@ -120,7 +120,7 @@ export 'package:ledger_loans/b.dart' show B;
         if (reached.add(uri)) todo.add(uri);
       }
     }
-    expect(reached, contains('lib/design_system/display/status_messages.dart'));
+    expect(reached, isNotEmpty);
     final found = <String>{};
     for (final file in reached) {
       for (final m in packageDirective.allMatches(
@@ -163,6 +163,30 @@ export 'package:ledger_loans/b.dart' show B;
         );
       }
     }
+  });
+
+  test('a model paints nothing: of Flutter, only foundation (review 93, '
+      'R93-9)', () {
+    final flutter = RegExp(
+      r"^import '(package:flutter/[^']+|dart:ui)'",
+      multiLine: true,
+    );
+    var models = 0;
+    for (final file in imports.keys) {
+      if (!file.contains(Layout.modelFolder)) continue;
+      models++;
+      final text = File(file).readAsStringSync();
+      if (excusedFile(text.split('\n'), 'models paint nothing')) continue;
+      for (final m in flutter.allMatches(text)) {
+        expect(
+          m[1],
+          'package:flutter/foundation.dart',
+          reason: '$file: ${m[1]}',
+        );
+      }
+    }
+    // A rule that saw no model proves nothing.
+    expect(models, greaterThan(50));
   });
 
   test('the ledger paints nothing: of Flutter, only foundation', () {
@@ -209,7 +233,7 @@ export 'package:ledger_loans/b.dart' show B;
     for (final MapEntry(key: file, value: uris) in imports.entries) {
       if (!file.startsWith(Layout.ledgerDir)) continue;
       final layer = layerOf(file);
-      if (layer == null) continue; // persistence/ and ledger.dart
+      if (layer == null) continue; // persistence/ and ledger.dart: below
       final below = layer == 'helper'
           ? const ['models/']
           : Layout.ledgerLayers.sublist(0, Layout.ledgerLayers.indexOf(layer));
@@ -227,6 +251,32 @@ export 'package:ledger_loans/b.dart' show B;
     }
     // A rule that saw no import proves nothing.
     expect(checked, greaterThan(50));
+  });
+
+  test('persistence puts the book together beneath the commands: it '
+      'uses no command, and the batch the commands hand it needs only the '
+      'models (review 93, R93-10)', () {
+    var checked = 0;
+    for (final MapEntry(key: file, value: uris) in imports.entries) {
+      final at = '${Layout.ledgerDir}${Layout.persistenceDir}';
+      if (!file.startsWith(at)) continue;
+      final inside = file.substring(Layout.ledgerDir.length);
+      for (final uri in uris) {
+        if (!uri.startsWith(Layout.ledgerDir)) continue;
+        checked++;
+        final target = uri.substring(Layout.ledgerDir.length);
+        expect(target, isNot(startsWith('commands/')), reason: '$file: $uri');
+        if (Layout.commandsMayUse.contains(inside)) {
+          expect(
+            target.startsWith('models/') ||
+                Layout.commandsMayUse.contains(target),
+            isTrue,
+            reason: '$file: $uri',
+          );
+        }
+      }
+    }
+    expect(checked, greaterThan(20));
   });
 
   test('the ledger keeps no words for the person: core/messages does', () {

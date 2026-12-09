@@ -1,4 +1,3 @@
-import 'package:design/display/amount.dart' show AmountSense;
 import 'package:design/display/shown.dart';
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, Lot, PriceHistory, holdingStatus;
@@ -117,6 +116,5 @@ extension InvestmentsShown on InvestmentsBook {
   String shares(int count) => _shown.shares(count);
 
   /// [Shown.spoken] on this book.
-  String spoken(int value) =>
-      _shown.spoken(value, currency: 'TWD', sense: AmountSense.signed);
+  String spoken(int value) => _shown.spoken(value);
 }

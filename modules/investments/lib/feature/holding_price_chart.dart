@@ -61,8 +61,21 @@ class HoldingPriceChart extends StatefulWidget {
   State<HoldingPriceChart> createState() => _PriceChartState();
 }
 
+/// The spans the chart offers, shortest first, each with its words; the
+/// days each covers are [_PriceChartState._from]'s (review 86, R86-11).
+enum _Span {
+  month(ChartWords.month),
+  quarter(ChartWords.quarter),
+  year(ChartWords.year),
+  all(ChartWords.all);
+
+  const _Span(this.label);
+
+  final String label;
+}
+
 class _PriceChartState extends State<HoldingPriceChart> {
-  var _range = 3;
+  var _span = _Span.all;
   List<(DateTime, double)>? _closes;
 
   /// The days of [_closes] that are a month's average, not a close.
@@ -74,7 +87,6 @@ class _PriceChartState extends State<HoldingPriceChart> {
   List<Entry>? _buy;
   var _loading = false;
 
-  static const _ranges = ChartWords.ranges;
   static const _gutter = 46.0;
   static const _height = 190.0;
 
@@ -85,11 +97,11 @@ class _PriceChartState extends State<HoldingPriceChart> {
         : widget.buys
               .map((e) => e.date)
               .reduce((a, b) => a.isBefore(b) ? a : b);
-    return switch (_range) {
-      0 => monthsAfter(today, -1),
-      1 => monthsAfter(today, -3),
-      2 => yearBefore(today),
-      _ => first,
+    return switch (_span) {
+      _Span.month => monthsAfter(today, -1),
+      _Span.quarter => monthsAfter(today, -3),
+      _Span.year => yearBefore(today),
+      _Span.all => first,
     };
   }
 
@@ -308,7 +320,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
                   shown == null
                       ? (fromAverage
                             ? ChartWords.sinceMonthAverage(formatYM(first.$1))
-                            : _range == 3
+                            : _span == _Span.all
                             ? ChartWords.sinceFirstBuy
                             : ChartWords.thisSpan)
                       : _averages.contains(shown.$1)
@@ -351,10 +363,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Segments(
-          labels: _ranges,
-          selected: _range,
+          labels: [for (final span in _Span.values) span.label],
+          selected: _span.index,
           onChanged: (i) {
-            setState(() => _range = i);
+            setState(() => _span = _Span.values[i]);
             _load();
           },
         ),
