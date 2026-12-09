@@ -338,6 +338,65 @@ abstract final class LedgerBackup {
       await written.delete();
       throw const BackupException(BackupProblem.tooLarge);
     }
+    await settle(written);
+  }
+
+  /// Waits until [file] is on the disk, not only handed to the phone's
+  /// system (PRF-07): a backup is renamed into place right after it is
+  /// written, and a power cut could otherwise keep the new name over
+  /// bytes never written. A file's sink only hands its bytes over; the
+  /// flush of a file opened on it asks the disk (fsync). The folder
+  /// itself cannot be so flushed from Dart (a folder is not opened as a
+  /// file), so the rename may be lost with the power: the backup before
+  /// it then stays, whole.
+  static Future<void> settle(File file) async {
+    final handle = await file.open(mode: FileMode.append);
+    try {
+      await handle.flush();
+    } finally {
+      await handle.close();
+    }
+  }
+
+  /// Reads [file] through to its end and opens its last chunk with
+  /// [keys] (PRF-07): the backup just written is whole, every frame there
+  /// and the totals its end states those of the frames, before an older
+  /// one is let go for it. Its header; throws [BackupException] when it is
+  /// not a whole backup sealed with [keys].
+  static Future<BackupHeader> verify(File file, UnlockedKeyring keys) async {
+    final reader = await _FrameReader.open(file);
+    try {
+      final headerBytes = await reader.next();
+      if (headerBytes == null) {
+        throw const BackupException(BackupProblem.invalidFormat, 'empty');
+      }
+      final header = BackupHeader.parse(headerBytes);
+      var index = 0;
+      List<int>? last;
+      for (
+        var frame = await reader.next();
+        frame != null;
+        frame = await reader.next()
+      ) {
+        index++;
+        last = frame;
+      }
+      if (last == null) {
+        throw const BackupException(BackupProblem.invalidFormat, 'truncated');
+      }
+      final digest = (await Sha256().hash(headerBytes)).bytes;
+      final end = await _open(
+        last,
+        SecretKey(keys.backupKey(header.backupEpoch)),
+        _aad(digest, index),
+      );
+      if (end['type'] != 'end' || end['chunks'] != index - 1) {
+        throw const BackupException(BackupProblem.invalidFormat, 'truncated');
+      }
+      return header;
+    } finally {
+      await reader.close();
+    }
   }
 
   /// Reads the header without any key, for choosing a backup and showing
