@@ -217,6 +217,11 @@ Future<Parity> checkParity({
     for (final a in today.accounts.all)
       if (inScope(scope.accounts, a.id)) a,
   ];
+  // What the postings hold before the first day compared, every account
+  // read at once (review 126 LOW-5).
+  final beforeSince = since == null
+      ? null
+      : reader.balances(until: Day.stored(since).previous);
   // The accounts' running balances, if cold, built in slices (PRF-02).
   if (pause != null) {
     await today.balances.prepareRunning([
@@ -228,10 +233,7 @@ Future<Parity> checkParity({
     // a span of months at a time.
     if (pause != null) await pause();
     final account = moneyAccount(a.id);
-    // What the postings hold before the first day compared.
-    final before = since == null
-        ? 0
-        : _sumOf(reader.balances(until: Day.stored(since).previous), account);
+    final before = beforeSince == null ? 0 : _sumOf(beforeSince, account);
     final steps = await _daySums(reader, account, since, bookMonths, pause);
     final changes = <int>{};
     var n = 0;
@@ -242,6 +244,10 @@ Future<Parity> checkParity({
     for (final (day, _) in steps) {
       changes.add(day.ymd);
     }
+    // Neither side changes it from that day on (its newest entry taken
+    // away or moved elsewhere): its balance is compared on that day
+    // still, what came before it not left unseen (review 126 MED-2).
+    if (since != null && changes.isEmpty) changes.add(since);
     final when = (everyDay ? _everyDay(changes) : changes.toList())..sort();
     var kept = before;
     var k = 0;
