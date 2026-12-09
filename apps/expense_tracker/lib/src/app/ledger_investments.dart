@@ -77,12 +77,6 @@ final class LedgerInvestments implements InvestmentsBook {
   final LedgerTrades _trades;
 
   @override
-  DateTime get today => ledger.today;
-
-  @override
-  bool get amountsHidden => ledger.amounts.hidden;
-
-  @override
   Iterable<String> get codes => _trades.codes;
 
   @override

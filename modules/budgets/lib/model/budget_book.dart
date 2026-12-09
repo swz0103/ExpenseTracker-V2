@@ -13,9 +13,6 @@ abstract interface class BudgetBook implements BudgetSpending {
   /// The budgets' figures over this book.
   BudgetService get service;
 
-  /// Whether amounts are hidden on screen.
-  bool get amountsHidden;
-
   /// The categories of spending, as the pickers list them.
   List<Category> get spendingCategories;
 

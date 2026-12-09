@@ -157,7 +157,7 @@ class RecurringSubscriptions extends StatelessWidget {
         if (rows.isEmpty)
           EmptyState(
             glyph: Glyph.subscription,
-            color: recurringColor,
+            color: ToolColors.recurring,
             message: waiting > 0
                 ? RecurringWords.unrated(waiting)
                 : RecurringWords.noFixedSpending,
@@ -275,7 +275,7 @@ class RecurringPaused extends StatelessWidget {
             if (paused.isEmpty)
               const EmptyState(
                 glyph: Glyph.cycleCalendar,
-                color: recurringColor,
+                color: ToolColors.recurring,
                 message: RecurringWords.nonePaused,
               )
             else

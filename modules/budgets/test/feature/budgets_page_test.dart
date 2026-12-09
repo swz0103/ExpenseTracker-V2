@@ -1,6 +1,8 @@
+import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_budgets/feature/budgets_month_picker.dart';
 import 'package:ledger_budgets/feature/budgets_page.dart';
 import 'package:ledger_entries/model/budget.dart';
 
@@ -131,6 +133,40 @@ void main() {
     expect(find.textContaining('2025'), findsWidgets);
     await tester.tap(find.byTooltip('下一年'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets("the picker works a year's months out once, not on each "
+      'build; again when the book or the year moves (R101-10)', (tester) async {
+    final book = _book();
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      onScreen(
+        StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return BudgetMonthPicker(
+              book: pageBook(book),
+              chosen: YearMonth(2026, 10),
+              first: YearMonth(2025, 1),
+              last: YearMonth(2026, 10),
+            );
+          },
+        ),
+      ),
+    );
+    final first = book.monthReads;
+    expect(first, greaterThan(0));
+    rebuild(() {});
+    await tester.pump();
+    expect(book.monthReads, first);
+    book.setBudget('飲食', 2000);
+    rebuild(() {});
+    await tester.pump();
+    final second = book.monthReads;
+    expect(second, greaterThan(first));
+    await tester.tap(find.byTooltip('前一年'));
+    await tester.pump();
+    expect(book.monthReads, greaterThan(second));
   });
 
   testWidgets('a month is picked from the year it is in', (tester) async {

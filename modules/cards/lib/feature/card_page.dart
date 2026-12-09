@@ -42,7 +42,7 @@ class CardPage extends StatelessWidget {
 
   ShellNav get nav => page.nav;
 
-  String _money(int value) => Shown(book.amountsHidden).money(value);
+  String _money(int value) => Shown(page.book.amountsHidden).money(value);
 
   /// Lets the person move the next close by up to a week, as banks do
   /// around holidays, and only between the closes before and after it
@@ -54,7 +54,7 @@ class CardPage extends StatelessWidget {
   Future<void> _moveClose(BuildContext context, CardSummary card) async {
     final scheduled = card.scheduledClose;
     final range = book.closeMoveRange(card.card, scheduled);
-    final today = book.today;
+    final today = page.book.today;
     final (earliest, latest) = switch (range) {
       (final first, final last) when !last.isBefore(today) => (
         first.isBefore(today) ? today : first,
@@ -96,7 +96,7 @@ class CardPage extends StatelessWidget {
         final card = CardSummary.of(
           book.account(accountId),
           book: book,
-          today: book.today,
+          today: page.book.today,
         );
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
@@ -247,7 +247,7 @@ class CardPage extends StatelessWidget {
             ? CardWords.noLimit
             : card.pending == 0
             ? CardWords.limit(
-                Shown(book.amountsHidden).orDots(shortAmount(limit)),
+                Shown(page.book.amountsHidden).orDots(shortAmount(limit)),
               )
             : CardWords.withPending(_money(card.pending)),
         // How much of the limit is taken, the instalments still to be

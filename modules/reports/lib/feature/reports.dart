@@ -44,9 +44,10 @@ class ReportsPage extends StatefulWidget {
 ReportCategory _restBlock() =>
     ReportCategory(ReportWords.rest, 'other', AppColors.faint.toARGB32());
 
-/// The report of [period] from the parts of [book] it reads.
-Report reportOf(ReportReads book, ReportPeriod period) =>
-    Report.of(period, source: book, today: book.today);
+/// The report of [period] as of [today] from the parts of [source] it
+/// reads.
+Report reportOf(ReportSource source, ReportPeriod period, DateTime today) =>
+    Report.of(period, source: source, today: today);
 
 /// The period's 預定 entries, apart from its sums: how many and what they
 /// will spend once their days come (D25); null when it has none.
@@ -66,7 +67,7 @@ Widget? reportPlannedRow(ReportBook book, Report report) =>
   ReportBook book,
   String name,
   ReportPeriod period,
-) => Report.spentUnder(name, book, period, book.today);
+) => Report.spentUnder(name, book.reads, period, book.view.today);
 
 /// The categories of [report] as blocks sized by what they spent, [box]
 /// wide. As many of the largest as get a block big enough to read, the
@@ -185,7 +186,7 @@ Widget _treemap(
                 CategoryShare(:final name, :final amount, :final last) =>
                   CategoryBlock(
                     book: book,
-                    category: book.category(name),
+                    category: book.reads.category(name),
                     amount: amount,
                     share: percent(amount, expense),
                     change: last == null || last == 0

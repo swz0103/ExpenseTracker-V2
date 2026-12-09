@@ -5,20 +5,25 @@ import 'package:ledger_investments/model/investments_book.dart';
 import '../support/fake_investments.dart';
 
 void main() {
-  test('the holdings split into held and sold out, amounts as shown', () {
-    final book = FakeInvestments(
+  test('a book answers the pages through the interface: its holdings, '
+      'returns and quotes, whose listeners hear a change', () async {
+    final quotes = FakeQuotes();
+    final InvestmentsBook book = FakeInvestments(
       holdings: const [
         Holding('2330', '台積電', shares: 100, price: 600, cost: 1, change: 0),
-        Holding('2317', '鴻海', shares: 0, price: 100, cost: 0, change: 0),
       ],
+      quotes: quotes,
     );
-    expect([for (final h in book.held) h.code], ['2330']);
-    expect([for (final h in book.soldOut) h.code], ['2317']);
-    expect(book.money(1234), contains('1,234'));
-    expect(book.shares(1000), '1,000');
-    expect(book.orDots('+5'), '+5');
-    expect(book.spoken(-5), isNotEmpty);
-    book.hidden = true;
-    expect(book.orDots('+5'), isNot('+5'));
+    expect(book.holdings.single.code, '2330');
+    expect(book.returns.rate(), isNull);
+    var heard = 0;
+    void listener() => heard++;
+    book.quotes!.addListener(listener);
+    quotes.tell();
+    book.quotes!.removeListener(listener);
+    quotes.tell();
+    expect(heard, 1);
+    await book.quotes!.refresh(force: true);
+    expect(quotes.refreshed, [true]);
   });
 }

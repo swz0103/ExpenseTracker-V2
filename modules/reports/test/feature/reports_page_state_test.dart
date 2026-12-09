@@ -238,7 +238,7 @@ void main() {
   test('a book made anew of the same parts is the same book, so the '
       'page keeps its report across rebuilds (review 71, 1)', () {
     final reads = year();
-    final view = FakeView();
+    final view = FakeView(reads);
     final one = ReportBook(reads, view, looks);
     expect(ReportBook(reads, view, looks), one);
     expect(ReportBook(reads, view, looks).hashCode, one.hashCode);

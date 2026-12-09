@@ -2,6 +2,7 @@ import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/feature/holding_page.dart';
+import 'package:ledger_investments/feature/investments_page_book.dart';
 
 import '../support/fake_investments.dart';
 
@@ -52,7 +53,11 @@ void main() {
     final frame = FakeFrame(book);
     await onScreen(
       tester,
-      HoldingPage(book: book, view: frame, nav: frame, code: code),
+      HoldingPage(
+        book: InvestmentsPageBook(book, frame),
+        nav: frame,
+        code: code,
+      ),
       height: 6000,
     );
     return frame;

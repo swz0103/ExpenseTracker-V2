@@ -36,9 +36,7 @@ void main() {
       ledger.reportService.income(today.year, today.month),
       ledger.reportService.expense(today.year, today.month),
     ));
-    expect(reads.today, today);
     expect(reads.revision, ledger.revision);
-    expect(reads.amountsHidden, ledger.amounts.hidden);
     expect(reads.firstDay, ledger.reportService.firstDay);
     expect(reads.tagStats, ledger.reportService.tagStats);
     expect(reads.hasHoldings, ledger.holdings.all.isNotEmpty);

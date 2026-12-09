@@ -28,7 +28,7 @@ void main() {
     expect(page.parent, isNull);
     final more = contributions.of(ShellPoints.moreEntries).single;
     expect(more.group, MoreGroup.reports);
-    expect(more.order, lessThan(10));
+    expect(more.order, MoreOrder.reports);
   });
 
   testWidgets('the button says this month\'s savings rate and opens the '
@@ -46,7 +46,7 @@ void main() {
                     .single
                     .build(
                       context,
-                      MoreContext(book: FakeView(), open: opened.add),
+                      MoreContext(book: FakeView(reads), open: opened.add),
                     ),
                 SizedBox(
                   height: 1200,
@@ -56,7 +56,7 @@ void main() {
                       .build(
                         context,
                         PageContext(
-                          book: FakeView(),
+                          book: FakeView(reads),
                           edits: FakeEdits(),
                           nav: nav,
                         ),
