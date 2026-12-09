@@ -1,3 +1,4 @@
+import 'package:design/display/amount.dart' show AmountSense;
 import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
@@ -76,6 +77,10 @@ final class BudgetsBook {
 
   /// [value] as the page writes an amount, dots when amounts are hidden.
   String money(int value) => _shown.money(value);
+
+  /// [value] as a screen reader says it (`3,321 元`), 金額已隱藏 when
+  /// amounts are hidden.
+  String spoken(int value) => _shown.spoken(value, sense: AmountSense.plain);
 
   /// The glyph of a category's [icon].
   Glyph glyphOf(String icon) => looks.glyphOf(icon);
