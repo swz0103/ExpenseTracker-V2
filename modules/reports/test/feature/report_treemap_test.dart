@@ -160,7 +160,7 @@ void main() {
             for (final hidden in const [false, true]) {
               final reads = _book(count, top, hidden: hidden);
               final book = bookOf(reads);
-              final report = reportOf(reads, period);
+              final report = reportOf(reads, period, _today);
               await _within(tester, width, scale, (context, box) {
                 final before = _before(context, box, book, report);
                 final now = _now(
@@ -193,7 +193,7 @@ void main() {
     ]) {
       final reads = _book(10, top);
       final book = bookOf(reads);
-      final report = reportOf(reads, period);
+      final report = reportOf(reads, period, _today);
       int median(void Function() build) {
         for (var i = 0; i < 20; i++) {
           build();
