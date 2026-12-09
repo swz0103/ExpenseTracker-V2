@@ -240,7 +240,6 @@ class BudgetLimit extends StatelessWidget {
       warningPercent: budget.warning,
     );
     final look = book.looks.statusLook(status);
-    final figure = book.looks.figure(status);
     final share = limit == 0 ? 0.0 : (used / limit).clamp(0.0, 1.0);
     final ink = deepOf(color);
     // The badge is the one mark of 快用完 and 超支: the square keeps its
@@ -249,7 +248,10 @@ class BudgetLimit extends StatelessWidget {
       color: color,
       amount: 0.18,
       onTap: onTap,
-      label: '${budget.category}，${book.looks.lead(status)} $figure',
+      // The figure in words, 金額已隱藏 while 隱藏金額 is on (R116-2).
+      label:
+          '${budget.category}，${book.looks.lead(status)} '
+          '${book.spoken(book.looks.figure(status))}',
       padding: const EdgeInsets.fromLTRB(
         Space.s3,
         Space.s2,

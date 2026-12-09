@@ -11,6 +11,7 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/display/shown.dart';
 
 import '../../../core/widgets/icons.dart';
 import '../../../core/widgets/shown_amounts.dart';
@@ -151,6 +152,7 @@ class EntryView extends StatelessWidget {
         e,
         title,
         today: ledger.today,
+        shown: Shown(ledger.amounts.hidden),
       ))
         ViewFieldTile(label: label, value: value),
       if (photos != null && receipt != null)

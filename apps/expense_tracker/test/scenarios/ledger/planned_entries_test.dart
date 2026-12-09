@@ -14,6 +14,7 @@ import 'package:expense_tracker/src/features/entries/model/entry_details.dart';
 import 'package:ledger_reports/calc/report.dart';
 import 'package:ledger_reports/calc/report_period.dart';
 import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
+import 'package:design/display/shown.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
@@ -124,7 +125,13 @@ void main() {
     final dinner = ledger.entries.byId('dinner')!;
     expect(entryDetail(ledger, dinner), '預定 · 飲食 · 銀行');
     expect(
-      entryDetails(ledger.accounts, dinner, '飲食', today: ledger.today),
+      entryDetails(
+        ledger.accounts,
+        dinner,
+        '飲食',
+        today: ledger.today,
+        shown: const Shown(false),
+      ),
       contains(('日期', '11 月 28 日 · 週六 · 預定')),
     );
     final lunch = ledger.entries.byId('lunch')!;
