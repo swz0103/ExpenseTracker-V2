@@ -62,6 +62,12 @@ class BalanceHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A block of its own that reads the balance, no button: the eye in
+    // its corner is the one thing in it to press (A11Y-02).
+    return Semantics(container: true, child: _card());
+  }
+
+  Widget _card() {
     return HeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -244,22 +250,32 @@ class _HideAmounts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hidden = ledger.amounts.hidden;
-    // Drawn small beside the label, tapped as a full 48 dp square.
+    final name = hidden ? '顯示金額' : '隱藏金額';
+    void toggle() {
+      Haptics.selection();
+      ledger.amounts.toggle();
+    }
+
+    // Drawn small beside the label, tapped as a full 48 dp square. To a
+    // screen reader a button of its own, named for what it does: without
+    // its own node its press went to the whole card, and a double tap on
+    // the balance hid every amount in the app (A11Y-02).
     return SizedBox(
       width: 36,
       height: 28,
       child: OverflowBox(
         maxWidth: 48,
         maxHeight: 48,
-        child: Tooltip(
-          message: hidden ? '顯示金額' : '隱藏金額',
-          child: Semantics(
-            button: true,
+        child: Semantics(
+          container: true,
+          button: true,
+          label: name,
+          onTap: toggle,
+          excludeSemantics: true,
+          child: Tooltip(
+            message: name,
             child: InkResponse(
-              onTap: () {
-                Haptics.selection();
-                ledger.amounts.toggle();
-              },
+              onTap: toggle,
               radius: 20,
               child: SizedBox.square(
                 dimension: 48,

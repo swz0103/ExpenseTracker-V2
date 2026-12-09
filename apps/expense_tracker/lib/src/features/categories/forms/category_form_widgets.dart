@@ -94,10 +94,8 @@ class SubcategoryTile extends StatelessWidget {
                 )
               : SquareIcon(glyph, color, size: IconTile.row),
           const SizedBox(height: Space.s2),
-          Text(
+          WholeText(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w700,

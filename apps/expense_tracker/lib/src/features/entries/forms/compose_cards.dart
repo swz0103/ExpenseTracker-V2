@@ -142,10 +142,8 @@ class PickCard extends StatelessWidget {
                 SquareIcon(icon, AppColors.accent, size: IconTile.small),
                 const SizedBox(width: Space.s2),
                 Expanded(
-                  child: Text(
+                  child: WholeText(
                     value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: TextSize.title,
                       fontWeight: FontWeight.w700,
@@ -231,21 +229,14 @@ class TransferEndCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        WholeText(
                           account.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: TextSize.body,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        Text(
-                          after,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: mutedCaption,
-                        ),
+                        WholeText(after, style: mutedCaption),
                       ],
                     ),
                   ),
@@ -277,10 +268,9 @@ class ViewFieldTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         OneLine(label, style: mutedCaption),
-        Text(
+        WholeText(
           value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+          lines: 2,
           style: const TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w700,

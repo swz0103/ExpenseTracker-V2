@@ -108,10 +108,8 @@ class DebtLoanCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                WholeText(
                   loan.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: TextSize.title,
                     fontWeight: FontWeight.w800,

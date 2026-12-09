@@ -57,10 +57,8 @@ class AccountBlock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 OneLine(label, style: mutedSmall),
-                Text(
+                WholeText(
                   account?.name ?? empty,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w800,

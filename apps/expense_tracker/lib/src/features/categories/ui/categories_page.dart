@@ -471,10 +471,8 @@ class _Tile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s2),
-          Text(
+          WholeText(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: TextSize.body,
