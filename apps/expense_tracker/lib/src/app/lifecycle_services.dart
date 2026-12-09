@@ -341,6 +341,10 @@ final class LifecycleServices {
 
   late final _leaving = OneAtATime(_prepareOutbox);
 
+  /// Done when the backups kept on leaving are ([left]): a lock while the
+  /// app is away waits for them (SEC-08), so they are never cut short.
+  Future<void> get leaving => _leaving.done;
+
   /// The app came back and the ledger stays open: prices and versions are
   /// looked for again, and what the background job did is noted.
   void resumed() {

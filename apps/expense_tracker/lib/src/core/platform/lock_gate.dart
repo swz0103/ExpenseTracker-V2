@@ -22,8 +22,11 @@ import 'startup_state.dart';
 ///   app is off the screen and may have to lock, and while it is locking,
 ///   [covered] is true and the app draws nothing of the ledger.
 /// - **Auto-lock.** [left] starts the clock when the app leaves the
-///   screen; [returned] decides, before a frame of the ledger is drawn,
-///   whether the person's [AutoLock] choice has run out, and locks.
+///   screen, and a timer that locks the ledger while still away once the
+///   person's [AutoLock] choice runs out (at once for 立即, SEC-08), so
+///   its key is not held in the background any longer than chosen;
+///   [returned] decides, before a frame of the ledger is drawn, whether
+///   the choice ran out while the phone held the app still, and locks.
 /// - **Ways in.** A home-screen shortcut, the widget and a notification
 ///   hand their [QuickAction] to [ask]; it reaches the screens ([quick])
 ///   only once a ledger is open and in front, so while locked the person
@@ -40,8 +43,10 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
     required this._autoLock,
     AwayClock? clock,
     bool Function()? onErrand,
+    Timer Function(Duration, void Function())? timer,
   }) : _clock = clock ?? AwayClock(),
-       _onErrand = onErrand ?? (() => Errands.any) {
+       _onErrand = onErrand ?? (() => Errands.any),
+       _timer = timer ?? Timer.new {
     _session = _sessionOf(startup.state);
     startup.addListener(_follow);
   }
@@ -57,6 +62,12 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
 
   /// Whether the app itself sent the person away (see [Errands]).
   final bool Function() _onErrand;
+
+  /// Starts a timer; Dart's own unless a test gives one.
+  final Timer Function(Duration, void Function()) _timer;
+
+  /// Locks the ledger while away, once the choice runs out ([left]).
+  Timer? _awayTimer;
 
   /// What is open: the open vault itself, or the kind of closed state.
   /// Routes belong to one and go with it.
@@ -176,7 +187,21 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
     _away = true;
     _errand = _onErrand();
     _clock.leave();
-    if (_mayLock) notifyListeners();
+    if (!_mayLock) return;
+    notifyListeners();
+    // Locked while still away once the choice runs out, so the open
+    // ledger and its key are let go of in the background too (SEC-08):
+    // at once for 立即, after the time the app itself sent the person
+    // away for ([AutoLock.limit]). A timer, never in this call: the
+    // session's leaving work starts after the gate's, and the lock
+    // waits for it.
+    final limit = _autoLock().limit(onErrand: _errand);
+    if (limit != null) _awayTimer = _timer(limit, _awayRanOut);
+  }
+
+  void _awayRanOut() {
+    _awayTimer = null;
+    if (_away && _mayLock) unawaited(lock());
   }
 
   /// The app is coming back to the screen: decides at once whether the
@@ -184,6 +209,8 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
   bool returned() {
     if (!_away) return false;
     _away = false;
+    _awayTimer?.cancel();
+    _awayTimer = null;
     final limit = _autoLock().limit(onErrand: _errand);
     // Asked even for "never", so the clock starts afresh next time.
     final longEnough = _clock.back(limit ?? Duration.zero) && limit != null;
@@ -219,6 +246,7 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
 
   @override
   void dispose() {
+    _awayTimer?.cancel();
     startup.removeListener(_follow);
     quick.dispose();
     super.dispose();
