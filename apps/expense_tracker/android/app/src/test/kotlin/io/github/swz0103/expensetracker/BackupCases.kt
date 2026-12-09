@@ -3,7 +3,7 @@ package io.github.swz0103.expensetracker
 import java.io.File
 
 /**
- * The prunes backup_keeping_property_test.dart wrote into
+ * The prunes test/scenarios/backup/backup_keeping_property_test.dart wrote into
  * test/fixtures/backup_keeping_cases.txt (WP4-B3), for BackupPlanTest to
  * keep alike: each backup handed by its index, the lineage named, the one
  * just written and what the app let go, in the order it let them go.

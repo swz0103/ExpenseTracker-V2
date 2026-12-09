@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// COR-06: the backups kept are the newest of the last days, weeks and
 /// months, as BackupPlan.kt keeps them (BackupPlanTest.kt checks the same
 /// numbers there, and the same cases: backup_keeping_cases.txt). What the
-/// rules promise over whole histories: backup_keeping_property_test.dart.
+/// rules promise over whole histories:
+/// test/scenarios/backup/backup_keeping_property_test.dart.
 void main() {
   /// 9:00 on the [n]th day after Monday 2026-01-05, on the phone's clock.
   DateTime dayAt(int n) => DateTime(2026, 1, 5 + n, 9);
