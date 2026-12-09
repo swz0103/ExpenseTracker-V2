@@ -1,7 +1,72 @@
-import 'package:domain/data_exchange.dart' show LineKind;
+import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:domain/data_exchange.dart';
 import 'package:ledger_entries/model.dart';
 
 import '../model/words.dart';
+import 'exchange_cells.dart' show utcDayOf;
+
+/// A cell of a line of a file, by its column ([ExchangeHeader.cell]).
+typedef LineCell = String Function(ExchangeColumn column);
+
+/// What a line says before its account is found: its `day`, the `kind`
+/// its 類型 names (null when blank or missing), whether a `dayTrade`, and
+/// its `mark`.
+typedef LineHead = ({
+  DateTime day,
+  LineKind? kind,
+  bool dayTrade,
+  LineMark? mark,
+});
+
+/// The head of the line of [cell] ([LineHead]), or why the line is left
+/// out before its account is looked for, by the book's [today]: one rule
+/// for the reading and for the look at every line's accounts before it
+/// (review 121, R121-6), so a line left out asks nothing.
+(LineHead?, String?) lineHead(LineCell cell, DateTime today) {
+  final latest = latestEntryDay(today);
+  final read = ExchangeColumn.date.cell.read(
+    cell(ExchangeColumn.date),
+    latest: BusinessDate.of(latest),
+  );
+  if (read case DayRefused(problem: DayProblem.tooLate)) {
+    // A transfer the app wrote, 編號 kept, as the settlement before an
+    // account is archived may be dated beyond the limit (review 38 1).
+    final kind = ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind));
+    return (
+      null,
+      importTooLateWords(
+        latest,
+        transfer:
+            kind is KindNamed &&
+            kind.kind == LineKind.transfer &&
+            cell(ExchangeColumn.id).isNotEmpty,
+      ),
+    );
+  }
+  if (read case DayRefused(:final problem)) {
+    return (null, dayProblemWords(problem));
+  }
+  final LineKind? kind;
+  switch (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind))) {
+    case KindUnknown(:final words):
+      return (null, ImportLineWords.unknownKind(words));
+    case KindNamed(kind: final named):
+      kind = named;
+  }
+  final dayTrade = ExchangeColumn.dayTrade.cell.read(
+    cell(ExchangeColumn.dayTrade),
+  );
+  if (dayTrade == null) return (null, importDayTradeWords);
+  switch (ExchangeColumn.mark.cell.read(cell(ExchangeColumn.mark))) {
+    case MarkUnknown(:final words):
+      return (null, importMarkWords(words));
+    case MarkNamed(:final mark):
+      return (
+        (day: utcDayOf(read)!, kind: kind, dayTrade: dayTrade, mark: mark),
+        null,
+      );
+  }
+}
 
 /// The kind of account [name] says, as an imported file names it
 /// ([importAccountKindWords], review 53 7).

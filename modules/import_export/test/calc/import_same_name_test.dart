@@ -75,7 +75,7 @@ void main() {
       expect(asked.asking, hasLength(2));
       final [first, second] = asked.asking;
       expect([first.key.fileId, second.key.fileId], ['w1', 'w2']);
-      expect([first.key.place, second.key.place], [1, 2]);
+      expect([first.several, second.several], [true, true]);
       expect([first.lines, second.lines], [2, 2]);
       expect([for (final a in first.among) a.id], ['v1', 'v2']);
       // Answered apart, each goes where the person said.
@@ -152,7 +152,9 @@ void main() {
     );
     final found = _import(book, file);
     expect(found.asking, isEmpty);
-    expect(_booked(found), {'f2': ('v1', null)});
+    // v1 is w2, as f1 says (review 121, R121-1): w1 is another, added.
+    expect(_booked(found), {'f2': ('w1', null)});
+    expect([for (final a in found.accounts) (a.id, a.name)], [('w1', '現金')]);
     // A file of names alone, all of it read before: nothing asked.
     final twice = _book(
       [

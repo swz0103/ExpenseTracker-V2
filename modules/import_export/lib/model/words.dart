@@ -15,6 +15,7 @@ import 'package:ledger_entries/model.dart'
     show AccountKind, Entry, maxDaysAhead;
 import 'package:shell/setting_topic.dart';
 
+import '../calc/import.dart' show LineExample;
 import '../calc/import_lines.dart' show UntypedReading;
 
 // The import and export module's words (B9): what 掃發票 says, the words
@@ -370,19 +371,33 @@ String importUntypedWaitingWords(int lines) => '$lines 行，先回答下面的�
 /// the other answer (review 110, R110-6).
 const importUntypedCautionWords = '這個檔案大多是負數，正數可能是收入';
 
+/// A line of a file, or an entry of the book, as a question about an
+/// account shows it (review 121, R121-2): its day, amount and what.
+String importLineExampleWords(LineExample line) =>
+    [line.day, line.amount, line.what].where((w) => w.isNotEmpty).join(' ');
+
 /// What the preview asks of a name of the file that is more than one
 /// account of the book (COR-01): the [name], how many [lines] name it,
-/// and how many accounts it may be ([among]); of the file's [place]th
-/// account of the name, where it has more than one the book has not by
-/// their ids (review 118, R118-2), which that is.
+/// the first of them ([examples]) and how many accounts it may be
+/// ([among]); of one of [several] accounts of the name the file has and
+/// the book has not by their ids (review 118, R118-2), that one, told by
+/// its lines (review 121, R121-2). Of one account of the book, it is
+/// archived (R121-7).
 String importAccountQuestionWords(
   String name,
   int lines,
   int among, {
-  int? place,
-}) => place == null
-    ? '檔案裡的「$name」（$lines 行）在帳本裡有 $among 個同名帳戶，要記到哪一個？'
-    : '檔案裡有不只一個「$name」帳戶，第 $place 個（$lines 行）要記到哪一個？';
+  bool several = false,
+  List<LineExample> examples = const [],
+}) {
+  final like = examples.isEmpty
+      ? ''
+      : '，例如 ${examples.map(importLineExampleWords).join('；')}';
+  if (several) return '檔案裡有不只一個「$name」帳戶。其中一個（$lines 行$like）要記到哪一個？';
+  return among == 1
+      ? '檔案裡的「$name」（$lines 行$like）在帳本裡只有一個已封存的同名帳戶，要記到它，還是新增一個？'
+      : '檔案裡的「$name」（$lines 行$like）在帳本裡有 $among 個同名帳戶，要記到哪一個？';
+}
 
 /// The offer to add an account of [name] for such a name, in place of
 /// one of the book's (review 118, R118-2).
@@ -395,26 +410,43 @@ String importSameAccountWords(String name) =>
     '轉出與轉入都是「$name」這個帳戶，這筆轉帳沒有匯入；同名帳戶請選不同的帳戶';
 
 /// One account offered for such a name: its [name], the [currency] it is
-/// kept in, whether [archived], and, where another is all these too, its
-/// [place] among the book's accounts of the name.
+/// kept in, whether [archived], where another is all these too, its
+/// [place] among the book's accounts of the name, and [about] it: its
+/// latest entry, or that this import adds it (review 121, R121-2).
 String importAccountChoiceWords(
   String name,
   String currency, {
   required bool archived,
   int? place,
+  String? about,
 }) => [
   name,
   currencyName(currency),
   if (archived) '已封存',
   if (place != null) '第 $place 個',
+  ?about,
 ].join('・');
 
-/// What was chosen for such a name, the file's [place]th of it where it
-/// has more than one, and the offer to choose again.
-String importAccountChosenWords(String name, String account, {int? place}) =>
-    place == null
+/// What an account offered is told by: its [latest] entry in the book,
+/// or that it has none.
+String importAccountLatestWords(LineExample? latest) =>
+    latest == null ? '還沒有紀錄' : '最近一筆 ${importLineExampleWords(latest)}';
+
+/// What an account offered that this import adds is told by: its [first]
+/// line in the file.
+String importAccountAddingWords(LineExample? first) =>
+    first == null ? '這次新增' : '這次新增，例如 ${importLineExampleWords(first)}';
+
+/// What was chosen for such a name, told by the first of its lines
+/// ([examples]) where the file has more than one of it, and the offer to
+/// choose again.
+String importAccountChosenWords(
+  String name,
+  String account, {
+  List<LineExample> examples = const [],
+}) => examples.isEmpty
     ? '檔案裡的「$name」記到：$account'
-    : '檔案裡第 $place 個「$name」記到：$account';
+    : '檔案裡的「$name」（例如 ${importLineExampleWords(examples.first)}）記到：$account';
 const importAccountAgainWords = '重選';
 
 /// The import's button while such a name waits: why.
