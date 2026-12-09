@@ -15,6 +15,7 @@ import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
@@ -148,6 +149,55 @@ void main() {
     expect(again.phoneFolder, 'content://tree/backups');
   });
 
+  testWidgets('LOW-4 (review 124): a Keystore key gone for good does not '
+      'hide the reminder: the folder is to be chosen again', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('nudge-gone-');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final keystore = _Refusing();
+    StateFiles Function(KeptState Function()) filesOf(BackupSettings b) =>
+        (kept) => StateFiles(folder, BackupSettings.savedAs, keystore, kept);
+    await tester.runAsync(() async {
+      final first = BackupSettings();
+      await first.keepIn(filesOf(first));
+      first.phoneFolderSet('content://tree/backups', name: '備份');
+      await first.saved;
+      keystore.gone = true;
+      backup = BackupSettings();
+      await backup.keepIn(filesOf(backup));
+    });
+    expect(backup.phoneFolder, isNull);
+    expect(backup.privateUnread, isFalse);
+    phone = PhoneBackup(
+      FakeFolder(),
+      backup,
+      withBackup: (use) async {},
+      revision: () => 1,
+      ledger: 'L1',
+    );
+    await show(tester, with_: phone);
+    expect(find.text(BackupWords.nudgeTitle), findsOneWidget);
+    // Chosen again, it is sealed with the key there is now and read back.
+    keystore.gone = false;
+    await tester.runAsync(() async {
+      backup.phoneFolderSet('content://tree/new', name: '新的');
+      await backup.saved;
+      final again = BackupSettings();
+      await again.keepIn(filesOf(again));
+      expect(again.privateUnread, isFalse);
+      expect(again.phoneFolder, 'content://tree/new');
+    });
+  });
+
+  test('LOW-4 (review 124): only the Keystore\'s key-invalidated is a key '
+      'gone for good', () {
+    expect(
+      StateFiles.keyGone(PlatformException(code: 'key-invalidated')),
+      isTrue,
+    );
+    expect(StateFiles.keyGone(PlatformException(code: 'keystore')), isFalse);
+    expect(StateFiles.keyGone(StateError('keystore busy')), isFalse);
+  });
+
   test('LOW-3 (review 120): the reminder says which backups are not set, '
       'not that there is none', () {
     expect(BackupWords.nudgeTitle, '還沒設定雲端硬碟或資料夾備份');
@@ -172,9 +222,11 @@ void main() {
 }
 
 /// The phone's Keystore, refusing to open anything while [refuse]: one
-/// busy at the start.
+/// busy at the start; while [gone], its key is gone for good, as
+/// `KeystoreHandler.kt` says it.
 final class _Refusing implements DeviceKeyWrapper {
   var refuse = false;
+  var gone = false;
 
   @override
   Future<List<int>> wrap(List<int> secret, List<int> context) =>
@@ -182,6 +234,7 @@ final class _Refusing implements DeviceKeyWrapper {
 
   @override
   Future<List<int>> unwrap(List<int> wrapped, List<int> context) {
+    if (gone) throw PlatformException(code: 'key-invalidated');
     if (refuse) throw StateError('keystore busy');
     return MemoryKeystore.instance.unwrap(wrapped, context);
   }
