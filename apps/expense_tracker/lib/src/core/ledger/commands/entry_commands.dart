@@ -336,11 +336,7 @@ final class EntryCommands {
       return null;
     }
     _recurring.replaceExisting(skipping);
-    final trashed = _book.trashed(
-      removed,
-      _context.deletedOn,
-      letGo[removed.id],
-    );
+    final trashed = _book.trashed(removed, _context.deletedOn, letGo[id]);
     _trash.put(trashed);
     _context.keep(
       WriteBatch(
