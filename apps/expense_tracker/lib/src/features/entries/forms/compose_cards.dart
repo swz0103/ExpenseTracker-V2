@@ -31,12 +31,13 @@ class AllocationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shown = [for (final (_, amount) in parts) groupDigits(amount)];
     final rows = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, (category, amount)) in parts.indexed) ...[
+        for (final (i, (category, _)) in parts.indexed) ...[
           if (i > 0) const SizedBox(height: Space.half),
-          _part(i, category, amount, row: true),
+          _part(i, category, shown[i], row: true),
         ],
       ],
     );
@@ -54,8 +55,7 @@ class AllocationBar extends StatelessWidget {
                 if (widths == null ||
                     parts.indexed.any(
                       (p) =>
-                          wordsWidth(context, groupDigits(p.$2.$2), _figure) *
-                              _least >
+                          wordsWidth(context, shown[p.$1], _figure) * _least >
                           widths[p.$1] - 2 * Space.s2,
                     )) {
                   return rows;
@@ -65,11 +65,11 @@ class AllocationBar extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final (i, (category, amount)) in parts.indexed) ...[
+                      for (final (i, (category, _)) in parts.indexed) ...[
                         if (i > 0) const SizedBox(width: Space.half),
                         SizedBox(
                           width: widths[i],
-                          child: _part(i, category, amount, row: false),
+                          child: _part(i, category, shown[i], row: false),
                         ),
                       ],
                     ],
@@ -124,7 +124,7 @@ class AllocationBar extends StatelessWidget {
   /// One part: its name over its amount in the bar, or beside it on a
   /// [row] of its own. Shrunk, then cut with an ellipsis, where a share
   /// is narrow, never clipped to 12,5 for 12,500.
-  Widget _part(int i, Category category, int amount, {required bool row}) {
+  Widget _part(int i, Category category, String amount, {required bool row}) {
     final fill = shownColor(Color(category.color));
     final name = OneLine(
       category.name,
@@ -135,7 +135,7 @@ class AllocationBar extends StatelessWidget {
       ),
     );
     final figure = OneLine(
-      groupDigits(amount),
+      amount,
       least: _least,
       alignment: row
           ? AlignmentDirectional.centerEnd

@@ -23,9 +23,7 @@ void main() {
     return tester.getSize(card.first).width;
   }
 
-  testWidgets('總覽\'s day cards are as wide at 130% as at 100%', (
-    tester,
-  ) async {
+  testWidgets('總覽\'s day cards are as wide at 130% as at 100%', (tester) async {
     final standard = await dayCard(tester, 1.0);
     expect(await dayCard(tester, 1.3), standard);
     expect(await dayCard(tester, 1.5), greaterThan(standard));
