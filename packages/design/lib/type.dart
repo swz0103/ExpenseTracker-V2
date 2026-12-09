@@ -44,6 +44,16 @@ abstract final class TextSize {
 double textGrowth(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(TextSize.body) / TextSize.body;
 
+/// Whether the phone draws words large, as at 150% and Android's 200%:
+/// a row then gives its words more lines, or another layout, rather
+/// than cutting a name short to 「飲…」 (A11Y-01).
+bool largeText(BuildContext context) => textGrowth(context) > 1.4;
+
+/// The lines a field's hint may take: its field's own at the standard
+/// sizes; with [largeText], enough for an example such as 貸款名稱，例如房貸
+/// to be read whole rather than cut to 「貸款名…」 (A11Y-01).
+int? hintLines(BuildContext context) => largeText(context) ? 4 : null;
+
 /// The width [words] take on one line in [style], at the phone's text
 /// size: to choose a layout that keeps a figure whole.
 double wordsWidth(BuildContext context, String words, TextStyle style) {

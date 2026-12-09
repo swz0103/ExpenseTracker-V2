@@ -261,10 +261,8 @@ class _PersonSquare extends StatelessWidget {
         children: [
           PersonInitial(person.name),
           const SizedBox(height: Space.s2),
-          Text(
+          WholeText(
             person.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: TextSize.body,
               fontWeight: FontWeight.w800,
@@ -281,9 +279,8 @@ class _PersonSquare extends StatelessWidget {
               ),
             ),
           ),
-          Text(
+          WholeText(
             age,
-            maxLines: 1,
             style: TextStyle(fontSize: TextSize.caption, color: ink),
           ),
         ],

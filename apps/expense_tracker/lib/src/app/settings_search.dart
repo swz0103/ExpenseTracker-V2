@@ -170,6 +170,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: SettingsWords.searchHint,
+            hintMaxLines: hintLines(context),
             isDense: true,
             filled: true,
             fillColor: AppColors.white,

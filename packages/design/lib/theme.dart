@@ -295,8 +295,11 @@ const mutedText = TextStyle(color: AppColors.muted);
 /// such as a record looked at on 待檢查紀錄 (D161).
 const setAsideOpacity = 0.5;
 
-/// A field's hint, fainter than words typed.
-const hintText = TextStyle(color: AppColors.faint);
+/// A field's hint: quieter than words typed, and still 4.5:1 on every
+/// ground a field sits on, light or dark ([AppColors.hint]). The theme's
+/// own for every field (A11Y-03): [AppColors.faint] read 2.0:1, too faint
+/// to tell what a blank field asks for.
+const hintText = TextStyle(color: AppColors.hint);
 
 /// Words that warn, at the size around them.
 const dangerText = TextStyle(color: AppColors.danger);
@@ -470,6 +473,8 @@ ThemeData appTheme() {
     splashColor: AppColors.pressSplash,
   );
   return base.copyWith(
+    // Every field's hint in one colour that reads (A11Y-03).
+    inputDecorationTheme: const InputDecorationThemeData(hintStyle: hintText),
     dividerTheme: const DividerThemeData(color: AppColors.line, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

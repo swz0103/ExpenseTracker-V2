@@ -275,10 +275,8 @@ class _CategoryChoice extends StatelessWidget {
         children: [
           GlyphIcon(glyph, size: 26, color: shownColor(Color(category.color))),
           const SizedBox(height: Space.s2),
-          Text(
+          WholeText(
             category.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w700,

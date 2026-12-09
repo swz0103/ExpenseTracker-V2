@@ -386,6 +386,8 @@ class _TradeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = detail;
+    // With large text the title and its day take more lines, not 「買…」.
+    final whole = largeText(context);
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -411,8 +413,8 @@ class _TradeRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text.rich(
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: whole ? null : 1,
+                    overflow: whole ? null : TextOverflow.ellipsis,
                     TextSpan(
                       text: title,
                       style: const TextStyle(fontWeight: FontWeight.w800),

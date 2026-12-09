@@ -112,7 +112,8 @@ class SortAccountsPageState extends State<SortAccountsPage> {
       child: Padding(
         padding: const EdgeInsets.only(top: Space.s2),
         child: Container(
-          height: 56,
+          // At least a tall row, taller when a name takes two lines.
+          constraints: const BoxConstraints(minHeight: Controls.tall),
           padding: const EdgeInsets.only(left: Space.s4),
           decoration: BoxDecoration(
             color: softOf(color),
@@ -123,10 +124,8 @@ class SortAccountsPageState extends State<SortAccountsPage> {
               SquareIcon(accountIcon(a), color, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: Text(
+                child: WholeText(
                   a.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w700,

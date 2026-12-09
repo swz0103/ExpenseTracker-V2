@@ -72,7 +72,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           ),
           const SizedBox(width: Space.s2),
           Expanded(
-            child: Text(
+            child: WholeText(
               switch ((market?.problem, book.reads.quotedOn)) {
                 (final problem?, _) => problem,
                 (_, null) => InvestWords.offline,
@@ -80,8 +80,6 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
                 (_, final d?) => InvestWords.pullToUpdate(formatMd(d)),
               },
               textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: mutedSmall,
             ),
           ),
