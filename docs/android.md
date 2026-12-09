@@ -60,6 +60,8 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`，`pubspec.yam
 
 Android 函式庫的版本鎖在 Gradle lockfile（`android/app/gradle.lockfile` 與 buildscript 的 lockfile，CI-1，做法寫在 `build.gradle.kts`）。lockfile 由 `gradle-locks.yml` 產生：改到 Android 建置、App 的 `pubspec.lock` 或任何工作流程的 PR 都會自動跑，也可以手動執行；它把新的 lockfile 存成 artifact，與已提交的不同就失敗，下載後解壓到 `apps/expense_tracker/android` 再提交。Flutter 引擎本身（`io.flutter:*`）不鎖，但它的 Android embedding 帶進來的函式庫（`androidx.window`、`androidx.fragment` 等）有鎖，所以升級 Flutter（各工作流程的 `flutter-version`，必須全部相同，由 `tooling/architecture_checks/test/flutter_pin_test.dart` 檢查）也要一起更新 lockfile。
 
+lockfile 也是「開源授權」頁的清單來源（`lib/src/app/bundled_licenses.dart`）：Flutter 只自動列出 Dart 套件的授權，SQLCipher、OpenSSL、SQLite、字型與 Android 函式庫的授權全文放在 `assets/licenses/`，由 App 啟動時以 `LicenseRegistry.addLicense` 註冊。`test/app/bundled_licenses_test.dart` 逐行讀 lockfile 的 release 依賴：新加的函式庫沒有對應的授權就失敗；Google 的函式庫（Play 服務、ML Kit 等）內含的開源元件授權由 `tool/google_notices.py` 從 AAR 讀出、寫成 `assets/licenses/google-third-party.json`，這些函式庫的版本一變，測試會要求重跑它（`python3 tool/google_notices.py`，在 `apps/expense_tracker`）。CI 的 `build` 也確認 APK 裡有這些檔案。
+
 ## 桌面小工具
 
 「記一筆」（`QuickWidget.kt`）只有按鈕。「本月概況」（`SummaryWidget.kt`）顯示 App 寫在 `filesDir/widget.json` 的文字（`lib/src/features/overview/model/home_widget.dart`：帳本變動後 1 秒、或改了設定時重寫，再經 `refreshWidgets` 通知小工具），自己不讀帳本，所以帳本鎖著也能顯示。選「只顯示百分比」時檔案裡只有百分比；選「不顯示數字」時檔案刪除。每 3 小時重畫一次，月份不是這個月就請使用者打開 App。`widget.json` 不進雲端備份也不隨裝置轉移；`WidgetViewTest.kt` 驗證顯示規則。
