@@ -186,21 +186,21 @@ dependencyLocking {
 
 dependencies {
     // BiometricPrompt for the Keystore key in MainActivity.kt.
-    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.biometric:biometric:1.4.0")
     // EXIF read alike on every Android version, mirrored photos included.
     implementation("androidx.exifinterface:exifinterface:1.4.1")
     // Google sign-in for backups on Drive (drive.file), in MainActivity.kt.
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     // X25519 and HKDF for sealing items into the ledger's inbox
     // (InboxWriter.kt), on every Android version the app runs on.
-    implementation("com.google.crypto.tink:tink-android:1.15.0")
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     // Reading paper e-invoices' QR codes with Google's scanner (ScanHandler.kt).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Fetching that scanner on first use when the app was not installed
     // from Play (ModuleInstall in ScanHandler.kt).
-    implementation("com.google.android.gms:play-services-base:18.5.0")
+    implementation("com.google.android.gms:play-services-base:18.11.1")
     // Backups delivered while the app is closed (BackupWorker.kt).
-    implementation("androidx.work:work-runtime:2.9.1")
+    implementation("androidx.work:work-runtime:2.12.0")
     testImplementation("junit:junit:4.13.2")
     // On the emulator: the Keystore, notifications and their alarms, photos,
     // the background backup (src/androidTest).
@@ -210,5 +210,5 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.3.0")
     androidTestImplementation("androidx.test:rules:1.2.0")
     // Runs the background backup job in the test, without waiting hours.
-    androidTestImplementation("androidx.work:work-testing:2.9.1")
+    androidTestImplementation("androidx.work:work-testing:2.12.0")
 }
