@@ -9,6 +9,9 @@ enum OverviewTopic {
 
   /// What the home-screen widget shows, and that its way was shown.
   homeWidget,
+
+  /// The reminder that no backup is on was closed.
+  backupNudge,
 }
 
 /// What 總覽 and the home-screen widget keep of the person's choices, in
@@ -22,7 +25,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   /// Its keys, as the one settings file of 0.22 had them.
   static const savedAs = StatePart(
     'overview',
-    keys: ['overview', 'widgetFigures', 'widgetShown'],
+    keys: ['overview', 'widgetFigures', 'widgetShown', 'backupNudgeClosed'],
   );
 
   @override
@@ -36,6 +39,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
       orElse: () => WidgetFigures.off,
     );
     _widgetShown = json.flag('widgetShown') ?? false;
+    _backupNudgeClosed = json.flag('backupNudgeClosed') ?? false;
   }
 
   @override
@@ -43,12 +47,14 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     'overview': _overview,
     'widgetFigures': _widgetFigures.name,
     'widgetShown': _widgetShown,
+    'backupNudgeClosed': _backupNudgeClosed,
   };
 
   @override
   List<Object?> of(OverviewTopic topic) => switch (topic) {
     OverviewTopic.overview => [_overview == null, ...?_overview],
     OverviewTopic.homeWidget => [_widgetFigures, _widgetShown],
+    OverviewTopic.backupNudge => [_backupNudgeClosed],
   };
 
   /// 總覽's blocks in the order chosen, a hidden one written `!name`;
@@ -70,8 +76,17 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   bool get widgetShown => _widgetShown;
   var _widgetShown = false;
 
-  void update({WidgetFigures? widgetFigures, bool? widgetShown}) => change(() {
+  /// 總覽's reminder that no backup is on was closed for good (UX-02).
+  bool get backupNudgeClosed => _backupNudgeClosed;
+  var _backupNudgeClosed = false;
+
+  void update({
+    WidgetFigures? widgetFigures,
+    bool? widgetShown,
+    bool? backupNudgeClosed,
+  }) => change(() {
     _widgetFigures = widgetFigures ?? _widgetFigures;
     _widgetShown = widgetShown ?? _widgetShown;
+    _backupNudgeClosed = backupNudgeClosed ?? _backupNudgeClosed;
   });
 }

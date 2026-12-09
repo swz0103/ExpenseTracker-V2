@@ -54,7 +54,7 @@
     "apps/expense_tracker/lib/src/app/demo/seed_history.dart": 43,
     "apps/expense_tracker/lib/src/app/lifecycle_services.dart": 3,
     "apps/expense_tracker/lib/src/app/more_page.dart": 6,
-    "apps/expense_tracker/lib/src/app/shell.dart": 14,
+    "apps/expense_tracker/lib/src/app/shell.dart": 8,
     "apps/expense_tracker/lib/src/features/accounts/forms/account_editor_edit_card.dart": 3,
     "apps/expense_tracker/lib/src/features/accounts/forms/account_editor_state.dart": 28,
     "apps/expense_tracker/lib/src/features/accounts/forms/loan_cards.dart": 13,
