@@ -134,7 +134,9 @@ void main() {
     former.writeAsStringSync('{"haptics":true}');
     expect((await open()).vibration, Vibration.standard);
     // Written again in the way of now.
-    (await open()).update(vibration: Vibration.light);
+    final changed = await open()
+      ..update(vibration: Vibration.light);
+    await changed.saved;
     expect((await open()).vibration, Vibration.light);
   });
 
