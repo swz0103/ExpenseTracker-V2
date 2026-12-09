@@ -370,6 +370,35 @@ String importUntypedWaitingWords(int lines) => '$lines 行，先回答下面的�
 /// the other answer (review 110, R110-6).
 const importUntypedCautionWords = '這個檔案大多是負數，正數可能是收入';
 
+/// What the preview asks of a name of the file that is more than one
+/// account of the book (COR-01): the [name], how many [lines] name it,
+/// and how many accounts it may be ([among]).
+String importAccountQuestionWords(String name, int lines, int among) =>
+    '檔案裡的「$name」（$lines 行）在帳本裡有 $among 個同名帳戶，要記到哪一個？';
+
+/// One account offered for such a name: its [name], the [currency] it is
+/// kept in, whether [archived], and, where another is all these too, its
+/// [place] among the book's accounts of the name.
+String importAccountChoiceWords(
+  String name,
+  String currency, {
+  required bool archived,
+  int? place,
+}) => [
+  name,
+  currencyName(currency),
+  if (archived) '已封存',
+  if (place != null) '第 $place 個',
+].join('・');
+
+/// What was chosen for such a name, and the offer to choose again.
+String importAccountChosenWords(String name, String account) =>
+    '檔案裡的「$name」記到：$account';
+const importAccountAgainWords = '重選';
+
+/// The import's button while such a name waits: why.
+const importAccountFirstWords = '先選同名帳戶要記到哪一個，才能匯入';
+
 /// What the error log names a failure to read an import file by.
 const importReadingWhatWords = '讀取匯入檔';
 
