@@ -6,14 +6,21 @@ import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
 import '../trash_clock.dart';
 
-/// Where the book keeps its [TrashClock] beside the records: the last
-/// day the trash believed, and the last day seen far on from it, each as
-/// days since 1970-01-01 (a day held as a UTC midnight), and how many
-/// days in a row so far on were seen. Not carried by a backup: a book
-/// restored starts afresh, believing its first day.
+/// Where the book keeps its [TrashClock] beside the records: the latest
+/// day the trash believed, and the last different days the clock said
+/// ([TrashClock.saw]: how many, then each), as days since 1970-01-01 (a
+/// day held as a UTC midnight). Not carried by a backup: a book restored
+/// starts afresh, believing its first day. A version before WP4-B3 kept
+/// a day far on and a count of days instead (`trashAhead`,
+/// `trashAheadDays`): no longer read, the days said start afresh.
 const trashSeenKey = 'trashSeen';
-const trashAheadKey = 'trashAhead';
-const trashAheadDaysKey = 'trashAheadDays';
+const trashSawKey = 'trashSaw';
+
+/// The day of [TrashClock.liftFrom], or -1 when there is none.
+const trashLiftKey = 'trashLift';
+
+/// The key of the [i]th day of [TrashClock.saw].
+String trashSawDayKey(int i) => 'trashSaw$i';
 
 /// The [TrashClock] [store] keeps, which keeps itself there as it moves
 /// on, through [whenQuiet] (no write meanwhile on a worker). Kept best
@@ -24,24 +31,24 @@ TrashClock keptTrashClock(
   Future<void> Function(FutureOr<void> Function() then) whenQuiet,
 ) {
   DateTime? day(String key) => switch (store.meta(key)) {
-    final days? => DateTime.utc(1970).add(Duration(days: days)),
-    null => null,
+    final days? when days >= 0 => DateTime.utc(1970).add(Duration(days: days)),
+    _ => null,
   };
   int days(DateTime day) => day.difference(DateTime.utc(1970)).inDays;
-  final seen = day(trashSeenKey);
-  final ahead = day(trashAheadKey);
+  final count = (store.meta(trashSawKey) ?? 0).clamp(0, TrashClock.window);
   return TrashClock(
-    seen: seen,
-    // None is kept as the day believed itself, never one far on from it.
-    ahead: ahead == seen ? null : ahead,
-    // None kept, by the version before: the one day far on it kept.
-    aheadDays: store.meta(trashAheadDaysKey),
-    keep: (seen, ahead, aheadDays) =>
+    seen: day(trashSeenKey),
+    saw: [for (var i = 0; i < count; i++) ?day(trashSawDayKey(i))],
+    liftFrom: day(trashLiftKey),
+    keep: (seen, saw, liftFrom) =>
         whenQuiet(
           () => store.write((w) {
             w.setMeta(trashSeenKey, days(seen));
-            w.setMeta(trashAheadKey, days(ahead ?? seen));
-            w.setMeta(trashAheadDaysKey, aheadDays);
+            w.setMeta(trashSawKey, saw.length);
+            w.setMeta(trashLiftKey, liftFrom == null ? -1 : days(liftFrom));
+            for (final (i, d) in saw.indexed) {
+              w.setMeta(trashSawDayKey(i), days(d));
+            }
           }, counts: false),
         ).catchError((Object error, StackTrace stack) {
           ErrorLog.instance.record(ErrorSteps.trashExpiry, error, stack);

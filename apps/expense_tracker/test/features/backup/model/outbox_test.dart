@@ -68,7 +68,7 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 3,
+      'v': 4,
       'file': '記帳本-1.etbk',
       'drivePhotos': false,
       'revision': 1,
@@ -80,6 +80,8 @@ void main() {
         'keepDays': 7,
         'keepWeeks': 4,
         'keepMonths': 6,
+        'fullLines': 2,
+        'mostLines': 8,
         'daily': 86400000, // 24 × 60 × 60 × 1000
         'weekly': 604800000, // 7 × 86,400,000
         'drive': 86400000,
@@ -108,7 +110,7 @@ void main() {
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
     expect(await box.prepare(), isFalse);
     expect(written, 1);
-    expect(ready()['v'], 3);
+    expect(ready()['v'], 4);
     expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
     expect(ready()['file'], '記帳本-1.etbk');
   });
@@ -118,8 +120,11 @@ void main() {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
     final BackupFacts facts = (
       reach: 64,
-      revisionIn: (leading) => int.parse(
-        RegExp(r'^backup (\d+)').firstMatch(utf8.decode(leading))![1]!,
+      markIn: (leading) => (
+        revision: int.parse(
+          RegExp(r'^backup (\d+)').firstMatch(utf8.decode(leading))![1]!,
+        ),
+        lineage: 'k3',
       ),
     );
     final box = Outbox(
@@ -139,6 +144,8 @@ void main() {
     );
     expect(await box.prepare(), isTrue);
     expect(ready()['revision'], 2);
+    // WP4-B3: and its lineage, for the job to mark it with on Drive.
+    expect(ready()['lineage'], 'k3');
   });
 
   test('a revision every place already holds is not left', () async {

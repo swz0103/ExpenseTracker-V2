@@ -163,6 +163,7 @@ final class LifecycleServices {
           ledger: backupManager.ledgerId,
           epoch: () => backupManager.backupEpoch,
           unmetered: androidUnmetered,
+          facts: EncryptedBackupManager.facts,
         )
       : null;
 
