@@ -72,6 +72,12 @@ import '../support/trade_book.dart';
 ///   (review 112, R112-4: every change mapped every entry of the book
 ///   through `BookMapping` again), at 100,000 against 3,600; 看過了 is
 ///   read off the book step's few fixes, never off the entries.
+/// - `flagged`: the same count after an ordinary save on a book of
+///   100,000 with 10,000 records listed (`tradeBook(foreign: 10000)`:
+///   US\$ spending with no worth at home, as an old foreign book keeps
+///   thousands), against `review` at 3,600 (review 116, R116-1: every
+///   save built and sorted the whole list of records listed again, 5 ms
+///   with 10,000): the list is kept until a record listed comes or goes.
 ///
 /// Each ratio is the median of the runs the contention witness did not
 /// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
@@ -247,6 +253,22 @@ void main() {
       return best;
     }
 
+    // 10,000 records listed, of which a save of another changes none.
+    final flaggedLarge = tradeBook(foreign: _flaggedRecords);
+
+    /// The least of [_tries] of 更多's count right after a save on
+    /// [flaggedLarge], in µs.
+    int leastFlagged() {
+      var best = 1 << 62;
+      for (var i = 0; i < _tries; i++) {
+        flaggedLarge.entryCommands.add(spend());
+        final watch = Stopwatch()..start();
+        ReviewList.of(flaggedLarge).count;
+        best = min(best, watch.elapsedMicroseconds);
+      }
+      return best;
+    }
+
     Map<String, int> least(Ledger ledger) {
       final best = <String, int>{};
       for (var i = 0; i < _tries; i++) {
@@ -271,13 +293,18 @@ void main() {
       leastRate(ledger);
     }
     leastTurn();
+    expect(ReviewList.of(flaggedLarge).count, _flaggedRecords);
+    leastFlagged();
     final result = await mediansOf(
       run: () async {
         final held = await timeHeld(() async {
           final big = least(large);
           final few = least(small);
           final turned = leastTurn();
+          final flagged = leastFlagged();
           if (bench) {
+            // ignore: avoid_print
+            print('review, 10k listed: 100k $flagged (µs)');
             // ignore: avoid_print
             print(
               'day turn: ${turned.turn}, whole replay ${turned.whole} (µs)',
@@ -304,6 +331,7 @@ void main() {
             'compare': big['compare']! / max(1, big['raw']!),
             'rate': leastRate(fewLarge) / max(1, leastRate(fewSmall)),
             'dayTurn': turned.turn / max(1, turned.whole),
+            'flagged': flagged / max(1, few['review']!),
           };
         });
         return Held(held.result, held.heldUs, held.load);
@@ -318,6 +346,7 @@ void main() {
         'recurring': _recurringMost,
         'dayTurn': _dayTurnMost,
         'review': _reviewMost,
+        'flagged': _flaggedMost,
         'plan': _planMost,
       },
     );
@@ -326,7 +355,8 @@ void main() {
     // rate read every entry, 比較 summed every entry of its spans, the
     // recurring items' bookings were grouped from the whole book, the
     // day's turn replayed every holding, what falls due grew with the
-    // book, or 更多's count mapped every entry again.
+    // book, 更多's count mapped every entry again, or built the list of
+    // records listed again for a save of another.
     expectShare(result, 'after a save, 100k against 3.6k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
@@ -431,3 +461,11 @@ const _planMost = 6.0;
 /// 3.6k: about four times the largest measured (thresholds.md; ×31–61 when
 /// every change mapped the whole book, R112-4).
 const _reviewMost = 5.0;
+
+/// How many records 待檢查紀錄 lists on the book of `flagged`.
+const _flaggedRecords = 10000;
+
+/// The largest ratio 更多's count after a save may take with 10,000
+/// records listed at 100,000, against `review` at 3,600 (review 116,
+/// R116-1: before, ×1,000 and more): the WP-ae limit, thresholds.md.
+const _flaggedMost = 5.0;
