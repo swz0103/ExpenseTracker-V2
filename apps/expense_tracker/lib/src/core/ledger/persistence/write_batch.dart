@@ -21,11 +21,16 @@ final class WriteBatch {
     this.putBack = false,
     this.loans = const {},
     this.broker,
+    this.seenFixes = const [],
   });
 
   /// The broker's terms the book keeps (D146), when changed: kept on the
   /// settings shelf like the records, and carried by a backup.
   final BrokerSettings? broker;
+
+  /// The book step's fixes the person said 看過了 of (D161): kept seen in
+  /// the settings shelf's row of fixes, and carried by a backup.
+  final List<AutoFix> seenFixes;
 
   /// The terms of the loans among [accounts], by account id: written with
   /// the account they belong to (D142). The ledger fills them in as it
@@ -48,6 +53,7 @@ final class WriteBatch {
           drafts: drafts,
           putBack: putBack,
           broker: broker,
+          seenFixes: seenFixes,
           loans: {for (final a in accounts) a.id: ?loanOf(a.id)},
         );
 
@@ -86,6 +92,7 @@ final class WriteBatch {
       trash.isEmpty &&
       receipts.isEmpty &&
       broker == null &&
+      seenFixes.isEmpty &&
       dropped.isEmpty;
 
   bool get isEmpty =>
@@ -98,5 +105,6 @@ final class WriteBatch {
       receipts.isEmpty &&
       dropped.isEmpty &&
       broker == null &&
+      seenFixes.isEmpty &&
       drafts.isEmpty;
 }

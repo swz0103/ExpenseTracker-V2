@@ -32,6 +32,7 @@ final class AutoFix {
     required this.on,
     this.made,
     this.from,
+    this.seen = false,
   });
 
   /// The id of the record changed.
@@ -49,9 +50,24 @@ final class AutoFix {
   /// it was moved; null when not known (moved before it was kept, R112-3).
   final String? from;
 
-  @override
-  bool operator ==(Object other) =>
-      other is AutoFix &&
+  /// Whether the person said 看過了 of it on 待檢查紀錄 (D161): kept with
+  /// the fix, so it holds for this fix only. A fix made later, of the same
+  /// record or another, is not seen until the person says so again.
+  final bool seen;
+
+  /// This fix, seen (D161).
+  AutoFix get asSeen => AutoFix(
+    entry: entry,
+    kind: kind,
+    on: on,
+    made: made,
+    from: from,
+    seen: true,
+  );
+
+  /// Whether [other] is the same fix, seen or not: what 看過了 is kept
+  /// against in the book's row of fixes.
+  bool sameFix(AutoFix other) =>
       other.entry == entry &&
       other.kind == kind &&
       other.on == on &&
@@ -59,7 +75,11 @@ final class AutoFix {
       other.from == from;
 
   @override
-  int get hashCode => Object.hash(entry, kind, on, made, from);
+  bool operator ==(Object other) =>
+      other is AutoFix && sameFix(other) && other.seen == seen;
+
+  @override
+  int get hashCode => Object.hash(entry, kind, on, made, from, seen);
 
   @override
   String toString() => 'AutoFix(${kind.name} $entry)';

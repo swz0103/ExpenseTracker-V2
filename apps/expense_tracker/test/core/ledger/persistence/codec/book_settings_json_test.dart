@@ -97,6 +97,71 @@ void main() {
     });
   });
 
+  group('看過了 is kept with the fixes (D161)', () {
+    final home = AutoFix(
+      entry: 'e1',
+      kind: AutoFixKind.home,
+      on: DateTime.utc(2026, 11, 30),
+    );
+    final moved = AutoFix(
+      entry: 'e2',
+      kind: AutoFixKind.moved,
+      on: DateTime.utc(2026, 11, 30),
+      from: 'closed',
+    );
+
+    test('codec: seen written only when seen; a row kept before reads '
+        'unseen', () {
+      final body = autoFixesBody([home, moved.asSeen]);
+      final fixes = (jsonDecode(body) as Map)['fixes'] as List;
+      expect((fixes[0] as Map).containsKey('seen'), isFalse);
+      expect((fixes[1] as Map)['seen'], isTrue);
+      expect(autoFixesKept(body), [home, moved.asSeen]);
+      expect(
+        autoFixesKept(autoFixesBody([home, moved])).any((f) => f.seen),
+        isFalse,
+      );
+    });
+
+    test('marked seen on the row as kept: a fix written since is kept, and '
+        'unseen', () {
+      final later = AutoFix(
+        entry: 'e3',
+        kind: AutoFixKind.fee,
+        on: DateTime.utc(2026, 12, 1),
+        made: 'e3-fee',
+      );
+      final body = autoFixesSeenBody(autoFixesBody([home, moved, later]), [
+        moved,
+      ]);
+      expect(autoFixesKept(body), [home, moved.asSeen, later]);
+      expect(autoFixesSeenBody(null, [moved]), autoFixesBody(const []));
+    });
+
+    test('marked on the ledger, it is kept in the book and survives '
+        'reopening; marking again writes nothing', () async {
+      final opened = EncryptedDatabase.open(file, key);
+      store = opened;
+      opened.write(
+        (w) =>
+            w.put(settingShelf, autoFixSettingId, autoFixesBody([home, moved])),
+        counts: false,
+      );
+      final ledger = await reopen();
+      expect(ledger.settings.autoFixes, [home, moved]);
+      ledger.settingsCommands.markSeen([moved]);
+      expect(ledger.settings.autoFixes, [home, moved.asSeen]);
+      final again = await reopen(ledger);
+      expect(again.settings.autoFixes, [home, moved.asSeen]);
+      final before = store!.row(settingShelf, autoFixSettingId)!.body;
+      again.settingsCommands.markSeen([moved.asSeen]);
+      again.settingsCommands.markSeen([moved]);
+      final third = await reopen(again);
+      expect(store!.row(settingShelf, autoFixSettingId)!.body, before);
+      expect(third.settings.autoFixes, [home, moved.asSeen]);
+    });
+  });
+
   test('a book starts with the standard terms; set, they come back', () async {
     final ledger = await reopen();
     expect(ledger.settings.broker, BrokerSettings.standard);
