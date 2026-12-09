@@ -59,6 +59,11 @@
 - 帳本以 SQLCipher 加密，只存在手機上；可以設密碼、指紋，也可以不設。
 - 備份都是加密檔，可以存到 Google 雲端硬碟（帳本有變動就每天一份，收據照片可選），或手機上的資料夾（每天或每週）。Android 系統備份也會在背景帶一份，換手機或重裝時，歡迎頁會問要不要還原。
 - App 只連這幾個地方：證交所與櫃買中心（收盤價）、臺灣銀行（匯率）、GitHub（檢查新版），以及你開啟的 Google 雲端硬碟備份。帳本內容不會送給任何人。每天的收盤價是一次抓全部股票，不會透露你持有哪幾檔；但打開某一檔的走勢圖時，App 會向證交所或櫃買中心逐月要那一檔的月報，請求裡會帶著股票代號（某一檔抓不到當天收盤價時，也會單獨查它）。
+- 開啟 Google 日曆同步時，App 會把**信用卡名稱、定期項目名稱與扣款帳戶名稱**寫進你選的日曆（金額預設不寫）；如果那是 Google 帳戶的日曆，Android 會把它同步到 Google。按「不再同步」會刪掉未來的事件。
+- 停用雲端硬碟備份不會刪除已上傳的備份：要刪除，請到 Google 雲端硬碟刪掉「記帳本備份」資料夾；Android 系統備份則在手機的 Google 備份設定裡刪除。
+- 沒有廣告、分析或追蹤程式。診斷紀錄只存在手機上，你按「複製」或「下載」才會離開 App。
+
+完整說明見 [隱私權政策](docs/privacy.md)；App 內在「設定 › 關於 › 資料與隱私」。
 
 ## 安裝與更新
 
@@ -70,4 +75,4 @@
 
 ## 授權
 
-[GPL-3.0](LICENSE)：可以使用、修改、再發布；改過後再發布，要用同樣的授權並公開原始碼。另附一條附加許可（[LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)），允許與 Google Play 服務等 Android 平台的非自由程式庫一起發布。字型 Nunito 與 Noto Sans TC 依 SIL Open Font License（`apps/expense_tracker/fonts/OFL-*.txt`）。
+[GPL-3.0](LICENSE)：可以使用、修改、再發布；改過後再發布，要用同樣的授權並公開原始碼。另附一條附加許可（[LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)），允許與 Google Play 服務等 Android 平台的非自由程式庫一起發布。字型 Nunito 與 Noto Sans TC 依 SIL Open Font License（`apps/expense_tracker/fonts/OFL-*.txt`）。App 內「設定 › 關於 › 開源授權」列出本 App 的授權與安裝檔內每個第三方元件的授權（含 SQLCipher、OpenSSL、字型與 Android 程式庫）。

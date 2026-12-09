@@ -10,6 +10,7 @@
 | 怎麼加功能、命名、寫測試、寫文件、發版 | [conventions.md](conventions.md) |
 | 本機開發、指令、工具、CI | [development.md](development.md) |
 | Android 端、權限、Google 設定、簽章 | [android.md](android.md) |
+| 資料存在哪、哪些功能連網送出什麼、怎麼刪（隱私權政策） | [privacy.md](privacy.md) |
 | 手機上值得留意的事（不是發版門檻） | [acceptance.md](acceptance.md) |
 | 現況數字、待辦、已知限制 | [roadmap.md](roadmap.md) |
 | 每版改了什麼 | [CHANGELOG.md](CHANGELOG.md) |

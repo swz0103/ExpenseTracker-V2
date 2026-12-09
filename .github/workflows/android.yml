@@ -136,6 +136,18 @@ jobs:
             echo '::error::The sideload APK lost REQUEST_INSTALL_PACKAGES: it could not update itself.'
             exit 1
           fi
+          # 設定 › 關於 › 開源授權 reads these (bundled_licenses.dart): the
+          # licenses of what Flutter's own list does not know, such as
+          # SQLCipher, OpenSSL and the fonts.
+          listed=$(unzip -l "$RUNNER_TEMP/ExpenseTracker.apk")
+          for notice in assets/licenses/SQLCipher.txt assets/licenses/Apache-2.0.txt \
+              assets/licenses/GPL-3.0.txt assets/licenses/google-third-party.json \
+              fonts/OFL-NotoSansTC.txt fonts/OFL-Nunito.txt; do
+            if ! grep -q "assets/flutter_assets/$notice\$" <<< "$listed"; then
+              echo "::error::The APK lacks $notice: 關於 › 開源授權 would miss a license."
+              exit 1
+            fi
+          done
           echo "$version" > "$RUNNER_TEMP/version.txt"
           # What this version changes, shown before updating (whats_new.txt).
           cp whats_new.txt "$RUNNER_TEMP/whats_new.txt"

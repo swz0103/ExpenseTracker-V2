@@ -1,0 +1,17 @@
+Google Play services (play-services-auth, play-services-base,
+play-services-code-scanner and the libraries they bring) and ML Kit
+(barcode scanning) are not open source. Google distributes them under
+its own terms:
+
+  Android Software Development Kit License Agreement
+  https://developer.android.com/studio/terms
+
+  ML Kit Terms of Service
+  https://developers.google.com/ml-kit/terms
+
+The open-source components Google built into these libraries are listed
+on this page under their own names, each with its notice.
+
+This app's additional permission under GPL-3.0 section 7
+(LICENSE-EXCEPTION.md) allows conveying it combined with these
+libraries.
