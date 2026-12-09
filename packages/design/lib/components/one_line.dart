@@ -5,26 +5,13 @@ import 'package:flutter/widgets.dart';
 
 import '../type.dart';
 
-/// Secondary words, such as a line of details under a name or the example
-/// in an empty field, that may end in an ellipsis where large text leaves
-/// them no room: a screen reader still reads them whole, and the place
-/// they are about is named in full beside them. A name, a date, a
-/// button's word or a page's title is never one: with large text those go
-/// onto another line or another layout (A11Y-01), and the layout check
-/// fails any of them cut short.
-class MayShorten extends StatelessWidget {
-  const MayShorten({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => child;
-}
-
 /// Words of a row, such as a name or the line of details under it: on
 /// `lines` lines, cut short with an ellipsis past them, at the standard
 /// sizes; whole, on as many lines as they take, with [largeText], where a
-/// name cut to 「飲…」 is a guess (A11Y-01).
+/// name cut to 「飲…」 is a guess (A11Y-01). A figure or a date among
+/// them, such as 177,641, −NT$1,250 or 2025/3/12, is never broken: it
+/// goes onto a line of its own, and the words shrink until it fits there
+/// ([Unbroken]).
 class WholeText extends Text {
   const WholeText(
     super.data, {
@@ -37,17 +24,119 @@ class WholeText extends Text {
 
   @override
   Widget build(BuildContext context) {
+    // At the standard sizes, a plain Text built in place: one widget, not
+    // a second within it, as a row's words are many on 總覽 and are built
+    // again on every change there (test/perf/rebuild_gate_test), and
+    // nothing is measured (test/perf/save_frame_gate_test).
     if (!largeText(context)) return super.build(context);
-    // What a plain Text with no limit builds, in place: one widget, not a
-    // second within it, as a row's words are many on 總覽 and are built
-    // again on every change there (test/perf/rebuild_gate_test).
-    return Text(
-      data!,
+    final runs = Unbroken.runs(data!);
+    // Its limits set, not left to a DefaultTextStyle above that may cut
+    // it to one line again.
+    final words = Text(
+      Unbroken.joined(data!, runs),
       style: style,
       textAlign: textAlign,
-      semanticsLabel: semanticsLabel,
+      semanticsLabel: semanticsLabel ?? Unbroken.spoken(data!, runs),
+      softWrap: true,
+      overflow: TextOverflow.visible,
+      maxLines: _noLimit,
     ).build(context);
+    if (runs.isEmpty) return words;
+    return _Fit(
+      alignment: _start(textAlign, Directionality.of(context)),
+      least: 1,
+      unbroken: true,
+      child: words,
+    );
   }
+}
+
+/// [child], words that wrap as they will, such as a line of figures in a
+/// [Wrap] or a sentence with an amount in it; with [largeText], a figure
+/// or a date among them is never broken ([Unbroken]): it goes onto a line
+/// of its own, and the words shrink until it fits there. At the standard
+/// sizes [child] as it is: nothing is measured.
+class KeepFigures extends StatelessWidget {
+  const KeepFigures({super.key, this.textAlign, required this.child});
+
+  /// Where the words sit when they are narrower than their room.
+  final TextAlign? textAlign;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!largeText(context)) return child;
+    return _Fit(
+      alignment: _start(textAlign, Directionality.of(context)),
+      least: 1,
+      unbroken: true,
+      child: child,
+    );
+  }
+}
+
+/// The most lines words take with large text: as many as they need. Not
+/// null, which [Text] reads as the limit of a [DefaultTextStyle] above,
+/// such as an app bar's one line.
+const _noLimit = 1 << 20;
+
+Alignment _start(TextAlign? align, TextDirection direction) {
+  final rtl = direction == TextDirection.rtl;
+  return switch (align) {
+    TextAlign.center => Alignment.topCenter,
+    TextAlign.right => Alignment.topRight,
+    TextAlign.left => Alignment.topLeft,
+    TextAlign.end => rtl ? Alignment.topLeft : Alignment.topRight,
+    _ => rtl ? Alignment.topRight : Alignment.topLeft,
+  };
+}
+
+/// The runs of words never broken across lines: a figure with its sign
+/// and currency, such as −1,250, +52,000, 52.5%, NT$1,250 or
+/// USD 1,250.00, and a date or a time, such as 2025/3/12 or 3/15. Half of
+/// 52,000 on each line reads as two numbers, and 20 above 25/3/12 as a
+/// year of 25 (A11Y-01). Found only with [largeText]: at the standard
+/// sizes words stay on their one line and nothing is measured.
+abstract final class Unbroken {
+  static final _run = RegExp(
+    r'(?:[A-Z]{2,3}\$?\s?|\$)?[+\-−]?(?:[A-Z]{2,3}\$?\s?|\$)?'
+    r'\d[\d,.:/]*%?',
+  );
+
+  /// Where [words] hold a run never to be broken.
+  static List<TextRange> runs(String words) {
+    final found = <TextRange>[];
+    for (final match in _run.allMatches(words)) {
+      var end = match.end;
+      // A sentence's full stop or a list's comma after a figure.
+      while (end > match.start + 1 && ',.:/'.contains(words[end - 1])) {
+        end--;
+      }
+      found.add(TextRange(start: match.start, end: end));
+    }
+    return found;
+  }
+
+  /// [words] with each space inside a run, as in USD 1,250, one that
+  /// does not break the line; as long as [words], so [runs] still holds.
+  static String joined(String words, List<TextRange> runs) {
+    if (!runs.any((r) => r.textInside(words).contains(' '))) return words;
+    final out = StringBuffer();
+    var at = 0;
+    for (final r in runs) {
+      out
+        ..write(words.substring(at, r.start))
+        ..write(r.textInside(words).replaceAll(' ', ' '));
+      at = r.end;
+    }
+    out.write(words.substring(at));
+    return out.toString();
+  }
+
+  /// What a screen reader says for [words]: the words themselves, as
+  /// typed, where [joined] changed a space; else null, for the text.
+  static String? spoken(String words, List<TextRange> runs) =>
+      joined(words, runs) == words ? null : words;
 }
 
 /// Words that stay on one line, never broken onto a second, which reads
@@ -55,8 +144,9 @@ class WholeText extends Text {
 /// their room down to [least] of their size, and past that cut short with
 /// an ellipsis, so they are never too small to read. With [largeText],
 /// past [least] they go onto more lines instead: a name cut to 「飲…」
-/// is a guess (A11Y-01); a figure, such as −1,390 or 52.5%, shrinks
-/// further first, to six tenths.
+/// is a guess (A11Y-01). A figure or a date among them is never broken
+/// ([Unbroken]): it goes onto a line of its own, and shrinks until it
+/// fits there; a bare figure, such as −1,390 or 52.5%, stays on its line.
 class OneLine extends StatelessWidget {
   const OneLine(
     this.text, {
@@ -78,57 +168,76 @@ class OneLine extends StatelessWidget {
   /// with its direction in words.
   final String? semanticsLabel;
 
-  /// How far a figure shrinks with large text before it, too, goes onto
-  /// another line: six tenths, the least the layout check reads.
-  static const _figureLeast = 0.6;
-
-  /// A figure, as the layout check reads one: digits with their
-  /// separators, a sign and a percent.
-  static final _figure = RegExp(r'^[+\u2212\-]?[\d,]+(\.\d+)?%?$');
-
   @override
   Widget build(BuildContext context) {
-    final whole = largeText(context);
-    final figure = whole && _figure.hasMatch(text.trim());
+    final alignment = this.alignment.resolve(Directionality.of(context));
+    if (!largeText(context)) {
+      return _Fit(
+        alignment: alignment,
+        least: least,
+        child: Text(
+          text,
+          semanticsLabel: semanticsLabel,
+          style: style,
+          textAlign: textAlign,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    }
+    final runs = Unbroken.runs(text);
     return _Fit(
-      alignment: alignment.resolve(Directionality.of(context)),
-      least: figure ? math.min(least, _figureLeast) : least,
+      alignment: alignment,
+      least: least,
+      unbroken: true,
       child: Text(
-        text,
-        semanticsLabel: semanticsLabel,
+        Unbroken.joined(text, runs),
+        semanticsLabel: semanticsLabel ?? Unbroken.spoken(text, runs),
         style: style,
         textAlign: textAlign,
-        maxLines: whole ? null : 1,
-        softWrap: whole,
-        overflow: whole ? TextOverflow.visible : TextOverflow.ellipsis,
+        maxLines: _noLimit,
+        softWrap: true,
+        overflow: TextOverflow.visible,
       ),
     );
   }
 }
 
 class _Fit extends SingleChildRenderObjectWidget {
-  const _Fit({required this.alignment, required this.least, super.child});
+  const _Fit({
+    required this.alignment,
+    required this.least,
+    this.unbroken = false,
+    super.child,
+  });
 
   final Alignment alignment;
   final double least;
 
+  /// Whether a figure or a date is kept on one line ([Unbroken]).
+  final bool unbroken;
+
   @override
   _RenderFit createRenderObject(BuildContext context) =>
-      _RenderFit(alignment, least);
+      _RenderFit(alignment, least, unbroken);
 
   @override
   void updateRenderObject(BuildContext context, _RenderFit box) {
     box
       ..alignment = alignment
-      ..least = least;
+      ..least = least
+      ..unbroken = unbroken;
   }
 }
 
 /// Lays the words out at their full width; when that is wider than the
 /// room, scales them down to fit, or, below [least], lays them out in the
-/// room: to end in an ellipsis, or on more lines with large text.
+/// room: to end in an ellipsis, or on more lines with large text. With
+/// [unbroken], the words are scaled down until the widest figure or date
+/// among them fits the room, and laid out on lines that much wider.
 class _RenderFit extends RenderProxyBox {
-  _RenderFit(this._alignment, this._least);
+  _RenderFit(this._alignment, this._least, this._unbroken);
 
   Alignment _alignment;
   set alignment(Alignment value) {
@@ -144,29 +253,85 @@ class _RenderFit extends RenderProxyBox {
     markNeedsLayout();
   }
 
+  bool _unbroken;
+  set unbroken(bool value) {
+    if (value == _unbroken) return;
+    _unbroken = value;
+    markNeedsLayout();
+  }
+
   double _scale = 1;
   Offset _shift = Offset.zero;
+
+  /// The words and text size [_widest] was measured for.
+  (InlineSpan, TextScaler)? _measured;
+  double _widest = 0;
+
+  /// The width the widest figure or date takes, unscaled; measured once
+  /// for each text and text size, and only with [_unbroken], which is
+  /// large text: at the standard sizes nothing is measured.
+  double _widestRun() {
+    if (!_unbroken) return 0;
+    RenderObject? box = child;
+    while (box is RenderObjectWithChildMixin<RenderBox> &&
+        box is! RenderParagraph) {
+      box = box.child;
+    }
+    if (box is! RenderParagraph) return 0;
+    final key = (box.text, box.textScaler);
+    if (_measured == key) return _widest;
+    final plain = box.text.toPlainText();
+    final runs = Unbroken.runs(plain);
+    if (runs.isEmpty) {
+      _measured = key;
+      return _widest = 0;
+    }
+    final painter = TextPainter(
+      text: box.text,
+      textDirection: box.textDirection,
+      textScaler: box.textScaler,
+      locale: box.locale,
+    )..layout();
+    var widest = 0.0;
+    for (final run in runs) {
+      var left = double.infinity;
+      var right = double.negativeInfinity;
+      for (final b in painter.getBoxesForSelection(
+        TextSelection(baseOffset: run.start, extentOffset: run.end),
+      )) {
+        left = math.min(left, b.left);
+        right = math.max(right, b.right);
+      }
+      if (right > left) widest = math.max(widest, right - left);
+    }
+    painter.dispose();
+    _measured = key;
+    return _widest = widest;
+  }
+
+  /// How far the words are scaled in [room], and the width they are
+  /// laid out in before that.
+  (double, double) _plan(double room) {
+    final child = this.child!;
+    final natural = child.getMaxIntrinsicWidth(double.infinity);
+    if (!room.isFinite || natural <= room) return (1, room);
+    if (room / natural >= _least) return (room / natural, double.infinity);
+    final widest = _widestRun();
+    if (widest <= room) return (1, room);
+    final scale = room / widest;
+    return (scale, room / scale);
+  }
 
   @override
   void performLayout() {
     final child = this.child!;
-    _scale = 1;
-    final room = constraints.maxWidth;
-    final natural = child.getMaxIntrinsicWidth(double.infinity);
-    if (!room.isFinite || natural <= room) {
-      child.layout(constraints.loosen(), parentUsesSize: true);
-      size = constraints.constrain(child.size);
-    } else if (room / natural >= _least) {
-      _scale = room / natural;
-      child.layout(
-        BoxConstraints(maxHeight: constraints.maxHeight / _scale),
-        parentUsesSize: true,
-      );
-      size = constraints.constrain(Size(room, child.size.height * _scale));
-    } else {
-      child.layout(constraints.loosen(), parentUsesSize: true);
-      size = constraints.constrain(child.size);
-    }
+    final (scale, width) = _plan(constraints.maxWidth);
+    _scale = scale;
+    child.layout(
+      BoxConstraints(maxWidth: width, maxHeight: constraints.maxHeight / scale),
+      parentUsesSize: true,
+    );
+    size = constraints.constrain(child.size * scale);
     final drawn = child.size * _scale;
     _shift = _alignment.alongOffset(
       Offset(
@@ -225,30 +390,20 @@ class _RenderFit extends RenderProxyBox {
   double _heightAt(double width) {
     final child = this.child;
     if (child == null) return 0;
-    final natural = child.getMaxIntrinsicWidth(double.infinity);
-    if (!width.isFinite || natural <= width) {
-      return child.getMaxIntrinsicHeight(natural);
-    }
-    final scale = width / natural;
-    return scale >= _least
-        ? child.getMaxIntrinsicHeight(natural) * scale
-        : child.getMaxIntrinsicHeight(width);
+    final (scale, laid) = _plan(width);
+    final at = laid.isFinite
+        ? laid
+        : child.getMaxIntrinsicWidth(double.infinity);
+    return child.getMaxIntrinsicHeight(at) * scale;
   }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final child = this.child!;
-    final natural = child.getMaxIntrinsicWidth(double.infinity);
-    final room = constraints.maxWidth;
-    if (!room.isFinite || natural <= room) {
-      return constraints.constrain(child.getDryLayout(constraints.loosen()));
-    }
-    final scale = room / natural;
-    final full = child.getDryLayout(const BoxConstraints());
-    return constraints.constrain(
-      scale >= _least
-          ? Size(room, full.height * scale)
-          : child.getDryLayout(constraints.loosen()),
+    final (scale, width) = _plan(constraints.maxWidth);
+    final laid = child.getDryLayout(
+      BoxConstraints(maxWidth: width, maxHeight: constraints.maxHeight / scale),
     );
+    return constraints.constrain(laid * scale);
   }
 }

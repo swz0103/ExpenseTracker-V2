@@ -20,7 +20,9 @@ import '../../../core/widgets/shown_amounts.dart';
 // two ends of a transfer.
 
 /// The parts of a split as one bar: each a stretch as wide as its share,
-/// with its name and amount on it; a tap opens that part's amount.
+/// with its name and amount on it; a tap opens that part's amount. With
+/// large text a part to a row, as wide as the bar: a narrow share has no
+/// room for a figure at that size, and a figure is never cut (review 128).
 class AllocationBar extends StatelessWidget {
   const AllocationBar({super.key, required this.parts, required this.onTap});
 
@@ -29,71 +31,144 @@ class AllocationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shown = [for (final (_, amount) in parts) groupDigits(amount)];
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (category, _)) in parts.indexed) ...[
+          if (i > 0) const SizedBox(height: Space.half),
+          _part(i, category, shown[i], row: true),
+        ],
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(top: Space.s3),
-      // 56 high, taller when the phone's text is larger.
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, (category, amount)) in parts.indexed) ...[
-              if (i > 0) const SizedBox(width: Space.half),
-              Expanded(
-                flex: amount <= 0 ? 1 : amount,
-                child: Material(
-                  color: shownColor(Color(category.color)),
-                  borderRadius: BorderRadius.circular(Radii.medium),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onTap(i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.s2,
-                        vertical: Space.s2,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: Space.target,
+      child: largeText(context)
+          ? rows
+          : LayoutBuilder(
+              builder: (context, box) {
+                final widths = shareWidths([
+                  for (final (_, amount) in parts) amount,
+                ], box.maxWidth - Space.half * (parts.length - 1));
+                // Too many parts for each to be pressed, or a figure with
+                // no room in its share even shrunk: a row each.
+                if (widths == null ||
+                    parts.indexed.any(
+                      (p) =>
+                          wordsWidth(context, shown[p.$1], _figure) * _least >
+                          widths[p.$1] - 2 * Space.s2,
+                    )) {
+                  return rows;
+                }
+                // 56 high, taller when the phone's text is larger.
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, (category, _)) in parts.indexed) ...[
+                        if (i > 0) const SizedBox(width: Space.half),
+                        SizedBox(
+                          width: widths[i],
+                          child: _part(i, category, shown[i], row: false),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              category.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.clip,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: TextSize.caption,
-                                fontWeight: FontWeight.w700,
-                                color: wordsOn(
-                                  shownColor(Color(category.color)),
-                                ),
-                              ),
-                            ),
-                            Text(
-                              groupDigits(amount),
-                              maxLines: 1,
-                              overflow: TextOverflow.clip,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: TextSize.body,
-                                fontWeight: FontWeight.w700,
-                                color: wordsOn(
-                                  shownColor(Color(category.color)),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                      ],
+                    ],
                   ),
-                ),
-              ),
-            ],
-          ],
+                );
+              },
+            ),
+    );
+  }
+
+  /// What a part's figure is set in.
+  static const _figure = TextStyle(
+    fontSize: TextSize.body,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// How far a part's figure may shrink in the bar ([OneLine]'s own).
+  static const _least = 0.75;
+
+  /// How wide each part of [amounts] is in [room]: as its share, but
+  /// never narrower than a finger ([Space.target]), the others giving up
+  /// the difference by their shares; null when [room] has no space for
+  /// that many.
+  static List<double>? shareWidths(List<int> amounts, double room) {
+    final n = amounts.length;
+    if (n == 0) return const [];
+    if (n * Space.target > room) return null;
+    final weights = [for (final a in amounts) a <= 0 ? 1 : a];
+    final fixed = List.filled(n, false);
+    while (true) {
+      final left = room - Space.target * fixed.where((f) => f).length;
+      var total = 0;
+      for (var i = 0; i < n; i++) {
+        if (!fixed[i]) total += weights[i];
+      }
+      var changed = false;
+      for (var i = 0; i < n; i++) {
+        if (!fixed[i] && left * weights[i] / total < Space.target) {
+          fixed[i] = true;
+          changed = true;
+        }
+      }
+      if (!changed) {
+        return [
+          for (var i = 0; i < n; i++)
+            fixed[i] ? Space.target : left * weights[i] / total,
+        ];
+      }
+    }
+  }
+
+  /// One part: its name over its amount in the bar, or beside it on a
+  /// [row] of its own. Shrunk, then cut with an ellipsis, where a share
+  /// is narrow, never clipped to 12,5 for 12,500.
+  Widget _part(int i, Category category, String amount, {required bool row}) {
+    final fill = shownColor(Color(category.color));
+    final name = OneLine(
+      category.name,
+      style: TextStyle(
+        fontSize: TextSize.caption,
+        fontWeight: FontWeight.w700,
+        color: wordsOn(fill),
+      ),
+    );
+    final figure = OneLine(
+      amount,
+      least: _least,
+      alignment: row
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      style: _figure.copyWith(color: wordsOn(fill)),
+    );
+    return Material(
+      color: fill,
+      borderRadius: BorderRadius.circular(Radii.medium),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onTap(i),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s2,
+            vertical: Space.s2,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.target),
+            child: row
+                ? Row(
+                    children: [
+                      Expanded(child: name),
+                      const SizedBox(width: Space.s2),
+                      Flexible(child: figure),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [name, figure],
+                  ),
+          ),
         ),
       ),
     );
@@ -315,6 +390,46 @@ class TransferEnds extends StatelessWidget {
     final moved = amount > 0;
     final fromNow = ledger.balanceService.balance(from.id);
     final toNow = ledger.balanceService.balance(to.id);
+    final fromCard = TransferEndCard(
+      account: from,
+      label: '轉出帳戶',
+      after: moved
+          ? '剩 ${_held(from, fromAfter)}'
+          : '餘額 ${_held(from, fromNow)}',
+      onTap: onPickFrom,
+    );
+    Widget toCard({required bool end}) => TransferEndCard(
+      account: to,
+      label: '轉入帳戶',
+      end: end,
+      after: moved ? '變 ${_held(to, toAfter)}' : '餘額 ${_held(to, toNow)}',
+      onTap: onPickTo,
+    );
+    final swap = IconButton(
+      tooltip: '對調',
+      onPressed: onSwap,
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.white,
+        elevation: 2,
+        shadowColor: AppColors.lift,
+      ),
+      icon: const GlyphIcon(Glyph.arrow, size: 18, color: AppColors.transfer),
+    );
+    // With large text one above the other, each as wide as the page: side
+    // by side, half a phone leaves a nine-digit balance no room.
+    if (largeText(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            fromCard,
+            Center(child: RotatedBox(quarterTurns: 1, child: swap)),
+            toCard(end: false),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: Space.s3),
       child: Stack(
@@ -322,44 +437,12 @@ class TransferEnds extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: TransferEndCard(
-                  account: from,
-                  label: '轉出帳戶',
-                  after: moved
-                      ? '剩 ${_held(from, fromAfter)}'
-                      : '餘額 ${_held(from, fromNow)}',
-                  onTap: onPickFrom,
-                ),
-              ),
+              Expanded(child: fromCard),
               const SizedBox(width: Space.s2),
-              Expanded(
-                child: TransferEndCard(
-                  account: to,
-                  label: '轉入帳戶',
-                  end: true,
-                  after: moved
-                      ? '變 ${_held(to, toAfter)}'
-                      : '餘額 ${_held(to, toNow)}',
-                  onTap: onPickTo,
-                ),
-              ),
+              Expanded(child: toCard(end: true)),
             ],
           ),
-          IconButton(
-            tooltip: '對調',
-            onPressed: onSwap,
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.white,
-              elevation: 2,
-              shadowColor: AppColors.lift,
-            ),
-            icon: const GlyphIcon(
-              Glyph.arrow,
-              size: 18,
-              color: AppColors.transfer,
-            ),
-          ),
+          swap,
         ],
       ),
     );
