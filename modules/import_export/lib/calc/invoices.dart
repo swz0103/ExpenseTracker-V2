@@ -1,5 +1,7 @@
 import 'package:design/display/amount.dart';
 import 'package:design/words/words.dart';
+import 'package:ledger_accounts/model/category.dart'
+    show Category, starterCategories;
 import 'package:ledger_entries/model.dart';
 
 import '../model/words.dart';
@@ -14,22 +16,31 @@ export 'month_entries.dart';
 /// The category for spending at [merchant]: [usedBefore], the one the
 /// book used last there, else one of [spending] (the book's spending
 /// categories, read only then) its name hints at ([merchantHints]), else
-/// 其他支出.
+/// 其他支出. A hint names a starter category: the one of [spending] by
+/// that starter's name, else the first with its mark, so a starter
+/// renamed still takes its hints (review 86, R86-6).
 String guessCategory(
   String? usedBefore,
-  Iterable<String> Function() spending,
+  Iterable<Category> Function() spending,
   String merchant,
   String items,
 ) {
   if (usedBefore != null) return usedBefore;
   final known = spending();
   final text = '$merchant $items'.toUpperCase();
-  for (final MapEntry(key: category, value: words) in merchantHints.entries) {
-    if (!known.contains(category)) continue;
-    if (words.any((w) => text.contains(w.toUpperCase()))) return category;
+  for (final MapEntry(key: mark, value: words) in merchantHints.entries) {
+    if (!words.any((w) => text.contains(w.toUpperCase()))) continue;
+    final named = _starterNames[mark];
+    final hinted =
+        known.where((c) => c.name == named).firstOrNull ??
+        known.where((c) => c.icon == mark).firstOrNull;
+    if (hinted != null) return hinted.name;
   }
   return feeCategory;
 }
+
+/// The starter categories' names, by their marks.
+final _starterNames = {for (final c in starterCategories()) c.icon: c.name};
 
 /// The note of an invoice entry, scanned or imported: its first item and
 /// how many there were, then the invoice [number] after [Words.invoice],

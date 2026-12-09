@@ -330,7 +330,7 @@ Entry invoiceEntry(
     account: _usualAccount(book, shop) ?? account,
     category: guessCategory(
       book.categoryAt(shop),
-      () => book.categoriesFor(income: false).map((c) => c.name),
+      () => book.categoriesFor(income: false),
       shop,
       bought.join(' '),
     ),

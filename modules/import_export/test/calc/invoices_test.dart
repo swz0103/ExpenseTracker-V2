@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model/category.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/calc/invoices.dart';
 
@@ -33,9 +34,9 @@ void main() {
   test('a merchant takes the category used last, else the one its name '
       'hints at, else 其他支出; the categories are read only when needed', () {
     var read = 0;
-    Iterable<String> spending() {
+    Iterable<Category> spending() {
       read++;
-      return const ['交通通勤', '飲食日常'];
+      return [Category('交通通勤', 'travel', 0), Category('飲食日常', 'food', 0)];
     }
 
     expect(guessCategory('居家生活', spending, '全聯', ''), '居家生活');
@@ -45,6 +46,19 @@ void main() {
     // A hint to a category the book has not is passed over.
     expect(guessCategory(null, spending, '全聯', ''), feeCategory);
     expect(guessCategory(null, spending, '某間小店', '貼紙'), feeCategory);
+  });
+
+  test('a hint follows its starter category renamed, by its mark; a '
+      'category by the starter name comes first (review 86, R86-6)', () {
+    final renamed = [
+      Category('吃飯', 'food', 0),
+      Category('通勤', 'travel', 0),
+      Category('其他交通', 'travel', 0),
+    ];
+    expect(guessCategory(null, () => renamed, '某店', '咖啡'), '吃飯');
+    expect(guessCategory(null, () => renamed, '台塑石油', ''), '通勤');
+    final both = [Category('外食', 'food', 0), Category('飲食日常', 'bag', 0)];
+    expect(guessCategory(null, () => both, '某店', '咖啡'), '飲食日常');
   });
 
   test('an invoice is in the book once its number is in a note', () {

@@ -25,7 +25,7 @@ extension StartFields on ComposeForm {
     more = true;
     category = guessCategory(
       ledger.entryQueryService.categoryAt(merchant),
-      () => ledger.categories.forEntries(income: false).map((c) => c.name),
+      () => ledger.categories.forEntries(income: false),
       merchant,
       [for (final item in invoice.items) item.name].join(' '),
     );

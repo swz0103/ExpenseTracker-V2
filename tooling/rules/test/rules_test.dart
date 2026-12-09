@@ -453,10 +453,12 @@ bool f(DateTime other, int y, int m) {
         '$_app/src/app/about.dart':
             "const b = String.fromEnvironment('APP_BUILD');\n",
         'packages/domain/lib/src/c.dart': 'bool f(int y) => y > 9999;\n',
+        'packages/design/lib/display/d.dart': "const home = 'TWD';\n",
       });
-      expect(v, hasLength(3));
+      expect(v, hasLength(4));
       expect(v.map((e) => e.message), [
         contains('app_update.dart'),
+        contains('money.dart'),
         contains('theme.dart'),
         contains('month_arithmetic.dart'),
       ]);
@@ -470,6 +472,7 @@ bool f(DateTime other, int y, int m) {
               "const b = int.fromEnvironment('APP_BUILD');\n",
           'packages/core/lib/time/month_arithmetic.dart':
               'const maxYear = 9999;\n',
+          'packages/core/lib/money/money.dart': "const ntd = 'TWD';\n",
           'packages/core/test/time/x_test.dart': 'final y = 9999;\n',
           '$_feat/a/x.dart': "const n = 'Nunito Sans'; const m = 999;\n",
         }),
@@ -537,8 +540,7 @@ const d = '剩下';
       expect(
         run(rule, {
           '$_app/design_system/display/status.dart': "const a = '已逾期';\n",
-          '$_app/design_system/display/status_messages.dart':
-              "const a = '已賣光';\n",
+          'packages/design/lib/words/status_words.dart': "const a = '已賣光';\n",
           '$_app/src/features/a/x.dart': '// 已逾期 in a comment\nconst a = 1;\n',
           'packages/domain/lib/x.dart': "const a = '超支';\n",
         }),

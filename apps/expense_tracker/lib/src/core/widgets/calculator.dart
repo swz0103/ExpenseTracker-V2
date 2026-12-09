@@ -28,7 +28,7 @@ Future<int?> showCalculator(
   required String title,
   required int initial,
   required Color color,
-  String unit = 'TWD',
+  String unit = Currency.ntd,
 }) async {
   // The currency's own decimals (review 50 6); a unit that is no
   // currency is typed whole.

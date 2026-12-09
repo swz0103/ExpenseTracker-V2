@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:design/dialogs.dart';
+import 'package:design/display/amount.dart' show currencyName;
 import 'package:design/glyphs.dart';
 
 import '../../../core/messages/validation_messages.dart';
@@ -89,8 +90,9 @@ class AccountEditorState extends State<AccountEditor> {
     text: accountForm.months,
   )..addListener(() => setState(() => accountForm.months = monthsField.text));
 
-  /// The currencies offered in the row; the rest open from 更多.
-  static const _common = [homeCode, 'USD', 'JPY', 'EUR', 'CNY'];
+  /// The currencies offered in the row, the most used of
+  /// [Currency.supported]; the rest open from 更多.
+  static final _common = Currency.supported.take(5).toList();
 
   /// Lets the loan's fields in the part file set state.
   void setFields(VoidCallback change) => setState(change);
@@ -464,7 +466,7 @@ class AccountEditorState extends State<AccountEditor> {
               if (!_common.contains(accountForm.currency)) accountForm.currency,
             ]) ...[
               ChoicePill(
-                label: code == homeCode ? '新台幣' : code,
+                label: code == homeCode ? currencyName(code) : code,
                 selected: code == accountForm.currency,
                 background: AppColors.white,
                 onTap: () => setState(() => accountForm.currency = code),

@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show Currency;
 import 'package:design/display/amount.dart' show AmountSense;
 import 'package:design/display/shown.dart';
 
@@ -24,7 +25,7 @@ extension ShownAmounts on Ledger {
   /// [Shown.spoken] on this ledger.
   String spoken(
     int value, {
-    String currency = 'TWD',
+    String currency = Currency.ntd,
     AmountSense sense = AmountSense.signed,
   }) => _shown.spoken(value, currency: currency, sense: sense);
 
@@ -32,7 +33,7 @@ extension ShownAmounts on Ledger {
   String readAloud(
     String shown,
     int value, {
-    String currency = 'TWD',
+    String currency = Currency.ntd,
     AmountSense sense = AmountSense.signed,
   }) => _shown.readAloud(shown, value, currency: currency, sense: sense);
 

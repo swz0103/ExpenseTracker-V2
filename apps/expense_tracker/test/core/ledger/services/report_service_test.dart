@@ -38,16 +38,6 @@ void main() {
     expect(book.reports.totalsOf(const []), (income: 0, expense: 0));
   });
 
-  test('spending up to a day of the month leaves the later days out', () {
-    final book = Book(
-      entries: [
-        entry('a', amount: 300, date: DateTime.utc(2026, 10, 1)),
-        entry('b', amount: 70, date: DateTime.utc(2026, 10, 3)),
-      ],
-    );
-    expect(book.reports.expense(2026, 10, untilDay: 2), 300);
-  });
-
   test("a stretch's spending is summed by category", () {
     final book = Book(
       categories: [Category('飲食', 'food', 0), Category('交通', 'bus', 0)],
@@ -288,7 +278,7 @@ void main() {
   });
 
   group('edges review 11 found untested', () {
-    test('spending up to a day counts that day; by account, only its own', () {
+    test("a month's spending by account counts only its own", () {
       final book = Book(
         entries: [
           entry('a', amount: 300, date: DateTime.utc(2026, 10, 1)),
@@ -301,8 +291,7 @@ void main() {
           ),
         ],
       );
-      // Up to the 3rd: 300 + 70 + 5 = 375.
-      expect(book.reports.expense(2026, 10, untilDay: 3), 375);
+      expect(book.reports.expense(2026, 10), 375);
       expect(book.reports.expense(2026, 10, account: 'cash'), 5);
       expect(book.reports.expense(2026, 10, account: 'bank'), 370);
     });

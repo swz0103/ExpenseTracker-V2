@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model/category.dart';
 import 'package:ledger_import_export/model/words.dart';
 
 void main() {
@@ -10,6 +11,9 @@ void main() {
   test('a merchant hints at one category only', () {
     final hinted = [for (final words in merchantHints.values) ...words];
     expect(hinted.toSet().length, hinted.length);
+    // Each hint is keyed by a starter category's mark.
+    final marks = {for (final c in starterCategories()) c.icon};
+    expect(marks, containsAll(merchantHints.keys));
     expect(importCardEnding, '卡');
   });
 }

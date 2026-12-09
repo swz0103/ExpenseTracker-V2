@@ -11,8 +11,8 @@ void main() {
       'its name hints at, else 其他支出', () {
     final ledger = demoLedger();
     final queries = ledger.entryQueryService;
-    Iterable<String> spending() =>
-        ledger.categories.forEntries(income: false).map((c) => c.name);
+    Iterable<Category> spending() =>
+        ledger.categories.forEntries(income: false);
     final known = ledger.entries.all.firstWhere((e) => e.merchant.isNotEmpty);
     expect(
       guessCategory(

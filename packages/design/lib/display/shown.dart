@@ -1,3 +1,5 @@
+import 'package:core/foundation_values.dart' show Currency;
+
 import 'amount.dart';
 
 /// Amounts as a screen shows them: dots in place of every figure while
@@ -26,7 +28,7 @@ extension type const Shown(bool hidden) {
   /// amounts are hidden.
   String spoken(
     int value, {
-    String currency = 'TWD',
+    String currency = Currency.ntd,
     AmountSense sense = AmountSense.signed,
   }) => spokenAmount(value, currency: currency, sense: sense, hidden: hidden);
 
@@ -35,7 +37,7 @@ extension type const Shown(bool hidden) {
   String readAloud(
     String shown,
     int value, {
-    String currency = 'TWD',
+    String currency = Currency.ntd,
     AmountSense sense = AmountSense.signed,
   }) => readOut(shown, value, currency: currency, sense: sense, hidden: hidden);
 }
