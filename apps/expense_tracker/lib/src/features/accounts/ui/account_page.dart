@@ -274,7 +274,7 @@ class _AccountActions extends StatelessWidget {
           Expanded(
             child: AccountAction(
               icon: Glyph.add,
-              label: '記一筆',
+              label: Words.record,
               onTap: onRecord,
             ),
           ),
@@ -291,7 +291,7 @@ class _AccountActions extends StatelessWidget {
             Expanded(
               child: AccountAction(
                 icon: Glyph.calculator,
-                label: '對帳',
+                label: Words.reconcile,
                 onTap: onReconcile,
               ),
             ),

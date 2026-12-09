@@ -55,7 +55,7 @@ Future<void> restoreFromBackup(
   } on Object catch (error) {
     ErrorLog.instance.record(Words.restore, error);
     if (context.mounted) {
-      showNote(context, problemNote('沒有開始還原', error));
+      showNote(context, problemNote(BackupWords.restoreNotStarted, error));
     }
   }
 }
@@ -126,19 +126,23 @@ class _BackupSectionState extends State<BackupSection> {
         await showRecoveryCode(
           context,
           code,
-          why: saved ? '在新手機還原這份備份時要輸入它' : '之前的救援碼不再適用',
+          why: saved ? BackupWords.codeForExport : BackupWords.codeReplaced,
         );
       } else if (saved) {
         showNote(
           context,
-          backupManager.hasPassword ? '已匯出備份檔' : '已匯出備份檔，還原時輸入你抄下的救援碼',
+          backupManager.hasPassword
+              ? BackupWords.exported
+              : BackupWords.exportedUseCode,
         );
       }
       // The page says when the ledger was last backed up, this one too.
       if (saved) setState(() {});
     } on Object catch (error) {
-      ErrorLog.instance.record('匯出備份', error);
-      if (mounted) showNote(context, problemNote('匯出失敗', error));
+      ErrorLog.instance.record(BackupWords.exportStep, error);
+      if (mounted) {
+        showNote(context, problemNote(BackupWords.exportFailed, error));
+      }
     }
   }
 
@@ -156,18 +160,18 @@ class _BackupSectionState extends State<BackupSection> {
     try {
       code = await _codeFor(backupManager);
       note = await drive.link()
-          ? '已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次'
-          : '沒有連結 Google 雲端硬碟';
+          ? BackupWords.driveLinked
+          : BackupWords.driveNotLinked;
     } on DriveException catch (error) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error);
       note = driveNote(error);
     } on Object catch (error) {
-      ErrorLog.instance.record('備份', error);
-      note = problemNote('備份失敗', error);
+      ErrorLog.instance.record(BackupWords.backupStep, error);
+      note = problemNote(BackupWords.backupFailed, error);
     }
     // The code changed even when the backup did not go up: shown anyway.
     if (code != null && mounted) {
-      await showRecoveryCode(context, code, why: '在新手機還原雲端硬碟上的備份時要輸入它');
+      await showRecoveryCode(context, code, why: BackupWords.codeForDrive);
     }
     if (mounted) showNote(context, note);
   }
@@ -177,13 +181,15 @@ class _BackupSectionState extends State<BackupSection> {
   Future<void> _drivePhotos(DriveSync drive, bool on) async {
     try {
       await drive.setPhotos(on);
-      if (mounted && on) showNote(context, '已連同收據照片備份到雲端硬碟');
+      if (mounted && on) showNote(context, BackupWords.photosAdded);
     } on DriveException catch (error) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error);
       if (mounted) showNote(context, driveNote(error));
     } on Object catch (error) {
-      ErrorLog.instance.record('備份', error);
-      if (mounted) showNote(context, problemNote('備份失敗', error));
+      ErrorLog.instance.record(BackupWords.backupStep, error);
+      if (mounted) {
+        showNote(context, problemNote(BackupWords.backupFailed, error));
+      }
     }
   }
 
@@ -197,7 +203,7 @@ class _BackupSectionState extends State<BackupSection> {
     );
     if (!ok) return;
     await drive.unlink();
-    if (mounted) showNote(context, '已停止雲端硬碟備份');
+    if (mounted) showNote(context, BackupWords.driveStopped);
   }
 
   /// Says which folders Android lets the app keep, then opens the
@@ -206,27 +212,28 @@ class _BackupSectionState extends State<BackupSection> {
   /// chooser opens again.
   Future<void> _choosePhone(PhoneBackup phone) async {
     var go = await _folderRules(
-      '選一個已經有的資料夾，例如「文件（Documents）」或裡面的資料夾。'
-          'Android 不讓 App 直接用「下載」或儲存空間最外層。備份檔會直接放在你選的資料夾裡。',
-      '選資料夾',
+      BackupWords.folderRules,
+      BackupWords.chooseFolder,
     );
     while (go && mounted) {
       String? note;
       try {
         if (await phone.choose()) {
-          note = '已備份到「${phone.folderName}」，之後${phone.daily ? '每天' : '每週'}自動備份';
+          note = BackupWords.folderBackedUp(
+            phone.folderName,
+            daily: phone.daily,
+          );
         }
         go = false;
       } on FolderRejected {
         // The phone refused this place: said to the person.
         go = await _folderRules(
-          'Android 不讓 App 存到這個位置（「下載」或儲存空間最外層都不行）。'
-              '請進到「文件（Documents）」或其他資料夾裡，再按「使用這個資料夾」。',
-          '重新選',
+          BackupWords.folderRefused,
+          BackupWords.chooseAgain,
         );
       } on Object catch (error) {
-        ErrorLog.instance.record('手機資料夾備份', error);
-        note = problemNote('沒有備份到手機資料夾', error);
+        ErrorLog.instance.record(BackupWords.folderStep, error);
+        note = problemNote(BackupWords.folderFailed, error);
         go = false;
       }
       if (mounted && note != null) showNote(context, note);
@@ -240,7 +247,7 @@ class _BackupSectionState extends State<BackupSection> {
       (context) => CenterPanel(
         glyph: Glyph.records,
         color: SettingsColors.folder,
-        title: '存到資料夾',
+        title: BackupWords.toFolder,
         body: Text(
           rules,
           style: const TextStyle(fontSize: TextSize.body, height: 1.5),
@@ -271,7 +278,7 @@ class _BackupSectionState extends State<BackupSection> {
     );
     if (!ok) return;
     await phone.stop();
-    if (mounted) showNote(context, '已停止備份到手機資料夾');
+    if (mounted) showNote(context, BackupWords.folderStopped);
   }
 
   /// 今天 21:03, 昨天 08:14, or 11/2 08:14.
@@ -317,14 +324,14 @@ class _BackupSectionState extends State<BackupSection> {
               const SizedBox(height: Space.s3),
               _folderCard(phone),
             ],
-            const RuleHead('手動'),
+            const RuleHead(BackupWords.byHand),
             Row(
               children: [
                 Expanded(
                   child: ManualBackup(
                     topic: BackupTopics.export,
                     glyph: Glyph.upload,
-                    label: '匯出一份',
+                    label: BackupWords.exportOne,
                     color: SettingsColors.csv,
                     onTap: () => _export(widget.backupManager),
                   ),
@@ -363,7 +370,7 @@ class _BackupSectionState extends State<BackupSection> {
     return BackupHero(
       at: latest,
       on: linked || folder,
-      label: linked || folder ? null : '沒有自動備份',
+      label: linked || folder ? null : BackupWords.noAutoBackup,
     );
   }
 
@@ -376,7 +383,7 @@ class _BackupSectionState extends State<BackupSection> {
       topic: BackupTopics.drive_,
       glyph: Glyph.upload,
       color: color,
-      title: 'Google 雲端硬碟',
+      title: BackupWords.drive,
       value: linked,
       onChanged: drive.busy
           ? null
@@ -393,26 +400,26 @@ class _BackupSectionState extends State<BackupSection> {
             ),
           BackupCardRow(
             color: color,
-            title: '上次備份',
+            title: BackupWords.lastBackup,
             value: drive.busy
-                ? drive.stage?.label ?? '備份中…'
+                ? drive.stage?.label ?? BackupWords.backingUp
                 : switch (drive.backedUp) {
                     final at? => _when(at),
-                    null => '還沒有',
+                    null => BackupWords.notYet,
                   },
           ),
           BackupCardRow(
             color: color,
-            title: '收據照片',
+            title: BackupWords.photos,
             detail: drive.photos
                 ? drive.photosOnWifi
-                      ? '連 Wi-Fi 時一起備份'
+                      ? BackupWords.photosOnWifiOnly
                       : BackupWords.photosAnyNetwork
                 : null,
             trailing: TickSwitch(
               value: drive.photos,
               color: color,
-              label: '收據照片',
+              label: BackupWords.photos,
               onChanged: drive.busy ? null : (v) => _drivePhotos(drive, v),
             ),
             onTap: drive.busy ? null : () => _drivePhotos(drive, !drive.photos),
@@ -445,7 +452,7 @@ class _BackupSectionState extends State<BackupSection> {
       topic: BackupTopics.folder,
       glyph: Glyph.records,
       color: color,
-      title: '存到資料夾',
+      title: BackupWords.toFolder,
       value: on,
       onChanged: phone.busy
           ? null
@@ -459,14 +466,14 @@ class _BackupSectionState extends State<BackupSection> {
             ),
           BackupCardRow(
             color: color,
-            title: '多久一次',
-            detail: phone.problem != null ? '上次沒有成功' : null,
-            value: phone.daily ? '每天' : '每週',
+            title: BackupWords.howOften,
+            detail: phone.problem != null ? BackupWords.lastFailed : null,
+            value: phone.daily ? BackupWords.everyDay : BackupWords.everyWeek,
             onTap: () => phone.setDaily(!phone.daily),
           ),
           BackupCardRow(
             color: color,
-            title: '資料夾',
+            title: BackupWords.folderShort,
             value: phone.folderName,
             onTap: phone.busy ? null : () => _choosePhone(phone),
           ),
@@ -515,22 +522,22 @@ class BackupHero extends StatelessWidget {
     final small = !on
         ? (at == null
               ? BackupWords.none
-              : '上次 ${_BackupSectionState._when(at)}')
+              : BackupWords.lastAt(_BackupSectionState._when(at)))
         : stale && days != null
-        ? '上次 ${_BackupSectionState._when(at!)}'
-        : '上次備份';
+        ? BackupWords.lastAt(_BackupSectionState._when(at!))
+        : BackupWords.lastBackup;
     final big =
         label ??
         (at == null
             ? BackupWords.none
             : stale && days != null
-            ? '已經 ${countOf(days, CountUnit.days)}沒備份'
+            ? BackupWords.daysWithout(countOf(days, CountUnit.days))
             : _BackupSectionState._when(at));
     return ColorCard(
       color: color,
       amount: 0.22,
       onTap: onTap,
-      label: '$small，$big',
+      label: BackupWords.heroLabel(small, big),
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
         Space.s4,

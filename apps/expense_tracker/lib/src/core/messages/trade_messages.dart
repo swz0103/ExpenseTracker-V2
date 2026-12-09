@@ -97,14 +97,44 @@ abstract final class BrokerMinimumText {
   static const oddLots = [defaultOddLotMinimumFee, 0];
 }
 
+/// What 外觀與操作 says: its cards' names, and what the panels they open
+/// say under their titles.
+abstract final class AppearanceWords {
+  static const look = '外觀';
+  static const vibration = '震動';
+  static const vibrationDetail = '標準比輕重一級';
+  static const homeWidget = '桌面小工具';
+  static const homeWidgetDetail = '桌面上任何人都看得到，帳本鎖定時也一樣';
+  static const blocks = '總覽區塊';
+  static const blocksDetail = '排序、隱藏';
+
+  /// The made-up figures 本月概況's choices are drawn with: what is left
+  /// of October's budget, or the share of it used.
+  static const sampleLeft = '10 月預算剩';
+  static const sampleBudget = '10 月預算';
+  static const sampleUsed = '已用 62%';
+}
+
 abstract final class AppearanceTopics {
-  static const look = SettingTopic('外觀', words: ['深色', '淺色', '主題']);
+  static const look = SettingTopic(
+    AppearanceWords.look,
+    words: ['深色', '淺色', '主題'],
+  );
 
-  static const vibration = SettingTopic('震動', words: ['觸感']);
+  static const vibration = SettingTopic(
+    AppearanceWords.vibration,
+    words: ['觸感'],
+  );
 
-  static const homeWidget = SettingTopic('桌面小工具', words: ['小工具', '桌面']);
+  static const homeWidget = SettingTopic(
+    AppearanceWords.homeWidget,
+    words: ['小工具', '桌面'],
+  );
 
-  static const blocks = SettingTopic('總覽區塊', words: ['排序', '隱藏']);
+  static const blocks = SettingTopic(
+    AppearanceWords.blocks,
+    words: ['排序', '隱藏'],
+  );
 
   static const discount = SettingTopic(
     BrokerDiscountText.title,

@@ -11,9 +11,6 @@ abstract final class FlowWords {
   /// in other months (D117).
   static const noEntriesThisMonth = '這個月還沒有紀錄';
 
-  /// What writes the first one.
-  static const addEntry = '記一筆';
-
   /// 收支紀錄 where the search or the filters leave nothing.
   static const noMatches = '沒有符合篩選的紀錄';
 
@@ -66,6 +63,4 @@ abstract final class SettleWords {
 
   /// What can be done about it, for [name].
   static String noAccountBody(String name) => '要先新增一個同幣別的帳戶來結清，還是保留「$name」不封存？';
-
-  static const addAccount = '新增帳戶';
 }

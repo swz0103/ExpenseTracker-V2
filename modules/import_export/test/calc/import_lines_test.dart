@@ -57,22 +57,16 @@ void main() {
     expect(SpendingSigns.signed.flipped, SpendingSigns.plain);
   });
 
-  test(
-    'the same entries of a month are counted, each a line (review 4 F10)',
-    () {
-      final book = [
-        spent('a', 3),
-        spent('b', 3),
-        spent('c', 3, amount: 99),
-        spent('d', 3, note: '午餐'),
-      ];
-      Iterable<Entry> inMonth(int year, int month) => [
-        for (final e in book)
-          if (e.date.year == year && e.date.month == month) e,
-      ];
-      expect(sameEntryKey(spent('x', 3)), sameEntryKey(spent('y', 3)));
-      expect(sameEntriesIn(inMonth, spent('x', 3)), 2);
-      expect(sameEntriesIn(inMonth, spent('x', 4)), 0);
-    },
-  );
+  test('entries that differ only in id are the same to an import', () {
+    expect(sameEntryKey(spent('x', 3)), sameEntryKey(spent('y', 3)));
+    expect(sameEntryKey(spent('x', 3)), isNot(sameEntryKey(spent('x', 4))));
+    expect(
+      sameEntryKey(spent('x', 3)),
+      isNot(sameEntryKey(spent('x', 3, amount: 99))),
+    );
+    expect(
+      sameEntryKey(spent('x', 3)),
+      isNot(sameEntryKey(spent('x', 3, note: '午餐'))),
+    );
+  });
 }

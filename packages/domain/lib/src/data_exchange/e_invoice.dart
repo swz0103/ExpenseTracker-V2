@@ -35,7 +35,9 @@ final class EInvoice {
 }
 
 /// The invoices in [text] that can be booked, oldest first
-/// ([readEInvoices]).
+/// ([readEInvoices]). Kept for the tests only (review 111 #5: the
+/// characterization baseline reads files through it, and changes to it
+/// are made on purpose only); the app reads with [readEInvoices].
 List<EInvoice> parseEInvoices(String text) => readEInvoices(text).invoices;
 
 /// Why an invoice of the file is not booked.

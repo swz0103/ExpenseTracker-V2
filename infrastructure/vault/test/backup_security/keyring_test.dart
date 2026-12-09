@@ -154,15 +154,15 @@ void main() {
     expect(opened.databaseKey, created.unlocked.databaseKey);
   });
 
-  test('backup key rotation keeps older epochs readable', () async {
+  test('a key reset keeps older backup epochs readable', () async {
     final first = created.unlocked.backupKey(1);
-    final rotated = await created.unlocked.rotateBackupKey();
-    expect(rotated.currentBackupEpoch, 2);
-    final keyring = Keyring.parse(rotated.keyring.encode());
+    final renewed = (await created.unlocked.reset(password: password)).unlocked;
+    expect(renewed.currentBackupEpoch, 2);
+    final keyring = Keyring.parse(renewed.keyring.encode());
     expect(keyring.currentBackupEpoch, 2);
     final opened = await codec.unlockWithPassword(keyring, password);
     expect(opened.backupKey(1), first);
-    expect(opened.backupKey(2), rotated.backupKey(2));
+    expect(opened.backupKey(2), renewed.backupKey(2));
     expect(opened.backupKey(2), isNot(first));
     expect(() => opened.backupKey(3), throwsRangeError);
   });

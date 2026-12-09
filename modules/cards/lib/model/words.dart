@@ -15,10 +15,6 @@ abstract final class CardWords {
   /// The statement's heading, from its first to its last day.
   static String statement(String start, String end) => '本期帳單 · $start–$end';
 
-  /// The account's actions.
-  static const record = '記一筆';
-  static const reconcile = '對帳';
-
   /// The next close and moving it.
   static const nextClose = '下次結帳';
   static const moveCloseHint = '遇假日可以前後調整 7 天內';
@@ -53,8 +49,7 @@ abstract final class CardWords {
   static String from(String day) => '$day 起';
   static const noneSince = '還沒有新的刷卡';
 
-  /// The card's settings.
-  static const settings = '設定';
+  /// The card's settings, under `Words.settings`.
   static const closingDay = '結帳日';
   static const dueDay = '繳款日';
   static String monthly(int day) => '每月 $day 日';
