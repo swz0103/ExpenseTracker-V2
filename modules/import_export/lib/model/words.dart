@@ -165,7 +165,7 @@ String importUncodedWords(
   required String kept,
   bool received = false,
 }) =>
-    '帳戶「$account」是${currencyName(kept)}，這一行的${received ? '轉入金額' : '金額'}沒寫幣別，'
+    '帳戶「$account」是${currencyName(kept)}，這一行的${received ? '轉入' : ''}${Words.amount}沒寫幣別，'
     '這個檔案裡沒寫幣別的金額是新台幣；若是${currencyName(kept)}，請在金額前寫 $kept';
 
 /// A refund line with no spending it can give back: none named or found
