@@ -753,6 +753,30 @@ run, as most were marked contended):
 What is left at either size is the records listed (the book's few in an
 old shape), put in the order written, the same in both books.
 
+### Review 116: the same count with 10,000 records listed (WP-ae)
+
+`flagged`, a row of the same gate: `ReviewList.of(ledger).count` after an
+ordinary save on a book of 100,000 entries with 10,000 listed
+(`tradeBook(foreign: 10000)`: US\$ spending with no worth at home, as an
+old foreign book keeps thousands), against `review` at 3,600. Every ask
+built and sorted the whole list of records listed again, and 待檢查紀錄
+made an item of each (R116-1). Now `ReviewIndex` gives the same lists
+until an entry flagged, or one the holdings leave out, comes or goes, or
+the holdings leave out others; `ReviewList` keeps its items and count
+for each answer, and stops at the first fix older than 30 days (R116-6).
+The property test (`review_index_test.dart`) holds the lists to a
+whole-book rebuild, and the very lists kept after a save of another.
+
+Measured 2026-12-09 on the Linux host, nine runs each, every run marked
+contended (other work on the host), so the ratios of every run:
+
+| figure | before | after | limit |
+|---|---|---|---|
+| `flagged`: 更多's count after a save, 10k listed at 100k / `review` at 3.6k | ×98–182 (5.7–9.3 ms) | ×0.060–0.082 (3–5 µs) | 5 |
+
+A save of a record listed (put right, or moved) still builds the lists
+again: 5 ms or so with 10,000.
+
 ## Review 106: a card's balance read cold, heavy in instalments (`instalment_balance_gate_test.dart`)
 
 FIX-R72 billed each instalment on the statements as they come, walking

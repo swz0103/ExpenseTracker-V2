@@ -77,13 +77,23 @@ final class ReviewIndex implements EntryFollower {
     _flagged.clear();
     _changed.clear();
     _added.clear();
+    _records = null;
+    _moved = null;
+    _outRead = const [];
+    _outIds = const {};
   }
 
   /// Every record of an old shape, in the order kept, each reason once,
-  /// as `recordsNeedingReview` reads them off the whole book.
+  /// as `recordsNeedingReview` reads them off the whole book: the same
+  /// list again until an entry flagged, or one the holdings leave out,
+  /// comes or goes, or the holdings leave out others (review 116,
+  /// R116-1: built and sorted again at every ask, it took 5 ms a save
+  /// with 10,000 flagged, and 29–54 ms with 30,000).
   List<NeedsReview> get records {
     _settle();
     final out = _leftOut();
+    final kept = _records;
+    if (kept != null && _sameIds(out, _outRead)) return kept;
     final outIds = out.toSet();
     final some = Set<Entry>.identity();
     for (final MapEntry(:key, :value) in _flagged.entries) {
@@ -92,27 +102,46 @@ final class ReviewIndex implements EntryFollower {
     for (final id in out) {
       if (_entries.byId(id) case final e?) some.add(e);
     }
-    return [
+    _outRead = List.of(out);
+    _outIds = outIds;
+    return _records = List.unmodifiable([
       for (final e in _entries.written(some)) ...[
         for (final shape in _flagged[e]?.shapes ?? const <OldShape>{})
           reviewOf(shape, e.id),
         if (outIds.contains(e.id)) Oversold(e.id),
       ],
-    ];
-  }
-
-  /// The entries paid from or into 找不到的帳戶, in the order written.
-  List<Entry> get moved {
-    _settle();
-    return _entries.written([
-      for (final MapEntry(:key, :value) in _flagged.entries)
-        if (value.moved) key,
     ]);
   }
 
+  /// The entries paid from or into 找不到的帳戶, in the order written: the
+  /// same list again until an entry flagged comes or goes.
+  List<Entry> get moved {
+    _settle();
+    return _moved ??= List.unmodifiable(
+      _entries.written([
+        for (final MapEntry(:key, :value) in _flagged.entries)
+          if (value.moved) key,
+      ]),
+    );
+  }
+
+  /// What [records] and [moved] last answered; null once an entry they
+  /// rest on has come or gone since.
+  List<NeedsReview>? _records;
+  List<Entry>? _moved;
+
+  /// The trades left out [_records] was worked out with, as given and by
+  /// id.
+  List<String> _outRead = const [];
+  Set<String> _outIds = const {};
+
   /// Brings what is kept up to the entries as they are: each change
   /// followed, or every entry mapped again when the accounts or the
-  /// categories are no longer those they were mapped against.
+  /// categories are no longer those they were mapped against. An entry
+  /// that is not flagged, nor left out by the holdings, changes neither
+  /// answer kept: its place in the order written does not move those of
+  /// the others (only a change the entries do not follow renumbers them,
+  /// which [reset]s).
   void _settle() {
     final accounts = _accounts.all;
     final categories = _categories.all;
@@ -123,10 +152,13 @@ final class ReviewIndex implements EntryFollower {
       return _build(accounts, categories);
     }
     for (var i = 0; i < _changed.length; i++) {
-      if (_added[i]) {
-        _add(mapping, _changed[i]);
-      } else {
-        _remove(_changed[i]);
+      final e = _changed[i];
+      final flagged = _added[i] ? _add(mapping, e) : _remove(e);
+      if (flagged) {
+        _records = null;
+        _moved = null;
+      } else if (_outIds.contains(e.id)) {
+        _records = null;
       }
     }
     _changed.clear();
@@ -147,23 +179,37 @@ final class ReviewIndex implements EntryFollower {
     _builds++;
   }
 
-  void _add(BookMapping mapping, Entry e) {
+  /// Notes [e] added; whether it is flagged.
+  bool _add(BookMapping mapping, Entry e) {
     final flags = _flagged[e];
     if (flags != null) {
       flags.held++;
-      return;
+      return true;
     }
     // Its place in the order is not read for its shapes.
     final shapes = mapping.map(e, 0).shapes;
     final moved = e.account == missingAccountId || e.to == missingAccountId;
-    if (shapes.isEmpty && !moved) return;
+    if (shapes.isEmpty && !moved) return false;
     _flagged[e] = _Flags(shapes, moved: moved);
+    return true;
   }
 
-  void _remove(Entry e) {
+  /// Notes [e] taken away; whether it was flagged.
+  bool _remove(Entry e) {
     final flags = _flagged[e];
-    if (flags == null) return;
+    if (flags == null) return false;
     if (--flags.held == 0) _flagged.remove(e);
+    return true;
+  }
+
+  /// Whether [now] names the very trades [then] named, in that order.
+  static bool _sameIds(List<String> now, List<String> then) {
+    if (identical(now, then)) return true;
+    if (now.length != then.length) return false;
+    for (var i = 0; i < now.length; i++) {
+      if (now[i] != then[i]) return false;
+    }
+    return true;
   }
 
   /// Whether [now] holds the very records [then] held, in that order.
