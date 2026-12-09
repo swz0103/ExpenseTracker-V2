@@ -61,7 +61,7 @@ M('core',C,'!_minorUnitsPattern.hasMatch(amount)','_minorUnitsPattern.hasMatch(a
 M('core',C,'scale < 0 || scale > 18','scale < 0 || scale > 17')
 M('core',C,'numerator.bitLength > 4096','numerator.bitLength >= 4096')
 M('core',C,'text.length > 128','text.length >= 128')
-M('core',C,"static const _whole = {'TWD', 'JPY', 'KRW'};","static const _whole = {'TWD', 'JPY'};")
+M('core',C,"static const _whole = {ntd, 'JPY', 'KRW'};","static const _whole = {ntd, 'JPY'};")
 M('core',C,'BigInt.from(10).pow(scale),','BigInt.from(10).pow(scale + 1),')
 M('core',C,'amount.length > 20 ||','amount.length >= 20 ||')
 M('core',C,'if (json[\'version\'] != 1 ||','if (json[\'version\'] != 2 ||')
@@ -390,7 +390,7 @@ M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')
 
 # ---------------- report ----------------
 RSV = SVC + 'report_service.dart'
-M('report',RSV,'e.date.day <= untilDay','e.date.day < untilDay')
+M('report',RSV,'account == null || e.account == account','account == null || e.account != account')
 M('report',RSV,'e.account == account)','e.account != account)')
 M('report',RSV,'for (final m in monthStarts(from, to)) {','for (final m in monthStarts(from, monthStart(to, -1))) {')  # 03
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (e.date.isAfter(from) && !e.date.isAfter(to)) yield e;')
