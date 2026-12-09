@@ -121,26 +121,91 @@ final class FlagCell extends CellCodec {
 /// them, so a tag may hold a space, else at spaces, as typed by hand.
 /// A tag written twice is read once, where first written (review 88,
 /// R88-6), as an entry carries each tag once.
+///
+/// A tag holding 、, ; or ； is written with a \ before each, and a \ of
+/// it as \\ ([escapeText]), so it reads back whole (COR-05). A cell with
+/// no \ before one of them is read as files written before were.
 final class TagsCell extends CellCodec {
   const TagsCell();
 
   List<String> read(String text) => [
     ...{
-      for (final t in text.split(
-        RegExp(text.contains(RegExp('[;；、]')) ? r'[;；、]+' : r'\s+'),
-      ))
+      for (final t
+          in escapedText(text, _separators)
+              ? splitEscaped(text, _separators)
+              : text.split(
+                  RegExp(text.contains(RegExp('[;；、]')) ? r'[;；、]+' : r'\s+'),
+                ))
         if (t.trim().isNotEmpty) t.trim(),
     },
   ];
 
   /// [tags] joined by 、; a single tag holding a space gets a 、 after it,
-  /// so it is read back whole, not split at the space.
+  /// so it is read back whole, not split at the space. Each tag escaped
+  /// when, written as it is, they would not read back.
   String write(List<String> tags) {
+    final plain = _joined(tags);
+    if (_same(read(plain), tags)) return plain;
+    return _joined([for (final t in tags) escapeText(t, _separators)]);
+  }
+
+  static String _joined(List<String> tags) {
     final joined = tags.join('、');
     return tags.length == 1 && _space.hasMatch(joined) ? '$joined、' : joined;
   }
 
+  static const _separators = '、;；';
   static final _space = RegExp(r'\s');
+}
+
+bool _same(List<Object> a, List<Object> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// [text] with a \ before each \ and each of [separators] it holds, so it
+/// is read whole between them ([splitEscaped]).
+String escapeText(String text, String separators) {
+  final out = StringBuffer();
+  for (final c in text.split('')) {
+    if (c == r'\' || separators.contains(c)) out.write(r'\');
+    out.write(c);
+  }
+  return out.toString();
+}
+
+/// Whether [text] was written escaped ([escapeText]): it holds a \ before
+/// one of [separators].
+bool escapedText(String text, String separators) {
+  for (var i = 0; i + 1 < text.length; i++) {
+    if (text[i] == r'\' && separators.contains(text[i + 1])) return true;
+  }
+  return false;
+}
+
+/// [text] split at each of [separators] without a \ before it, each piece
+/// with its escapes read: a \ or a separator after a \ kept as words.
+/// [split] false reads the escapes only, the separators kept.
+List<String> splitEscaped(String text, String separators, {bool split = true}) {
+  final pieces = <String>[];
+  final piece = StringBuffer();
+  for (var i = 0; i < text.length; i++) {
+    final c = text[i];
+    if (c == r'\' &&
+        i + 1 < text.length &&
+        (text[i + 1] == r'\' || separators.contains(text[i + 1]))) {
+      piece.write(text[++i]);
+    } else if (split && separators.contains(c)) {
+      pieces.add(piece.toString());
+      piece.clear();
+    } else {
+      piece.write(c);
+    }
+  }
+  return [...pieces, piece.toString()];
 }
 
 /// What a category cell says: one category, or a split.
@@ -170,6 +235,12 @@ final class SplitUnreadable extends CategoryRead {
 /// A category, or a split as 名稱=金額;名稱=金額 in the account's
 /// currency. A name holding an = is a name, unless every part of the cell
 /// is 名稱=金額.
+///
+/// A name holding ; or ； is written with a \ before each, and a \ of it
+/// as \\ ([escapeText]), when written as it is it would not read back
+/// (COR-04). A cell with no \ before one of them is read as files written
+/// before were; a split among them whose names hold ; or ；, each name
+/// running on to the next part that ends in =金額, is read as that split.
 final class CategoryCell extends CellCodec {
   const CategoryCell();
 
@@ -177,10 +248,17 @@ final class CategoryCell extends CellCodec {
   /// one name whatever it holds (income has no split). A single part is
   /// no split: the whole cell is the name, as written.
   CategoryRead read(String text, String currency, {bool split = true}) {
-    final pieces = text.split(RegExp('[;；]'));
-    final isSplit =
-        split && pieces.every((p) => RegExp(r'=\s*[\d,.]+\s*$').hasMatch(p));
-    if (!isSplit) return OneCategory(text);
+    final escaped = escapedText(text, _separators);
+    final name = escaped
+        ? splitEscaped(text, _separators, split: false).single
+        : text;
+    if (!split) return OneCategory(name);
+    final pieces = escaped
+        ? splitEscaped(text, _separators)
+        : _runs(text.split(RegExp('[;；]')), _separatorsOf(text));
+    if (pieces == null || pieces.length < 2 || !pieces.every(_part.hasMatch)) {
+      return OneCategory(name);
+    }
     final parts = <(String, int)>[];
     for (final piece in pieces) {
       final at = piece.lastIndexOf('=');
@@ -190,17 +268,57 @@ final class CategoryCell extends CellCodec {
       if (part == null || part <= 0) return const SplitUnreadable();
       parts.add((piece.substring(0, at).trim(), part));
     }
-    return parts.length == 1 ? OneCategory(text) : SplitCategory(parts);
+    return SplitCategory(parts);
   }
 
-  /// [category], or [parts] in [currency] when there are any.
-  String write(String category, List<(String, int)> parts, String currency) =>
-      parts.isEmpty
-      ? category
-      : [
-          for (final (name, part) in parts)
-            '$name=${const AmountCell().write(part, currency)}',
-        ].join(';');
+  /// [category], or [parts] in [currency] when there are any; the names
+  /// escaped when, written as they are, they would not read back.
+  String write(String category, List<(String, int)> parts, String currency) {
+    if (parts.isEmpty) {
+      final plain = [
+        read(category, currency),
+        read(category, currency, split: false),
+      ].every((read) => read is OneCategory && read.name == category);
+      return plain ? category : escapeText(category, _separators);
+    }
+    String joined(String Function(String) name) => [
+      for (final (n, part) in parts)
+        '${name(n)}=${const AmountCell().write(part, currency)}',
+    ].join(';');
+    final plain = joined((n) => n);
+    final back = read(plain, currency);
+    if (back is SplitCategory && _same(back.parts, parts)) return plain;
+    return joined((n) => escapeText(n, _separators));
+  }
+
+  /// The separators of [text], in order.
+  static List<String> _separatorsOf(String text) => [
+    for (final c in text.split(''))
+      if (_separators.contains(c)) c,
+  ];
+
+  /// The [pieces] of a cell written before escaping, as they are when each
+  /// is 名稱=金額; else each run of pieces up to one ending in =金額 put
+  /// back together with the separators [between] them, its name then
+  /// holding them. Null when the last run ends in no amount.
+  static List<String>? _runs(List<String> pieces, List<String> between) {
+    if (pieces.every(_part.hasMatch)) return pieces;
+    final runs = <String>[];
+    final run = StringBuffer();
+    for (final (i, piece) in pieces.indexed) {
+      run.write(piece);
+      if (_part.hasMatch(piece)) {
+        runs.add(run.toString());
+        run.clear();
+      } else if (i < between.length) {
+        run.write(between[i]);
+      }
+    }
+    return run.isEmpty ? runs : null;
+  }
+
+  static const _separators = ';；';
+  static final _part = RegExp(r'=\s*[\d,.]+\s*$');
 }
 
 /// The kinds a line of the app's CSV can be, each by the word written.
