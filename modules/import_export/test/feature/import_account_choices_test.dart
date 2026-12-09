@@ -149,6 +149,9 @@ void main() {
                 several: false,
                 latest: const {},
                 adding: const {},
+                renamed: null,
+                archived: false,
+                joins: false,
               ),
             ],
             chosen: const {},
@@ -338,5 +341,70 @@ void main() {
     expect(find.text('1250 $homeCode'), findsNothing);
     expect(find.text(ImportPageWords.transferTo('旅費')), findsOneWidget);
     expect(find.text(ImportPageWords.transferTo('trip')), findsNothing);
+  });
+
+  testWidgets('review 123, R123-1: an account renamed in the book is asked '
+      'about by what the book calls it now, it first', (tester) async {
+    const text =
+        '日期,類型,金額,帳戶,分類,帳戶編號\n'
+        '2026-10-01,支出,300,現金,飲食日常,w1\n';
+    _clipboard(tester, () => text);
+    final book = FakeBook(
+      accounts: [Account('w1', '老公現金', AccountKind.cash, 0)],
+    );
+    final tap = await _open(tester, FakeReads(book));
+    await tap(ImportPageWords.paste);
+    expect(
+      find.text(
+        importAccountQuestionWords(
+          '現金',
+          1,
+          1,
+          examples: [_examples.first],
+          renamed: '老公現金',
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tap(
+      importAccountChoiceWords(
+        '老公現金',
+        homeCode,
+        archived: false,
+        about: importAccountLatestWords(null),
+      ),
+    );
+    await tap('匯入 1 筆');
+    expect(book.entries.single.account, 'w1');
+  });
+
+  testWidgets('review 123, R123-6: to add one that joins the one this import '
+      'adds says so, asked and answered', (tester) async {
+    // The file's id is of no id's shape: the account added for it is
+    // made anew each read; a line by hand of its name joins it.
+    const text =
+        '日期,類型,金額,帳戶,分類,帳戶編號\n'
+        '2026-10-01,支出,300,現金,飲食日常,a:b\n'
+        '2026-10-02,支出,500,現金,飲食日常,\n';
+    _clipboard(tester, () => text);
+    final book = FakeBook(
+      accounts: [
+        Account('w1', '現金', AccountKind.cash, 0),
+        Account('w2', '現金', AccountKind.cash, 0),
+      ],
+    );
+    final reads = FakeReads(book);
+    final tap = await _open(tester, reads);
+    await tap(ImportPageWords.paste);
+    // The file's account first: the line by hand's question then joins.
+    await tester.tap(find.text(importAccountAddWords('現金')).first);
+    await tester.pumpAndSettle();
+    final joins = importAccountAddWords('現金', joins: true);
+    expect(find.text(joins), findsOneWidget);
+    await tap(joins);
+    expect(find.text(importAccountChosenWords('現金', joins)), findsOneWidget);
+    await tap('匯入 2 筆');
+    expect(reads.added, ['現金']);
+    expect({for (final e in book.entries) e.account}, hasLength(1));
   });
 }

@@ -147,7 +147,11 @@ void main() {
     });
   });
 
-  test('an id of another book, its name not the same, is read by name', () {
+  // Review 123, R123-1: an id of the book's of another name is most
+  // likely that account renamed; another book's of a like id may be the
+  // book's of the name: which, asked, the id's account first, never one
+  // taken unasked.
+  test('an id of the book, its name not the same, is asked about', () {
     final book = FakeBook(
       accounts: [
         Account('cash', '現金', AccountKind.cash, 0),
@@ -157,7 +161,10 @@ void main() {
     const text =
         '日期,類型,金額,帳戶,分類,帳戶編號\n'
         '2026-10-03,支出,120,郵局,飲食日常,cash\n';
-    final found = _import(book, text);
+    final q = _import(book, text).asking.single;
+    expect([for (final a in q.among) a.id], ['cash', 'x']);
+    expect(q.renamed, '現金');
+    final found = _import(book, text, chosen: {q.key: 'x'});
     expect(_booked(found).values.single, ('x', 120));
   });
 }

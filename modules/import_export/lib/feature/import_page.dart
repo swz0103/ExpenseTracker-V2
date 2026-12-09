@@ -533,6 +533,7 @@ class _ImportPageState extends State<ImportPage> {
               for (final q in found.asking) ...q.among,
             ],
             examples: _askedLines,
+            joining: found.joining,
             // The questions shown are of the file last read: none taken
             // while another is read (review 118, R118-5).
             enabled: _shownWith?.text == _text,

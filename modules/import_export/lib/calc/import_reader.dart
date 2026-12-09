@@ -260,6 +260,11 @@ final class ImportReader {
     }
     if (_currencyRefused(account, currency) case final why?) return why;
     final from = _account(account);
+    // Of a file writing codes, an amount of none is in NT\$: never read
+    // in a foreign account's own (review 123, R123-3).
+    if (currency == null && accounts.codes && from.foreign) {
+      return importUncodedWords(from.name, kept: from.currency);
+    }
     final (value, unreadable) = readCellAmount(
       book,
       cell,
@@ -1025,7 +1030,13 @@ final class ImportReader {
     // 類型 waits (D155).
     final asking = accounts.questions;
     if (asking.isNotEmpty) {
-      yield Import(const [], 0, asking: asking, waiting: _readCount);
+      yield Import(
+        const [],
+        0,
+        asking: asking,
+        joining: accounts.joining,
+        waiting: _readCount,
+      );
       return;
     }
     // The matching, the whole file read (review 105), a step a line:
@@ -1131,6 +1142,7 @@ final class ImportReader {
       untyped: reading != null,
       reading: reading,
       untypedMostlyNegative: reading != null && mostlyNegative,
+      joining: accounts.joining,
       doubtful: {
         for (final e in kept) e.id: ?_doubtful[e.id],
         for (final e in kept)
