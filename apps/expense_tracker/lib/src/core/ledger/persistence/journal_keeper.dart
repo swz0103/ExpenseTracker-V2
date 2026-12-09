@@ -168,6 +168,8 @@ final class JournalKeeper {
       ..clear()
       ..addEntries(ledger.categories.all.map((c) => MapEntry(c.id, c)));
     _start = (ledger.holdings as HoldingRepository).start;
+    // Exception to as-of-today: every refund and trade kept, whatever its
+    // day, is remembered.
     _before.take(ledger.entries.all);
     _then(() => _open(posted), _wantAll, ErrorSteps.journalUpdate);
   }
