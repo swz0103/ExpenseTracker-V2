@@ -199,12 +199,19 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) unawaited(_finish());
       },
-      child: FadeTransition(
-        opacity: _fade,
-        child: LayoutBuilder(
-          builder: (context, box) => AnimatedBuilder(
-            animation: Listenable.merge([_move, _ring]),
-            builder: (context, _) => _layer(box.biggest),
+      // A dialog to a screen reader (A11Y-04): what lies under the dim is
+      // neither read nor pressed, only the card is; from the moment the
+      // tour is laid over the page, before its card has come in, and
+      // outside the fade, which hides what it holds while it is clear
+      // (review 128).
+      child: BlockSemantics(
+        child: FadeTransition(
+          opacity: _fade,
+          child: LayoutBuilder(
+            builder: (context, box) => AnimatedBuilder(
+              animation: Listenable.merge([_fade, _move, _ring]),
+              builder: (context, _) => _layer(box.biggest),
+            ),
           ),
         ),
       ),
@@ -220,43 +227,51 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
     final opacity = moving ? (2 * _t - 1).abs() : 1.0;
     final cardAt = settled ? _to : _from;
     final at = settled ? _index : _index - 1;
-    // A dialog to a screen reader (A11Y-04): what lies under the dim is
-    // neither read nor pressed, only the card is.
-    return BlockSemantics(
-      child: Stack(
-        children: [
-          // A tap on the dim ends the tour; a screen reader has 略過 on
-          // the card for that.
-          Positioned.fill(
-            child: ExcludeSemantics(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => unawaited(_finish()),
-                child: CustomPaint(
-                  painter: _Dim(light, moving ? 0 : _ring.value),
-                ),
+    // Coming up into place as it comes in, at the first stop and at each
+    // new one.
+    final rise = _still
+        ? 0.0
+        : moving
+        ? (settled ? 8 * (1 - opacity) : 0.0)
+        : 8 * (1 - _fade.value);
+    return Stack(
+      children: [
+        // A tap on the dim ends the tour; a screen reader has 略過 on
+        // the card for that.
+        Positioned.fill(
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => unawaited(_finish()),
+              child: CustomPaint(
+                painter: _Dim(light, moving ? 0 : _ring.value),
               ),
             ),
           ),
-          if (_shown)
-            _placed(
-              cardAt,
-              screen,
-              Opacity(
-                opacity: opacity,
+        ),
+        if (_shown)
+          _placed(
+            cardAt,
+            screen,
+            // One card from stop to stop, faded out and in, never left
+            // out of what a screen reader reads: the node a reader is
+            // on, such as 下一步, stays while the light moves, and the
+            // new stop's line is said as it comes (review 128).
+            Opacity(
+              opacity: opacity,
+              alwaysIncludeSemantics: true,
+              child: Transform.translate(
+                offset: Offset(0, rise),
                 child: _Card(
-                  // A new stop's card comes up into place.
-                  key: ValueKey(at),
                   stop: widget.stops[at],
                   last: at == widget.stops.length - 1,
-                  still: _still,
                   onNext: _next,
                   onSkip: () => unawaited(_finish()),
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
@@ -291,17 +306,14 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
 /// the card, not over the page's own buttons at the top right (UX-03).
 class _Card extends StatelessWidget {
   const _Card({
-    super.key,
     required this.stop,
     required this.last,
-    required this.still,
     required this.onNext,
     required this.onSkip,
   });
 
   final TourStop stop;
   final bool last;
-  final bool still;
   final VoidCallback onNext;
   final VoidCallback onSkip;
 
@@ -386,28 +398,13 @@ class _Card extends StatelessWidget {
     // A dialog's own frame: the reader starts here, names it by the
     // stop's line, then reads the line, the small one, 略過 and 下一步 in
     // turn (A11Y-04); a new stop is said as it comes.
-    final framed = Semantics(
+    return Semantics(
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
       label: stop.title,
       liveRegion: true,
       child: card,
-    );
-    if (still) return framed;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      // Exception to motion: not built while motion is off ([still]).
-      duration: Motion.medium3,
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 8 * (1 - t)),
-          child: child,
-        ),
-      ),
-      child: framed,
     );
   }
 
