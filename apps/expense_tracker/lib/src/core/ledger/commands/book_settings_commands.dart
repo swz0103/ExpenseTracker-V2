@@ -1,3 +1,4 @@
+import '../models/auto_fix.dart';
 import '../models/broker_settings.dart';
 import '../persistence/write_batch.dart';
 import '../repositories/book_settings_repository.dart';
@@ -18,6 +19,18 @@ final class BookSettingsCommands {
   void setBroker(BrokerSettings broker) {
     if (!_settings.setBroker(broker)) return;
     _context.keep(WriteBatch(broker: broker));
+    _context.signal();
+    _settings.tell();
+  }
+
+  /// Keeps [fixes] of the book step seen: the person said 看過了 of them
+  /// on 待檢查紀錄 (D161). Nothing worked out rests on whether a fix is
+  /// seen but 待檢查紀錄's list, which is kept against the fixes, so the
+  /// screens are only told.
+  void markSeen(Iterable<AutoFix> fixes) {
+    final marked = _settings.markSeen(fixes);
+    if (marked.isEmpty) return;
+    _context.keep(WriteBatch(seenFixes: marked));
     _context.signal();
     _settings.tell();
   }

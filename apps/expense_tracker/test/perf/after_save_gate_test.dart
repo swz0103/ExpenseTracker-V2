@@ -67,9 +67,11 @@ import '../support/trade_book.dart';
 ///   `dueReminders()` after an ordinary save, every reminder asked for,
 ///   at 100,000 against 3,600, on the books of `recurring` with five
 ///   budgets;
-/// - `review`: 更多's count of 待檢查紀錄 (`ReviewList`) after an
-///   ordinary save (review 112, R112-4: every change mapped every entry
-///   of the book through `BookMapping` again), at 100,000 against 3,600.
+/// - `review`: 更多's red count of 待檢查紀錄 (`ReviewList.count`: the
+///   records to put right not marked 看過了, D161) after an ordinary save
+///   (review 112, R112-4: every change mapped every entry of the book
+///   through `BookMapping` again), at 100,000 against 3,600; 看過了 is
+///   read off the book step's few fixes, never off the entries.
 ///
 /// Each ratio is the median of the runs the contention witness did not
 /// mark (held.dart, `mediansOf`); too few clean runs is INCONCLUSIVE, a
