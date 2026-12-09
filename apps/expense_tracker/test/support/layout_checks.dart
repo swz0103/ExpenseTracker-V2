@@ -1,3 +1,4 @@
+import 'package:design/components.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -11,7 +12,9 @@ import 'places.dart';
 /// large one (412 dp), with the text at 100%, 130% and 150%, and at
 /// Android's own 200% (AndroidTextScaler200), and in dark
 /// at 360 dp: nothing overflows, no words are drawn over other words, and
-/// none are shrunk to fit below six tenths of their size. Words
+/// none are shrunk to fit below six tenths of their size; and from
+/// 150% up, no word is cut short with an ellipsis but secondary words
+/// marked [MayShorten] that a screen reader reads whole ([cutShort]). Words
 /// running into each other, or a block too small for what it holds, is
 /// how a page breaks on a real phone though it looked right at one size.
 ///
@@ -40,6 +43,8 @@ void layoutTests(
         'nothing overflows and no words overlap', (tester) async {
       Shade.dark = dark;
       addTearDown(() => Shade.dark = false);
+      // What is cut short must be read out whole ([cutShort]).
+      final semantics = tester.ensureSemantics();
       final faults = <String>[];
       for (final place in at ?? allPlaces) {
         final name = place.name;
@@ -63,6 +68,14 @@ void layoutTests(
         for (final words in cutOff(tester)) {
           faults.add('$name: 「$words」 cut off by a box too small for it');
         }
+        // With large text a name, a date or a button's word read as
+        // 「飲…」 is a guess: the person who needs the text large reads
+        // by the words (A11Y-01).
+        if (text >= 1.5) {
+          for (final words in cutShort(tester)) {
+            faults.add('$name: 「$words」 cut short with an ellipsis');
+          }
+        }
         for (final words in withoutAppFont(tester)) {
           faults.add('$name: 「$words」 not in the app\'s fonts');
         }
@@ -72,6 +85,7 @@ void layoutTests(
           faults.add('$name: 「$words」 wraps onto a second line');
         }
       }
+      semantics.dispose();
       expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
@@ -225,4 +239,42 @@ List<(String, String)> overlapping(
     }
   }
   return found;
+}
+
+/// Words cut short on screen, with an ellipsis or at their line limit:
+/// with large text a name, a date, a button's word or a page's title
+/// read as 「飲…」 is a guess (A11Y-01). Secondary words marked
+/// [MayShorten] may be cut, if a screen reader reads them whole; all
+/// else counts.
+List<String> cutShort(WidgetTester tester) {
+  final found = <String>[];
+  for (final element in find.byType(RichText).evaluate()) {
+    final route = ModalRoute.of(element);
+    if (route != null && !route.isCurrent) continue;
+    final box = element.renderObject;
+    if (box is! RenderParagraph || !box.hasSize || !box.attached) continue;
+    if (box.overflow == TextOverflow.visible || !box.didExceedMaxLines) {
+      continue;
+    }
+    final words = box.text.toPlainText().trim();
+    if (words.isEmpty) continue;
+    final secondary = element.findAncestorWidgetOfExactType<MayShorten>();
+    if (secondary != null && _readWhole(tester, element, words)) continue;
+    found.add(words);
+  }
+  return found;
+}
+
+/// Whether a screen reader reads [words] whole where [element] is.
+bool _readWhole(WidgetTester tester, Element element, String words) {
+  final SemanticsNode node;
+  try {
+    node = tester.getSemantics(find.byElementPredicate((e) => e == element));
+  } on StateError {
+    return false;
+  }
+  final data = node.getSemanticsData();
+  String plain(String s) => s.replaceAll(RegExp(r'\s'), '');
+  return plain([data.label, data.value, data.hint, data.tooltip].join())
+      .contains(plain(words));
 }

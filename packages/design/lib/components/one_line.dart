@@ -3,10 +3,65 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../type.dart';
+
+/// Secondary words, such as a line of details under a name or the example
+/// in an empty field, that may end in an ellipsis where large text leaves
+/// them no room: a screen reader still reads them whole, and the place
+/// they are about is named in full beside them. A name, a date, a
+/// button's word or a page's title is never one: with large text those go
+/// onto another line or another layout (A11Y-01), and the layout check
+/// fails any of them cut short.
+class MayShorten extends StatelessWidget {
+  const MayShorten({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// Words of a row, such as a name or the line of details under it: on
+/// [lines] lines, cut short with an ellipsis past them, at the standard
+/// sizes; whole, on as many lines as they take, with [largeText], where a
+/// name cut to 「飲…」 is a guess (A11Y-01).
+class WholeText extends StatelessWidget {
+  const WholeText(
+    this.text, {
+    super.key,
+    this.style,
+    this.textAlign,
+    this.lines = 1,
+    this.semanticsLabel,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+  final int lines;
+  final String? semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final whole = largeText(context);
+    return Text(
+      text,
+      style: style,
+      textAlign: textAlign,
+      semanticsLabel: semanticsLabel,
+      maxLines: whole ? null : lines,
+      overflow: whole ? null : TextOverflow.ellipsis,
+    );
+  }
+}
+
 /// Words that stay on one line, never broken onto a second, which reads
 /// badly and makes a block taller than the ones beside it: shrunk to fit
 /// their room down to [least] of their size, and past that cut short with
-/// an ellipsis, so they are never too small to read.
+/// an ellipsis, so they are never too small to read. With [largeText],
+/// past [least] they go onto more lines instead: a name cut to 「飲…」
+/// is a guess (A11Y-01). A figure, such as −1,390 or 52.5%, is never
+/// broken or cut: with large text it shrinks as far as its room needs.
 class OneLine extends StatelessWidget {
   const OneLine(
     this.text, {
@@ -28,19 +83,25 @@ class OneLine extends StatelessWidget {
   /// with its direction in words.
   final String? semanticsLabel;
 
+  /// A figure, as the layout check reads one: digits with their
+  /// separators, a sign and a percent.
+  static final _figure = RegExp(r'^[+\u2212\-]?[\d,]+(\.\d+)?%?$');
+
   @override
   Widget build(BuildContext context) {
+    final figure = _figure.hasMatch(text.trim());
+    final whole = largeText(context) && !figure;
     return _Fit(
       alignment: alignment.resolve(Directionality.of(context)),
-      least: least,
+      least: figure && largeText(context) ? 0 : least,
       child: Text(
         text,
         semanticsLabel: semanticsLabel,
         style: style,
         textAlign: textAlign,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
+        maxLines: whole ? null : 1,
+        softWrap: whole,
+        overflow: whole ? TextOverflow.visible : TextOverflow.ellipsis,
       ),
     );
   }
@@ -66,7 +127,7 @@ class _Fit extends SingleChildRenderObjectWidget {
 
 /// Lays the words out at their full width; when that is wider than the
 /// room, scales them down to fit, or, below [least], lays them out in the
-/// room to end in an ellipsis.
+/// room: to end in an ellipsis, or on more lines with large text.
 class _RenderFit extends RenderProxyBox {
   _RenderFit(this._alignment, this._least);
 
@@ -153,6 +214,27 @@ class _RenderFit extends RenderProxyBox {
 
   @override
   double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _heightAt(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _heightAt(width);
+
+  /// How tall the words are laid out [width] wide: one line, shrunk to
+  /// fit or not, or the lines they take past [least].
+  double _heightAt(double width) {
+    final child = this.child;
+    if (child == null) return 0;
+    final natural = child.getMaxIntrinsicWidth(double.infinity);
+    if (!width.isFinite || natural <= width) {
+      return child.getMaxIntrinsicHeight(natural);
+    }
+    final scale = width / natural;
+    return scale >= _least
+        ? child.getMaxIntrinsicHeight(natural) * scale
+        : child.getMaxIntrinsicHeight(width);
+  }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
