@@ -104,6 +104,10 @@ abstract final class ErrorSteps {
   /// figures, never an amount. Nothing the person sees reads it yet.
   static const journalParity = '分錄比對';
 
+  /// The day the trash goes by (TrashClock, COR-03) could not be kept
+  /// beside the book: it goes by the day kept before, letting go of less.
+  static const trashExpiry = '最近刪除的保留日';
+
   /// The app's own folder could not be found as it started: nothing can
   /// open, the failure page says so.
   static const startFolder = '啟動：帳本資料夾';

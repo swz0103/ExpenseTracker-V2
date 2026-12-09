@@ -30,6 +30,7 @@ import 'repositories/holding_repository.dart';
 import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
 import 'repositories/entry_repository.dart';
+import 'trash_clock.dart';
 import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
@@ -118,6 +119,7 @@ final class Ledger extends ChangeNotifier {
     Map<String, double> rates = const {},
     Map<String, double> sellRates = const {},
     List<Trashed> trash = const [],
+    TrashClock? trashClock,
     Map<String, double> moves = const {},
     DateTime? quotedOn,
     Map<String, DateTime> quoteDays = const {},
@@ -132,6 +134,7 @@ final class Ledger extends ChangeNotifier {
        _drafts = DraftRepository(drafts),
        _settings = BookSettingsRepository(broker: broker, autoFixes: autoFixes),
        _day = today,
+       _trashClock = trashClock ?? (TrashClock()..from(today)),
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(
          rates: rates,
@@ -188,6 +191,9 @@ final class Ledger extends ChangeNotifier {
   /// The day the screens last showed.
   DateTime _day;
 
+  /// The day the trash goes by as it lets go of what it keeps.
+  final TrashClock _trashClock;
+
   /// Tells the screens when the day has changed since they last looked,
   /// as when the app comes back the next morning.
   void checkDay() {
@@ -197,8 +203,9 @@ final class Ledger extends ChangeNotifier {
     // A trade an old book dated later joins the holdings on its day: the
     // stocks of those dated into the new day replayed (review 111, R111-2).
     _holdings.turnDay(_entries, today: now);
-    // What the trash keeps no longer goes, as on opening (D77).
-    entryCommands.expireTrash();
+    // What the trash keeps no longer goes, as on opening (D77), by the
+    // day it believes: not a clock set a year on for a moment (COR-03).
+    entryCommands.expireTrash(from: _trashClock.from(now));
     // What was worked out for yesterday, such as the last statement,
     // is worked out again.
     notifyListeners();

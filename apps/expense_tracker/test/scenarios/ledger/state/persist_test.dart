@@ -467,6 +467,15 @@ void main() {
       final live = await seeded(d, s, count: 80, recurring: false);
       final r = Random(s);
       final deletedOn = <String, int>{};
+      // The app open, its day turning at each midnight: never a jump of
+      // days at once, which is not believed (COR-03).
+      void pass(int days) {
+        for (var day = 0; day < days; day++) {
+          d.clock.advance(const Duration(days: 1));
+          live.checkDay();
+        }
+      }
+
       // delete on day offsets 0..44 after Oct 31 (advancing the clock)
       var offset = 0;
       final pool = [
@@ -476,7 +485,7 @@ void main() {
       for (var i = 0; i < 12; i++) {
         final step = r.nextInt(5);
         offset += step;
-        d.clock.advance(Duration(days: step));
+        pass(step);
         final id = pool[r.nextInt(pool.length)];
         if (deletedOn.containsKey(id)) continue;
         // A purchase goes to the trash with its refunds (D127).
@@ -492,8 +501,7 @@ void main() {
       // the app stays open past midnight to day `end`: the day turning
       // takes out of the trash what it no longer keeps (D77)
       final end = offset + r.nextInt(40);
-      d.clock.advance(Duration(days: end - offset));
-      live.checkDay();
+      pass(end - offset);
       await live.settled;
       final expected = {
         for (final e in deletedOn.entries)
