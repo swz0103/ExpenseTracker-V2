@@ -121,9 +121,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// shared with the screens; only the app's own valuer when not given.
   final ModuleRegistry? _modules;
 
-  /// Whether the journal of postings is kept beside the records and
-  /// checked against them (journal_keeper.dart): as the app opens its
-  /// book; tests that do not look at it leave it out.
+  /// Whether the journal of postings is kept beside the records, checked
+  /// against them and owed each change ([oweJournal]): as the app opens.
   final bool keepsJournal;
 
   /// The journal kept beside the records, when [keepsJournal].
@@ -137,6 +136,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     quiet: _quiet,
     postApart: _postJournalApart,
     fault: journalFaults.call,
+    owed: (after, upTo) => _store.journal.owed(after: after, upTo: upTo),
     modules: _modules,
   );
 
@@ -211,8 +211,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// Which category each id stands for, as the records are read and kept.
   final _refs = CategoryRefs();
 
-  /// The rows set aside the last time the book was opened, in the order
-  /// they are kept.
+  /// The rows set aside as the book was last opened, in the order kept.
   List<QuarantinedRow> get quarantined => _aside.rows;
   final _aside = Quarantine();
 
@@ -649,6 +648,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   void _write(WriteBatch batch, {void Function(RowWriter writer)? also}) {
     final after = <void Function()>[];
     _store.write((w) {
+      if (keepsJournal && !batch.onlyDrafts) oweJournal(w, batch, _store.row);
       for (final _ in _fill(
         batch,
         put: w.put,
