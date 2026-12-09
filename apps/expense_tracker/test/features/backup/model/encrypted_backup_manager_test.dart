@@ -155,6 +155,72 @@ void main() {
     vaultOf(startup).close();
   });
 
+  test('COR-02: the app\'s own weekly backup taken while the clock was a '
+      'year on does not stop the next ones once the clock is put right; '
+      'COR-06: those kept are the newest of days, weeks and months', () async {
+    final startup = startupIn('own-clock');
+    await startup.setUp(password);
+    final store = vaultOf(startup).store;
+    final manager = EncryptedBackupManager(startup, vaultOf(startup));
+    addTearDown(AppClock.reset);
+    void at(DateTime time) => AppClock.use(FixedClock(UtcInstant(time)));
+    var change = 0;
+    void edit() => store.write((w) => w.setMeta('note', ++change));
+    at(DateTime.utc(2027, 10, 3, 4));
+    edit();
+    final ahead = await manager.backUpIfDue();
+    expect(ahead, isNotNull);
+    // Put right: due at once, though the ledger did not change.
+    final right = DateTime.utc(2026, 10, 3, 4);
+    at(right);
+    final first = await manager.backUpIfDue();
+    expect(first, isNotNull);
+    expect(await manager.backUpIfDue(), isNull, reason: 'one a week');
+    // Each week after, once changed.
+    final written = <String>[first!];
+    for (var week = 1; week <= 30; week++) {
+      at(right.add(Duration(days: 7 * week)));
+      expect(await manager.backUpIfDue(), isNull, reason: 'unchanged');
+      edit();
+      written.add((await manager.backUpIfDue())!);
+    }
+    final kept = Directory('${startup.directory.path}/backups')
+        .listSync()
+        .map((f) => f.path)
+        .toSet();
+    // The last seven weeks, then a month apart: one from months back.
+    expect(kept, containsAll(written.reversed.take(7)));
+    expect(kept.length, lessThanOrEqualTo(7 + 4 + 6 + 1));
+    expect(kept, contains(written[12]));
+    expect(kept, isNot(contains(written[22])));
+    vaultOf(startup).close();
+  });
+
+  test('PRF-07: a backup that does not read through to its end lets none '
+      'go and is taken away', () async {
+    final startup = startupIn('own-verify');
+    await startup.setUp(password);
+    final store = vaultOf(startup).store;
+    final manager = EncryptedBackupManager(startup, vaultOf(startup));
+    addTearDown(AppClock.reset);
+    final start = DateTime.utc(2026, 10, 3, 4);
+    AppClock.use(FixedClock(UtcInstant(start)));
+    store.write((w) => w.setMeta('note', 1));
+    final first = (await manager.backUpIfDue())!;
+    AppClock.use(FixedClock(UtcInstant(start.add(const Duration(days: 7)))));
+    store.write((w) => w.setMeta('note', 2));
+    // Every backup written is cut short of its end, as a write the disk
+    // did not keep whole.
+    final cut = await IOOverrides.runZoned(
+      () => manager.backUpIfDue(),
+      createFile: (path) => path.endsWith('.part') ? _Cut(path) : _plain(path),
+    ).then<Object?>((v) => v, onError: (Object e) => e);
+    expect(cut, isA<BackupException>());
+    final kept = Directory('${startup.directory.path}/backups').listSync();
+    expect([for (final f in kept) f.path], [first]);
+    vaultOf(startup).close();
+  });
+
   test('a backup restores on another device', () async {
     final first = startupIn('first');
     final code = await first.setUp(password);
@@ -199,10 +265,8 @@ void main() {
       ),
     );
     await ledger.settled;
-    final weekly = await backupManager.backUpIfDue(
-      every: Duration.zero,
-      keep: 1,
-    );
+    // The same day: the newest of the day stays (COR-06).
+    final weekly = await backupManager.backUpIfDue(every: Duration.zero);
     expect(weekly, isNotNull);
     expect(
       Directory('${first.directory.path}/backups').listSync(),
@@ -506,4 +570,38 @@ final class _Key implements DeviceKeyWrapper {
     if (secret == null) throw StateError('not this device');
     return secret;
   }
+}
+
+/// A file made outside any [IOOverrides].
+File _plain(String path) =>
+    IOOverrides.runWithIOOverrides(() => File(path), _Plain());
+
+final class _Plain extends IOOverrides {}
+
+/// A backup being written whose last bytes never reach the disk: renamed
+/// into place, it is cut short of its end.
+final class _Cut implements File {
+  _Cut(String path) : _file = _plain(path);
+
+  final File _file;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  Future<File> rename(String newPath) async {
+    final bytes = _file.readAsBytesSync();
+    _file.writeAsBytesSync(bytes.sublist(0, bytes.length - 20));
+    return _file.rename(newPath);
+  }
+
+  @override
+  bool existsSync() => _file.existsSync();
+
+  @override
+  void deleteSync({bool recursive = false}) => _file.deleteSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 }
