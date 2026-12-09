@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -12,7 +13,9 @@ import 'package:yaml/yaml.dart';
 ///   latest release's.
 /// - TST-06: the newest five releases are kept for rolling back, and the
 ///   three documents that describe it say the same.
-/// - Every action is pinned to a full commit SHA.
+/// - The release scripts (.github/scripts) are run against a fake `gh`
+///   (review 120 MED-3, LOW-1).
+/// - Every action is pinned to a full commit SHA (review 120 LOW-6).
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));
   String read(String path) => File(p.join(root, path)).readAsStringSync();
@@ -50,38 +53,301 @@ void main() {
   });
 
   test('main refuses a build number not above the latest release\'s, '
-      'before building', () {
+      'before building, with the script the tests below run', () {
     final names = [for (final s in steps('build')) s['name']];
     const check = "The build number is above the latest release's";
     expect(names, contains(check));
     expect(names.indexOf(check), lessThan(names.indexOf('Build the APK')));
     final run = step('build', check)['run'] as String;
     expect(run, contains(r'build=$((BUILD_BASE + GITHUB_RUN_NUMBER))'));
-    expect(run, contains('releases/latest'));
-    expect(run, contains(r'(( build <= latest ))'));
-    expect(run, contains('exit 1'));
+    expect(
+      run,
+      contains(r'bash .github/scripts/build-number-check.sh "$build"'),
+    );
     expect(
       (step('build', check)['env'] as YamlMap)['MAIN'],
       r"${{ github.event_name == 'workflow_run' }}",
     );
   });
 
+  test('publish marks the latest and keeps releases with the scripts the '
+      'tests below run, checked out alone and without credentials', () {
+    final checkout = steps('publish')
+        .singleWhere((s) => '${s['uses']}'.startsWith('actions/checkout@'));
+    final w = checkout['with'] as YamlMap;
+    expect(w['sparse-checkout'], '.github/scripts');
+    expect(w['path'], 'scripts');
+    expect(w['persist-credentials'], isFalse);
+    expect(w['ref'], r'${{ github.event.workflow_run.head_sha }}');
+    final run =
+        step('publish', "Publish the version's release")['run'] as String;
+    expect(
+      run,
+      contains(
+        r'bash scripts/.github/scripts/release-mark.sh "$build" "$tag" '
+        r'"$RUNNER_TEMP/mark"',
+      ),
+    );
+    expect(run, contains(r'"$mark"'));
+  });
+
   test('the newest five releases are kept, their tags never deleted', () {
     final keep = steps('publish').last;
     expect(keep['name'], 'Keep the newest five releases');
     expect((keep['env'] as YamlMap)['KEEP'], 5);
-    final run = keep['run'] as String;
-    expect(run, contains('gh release delete'));
-    expect(run, isNot(contains('--cleanup-tag')));
-    expect(run, isNot(contains('git/refs/tags')));
-    // The latest is never deleted, whatever the order.
-    expect(run, contains(r'if [ "$old" = "$latest" ]; then continue; fi'));
+    expect(keep['run'], 'bash scripts/.github/scripts/keep-releases.sh');
+    final script = read('.github/scripts/keep-releases.sh');
+    expect(script, contains('gh release delete'));
+    expect(script, isNot(contains('--cleanup-tag')));
+    expect(script, isNot(contains('git/refs/tags')));
     // Nothing else deletes a release or a tag.
+    final everything = [
+      source,
+      for (final file in Directory(
+        p.join(root, '.github', 'scripts'),
+      ).listSync().whereType<File>())
+        file.readAsStringSync(),
+    ].join('\n');
     expect(
-      RegExp(r'gh release delete|-X DELETE').allMatches(source),
+      RegExp(r'gh release delete|-X DELETE').allMatches(everything),
       hasLength(1),
     );
   });
+
+  group('MED-3 (review 120): the release scripts, run against a fake gh', () {
+    late Directory temp;
+    late Directory fake;
+
+    setUp(() {
+      temp = Directory.systemTemp.createTempSync('release-scripts-');
+      fake = Directory(p.join(temp.path, 'fake'))..createSync();
+      Directory(p.join(temp.path, 'bin')).createSync();
+      Directory(p.join(temp.path, 'runner')).createSync();
+      final gh = File(p.join(temp.path, 'bin', 'gh'))
+        ..writeAsStringSync(_fakeGh);
+      Process.runSync('chmod', ['+x', gh.path]);
+    });
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    /// The latest release is [tag], with update.json naming [build]
+    /// ([updateJson] false: no update.json on it; [build] null: one that
+    /// names none). Not called: GitHub answers 404 (no release yet).
+    void latest(String tag, {int? build, bool updateJson = true}) {
+      File(p.join(fake.path, 'latest.json')).writeAsStringSync(
+        jsonEncode({
+          'tag_name': tag,
+          'assets': [
+            if (updateJson) {'name': 'update.json'},
+            {'name': 'ExpenseTracker.apk'},
+          ],
+        }),
+      );
+      final file = File(p.join(fake.path, 'assets', tag, 'update.json'));
+      if (file.existsSync()) file.deleteSync();
+      if (!updateJson) return;
+      file
+        ..createSync(recursive: true)
+        ..writeAsStringSync(
+          jsonEncode({'version': tag.substring(1), 'build': ?build}),
+        );
+    }
+
+    /// GitHub fails to answer for the latest release.
+    void latestFails() =>
+        File(p.join(fake.path, 'latest.fail'))
+            .writeAsStringSync('gh: Server Error (HTTP 500)');
+
+    void releases(List<(String, bool)> tags) =>
+        File(p.join(fake.path, 'releases.json')).writeAsStringSync(
+          jsonEncode([
+            for (final (tag, draft) in tags) {'tag_name': tag, 'draft': draft},
+          ]),
+        );
+
+    List<String> calls() {
+      final file = File(p.join(fake.path, 'calls'));
+      return file.existsSync() ? file.readAsLinesSync() : const [];
+    }
+
+    List<String> deleted() => [
+      for (final call in calls())
+        if (call.startsWith('release delete ')) call.split(' ')[2],
+    ];
+
+    ProcessResult run(String script, List<String> args, {bool main = true}) =>
+        Process.runSync(
+          'bash',
+          [p.join(root, '.github', 'scripts', script), ...args],
+          environment: {
+            'PATH':
+                '${p.join(temp.path, 'bin')}:${Platform.environment['PATH']}',
+            'FAKE': fake.path,
+            'GITHUB_REPOSITORY': 'owner/repo',
+            'RUNNER_TEMP': p.join(temp.path, 'runner'),
+            'MAIN': '$main',
+            'BUILD_BASE': '10000',
+            'GITHUB_RUN_NUMBER': '650',
+            'KEEP': '5',
+          },
+        );
+
+    ProcessResult check(int build, {bool main = true}) =>
+        run('build-number-check.sh', ['$build'], main: main);
+
+    /// What release-mark.sh decides for [build]: the flag, or null when
+    /// it failed.
+    String? mark(int build) {
+      final out = p.join(temp.path, 'mark');
+      final result = run('release-mark.sh', ['$build', 'v1.0.0', out]);
+      if (result.exitCode != 0) return null;
+      return File(out).readAsStringSync().trim();
+    }
+
+    group('the build number check', () {
+      test('passes a build above the latest release\'s', () {
+        latest('v0.22.0', build: 478);
+        final result = check(10650);
+        expect(result.exitCode, 0, reason: '${result.stdout}');
+        expect(result.stdout, contains('Build 10650 is above v0.22.0'));
+      });
+
+      test('fails main on a build not above it, equal or below', () {
+        latest('v0.22.0', build: 10650);
+        for (final build in [10650, 10649, 650]) {
+          final result = check(build);
+          expect(result.exitCode, 1, reason: '$build');
+          expect(result.stdout, contains('::error::'));
+          expect(result.stdout, contains('raise BUILD_BASE'));
+        }
+      });
+
+      test('only warns on a pull request or a manual run', () {
+        latest('v0.22.0', build: 10650);
+        final result = check(650, main: false);
+        expect(result.exitCode, 0);
+        expect(result.stdout, contains('::warning::'));
+      });
+
+      test('passes any build with no release yet (404)', () {
+        final result = check(1);
+        expect(result.exitCode, 0);
+        expect(result.stdout, contains('No release yet'));
+      });
+
+      test('fails main when the latest cannot be read; a PR only warns', () {
+        latestFails();
+        expect(check(10650).exitCode, 1);
+        final pr = check(10650, main: false);
+        expect(pr.exitCode, 0);
+        expect(pr.stdout, contains('::warning::'));
+      });
+    });
+
+    group('marking the latest', () {
+      test('marks a newer build the latest, never an older one', () {
+        latest('v0.22.0', build: 10650);
+        expect(mark(10651), '--latest');
+        expect(mark(10650), '--latest=false');
+        expect(mark(478), '--latest=false');
+      });
+
+      test('marks the first release the latest (404)', () {
+        expect(mark(10650), '--latest');
+      });
+
+      test('fails when the latest cannot be read', () {
+        latestFails();
+        expect(mark(10650), isNull);
+      });
+    });
+
+    test('LOW-1: a latest release with no update.json, or one naming no '
+        'build, counts as build 0 in both the check and the mark', () {
+      for (final (updateJson, label) in [
+        (false, 'no update.json'),
+        (true, 'no build in it'),
+      ]) {
+        latest('v0.22.0', updateJson: updateJson);
+        final result = check(10650);
+        expect(result.exitCode, 0, reason: label);
+        expect(result.stdout, contains('taken as build 0'), reason: label);
+        expect(mark(10650), '--latest', reason: label);
+      }
+    });
+
+    group('keeping releases', () {
+      /// Eight releases; in version order v1.0.0 is the newest (a sort by
+      /// text would put v0.9.0 first).
+      const eight = [
+        'v0.9.0',
+        'v0.10.0',
+        'v0.18.0',
+        'v0.19.0',
+        'v0.20.0',
+        'v0.21.0',
+        'v0.22.0',
+        'v1.0.0',
+      ];
+
+      /// [eight], with a draft older than all and a tag not a version.
+      void eightReleases() => releases([
+        ('v0.1.0', true),
+        ('nightly', false),
+        for (final tag in eight) (tag, false),
+      ]);
+
+      test('deletes only those after the fifth newest, by version', () {
+        eightReleases();
+        latest('v1.0.0', build: 10700);
+        final result = run('keep-releases.sh', const []);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        expect(deleted(), unorderedEquals(['v0.18.0', 'v0.10.0', 'v0.9.0']));
+        expect(
+          result.stdout,
+          contains('Kept: v1.0.0 v0.22.0 v0.21.0 v0.20.0 v0.19.0'),
+        );
+      });
+
+      test('never deletes the latest, a draft, or a tag not a version', () {
+        eightReleases();
+        latest('v0.9.0', build: 10600);
+        final result = run('keep-releases.sh', const []);
+        expect(result.exitCode, 0);
+        expect(deleted(), unorderedEquals(['v0.18.0', 'v0.10.0']));
+        for (final kept in ['v0.9.0', 'v0.1.0', 'nightly']) {
+          expect(deleted(), isNot(contains(kept)));
+        }
+      });
+
+      test('deletes no tag: no --cleanup-tag, no refs call', () {
+        eightReleases();
+        latest('v1.0.0', build: 10700);
+        run('keep-releases.sh', const []);
+        expect(calls(), isNotEmpty);
+        for (final call in calls()) {
+          expect(call, isNot(contains('--cleanup-tag')));
+          expect(call, isNot(contains('/refs')));
+          expect(call, isNot(contains('DELETE')));
+        }
+      });
+
+      test('deletes nothing with five or fewer', () {
+        releases([for (final tag in eight.skip(3)) (tag, false)]);
+        latest('v1.0.0', build: 10700);
+        expect(run('keep-releases.sh', const []).exitCode, 0);
+        expect(deleted(), isEmpty);
+      });
+
+      test('deletes nothing when the latest cannot be read', () {
+        eightReleases();
+        latestFails();
+        final result = run('keep-releases.sh', const []);
+        expect(result.exitCode, 0);
+        expect(result.stdout, contains('::warning::'));
+        expect(deleted(), isEmpty);
+      });
+    });
+  }, skip: Platform.isWindows ? 'the release scripts run in bash' : null);
 
   test('the docs say the same about the releases kept', () {
     for (final path in const [
@@ -103,21 +369,94 @@ void main() {
     expect(security, contains('0.22.0 與更早的版本沒有'));
   });
 
-  test('every action of every workflow is pinned to a full commit SHA', () {
+  test('every action of every workflow and composite action is pinned to '
+      'a full commit SHA, steps and reusable workflows alike', () {
     final pinned = RegExp(r'^[^@\s]+@[0-9a-f]{40}$');
-    final files = Directory(p.join(root, '.github', 'workflows'))
+    final github = Directory(p.join(root, '.github'));
+    final workflows = Directory(p.join(github.path, 'workflows'))
         .listSync()
+        .whereType<File>();
+    final actions = Directory(p.join(github.path, 'actions'))
+        .listSync(recursive: true)
         .whereType<File>()
-        .where((f) => f.path.endsWith('.yml') || f.path.endsWith('.yaml'));
-    for (final file in files) {
+        .where((f) => RegExp(r'^action\.ya?ml$').hasMatch(p.basename(f.path)));
+    expect(actions, isNotEmpty);
+    var checked = 0;
+    void pin(Object? uses, String where) {
+      if (uses is! String || uses.startsWith('./')) return;
+      checked++;
+      expect(uses, matches(pinned), reason: where);
+    }
+
+    for (final file in [...workflows, ...actions]) {
+      if (!RegExp(r'\.ya?ml$').hasMatch(file.path)) continue;
       final yaml = loadYaml(file.readAsStringSync()) as YamlMap;
-      for (final job in (yaml['jobs'] as YamlMap).values) {
-        for (final step in ((job as YamlMap)['steps'] as YamlList?) ?? []) {
-          final uses = (step as YamlMap)['uses'];
-          if (uses is! String || uses.startsWith('./')) continue;
-          expect(uses, matches(pinned), reason: p.basename(file.path));
+      final name = p.relative(file.path, from: root);
+      final stepLists = <Object?>[
+        // A composite action's steps.
+        (yaml['runs'] as YamlMap?)?['steps'],
+      ];
+      for (final job in ((yaml['jobs'] as YamlMap?)?.values ?? const [])) {
+        // A job that calls a reusable workflow.
+        pin((job as YamlMap)['uses'], '$name (job)');
+        stepLists.add(job['steps']);
+      }
+      for (final list in stepLists.whereType<YamlList>()) {
+        for (final step in list) {
+          pin((step as YamlMap)['uses'], name);
         }
       }
     }
+    expect(checked, greaterThan(10));
   });
 }
+
+/// A fake `gh` for the release scripts: answers from the files in $FAKE
+/// (latest.json, latest.fail, releases.json, assets/<tag>/update.json),
+/// 404 for anything else asked of the API, and logs every call to
+/// $FAKE/calls.
+const _fakeGh = r'''#!/usr/bin/env bash
+echo "$*" >> "$FAKE/calls"
+if [ "$1" = api ]; then
+  shift
+  jq_expr=''
+  path=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --paginate) ;;
+      --jq) jq_expr="$2"; shift ;;
+      -*) echo "fake gh: unexpected $1" >&2; exit 2 ;;
+      *) path="$1" ;;
+    esac
+    shift
+  done
+  case "$path" in
+    */releases/latest)
+      if [ -f "$FAKE/latest.fail" ]; then cat "$FAKE/latest.fail" >&2; exit 1; fi
+      if [ ! -f "$FAKE/latest.json" ]; then echo 'gh: Not Found (HTTP 404)' >&2; exit 1; fi
+      body="$(cat "$FAKE/latest.json")" ;;
+    */releases)
+      body="$(cat "$FAKE/releases.json")" ;;
+    *) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
+  esac
+  if [ -n "$jq_expr" ]; then jq -r "$jq_expr" <<< "$body"; else echo "$body"; fi
+  exit 0
+fi
+if [ "$1 $2" = 'release download' ]; then
+  tag="$3"
+  dir=''
+  while [ $# -gt 0 ]; do
+    if [ "$1" = --dir ]; then dir="$2"; fi
+    shift
+  done
+  if [ ! -f "$FAKE/assets/$tag/update.json" ]; then
+    echo 'release asset not found' >&2
+    exit 1
+  fi
+  cp "$FAKE/assets/$tag/update.json" "$dir/"
+  exit 0
+fi
+if [ "$1 $2" = 'release delete' ]; then exit 0; fi
+echo "fake gh: unexpected $*" >&2
+exit 2
+''';
