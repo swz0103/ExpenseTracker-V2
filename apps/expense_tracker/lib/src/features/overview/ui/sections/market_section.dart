@@ -157,9 +157,12 @@ class _MarketSectionState extends State<MarketSection> {
         ),
         child: Row(
           children: [
-            // Wider with large text, and the whole name on more lines.
+            // Wider with large text, and the whole name on more lines;
+            // as before at 130% (review 128).
             SizedBox(
-              width: 112 * textGrowth(context).clamp(1.0, 1.4),
+              width: largeText(context)
+                  ? 112 * textGrowth(context).clamp(1.0, 1.4)
+                  : 112,
               child: WholeText(
                 h.name,
                 style: const TextStyle(fontSize: TextSize.small),

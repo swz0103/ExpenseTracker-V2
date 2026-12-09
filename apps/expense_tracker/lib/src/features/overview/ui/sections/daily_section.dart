@@ -392,9 +392,14 @@ class _DayCards extends StatelessWidget {
         ),
       );
     }
-    final scale = textGrowth(context).clamp(1.0, 1.9);
+    // Taller with the text, as before A11Y-01; wider only with large text,
+    // where a name and its amount would else be cut: at 130% the row
+    // shows as many cards as it did (review 128).
+    final growth = textGrowth(context);
+    final large = largeText(context);
+    final scale = large ? growth.clamp(1.0, 1.9) : 1.0;
     return SizedBox(
-      height: 96 * scale,
+      height: 96 * (large ? scale : growth.clamp(1.0, 1.6)),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // Out to the screen's edge, so the row reads as going on.
