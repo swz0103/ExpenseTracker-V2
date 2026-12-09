@@ -13,6 +13,11 @@ final class OneAtATime {
   /// Whether the work is running now.
   bool get running => _running != null;
 
+  /// Done when the runs asked for so far are, failed or not (the one who
+  /// asked hears of a failure); at once when none runs.
+  Future<void> get done =>
+      (_running ?? Future<void>.value()).then((_) {}, onError: (Object _) {});
+
   /// Runs the work, or, while it runs, asks for one more run after it.
   /// Done when the last run asked for so far is.
   Future<void> run() {
