@@ -196,6 +196,31 @@ void main() {
           }
           builds = index.builds;
           whole = false;
+          // A record of no old shape, on no account missing, saved and
+          // taken away: the answers are those given before, the very
+          // lists (review 116, R116-1), and still the whole book's.
+          if (r.nextBool()) {
+            final records = index.records;
+            final moved = index.moved;
+            final plain = entry(
+              newId(),
+              day(1 + r.nextInt(10), 1 + r.nextInt(28)),
+              EntryType.expense,
+              1 + r.nextInt(5000),
+              'bank',
+              category: '飲食',
+            );
+            entries.add(plain);
+            expect(identical(index.records, records), isTrue);
+            expect(identical(index.moved, moved), isTrue);
+            same('$step: plain saved');
+            if (r.nextBool()) {
+              entries.remove(plain);
+              expect(identical(index.records, records), isTrue);
+              same('$step: plain taken away');
+            }
+            expect(index.builds, builds, reason: 'seed $seed, $step: plain');
+          }
         }
       }
       same('last');
@@ -290,5 +315,41 @@ void main() {
       expect(kept.count, afresh.count, reason: 'step $step');
       expect(listed(kept), listed(afresh), reason: 'step $step');
     }
+  });
+
+  test('the fixes of the last days are shown whether or not they are kept '
+      'in the order of their days (review 116, R116-6)', () {
+    ReviewList listOf(List<AutoFix> fixes) => ReviewList.of(
+      Ledger(
+        today: day(10, 4),
+        accounts: awkwardAccounts,
+        categories: awkwardCategories(),
+        entries: [...fitting, ...oldShapes],
+        holdings: const [],
+        budgets: const [],
+        recurring: const [],
+        autoFixes: fixes,
+      ),
+    );
+    List<String> shown(ReviewList list) => [
+      for (final i in list.autoFixed) i.entry.id,
+    ];
+    final recent = AutoFix(
+      entry: 'pay',
+      kind: AutoFixKind.home,
+      on: day(10, 1),
+    );
+    final old = AutoFix(entry: 'lend', kind: AutoFixKind.home, on: day(1, 1));
+    final later = AutoFix(
+      entry: 'shoes',
+      kind: AutoFixKind.home,
+      on: day(10, 2),
+    );
+    // As the book step adds them: the walk stops at the old one.
+    expect(shown(listOf([old, recent, later])), ['shoes', 'pay']);
+    // A clock put back between two runs: the fix before the old one is
+    // still shown.
+    expect(shown(listOf([recent, old, later])), ['shoes', 'pay']);
+    expect(shown(listOf([later, old])), ['shoes']);
   });
 }

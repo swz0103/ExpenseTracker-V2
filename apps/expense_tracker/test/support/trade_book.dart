@@ -16,7 +16,9 @@ final tradeBookToday = DateTime.utc(2026, 10, 4);
 /// that many days after today, as an old book could date them (D70),
 /// among the [size] too. With [clock], the ledger's day is
 /// read from it, so a test can turn it. With [budgets], the book keeps
-/// them.
+/// them. With [foreign], that many of the spending entries are paid from
+/// a US\$ account with no worth at home given: each a record 待檢查紀錄
+/// lists (JRN-01), as an old foreign book keeps thousands.
 Ledger tradeBook({
   int size = 100000,
   int lots = 100,
@@ -24,6 +26,7 @@ Ledger tradeBook({
   int ahead = 0,
   DateTime Function()? clock,
   List<Budget> budgets = const [],
+  int foreign = 0,
 }) {
   final today = tradeBookToday;
   final r = Random(7);
@@ -98,14 +101,15 @@ Ledger tradeBook({
       }
     }
   }
-  for (var i = entries.length; i < size; i++) {
+  final spending = entries.length;
+  for (var i = spending; i < size; i++) {
     entries.add(
       Entry(
         id: 'e$i',
         date: today.subtract(Duration(days: r.nextInt(1000))),
         type: EntryType.expense,
         amount: 30 + r.nextInt(2000),
-        account: 'bank',
+        account: i - spending < foreign ? 'usd' : 'bank',
         category: '飲食',
       ),
     );
@@ -113,7 +117,11 @@ Ledger tradeBook({
   return Ledger(
     today: today,
     clock: clock,
-    accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+    accounts: [
+      const Account('bank', '銀行', AccountKind.bank, 0),
+      if (foreign > 0)
+        const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+    ],
     categories: const [],
     entries: entries,
     holdings: const [],
