@@ -64,13 +64,24 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         if (e is BackgroundWork.Stopped || e is InterruptedException) throw e
     }
 
-    /** The rules the app handed over with the backup; null from an app that handed none. */
+    /**
+     * The rules the app handed over with the backup; null from an app that
+     * handed none. Those of a v2 ready.json keep the app's days, weeks and
+     * months ([BackupPlan.keeping]).
+     */
     private fun handed(json: JSONObject?): BackupPlan.Handed? = try {
         json?.let {
+            fun whole(name: String): Int? = if (it.has(name)) it.getInt(name) else null
+            val (days, weeks, months) = BackupPlan.keeping(
+                whole("keepDays"),
+                whole("keepWeeks"),
+                whole("keepMonths"),
+                whole("keep"),
+            ) ?: return@let null
             BackupPlan.Handed(
-                keepDays = it.getInt("keepDays"),
-                keepWeeks = it.getInt("keepWeeks"),
-                keepMonths = it.getInt("keepMonths"),
+                keepDays = days,
+                keepWeeks = weeks,
+                keepMonths = months,
                 daily = it.getLong("daily"),
                 weekly = it.getLong("weekly"),
                 drive = it.getLong("drive"),
@@ -117,21 +128,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val now = System.currentTimeMillis()
 
         // The last delivery of this ledger the app (in [handed]) or this
-        // job made there; to the folder of [folderId] for the phone.
+        // job made there, of those not after now; to the folder of
+        // [folderId] for the phone.
         fun last(place: String, handed: JSONObject, folderId: String?): Pair<Long?, Int?> {
-            var time = if (handed.isNull("at")) null else handed.optLong("at")
-            var made = if (handed.isNull("revision")) null else handed.optInt("revision")
-            val here = delivered.optJSONObject(place)
-            if (here != null && here.optString("ledger") == ledger &&
-                (folderId == null || here.optString("folder") == folderId)
-            ) {
-                val hereAt = here.getLong("at")
-                if (time == null || hereAt > time) {
-                    time = hereAt
-                    made = here.getInt("revision")
-                }
+            val time = if (handed.isNull("at")) null else handed.optLong("at")
+            val made = if (handed.isNull("revision")) null else handed.optInt("revision")
+            val here = delivered.optJSONObject(place)?.takeIf {
+                it.optString("ledger") == ledger && (folderId == null || it.optString("folder") == folderId)
             }
-            return time to made
+            return BackupPlan.lastOf(now, time, made, here?.getLong("at"), here?.getInt("revision"))
         }
 
         var phoneHas = true
@@ -239,7 +244,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
         val written = FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
-        if (revisionOf(resolver, tree, written) != revision) throw BackupPlan.CopyUnread()
+        BackupPlan.readBack(written, revision, { revisionOf(resolver, tree, it) }) {
+            FolderFiles.delete(resolver, tree, it)
+        }
         val ours = FolderFiles.list(resolver, tree).filter { BackupPlan.isOurs(it["name"] as String, plan) }
         val files = ours.map {
             val id = it["id"] as String

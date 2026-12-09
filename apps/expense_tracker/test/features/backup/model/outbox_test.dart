@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/outbox.dart';
+import 'package:expense_tracker/src/features/backup/model/phone_backup.dart'
+    show BackupFacts;
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -109,6 +111,34 @@ void main() {
     expect(ready()['v'], 3);
     expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
     expect(ready()['file'], '記帳本-1.etbk');
+  });
+
+  test('review 119: a change kept while the backup is written is handed '
+      'over as the revision the backup holds', () async {
+    preferences.phoneFolderSet('content://tree/backups', name: '備份');
+    final BackupFacts facts = (
+      reach: 64,
+      revisionIn: (leading) => int.parse(
+        RegExp(r'^backup (\d+)').firstMatch(utf8.decode(leading))![1]!,
+      ),
+    );
+    final box = Outbox(
+      directory,
+      preferences,
+      write: (folder, {withPhotos = true}) async {
+        folder.createSync(recursive: true);
+        // An edit kept between asking the revision and writing.
+        revision++;
+        return File('${folder.path}/記帳本-$revision.etbk')
+          ..writeAsStringSync('backup $revision');
+      },
+      revision: () => revision,
+      ledger: 'ledger-one',
+      facts: facts,
+      clock: () => now,
+    );
+    expect(await box.prepare(), isTrue);
+    expect(ready()['revision'], 2);
   });
 
   test('a revision every place already holds is not left', () async {

@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/journal_faults.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/problem_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kernel/kernel.dart' show IntentId;
+import 'package:kernel/kernel.dart' show IntentId, MemoryPostingStore;
 import 'package:storage/storage.dart';
 
 /// PRF-06: a phone found full while the journal is posted afresh is told
@@ -83,6 +85,75 @@ void main() {
       store.close();
     },
   );
+
+  test('review 119: a change the journal failed to post holds it: the next '
+      'change kept does not move its mark past the one missing, and the '
+      'next opening posts the book afresh', () async {
+    final today = DateTime.utc(2026, 10, 20);
+    Entry spend(String id, int amount) => Entry(
+      id: id,
+      date: today,
+      type: EntryType.expense,
+      amount: amount,
+      account: 'bank',
+      category: '飲食',
+    );
+    final ledger = Ledger(
+      today: today,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: const [],
+      entries: [spend('a', 100)],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    final store = MemoryPostingStore();
+    var revision = 1;
+    var fails = false;
+    final errors = <Object>[];
+    JournalKeeper keeper() => JournalKeeper(
+      store: store,
+      revision: () => revision,
+      entrySeqs: () => {
+        for (final (i, e) in ledger.entries.all.indexed) e.id: i + 1,
+      },
+      recordOf: (id) {
+        if (fails) throw StateError('disk');
+        return switch (ledger.entries.byId(id)) {
+          final e? => (entry: e, seq: ledger.entries.length),
+          null => null,
+        };
+      },
+      isOpen: () => true,
+      fault: errors.add,
+      compares: false,
+    );
+    final first = keeper()..open(ledger);
+    await first.settled;
+    expect(store.mark, (rules: journalRules, revision: 1));
+    // A change the journal fails to post.
+    ledger.entryCommands.add(spend('b', 200));
+    revision = 2;
+    fails = true;
+    first.kept(WriteBatch(entries: [ledger.entries.byId('b')!]));
+    await first.settled;
+    expect(errors, hasLength(1));
+    // The next change posts well, but the journal lacks the one before.
+    fails = false;
+    ledger.entryCommands.add(spend('c', 300));
+    revision = 3;
+    first.kept(WriteBatch(entries: [ledger.entries.byId('c')!]));
+    await first.settled;
+    expect(store.mark, (rules: journalRules, revision: 1));
+    expect(store.intent(const IntentId('c')), isNull);
+    // The next opening: posted afresh, both changes in it.
+    final again = keeper()..open(ledger);
+    await again.settled;
+    expect(again.lastReplay, isNotNull);
+    expect(store.mark, (rules: journalRules, revision: 3));
+    expect(store.intent(const IntentId('b')), isNotNull);
+    expect(store.intent(const IntentId('c')), isNotNull);
+  });
 
   test('JournalFaults: a full phone holds and tells; other faults do not', () {
     var told = 0;
