@@ -41,6 +41,8 @@ void main() {
       'keepDays': 7,
       'keepWeeks': 4,
       'keepMonths': 6,
+      'fullLines': 2,
+      'mostLines': 8,
       'daily': 86400000, // 24 × 60 × 60 × 1000
       'weekly': 604800000, // 7 × 86,400,000
       'drive': 86400000,

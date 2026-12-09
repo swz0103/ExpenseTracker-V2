@@ -15,6 +15,7 @@ void main() {
   late DateTime now;
   var revision = 1;
   var ledger = 'ledger-one';
+  var ledgerLineage = 'one';
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('phone-backup-');
@@ -23,16 +24,20 @@ void main() {
     now = DateTime(2026, 10, 27, 9);
     revision = 1;
     ledger = 'ledger-one';
+    ledgerLineage = 'one';
   });
   tearDown(() => directory.deleteSync(recursive: true));
 
-  /// What the fake backups say of themselves: `backup 3` holds revision 3.
+  /// What the fake backups say of themselves: `backup 3 B` holds revision
+  /// 3 of lineage B, `backup 3` revision 3, written before backups said
+  /// their lineage.
   final BackupFacts facts = (
     reach: 64,
-    revisionIn: (leading) {
-      final said = RegExp(r'^backup (\d+)$').firstMatch(utf8.decode(leading));
+    markIn: (leading) {
+      final said = RegExp(r'^backup (\d+)(?: (\w+))?$')
+          .firstMatch(utf8.decode(leading));
       if (said == null) throw const FormatException('not a backup');
-      return int.parse(said[1]!);
+      return (revision: int.parse(said[1]!), lineage: said[2]);
     },
   );
 
@@ -41,7 +46,7 @@ void main() {
     preferences,
     withBackup: (use) async {
       final file = File('${directory.path}/backup.etbk')
-        ..writeAsStringSync('backup $revision');
+        ..writeAsStringSync('backup $revision $ledgerLineage');
       await use(file);
     },
     revision: () => revision,
@@ -209,7 +214,7 @@ void main() {
         // An edit kept between asking the revision and writing.
         revision++;
         final file = File('${directory.path}/backup.etbk')
-          ..writeAsStringSync('backup $revision');
+          ..writeAsStringSync('backup $revision $ledgerLineage');
         await use(file);
       },
       revision: () => revision,
@@ -223,6 +228,49 @@ void main() {
     expect(preferences.phoneRevision, 2);
   });
 
+  test('review 122 #6: a folder that gives no id, the copy found by its '
+      'name not reading back: the older backup of that name is not taken '
+      'away', () async {
+    final phone = backup(reads: true);
+    await phone.choose();
+    final name = phone.nameAt(now);
+    expect(folder.files[name], 'backup 1 one');
+    // The second backup in the minute, named apart by the folder, which
+    // does not say so.
+    folder
+      ..keepsBoth = true
+      ..tellsId = false;
+    revision = 2;
+    await expectLater(phone.backUpNow(), throwsA(isA<FolderCopyUnread>()));
+    expect(folder.files[name], 'backup 1 one', reason: 'the older backup kept');
+  });
+
+  test('WP4-B3: a book restored keeps the backups of its history before '
+      'the restore beside its own', () async {
+    final phone = backup(reads: true);
+    await phone.choose();
+    phone.setDaily(true);
+    // A history of a year, daily.
+    for (var day = 1; day <= 365; day++) {
+      now = now.add(const Duration(days: 1));
+      revision++;
+      await phone.backUpIfDue();
+    }
+    final before = {...folder.files.keys};
+    // Restored from an old backup: a new history, its revisions lower.
+    ledgerLineage = 'restored';
+    revision = 40;
+    for (var day = 1; day <= 30; day++) {
+      now = now.add(const Duration(days: 1));
+      revision++;
+      await phone.backUpIfDue();
+    }
+    final kept = {...folder.files.keys};
+    // The history before keeps its newest, and its weeks and months.
+    expect(kept.intersection(before), hasLength(greaterThanOrEqualTo(7)));
+    expect(kept, contains(before.reduce((a, b) => a.compareTo(b) > 0 ? a : b)));
+  });
+
   test('review 119: two backups in one minute, the folder naming the second '
       'apart, each read back as itself', () async {
     folder.keepsBoth = true;
@@ -234,7 +282,7 @@ void main() {
     expect(phone.backedUp, now);
     expect(preferences.phoneRevision, 2);
     // The one of revision 1 is let go, its day having a newer one.
-    expect(folder.files.values, ['backup 2']);
+    expect(folder.files.values, ['backup 2 one']);
   });
 
   test('a folder no longer allowed is a problem, not a crash', () async {

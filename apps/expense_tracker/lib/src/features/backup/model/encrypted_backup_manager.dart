@@ -12,7 +12,7 @@ import '../../../core/platform/startup.dart';
 import 'backup_manager.dart';
 import 'hand_over.dart';
 import 'backup_keeping.dart';
-import 'phone_backup.dart' show BackupFacts, BackupHead;
+import 'phone_backup.dart' show BackupFacts, BackupHead, BackupMark;
 import '../../../core/time/app_clock.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
@@ -122,15 +122,17 @@ final class EncryptedBackupManager implements BackupManager {
   static int _epochIn(List<int> leading) =>
       LedgerBackup.headerOf(leading).backupEpoch;
 
-  /// How a backup's revision is read from its first bytes alone, for those
-  /// in the folder chosen on the phone (`PhoneBackup`).
+  /// How a backup's revision and lineage are read from its first bytes
+  /// alone, for those in the folder chosen on the phone (`PhoneBackup`).
   static const BackupFacts facts = (
     reach: LedgerBackup.headerReach,
-    revisionIn: _revisionIn,
+    markIn: _markIn,
   );
 
-  static int _revisionIn(List<int> leading) =>
-      LedgerBackup.headerOf(leading).revision;
+  static BackupMark _markIn(List<int> leading) {
+    final header = LedgerBackup.headerOf(leading);
+    return (revision: header.revision, lineage: header.lineage);
+  }
 
   /// Writes a backup with the receipt photos where files wait to be handed
   /// over, gives it to [use], then deletes it.
@@ -320,6 +322,7 @@ final class EncryptedBackupManager implements BackupManager {
           item: file,
           revision: header.revision,
           at: header.createdAt,
+          lineage: header.lineage,
         );
         kept.add(backup);
         if (!backup.at.isAfter(now) &&
@@ -329,7 +332,12 @@ final class EncryptedBackupManager implements BackupManager {
       } on Object catch (error, stack) {
         // Unreadable: no backup to wait for, and let go as the others.
         ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
-        kept.add((item: file, revision: null, at: file.lastModifiedSync()));
+        kept.add((
+          item: file,
+          revision: null,
+          at: file.lastModifiedSync(),
+          lineage: null,
+        ));
       }
     }
     final due = BackupRules.due(
@@ -349,10 +357,15 @@ final class EncryptedBackupManager implements BackupManager {
       if (file.existsSync()) await file.delete();
       rethrow;
     }
-    kept.add((item: file, revision: written.revision, at: written.createdAt));
+    kept.add((
+      item: file,
+      revision: written.revision,
+      at: written.createdAt,
+      lineage: written.lineage,
+    ));
     final gone = BackupKeeping.beyond(
       kept,
-      current: written.revision,
+      current: written.lineage,
       kept: (f) => f.path == path,
     );
     for (final old in gone) {

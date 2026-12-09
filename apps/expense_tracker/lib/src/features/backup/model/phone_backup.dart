@@ -37,10 +37,40 @@ typedef FolderFile = ({String id, String name, DateTime modified});
 /// they are not a backup's start). `EncryptedBackupManager.head`.
 typedef BackupHead = ({int reach, int Function(List<int> leading) epochIn});
 
-/// How the ledger's revision a backup holds is read from its first bytes:
-/// how many to read, and the revision they name (throws when they are
-/// not a backup's start). `EncryptedBackupManager.facts`.
-typedef BackupFacts = ({int reach, int Function(List<int> leading) revisionIn});
+/// What a backup's header says of the book it holds: the ledger's
+/// revision, and the history (lineage) of the book, null for one written
+/// before backups carried it (`BackupHeader.lineage`, WP4-B3).
+typedef BackupMark = ({int revision, String? lineage});
+
+/// How a backup's [BackupMark] is read from its first bytes: how many to
+/// read, and what they say (throws when they are not a backup's start).
+/// `EncryptedBackupManager.facts`.
+typedef BackupFacts = ({
+  int reach,
+  BackupMark Function(List<int> leading) markIn,
+});
+
+/// What [file], a backup about to be copied, says in its header, read by
+/// [facts]; null without them, or when it cannot be read (logged as
+/// [step]).
+Future<BackupMark?> markOfFile(
+  BackupFacts? facts,
+  File file, {
+  required String step,
+}) async {
+  if (facts == null) return null;
+  try {
+    final read = await file.open();
+    try {
+      return facts.markIn(await read.read(facts.reach));
+    } finally {
+      await read.close();
+    }
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(step, error, stack);
+    return null;
+  }
+}
 
 /// The backup just written into the phone's folder could not be read
 /// back as the one written (PRF-07): nothing older is let go for it, the
@@ -209,29 +239,34 @@ final class PhoneBackup extends ChangeNotifier {
       }
       _denied = false;
       final at = _clock();
-      var revision = _revision();
+      BackupMark mark = (revision: _revision(), lineage: null);
       final name = nameAt(at);
       String? id;
       await _withBackup((file) async {
         // The revision the backup holds: a change kept since it was asked
         // is in it (review 119).
-        revision = await _revisionIn(file) ?? revision;
+        mark =
+            await markOfFile(_facts, file, step: ErrorSteps.phoneBackup) ??
+            mark;
         id = await _folder.write(uri, file, name);
       });
       final ours = await _ours(uri);
       // Found by the id the folder gave it, not by its name: a second
-      // backup in one minute is named apart (review 119).
+      // backup in one minute is named apart (review 119). A folder that
+      // gives no id (none on Android) has it found by its name, and a
+      // copy found so that does not read back is not taken away: it may
+      // be an older backup of that name (review 122 #6).
       final written = ours
           .where((f) => id == null ? f.name == name : f.id == id)
           .firstOrNull;
-      if (written == null || !await _readsBack(uri, written, revision)) {
+      if (written == null || !await _readsBack(uri, written, mark)) {
         // Taken away: tried again, it never leaves copy after copy.
-        await _dropUnread(uri, written?.id ?? id);
+        await _dropUnread(uri, id);
         throw const FolderCopyUnread();
       }
-      _preferences.phoneBackup(at, revision);
+      _preferences.phoneBackup(at, mark.revision);
       _problem = null;
-      await _prune(uri, ours, written.id, revision);
+      await _prune(uri, ours, written.id, mark);
     } finally {
       _busy = false;
       notifyListeners();
@@ -292,10 +327,14 @@ final class PhoneBackup extends ChangeNotifier {
         file,
   ]..sort((a, b) => b.name.compareTo(a.name));
 
-  /// Whether the backup just [written] reads back as one of [revision]
-  /// (PRF-07); without [_facts], it is taken as written.
-  Future<bool> _readsBack(String uri, FolderFile written, int revision) async =>
-      _facts == null || await _revisionOf(uri, written) == revision;
+  /// Whether the backup just [written] reads back as the one of [mark]
+  /// (PRF-07): its revision, of its lineage; without [_facts], it is taken
+  /// as written.
+  Future<bool> _readsBack(
+    String uri,
+    FolderFile written,
+    BackupMark mark,
+  ) async => _facts == null || await _markOf(uri, written) == mark;
 
   /// Takes away the copy [id] that did not read back; one that cannot be
   /// taken away is logged, the backup still said not to have worked.
@@ -308,30 +347,12 @@ final class PhoneBackup extends ChangeNotifier {
     }
   }
 
-  /// The revision the backup [file], about to be copied, names in its
-  /// header; null without [_facts] or when it cannot be read.
-  Future<int?> _revisionIn(File file) async {
+  /// What [file]'s header says; null when it cannot be read.
+  Future<BackupMark?> _markOf(String uri, FolderFile file) async {
     final facts = _facts;
     if (facts == null) return null;
     try {
-      final read = await file.open();
-      try {
-        return facts.revisionIn(await read.read(facts.reach));
-      } finally {
-        await read.close();
-      }
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
-      return null;
-    }
-  }
-
-  /// The revision [file]'s header names; null when it cannot be read.
-  Future<int?> _revisionOf(String uri, FolderFile file) async {
-    final facts = _facts;
-    if (facts == null) return null;
-    try {
-      return facts.revisionIn(await _folder.head(uri, file.id, facts.reach));
+      return facts.markIn(await _folder.head(uri, file.id, facts.reach));
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
       return null;
@@ -352,27 +373,27 @@ final class PhoneBackup extends ChangeNotifier {
 
   /// Deletes this ledger's backups, [ours], beyond those kept
   /// ([BackupKeeping]), never the one just written, [written], of
-  /// [revision]; other files in the folder, another ledger's backups
-  /// among them, are never touched.
+  /// [mark]; other files in the folder, another ledger's backups among
+  /// them, are never touched.
   Future<void> _prune(
     String uri,
     List<FolderFile> ours,
     String written,
-    int revision,
+    BackupMark mark,
   ) async {
-    final seen = <KeptBackup<FolderFile>>[
-      for (final file in ours)
-        (
-          item: file,
-          revision: file.id == written
-              ? revision
-              : await _revisionOf(uri, file),
-          at: _takenAt(file),
-        ),
-    ];
+    final seen = <KeptBackup<FolderFile>>[];
+    for (final file in ours) {
+      final read = file.id == written ? mark : await _markOf(uri, file);
+      seen.add((
+        item: file,
+        revision: read?.revision,
+        at: _takenAt(file),
+        lineage: read?.lineage,
+      ));
+    }
     final gone = BackupKeeping.beyond(
       seen,
-      current: revision,
+      current: mark.lineage,
       kept: (file) => file.id == written,
     );
     for (final old in gone) {

@@ -4,6 +4,7 @@ import 'dart:math' show max;
 import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 
+import '../ledger_backup/book_lineage.dart';
 import '../problems.dart';
 
 /// An unlocked ledger: its keys and its open database.
@@ -325,7 +326,13 @@ final class LedgerVault {
     await _replace(keys, (staging) async {
       await fill(staging);
       final from = max(staging.revision, max(revisionBefore, replaced));
-      staging.write((w) => w.continueRevision(from));
+      // A new history: the backups of the book restored over, and of the
+      // book on another phone, are never taken for older ones of this
+      // (WP4-B3).
+      staging.write((w) {
+        w.continueRevision(from);
+        w.setMeta(BookLineage.key, BookLineage.fresh());
+      });
       if (current != null && !_sameKey(current, keys)) {
         await _sealAgain(current, keys, keepStaged: true);
       }
@@ -386,6 +393,13 @@ final class LedgerVault {
       if (open.store.meta(EncryptedDatabase.bookVersionKey) case final book?) {
         staging.write(
           (w) => w.setMeta(EncryptedDatabase.bookVersionKey, book),
+          counts: false,
+        );
+      }
+      // The same book going on: the same history ([BookLineage]).
+      if (open.store.meta(BookLineage.key) case final lineage?) {
+        staging.write(
+          (w) => w.setMeta(BookLineage.key, lineage),
           counts: false,
         );
       }

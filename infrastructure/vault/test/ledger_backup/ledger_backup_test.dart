@@ -159,6 +159,29 @@ void main() {
     expect(await again.open('a.etr', sealed), [1, 2, 3, 4]);
   });
 
+  test('WP4-B3: a backup carries the book\'s lineage at the end of its id, '
+      'so the header keeps its keys', () async {
+    expect(source.meta(BookLineage.key), isNull);
+    final first = await LedgerBackup.readHeader(await backup());
+    // Given with the first backup, and kept for the next.
+    final kept = source.meta(BookLineage.key)!;
+    expect(first.lineage, kept.toRadixString(36));
+    final revision = source.revision;
+    final file = await backup();
+    expect(source.revision, revision, reason: 'not counted as a change');
+    final header = await LedgerBackup.readHeader(file);
+    expect(header.lineage, kept.toRadixString(36));
+    expect(header.backupId, startsWith('b-'));
+    expect(header.toJson().keys, isNot(contains('lineage')));
+    // A restore takes none with it: the vault gives the book a new one.
+    final restored = await restore(file);
+    expect(restored.meta(BookLineage.key), isNull);
+    expect(BookLineage.inId('0190c1d2-aaaa-7bbb-8ccc-123456789abc'), isNull);
+    expect(BookLineage.inId('x~ABC'), isNull);
+    expect(BookLineage.inId('x~1z'), '1z');
+    expect(BookLineage.fresh(), inInclusiveRange(0, (1 << 48) - 1));
+  });
+
   test('a backup restores the same records, in order', () async {
     final file = await backup();
     final header = await LedgerBackup.readHeader(file);

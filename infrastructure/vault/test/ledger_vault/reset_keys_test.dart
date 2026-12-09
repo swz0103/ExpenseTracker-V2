@@ -77,6 +77,21 @@ void main() {
     expect(await opened.store.readApart(_versions), versionsBefore);
   });
 
+  test(
+    'WP4-B3: a reset keeps the book\'s lineage: the same book goes on',
+    () async {
+      final (vault, _) = await ledger('lineage');
+      final open = await vault.unlockWithPassword(password);
+      BookLineage.ensure(open.store);
+      final lineage = open.store.meta(BookLineage.key);
+      expect(lineage, isNotNull);
+      final reset = await open.keys.reset(password: password);
+      final opened = await vault.resetKeys(open, reset.unlocked);
+      addTearDown(opened.close);
+      expect(opened.store.meta(BookLineage.key), lineage);
+    },
+  );
+
   test('a reset moves the revision on from the ledger\'s, never back to '
       'the start (review 26)', () async {
     final (vault, _) = await ledger('revision');

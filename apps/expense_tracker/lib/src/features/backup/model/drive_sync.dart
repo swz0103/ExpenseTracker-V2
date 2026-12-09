@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/backup_messages.dart';
 import 'backup_settings.dart';
 import 'drive_backup.dart';
+import 'phone_backup.dart' show BackupFacts, markOfFile;
 import '../../../core/time/app_clock.dart';
 import 'backup_rules.dart';
 
@@ -23,6 +25,7 @@ final class DriveSync extends ChangeNotifier {
     required this._ledger,
     this._epoch,
     this._unmetered,
+    this._facts,
     DateTime Function()? clock,
   }) : _clock = clock ?? AppClock.now;
 
@@ -42,6 +45,11 @@ final class DriveSync extends ChangeNotifier {
   /// The backup key epoch the backups are sealed with now, marking each
   /// on Drive so those of keys since replaced can be found (D15).
   final int Function()? _epoch;
+
+  /// How a backup tells the lineage of the book it holds, marked on
+  /// Drive with it so each lineage's newest is kept there (WP4-B3). None
+  /// (as in tests of other things): marked with none.
+  final BackupFacts? _facts;
 
   /// Whether the phone is on Wi-Fi: a backup with the photos carries
   /// every one, so it waits for one rather than spend mobile data.
@@ -155,13 +163,19 @@ final class DriveSync extends ChangeNotifier {
     notifyListeners();
     try {
       final revision = _revision();
-      await _withBackup((file) {
+      await _withBackup((file) async {
         _stage = DriveStage.uploading;
         notifyListeners();
+        final mark = await markOfFile(
+          _facts,
+          file,
+          step: ErrorSteps.driveBackup,
+        );
         return _drive.upload(
           file,
           ledger: _ledger,
           epoch: _epoch?.call(),
+          lineage: mark?.lineage,
           interactive: interactive,
         );
       }, withPhotos: photos);

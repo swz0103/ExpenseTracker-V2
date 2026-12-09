@@ -19,6 +19,12 @@ abstract final class BackupRules {
   static const keepWeeks = BackupKeeping.weeks;
   static const keepMonths = BackupKeeping.months;
 
+  /// How many histories (lineages) of the book keep days, weeks and
+  /// months of their own, and how many at least their newest
+  /// ([BackupKeeping], WP4-B3).
+  static const keepFullLines = BackupKeeping.fullLines;
+  static const keepMostLines = BackupKeeping.mostLines;
+
   /// The two rhythms the person chooses between for the phone's folder;
   /// the app's own backups are weekly and Drive's daily.
   static const daily = Duration(days: 1);
@@ -106,6 +112,8 @@ abstract final class BackupRules {
     'keepDays': keepDays,
     'keepWeeks': keepWeeks,
     'keepMonths': keepMonths,
+    'fullLines': keepFullLines,
+    'mostLines': keepMostLines,
     'daily': daily.inMilliseconds,
     'weekly': weekly.inMilliseconds,
     'drive': drive.inMilliseconds,
