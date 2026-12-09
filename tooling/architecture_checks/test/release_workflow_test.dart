@@ -374,6 +374,170 @@ void main() {
       });
     });
 
+    group('MED-1 (review 127): the highest build of the latest and every '
+        'other release kept, even when the latest names one', () {
+      test('rolled back to v0.30.0 (10700) with v0.31.0 (10750) kept: '
+          '10710 fails main, naming v0.31.0, and is not marked the '
+          'latest', () {
+        latest('v0.30.0', build: 10700);
+        kept('v0.30.0', {'v0.31.0': 10750, 'v0.29.0': 10650});
+        final result = check(10710);
+        expect(result.exitCode, 1, reason: '${result.stdout}');
+        expect(result.stdout, contains('::error::'));
+        // The number to raise BUILD_BASE above, not the latest's.
+        expect(result.stdout, contains("v0.31.0's build 10750"));
+        expect(result.stdout, contains('raise BUILD_BASE'));
+        expect(mark(10710), '--latest=false');
+        expect(mark(10750), '--latest=false');
+        final above = check(10751);
+        expect(above.exitCode, 0, reason: '${above.stdout}');
+        expect(above.stdout, contains("v0.31.0's build 10750"));
+        expect(mark(10751), '--latest');
+      });
+
+      test('the latest the highest: compared with it, as before', () {
+        latest('v0.31.0', build: 10750);
+        kept('v0.31.0', {'v0.30.0': 10700});
+        expect(check(10750).exitCode, 1);
+        final above = check(10751);
+        expect(above.exitCode, 0);
+        expect(above.stdout, contains("v0.31.0's build 10750"));
+        expect(mark(10751), '--latest');
+      });
+
+      test('a draft is not counted, nor a tag not a version', () {
+        latest('v0.30.0', build: 10700);
+        File(p.join(fake.path, 'releases.json')).writeAsStringSync(
+          jsonEncode([
+            for (final (tag, draft) in [('v0.33.0', true), ('nightly', false)])
+              {
+                'tag_name': tag,
+                'draft': draft,
+                'assets': [
+                  {'name': 'update.json'},
+                ],
+              },
+          ]),
+        );
+        for (final tag in ['v0.33.0', 'nightly']) {
+          File(p.join(fake.path, 'assets', tag, 'update.json'))
+            ..createSync(recursive: true)
+            ..writeAsStringSync(jsonEncode({'build': 99999}));
+        }
+        expect(check(10701).exitCode, 0);
+        expect(mark(10701), '--latest');
+      });
+
+      test('a kept release that cannot be read fails like the latest', () {
+        latest('v0.30.0', build: 10700);
+        kept('v0.30.0', {'v0.31.0': 10750});
+        File(p.join(fake.path, 'assets', 'v0.31.0', 'update.json'))
+            .deleteSync();
+        expect(check(10751).exitCode, 1);
+        expect(mark(10751), isNull);
+      });
+    });
+
+    group('MED-2 (review 127): a draft a failed publish left is finished '
+        'by the re-run', () {
+      /// The release [tag] as `gh release view` answers it.
+      void view(String tag, {required bool draft, required bool apk}) =>
+          File(p.join(fake.path, 'view', '$tag.json'))
+            ..createSync(recursive: true)
+            ..writeAsStringSync(
+              jsonEncode({
+                'isDraft': draft,
+                'assets': [
+                  {'name': 'update.json'},
+                  if (apk) {'name': 'ExpenseTracker-1.0.0.apk'},
+                ],
+              }),
+            );
+
+      int released() => run('already-released.sh', [
+        'v1.0.0',
+        'ExpenseTracker-1.0.0.apk',
+      ]).exitCode;
+
+      test('only a release that is not a draft, with the APK, is '
+          'released', () {
+        expect(released(), 1, reason: 'no release');
+        view('v1.0.0', draft: true, apk: true);
+        expect(released(), 1, reason: 'a draft with the APK');
+        view('v1.0.0', draft: false, apk: false);
+        expect(released(), 1, reason: 'published, no APK');
+        view('v1.0.0', draft: false, apk: true);
+        expect(released(), 0);
+      });
+
+      /// Runs the publish step's script as android.yml has it, with the
+      /// scripts checked out where `publish` checks them out.
+      ProcessResult publish() {
+        final work = Directory(p.join(temp.path, 'work'))..createSync();
+        final link = Link(p.join(work.path, 'scripts', '.github'));
+        if (!link.existsSync()) {
+          link.createSync(p.join(root, '.github'), recursive: true);
+        }
+        final apk = Directory(p.join(temp.path, 'runner', 'apk'))
+          ..createSync(recursive: true);
+        File(p.join(apk.path, 'ExpenseTracker.apk')).writeAsStringSync('apk');
+        File(p.join(apk.path, 'test-ledger.etbk')).writeAsStringSync('book');
+        File(p.join(apk.path, 'update.json')).writeAsStringSync(
+          jsonEncode({
+            'version': '1.0.0',
+            'build': 10700,
+            'notes': ['新的'],
+          }),
+        );
+        final script =
+            step('publish', "Publish the version's release")['run'] as String;
+        return Process.runSync(
+          'bash',
+          ['-c', script],
+          workingDirectory: work.path,
+          environment: {
+            'PATH':
+                '${p.join(temp.path, 'bin')}:${Platform.environment['PATH']}',
+            'FAKE': fake.path,
+            'GITHUB_REPOSITORY': 'owner/repo',
+            'RUNNER_TEMP': p.join(temp.path, 'runner'),
+            'VERSION': '1.0.0',
+            'SOURCE_SHA': 'abcdef0123456789',
+          },
+        );
+      }
+
+      test('the re-run uploads to the draft, marks it and makes it '
+          'public', () {
+        latest('v0.22.0', build: 10650);
+        view('v1.0.0', draft: true, apk: true);
+        final result = publish();
+        expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
+        expect(result.stdout, isNot(contains('already released')));
+        final made = calls();
+        expect(made.where((c) => c.startsWith('release create')), isEmpty);
+        expect(made.any((c) => c.startsWith('release upload v1.0.0')), isTrue);
+        expect(
+          made.where((c) => c.startsWith('release edit v1.0.0')).single,
+          allOf(contains('--draft=false'), contains('--latest')),
+        );
+      });
+
+      test('a release already public is left as it is', () {
+        latest('v0.22.0', build: 10650);
+        view('v1.0.0', draft: false, apk: true);
+        final result = publish();
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        expect(result.stdout, contains('already released'));
+        expect(
+          calls().where(
+            (c) => RegExp(r'^release (create|upload|edit)').hasMatch(c),
+          ),
+          isEmpty,
+        );
+      });
+    });
+
     group('LOW-1 (review 124): a build is read in base 10', () {
       test('leading zeros are not octal', () {
         latest('v0.22.0', build: '010700');
@@ -576,7 +740,8 @@ void main() {
 
 /// A fake `gh` for the release scripts: answers from the files in $FAKE
 /// (latest.json, latest.fail, releases.json, releases.fail,
-/// assets/<tag>/update.json),
+/// assets/<tag>/update.json, view/<tag>.json for `release view`; create,
+/// upload and edit only logged),
 /// 404 for anything else asked of the API, and logs every call to
 /// $FAKE/calls.
 const _fakeGh = r'''#!/usr/bin/env bash
@@ -621,7 +786,21 @@ if [ "$1 $2" = 'release download' ]; then
   cp "$FAKE/assets/$tag/update.json" "$dir/"
   exit 0
 fi
-if [ "$1 $2" = 'release delete' ]; then exit 0; fi
+if [ "$1 $2" = 'release view' ]; then
+  tag="$3"
+  jq_expr=''
+  shift 3
+  while [ $# -gt 0 ]; do
+    if [ "$1" = --jq ]; then jq_expr="$2"; shift; fi
+    shift
+  done
+  if [ ! -f "$FAKE/view/$tag.json" ]; then echo 'release not found' >&2; exit 1; fi
+  if [ -n "$jq_expr" ]; then jq -r "$jq_expr" "$FAKE/view/$tag.json"; else cat "$FAKE/view/$tag.json"; fi
+  exit 0
+fi
+case "$1 $2" in
+  'release delete'|'release create'|'release upload'|'release edit') exit 0 ;;
+esac
 echo "fake gh: unexpected $*" >&2
 exit 2
 ''';

@@ -244,8 +244,16 @@ void main() {
     // whole combined work.
     expect(chinese, isNot(contains('依該程式庫各自的授權條款傳遞')));
     expect(chinese, contains('其中該程式庫的部分依其各自的授權條款'));
-    expect(chinese, contains('仍須包含本程式自己的原始碼'));
     expect(english, contains('shall include the source code of the covered'));
+    // Review 127 LOW-3: the covered work's source, as the English says,
+    // not narrowed to the Program's own (a modified version's changes
+    // are covered work too).
+    expect(chinese, isNot(contains('也就是')));
+    expect(chinese, isNot(contains('本程式自己的原始碼')));
+    expect(
+      File('assets/licenses/Google-terms.txt').readAsStringSync(),
+      isNot(contains("the app's own")),
+    );
     // Review 124 LOW-6: the Chinese says what the English says. One
     // condition, modifying by linking or combining, of the Program or any
     // covered work; the libraries' own licensed parts; and Play services
