@@ -69,6 +69,26 @@ final class TrashRepository implements TrashReader {
     return changed;
   }
 
+  /// Keeps each entry deleted after [day] as deleted on [day], in its
+  /// place; those changed.
+  List<Trashed> redate(DateTime day) {
+    final changed = <Trashed>[];
+    for (final (i, t) in _items.indexed) {
+      if (!t.on.isAfter(day)) continue;
+      changed.add(
+        _items[i] = Trashed(
+          t.entry,
+          day,
+          order: t.order,
+          letGo: t.letGo,
+          spentOn: t.spentOn,
+        ),
+      );
+    }
+    if (changed.isNotEmpty) _items.sort(trashOrder);
+    return changed;
+  }
+
   /// Whether the entry [id] is in the trash.
   bool holds(String id) => _items.any((t) => t.entry.id == id);
 
