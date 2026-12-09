@@ -44,7 +44,8 @@
 - `whats_new.txt`（三行以內，給使用者看）與 CHANGELOG 一節。
 - 次版號以上留一份它寫出的帳本與備份（ADR-0010）；修訂版不用。
 - CI 第一次發布時打上標籤 `v<版號>` 並建立同名的 release，放 `ExpenseTracker-<版號>.apk`、`update.json` 與測試帳本；App 從 `releases/latest` 找更新（[android.md](../android.md)）。
-- GitHub 上只留最新一版的 release 與標籤：新版公開後，舊的連同標籤刪掉。
+- GitHub 上保留最近 5 個 release（依版號，各自連同 APK），新版出問題時可以退回；更早的 release 由發布流程刪掉，標籤全部保留（2026-12-09 改：原本只留最新一版，無法退回，且與 android.md、development.md 矛盾，TST-06）。
+- 版本號（versionCode，`update.json` 的 `build`）是固定基數 `BUILD_BASE` 加工作流程的執行次數，發布前確認大於最新 release 的（2026-12-09 起，SEC-06）。
 
 ### 例子
 
