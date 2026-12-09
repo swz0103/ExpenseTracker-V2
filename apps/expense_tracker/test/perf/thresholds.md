@@ -90,6 +90,21 @@ frame slower moves the median as it moved the one sample, so what the gate
 caught it still catches; what it no longer fails on is one slow frame among
 seven. Lower the limits once a few runs give the medians.
 
+Run 48399466045 (761696c, after WP4-D) failed with a median of 4.244 ms
+> 4, against 2.218 ms at 626c24b. It was a slow runner, not slower code:
+every figure of that run rose, frames WP4-D does not touch among them
+(`reports` scroll 0.32 → 1.07 ms, `overview_scroll` 0.32 → 0.86 ms,
+`save` raster 6.3 → 9.5 ms), as in the earlier slow runs without WP4-D
+(5deac56, eb7bd9d, 17fa2ae: `save` 2.9–3.6 ms with `reports` 0.8–1.0 ms),
+and the witness, which compares the host with itself, cannot see an
+emulator that is slow throughout. The host count of the same save frame
+(3,600 bench entries, 紀錄 reached as the bench reaches it) was the same
+before and after: 775 widgets built, no words measured again, one render
+object more laid out (A11Y-02's block around the balance card). That
+count is now gated on every change (`save_frame_gate_test.dart`), so a
+change that makes the save frame do more fails on the host, whatever the
+emulator gives.
+
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory
 278 / 348 / 525 MiB.

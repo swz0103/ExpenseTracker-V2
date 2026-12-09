@@ -84,7 +84,8 @@
 | 日期區間、時間 | `pickDateRange`、`pickTime` | `time_panels.dart` |
 | 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton` | `components/buttons.dart` |
 | 不換行的短字 | `OneLine` | `components/one_line.dart` |
-| 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText`；可截斷的次要說明 `MayShorten` | `components/one_line.dart` |
+| 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText` | `components/one_line.dart` |
+| 會換行的句子裡有數字或日期（大字級不把數字斷開） | `KeepFigures` 包住 `Text`／`Text.rich` | `components/one_line.dart` |
 | 報價列、空狀態、⋯ 選單 | `QuoteBoard`、`EmptyState`、`DotsMenu` | `components/boards.dart` |
 | 圖示 | `GlyphIcon`；卡片與色塊用方形 `SquareIcon`，清單列與選單用圓形 `RoundIcon`；新圖示加在 `tool/glyphs.py` 再產生 | `glyphs.dart`、`components/marks.dart` |
 | 小標記 | `Pill`、`LegendKey` | `components/marks.dart` |
@@ -96,10 +97,12 @@
 ## 版面規則
 
 - 每一頁在 320／360／412 dp、字級 100／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）。
-- 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）在大字級（`largeText`，150% 以上）不得被省略號截斷：`OneLine` 縮到 75% 仍放不下就換行、`WholeText` 換行、輸入框提示字給 `hintMaxLines: hintLines(context)`；排不下就換排法（記一筆的分類改兩欄清單、帳戶與日期上下各一整列、帳戶選單一個一列）。只有包在 `MayShorten` 裡、螢幕閱讀器念得到全文的次要說明可以截斷。版面測試的 `cutShort` 檢查（A11Y-01）。
+- 數字（連同正負號與幣別，如 −1,250、NT$1,250、USD 1,250.00、52.5%）與日期（2025/3/12、3/15）是不可拆的一塊（`Unbroken`）：大字級時 `OneLine`、`WholeText`、`KeepFigures` 只在數字之間換行，整句縮到最寬的那塊放得下為止，絕不從數字中間斷開。縮到六成以下才放得下時，版面測試會抓到，要換排法（金額移到名稱下面、兩欄改一欄）。版面測試的 `wrapped` 以每個字的中線分行，檢查每段數字與日期，含句中與帶幣別的（review 128）。
+- 130% 與 100% 同一個排法，只是字大：為了大字級加寬、加高的區塊只在 `largeText`（150% 以上）才改（review 128）。
+- 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）在大字級（`largeText`，150% 以上）不得被省略號截斷：`OneLine` 縮到 75% 仍放不下就換行、`WholeText` 換行、輸入框提示字給 `hintMaxLines: hintLines(context)`；排不下就換排法（記一筆的分類改兩欄清單、帳戶與日期上下各一整列、帳戶選單一個一列）。版面測試的 `cutShort` 檢查（A11Y-01）：以…截斷、超過行數，或不換行的字被外框裁掉（`softWrap: false` 配 clip／fade）都算。
 - 放不下時先換排法（上下排、移到下一行，`wordsWidth` 量得出放不放得下），不要縮小；只差一點的短數字（月份、日期、按鍵）才用 `FittedBox` 縮一點。
 - 並排的數字卡（`CardRow`、`CardGrid`）給 `fit: FigureFit(...)`：數字要縮超過一成才放得下時，改成一張一列（D160）；報表分類方塊放不下時，把更多分類併進「其他」，不把方塊拉高（D160）。`test/rules/layout_large_amounts_test.dart` 用八、九位數的帳本檢查。
-- 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容（A11Y-02）。蓋住整個畫面的層（導覽）用 `BlockSemantics`，底下不被念到，卡片標 `scopesRoute`／`namesRoute`（A11Y-04）。
+- 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容（A11Y-02）。蓋住整個畫面的層（導覽）用 `BlockSemantics`，從蓋上那一刻起（卡片還沒出現、淡入時）底下就不被念到，卡片標 `scopesRoute`／`namesRoute`（A11Y-04）；換站時同一張卡淡出淡入、一直留在閱讀器念的內容裡，閱讀器停在「下一步」不會失去位置（review 128）。
 - 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱（`accessibility_test`）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`）。
 - 標題固定在上；內容放得下（只差底部留白）時頁面不能拖。
 - 金額欄整列點了開計算機；開關整列可點。
