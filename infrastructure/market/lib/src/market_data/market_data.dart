@@ -733,8 +733,20 @@ const _noDataWords = '沒有符合條件的資料';
 /// (D95), and a close is fetched on it (review 52 #6).
 BusinessDate marketDate(DateTime instant) => _taipeiDate(instant);
 
+/// Taipei's clock ahead of UTC, all year (no summer time).
+const taipeiOffset = Duration(hours: 8);
+
+/// The exchanges' close as a kept day list is weighed by, on Taipei's
+/// clock: one fetched before it on a day may lack that day's closes.
+const marketClose = (hour: 14, minute: 30);
+
+/// The instant of [marketClose] on the market's [day] ([marketDate]).
+DateTime marketCloseOn(BusinessDate day) => day.asUtcMidnight
+    .add(Duration(hours: marketClose.hour, minutes: marketClose.minute))
+    .subtract(taipeiOffset);
+
 BusinessDate _taipeiDate(DateTime instant) {
-  final local = instant.toUtc().add(const Duration(hours: 8));
+  final local = instant.toUtc().add(taipeiOffset);
   return BusinessDate(local.year, local.month, local.day);
 }
 
