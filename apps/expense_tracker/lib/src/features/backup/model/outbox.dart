@@ -6,7 +6,7 @@ import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'backup_settings.dart';
 import 'backup_rules.dart';
-import 'phone_backup.dart' show BackupFacts;
+import 'phone_backup.dart' show BackupFacts, markOfFile;
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
@@ -134,12 +134,16 @@ final class Outbox {
         ? await _write(_folder, withPhotos: false)
         : null;
     final at = _clock();
+    final mark = await markOfFile(_facts, file, step: ErrorSteps.outboxFile);
     await _save(_ready, {
       'v': _version,
       'file': file.uri.pathSegments.last,
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
-      'revision': await _revisionIn(file) ?? revision,
+      'revision': mark?.revision ?? revision,
+      // The history of the book it holds (WP4-B3): the job marks it so on
+      // Drive, and keeps each lineage's newest there.
+      'lineage': ?mark?.lineage,
       'ledger': _ledger,
       'mark': BackupRules.markOf(_ledger),
       'at': at.toUtc().millisecondsSinceEpoch,
@@ -159,28 +163,11 @@ final class Outbox {
     return true;
   }
 
-  /// The revision [file]'s header names; null without [_facts] or when it
-  /// cannot be read.
-  Future<int?> _revisionIn(File file) async {
-    final facts = _facts;
-    if (facts == null) return null;
-    try {
-      final read = await file.open();
-      try {
-        return facts.revisionIn(await read.read(facts.reach));
-      } finally {
-        await read.close();
-      }
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.outboxFile, error, stack);
-      return null;
-    }
-  }
-
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
   /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
-  /// (COR-06) in place of a count.
-  static const _version = 3;
+  /// (COR-06) in place of a count; from 4 on, how many lineages keep
+  /// theirs, and the lineage of the backup waiting (WP4-B3).
+  static const _version = 4;
 
   /// Writes [ready] again with this version's plan, taken for the time
   /// its backup was written.
