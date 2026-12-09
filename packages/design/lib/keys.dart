@@ -173,6 +173,9 @@ abstract final class Keys {
   /// The tour's 略過.
   static const skipTour = ValueKey('tour:skip');
 
+  /// The tour's card at the stop it is on, 略過 among its buttons.
+  static const tourCard = ValueKey('tour:card');
+
   /// 取消下載 of an update under way.
   static const cancelDownload = ValueKey('update:cancel-download');
 }
