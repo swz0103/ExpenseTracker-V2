@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/model/words.dart';
 
 import '../support/fake_book.dart';
 
@@ -120,18 +121,23 @@ void main() {
       expect(asked.problems, isEmpty);
       expect(asked.waiting, 3);
       final question = asked.asking.single;
-      expect(question.key, (name: '現金', currency: null));
+      expect(question.key, (
+        name: '現金',
+        currency: null,
+        fileId: null,
+        place: null,
+      ));
       expect([for (final a in question.among) a.id], ['w1', 'w2']);
       // Each line naming it counted once, the transfer's too.
       expect(question.lines, 3);
-      // Answered, every line of the name goes where the person said.
+      // Answered, every line of the name goes where the person said; the
+      // transfer between the two, then of one account into itself, is
+      // said left out, never booked nor dropped unsaid (review 118,
+      // R118-2).
       final found = _import(_emptied(book), text, chosen: {question.key: 'w2'});
       expect(found.asking, isEmpty);
-      expect(_booked(found), {
-        'f1': ('w2', 300),
-        'f2': ('w2', 500),
-        'f3': ('w2', 70),
-      });
+      expect(_booked(found), {'f1': ('w2', 300), 'f2': ('w2', 500)});
+      expect(found.problems.single, contains(importSameAccountWords('現金')));
     });
 
     test('an answer naming none of them is asked again', () {
@@ -139,7 +145,9 @@ void main() {
       final found = _import(
         _emptied(book),
         text,
-        chosen: {(name: '現金', currency: null): 'gone'},
+        chosen: {
+          (name: '現金', currency: null, fileId: null, place: null): 'gone',
+        },
       );
       expect(found.asking, hasLength(1));
       expect(found.entries, isEmpty);

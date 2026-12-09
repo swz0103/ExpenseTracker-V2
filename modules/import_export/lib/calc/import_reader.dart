@@ -8,7 +8,6 @@ import 'package:core/constants/category_colors.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/typed_text.dart' show plainText;
-import 'package:domain/credit_cards.dart' show CardSchedule;
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
@@ -18,6 +17,7 @@ import '../model/import_book.dart';
 import '../model/words.dart';
 import 'exchange_cells.dart';
 import 'import.dart';
+import 'import_accounts.dart';
 import 'import_lines.dart';
 
 /// A cell of the line being read, by its column ([ExchangeHeader.cell]).
@@ -30,8 +30,8 @@ final class ImportReader {
     this.signs = SpendingSigns.none,
     this.reading,
     this.mostlyNegative = false,
-    this.chosen = const {},
-  }) : _named = _byName(book.accounts),
+    ImportAccounts? accounts,
+  }) : accounts = accounts ?? ImportAccounts(book, fallback),
        _categoryByName = {
          for (final c in book.categories.reversed) plainText(c.name): c,
        };
@@ -51,25 +51,11 @@ final class ImportReader {
   /// counts a signed file (review 110, R110-6).
   final bool mostlyNegative;
 
-  /// The account the person chose for each name of the file that is more
-  /// than one of the book's (COR-01), by id.
-  final Map<AccountKey, String> chosen;
+  /// The accounts the file's lines name, found or added (COR-01).
+  final ImportAccounts accounts;
 
-  /// Every account of the book and of this file, by name: two may share
-  /// one, such as a NT$ and a US$ account both called 國泰 (COR-01).
-  final Map<String, List<Account>> _named;
-
-  /// The accounts the file's own ids ([ExchangeColumn.accountId]) were
-  /// found to be, or made for, by that id.
-  final _byFileAccount = <String, String>{};
-
-  /// The names of the file that are more than one account, still to be
-  /// chosen among, with how many lines name each, in the order found.
-  final _asking = <AccountKey, (List<Account>, int)>{};
-
-  /// How many lines were read: all held while [_asking] waits.
+  /// How many lines were read: all held while a question waits.
   var _readCount = 0;
-  final _accounts = <Account>[];
   final _categories = <Category>[];
 
   /// Every category of the book and of this file, by name, the book's
@@ -160,110 +146,19 @@ final class ImportReader {
   }
 
   Account _account(String id) {
-    for (final a in _accounts) {
+    for (final a in accounts.made) {
       if (a.id == id) return a;
     }
     return book.account(id);
   }
 
-  static Map<String, List<Account>> _byName(List<Account> accounts) {
-    final named = <String, List<Account>>{};
-    for (final a in accounts) {
-      (named[plainText(a.name)] ??= []).add(a);
-    }
-    return named;
-  }
-
-  /// The account a line names by [name], its amount in [currency] (null
-  /// when it names none), and by the id the file gives it ([fileId], of
-  /// the app's own export: COR-01). Found, in order:
-  ///
-  /// 1. by [fileId], when the book has an account of that id and name;
-  /// 2. by [name] and currency: an amount naming none is in NT\$ in the
-  ///    app's own file, so of [fileId]'s file only NT\$ accounts are
-  ///    taken; of a file of names alone, a name of one account is it
-  ///    whatever its currency (the amount then in its own), and of more,
-  ///    the NT\$ ones;
-  /// 3. when that leaves more than one, the one the person [chosen];
-  ///    else none, null, the name asked about ([Import.asking]).
-  ///
-  /// None found, an account is added: one for each [fileId], or one for
-  /// a name alone.
-  String? _accountNamed(String name, {String? currency, String fileId = ''}) {
-    if (name.isEmpty) return fallback;
-    if (fileId.isNotEmpty) {
-      if (_byFileAccount[fileId] case final id?) return id;
-      if (book.holdsAccount(fileId) &&
-          plainText(book.account(fileId).name) == name) {
-        return _byFileAccount[fileId] = fileId;
-      }
-    }
-    final all = _named[name] ?? const <Account>[];
-    final List<Account> among;
-    if (fileId.isNotEmpty) {
-      among = [
-        for (final a in all)
-          if (a.currency == (currency ?? homeCode)) a,
-      ];
-      if (among.isEmpty) return _byFileAccount[fileId] = _made(name, currency);
-    } else {
-      if (all.isEmpty) return _made(name, currency);
-      if (all.length == 1) return all.single.id;
-      final same = [
-        for (final a in all)
-          if (a.currency == (currency ?? homeCode)) a,
-      ];
-      // Of another currency than the line's: refused, said why.
-      if (same.isEmpty && currency != null) return all.first.id;
-      among = same.isEmpty ? all : same;
-    }
-    final String found;
-    if (among.length == 1) {
-      found = among.single.id;
-    } else {
-      final key = (name: name, currency: currency);
-      final picked = chosen[key];
-      if (picked == null || !among.any((a) => a.id == picked)) {
-        final (_, lines) = _asking[key] ?? (among, 0);
-        _asking[key] = (among, lines + 1);
-        return null;
-      }
-      found = picked;
-    }
-    if (fileId.isNotEmpty) _byFileAccount[fileId] = found;
-    return found;
-  }
-
-  /// The receiving account of a transfer line, found as [_accountNamed]
-  /// finds its account, by the currency of what it received.
-  String? _into(ImportCell cell) => _accountNamed(
+  /// The receiving account of a transfer line, found as its account is
+  /// ([ImportAccounts.find]), by the currency of what it received.
+  String? _into(ImportCell cell) => accounts.find(
     cell(ExchangeColumn.into),
     currency: AmountCell.codeOf(cell(ExchangeColumn.received)),
     fileId: cell(ExchangeColumn.intoId),
   );
-
-  /// An account named [name] added: kept in [currency], the one the
-  /// line's amount names (IMP-02), else in NT\$. A card or a loan is kept
-  /// in NT\$ only, so one named in another currency is made a bank
-  /// account.
-  String _made(String name, String? currency) {
-    final code = currency ?? homeCode;
-    final named = accountKindNamed(name);
-    final kind = code != homeCode && named.isDebt ? AccountKind.bank : named;
-    final card = kind == AccountKind.card;
-    final made = Account(
-      book.newId(),
-      name,
-      kind,
-      0,
-      currency: code,
-      closingDay: card ? CardSchedule.defaultClosingDay : null,
-      dueDay: card ? CardSchedule.defaultDueDay : null,
-    );
-    _accounts.add(made);
-    (_named[name] ??= []).add(made);
-    return made.id;
-  }
 
   /// Why the account [id] cannot take an amount the line says is in
   /// [currency]: it is kept in another; null when it can, or the line
@@ -330,6 +225,7 @@ final class ImportReader {
   /// Reads the [line] of the file; why it cannot be kept, or null.
   String? read(ImportCell cell, {required int line}) {
     _line = line;
+    accounts.line = line;
     _readCount++;
     final latest = latestEntryDay(book.today);
     final read = ExchangeColumn.date.cell.read(
@@ -380,14 +276,20 @@ final class ImportReader {
     if (taken != null) return taken;
     _id = id!;
     final currency = AmountCell.codeOf(cell(ExchangeColumn.amount));
-    final account = _accountNamed(
+    final account = accounts.find(
       cell(ExchangeColumn.account),
       currency: currency,
       fileId: cell(ExchangeColumn.accountId),
     );
     // A name of more than one account: held until the person says which
-    // (COR-01).
-    if (account == null) return null;
+    // (COR-01); a transfer's receiving account asked about at once too,
+    // all asked in one go (review 118, R118-4).
+    if (account == null) {
+      if (named == LineKind.transfer && cell(ExchangeColumn.into).isNotEmpty) {
+        _into(cell);
+      }
+      return null;
+    }
     if (_currencyRefused(account, currency) case final why?) return why;
     final from = _account(account);
     final (value, unreadable) = readCellAmount(
@@ -406,9 +308,13 @@ final class ImportReader {
     if (kind == null || !stock && (value ?? 0) == 0) return importAmountWords;
     final amount = (value ?? 0).abs();
     // A transfer into a name of more than one account: held as well.
+    final into =
+        kind == LineKind.transfer && cell(ExchangeColumn.into).isNotEmpty
+        ? _into(cell)
+        : null;
     if (kind == LineKind.transfer &&
         cell(ExchangeColumn.into).isNotEmpty &&
-        _into(cell) == null) {
+        into == null) {
       return null;
     }
     final note = cell(ExchangeColumn.note);
@@ -424,6 +330,7 @@ final class ImportReader {
       amount: amount,
       note: note,
       kind: kind,
+      into: into,
       named: named,
       mark: mark,
       dayTrade: dayTrade,
@@ -545,7 +452,15 @@ final class ImportReader {
         final made => made,
       },
       LineKind.refund => _refund(cell, day, account, from, amount, note),
-      LineKind.transfer => _transfer(cell, day, account, from, amount, note),
+      LineKind.transfer => _transfer(
+        cell,
+        day,
+        account,
+        from,
+        amount,
+        note,
+        into: l.into,
+      ),
       _ => _investment(cell, kind, day, account, from, amount, note),
     };
     if (entry is! Entry) return entry as String;
@@ -573,7 +488,7 @@ final class ImportReader {
     final failure = book.validate(
       made,
       holdings: false,
-      opening: _accounts,
+      opening: accounts.made,
       refunding: original == null
           ? null
           : (original: original, left: _left(original)),
@@ -593,7 +508,7 @@ final class ImportReader {
     // once it is chosen (review 80, 6).
     final otherFailure = other == null
         ? null
-        : book.validate(other, holdings: false, opening: _accounts);
+        : book.validate(other, holdings: false, opening: accounts.made);
     // Rule 2 of the matching: one entry of the book stands for one line
     // of the file (review 4 F10): two lunches of 120 the same day, one
     // kept, bring in the other. A line booked as spending from a positive
@@ -1026,13 +941,18 @@ final class ImportReader {
     String account,
     Account from,
     int amount,
-    String note,
-  ) {
-    if (cell(ExchangeColumn.into).isEmpty) return ImportLineWords.transferInto;
-    final arrived = AmountCell.codeOf(cell(ExchangeColumn.received));
+    String note, {
+    required String? into,
+  }) {
     // Found when the line was read ([read]): nothing is made of a file
     // while a name of it is asked about.
-    final to = _into(cell)!;
+    final to = into;
+    if (to == null) return ImportLineWords.transferInto;
+    // Two accounts of the file found one of the book, or a line of one
+    // account into itself: said, never dropped unsaid (review 118,
+    // R118-2).
+    if (to == account) return importSameAccountWords(from.name);
+    final arrived = AmountCell.codeOf(cell(ExchangeColumn.received));
     if (_currencyRefused(to, arrived) case final why?) return why;
     final target = _account(to);
     final (charged, feeProblem) = readCellAmount(
@@ -1135,16 +1055,9 @@ final class ImportReader {
     // A name of more than one account, the person not having said which:
     // nothing read, nor guessed at, until then (COR-01), as a file of no
     // 類型 waits (D155).
-    if (_asking.isNotEmpty) {
-      yield Import(
-        const [],
-        0,
-        asking: [
-          for (final MapEntry(:key, value: (among, lines)) in _asking.entries)
-            (key: key, among: among, lines: lines),
-        ],
-        waiting: _readCount,
-      );
+    final asking = accounts.questions;
+    if (asking.isNotEmpty) {
+      yield Import(const [], 0, asking: asking, waiting: _readCount);
       return;
     }
     // The matching, the whole file read (review 105), a step a line:
@@ -1237,7 +1150,7 @@ final class ImportReader {
       kept,
       _skipped,
       accounts: [
-        for (final a in _accounts)
+        for (final a in accounts.made)
           if (used.contains(a.id)) a,
       ],
       categories: [
@@ -1277,6 +1190,9 @@ typedef _Line = ({
   int amount,
   String note,
   LineKind kind,
+
+  /// A transfer's receiving account, found as the line was read.
+  String? into,
   LineKind? named,
   LineMark? mark,
   bool dayTrade,
