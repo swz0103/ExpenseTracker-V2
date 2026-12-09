@@ -117,9 +117,60 @@ void main() {
     final privacy = File('../../docs/privacy.md').readAsStringSync();
 
     test('docs/privacy.md says what BackupKeeping keeps', () {
-      expect(privacy, contains('最近 $days 天、最近 $weeks 週、最近 $months 個月各最新一份'));
+      expect(
+        privacy,
+        contains('**有備份的**最近 $days 天、最近 $weeks 週、最近 $months 個月各最新一份'),
+      );
       expect(privacy, contains('最多約 ${days + weeks + months} 份'));
-      expect(privacy, contains('最久約 $months 個月'));
+    });
+
+    test('HIGH-1 (review 124): no document promises a time limit '
+        'BackupKeeping does not keep', () {
+      // A backup is made only when the book changed, and the days, weeks
+      // and months counted are those with a backup: a book changed once a
+      // quarter keeps backups from long before $months months ago.
+      final now = DateTime(2026, 12, 9);
+      final backups = [
+        for (var i = 0; i < 12; i++)
+          (
+            item: i,
+            revision: 100 - i,
+            at: now.subtract(Duration(days: 90 * i)),
+          ),
+      ];
+      final gone = BackupKeeping.beyond(backups, current: 100).toSet();
+      final oldestKept = backups.lastWhere((b) => !gone.contains(b.item)).at;
+      expect(
+        now.difference(oldestKept).inDays,
+        greaterThan(months * 31),
+        reason: 'BackupKeeping now keeps a time limit: say so in the docs',
+      );
+      // So the policy says so, and nothing says a backup lasts at most so
+      // long.
+      expect(privacy, contains('留下的最舊一份可能早於 $months 個月前'));
+      final limit = RegExp(
+        r'最久(約)?\s*\d+\s*(天|週|個月|年)|'
+        r'(只|最多)(保留|留)\s*\d+\s*(天|週|個月|年)|'
+        r'超過\s*\d+\s*(天|週|個月|年)的備份',
+      );
+      final texts = {
+        'docs/privacy.md': privacy,
+        'docs/architecture.md': File('../../docs/architecture.md')
+            .readAsStringSync(),
+        'README.md': File('../../README.md').readAsStringSync(),
+        'PrivacyWords': [
+          for (final (heading, lines) in PrivacyWords.sections) ...[
+            heading,
+            ...lines,
+          ],
+        ].join('\n'),
+      };
+      for (final MapEntry(key: name, value: text) in texts.entries) {
+        for (final line in text.split('\n')) {
+          if (!line.contains('備份')) continue;
+          expect(line, isNot(matches(limit)), reason: name);
+        }
+      }
     });
 
     test('no document still says only the newest five stay', () {
