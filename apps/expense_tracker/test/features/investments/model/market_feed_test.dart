@@ -4,6 +4,7 @@
 /// closes are read month by month, the finished months kept on the phone.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -288,6 +289,7 @@ void main() {
     bool letGo = true,
     bool foreign = false,
     Future<void> Function(Duration gap)? pause,
+    void Function(SqlLedgerDataSource journal)? journal,
   }) async {
     final vault = LedgerVault(
       directory.createTempSync('book-'),
@@ -306,6 +308,7 @@ void main() {
             )
           : null,
     );
+    journal?.call(dataSource);
     final ledger = await dataSource.load();
     ledger.accountCommands.addAccount(
       const Account('broker', '證券戶', AccountKind.bank, 500000),
@@ -410,6 +413,48 @@ void main() {
       );
       await pumpEventQueue();
       expect(askedRates(exchanges), isFalse);
+    });
+
+    test('LOW-3 (review 124): are asked once a fetch under way when the '
+        'first such account is kept ends', () async {
+      final exchanges = _Held(_Exchanges());
+      final (ledger, feed) = await open(exchanges, held: ['2330']);
+      // Under way: the ledger had no account in another currency yet.
+      final first = feed.refresh(force: true);
+      await pumpEventQueue();
+      expect(feed.busy, isTrue);
+      ledger.accountCommands.addAccount(
+        const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      );
+      await pumpEventQueue();
+      exchanges.release();
+      await first;
+      await pumpEventQueue();
+      expect(exchanges.inner.asked, contains(MarketDataGateway.bankRatesUri));
+      // The next fetch is in the gap: without the look after the first,
+      // the rates would wait for it.
+      exchanges.inner.asked.clear();
+      await feed.refresh();
+      expect(exchanges.inner.asked, isEmpty);
+    });
+
+    test('LOW-3 (review 124): a rate doubted is no longer told once no '
+        'account is in another currency', () async {
+      late SqlLedgerDataSource source;
+      final exchanges = _Exchanges();
+      final (ledger, feed) = await open(
+        exchanges,
+        held: ['2330'],
+        foreign: true,
+        journal: (j) => source = j,
+      );
+      await feed.refresh(force: true);
+      source.doubtfulRates = const ['USD'];
+      await feed.refresh(force: true);
+      expect(feed.problem, contains('USD'));
+      ledger.accountCommands.removeAccount('usd');
+      await feed.refresh(force: true);
+      expect(feed.problem, isNot(contains('USD')));
     });
   });
 
@@ -806,4 +851,20 @@ void main() {
       expect(await feed.history('2330', DateTime.utc(2026, 8)), isEmpty);
     });
   });
+}
+
+/// [inner], each answer held until [release].
+final class _Held implements MarketTransport {
+  _Held(this.inner);
+
+  final _Exchanges inner;
+  final _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<MarketResponse> get(Uri uri) async {
+    await _gate.future;
+    return inner.get(uri);
+  }
 }

@@ -97,15 +97,35 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       if (h.shares > 0) h.code,
   };
 
+  /// A change came while a fetch was under way: looked at again once it
+  /// ends, since that fetch read the ledger before it (review 124 LOW-3).
+  var _pending = false;
+
+  var _disposed = false;
+
   void _changed() {
+    if (_disposed) return;
     final held = _held;
     final fresh = held.difference(_asked).where((c) => !_holdings.hasQuote(c));
     final rates = !_ratesAsked && _ratesWanted();
-    if ((fresh.isNotEmpty || rates) && !busy) refresh(force: true).ignore();
+    if (fresh.isEmpty && !rates) return;
+    if (busy) {
+      _pending = true;
+    } else {
+      refresh(force: true).ignore();
+    }
   }
 
   @override
-  Future<void> refresh({bool force = false}) => attempt(force: force, () async {
+  Future<void> refresh({bool force = false}) async {
+    await attempt(force: force, _fetch);
+    if (_pending && !busy) {
+      _pending = false;
+      _changed();
+    }
+  }
+
+  Future<String?> _fetch() async {
     final codes = _held;
     _asked = codes;
     final wantsRates = _ratesAsked = _ratesWanted();
@@ -120,9 +140,15 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     return marketProblem(
       missed: _journal.unquoted,
       offline: _journal.exchangesUnreachable,
-      doubted: [..._journal.doubtfulCloses, ..._journal.doubtfulRates],
+      // A rate doubted by a fetch before the last account in another
+      // currency went is no longer this ledger's problem (review 124
+      // LOW-3).
+      doubted: [
+        ..._journal.doubtfulCloses,
+        if (wantsRates) ..._journal.doubtfulRates,
+      ],
     );
-  });
+  }
 
   /// What the journal keeps of the market, given to the ledger.
   void _publish() {
@@ -366,6 +392,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
 
   @override
   void dispose() {
+    _disposed = true;
     _changes.removeListener(_changed);
     super.dispose();
   }
