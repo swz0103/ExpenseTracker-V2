@@ -19,5 +19,5 @@ This app's additional permission under GPL-3.0 section 7
 linked or combined with the Google Play services libraries
 (com.google.android.gms) and the ML Kit libraries (com.google.mlkit,
 com.google.android.odml); those libraries' parts stay under Google's
-terms above, and the source of the covered work, the app's own, stays
-under GPL-3.0.
+terms above, and the source code of the covered work stays under
+GPL-3.0.

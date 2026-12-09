@@ -4,13 +4,14 @@
 #
 # latest_build REPO DIR sets LATEST_TAG (empty with no release yet:
 # GitHub's 404), LATEST_BUILD (0 with no release) and LATEST_FROM, the
-# release LATEST_BUILD is read from. LATEST_BUILD is the `build` of the
-# latest release's update.json. A latest release with no update.json, or
-# one that names no build (made by hand), cannot be compared: the highest
-# build of the other version releases kept is taken instead, since a
-# phone may already have installed any of them (review 124 MED-1). A
-# build is a base-10 number (leading zeros allowed, never octal: review
-# 124 LOW-1).
+# release LATEST_BUILD is read from. LATEST_BUILD is the highest build of
+# the latest release's update.json and of every other version release
+# kept that is not a draft, since a phone may already have installed any
+# of them: one rolled back to by marking an older release the latest is
+# below a newer one kept (review 127 MED-1). A latest release with no
+# update.json, or one that names no build (made by hand), adds nothing
+# (review 124 MED-1). A build is a base-10 number (leading zeros allowed,
+# never octal: review 124 LOW-1).
 #
 # Returns 0 when known; 1 when GitHub's answer could not be read (stderr
 # says why: re-running may mend it); 2 when no release kept names a
@@ -81,12 +82,16 @@ latest_build() {
     if [ -n "$RELEASE_BUILD" ]; then
       LATEST_BUILD="$RELEASE_BUILD"
       LATEST_FROM="$LATEST_TAG"
-      return 0
+    else
+      echo "::warning::The latest release $(safe_text "$LATEST_TAG")'s update.json names no build: compared with the other releases kept."
     fi
-    echo "::warning::The latest release $(safe_text "$LATEST_TAG")'s update.json names no build: compared with the other releases kept."
   else
     echo "::warning::The latest release $(safe_text "$LATEST_TAG") has no update.json: compared with the other releases kept."
   fi
+  # Every other version release kept too, even when the latest names a
+  # build: one rolled back to (an older release marked the latest by
+  # hand) is below a newer one kept, which phones may have installed
+  # (review 127 MED-1).
   if ! gh api --paginate "repos/$repo/releases" \
       --jq '.[] | select(.draft | not) | select(any(.assets[]?; .name == "update.json")) | .tag_name' \
       > "$dir/releases.txt" 2> "$dir/error"; then
@@ -109,5 +114,7 @@ latest_build() {
     echo "::warning::No release kept names a build, so whether a build is newer is not known: give the latest release $(safe_text "$LATEST_TAG") an update.json naming its build, or delete it."
     return 2
   fi
-  echo "The highest build of the releases kept is $(safe_text "$LATEST_FROM")'s, $LATEST_BUILD."
+  if [ "$LATEST_FROM" != "$LATEST_TAG" ]; then
+    echo "The highest build of the releases kept is $(safe_text "$LATEST_FROM")'s, $LATEST_BUILD, above the latest release $(safe_text "$LATEST_TAG")'s."
+  fi
 }
