@@ -162,6 +162,11 @@ void main() {
       first.phoneFolderSet('content://tree/backups', name: '備份');
       await first.saved;
       keystore.gone = true;
+      // Review 127 LOW-1: one start with the key gone keeps the file
+      // aside and reads as one refused; the second gives it up.
+      final first_ = BackupSettings();
+      await first_.keepIn(filesOf(first_));
+      expect(first_.privateUnread, isTrue);
       backup = BackupSettings();
       await backup.keepIn(filesOf(backup));
     });
