@@ -8,7 +8,9 @@ import 'package:ledger_import_export/model/words.dart';
 import '../support/fake_book.dart';
 
 // Review 121: every way a file may name its accounts, read into every
-// kind of book, of every kind of account of one name. Each line's money
+// kind of book, of every kind of account of one name; review 123 adds a
+// book whose accounts were renamed before a month's export is read, and
+// one holding a line of a foreign account in its NT\$ namesake. Each line's money
 // lands in the account it was written from, in its currency, once; a
 // line not booked is said why; every question can be answered.
 
@@ -39,7 +41,20 @@ enum _Book {
   /// The file read into an empty book; then more written, the book
   /// exported again and read again.
   later,
+
+  /// The file read into an empty book; its accounts renamed in the book;
+  /// then only what was written since exported and read (review 123,
+  /// R123-1).
+  renamed,
+
+  /// As [sameNames], the first line of each foreign account booked in
+  /// the NT\$ account of its name, as an earlier version did; the file,
+  /// with what was written since, read (review 123, R123-2).
+  misbooked,
 }
+
+/// What [_Book.renamed] calls an account [name] once renamed.
+String _renamedOf(String name) => '$name改';
 
 /// The accounts of the book written from.
 enum _Data {
@@ -142,10 +157,29 @@ _Source _source(_Data data) => switch (data) {
 
 final _rates = {'USD': (32.0, FoundOn.theDay)};
 
+/// The first line of each foreign account of [source], booked in the
+/// NT\$ account of its name of the book [_target] makes.
+List<Entry> _misbooked(_Source source) => [
+  for (final a in source.accounts)
+    if (a.currency != homeCode)
+      if (source.accounts.where((h) => h.name == a.name && !h.foreign)
+          case Iterable(:final first))
+        if (source.entries.where((e) => e.account == a.id && e.to == null)
+            case Iterable(first: final e))
+          Entry(
+            id: e.id,
+            date: e.date,
+            type: e.type,
+            amount: e.amount,
+            account: 't_${first.id}',
+            category: e.category,
+          ),
+];
+
 FakeBook _target(_Book kind, _Source source) => FakeBook(
   accounts: [
     Account('other', '錢包', AccountKind.cash, 0),
-    if (kind == _Book.sameNames)
+    if (kind == _Book.sameNames || kind == _Book.misbooked)
       for (final a in source.accounts)
         Account(
           't_${a.id}',
@@ -156,7 +190,7 @@ FakeBook _target(_Book kind, _Source source) => FakeBook(
           archived: a.archived,
         ),
   ],
-  entries: [],
+  entries: [if (kind == _Book.misbooked) ..._misbooked(source)],
   rates: _rates,
 );
 
@@ -229,16 +263,19 @@ void _run(_Format format, _Book kind, _Data data) {
   final source = _source(data);
   final byId = {for (final a in source.accounts) a.id: a};
   final book = _target(kind, source);
+  final seeded = {for (final e in book.entries) e.id};
+  final sameNames = kind == _Book.sameNames || kind == _Book.misbooked;
   // Which account of the book each of the file's is: of another phone's
   // accounts of the name, the one made for it; once read, where it went.
   final truth = <String, String>{
-    if (kind == _Book.sameNames)
+    if (sameNames)
       for (final a in source.accounts) a.id: 't_${a.id}',
   };
   String answer(AccountQuestion q) {
     final id = q.key.fileId;
     if (id != null) {
-      final right = truth[id];
+      // Of the book's account of the id, renamed or archived since: it.
+      final right = truth[id] ?? (q.among.any((a) => a.id == id) ? id : null);
       return q.among.any((a) => a.id == right) ? right! : addAccountAnswer;
     }
     // A name alone: the file cannot tell which; the first offered.
@@ -276,6 +313,7 @@ void _run(_Format format, _Book kind, _Data data) {
       if (kind != _Book.later ||
           s.account == source.accounts.first.id && s.to == null)
         s,
+    if (kind == _Book.misbooked) ...source.later,
   ];
   final first = _file(format, source, written);
   read(first);
@@ -288,6 +326,23 @@ void _run(_Format format, _Book kind, _Data data) {
       isEmpty,
     );
     expect(again.accounts, isEmpty);
+  }
+  if (kind == _Book.renamed) {
+    for (final (i, a) in book.accounts.indexed) {
+      if (a.id == 'other') continue;
+      book.accounts[i] = Account(
+        a.id,
+        _renamedOf(a.name),
+        a.kind,
+        a.opening,
+        currency: a.currency,
+        archived: a.archived,
+      );
+    }
+    // A month's export: only what was written since (R123-1); each line
+    // of either read checked below.
+    read(_file(format, source, source.later));
+    written.addAll(source.later);
   }
   if (kind == _Book.later) {
     written
@@ -305,6 +360,7 @@ void _run(_Format format, _Book kind, _Data data) {
   final into = <String, String>{};
   final problems = [for (final (_, f) in reads) ...f.problems];
   for (final s in written) {
+    if (seeded.contains(s.id)) continue;
     final e = book.entries.where((e) => e.id == s.id).firstOrNull;
     if (e == null) {
       // Only of a file of names alone, which cannot tell two accounts of
@@ -312,7 +368,9 @@ void _run(_Format format, _Book kind, _Data data) {
       // than the one account of its name the book has, said left out.
       expect(format, _Format.names, reason: '${s.id} lost');
       final name = byId[s.account]!.name;
-      final (text, last) = reads.last;
+      // The last read that has the line ([_Book.renamed]'s second has
+      // only what was written since).
+      final (text, last) = reads.lastWhere((r) => r.$1.contains(s.id));
       final line =
           text.split(RegExp(r'\r?\n')).indexWhere((l) => l.contains(s.id)) + 1;
       expect(
@@ -334,7 +392,12 @@ void _run(_Format format, _Book kind, _Data data) {
     void same(String from, String to) {
       expect(book.holdsAccount(to), isTrue, reason: '${s.id} in $to');
       final (a, b) = (byId[from]!, book.account(to));
-      expect((b.name, b.currency), (a.name, a.currency), reason: s.id);
+      final name = kind == _Book.renamed && b.name == _renamedOf(a.name)
+          ? a.name
+          : b.name;
+      expect((name, b.currency), (a.name, a.currency), reason: s.id);
+      // A file of names alone cannot tell a renamed account its own.
+      if (format == _Format.names && kind == _Book.renamed) return;
       expect(into.putIfAbsent(from, () => to), to, reason: '$from split');
     }
 
@@ -349,7 +412,7 @@ void _run(_Format format, _Book kind, _Data data) {
   if (format != _Format.names || !_twinned(source)) {
     expect(into.values.toSet(), hasLength(into.length), reason: '$into');
   }
-  if (format != _Format.names && kind == _Book.sameNames) {
+  if (format != _Format.names && sameNames) {
     expect(into, {for (final a in source.accounts) a.id: 't_${a.id}'});
   }
   if (format != _Format.names) {
@@ -363,11 +426,17 @@ void _run(_Format format, _Book kind, _Data data) {
         if (e.amount == 999) e,
     ];
     final named = _named(source);
-    final count = kind == _Book.again || kind == _Book.later ? 2 : 1;
+    final count = switch (kind) {
+      _Book.again || _Book.later || _Book.renamed => 2,
+      _ => 1,
+    };
     expect(byHand.length, lessThanOrEqualTo(named.length * count));
     for (final e in byHand) {
       final a = book.account(e.account);
-      expect(named, contains((a.name, a.currency)), reason: '$e');
+      final name = kind == _Book.renamed && a.name.endsWith('改')
+          ? a.name.substring(0, a.name.length - 1)
+          : a.name;
+      expect(named, contains((name, a.currency)), reason: '$e');
     }
   }
 }
