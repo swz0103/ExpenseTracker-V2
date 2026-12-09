@@ -88,24 +88,38 @@ Widget reportTreemap(
   final base = width * 0.82;
   // And its amount whole on a line, which a large book's nine digits
   // need more room for than the name does (R111-4). [spent] is a total
-  // in the home currency, as the block shows it.
-  double amountWidth(int spent, {required bool large}) =>
-      wordsWidth(
-        context,
-        book.money(spent),
-        CategoryBlock.amountStyle(large: large),
-      ) +
-      2 * Space.s2;
-  // How well each of [rects] holds its block of [blocks]: 1 or more when
-  // it has the room the block needs.
-  List<double> roomsOf(List<ReportShare> blocks, List<Rect> rects) => [
-    for (final (i, r) in rects.indexed)
-      min(
-        (r.width - 8) /
-            max(minWidth, amountWidth(blocks[i].amount, large: i == 0)),
-        (r.height - 8) / minHeight,
-      ),
-  ];
+  // in the home currency, as the block shows it. Each amount is measured
+  // once a build, whatever the layouts tried (R116-3): a text layout for
+  // each block of each try took 1–1.6 ms a build against 30–40 µs. The
+  // text scale is the build's own, so the words and their size are the
+  // key.
+  final widths = <(String, bool), double>{};
+  double amountWidth(int spent, {required bool large}) {
+    final words = book.money(spent);
+    return widths[(words, large)] ??=
+        wordsWidth(context, words, CategoryBlock.amountStyle(large: large)) +
+        2 * Space.s2;
+  }
+
+  // Whether each of [rects] holds its block of [blocks] with the room it
+  // needs, of those [counted] (all unless given). Its height is asked
+  // first and the blocks one by one, so an amount is measured only for a
+  // block tall enough, and only until one falls short.
+  bool roomy(
+    List<ReportShare> blocks,
+    List<Rect> rects, {
+    bool Function(ReportShare block) counted = _every,
+  }) => rects.indexed.every(
+    (at) =>
+        !counted(blocks[at.$1]) ||
+        (at.$2.height - 8) / minHeight >= 1 &&
+            (at.$2.width - 8) /
+                    max(
+                      minWidth,
+                      amountWidth(blocks[at.$1].amount, large: at.$1 == 0),
+                    ) >=
+                1,
+  );
   List<Rect> laid(List<ReportShare> blocks, double height) => treemapLayout([
     for (final b in blocks) b.amount,
   ], Rect.fromLTWH(0, 0, width, height));
@@ -119,7 +133,7 @@ Widget reportTreemap(
     for (final stretch in const [1.0, 1.2, 1.4, 1.6]) {
       height = base * stretch;
       rects = laid(blocks, height);
-      if (roomsOf(blocks, rects).every((room) => room >= 1)) {
+      if (roomy(blocks, rects)) {
         return _treemap(
           context,
           book,
@@ -140,12 +154,8 @@ Widget reportTreemap(
   for (var count = min(7, names.length); count >= 0; count--) {
     blocks = report.blocks(count);
     rects = laid(blocks, height);
-    final rooms = roomsOf(blocks, rects);
     if (count == 0 ||
-        [
-          for (final (i, room) in rooms.indexed)
-            if (blocks[i] is CategoryShare) room,
-        ].every((room) => room >= 1)) {
+        roomy(blocks, rects, counted: (block) => block is CategoryShare)) {
       break;
     }
   }
@@ -159,6 +169,8 @@ Widget reportTreemap(
     onCategory: onCategory,
   );
 }
+
+bool _every(ReportShare block) => true;
 
 /// [blocks] drawn in [rects], [height] high.
 Widget _treemap(

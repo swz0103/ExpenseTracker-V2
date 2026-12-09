@@ -246,7 +246,13 @@ class _RemindersSectionState extends State<RemindersSection>
       value: () => _shownOn(preferences.dueAlerts),
       onChanged: (on) => _notify(notifier, due: on),
       body: (context) {
-        final coming = reminderBookOf(_ledger).reminders().take(4).toList();
+        // With amounts hidden, none here either, as on the phone's shade
+        // (R116-2).
+        final hidden = _ledger.amounts.hidden;
+        final coming = [
+          for (final r in reminderBookOf(_ledger).reminders().take(4))
+            hidden ? r.withoutAmount : r,
+        ];
         return ReminderLabelled(
           '接下來會提醒',
           coming.isEmpty

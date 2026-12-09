@@ -161,6 +161,11 @@ final class FakeBook implements BudgetBook {
 
 /// The shell's view of a book that never changes.
 class FakeView implements BookView {
+  FakeView({this.amountsHidden = false});
+
+  @override
+  final bool amountsHidden;
+
   @override
   Listenable watch(Set<BookTopic> topics) => _never;
 

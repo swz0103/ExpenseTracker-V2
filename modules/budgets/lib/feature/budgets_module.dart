@@ -1,5 +1,6 @@
 import 'package:design/design_system.dart';
-import 'package:design/display/amount.dart' show groupDigits;
+import 'package:design/display/amount.dart' show AmountSense;
+import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:kernel/kernel.dart';
@@ -63,6 +64,9 @@ abstract final class BudgetsModule {
               final book = reads(more.book);
               final today = book.today;
               final status = book.service.wholeStatus(today.year, today.month);
+              // Dotted while 隱藏金額 is on, and read out so too, as every
+              // figure of the book (review 116, R116-2).
+              final shown = Shown(more.book.amountsHidden);
               return ToolButton(
                 glyph: Glyph.gauge,
                 color: ToolColors.budgets,
@@ -70,7 +74,11 @@ abstract final class BudgetsModule {
                 detail: status == null
                     ? BudgetWords.notSet
                     : '${looks.lead(status)} '
-                          '${groupDigits(looks.figure(status))}',
+                          '${shown.money(looks.figure(status))}',
+                spokenDetail: status == null
+                    ? null
+                    : '${looks.lead(status)} '
+                          '${shown.spoken(looks.figure(status), sense: AmountSense.plain)}',
                 onTap: () => more.open(BudgetsPages.budgets),
               );
             },
