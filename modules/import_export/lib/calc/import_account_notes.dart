@@ -1,0 +1,142 @@
+import 'package:core/money/typed_text.dart' show plainText;
+import 'package:domain/credit_cards.dart' show CardSchedule;
+import 'package:ledger_entries/model.dart';
+import 'package:ledger_accounts/model.dart';
+
+import '../model/import_book.dart';
+import 'import.dart' show AccountKey, AccountQuestion, LineExample;
+import 'import_examples.dart';
+import 'import_lines.dart' show accountKindNamed;
+
+/// What an account of the book is called, as a file's account is
+/// compared with it: its plain text, of no space before or after, as a
+/// file's cells are read (review 129).
+String accountNameOf(Account account) => plainText(account.name).trim();
+
+/// An account of [id] named [name] an import adds: kept in [code], the
+/// currency the line's amount names (IMP-02), else in NT\$. A card or a
+/// loan is kept in NT\$ only, so one named in another currency is made a
+/// bank account.
+Account addedAccount(String id, String name, String? code) {
+  final currency = code ?? homeCode;
+  final named = accountKindNamed(name);
+  final kind = currency != homeCode && named.isDebt ? AccountKind.bank : named;
+  final card = kind == AccountKind.card;
+  return Account(
+    id,
+    name,
+    kind,
+    0,
+    currency: currency,
+    closingDay: card ? CardSchedule.defaultClosingDay : null,
+    dueDay: card ? CardSchedule.defaultDueDay : null,
+  );
+}
+
+/// [currency] as a question is kept by: null for NT\$, written or not
+/// (review 118, R118-6).
+String? keyedCurrency(String? currency) =>
+    currency == homeCode ? null : currency;
+
+/// The book's account an account of the file is found to be that is
+/// asked about, whether found by the lines the book holds, and whether
+/// found for another account of the file too (review 129, R129-1).
+typedef FoundAccount = ({Account account, bool learned, bool shared});
+
+/// [accounts] by what each is called ([accountNameOf]).
+Map<String, List<Account>> accountsByName(List<Account> accounts) {
+  final named = <String, List<Account>>{};
+  for (final a in accounts) {
+    (named[accountNameOf(a)] ??= []).add(a);
+  }
+  return named;
+}
+
+/// Whether [id], an id a file gives an account, may be the id of one
+/// added: of letters, digits, `-` and `_` (the app's own are UUIDs), so
+/// never one the journal could read as another's part, as
+/// `X:instalments` (review 123, R123-7).
+bool keepableAccountId(String id) => _idShape.hasMatch(id);
+final _idShape = RegExp(r'^[0-9A-Za-z_-]{1,64}$');
+
+/// The questions [open], as the preview asks them of [book]: each
+/// account offered told by its latest entry, or, of one an import adds,
+/// its first line in the file ([firstOf]).
+List<AccountQuestion> accountQuestionsOf(
+  ImportBook book,
+  List<(AccountKey, AskedAccount)> open,
+  LineExample? Function(String id) firstOf,
+) {
+  final latest = accountExamplesOf(book, [
+    for (final (_, a) in open) ...a.among,
+  ], firstOf);
+  return [
+    for (final (key, a) in open)
+      (
+        key: key,
+        among: a.among,
+        lines: a.lines.length,
+        examples: a.examples,
+        several: a.several,
+        latest: {
+          for (final account in a.among) account.id: ?latest[account.id],
+        },
+        adding: {
+          for (final account in a.among)
+            if (!book.holdsAccount(account.id)) account.id,
+        },
+        renamed: a.renamed,
+        archived: a.archived,
+        learned: a.learned,
+        shared: a.shared,
+        lost: a.lost,
+        joins: a.joins != null,
+      ),
+  ];
+}
+
+/// What a file says of an account it gives an id: the id [fileId], its
+/// [name], the [currency] of its amounts (null for NT\$), and its lines
+/// read.
+final class FileAccount {
+  FileAccount(this.fileId, this.name, this.currency);
+
+  final String fileId;
+  final String name;
+  final String? currency;
+  final lines = <int>{};
+  final examples = <LineExample>[];
+}
+
+/// A question about an account of a file: the accounts it may be, the
+/// lines that name it, the first of them, and whether answered; of an
+/// account found by its id, or by the lines the book holds when
+/// [learned], what the book calls it now when [renamed], whether
+/// [archived], and whether another account of the file is found to be
+/// it too ([shared]; review 129, R129-1, R129-2); [lost] when the lines
+/// the book holds of it are in no account it may be (R129-5); the
+/// account an import adds that the lines may be put in ([joins]).
+final class AskedAccount {
+  AskedAccount(
+    this.among, {
+    required this.several,
+    this.renamed,
+    this.archived = false,
+    this.learned = false,
+    this.shared = false,
+    this.lost = false,
+    this.joins,
+  });
+
+  List<Account> among;
+  final bool several;
+  final String? renamed;
+  final bool archived;
+  final bool learned;
+  final bool shared;
+  final bool lost;
+  final String? joins;
+  final lines = <int>{};
+  final examples = <LineExample>[];
+  var answered = false;
+}

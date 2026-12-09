@@ -152,6 +152,8 @@ void main() {
                 renamed: null,
                 archived: false,
                 learned: false,
+                shared: false,
+                lost: false,
                 joins: false,
               ),
             ],
