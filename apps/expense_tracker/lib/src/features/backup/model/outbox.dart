@@ -6,6 +6,7 @@ import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'backup_settings.dart';
 import 'backup_rules.dart';
+import 'phone_backup.dart' show BackupFacts;
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
@@ -31,8 +32,15 @@ final class Outbox {
     required this._revision,
     required this._ledger,
     this._schedule,
+    this._facts,
     DateTime Function()? clock,
   }) : _clock = clock ?? AppClock.now;
+
+  /// How the backup written tells the revision it holds: handed over as
+  /// that, a change kept while it was written is never taken for a copy
+  /// that does not read back (review 119). None: the revision asked
+  /// before it was written.
+  final BackupFacts? _facts;
 
   /// The ledger's directory.
   final Directory directory;
@@ -131,7 +139,7 @@ final class Outbox {
       'file': file.uri.pathSegments.last,
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
-      'revision': revision,
+      'revision': await _revisionIn(file) ?? revision,
       'ledger': _ledger,
       'mark': BackupRules.markOf(_ledger),
       'at': at.toUtc().millisecondsSinceEpoch,
@@ -149,6 +157,24 @@ final class Outbox {
       }
     }
     return true;
+  }
+
+  /// The revision [file]'s header names; null without [_facts] or when it
+  /// cannot be read.
+  Future<int?> _revisionIn(File file) async {
+    final facts = _facts;
+    if (facts == null) return null;
+    try {
+      final read = await file.open();
+      try {
+        return facts.revisionIn(await read.read(facts.reach));
+      } finally {
+        await read.close();
+      }
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.outboxFile, error, stack);
+      return null;
+    }
   }
 
   /// What `ready.json` is: from 2 on, it carries the plan the job follows

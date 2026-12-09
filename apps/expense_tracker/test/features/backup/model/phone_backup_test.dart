@@ -192,7 +192,49 @@ void main() {
     expect(await phone.backUpIfDue(), isFalse);
     expect(phone.problem, isNotNull);
     expect(phone.backedUp, noted);
-    expect(folder.files.keys.toSet(), {...before, phone.nameAt(now)});
+    // Review 119: the copy that did not read back is taken away, so a
+    // backup tried again and again leaves none behind.
+    expect(folder.files.keys.toSet(), before);
+    now = now.add(const Duration(hours: 1));
+    expect(await phone.backUpIfDue(), isFalse);
+    expect(folder.files.keys.toSet(), before);
+  });
+
+  test('review 119: a change kept while the backup is written is noted as '
+      'the revision the backup holds, not said to be unread', () async {
+    final phone = PhoneBackup(
+      folder,
+      preferences,
+      withBackup: (use) async {
+        // An edit kept between asking the revision and writing.
+        revision++;
+        final file = File('${directory.path}/backup.etbk')
+          ..writeAsStringSync('backup $revision');
+        await use(file);
+      },
+      revision: () => revision,
+      ledger: ledger,
+      facts: facts,
+      clock: () => now,
+    );
+    await phone.choose();
+    expect(phone.problem, isNull);
+    expect(phone.backedUp, now);
+    expect(preferences.phoneRevision, 2);
+  });
+
+  test('review 119: two backups in one minute, the folder naming the second '
+      'apart, each read back as itself', () async {
+    folder.keepsBoth = true;
+    final phone = backup(reads: true);
+    await phone.choose();
+    revision = 2;
+    await phone.backUpNow();
+    expect(phone.problem, isNull);
+    expect(phone.backedUp, now);
+    expect(preferences.phoneRevision, 2);
+    // The one of revision 1 is let go, its day having a newer one.
+    expect(folder.files.values, ['backup 2']);
   });
 
   test('a folder no longer allowed is a problem, not a crash', () async {

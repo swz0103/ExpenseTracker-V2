@@ -115,6 +115,46 @@ void main() {
     expect(gone, isNot(contains('new3')));
   });
 
+  test('review 119: after a restore of an older book, the first backup '
+      'pruned keeps the newest of those from before it, by days, weeks and '
+      'months of their own', () {
+    // A backup a day for 60 days, revisions 0 to 590; the book restored
+    // to revision 300, then the backup of 301 written.
+    final backups = [
+      for (var i = 0; i < 60; i++)
+        (item: 'd$i', revision: i * 10, at: dayAt(i)),
+      (item: 'new', revision: 301, at: dayAt(60)),
+    ];
+    final gone = BackupKeeping.beyond(
+      backups,
+      current: 301,
+      kept: (item) => item == 'new',
+    ).toSet();
+    // Those from before the restore: the newest day, and a week of days.
+    for (var i = 53; i < 60; i++) {
+      expect(gone, isNot(contains('d$i')), reason: 'd$i');
+    }
+    // The book's own as it is now keep theirs too.
+    expect(gone, isNot(contains('new')));
+    expect(gone, isNot(contains('d30')));
+    final kept = [
+      for (final b in backups)
+        if (!gone.contains(b.item)) b.item,
+    ];
+    expect(kept.length, lessThanOrEqualTo(2 * (7 + 4 + 6)));
+  });
+
+  test('unread backups keep their newest and days of their own', () {
+    final backups = [
+      for (var i = 0; i < 30; i++) (item: 'r$i', revision: i, at: dayAt(i)),
+      (item: 'unread', revision: null, at: dayAt(10)),
+    ];
+    expect(
+      BackupKeeping.beyond(backups, current: 29),
+      isNot(contains('unread')),
+    );
+  });
+
   test('days, weeks (Monday to Sunday) and months', () {
     expect(BackupKeeping.dayOf(DateTime(1970, 1, 1, 12)), 0);
     expect(BackupKeeping.dayOf(DateTime(1969, 12, 31, 23)), -1);

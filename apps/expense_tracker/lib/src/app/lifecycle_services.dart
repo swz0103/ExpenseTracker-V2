@@ -187,6 +187,7 @@ final class LifecycleServices {
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
           schedule: androidBackgroundBackups,
+          facts: EncryptedBackupManager.facts,
         )
       : null;
 

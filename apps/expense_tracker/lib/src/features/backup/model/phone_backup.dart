@@ -43,8 +43,9 @@ typedef BackupHead = ({int reach, int Function(List<int> leading) epochIn});
 typedef BackupFacts = ({int reach, int Function(List<int> leading) revisionIn});
 
 /// The backup just written into the phone's folder could not be read
-/// back as the one written (PRF-07): nothing older is let go for it, and
-/// it is written again at the next backup.
+/// back as the one written (PRF-07): nothing older is let go for it, the
+/// copy is taken away (review 119), and it is written again at the next
+/// backup.
 final class FolderCopyUnread implements AppFault {
   const FolderCopyUnread();
 
@@ -67,7 +68,11 @@ abstract interface class FolderPort {
   /// Gives the permission for [uri] back.
   Future<void> forget(String uri);
   Future<List<FolderFile>> list(String uri);
-  Future<void> write(String uri, File file, String name);
+
+  /// Copies [file] into [uri] as [name]: the new file's id, which the
+  /// folder may name apart when [name] is taken (`name (1)`); null when
+  /// it does not tell.
+  Future<String?> write(String uri, File file, String name);
   Future<void> delete(String uri, String id);
 
   /// The first bytes of file [id], at most [bytes] of them: enough to
@@ -204,16 +209,29 @@ final class PhoneBackup extends ChangeNotifier {
       }
       _denied = false;
       final at = _clock();
-      final revision = _revision();
+      var revision = _revision();
       final name = nameAt(at);
-      await _withBackup((file) => _folder.write(uri, file, name));
+      String? id;
+      await _withBackup((file) async {
+        // The revision the backup holds: a change kept since it was asked
+        // is in it (review 119).
+        revision = await _revisionIn(file) ?? revision;
+        id = await _folder.write(uri, file, name);
+      });
       final ours = await _ours(uri);
-      if (!await _readsBack(uri, ours, name, revision)) {
+      // Found by the id the folder gave it, not by its name: a second
+      // backup in one minute is named apart (review 119).
+      final written = ours
+          .where((f) => id == null ? f.name == name : f.id == id)
+          .firstOrNull;
+      if (written == null || !await _readsBack(uri, written, revision)) {
+        // Taken away: tried again, it never leaves copy after copy.
+        await _dropUnread(uri, written?.id ?? id);
         throw const FolderCopyUnread();
       }
       _preferences.phoneBackup(at, revision);
       _problem = null;
-      await _prune(uri, ours, name, revision);
+      await _prune(uri, ours, written.id, revision);
     } finally {
       _busy = false;
       notifyListeners();
@@ -274,17 +292,38 @@ final class PhoneBackup extends ChangeNotifier {
         file,
   ]..sort((a, b) => b.name.compareTo(a.name));
 
-  /// Whether the backup just written as [name], among [ours], reads back
-  /// as one of [revision] (PRF-07); without [_facts], whether it is there.
-  Future<bool> _readsBack(
-    String uri,
-    List<FolderFile> ours,
-    String name,
-    int revision,
-  ) async {
-    final written = ours.where((f) => f.name == name).firstOrNull;
-    if (written == null) return false;
-    return _facts == null || await _revisionOf(uri, written) == revision;
+  /// Whether the backup just [written] reads back as one of [revision]
+  /// (PRF-07); without [_facts], it is taken as written.
+  Future<bool> _readsBack(String uri, FolderFile written, int revision) async =>
+      _facts == null || await _revisionOf(uri, written) == revision;
+
+  /// Takes away the copy [id] that did not read back; one that cannot be
+  /// taken away is logged, the backup still said not to have worked.
+  Future<void> _dropUnread(String uri, String? id) async {
+    if (id == null) return;
+    try {
+      await _folder.delete(uri, id);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
+    }
+  }
+
+  /// The revision the backup [file], about to be copied, names in its
+  /// header; null without [_facts] or when it cannot be read.
+  Future<int?> _revisionIn(File file) async {
+    final facts = _facts;
+    if (facts == null) return null;
+    try {
+      final read = await file.open();
+      try {
+        return facts.revisionIn(await read.read(facts.reach));
+      } finally {
+        await read.close();
+      }
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
+      return null;
+    }
   }
 
   /// The revision [file]'s header names; null when it cannot be read.
@@ -312,27 +351,29 @@ final class PhoneBackup extends ChangeNotifier {
   }
 
   /// Deletes this ledger's backups, [ours], beyond those kept
-  /// ([BackupKeeping]), never the one just written as [name] of
+  /// ([BackupKeeping]), never the one just written, [written], of
   /// [revision]; other files in the folder, another ledger's backups
   /// among them, are never touched.
   Future<void> _prune(
     String uri,
     List<FolderFile> ours,
-    String name,
+    String written,
     int revision,
   ) async {
     final seen = <KeptBackup<FolderFile>>[
       for (final file in ours)
         (
           item: file,
-          revision: file.name == name ? revision : await _revisionOf(uri, file),
+          revision: file.id == written
+              ? revision
+              : await _revisionOf(uri, file),
           at: _takenAt(file),
         ),
     ];
     final gone = BackupKeeping.beyond(
       seen,
       current: revision,
-      kept: (file) => file.name == name,
+      kept: (file) => file.id == written,
     );
     for (final old in gone) {
       await _folder.delete(uri, old.id);

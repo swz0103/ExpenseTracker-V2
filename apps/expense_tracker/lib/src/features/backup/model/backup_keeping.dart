@@ -15,32 +15,40 @@ typedef KeptBackup<T> = ({T item, int? revision, DateTime at});
 /// Which is newer is told by the revision each holds before the phone's
 /// clock (COR-02): a clock set wrong once, a year on or ten years back,
 /// never makes the backup just written look old and be let go, nor turns
-/// the order of the others around. Backups of a revision past the book's
-/// (`current`), left from before a restore of an older one, come after
-/// those of the book as it is now; those whose revision cannot be read,
-/// between the two, by their time. The time only sorts the days, weeks
+/// the order of the others around. The time only sorts the days, weeks
 /// and months.
+///
+/// The backups fall in three lines, each kept as above on its own: those
+/// of the book as it is now (a revision up to `current`); those whose
+/// revision cannot be read, by their time; and those of a revision past
+/// the book's, left from before a restore of an older one (review 119).
+/// So the newest of the book restored over, and of a week of its days,
+/// stays however many backups the book restored has: a restore made by
+/// mistake can still be undone from the place.
 abstract final class BackupKeeping {
   static const days = 7;
   static const weeks = 4;
   static const months = 6;
 
-  /// Of [backups], those to let go, oldest last: never the first in the
-  /// order above, nor one [kept] says is to stay (the one just written).
+  /// Of [backups], those to let go, oldest last: never the first of a
+  /// line in the order above, nor one [kept] says is to stay (the one
+  /// just written).
   static List<T> beyond<T>(
     List<KeptBackup<T>> backups, {
     required int current,
     bool Function(T item)? kept,
   }) {
-    final ordered = inOrder(backups, current: current);
-    final day = <int>{}, week = <int>{}, month = <int>{};
+    final lines = <int, ({Set<int> day, Set<int> week, Set<int> month})>{};
     final gone = <T>[];
-    for (final (i, b) in ordered.indexed) {
+    for (final b in inOrder(backups, current: current)) {
+      final line = lineOf(b.revision, current);
+      final first = !lines.containsKey(line);
+      final seen = lines[line] ??= (day: {}, week: {}, month: {});
       final d = dayOf(b.at);
-      var stays = i == 0 || (kept?.call(b.item) ?? false);
-      stays |= _take(day, d, days);
-      stays |= _take(week, weekOf(d), weeks);
-      stays |= _take(month, monthOf(b.at), months);
+      var stays = first || (kept?.call(b.item) ?? false);
+      stays |= _take(seen.day, d, days);
+      stays |= _take(seen.week, weekOf(d), weeks);
+      stays |= _take(seen.month, monthOf(b.at), months);
       if (!stays) gone.add(b.item);
     }
     return gone;
@@ -51,23 +59,31 @@ abstract final class BackupKeeping {
   static bool _take(Set<int> seen, int bucket, int most) =>
       seen.length < most && seen.add(bucket);
 
-  /// [backups] newest first, as [beyond] tells it.
+  /// The line a backup of [revision] is kept in: 0 for the book as it is
+  /// now ([current] or before), 1 for one unread, 2 for one from before
+  /// a restore of an older book.
+  static int lineOf(int? revision, int current) => switch (revision) {
+    null => 1,
+    final r when r > current => 2,
+    _ => 0,
+  };
+
+  /// [backups] newest first, as [beyond] tells it: the book's own by
+  /// revision, then those unread by their time, then those from before a
+  /// restore by revision.
   static List<KeptBackup<T>> inOrder<T>(
     List<KeptBackup<T>> backups, {
     required int current,
-  }) {
-    int group(KeptBackup<T> b) => switch (b.revision) {
-      null => 1,
-      final r when r > current => 2,
-      _ => 0,
-    };
-    return [...backups]..sort((a, b) {
-      final byGroup = group(a).compareTo(group(b));
-      if (byGroup != 0) return byGroup;
+  }) => [...backups]
+    ..sort((a, b) {
+      final byLine = lineOf(
+        a.revision,
+        current,
+      ).compareTo(lineOf(b.revision, current));
+      if (byLine != 0) return byLine;
       final byRevision = (b.revision ?? 0).compareTo(a.revision ?? 0);
       return byRevision != 0 ? byRevision : b.at.compareTo(a.at);
     });
-  }
 
   /// The day [at] falls on in the phone's time zone, counted from
   /// 1970-01-01.
