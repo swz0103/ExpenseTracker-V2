@@ -425,7 +425,7 @@ final class DriveBackup {
     }
     return [
       for (final row in files)
-        if ((row.text('name') ?? '').endsWith('.etbk'))
+        if ((row.text('name') ?? '').endsWith(BackupRules.suffix))
           DriveFile(
             _need<String>(row, 'id'),
             _need<String>(row, 'name'),

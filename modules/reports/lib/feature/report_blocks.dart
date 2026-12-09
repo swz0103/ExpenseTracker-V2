@@ -380,6 +380,10 @@ class CategoryBlock extends StatelessWidget {
     fontWeight: FontWeight.w800,
   );
 
+  /// The block's padding, which the mosaic reads too: an amount needs
+  /// its width and this across.
+  static const padding = EdgeInsets.all(Space.s2);
+
   @override
   Widget build(BuildContext context) {
     final color = shownColor(Color(category.color));
@@ -395,7 +399,7 @@ class CategoryBlock extends StatelessWidget {
         book.spoken(amount, sense: AmountSense.spending),
         if (change != null) ReportWords.changeOnLastYear(change),
       ].join('，'),
-      padding: const EdgeInsets.all(Space.s2),
+      padding: padding,
       child: LayoutBuilder(
         builder: (context, box) {
           final roomy = box.maxHeight > 70 && box.maxWidth > 70;

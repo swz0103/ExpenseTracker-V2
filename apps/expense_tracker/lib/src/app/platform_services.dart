@@ -6,7 +6,7 @@ import '../features/backup/model/drive_sync.dart';
 import '../features/backup/model/backup_manager.dart';
 import '../features/backup/model/phone_backup.dart';
 import '../features/reminders/model/calendar_sync.dart';
-import '../features/entries/model/receipt_photos.dart';
+import '../features/entries/forms/receipt_images.dart';
 import '../core/ledger/journal/module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart' show AppRoute;
@@ -72,7 +72,7 @@ final class PlatformServices {
   final Ledger Function()? sample;
 
   /// The phone's receipt photos; none in the preview, which hides them.
-  final ReceiptPhotos? receipts;
+  final ReceiptImages? receipts;
 
   /// Backups on Google Drive, on Android.
   final DriveSync? drive;

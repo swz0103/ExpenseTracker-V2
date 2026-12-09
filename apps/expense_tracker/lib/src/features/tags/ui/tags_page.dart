@@ -39,6 +39,9 @@ class TagsPage extends StatefulWidget {
   /// Opens on 商家, as on coming back from a merchant's page.
   final bool merchants;
 
+  /// The page's name: its header, and its button on 更多 (R86-7).
+  static const title = '標籤與商家';
+
   @override
   State<TagsPage> createState() => _TagsPageState();
 }
@@ -68,7 +71,7 @@ class _TagsPageState extends State<TagsPage> {
         ];
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
-          header: CenterHeader('標籤與商家', onBack: widget.nav.back),
+          header: CenterHeader(TagsPage.title, onBack: widget.nav.back),
           children: [
             Row(
               children: [

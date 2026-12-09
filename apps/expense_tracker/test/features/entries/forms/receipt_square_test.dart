@@ -2,12 +2,12 @@ import 'dart:typed_data';
 
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/features/entries/forms/receipt_square.dart';
-import 'package:expense_tracker/src/features/entries/model/receipt_photos.dart';
+import 'package:expense_tracker/src/features/entries/forms/receipt_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Takes [named] from either source, or fails with [error].
-final class _Photos implements ReceiptPhotos {
+final class _Photos implements ReceiptImages {
   _Photos({this.named, this.error});
 
   final String? named;

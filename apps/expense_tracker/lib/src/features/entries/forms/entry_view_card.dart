@@ -18,7 +18,7 @@ import '../../../core/widgets/shown_amounts.dart';
 import '../../../core/widgets/entry_tile.dart' show entrySpoken;
 import '../model/compose_form.dart';
 import '../model/entry_details.dart';
-import '../model/receipt_photos.dart';
+import 'receipt_images.dart';
 import 'compose_cards.dart';
 import 'compose_mode_look.dart';
 
@@ -137,7 +137,7 @@ class EntryView extends StatelessWidget {
   final Entry entry;
   final ComposeMode mode;
   final List<(String, Color)> marks;
-  final ReceiptPhotos? photos;
+  final ReceiptImages? photos;
   final String? receipt;
 
   @override

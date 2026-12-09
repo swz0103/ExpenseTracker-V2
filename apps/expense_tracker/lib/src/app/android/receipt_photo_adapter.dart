@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:vault/backup_security.dart';
 
-import '../../features/entries/model/receipt_photos.dart';
+import '../../features/entries/forms/receipt_images.dart';
 import 'platform_channel.dart';
 import '../../core/diagnostics/error_log.dart';
 import '../../core/diagnostics/error_steps.dart';
@@ -18,7 +18,7 @@ import '../../core/platform/app_files.dart';
 /// with the ledger's [FileBox], so a photo is as private as the ledger.
 /// The phone makes a photo smaller first (`MainActivity.kt`). Photos kept
 /// before sealing (`.jpg`) still show.
-final class AndroidReceipts implements ReceiptPhotos {
+final class AndroidReceipts implements ReceiptImages {
   const AndroidReceipts(this.directory, this.box, {required this.failed});
 
   final Directory directory;

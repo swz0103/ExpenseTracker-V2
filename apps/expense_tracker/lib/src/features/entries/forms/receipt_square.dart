@@ -12,7 +12,7 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../model/receipt_photos.dart';
+import 'receipt_images.dart';
 
 import 'package:design/words/words.dart';
 
@@ -33,7 +33,7 @@ class ReceiptSquare extends StatelessWidget {
     required this.onRemove,
   });
 
-  final ReceiptPhotos photos;
+  final ReceiptImages photos;
   final String? receipt;
   final Color color;
   final bool removable;

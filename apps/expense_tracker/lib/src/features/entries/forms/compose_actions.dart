@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../model/compose_form.dart';
-import '../model/receipt_photos.dart';
+import 'receipt_images.dart';
 
 /// What a section of the entry form, such as its investment fields, asks of
 /// the form it is in: its fields and how it looks, to change the fields
@@ -52,7 +52,7 @@ abstract interface class ComposeActions {
 
   /// Where receipt photos come from; null where there are none, as in
   /// tests.
-  ReceiptPhotos? get photos;
+  ReceiptImages? get photos;
 
   /// Opens the merchants to pick or type one.
   Future<void> pickMerchant();
@@ -61,7 +61,7 @@ abstract interface class ComposeActions {
   Future<void> pickTags();
 
   /// The receipt photo as a square beside the note.
-  Widget receiptSquare(ReceiptPhotos photos);
+  Widget receiptSquare(ReceiptImages photos);
 
   /// Whether an entry already kept is being changed.
   bool get editing;

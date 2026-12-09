@@ -1340,17 +1340,31 @@ void main() {
       final before = rowsOf(s);
       void fails(RowStore store, RowWriter w, DateTime today) =>
           throw StateError('a later step fails');
+      final logged = ErrorLog.instance.entries.length;
       await expectLater(
         bringUpBookApart(
           s,
           today: DateTime.utc(2026, 10, 4),
           steps: [...bookSteps, fails],
         ),
-        throwsA(isA<StateError>()),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            'a later step fails',
+          ),
+        ),
       );
       expect(rowsOf(s), before);
       expect(s.meta(EncryptedDatabase.bookVersionKey), 8);
       expect(s.isOpen, isTrue);
+      // What the steps before it noted there is not lost with it (R116-6).
+      expect([
+        for (final (_, words) in ErrorLog.instance.entries.take(
+          ErrorLog.instance.entries.length - logged,
+        ))
+          words,
+      ], contains(startsWith(ErrorSteps.oldShapes)));
     });
   });
 }

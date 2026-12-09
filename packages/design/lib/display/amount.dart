@@ -224,12 +224,19 @@ enum AmountSense {
   plain,
 }
 
+/// What a screen reader says in place of a figure while amounts are
+/// hidden: of an amount ([spokenAmount]), or of a number of shares
+/// (`Shown.spokenShares`).
+const hiddenSpoken = '金額已隱藏';
+
 /// What a screen reader says for an amount: the direction in words and
 /// the size with its currency, never a sign character. `支出 1,844 元`,
 /// `收入 25,000 元`, `退款 300 元`, `美元 12.50`, `負 300 元`; `支出 金額已隱藏`
-/// while amounts are hidden. [minor] keeps its sign; for
-/// [AmountSense.spending], [AmountSense.income] and [AmountSense.refund]
-/// only its size counts.
+/// while amounts are hidden, and only [hiddenSpoken] for an amount whose
+/// direction is its sign ([AmountSense.signed], [AmountSense.plain]): the
+/// dots shown hide whether a gain is one, so the words do too. [minor]
+/// keeps its sign; for [AmountSense.spending], [AmountSense.income] and
+/// [AmountSense.refund] only its size counts.
 String spokenAmount(
   int minor, {
   String currency = _home,
@@ -240,12 +247,13 @@ String spokenAmount(
     AmountSense.spending => Words.expense,
     AmountSense.income => Words.income,
     AmountSense.refund => Words.refund,
+    AmountSense.signed || AmountSense.plain when hidden => '',
     AmountSense.signed when minor > 0 => '正',
     AmountSense.signed || AmountSense.plain when minor < 0 => '負',
     _ => '',
   };
   final size = hidden
-      ? '金額已隱藏'
+      ? hiddenSpoken
       : currency == _home
       ? '${groupDigits(minor.abs())} 元'
       : '${currencyName(currency)} ${figuresIn(minor.abs(), currency)}';

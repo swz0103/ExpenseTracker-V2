@@ -90,7 +90,7 @@ M('core',F,"return text == '-0' ? '0' : text;","return text;")
 M('core',F,"? text.substring(1)\n      : text;","? text\n      : text;") if False else None
 M('core',F,"return RegExp(r'^-[0.,]+$').hasMatch(text) ? text.substring(1) : text;","return text;")
 M('core',F,'for (var i = 0; i < exponent; i++) {','for (var i = 0; i <= exponent; i++) {')
-M('core',F,'(sign: value.sign, size: value.abs())','(sign: -value.sign, size: value.abs())')
+_n['core'] += 1  # core-48 was splitSign's, deleted with it (R116-5); the ids after it keep theirs
 M('core',F,'final scaled = (value.abs() * _pow10(decimals)).round();','final scaled = (value.abs() * _pow10(decimals)).floor();')
 M('core',F,'final sign = minor < 0 ? \'-\' : \'\';','final sign = minor <= 0 ? \'-\' : \'\';')
 R = 'packages/core/lib/money/price.dart'

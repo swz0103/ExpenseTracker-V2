@@ -55,6 +55,12 @@ abstract final class AppFiles {
   /// (res/xml/backup_rules.xml, data_extraction_rules.xml).
   static const cloud = 'cloud';
 
+  /// How the name of every encrypted backup ends, in [backups],
+  /// [beforeRestore] and on Google Drive (`BackupRules.suffix`): a mark
+  /// the backups already taken carry. [cloudCopy] ends so too, spelled
+  /// whole as the copies already taken carry it.
+  static const backupEnd = '.etbk';
+
   /// The encrypted copy of the ledger in [cloud]. A mark, not
   /// `Words.appName`: the copies already taken carry it, so it stays as
   /// it is whatever the app is called.
@@ -70,7 +76,7 @@ abstract final class AppFiles {
   // ---- in the cache ----
 
   /// A chosen backup copied in to be restored (`FilesHandler.kt`).
-  static const restoreCopy = 'restore.etbk';
+  static const restoreCopy = 'restore$backupEnd';
 
   /// A newer version handed to the installer.
   static const updates = 'updates';

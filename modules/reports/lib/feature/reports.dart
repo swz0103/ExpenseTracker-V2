@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-import 'package:design/spacing.dart';
 
 import '../model/report_reads.dart';
 import 'report_book.dart';
@@ -99,7 +98,7 @@ Widget reportTreemap(
     final words = book.money(spent);
     return widths[(words, large)] ??=
         wordsWidth(context, words, CategoryBlock.amountStyle(large: large)) +
-        2 * Space.s2;
+        CategoryBlock.padding.horizontal;
   }
 
   // Whether each of [rects] holds its block of [blocks] with the room it

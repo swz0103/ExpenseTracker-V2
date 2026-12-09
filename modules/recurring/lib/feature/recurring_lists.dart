@@ -195,6 +195,18 @@ class RecurringSubscriptions extends StatelessWidget {
                   wholePercent(yearly, total),
                 ),
               ],
+              spokenLines: [
+                RecurringWords.aYear(
+                  scope.shown.spoken(yearly, sense: AmountSense.plain),
+                ),
+                RecurringWords.aMonthAndShare(
+                  scope.shown.spoken(
+                    perMonth(yearly),
+                    sense: AmountSense.plain,
+                  ),
+                  wholePercent(yearly, total),
+                ),
+              ],
             ),
             const SizedBox(height: Space.s2),
           ],

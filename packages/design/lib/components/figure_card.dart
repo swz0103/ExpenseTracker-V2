@@ -62,7 +62,15 @@ class FigureCard extends StatelessWidget {
   /// The [FigureFit] of cards that show [figures] at the plain size,
   /// with nothing beside them: one to a row when they do not fit.
   static FigureFit fitOf(List<String> figures) =>
-      FigureFit(figures, figureStyle(), across: 2 * Space.s4);
+      FigureFit(figures, figureStyle(), across: padding.horizontal);
+
+  /// The card's padding, which [fitOf] reads too.
+  static const padding = EdgeInsets.fromLTRB(
+    Space.s4,
+    Space.s3,
+    Space.s4,
+    Space.s3,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -89,12 +97,7 @@ class FigureCard extends StatelessWidget {
     return ColorCard(
       color: color,
       radius: Radii.largeIncreased,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s3,
-        Space.s4,
-        Space.s3,
-      ),
+      padding: padding,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
