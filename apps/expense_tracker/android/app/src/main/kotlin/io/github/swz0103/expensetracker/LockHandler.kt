@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Window
@@ -15,11 +16,16 @@ import io.flutter.plugin.common.MethodChannel
  * clock no setting moves for the wait after wrong passwords. The app decides
  * all of it; this only does what it is told.
  */
-class LockHandler(private val activity: FragmentActivity) : ChannelHandler {
+internal class LockHandler(
+    private val activity: FragmentActivity,
+    /** The window's guard, which the activity also tells when it is away. */
+    private val guard: WindowGuard,
+) : ChannelHandler {
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
         when (call.method) {
             "secureScreen" -> {
-                LockWindow.secure(activity.window, LockWindow.wanted(call.argument<Boolean>("on")))
+                guard.asked = call.argument<Boolean>("on")
+                LockWindow.secure(activity.window, guard.secure)
                 result.success(null)
             }
             // Back on the first screen: the app stays open behind the others,
@@ -40,6 +46,19 @@ class LockHandler(private val activity: FragmentActivity) : ChannelHandler {
     }
 }
 
+/**
+ * What the window's `FLAG_SECURE` follows: what the app last asked
+ * ([asked], `secureScreen`), and whether the activity is away ([away],
+ * between its onPause and onResume).
+ */
+internal class WindowGuard(private val sdk: Int = Build.VERSION.SDK_INT) {
+    var asked: Boolean? = null
+    var away = false
+
+    /** Whether the window is kept out of screenshots now. */
+    val secure: Boolean get() = LockWindow.secure(asked, away, sdk)
+}
+
 /** What [LockHandler] works out, kept apart from Android to be tested. */
 internal object LockWindow {
     /**
@@ -50,6 +69,18 @@ internal object LockWindow {
      * thing shown is the lock screen.
      */
     fun wanted(asked: Boolean?): Boolean = asked != false
+
+    /**
+     * Whether the window is kept out of screenshots for what the app
+     * [asked], while the activity is [away] or not, on Android [sdk]
+     * (SEC-07). Below Android 13 the recent apps list keeps a picture of
+     * the app taken as it leaves, often before the app's own cover
+     * (privacy_cover.dart) is drawn: so the window is secured while away,
+     * and on coming back is as the app asked. From 13 on the activity
+     * gives no picture to that list at all (MainActivity.onCreate).
+     */
+    fun secure(asked: Boolean?, away: Boolean, sdk: Int): Boolean =
+        wanted(asked) || (away && sdk < Build.VERSION_CODES.TIRAMISU)
 
     /** Sets or clears `FLAG_SECURE` on [window]. */
     fun secure(window: Window, on: Boolean) {
