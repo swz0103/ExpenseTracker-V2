@@ -74,11 +74,6 @@ int roundHalfAwayFromZero(double value, int decimals) {
   return value < 0 ? -scaled.toInt() : scaled.toInt();
 }
 
-/// A signed value as its sign and its size, for a place that writes the
-/// sign its own way: `(-1, 200)` for -200, `(0, 0)` for 0.
-({int sign, int size}) splitSign(int value) =>
-    (sign: value.sign, size: value.abs());
-
 String _group(String digits) {
   final grouped = StringBuffer();
   for (var i = 0; i < digits.length; i++) {

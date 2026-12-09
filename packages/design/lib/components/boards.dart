@@ -91,8 +91,7 @@ class QuoteRow extends StatelessWidget {
     required this.title,
     this.lead,
     this.detail,
-    this.detailAmount,
-    this.hidden = false,
+    this.spokenDetail,
     this.trailing,
     this.onTap,
   });
@@ -101,10 +100,10 @@ class QuoteRow extends StatelessWidget {
   final String title;
   final String? detail;
 
-  /// An amount with a sign written in [detail], read out with its
-  /// direction in words rather than the sign; hidden while [hidden].
-  final int? detailAmount;
-  final bool hidden;
+  /// What a screen reader says for [detail], when that is not as it is
+  /// written: an amount in it with its direction in words rather than
+  /// the sign, 金額已隱藏 rather than dots ([readOut], [spokenAmount]).
+  final String? spokenDetail;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -127,10 +126,7 @@ class QuoteRow extends StatelessWidget {
             child: OneLine(
               detail!,
               style: mutedSmall,
-              semanticsLabel: switch (detailAmount) {
-                final amount? => readOut(detail!, amount, hidden: hidden),
-                null => null,
-              },
+              semanticsLabel: spokenDetail,
             ),
           ),
       ],

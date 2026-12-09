@@ -10,11 +10,11 @@ abstract final class NativeWords {
   /// The fingerprint or face prompt: turning the device unlock on, and
   /// unlocking with it; its button back to the password.
   static const biometricEnrol = '開啟生物辨識解鎖';
-  static const biometricUnlock = '解鎖記帳本';
+  static const biometricUnlock = '解鎖${Words.appName}';
   static const biometricPassword = '改用密碼';
 
   /// How the recovery code is labelled on the clipboard.
-  static const clipboardLabel = '記帳本救援碼';
+  static const clipboardLabel = '${Words.appName}救援碼';
 
   /// A reminder's button that books a recurring item due.
   static const reminderConfirm = '確認入帳';
@@ -28,8 +28,9 @@ abstract final class NativeWords {
   /// version when update.json names one.
   static const updateChannel = '新版本';
   static const updateChannelAbout = '有新版本可以更新時';
-  static const updateTitle = '記帳本有新版本';
-  static String updateTitleOf(String version) => '記帳本 $version 可以更新';
+  static const updateTitle = '${Words.appName}有新版本';
+  static String updateTitleOf(String version) =>
+      '${Words.appName} $version 可以更新';
   static const updateText = '打開 App 就能更新';
 
   /// The reminder words, as `Reminders.kt` keeps them.

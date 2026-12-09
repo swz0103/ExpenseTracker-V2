@@ -12,7 +12,7 @@ import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
 import '../model/compose_form_transfer.dart';
 import '../../../core/messages/problem_messages.dart';
-import '../model/receipt_photos.dart';
+import 'receipt_images.dart';
 import 'compose_widgets.dart';
 import 'entry_view_card.dart';
 import 'compose_actions.dart';
@@ -562,7 +562,7 @@ class ComposerState extends State<Composer>
   Widget datePick() => dateCard();
 
   @override
-  ReceiptPhotos? get photos => widget.photos;
+  ReceiptImages? get photos => widget.photos;
 
   @override
   Future<void> pickMerchant() => chooseMerchant();
@@ -571,7 +571,7 @@ class ComposerState extends State<Composer>
   Future<void> pickTags() => chooseTags();
 
   @override
-  Widget receiptSquare(ReceiptPhotos photos) => receiptBeside(photos);
+  Widget receiptSquare(ReceiptImages photos) => receiptBeside(photos);
 
   @override
   bool get editing => widget.entry != null;

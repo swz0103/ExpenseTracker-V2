@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:expense_tracker/src/app/review_list.dart';
-import 'package:expense_tracker/src/core/ledger/journal/review.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/account_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/category_repository.dart';
@@ -10,6 +9,7 @@ import 'package:expense_tracker/src/core/ledger/journal/review_index.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../scenarios/ledger/journal/awkward_book.dart';
+import '../../../support/whole_book_review.dart';
 
 /// Review 112, R112-4: the records 待檢查紀錄 lists, and the count 更多
 /// shows, are kept change by change, never read off the whole book again

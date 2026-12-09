@@ -16,6 +16,11 @@ void main() {
     const hidden = Shown(true);
     expect(hidden.money(1234), '••••');
     expect(hidden.orDots('x'), '••••');
-    expect(hidden.spoken(1200), '正 金額已隱藏');
+    // The dots hide whether it is a gain; so do the words.
+    expect(hidden.spoken(1200), '金額已隱藏');
+    expect(hidden.spoken(-1200), '金額已隱藏');
+    expect(hidden.spoken(1200, sense: AmountSense.spending), '支出 金額已隱藏');
+    expect(hidden.spokenShares(21000), '金額已隱藏');
+    expect(shown.spokenShares(21000), '21,000');
   });
 }

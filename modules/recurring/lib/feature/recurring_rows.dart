@@ -24,6 +24,7 @@ class RecurringRow extends StatelessWidget {
     this.grey = false,
     this.trailing,
     this.lines,
+    this.spokenLines,
   });
 
   final RecurringScope scope;
@@ -32,6 +33,10 @@ class RecurringRow extends StatelessWidget {
   final bool grey;
   final Widget? trailing;
   final List<String>? lines;
+
+  /// [lines] as a screen reader says them: each amount in words, and
+  /// 金額已隱藏 rather than dots while amounts are hidden.
+  final List<String>? spokenLines;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +56,11 @@ class RecurringRow extends StatelessWidget {
       amount: 0.16,
       radius: Radii.large,
       onTap: onTap,
-      label: RecurringWords.rowLabel(item.name, sub, next),
+      label: RecurringWords.rowLabel(
+        item.name,
+        spokenLines?.join(' · ') ?? sub,
+        next,
+      ),
       spoken: scope.spokenOf(item),
       padding: const EdgeInsets.fromLTRB(
         Space.s2,

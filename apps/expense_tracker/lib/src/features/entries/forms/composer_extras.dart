@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../model/receipt_photos.dart';
+import 'receipt_images.dart';
 import 'receipt_square.dart';
 import 'composer_state.dart';
 
@@ -10,7 +10,7 @@ import 'composer_state.dart';
 extension ComposerExtras on ComposerState {
   /// The receipt photo as a square beside the note: its thumbnail, which
   /// opens it whole, or a camera mark that asks for one.
-  Widget receiptBeside(ReceiptPhotos photos) => ReceiptSquare(
+  Widget receiptBeside(ReceiptImages photos) => ReceiptSquare(
     photos: photos,
     receipt: form.receipt,
     color: color,
