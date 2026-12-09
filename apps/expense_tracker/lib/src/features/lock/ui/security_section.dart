@@ -134,9 +134,7 @@ class _SecuritySectionState extends State<SecuritySection> {
       if (mounted) await showRecoveryCode(context, code);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
-      if (mounted) {
-        showNote(context, problemNote(KeyWords.notReplaced, error));
-      }
+      if (mounted) showNote(context, problemNote(KeyWords.notReplaced, error));
     }
   }
 
