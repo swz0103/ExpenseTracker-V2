@@ -179,6 +179,23 @@ void main() {
     );
     expect(compare, greaterThan(steps.indexOf(upload)));
     expect('${steps[compare]['run']}', contains('exit 1'));
+    // Review 124 MED-2: the notices ask the network and can fail; the
+    // locks are kept before them and compared even when they failed.
+    expect(steps.indexOf(upload), greaterThan(write));
+    expect(steps.indexOf(upload), lessThan(notices));
+    expect(upload['if'], isNull);
+    expect(steps[write]['id'], 'write');
+    expect(
+      steps[compare]['if'],
+      r"${{ !cancelled() && steps.write.outcome == 'success' }}",
+    );
+    for (final step in steps.take(compare)) {
+      expect(
+        step['continue-on-error'],
+        isNull,
+        reason: 'a failing notice step still fails the run',
+      );
+    }
   });
 
   test('the lockfiles are scanned and Dependabot covers Gradle', () {
