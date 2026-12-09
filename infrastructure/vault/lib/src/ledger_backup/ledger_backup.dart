@@ -7,6 +7,7 @@ import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 
 import '../problems.dart';
+import 'book_lineage.dart';
 
 /// The authenticated facts about a backup. They are readable before any
 /// key is entered, and every chunk is bound to them, so a restore can warn
@@ -56,6 +57,11 @@ final class BackupHeader {
   final int version;
 
   final String backupId;
+
+  /// The history of the book this backup holds ([BookLineage]), carried
+  /// at the end of [backupId]; null in one written before it was.
+  String? get lineage => BookLineage.inId(backupId);
+
   final DateTime createdAt;
 
   /// Wrapped keys only; opening them needs the recovery code or the
@@ -197,10 +203,15 @@ abstract final class LedgerBackup {
     int chunkBytes = chunkBytes,
   }) async {
     final epoch = keys.currentBackupEpoch;
+    // A book made, or kept by a version before lineages, gets one with
+    // its first backup; read as the records are, before anything else
+    // may write (the store is not busy, or the read below throws).
+    BookLineage.ensure(store);
+    final lineage = BookLineage.of(store);
     return store.readApart(
       _framesOf(
         path: file.path,
-        backupId: backupId,
+        backupId: BookLineage.idWith(backupId, lineage),
         createdAt: createdAt,
         keyring: keys.keyring.exported,
         epoch: epoch,
