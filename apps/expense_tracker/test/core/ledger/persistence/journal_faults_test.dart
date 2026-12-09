@@ -4,6 +4,8 @@ import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/journal_faults.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/journal_rebuild.dart'
+    show Owed;
 import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -153,6 +155,77 @@ void main() {
     expect(store.mark, (rules: journalRules, revision: 3));
     expect(store.intent(const IntentId('b')), isNotNull);
     expect(store.intent(const IntentId('c')), isNotNull);
+  });
+
+  test('review 126 LOW-2: with what each change owes noted, a catch-up '
+      'that fails the same way at every opening posts the book afresh '
+      'instead', () async {
+    final today = DateTime.utc(2026, 10, 20);
+    Entry spend(String id, int amount) => Entry(
+      id: id,
+      date: today,
+      type: EntryType.expense,
+      amount: amount,
+      account: 'bank',
+      category: '飲食',
+    );
+    final ledger = Ledger(
+      today: today,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: const [],
+      entries: [spend('a', 100)],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    final store = MemoryPostingStore();
+    var revision = 1;
+    // What each change noted in its own transaction (`oweJournal`).
+    final noted = <int, List<Owed>>{};
+    final errors = <Object>[];
+    JournalKeeper keeper() => JournalKeeper(
+      store: store,
+      revision: () => revision,
+      entrySeqs: () => {
+        for (final (i, e) in ledger.entries.all.indexed) e.id: i + 1,
+      },
+      recordOf: (id) {
+        // Read back, `b` fails every time.
+        if (id == 'b') throw StateError('unreadable');
+        return switch (ledger.entries.byId(id)) {
+          final e? => (entry: e, seq: ledger.entries.orderOf(id) + 1),
+          null => null,
+        };
+      },
+      isOpen: () => true,
+      fault: errors.add,
+      owed: (after, upTo) {
+        if (upTo < after) return null;
+        final owed = <Owed>[];
+        for (var r = after + 1; r <= upTo; r++) {
+          owed.addAll(noted[r] ?? (throw StateError('not noted')));
+        }
+        return owed;
+      },
+      compares: false,
+    );
+    final first = keeper()..open(ledger);
+    await first.settled;
+    expect(store.mark, (rules: journalRules, revision: 1));
+    ledger.entryCommands.add(spend('b', 200));
+    revision = 2;
+    noted[2] = [(shelf: '', id: ''), (shelf: 'entry', id: 'b')];
+    first.kept(WriteBatch(entries: [ledger.entries.byId('b')!]));
+    await first.settled;
+    expect(errors, hasLength(1));
+    expect(store.mark, (rules: journalRules, revision: 1));
+    // The next opening finds every change since its mark noted, and
+    // catching up fails as the change did: posted afresh, not left behind.
+    final again = keeper()..open(ledger);
+    await again.settled;
+    expect(again.lastReplay, isNotNull);
+    expect(store.mark, (rules: journalRules, revision: 2));
+    expect(store.intent(const IntentId('b')), isNotNull);
   });
 
   test('JournalFaults: a full phone holds and tells; other faults do not', () {
