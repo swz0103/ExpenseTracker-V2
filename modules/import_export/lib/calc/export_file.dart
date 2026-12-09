@@ -1,6 +1,6 @@
 import 'dart:collection';
 
-import 'package:core/time/utc_days.dart' show dayOf, monthStarts;
+import 'package:core/time/utc_days.dart' show dayOf, monthEnd, monthStarts;
 import 'package:ledger_accounts/model.dart' show Account;
 import 'package:ledger_entries/model.dart' show Entry;
 
@@ -51,6 +51,54 @@ List<Entry> exportEntries(
           e,
     ],
   };
+}
+
+/// How many entries [exportEntries] gives for the same [span], counted
+/// from the month index without gathering them: what the export sheet
+/// shows on each build, its list made only when 匯出 is tapped (review
+/// 101, R101-10). A month inside [from] to [to] counts whole; only the
+/// two months at its ends are read day by day.
+int exportCount(
+  ImportBook book,
+  ExportSpan span, {
+  required DateTime today,
+  required DateTime from,
+  required DateTime to,
+}) {
+  int months(DateTime first, DateTime last) {
+    var n = 0;
+    for (final m in monthStarts(first, last)) {
+      // Exception to as-of-today: an export.
+      n += book.inMonth(m.year, m.month).length;
+    }
+    return n;
+  }
+
+  switch (span) {
+    case ExportSpan.month:
+      return months(today, today);
+    case ExportSpan.year:
+      return months(DateTime.utc(today.year), DateTime.utc(today.year, 12));
+    case ExportSpan.all:
+      return book.entries.length;
+    case ExportSpan.custom:
+      final (first, last) = (dayOf(from), dayOf(to));
+      var n = 0;
+      for (final m in monthStarts(from, to)) {
+        final lastDay = monthEnd(m.year, m.month);
+        // Exception to as-of-today: an export.
+        final month = book.inMonth(m.year, m.month);
+        if (!m.isBefore(first) && !lastDay.isAfter(last)) {
+          n += month.length;
+          continue;
+        }
+        for (final e in month) {
+          final day = dayOf(e.date);
+          if (!day.isBefore(first) && !day.isAfter(last)) n++;
+        }
+      }
+      return n;
+  }
 }
 
 /// What an export writes, apart from the book: the `entries` and every

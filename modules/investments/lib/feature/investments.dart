@@ -17,26 +17,19 @@ import 'investments_returns.dart';
 
 import 'package:design/words/status_words.dart';
 import 'package:ledger_entries/model.dart' show EntryType;
-import 'package:shell/book.dart' show BookTopic, BookView, ShellNav;
+import 'package:shell/book.dart' show BookTopic, ShellNav;
 
 import '../model/investments_book.dart';
+import 'investments_page_book.dart';
 import '../model/words.dart';
 import 'investments_module.dart' show InvestmentsPages;
 
 /// 投資與股息: unrealised and realised profit, dividends by month, and
 /// each holding's profit as a bar on a shared scale.
 class InvestmentsPage extends StatefulWidget {
-  const InvestmentsPage({
-    super.key,
-    required this.book,
-    required this.view,
-    required this.nav,
-  });
+  const InvestmentsPage({super.key, required this.book, required this.nav});
 
-  final InvestmentsBook book;
-
-  /// The book as the shell shows it, whose changes the page follows.
-  final BookView view;
+  final InvestmentsPageBook book;
   final ShellNav nav;
 
   @override
@@ -51,7 +44,10 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   /// 持股 or 股息.
   var _tab = 0;
 
-  late final _month = (widget.book.today.year, widget.book.today.month);
+  late final _month = (
+    widget.book.view.today.year,
+    widget.book.view.today.month,
+  );
 
   /// 持股: the holdings by kind, with the cost and when the closes came.
   /// 持股, its cost, and when the closes came or why they did not.
@@ -70,11 +66,14 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           ),
           const SizedBox(width: Space.s2),
           // The cost lives here rather than on the main card.
-          Text(InvestWords.cost(book.money(book.costBasis)), style: mutedSmall),
+          Text(
+            InvestWords.cost(book.money(book.reads.costBasis)),
+            style: mutedSmall,
+          ),
           const SizedBox(width: Space.s2),
           Expanded(
             child: Text(
-              switch ((market?.problem, book.quotedOn)) {
+              switch ((market?.problem, book.reads.quotedOn)) {
                 (final problem?, _) => problem,
                 (_, null) => InvestWords.offline,
                 _ when market?.busy ?? false => InvestWords.updating,
@@ -95,7 +94,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
     final book = widget.book;
     return [
       _holdingsHead(market),
-      if (book.holdings.isEmpty)
+      if (book.reads.holdings.isEmpty)
         EmptyState(
           glyph: Glyph.pie,
           color: Palette.indigo,
@@ -110,14 +109,14 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
             InvestWords.shares,
             [
               for (final h in book.held)
-                if (!book.isEtf(h.code)) h,
+                if (!book.reads.isEtf(h.code)) h,
             ],
           ),
           (
             'ETF',
             [
               for (final h in book.held)
-                if (book.isEtf(h.code)) h,
+                if (book.reads.isEtf(h.code)) h,
             ],
           ),
           (StatusWords.soldOut, book.soldOut),
@@ -183,7 +182,9 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      book.orDots(groupDigits(book.dividendsIn(year, month))),
+                      book.orDots(
+                        groupDigits(book.reads.dividendsIn(year, month)),
+                      ),
                       style: const TextStyle(
                         fontSize: TextSize.large,
                         fontWeight: FontWeight.w800,
@@ -204,7 +205,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: Text(
-                      book.money(book.dividendsPaid),
+                      book.money(book.reads.dividendsPaid),
                       style: const TextStyle(
                         fontSize: TextSize.heading,
                         fontWeight: FontWeight.w800,
@@ -224,10 +225,10 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    final market = widget.book.quotes;
+    final market = widget.book.reads.quotes;
     return ListenableBuilder(
       listenable: Listenable.merge([
-        widget.view.watch(const {BookTopic.entries, BookTopic.market}),
+        widget.book.view.watch(const {BookTopic.entries, BookTopic.market}),
         if (market != null) _Heard(market),
       ]),
       builder: (context, _) {

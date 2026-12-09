@@ -17,9 +17,6 @@ final class LedgerBudgets implements BudgetBook {
   BudgetService get service => ledger.budgetSpending.budgetService;
 
   @override
-  bool get amountsHidden => ledger.amounts.hidden;
-
-  @override
   List<Category> get spendingCategories =>
       ledger.categories.forEntries(income: false);
 

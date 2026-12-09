@@ -13,12 +13,12 @@ void main() {
       spend(DateTime.utc(2026, 9, 20), 70, '飲食'),
     ], today: today);
     final period = ReportPeriod.of(ReportSpan.month, today);
-    final report = reportOf(reads, period);
+    final report = reportOf(reads, period, today);
     expect(report.expense, 300);
     expect(reportPlannedRow(bookOf(reads), report), isNotNull);
     final (entries, total) = reportSpentUnder(bookOf(reads), '飲食', period);
     expect((entries.length, total), (1, 300));
-    final none = reportOf(FakeReads(const [], today: today), period);
+    final none = reportOf(FakeReads(const [], today: today), period, today);
     expect(reportPlannedRow(bookOf(reads), none), isNull);
   });
 }

@@ -7,7 +7,7 @@ import '../support/fake_investments.dart';
 
 void main() {
   testWidgets('no dividends: what the outlook would show', (tester) async {
-    await onScreen(tester, InvestReturns(book: FakeInvestments()));
+    await onScreen(tester, InvestReturns(book: pageBook(FakeInvestments())));
     expect(find.text('記下領到的股息後，這裡會推估接下來 12 個月的配息'), findsOneWidget);
   });
 
@@ -36,7 +36,7 @@ void main() {
         ),
       ],
     );
-    await onScreen(tester, InvestReturns(book: book));
+    await onScreen(tester, InvestReturns(book: pageBook(book)));
     expect(find.text('預計配息'), findsOneWidget);
     expect(find.text('10 月 – 明年 10 月'), findsOneWidget);
     expect(find.text('一年內合計約'), findsOneWidget);

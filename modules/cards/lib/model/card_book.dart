@@ -9,16 +9,11 @@ import 'package:ledger_entries/model.dart' show Entry;
 /// over its own statements and balances, each the one place its answer is
 /// decided, and the one change the page makes (moving a close). Paying a
 /// statement and booking instalments are the composer's: the page only
-/// hands it a draft.
+/// hands it a draft. The day and whether amounts are hidden are the
+/// page's `BookView`'s (review 101, R101-7).
 abstract interface class CardBook {
   /// How a card bills: its days, its statements and its instalments.
   BillingPolicy get billing;
-
-  /// The book's day today.
-  DateTime get today;
-
-  /// Whether amounts are written as dots (隱藏金額).
-  bool get amountsHidden;
 
   /// Whether the book holds the account [id].
   bool contains(String id);

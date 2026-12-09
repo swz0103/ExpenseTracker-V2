@@ -1,7 +1,4 @@
-import 'package:design/display/amount.dart' show AmountSense;
-import 'package:design/display/shown.dart';
-import 'package:domain/investments.dart'
-    show Holding, HoldingStatus, Lot, PriceHistory, holdingStatus;
+import 'package:domain/investments.dart' show Holding, Lot, PriceHistory;
 import 'package:ledger_entries/model.dart' show Entry;
 
 import '../calc/returns.dart';
@@ -12,14 +9,9 @@ import 'trade_reads.dart';
 /// market data, reports and trade lists, each the one place its answer is
 /// decided. Booking a trade is the composer's: the pages only hand it a
 /// draft. Fetching closes is the app's: the pages read [quotes] and
-/// [prices].
+/// [prices]. The day and whether amounts are hidden are the page's
+/// `BookView`'s (`InvestmentsPageBook`, review 101, R101-7).
 abstract interface class InvestmentsBook implements TradeReads {
-  /// The book's day today.
-  DateTime get today;
-
-  /// Whether amounts are written as dots (隱藏金額).
-  bool get amountsHidden;
-
   /// What the holdings are worth at their reference closes.
   int get marketValue;
 
@@ -62,7 +54,7 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// Whether [code] is an ETF, listed apart from the shares.
   bool isEtf(String code);
 
-  /// The returns of the book for [today], kept until the entries, the
+  /// The returns of the book for its day, kept until the entries, the
   /// market or the day change.
   Returns get returns;
 
@@ -88,35 +80,4 @@ abstract interface class Quotes {
   void addListener(void Function() listener);
 
   void removeListener(void Function() listener);
-}
-
-/// The holdings split by [holdingStatus], and amounts as the book shows
-/// them ([Shown] on its 隱藏金額).
-extension InvestmentsShown on InvestmentsBook {
-  /// The stocks with shares still held.
-  List<Holding> get held => [
-    for (final h in holdings)
-      if (holdingStatus(h.shares) == HoldingStatus.held) h,
-  ];
-
-  /// The stocks sold to the last share, kept for their history.
-  List<Holding> get soldOut => [
-    for (final h in holdings)
-      if (holdingStatus(h.shares) == HoldingStatus.soldOut) h,
-  ];
-
-  Shown get _shown => Shown(amountsHidden);
-
-  /// [Shown.orDots] on this book.
-  String orDots(String text) => _shown.orDots(text);
-
-  /// [Shown.money] on this book.
-  String money(int value) => _shown.money(value);
-
-  /// [Shown.shares] on this book.
-  String shares(int count) => _shown.shares(count);
-
-  /// [Shown.spoken] on this book.
-  String spoken(int value) =>
-      _shown.spoken(value, currency: 'TWD', sense: AmountSense.signed);
 }

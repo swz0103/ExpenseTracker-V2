@@ -6,7 +6,6 @@ import 'package:kernel/kernel.dart';
 import 'package:ledger_investments/feature/holding_page.dart';
 import 'package:ledger_investments/feature/investments.dart';
 import 'package:ledger_investments/feature/investments_module.dart';
-import 'package:ledger_investments/model/investments_book.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_investments.dart';
@@ -45,8 +44,10 @@ void main() {
     final more = contributions.of(ShellPoints.moreEntries).single;
     expect(
       (more.key, more.group, more.order),
-      ('investments', MoreGroup.reports, 10),
+      ('investments', MoreGroup.reports, MoreOrder.investments),
     );
+    // After 財務報表 in its group.
+    expect(MoreOrder.investments, greaterThan(MoreOrder.reports));
     expect(contributions.of(ShellPoints.accountPages), isEmpty);
     expect(InvestmentsModule.owner.value, 'investments');
   });
@@ -125,8 +126,8 @@ void main() {
     );
     final button = tester.widget<ToolButton>(find.byType(ToolButton));
     expect(button.detail, isNot(contains('100,000')));
-    expect(button.detail, hidden.orDots('+100,000'));
-    expect(button.spokenDetail, hidden.spoken(100000));
+    expect(button.detail, pageBook(hidden).orDots('+100,000'));
+    expect(button.spokenDetail, pageBook(hidden).spoken(100000));
     expect(button.spokenDetail, isNot(contains('100')));
   });
 }

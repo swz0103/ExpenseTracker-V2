@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/feature/investments.dart';
+import 'package:ledger_investments/feature/investments_page_book.dart';
 import 'package:ledger_investments/feature/investments_returns.dart';
 import 'package:ledger_investments/model/investments_book.dart';
 
@@ -64,7 +65,7 @@ void main() {
     final frame = FakeFrame(book);
     await onScreen(
       tester,
-      InvestmentsPage(book: book, view: frame, nav: frame),
+      InvestmentsPage(book: InvestmentsPageBook(book, frame), nav: frame),
     );
     return frame;
   }

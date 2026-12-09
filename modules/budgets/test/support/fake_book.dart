@@ -69,7 +69,7 @@ final class FakeBook implements BudgetBook {
   @override
   final List<String> tags;
 
-  @override
+  /// Whether the page's view hides amounts ([FakeView]).
   final bool amountsHidden;
 
   @override
@@ -159,8 +159,19 @@ final class FakeBook implements BudgetBook {
   }
 }
 
-/// The shell's view of a book that never changes.
+/// The shell's view of a book that never changes: [book]'s day, and its
+/// amounts hidden as [FakeBook.amountsHidden] says.
 class FakeView implements BookView {
+  FakeView(this.book);
+
+  final FakeBook book;
+
+  @override
+  DateTime get today => book.today;
+
+  @override
+  bool get amountsHidden => book.amountsHidden;
+
   @override
   Listenable watch(Set<BookTopic> topics) => _never;
 
@@ -212,7 +223,7 @@ final looks = BudgetsLooks(
 );
 
 /// [book] as the page draws it.
-BudgetsBook pageBook(FakeBook book) => BudgetsBook(book, FakeView(), looks);
+BudgetsBook pageBook(FakeBook book) => BudgetsBook(book, FakeView(book), looks);
 
 /// [child] on a phone's screen.
 Widget onScreen(Widget child) => MaterialApp(home: Scaffold(body: child));

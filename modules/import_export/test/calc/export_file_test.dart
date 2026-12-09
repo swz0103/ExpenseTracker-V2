@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:core/time/utc_days.dart' show monthEnd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/calc/export_file.dart';
@@ -37,6 +40,62 @@ void main() {
     ))
       e.id,
   ];
+
+  test('R101-10: each span counts as many entries as it gathers, for any '
+      'days, a month whole or cut at either end', () {
+    final random = Random(101);
+    for (var round = 0; round < 40; round++) {
+      final today = DateTime.utc(
+        2026,
+        1 + random.nextInt(12),
+        1 + random.nextInt(28),
+      );
+      DateTime anyDay() => DateTime.utc(
+        2025 + random.nextInt(3),
+        1 + random.nextInt(12),
+        1 + random.nextInt(31),
+        random.nextInt(24),
+      );
+      final many = FakeBook(
+        today: today,
+        entries: [
+          for (var i = 0; i < random.nextInt(60); i++) _entry('$i', anyDay()),
+        ],
+      );
+      for (var pick = 0; pick < 10; pick++) {
+        final (a, b) = (anyDay(), anyDay());
+        // The ends at midnight, or as an hour of their day.
+        final from = a.isBefore(b) ? a : b;
+        final to = a.isBefore(b) ? b : a;
+        for (final span in ExportSpan.values) {
+          expect(
+            exportCount(many, span, today: today, from: from, to: to),
+            exportEntries(many, span, today: today, from: from, to: to).length,
+            reason: '$span $from–$to, today $today, round $round',
+          );
+        }
+      }
+      // A month whole: from its first day to its last.
+      final first = DateTime.utc(today.year, today.month);
+      final last = monthEnd(today.year, today.month);
+      expect(
+        exportCount(
+          many,
+          ExportSpan.custom,
+          today: today,
+          from: first,
+          to: last,
+        ),
+        exportEntries(
+          many,
+          ExportSpan.custom,
+          today: today,
+          from: first,
+          to: last,
+        ).length,
+      );
+    }
+  });
 
   test('review 91, R91-2: 全部 is a copy, not the book\'s live list', () {
     final live = FakeBook(entries: [_entry('a', DateTime.utc(2026, 3, 1))]);

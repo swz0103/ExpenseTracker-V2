@@ -109,7 +109,10 @@ void main() {
       },
     );
     final more = other.of(ShellPoints.moreEntries).single;
-    expect((more.key, more.group, more.order), ('loans', MoreGroup.plans, 30));
+    expect(
+      (more.key, more.group, more.order),
+      ('loans', MoreGroup.plans, MoreOrder.loans),
+    );
   });
 
   test('the module owns the loans and the people, by their tag', () {

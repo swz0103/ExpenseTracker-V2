@@ -24,10 +24,6 @@ abstract final class BudgetsModule {
   /// Who the module's contributions are from.
   static const owner = OwnerId('budgets');
 
-  /// Where 預算管理 stands among the plans' buttons on 更多: first,
-  /// before the app's own (10, 20…).
-  static const moreOrder = 5;
-
   /// Adds the module's contributions to [contributions]: 預算管理's page
   /// and its button on 更多, with what is left of the whole budget this
   /// month. [reads] reads the budgets' book from the one a page is
@@ -58,7 +54,7 @@ abstract final class BudgetsModule {
           MoreEntry(
             key: 'budgets',
             group: MoreGroup.plans,
-            order: moreOrder,
+            order: MoreOrder.budgets,
             build: (context, more) {
               final book = reads(more.book);
               final today = book.today;

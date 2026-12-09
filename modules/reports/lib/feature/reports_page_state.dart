@@ -29,7 +29,7 @@ import '../model/words.dart';
 import 'reports.dart';
 
 class ReportsPageState extends State<ReportsPage> {
-  late var _period = ReportPeriod.of(ReportSpan.year, widget.book.today);
+  late var _period = ReportPeriod.of(ReportSpan.year, widget.book.view.today);
   int? _stretch;
 
   /// The tab shown: 收支, 分類, 比較 or 習慣.
@@ -43,12 +43,12 @@ class ReportsPageState extends State<ReportsPage> {
   ];
 
   /// The sums for a period, kept until the book's data changes (its
-  /// [ReportBook.revision] moves on) or the day turns: picking a stretch or a
+  /// `ReportReads.revision` moves on) or the day turns: picking a stretch or a
   /// category, or hiding the amounts, does not add everything up anew.
   Report? _report;
   (ReportBook, ReportPeriod, int, DateTime)? _reportFor;
 
-  DateTime get _today => widget.book.today;
+  DateTime get _today => widget.book.view.today;
 
   /// The part of the page 存成圖片 saves.
   final _picture = GlobalKey();
@@ -86,11 +86,11 @@ class ReportsPageState extends State<ReportsPage> {
 
   Report get _current {
     final book = widget.book;
-    final key = (book, _period, book.revision, book.today);
+    final key = (book, _period, book.reads.revision, book.view.today);
     final kept = _report;
     if (kept != null && _reportFor == key) return kept;
     _reportFor = key;
-    return _report = reportOf(book, _period);
+    return _report = reportOf(book.reads, _period, book.view.today);
   }
 
   /// Moves to [period]; the stretch and category picked in the last one
@@ -108,7 +108,7 @@ class ReportsPageState extends State<ReportsPage> {
   void _step(int by) => _show(_period.step(by));
 
   Future<void> _pickRange() async {
-    final first = widget.book.firstDay;
+    final first = widget.book.reads.firstDay;
     final from = _period.from;
     final to = _period.to;
     final start = from.isBefore(first) ? first : from;
@@ -162,7 +162,9 @@ class ReportsPageState extends State<ReportsPage> {
                 fontSize: TextSize.title,
                 fontWeight: FontWeight.w700,
               ),
-              onPrevious: from.isAfter(book.firstDay) ? () => _step(-1) : null,
+              onPrevious: from.isAfter(book.reads.firstDay)
+                  ? () => _step(-1)
+                  : null,
               onNext: period.next.isAfter(today) ? null : () => _step(1),
               onLabelTap: _pickRange,
               labelHint: ReportWords.choosePeriod,
@@ -403,7 +405,7 @@ class ReportsPageState extends State<ReportsPage> {
           ),
         ],
       ),
-      if (book.hasHoldings)
+      if (book.reads.hasHoldings)
         const Padding(
           padding: EdgeInsets.only(top: Space.s1),
           child: Text(ReportWords.pastPrices, style: mutedSmall),

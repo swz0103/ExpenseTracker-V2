@@ -21,9 +21,9 @@ import 'holding_price_chart.dart';
 import 'package:design/words/status_words.dart';
 import 'package:domain/investments.dart' show Holding, Lot;
 import 'package:ledger_entries/model.dart' show Entry, EntryType;
-import 'package:shell/book.dart' show BookTopic, BookView, ShellNav;
+import 'package:shell/book.dart' show BookTopic, ShellNav;
 
-import '../model/investments_book.dart';
+import 'investments_page_book.dart';
 import '../model/words.dart';
 
 /// One holding: its market value and profit, today's move and the
@@ -33,15 +33,11 @@ class HoldingPage extends StatelessWidget {
   const HoldingPage({
     super.key,
     required this.book,
-    required this.view,
     required this.nav,
     required this.code,
   });
 
-  final InvestmentsBook book;
-
-  /// The book as the shell shows it, whose changes the page follows.
-  final BookView view;
+  final InvestmentsPageBook book;
   final ShellNav nav;
   final String code;
 
@@ -49,14 +45,14 @@ class HoldingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       // The holding's trades and lots, and its quotes.
-      listenable: view.watch(const {
+      listenable: book.view.watch(const {
         BookTopic.entries,
         BookTopic.accounts,
         BookTopic.market,
       }),
       builder: (context, _) {
-        final held = book.holding(code);
-        final trades = book.tradesOf(code);
+        final held = book.reads.holding(code);
+        final trades = book.reads.tradesOf(code);
         if (held == null ||
             holdingStatus(held.shares) == HoldingStatus.soldOut) {
           return HeadedList(
@@ -68,8 +64,8 @@ class HoldingPage extends StatelessWidget {
             ],
           );
         }
-        final quoted = book.hasQuote(code);
-        final lots = book.lotsOf(code);
+        final quoted = book.reads.hasQuote(code);
+        final lots = book.reads.lotsOf(code);
         final average = held.shares == 0 ? 0 : held.cost / held.shares;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
@@ -78,10 +74,10 @@ class HoldingPage extends StatelessWidget {
             _PriceCard(book: book, held: held, quoted: quoted),
             const SizedBox(height: Space.s3),
             HoldingPriceChart(
-              today: book.today,
-              price: book.holding(code)?.price,
-              prices: book.prices,
-              hidden: book.amountsHidden,
+              today: book.view.today,
+              price: book.reads.holding(code)?.price,
+              prices: book.reads.prices,
+              hidden: book.view.amountsHidden,
               code: code,
               average: average.toDouble(),
               buys: [
@@ -118,10 +114,10 @@ class HoldingPage extends StatelessWidget {
               type: type,
               draft: Entry(
                 id: '',
-                date: book.today,
+                date: book.view.today,
                 type: type,
                 amount: 0,
-                account: book.mainAccount,
+                account: book.reads.mainAccount,
                 category: '',
                 holding: code,
               ),
@@ -151,7 +147,7 @@ class HoldingDividendCard extends StatelessWidget {
     required this.realized,
   });
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
   final int total;
   final DividendGuess? next;
   final List<int> months;
@@ -177,7 +173,7 @@ class HoldingDividendCard extends StatelessWidget {
             AmountText.within(
               InvestWords.realized(book.orDots(signed(realized))),
               realized,
-              hidden: book.amountsHidden,
+              hidden: book.view.amountsHidden,
               style: TextStyle(fontSize: TextSize.caption, color: ink),
             ),
           if (months.isNotEmpty) ...[
@@ -275,7 +271,7 @@ class _TradeBoard extends StatelessWidget {
     required this.lots,
   });
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
   final ShellNav nav;
   final List<Entry> trades;
   final List<Lot> lots;
@@ -286,7 +282,7 @@ class _TradeBoard extends StatelessWidget {
       for (final l in lots)
         if (l.isOpening) l,
     ];
-    final shown = [...trades]..sort(book.newestFirst);
+    final shown = [...trades]..sort(book.reads.newestFirst);
     final count = shown.length + opening.length;
     if (count == 0) return const SizedBox.shrink();
     String day(DateTime d) => formatYMd(d);
@@ -460,12 +456,12 @@ class _TradeRow extends StatelessWidget {
 class _SoldOut extends StatelessWidget {
   const _SoldOut({required this.book, required this.code});
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
   final String code;
 
   @override
   Widget build(BuildContext context) {
-    final held = book.everHeld(code);
+    final held = book.reads.everHeld(code);
     final settled = held?.realized ?? 0;
     final dividends = held?.dividends ?? 0;
     final made = held?.made ?? 0;
@@ -518,7 +514,7 @@ class _PriceCard extends StatelessWidget {
     required this.quoted,
   });
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
   final Holding held;
   final bool quoted;
 
@@ -550,7 +546,7 @@ class _PriceCard extends StatelessWidget {
                 ),
                 if (!quoted)
                   const Text(InvestWords.noClose, style: mutedSmall)
-                else if (book.quotedOn case final d?)
+                else if (book.reads.quotedOn case final d?)
                   Text(InvestWords.closeOn(formatMd(d)), style: mutedSmall),
               ],
             ),
