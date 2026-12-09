@@ -173,6 +173,21 @@ void main() {
     expect(find.text('轉到 國泰卡'), findsOneWidget);
   });
 
+  testWidgets('an account the import adds is shown as made: its currency '
+      'and its name', (tester) async {
+    clipboard(
+      tester,
+      '日期,類型,金額,帳戶,分類,台幣金額,轉入帳戶\n'
+      '2026-10-03,支出,USD 12.50,新帳戶,飲食日常,400,\n'
+      '2026-10-04,轉帳,10,現金,,,新帳戶\n',
+    );
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.text('1250 USD'), findsOneWidget);
+    expect(find.text('轉到 新帳戶'), findsOneWidget);
+  });
+
   group('a file chosen', () {
     Future<void> pick(WidgetTester tester, FakeFiles files) async {
       await tester.pumpWidget(opener(made(files: files)));
