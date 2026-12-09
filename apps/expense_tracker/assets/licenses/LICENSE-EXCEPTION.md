@@ -2,7 +2,7 @@
 
 記帳本（ExpenseTracker-V2）依 [GNU General Public License 第 3 版](LICENSE) 授權，並附加以下許可：
 
-> 如果你藉由將本程式或任何受涵蓋作品與 Google Play 服務（Google Play services）程式庫（`com.google.android.gms`）、ML Kit 程式庫（`com.google.mlkit`、`com.google.android.odml`）或 Android 平台的其他非自由程式庫（或這些程式庫修改過的版本；以下合稱「該程式庫」）連結或結合來修改它，而該程式庫含有受其各自授權條款涵蓋的部分，本程式的授權人另外允許你傳遞因此產生的作品；其中該程式庫的部分依其各自的授權條款。以非原始碼形式傳遞這種合併的作品時，對應原始碼須包含受涵蓋作品的原始碼，也就是仍須包含本程式自己的原始碼（依 GPL-3.0 提供），但不必包含所用的該程式庫部分的原始碼。
+> 如果你藉由將本程式或任何受涵蓋作品與 Google Play 服務（Google Play services）程式庫（`com.google.android.gms`）、ML Kit 程式庫（`com.google.mlkit`、`com.google.android.odml`）或 Android 平台的其他非自由程式庫（或這些程式庫修改過的版本；以下合稱「該程式庫」）連結或結合來修改它，而該程式庫含有受其各自授權條款涵蓋的部分，本程式的授權人另外允許你傳遞因此產生的作品；其中該程式庫的部分依其各自的授權條款。以非原始碼形式傳遞這種合併的作品時，對應原始碼須包含受涵蓋作品的原始碼，但不必包含所用的該程式庫部分的原始碼。
 
 Additional permission under GNU GPL version 3 section 7:
 
