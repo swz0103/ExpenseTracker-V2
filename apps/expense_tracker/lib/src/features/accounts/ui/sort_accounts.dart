@@ -112,8 +112,8 @@ class SortAccountsPageState extends State<SortAccountsPage> {
       child: Padding(
         padding: const EdgeInsets.only(top: Space.s2),
         child: Container(
-          // At least 56, taller when a name takes two lines.
-          constraints: const BoxConstraints(minHeight: 56),
+          // At least a tall row, taller when a name takes two lines.
+          constraints: const BoxConstraints(minHeight: Controls.tall),
           padding: const EdgeInsets.only(left: Space.s4),
           decoration: BoxDecoration(
             color: softOf(color),
