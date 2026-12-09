@@ -105,8 +105,10 @@ abstract final class Layout {
 
   /// The ledger's folders, lowest first: each may use only those before
   /// it, and the plain helpers beside ledger.dart. The persistence folder
-  /// and ledger.dart put the book together and may use them all; of
-  /// persistence, the commands use only the batch they hand over.
+  /// and ledger.dart put the book together and may use them all but the
+  /// commands ([persistenceDir]); of persistence, the commands use only
+  /// the batch they hand over ([commandsMayUse]), which needs the models
+  /// alone (review 93, R93-10).
   static const ledgerLayers = [
     'models/',
     'cache/',
@@ -127,6 +129,9 @@ abstract final class Layout {
     'persistence/write_batch.dart',
     'persistence/unit_of_work.dart',
   ];
+
+  /// Where the book is put together and kept, inside the ledger.
+  static const persistenceDir = 'persistence/';
 
   /// What the ledger may import besides itself.
   static const ledgerMayImport = [

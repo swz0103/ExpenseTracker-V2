@@ -176,7 +176,6 @@ const statusWordScopes = ['$appLib/'];
 /// messages file.
 const statusWordOwners = [
   '$appLib/design_system/display/status.dart',
-  '$appLib/design_system/display/status_messages.dart',
   'packages/design/lib/words/status_words.dart',
 ];
 
@@ -191,6 +190,9 @@ const ownedValues = <Object, List<String>>{
   'APP_BUILD': ['$appLib/src/features/settings/model/app_update.dart'],
   // The last calendar year: `maxYear`.
   9999: ['packages/core/lib/time/month_arithmetic.dart'],
+  // The home currency's code: `Currency.ntd` (review 52 #7, review 86
+  // R86-5).
+  'TWD': ['packages/core/lib/money/money.dart'],
 };
 
 /// Where the registry of single sources lives.

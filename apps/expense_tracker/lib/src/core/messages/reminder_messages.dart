@@ -2,7 +2,7 @@ import 'package:shell/setting_topic.dart';
 
 import 'package:design/display/amount.dart';
 
-import '../../../design_system/display/status_messages.dart';
+import 'package:design/words/status_words.dart';
 
 /// The words of the reminders: the names the phone's settings show for
 /// each kind of notification, the test notification, and what the

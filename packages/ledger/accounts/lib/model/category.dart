@@ -9,17 +9,28 @@ import 'package:ledger_entries/model.dart'
         interestCategory,
         otherIncomeCategory;
 
+/// The names of the categories a new book starts with ([starterCategories]),
+/// which the demo book's entries are written under too. A book renames
+/// them as it likes: what reads one in any book goes by its mark
+/// (`Category.icon`), and by the name only when no category has it.
+const starterHome = '居家生活';
+const starterFood = '飲食日常';
+const starterTravel = '交通通勤';
+const starterShopping = '購物休閒';
+const starterSubscriptions = '訂閱服務';
+const starterSalary = '薪資收入';
+
 /// The categories a new book starts with, with their marks and colours,
 /// each with an id of its own: the one list, which the demo book is
 /// seeded with too, so the preview looks as a new book does.
 List<Category> starterCategories() => [
-  Category('居家生活', 'home', 0xFF5C9A83),
-  Category('飲食日常', 'food', 0xFFD08B5B),
-  Category('交通通勤', 'travel', 0xFF5B8DB0),
-  Category('購物休閒', 'bag', 0xFF8E7CC0),
-  Category('訂閱服務', 'subscription', 0xFFC9A34A),
+  Category(starterHome, 'home', 0xFF5C9A83),
+  Category(starterFood, 'food', 0xFFD08B5B),
+  Category(starterTravel, 'travel', 0xFF5B8DB0),
+  Category(starterShopping, 'bag', 0xFF8E7CC0),
+  Category(starterSubscriptions, 'subscription', 0xFFC9A34A),
   Category(feeCategory, 'other', 0xFFB07A8C),
-  Category('薪資收入', 'salary', 0xFF2F7A65, income: true),
+  Category(starterSalary, 'salary', 0xFF2F7A65, income: true),
   Category(dividendCategory, 'dividend', 0xFF5A6FA8, income: true),
   Category(otherIncomeCategory, 'income', 0xFF4E8A9A, income: true),
 ];

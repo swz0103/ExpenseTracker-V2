@@ -5,7 +5,7 @@ import 'package:design/display/date.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/words/words.dart';
 
-import '../../../../design_system/display/status_messages.dart';
+import 'package:design/words/status_words.dart';
 
 /// The sign an entry's amount is written with: − for money out, + for
 /// money in, none for a transfer.

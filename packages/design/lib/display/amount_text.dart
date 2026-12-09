@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show Currency;
 import 'package:flutter/widgets.dart';
 
 import 'amount.dart';
@@ -26,7 +27,7 @@ class AmountText extends StatelessWidget {
   AmountText.of(
     int minor, {
     Key? key,
-    String currency = 'TWD',
+    String currency = Currency.ntd,
     AmountSense sense = AmountSense.plain,
     bool hidden = false,
     TextStyle? style,
@@ -55,7 +56,7 @@ class AmountText extends StatelessWidget {
     String shown,
     int minor, {
     Key? key,
-    String currency = 'TWD',
+    String currency = Currency.ntd,
     AmountSense sense = AmountSense.signed,
     bool hidden = false,
     TextStyle? style,

@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show Currency;
 import 'package:design/display/amount.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +11,14 @@ void main() {
     expect(plainIn(123450, 'USD'), '1234.50');
     expect(plainIn(-123450, 'USD'), '-1234.50');
     expect(plainIn(300, 'TWD'), '300');
+  });
+
+  test('every currency the app offers has a name of its own', () {
+    for (final code in Currency.supported) {
+      expect(currencyName(code), isNot(code), reason: code);
+    }
+    expect(currencyName(Currency.ntd), '新台幣');
+    expect(currencyName('XYZ'), 'XYZ');
   });
 
   test('beside its currency, an amount shows its figures only', () {

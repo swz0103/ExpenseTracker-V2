@@ -114,8 +114,12 @@ abstract final class InvestWords {
 /// What a holding's price chart says: its spans, its legend, what a
 /// finger on it reads and why there is no line.
 abstract final class ChartWords {
-  /// The spans offered, shortest first.
-  static const ranges = ['1月', '3月', '1年', '全部'];
+  /// The spans offered: a month, three months, a year, and since the
+  /// first buy (`ChartSpan`).
+  static const month = '1月';
+  static const quarter = '3月';
+  static const year = '1年';
+  static const all = '全部';
 
   /// What a screen reader calls the chart.
   static const title = '走勢圖';

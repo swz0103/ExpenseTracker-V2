@@ -47,15 +47,15 @@ Ledger demoLedger({DateTime? today}) {
   const spend = EntryType.expense;
   final bankBefore = seedHistory(add);
   for (var m = 4; m <= 9; m++) {
-    add(m, 1, EntryType.income, 52000, 'bank', '薪資收入', '每月薪資');
-    add(m, 1, spend, 12500, 'bank', '居家生活', '$m月房租');
+    add(m, 1, EntryType.income, 52000, 'bank', starterSalary, '每月薪資');
+    add(m, 1, spend, 12500, 'bank', starterHome, '$m月房租');
     add(
       m,
       6,
       spend,
       3800 + m * 170,
       'bank',
-      '飲食日常',
+      starterFood,
       '日常餐飲',
       merchant: '全聯福利中心',
       tags: const ['家用'],
@@ -66,15 +66,24 @@ Ledger demoLedger({DateTime? today}) {
       spend,
       1800 + m * 95,
       'card',
-      '購物休閒',
+      starterShopping,
       '生活用品',
       merchant: '家樂福',
       tags: const ['家用'],
     );
-    add(m, 14, spend, 1100, 'bank', '交通通勤', '交通儲值');
-    add(m, 18, spend, 699, 'bank', '居家生活', '網路費');
-    add(m, 21, spend, 570, 'bank', '訂閱服務', '影音與音樂訂閱');
-    add(m, 26, spend, 2600 + m * 180, 'cash', '飲食日常', '外食與咖啡', merchant: '星巴克');
+    add(m, 14, spend, 1100, 'bank', starterTravel, '交通儲值');
+    add(m, 18, spend, 699, 'bank', starterHome, '網路費');
+    add(m, 21, spend, 570, 'bank', starterSubscriptions, '影音與音樂訂閱');
+    add(
+      m,
+      26,
+      spend,
+      2600 + m * 180,
+      'cash',
+      starterFood,
+      '外食與咖啡',
+      merchant: '星巴克',
+    );
     add(
       m,
       28,
@@ -93,7 +102,7 @@ Ledger demoLedger({DateTime? today}) {
     spend,
     36000,
     'card',
-    '購物休閒',
+    starterShopping,
     'iPhone 17',
     merchant: 'Apple',
     installments: 12,
@@ -110,34 +119,34 @@ Ledger demoLedger({DateTime? today}) {
       to: 'card',
     );
   }
-  add(10, 1, EntryType.income, 52000, 'bank', '薪資收入', '十月薪資');
-  add(10, 1, spend, 12500, 'bank', '居家生活', '十月房租', recurring: 'rent');
+  add(10, 1, EntryType.income, 52000, 'bank', starterSalary, '十月薪資');
+  add(10, 1, spend, 12500, 'bank', starterHome, '十月房租', recurring: 'rent');
   add(
     10,
     2,
     spend,
     1680,
     'card',
-    '飲食日常',
+    starterFood,
     '全聯・週末採買',
     merchant: '全聯福利中心',
     tags: const ['家用'],
   );
-  add(10, 2, spend, 480, 'bank', '交通通勤', '悠遊卡加值');
-  add(10, 3, spend, 179, 'card', '訂閱服務', 'Spotify Premium');
+  add(10, 2, spend, 480, 'bank', starterTravel, '悠遊卡加值');
+  add(10, 3, spend, 179, 'card', starterSubscriptions, 'Spotify Premium');
   add(
     10,
     3,
     spend,
     1290,
     'card',
-    '購物休閒',
+    starterShopping,
     '無印良品・收納用品',
     merchant: '無印良品',
     tags: const ['家用'],
   );
-  add(10, 4, spend, 240, 'cash', '飲食日常', '日式定食・午餐');
-  add(10, 4, spend, 150, 'cash', '飲食日常', '巷口咖啡', merchant: '星巴克');
+  add(10, 4, spend, 240, 'cash', starterFood, '日式定食・午餐');
+  add(10, 4, spend, 150, 'cash', starterFood, '巷口咖啡', merchant: '星巴克');
   for (final (amount, note) in const [
     (65, '日式餐點'),
     (45, '飲品採買'),
@@ -148,7 +157,7 @@ Ledger demoLedger({DateTime? today}) {
     (140, '咖啡・休閒'),
     (200, '週末點心'),
   ]) {
-    add(10, 4, spend, amount, 'cash', '飲食日常', note);
+    add(10, 4, spend, amount, 'cash', starterFood, note);
   }
 
   // Two buys of 台積電 on top of what was held at the start, and the past
@@ -397,10 +406,10 @@ Ledger demoLedger({DateTime? today}) {
     ],
     budgets: const [
       Budget(allSpending, 32000),
-      Budget('飲食日常', 8000),
-      Budget('居家生活', 14000),
-      Budget('交通通勤', 2500),
-      Budget('購物休閒', 5000),
+      Budget(starterFood, 8000),
+      Budget(starterHome, 14000),
+      Budget(starterTravel, 2500),
+      Budget(starterShopping, 5000),
     ],
     recurring: [
       Recurring(
@@ -419,7 +428,7 @@ Ledger demoLedger({DateTime? today}) {
         amount: 12500,
         day: 1,
         account: 'bank',
-        category: '居家生活',
+        category: starterHome,
       ),
       const Recurring(
         id: 'netflix',
@@ -427,7 +436,7 @@ Ledger demoLedger({DateTime? today}) {
         amount: 390,
         day: 5,
         account: 'card',
-        category: '訂閱服務',
+        category: starterSubscriptions,
       ),
       const Recurring(
         id: 'internet',
@@ -435,7 +444,7 @@ Ledger demoLedger({DateTime? today}) {
         amount: 699,
         day: 10,
         account: 'bank',
-        category: '居家生活',
+        category: starterHome,
       ),
       const Recurring(
         id: 'yoga',
@@ -443,7 +452,7 @@ Ledger demoLedger({DateTime? today}) {
         amount: 1600,
         day: 15,
         account: 'bank',
-        category: '購物休閒',
+        category: starterShopping,
       ),
     ],
   );

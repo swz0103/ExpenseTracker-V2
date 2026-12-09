@@ -19,12 +19,11 @@ import 'package:ledger_budgets/calc/budget_status.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
-
-import 'status_messages.dart';
+import 'package:design/words/status_words.dart';
 
 export 'package:design/status_look.dart';
 
-export 'status_messages.dart';
+export 'package:design/words/status_words.dart';
 
 /// A card's last statement on screen: 已繳清, 11/20 繳款 · 還有 3 天,
 /// 今天繳款 or 已逾期 2 天, short enough for an account card's line; read

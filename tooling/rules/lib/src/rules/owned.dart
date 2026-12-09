@@ -298,8 +298,8 @@ final class _Products extends RecursiveAstVisitor<void> {
 }
 
 /// B5: a value with one owner is written only there: the font stack's
-/// family, the build-number define, the last calendar year
-/// ([ownedValues]).
+/// family, the build-number define, the last calendar year, the home
+/// currency's code ([ownedValues]).
 ///
 /// Known noise: the same string or number used for something unrelated
 /// is flagged all the same.

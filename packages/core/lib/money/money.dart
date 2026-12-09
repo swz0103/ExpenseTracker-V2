@@ -56,7 +56,7 @@ final class Currency {
   /// also use 2.
   static int scaleOf(String code) => _whole.contains(code) ? 0 : 2;
 
-  static const _whole = {'TWD', 'JPY', 'KRW'};
+  static const _whole = {ntd, 'JPY', 'KRW'};
 
   final String code;
   final int scale;

@@ -8,7 +8,8 @@ import '../../../core/ledger/ledger.dart';
 
 import 'package:design/display/date.dart';
 
-import '../../../../design_system/display/status_messages.dart';
+import 'package:design/words/status_words.dart';
+
 import '../../../core/messages/recurring_messages.dart';
 
 /// What the inbox brought when the ledger opened: how many items were
