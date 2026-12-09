@@ -167,6 +167,23 @@ void main() {
     });
 
     test('the license page reads them', () async {
+      // Review 124 LOW-7: the committed file has no notice today, so a
+      // bundle whose file has one shows the page reads it at all.
+      final fixture = _NoticeFixture(
+        jsonEncode({
+          'checked': ['x.y:z:1'],
+          'notices': {'x.y:z:1': 'Fixture NOTICE\nCopyright Fixture'},
+        }),
+      );
+      final read = await BundledLicenses.entries(fixture).toList();
+      final listed = read.where((e) => e.packages.contains('x.y:z:1'));
+      expect(listed, hasLength(1));
+      expect(
+        listed.single.paragraphs.map((p) => p.text).join('\n'),
+        contains('Fixture NOTICE'),
+      );
+      expect(fixture.asked, contains(BundledLicenses.noticeFiles));
+
       final entries = await BundledLicenses.entries(rootBundle).toList();
       final kept =
           (jsonDecode(File(BundledLicenses.noticeFiles).readAsStringSync())
@@ -248,4 +265,21 @@ void main() {
       allOf(contains('Google Play services and ML Kit'), contains('GPL-3.0')),
     );
   });
+}
+
+/// The app's assets, with [noticeFiles] in place of notice-files.json.
+class _NoticeFixture extends CachingAssetBundle {
+  _NoticeFixture(this.noticeFiles);
+
+  final String noticeFiles;
+  final asked = <String>[];
+
+  @override
+  Future<ByteData> load(String key) async {
+    asked.add(key);
+    if (key == BundledLicenses.noticeFiles) {
+      return ByteData.sublistView(utf8.encode(noticeFiles));
+    }
+    return rootBundle.load(key);
+  }
 }
