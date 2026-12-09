@@ -270,6 +270,59 @@ void main() {
     expect(book.queries.tradesInBookOrder('2330'), same(kept));
     expect(book.queries.tradesInBookOrder('0050').map((e) => e.id), ['x']);
   });
+  test('PRF-03: the search text worked out ahead, between frames, finds '
+      'what a search finds; a change made meanwhile is searched afresh; '
+      'told to stop, it stops', () async {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: [Account('a', '銀行', AccountKind.bank, 0)],
+      categories: const [],
+      entries: [
+        for (var i = 0; i < 3000; i++)
+          entry(
+            'e$i',
+            account: 'a',
+            date: DateTime.utc(2026, 10 - i % 9, 1 + i % 28),
+            merchant: i.isEven ? '午餐$i' : '晚餐$i',
+            amount: 100 + i,
+          ),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    final queries = ledger.entryQueryService;
+    var asked = 0;
+    // A slice of no time: a pause before every entry.
+    await queries.prepareSearch(slice: Duration.zero, () async {
+      asked++;
+      if (asked == 2) {
+        // A save while it works: a month's list made anew.
+        ledger.entryCommands.add(
+          entry(
+            'late',
+            account: 'a',
+            date: DateTime.utc(2026, 10, 2),
+            merchant: '午餐 late',
+          ),
+        );
+      }
+      return true;
+    });
+    expect(asked, 3001);
+    final lunch = queries.search('午');
+    expect(lunch, hasLength(1501));
+    expect(lunch.map((e) => e.id), contains('late'));
+    expect(queries.search('晚餐2999').map((e) => e.id), ['e2999']);
+
+    // Told to stop at once: nothing worked out, and a search still finds.
+    var stops = 0;
+    await ledger.entryQueryService.prepareSearch(() async {
+      stops++;
+      return false;
+    });
+    expect(stops, 1);
+  });
 }
 
 extension on Entry {
