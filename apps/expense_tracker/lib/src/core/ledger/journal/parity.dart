@@ -3,8 +3,6 @@ import 'package:kernel/kernel.dart';
 import 'package:ledger_postings/calc/statement.dart';
 import 'package:ledger_postings/model/vocabulary.dart';
 
-import '../card_cycle.dart';
-
 import 'package:ledger_entries/rules.dart' show byTopCategory, topOf;
 
 import '../models/models.dart';
@@ -118,14 +116,22 @@ final class OutOfParity extends Parity {
 }
 
 /// What of a book to compare: every account, month and stock, or those a
-/// write touched (null: all of that kind).
+/// write touched (null: all of that kind); and the balances from which
+/// day on (`since`, as `Day.ymd`; null: from the first), a write changing
+/// none before the first day it touched.
 typedef ParityScope = ({
   Set<String>? accounts,
   Set<int>? months,
   Set<String>? codes,
+  int? since,
 });
 
-const ParityScope everything = (accounts: null, months: null, codes: null);
+const ParityScope everything = (
+  accounts: null,
+  months: null,
+  codes: null,
+  since: null,
+);
 
 /// The app's own classification of the balance sheet's rows the modules
 /// claim: which kinds of its accounts each row is for. Kept apart from
@@ -147,9 +153,17 @@ const sheetRowKinds = <String, Set<AccountKind>>{
 /// every currency comes to zero.
 /// [unposted] are records the journal refused; [shapes] the old shapes
 /// met. [pause] runs between each figure's work, so a large book's check
-/// does not hold the screen still. With [everyDay], balances are compared at the
-/// end of every day from the day before the first change to the day
-/// after the last, not only on the days they change.
+/// does not hold the screen still: an account's running balance, worked
+/// out cold, is built a slice at a time too (PRF-02). With [everyDay],
+/// balances are compared at the end of every day from the day before the
+/// first change to the day after the last, not only on the days they
+/// change.
+///
+/// What a write touched is compared alone ([ParityScope]): its accounts'
+/// balances on the days from the first it touched, read from the days
+/// either side changes them on from then, never from a pass over every
+/// entry; its months and its stocks. Its cost is what it touched, not
+/// the book (PRF-01).
 Future<Parity> checkParity({
   required TodaysFigures today,
   required BookReader reader,
@@ -183,29 +197,58 @@ Future<Parity> checkParity({
   // read up to today.
   final now = Day.of(BusinessDate.of(today.day));
 
-  // 1. Balances, at the end of each day either side changes them.
-  final days = await _changeDays(today, pause);
-  for (final a in today.accounts.all) {
-    if (!inScope(scope.accounts, a.id)) continue;
-    // Each figure's work its own slice (r13 F8): the account's sums read
-    // here, its running balance worked out cold by the first day below.
+  // 1. Balances, at the end of each day either side changes them: the
+  // app's days from its own running balance of the account, each entry
+  // paid from or into it on its day and each instalment on the day it is
+  // billed (exception to as-of-today: a 預定 entry's day included, the app
+  // counting it from then); the journal's from its postings.
+  final since = scope.since;
+  final from = since == null ? null : Day.stored(since).date.asUtcMidnight;
+  // The book's months, a pass over every entry: only when what is
+  // compared reaches back to the first (PRF-01); a check from a day on
+  // reads its months up to today, and what is dated later at once.
+  final bookMonths = since == null || scope.months == null
+      ? await _months(today.entries, pause)
+      : [
+          for (final m in monthStarts(from!, today.day))
+            Day.of(BusinessDate.of(m)).monthKey,
+        ];
+  final compared = [
+    for (final a in today.accounts.all)
+      if (inScope(scope.accounts, a.id)) a,
+  ];
+  // The accounts' running balances, if cold, built in slices (PRF-02).
+  if (pause != null) {
+    await today.balances.prepareRunning([
+      for (final a in compared) a.id,
+    ], pause);
+  }
+  for (final a in compared) {
+    // Each figure's work its own slice (r13 F8): its postings' sums read
+    // a span of months at a time.
     if (pause != null) await pause();
-    final steps = reader.daySums(moneyAccount(a.id));
-    final running = <int, int>{};
-    var total = 0;
-    for (final (day, amount) in steps) {
-      total += amount;
-      running[day.ymd] = total;
+    final account = moneyAccount(a.id);
+    // What the postings hold before the first day compared.
+    final before = since == null
+        ? 0
+        : _sumOf(reader.balances(until: Day.stored(since).previous), account);
+    final steps = await _daySums(reader, account, since, bookMonths, pause);
+    final changes = <int>{};
+    var n = 0;
+    for (final day in today.balances.changeDays(a.id, from: from)) {
+      changes.add(Day.of(BusinessDate.of(day)).ymd);
+      if (pause != null && ++n % 1024 == 0) await pause();
     }
-    final changes = {...?days[a.id], for (final (day, _) in steps) day.ymd};
+    for (final (day, _) in steps) {
+      changes.add(day.ymd);
+    }
     final when = (everyDay ? _everyDay(changes) : changes.toList())..sort();
-    var kept = 0;
+    var kept = before;
     var k = 0;
-    final sortedDays = running.keys.toList()..sort();
     for (final ymd in when) {
       if (pause != null) await pause();
-      while (k < sortedDays.length && sortedDays[k] <= ymd) {
-        kept = running[sortedDays[k++]]!;
+      while (k < steps.length && steps[k].$1.ymd <= ymd) {
+        kept += steps[k++].$2;
       }
       final day = Day.stored(ymd);
       check(
@@ -220,9 +263,11 @@ Future<Parity> checkParity({
   }
 
   // 2. Each month's income, spending and spending by category.
-  for (final month in _months(today.entries)) {
+  final months = scope.months == null
+      ? bookMonths
+      : (scope.months!.toList()..sort());
+  for (final month in months) {
     if (pause != null) await pause();
-    if (scope.months != null && !scope.months!.contains(month)) continue;
     final first = Day.ofMonthKey(month);
     final last = first.lastOfMonth;
     // Up to today: what a month after it holds is 預定 (an entry's
@@ -426,30 +471,37 @@ Future<Parity> checkParity({
       : OutOfParity(figures: figures, shapes: shapes, differences: differences);
 }
 
-/// The days each account changes on today, by account: the day of each
-/// entry paid from or into it, and each day an instalment is billed.
-Future<Map<String, Set<int>>> _changeDays(
-  TodaysFigures today,
+/// What [sums] hold of [account], in every currency.
+int _sumOf(AccountSums sums, AccountId account) => [
+  for (final MapEntry(:key, :value) in sums.entries)
+    if (key.$1 == account) value.amount,
+].fold(0, (sum, amount) => sum + amount);
+
+/// What the postings on [account] add up to on each day from [since] on
+/// (from the first when null), in day order: read three of [months] (the
+/// book's) at a time, [pause] offered between, so an account's whole
+/// history is never one read; the days after the last of them (a
+/// purchase's instalments billed on) in one read last.
+Future<List<(Day, int)>> _daySums(
+  BookReader reader,
+  AccountId account,
+  int? since,
+  List<int> months,
   Future<void> Function()? pause,
 ) async {
-  final days = <String, Set<int>>{};
-  void add(String account, DateTime day) =>
-      (days[account] ??= {}).add(Day.of(BusinessDate.of(day)).ymd);
-  // Exception to as-of-today: a balance is compared on every day it
-  // changes, a 預定 entry's day included (the app counts it from then).
-  for (final e in today.entries.all) {
-    if (pause != null) await pause();
-    if (e.type == EntryType.expense && e.installments > 1) {
-      for (final (day, _)
-          in today.accounts.resolve(e.account).billingSteps(e)) {
-        add(e.account, day);
-      }
-    } else {
-      add(e.account, e.date);
-    }
-    if (e.to case final to?) add(to, e.date);
+  final steps = <(Day, int)>[];
+  Day? from = since == null ? null : Day.stored(since);
+  // At once: one read. In slices: a span of months a slice.
+  if (pause == null) return reader.daySums(account, from: from);
+  for (var i = 2; i < months.length; i += 3) {
+    final until = Day.ofMonthKey(months[i]).lastOfMonth;
+    if (from != null && until < from) continue;
+    steps.addAll(reader.daySums(account, from: from, until: until));
+    from = Day.of(until.date.addDays(1));
+    await pause();
   }
-  return days;
+  steps.addAll(reader.daySums(account, from: from));
+  return steps;
 }
 
 /// [changes] and every day from the day before the first of them to the
@@ -470,15 +522,20 @@ List<int> _everyDay(Set<int> changes) {
 }
 
 /// Every month from the first entry's to the last's, as year × 100 +
-/// month.
-List<int> _months(EntryReader reader) {
-  final entries = reader.all;
+/// month: a pass over the entries, [pause] offered as it goes.
+Future<List<int>> _months(
+  EntryReader reader,
+  Future<void> Function()? pause,
+) async {
+  final entries = List.of(reader.all);
   if (entries.isEmpty) return const [];
   var first = entries.first.date;
   var last = first;
-  for (final e in entries) {
-    if (e.date.isBefore(first)) first = e.date;
-    if (e.date.isAfter(last)) last = e.date;
+  for (var i = 0; i < entries.length; i++) {
+    final date = entries[i].date;
+    if (date.isBefore(first)) first = date;
+    if (date.isAfter(last)) last = date;
+    if (pause != null && i % 4096 == 4095) await pause();
   }
   return [
     for (final m in monthStarts(first, last))

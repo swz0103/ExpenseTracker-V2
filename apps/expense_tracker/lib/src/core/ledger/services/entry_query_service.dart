@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_format.dart' as amount_format show figures;
 import 'package:core/money/typed_text.dart' show halfWidth, searchKey;
+import 'package:core/time/work_slice.dart';
 import 'package:ledger_entries/rules.dart'
     show RefundCarry, RefundsCarried, carryRefunds;
 
@@ -118,6 +119,37 @@ final class EntryQueryService {
     }
     _last = (typed, found);
     return found;
+  }
+
+  /// Works out, ahead of the first search, each month's search text
+  /// ([_MonthText]), newest month first as a search reads them: each
+  /// entry's words a [slice] of time at a time, [goOn] awaited
+  /// between slices (the app runs each between frames, once the book is
+  /// on the screen), and no more once it answers false. Made at the first
+  /// letter typed, these held the screen about 0.5 s at 100,000 entries
+  /// (WP4-F, PRF-03). A month changed meanwhile is a new list: its text is
+  /// worked out again at the search, the others' are kept.
+  Future<void> prepareSearch(
+    Future<bool> Function() goOn, {
+    Duration slice = workSlice,
+  }) async {
+    if (!await goOn()) return;
+    // The months as they stand now: a change makes new lists, never
+    // changes these. Exception to as-of-today: a search runs over every
+    // entry written.
+    final months = _entries.newestMonths.toList();
+    final watch = Stopwatch()..start();
+    for (final month in months) {
+      if (_texts[month] != null) continue;
+      for (final e in month) {
+        if (watch.elapsed >= slice) {
+          if (!await goOn()) return;
+          watch.reset();
+        }
+        _wordsOf(e);
+      }
+      _texts[month] ??= _MonthText(month);
+    }
   }
 
   /// Words that could be an amount as written, in whole or with decimals.

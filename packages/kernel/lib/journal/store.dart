@@ -73,13 +73,14 @@ abstract interface class PostingStore {
 
   /// The postings on [account] in book order (by day, then the order
   /// their intents were kept, then line); with [before], those standing
-  /// before it.
-  List<Posting> postingsOf(AccountId account, {Position? before});
+  /// before it; with [from], those dated on or after it.
+  List<Posting> postingsOf(AccountId account, {Position? before, Day? from});
 
   /// What the postings on [account] add up to on each day they are dated,
   /// in day order: the steps of its running balance, without reading each
-  /// posting.
-  List<(Day, int)> daySums(AccountId account);
+  /// posting. With [from] and [until], the days from one to the other,
+  /// each counted: a long history read a span at a time.
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until});
 
   /// What the postings dated from [from] to [until] add up to, each end
   /// counted, by account and currency: one aggregate behind every
@@ -113,9 +114,11 @@ AccountSum addSums(AccountSum a, AccountSum b) =>
     (amount: a.amount + b.amount, quantity: a.quantity + b.quantity);
 
 /// What [postings], in book order, add up to on each day, in day order.
-List<(Day, int)> sumByDay(List<Posting> postings) {
+List<(Day, int)> sumByDay(List<Posting> postings, {Day? from, Day? until}) {
   final days = <(Day, int)>[];
   for (final p in postings) {
+    if (from != null && p.date < from) continue;
+    if (until != null && p.date > until) continue;
     if (days.isNotEmpty && days.last.$1 == p.date) {
       days.last = (p.date, days.last.$2 + p.amount);
     } else {

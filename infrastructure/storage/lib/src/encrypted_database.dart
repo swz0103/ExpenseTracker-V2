@@ -186,6 +186,22 @@ final class RowWriter {
     _db.execute('DELETE FROM rows WHERE shelf = ? AND id = ?', [shelf, id]);
   }
 
+  /// Notes that this change keeps the record [id] of [shelf] (puts it in
+  /// place or takes it away), under the revision the change moves the
+  /// records to: what the journal of postings lacks until its mark moves
+  /// past it (`SqlPostingStore.owed`, PRF-08). A change that notes
+  /// nothing leaves the journal to be posted afresh should it fall
+  /// behind; one that does not count notes nothing. An empty [shelf] and
+  /// [id] note that the change kept nothing the journal reads.
+  void owe(String shelf, String id) {
+    _requireOpen();
+    _db.execute(
+      'INSERT OR IGNORE INTO journal_owed (revision, shelf, id) '
+      "SELECT value + 1, ?, ? FROM meta WHERE key = 'revision'",
+      [shelf, id],
+    );
+  }
+
   /// Keeps [value] under [key] beside the records, such as the version
   /// the app last brought the book up to ([EncryptedDatabase.meta]).
   void setMeta(String key, int value) {

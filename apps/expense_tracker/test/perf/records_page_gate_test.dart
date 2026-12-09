@@ -97,8 +97,17 @@ void main() {
     final toggle = await built(tester, ledger.amounts.toggle);
     await built(tester, ledger.amounts.toggle);
     final saved = await built(tester, () => save(ledger));
-    // What a search keeps: worked out once, before the saves. The first
-    // letter keys every entry's words (review 67 #4).
+    // What a search keeps, worked out ahead as the shell does after the
+    // first frame, a slice between frames (PRF-03): the longest slice is
+    // how long it holds the screen. The first letter then keys nothing.
+    var longest = 0;
+    final slice = Stopwatch()..start();
+    await ledger.entryQueryService.prepareSearch(() async {
+      longest = max(longest, slice.elapsedMicroseconds);
+      slice.reset();
+      return true;
+    });
+    longest = max(longest, slice.elapsedMicroseconds);
     final cold = Stopwatch()..start();
     await type(tester, '午');
     final coldUs = cold.elapsedMicroseconds;
@@ -114,7 +123,13 @@ void main() {
     });
     // The undo note's timer.
     await tester.pumpAndSettle(const Duration(seconds: 10));
-    return {'toggle': toggle, 'save': saved, 'search': search, 'cold': coldUs};
+    return {
+      'toggle': toggle,
+      'save': saved,
+      'search': search,
+      'cold': coldUs,
+      'prepared': longest,
+    };
   }
 
   testWidgets('紀錄 builds and searches as much at 100,000 entries', (
@@ -148,14 +163,31 @@ void main() {
           'the demo book, ${large['search']} µs with 100,000 entries: '
           'the search works out what it kept again',
     );
-    // The first letter on a book just opened keys 100,000 entries' words
-    // (review 67 #4: 0.5 s here with the one-pass key, some 2.5 s before).
+    // The first letter on a book just opened, its words keyed ahead
+    // (PRF-03): as long as one after a save. Keyed at the letter, 100,000
+    // entries' words held it 0.5–0.9 s here (review 67 #4: some 2.5 s
+    // before the one-pass key).
     expect(
       large['cold']!,
-      lessThan(1200000),
+      lessThan(_coldUs),
       reason:
           'the first letter searched on a book of 100,000 entries took '
           '${large['cold']} µs',
     );
+    // Keyed ahead a slice at a time: no slice holds the screen long.
+    expect(
+      large['prepared']!,
+      lessThan(_preparedUs),
+      reason:
+          'keying the words of 100,000 entries ahead held the screen '
+          '${large['prepared']} µs at once',
+    );
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
+
+/// The first letter searched for on a book of 100,000 entries just
+/// opened, its words keyed ahead, in µs (thresholds.md).
+const _coldUs = 450000;
+
+/// The longest slice of keying those words ahead, in µs (thresholds.md).
+const _preparedUs = 120000;

@@ -112,17 +112,21 @@ final class FreshPostingStore implements PostingStore {
   }
 
   @override
-  List<Posting> postingsOf(AccountId account, {Position? before}) {
+  List<Posting> postingsOf(AccountId account, {Position? before, Day? from}) {
     final all = _byAccount[account] ?? const <Posting>[];
-    if (before == null) return List.of(all);
+    if (before == null && from == null) return List.of(all);
     return [
       for (final p in all)
-        if (comparePositions((date: p.date, seq: p.seq), before) < 0) p,
+        if ((before == null ||
+                comparePositions((date: p.date, seq: p.seq), before) < 0) &&
+            (from == null || p.date >= from))
+          p,
     ];
   }
 
   @override
-  List<(Day, int)> daySums(AccountId account) => sumByDay(postingsOf(account));
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until}) =>
+      sumByDay(postingsOf(account), from: from, until: until);
 
   @override
   AccountSums sums({Day? from, Day? until}) {

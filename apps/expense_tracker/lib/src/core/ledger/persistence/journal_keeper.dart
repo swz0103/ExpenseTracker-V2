@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/time/work_slice.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_postings/model/intents.dart';
@@ -15,7 +14,9 @@ import '../journal/replay.dart';
 import '../journal/valuation.dart';
 import '../ledger.dart';
 import '../repositories/holding_repository.dart';
+import 'journal_rebuild.dart' show Owed, catchesUp, owedBatch;
 import 'write_batch.dart';
+import 'write_scope.dart';
 
 /// The version of the posting rules. Postings an older version posted are
 /// posted afresh when the book opens: raise it when a rule changes what a
@@ -46,6 +47,7 @@ final class JournalKeeper {
     this._quiet = _now,
     this._postApart,
     this._fault = _unheard,
+    this._owed = _unknown,
     this.compares = true,
     ModuleRegistry? modules,
   }) : _modules = modules ?? ModuleRegistry();
@@ -58,6 +60,10 @@ final class JournalKeeper {
   final void Function(Object error) _fault;
 
   static void _unheard(Object error) {}
+
+  /// What the changes after a revision kept up to another; null: unknown.
+  final List<Owed>? Function(int after, int upTo) _owed;
+  static List<Owed>? _unknown(int after, int upTo) => null;
 
   final PostingStore _store;
 
@@ -176,9 +182,10 @@ final class JournalKeeper {
   void kept(WriteBatch batch) {
     if (batch.onlyDrafts || batch.isEmpty) return;
     final revision = _revision();
+    var scope = everything;
     _then(
-      () async => _apply(batch, revision),
-      () => _want(_scopeOf(batch)),
+      () async => scope = await _apply(batch, revision),
+      () => _want(scope),
       ErrorSteps.journalUpdate,
     );
   }
@@ -239,7 +246,16 @@ final class JournalKeeper {
       },
     );
     final revision = _revision();
-    if (_store.mark != (rules: journalRules, revision: revision)) {
+    final mark = _store.mark;
+    if (mark == (rules: journalRules, revision: revision)) return;
+    // Behind by changes noted as they were kept (stopped between a save
+    // and its posting): those alone posted, not the book (PRF-08).
+    final owed = mark?.rules == journalRules
+        ? _owed(mark!.revision, revision)
+        : null;
+    if (owed != null && catchesUp(owed)) {
+      await _apply(owedBatch(owed, (id) => _recordOf(id)?.entry), revision);
+    } else {
       await _rebuild(revision);
     }
   }
@@ -288,10 +304,11 @@ final class JournalKeeper {
     );
   }
 
-  /// Brings the journal up to date with [batch], kept as of [revision].
-  Future<void> _apply(WriteBatch batch, int revision) async {
+  /// Brings the journal up to date with [batch], kept as of [revision];
+  /// what of the book the check after it compares ([scopeOfWrite]).
+  Future<ParityScope> _apply(WriteBatch batch, int revision) async {
     final journal = _journal;
-    if (journal == null) return;
+    if (journal == null) return everything;
     final streams = <String>{};
     final gone = <IntentId>[];
     final intents = <LedgerIntent>[];
@@ -308,7 +325,7 @@ final class JournalKeeper {
       if (was != null && (was.currency != a.currency || was.kind != a.kind)) {
         restate = true;
       }
-      if (was != null && !_sameSchedule(was, a)) {
+      if (was != null && !sameSchedule(was, a)) {
         streams.add(Streams.instalments(moneyAccount(a.id)));
       }
       if (was?.opening != a.opening) {
@@ -368,6 +385,11 @@ final class JournalKeeper {
       _store.keepMark((rules: journalRules, revision: revision));
     }
 
+    // What each record was posted as, read before it is posted again.
+    final touched = {...gone, for (final i in intents) i.id};
+    final reads = touched.length <= scopeReadsUpTo;
+    final before = reads ? _postingsOf(touched) : null;
+    final unknownGone = reads && _unknownGone(batch);
     // Written whole: no follower left as it was (stale), which would
     // leave postings the records no longer say.
     bool whole(JournalResult r) => r is Written && r.report.stale.isEmpty;
@@ -405,8 +427,27 @@ final class JournalKeeper {
     // A change the journal could not take as it is (a later trade of its
     // stock refused, a follower the records no longer hold, an account's
     // currency or kind changed): the whole book is posted afresh.
-    if (!sound) await _rebuild(revision);
+    if (!sound) {
+      await _rebuild(revision);
+      return everything;
+    }
+    return scopeOfWrite(
+      batch,
+      postings: before == null ? null : [...before, ..._postingsOf(touched)],
+      unknownGone: unknownGone,
+      accounts: _accounts.values,
+    );
   }
+
+  /// The postings of [ids] as the journal holds them now.
+  List<Posting> _postingsOf(Set<IntentId> ids) => [
+    for (final id in ids) ..._store.postingsOfIntent(id),
+  ];
+
+  /// Whether an entry [batch] took away was not in the journal.
+  bool _unknownGone(WriteBatch batch) => batch.dropped.any(
+    (d) => d.$1 == Collection.entry && _store.intent(IntentId(d.$2)) == null,
+  );
 
   /// The refunds [batch] did not change whose postings it changes: what a
   /// refund of a purchase in instalments cancels rests on the purchase and
@@ -439,50 +480,6 @@ final class JournalKeeper {
     ];
   }
 
-  static bool _sameSchedule(Account a, Account b) =>
-      a.closingDay == b.closingDay &&
-      a.dueDay == b.dueDay &&
-      _sameCloses(a.closes, b.closes) &&
-      _sameHistory(a, b);
-
-  static bool _sameCloses(
-    Map<DateTime, DateTime> a,
-    Map<DateTime, DateTime> b,
-  ) => a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
-
-  static bool _sameHistory(Account a, Account b) {
-    if (a.history.length != b.history.length) return false;
-    for (final (i, h) in a.history.indexed) {
-      final o = b.history[i];
-      if (h.until != o.until ||
-          h.closingDay != o.closingDay ||
-          h.dueDay != o.dueDay) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  /// The accounts, months and stocks [batch] touched.
-  static ParityScope _scopeOf(WriteBatch batch) {
-    final accounts = <String>{for (final a in batch.accounts) a.id};
-    final months = <int>{};
-    final codes = <String>{};
-    for (final e in batch.entries) {
-      accounts.add(e.account);
-      if (e.to case final to?) accounts.add(to);
-      months.add(Day.of(BusinessDate.of(e.date)).monthKey);
-      if (e.holding case final code?) codes.add(code);
-    }
-    // A record taken away is not known here any more: all are compared.
-    final dropped = batch.dropped.any(
-      (d) => d.$1 == Collection.entry || d.$1 == Collection.account,
-    );
-    return dropped || batch.categories.isNotEmpty
-        ? everything
-        : (accounts: accounts, months: months, codes: codes);
-  }
-
   void _wantAll() => _want(everything);
 
   void _want(ParityScope scope) {
@@ -495,6 +492,10 @@ final class JournalKeeper {
             accounts: both(was.accounts, scope.accounts),
             months: both(was.months, scope.months),
             codes: both(was.codes, scope.codes),
+            since: switch ((was.since, scope.since)) {
+              (final a?, final b?) => a < b ? a : b,
+              _ => null,
+            },
           );
   }
 

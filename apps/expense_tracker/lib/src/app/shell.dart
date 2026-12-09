@@ -131,14 +131,21 @@ class _AppShellState extends State<AppShell> {
     widget.services.quick?.addListener(_quickAction);
     // An action the app was opened with waits for the first frame; so
     // does answering every stock's holdings, a step between frames, which
-    // the first sale save would otherwise pay for (PERF-3).
+    // the first sale save would otherwise pay for (PERF-3), then the
+    // search text, which the first letter typed would (PRF-03).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _quickAction();
-      unawaited(widget.ledger.entryValidator.prepare(_betweenFrames.next));
+      unawaited(_prepare());
     });
   }
 
   final _betweenFrames = BetweenFrames();
+
+  Future<void> _prepare() async {
+    final ledger = widget.ledger;
+    await ledger.entryValidator.prepare(_betweenFrames.next);
+    await ledger.entryQueryService.prepareSearch(_betweenFrames.next);
+  }
 
   /// Keeps the book's broker terms and the phone's copy in step (D146).
   late final _phoneBroker = PhoneBroker(
