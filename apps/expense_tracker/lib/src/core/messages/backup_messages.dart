@@ -138,8 +138,8 @@ abstract final class BackupWords {
   /// 總覽's reminder while neither way of backing up is on (UX-02): the
   /// ledger is only on this phone. A tap opens 備份與還原; it can be
   /// closed for good, and goes once a way is on.
-  static const nudgeTitle = '還沒有任何備份';
-  static const nudgeDetail = '點這裡選雲端硬碟或資料夾';
+  static const nudgeTitle = '還沒設定雲端硬碟或資料夾備份';
+  static const nudgeDetail = '帳本只存在這支手機，點這裡設定';
   static const nudgeClose = '不再提醒備份';
 
   /// A card read out: its [small] line, then its [big] one.
