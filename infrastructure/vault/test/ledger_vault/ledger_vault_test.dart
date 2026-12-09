@@ -5,6 +5,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 import 'package:vault/backup_security.dart';
+import 'package:vault/ledger_backup.dart' show BookLineage;
 import 'package:vault/ledger_vault.dart';
 
 const password = 'correct horse battery';
@@ -857,6 +858,25 @@ void main() {
         names,
         unorderedEquals(['keyring.json', 'ledger.db', 'ledger.db.kept']),
       );
+    });
+
+    test('WP4-B3: a restore gives the book a new lineage, each time, kept '
+        'as it opens again', () async {
+      BookLineage.ensure(source.store);
+      final made = source.store.meta(BookLineage.key);
+      expect(made, isNotNull);
+      final restored = await target.restore(source.keys, copy);
+      final first = restored.store.meta(BookLineage.key);
+      expect(first, allOf(isNotNull, isNot(made)));
+      restored.close();
+      final again = await target.restore(source.keys, copy, replacing: true);
+      final second = again.store.meta(BookLineage.key);
+      expect(second, allOf(isNotNull, isNot(first)));
+      final keys = again.keys;
+      again.close();
+      final reopened = await target.reopen(keys);
+      addTearDown(reopened.close);
+      expect(reopened.store.meta(BookLineage.key), second);
     });
 
     test('a restored book goes on, one further, from the higher of the '

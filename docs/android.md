@@ -38,15 +38,15 @@ APK 只含 arm64（現行手機都是），約 28 MB：CI 用 `--target-platform
 2. Google Auth Platform：品牌（App 名稱、聯絡信箱）、目標對象選「外部」並發布（`drive.file` 是非敏感權限，不需審查）。
 3. 用戶端：類型 Android，套件名稱 `io.github.swz0103.expensetracker`，SHA-1 用發佈簽章的（`keytool -list -v -keystore <jks> -alias <alias>`）。換簽章要再加一個用戶端。
 
-備份寫在 `exports/`，上傳完就刪；雲端資料夾是「記帳本備份」。每份標上帳本 id（Drive `appProperties.ledger`，即 keyring id），只整理同一本帳本的備份：依 Drive 自己的修改時間，留最近 7 天、4 週、6 個月各最新一份（與手機資料夾、App 自己的備份同一套規則），其餘移到雲端硬碟垃圾桶（30 天內可救回）；別本帳本的、或沒有標記的舊備份不動。「停止」會呼叫 `oauth2.googleapis.com/revoke` 撤銷授權，下次連結重新選帳號。還原畫面的「從 Google 雲端硬碟選擇」把挑到的那份下載到快取 `restore.etbk`（啟動時清掉）。
+備份寫在 `exports/`，上傳完就刪；雲端資料夾是「記帳本備份」。每份標上帳本 id（Drive `appProperties.ledger`，即 keyring id），只整理同一本帳本的備份：另標上帳本的歷史（`appProperties.lineage`），依歷史分組，組內依 Drive 自己的修改時間，留最近 7 天、4 週、6 個月各最新一份（與手機資料夾、App 自己的備份同一套規則，見 architecture.md 的「保留」），其餘移到雲端硬碟垃圾桶（30 天內可救回）；別本帳本的、或沒有標記的舊備份不動。「停止」會呼叫 `oauth2.googleapis.com/revoke` 撤銷授權，下次連結重新選帳號。還原畫面的「從 Google 雲端硬碟選擇」把挑到的那份下載到快取 `restore.etbk`（啟動時清掉）。
 
 ## 備份到手機資料夾
 
-`FolderHandler.kt` 用系統的資料夾選擇（`OpenDocumentTree`）讓使用者選一次資料夾，並以 `takePersistableUriPermission` 取得長期讀寫權；之後用 `DocumentsContract` 建立、列出、刪除檔案（在背景執行緒）。檔名是「記帳本-<帳本代碼>-年月日-時分.etbk」，帳本代碼取自 keyring id 的前 6 碼；只整理同一本帳本的備份（留最近 7 天、4 週、6 個月各最新一份；新舊看每份標頭裡的帳本 revision，不看檔名上的手機時間；還原較舊帳本前留下的、revision 較大的那些另成一組照同樣規則保留），資料夾裡的其他檔案、別本帳本的備份都不動。寫到一半失敗會把那個檔刪掉；寫完先 fsync，再用建立時拿到的檔案 id 讀回標頭確認是剛寫的那份，才刪舊份；讀回不對就刪掉剛寫的那份。使用者在系統設定收回權限後，下次備份會失敗並在設定頁標示，提示一次。「停止」會歸還權限，已寫的備份留著。這個資料夾在 App 外：其他 App、電腦或雲端同步軟體都看得到檔案（內容已加密）。
+`FolderHandler.kt` 用系統的資料夾選擇（`OpenDocumentTree`）讓使用者選一次資料夾，並以 `takePersistableUriPermission` 取得長期讀寫權；之後用 `DocumentsContract` 建立、列出、刪除檔案（在背景執行緒）。檔名是「記帳本-<帳本代碼>-年月日-時分.etbk」，帳本代碼取自 keyring id 的前 6 碼；只整理同一本帳本的備份（留最近 7 天、4 週、6 個月各最新一份；依標頭 `backupId` 帶的帳本歷史分組，組內新舊看每份標頭裡的帳本 revision，不看檔名上的手機時間；還原前的歷史、另一支手機的歷史各自保留），資料夾裡的其他檔案、別本帳本的備份都不動。寫到一半失敗會把那個檔刪掉；寫完先 fsync，再用建立時拿到的檔案 id 讀回標頭確認是剛寫的那份（revision 與歷史都對），才刪舊份；讀回不對就刪掉剛寫的那份，沒拿到 id（以檔名找到的）就不刪，免得刪到同名的舊備份。使用者在系統設定收回權限後，下次備份會失敗並在設定頁標示，提示一次。「停止」會歸還權限，已寫的備份留著。這個資料夾在 App 外：其他 App、電腦或雲端同步軟體都看得到檔案（內容已加密）。
 
 ## 不打開 App 的背景備份
 
-金鑰只在帳本打開時存在，所以分兩段：離開 App（`paused`／`hidden`）時，若帳本有變更、而手機資料夾或雲端硬碟還沒有這個版本，`Outbox`（`lib/src/features/backup/model/outbox.dart`）先把加密好的備份（含照片）寫進 `filesDir/outbox/`，旁邊的 `ready.json` 記檔名、帳本版本、帳本 id 與代碼；新的會取代舊的。`BackupWorker.kt`（WorkManager 週期工作，約每 6 小時、電量不低時；重開機後 WorkManager 自己排回）照 App 交給它的 `background.json`（`BackgroundPlan.plan`：只有它需要的設定，手機資料夾以 Keystore 封存、以不透露資料夾的 id 記錄）判斷是否到期（手機資料夾每天或每週、雲端硬碟每週，帳本有變才送），用與 App 相同的檔名與整理規則寫進手機資料夾（`FolderFiles.kt`），連上不計流量的網路時用不跳畫面的授權上傳雲端硬碟（`DriveUploader.kt`，`AuthorizationClient` 需要再次同意時就跳過）。結果與錯誤（只記類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`（只有 App 會寫 `background.json`），App 打開或回到前景時併回設定。每個地方都有這個版本後，`outbox/` 裡的檔就刪掉。`outbox` 不進雲端備份也不隨裝置轉移。規則（到期、檔名、只整理同一本、錯誤只記類型）由 `BackupPlanTest.kt` 驗證。
+金鑰只在帳本打開時存在，所以分兩段：離開 App（`paused`／`hidden`）時，若帳本有變更、而手機資料夾或雲端硬碟還沒有這個版本，`Outbox`（`lib/src/features/backup/model/outbox.dart`）先把加密好的備份（含照片）寫進 `filesDir/outbox/`，旁邊的 `ready.json`（v4）記檔名、帳本版本、帳本的歷史、帳本 id 與代碼；新的會取代舊的。`BackupWorker.kt`（WorkManager 週期工作，約每 6 小時、電量不低時；重開機後 WorkManager 自己排回）照 App 交給它的 `background.json`（`BackgroundPlan.plan`：只有它需要的設定，手機資料夾以 Keystore 封存、以不透露資料夾的 id 記錄）判斷是否到期（手機資料夾每天或每週、雲端硬碟每週，帳本有變才送），用與 App 相同的檔名與整理規則寫進手機資料夾（`FolderFiles.kt`），連上不計流量的網路時用不跳畫面的授權上傳雲端硬碟（`DriveUploader.kt`，`AuthorizationClient` 需要再次同意時就跳過）。結果與錯誤（只記類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`（只有 App 會寫 `background.json`），App 打開或回到前景時併回設定。每個地方都有這個版本後，`outbox/` 裡的檔就刪掉。`outbox` 不進雲端備份也不隨裝置轉移。規則（到期、檔名、只整理同一本、依歷史保留、錯誤只記類型）由 `BackupPlanTest.kt` 驗證；保留規則與 App 用同一份案例檔（`test/fixtures/backup_keeping_cases.txt`，由 `test/scenarios/backup/backup_keeping_property_test.dart` 產生）比對結果。v4 之前的計畫沒有 `fullLines`／`mostLines` 時用 2 與 8。
 
 ## App 內更新
 

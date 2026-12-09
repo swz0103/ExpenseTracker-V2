@@ -16,6 +16,10 @@ final class RecordingContext implements CommandContext {
   @override
   DateTime today;
 
+  /// As the ledger with its clock right: the day it says.
+  @override
+  DateTime get deletedOn => today;
+
   @override
   final problem = ValueNotifier<LedgerProblem?>(null);
 

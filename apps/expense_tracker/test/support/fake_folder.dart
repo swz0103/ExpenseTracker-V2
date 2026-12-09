@@ -46,8 +46,11 @@ final class FakeFolder implements FolderPort {
   /// written over.
   var keepsBoth = false;
 
+  /// Whether [write] tells the new file's id; Android's folder does not.
+  var tellsId = true;
+
   @override
-  Future<String> write(String uri, File file, String name) async {
+  Future<String?> write(String uri, File file, String name) async {
     var id = name;
     final dot = name.lastIndexOf('.');
     for (var n = 1; keepsBoth && files.containsKey(id); n++) {
@@ -56,7 +59,7 @@ final class FakeFolder implements FolderPort {
     bytes[id] = file.readAsBytesSync();
     if (garbles) bytes[id]!.last ^= 1;
     files[id] = utf8.decode(bytes[id]!, allowMalformed: true);
-    return id;
+    return tellsId ? id : null;
   }
 
   @override
