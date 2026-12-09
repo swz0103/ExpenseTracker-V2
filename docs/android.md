@@ -56,7 +56,7 @@ APK 只含 arm64（現行手機都是），約 28 MB：CI 用 `--target-platform
 
 ### 兩個建置版本
 
-Android 有兩個 product flavor（`android/app/build.gradle.kts`，`pubspec.yaml` 的 `default-flavor` 是 `sideload`）：`sideload` 是發布在 GitHub Releases 的版本，有上面的自我更新；`play` 是預留給 Google Play 的版本（還沒上架，套件名目前相同），政策不允許 App 用 Play 以外的方式更新自己，所以它沒有 `REQUEST_INSTALL_PACKAGES`、沒有 `UpdateHandler`／`UpdateWorker`（`src/play` 只有空的 `SelfUpdate`）、沒有 `updates/` 的 FileProvider 路徑，也不會連網檢查更新，「關於」看不到更新的介面。Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷這件事。
+Android 有兩個 product flavor（`android/app/build.gradle.kts`，`pubspec.yaml` 的 `default-flavor` 是 `sideload`）：`sideload` 是發布在 GitHub Releases 的版本，有上面的自我更新；`play` 是預留給 Google Play 的版本（還沒上架，套件名目前相同；上架前要做的事見「上架 Google Play 前」），政策不允許 App 用 Play 以外的方式更新自己，所以它沒有 `REQUEST_INSTALL_PACKAGES`、沒有 `UpdateHandler`／`UpdateWorker`（`src/play` 只有空的 `SelfUpdate`）、沒有 `updates/` 的 FileProvider 路徑，也不會連網檢查更新，「關於」看不到更新的介面。Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷這件事。
 
 `compileSdk`、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不再跟著 Flutter 預設浮動。沒有 `android/key.properties` 時，release 的 APK 與 Bundle 建置會失敗並說明原因；要建 debug 簽章的 release（CI 就是，之後由 `sign` 換簽章）要明確加 `-PallowDebugSignedRelease=true`。
 
@@ -124,6 +124,21 @@ Release 版經 R8 縮減：WorkManager 啟動時以名稱找 Room 產生的 `Wor
    ```
 
 4. Google 雲端硬碟登入用的 Android OAuth 用戶端要填發佈簽章的 SHA-1：`keytool -list -v -keystore ~/expense-tracker.jks -alias expense-tracker`（設定步驟見上方「Google 雲端硬碟備份」）。
+
+## 上架 Google Play 前（預留，現在不啟用）
+
+現在只發布側載版；下面是上架 Google Play 時要做的事，已預留的設定都**預設關閉**，側載版的套件名 `io.github.swz0103.expensetracker`、簽章、`update.json` 更新流程與 CI 產出都不受影響（SEC-09）。
+
+1. **套件名**：Play 採用 Play App Signing，Google 用自己的金鑰簽 Play 版，和側載版的簽章不同；兩者套件名相同時，手機上互相無法覆蓋，使用者只能先解除安裝（帳本在 App 的私有資料夾，會一起刪掉）。`build.gradle.kts` 的 `play` flavor 已預留 `applicationIdSuffix`，只在明確加 `-PplayApplicationIdSuffix=.play` 時生效（例如 Play 版成為 `io.github.swz0103.expensetracker.play`，可與側載版並存，使用者用備份檔搬過去）。啟用前還要一起處理：
+   - `res/xml/shortcuts.xml` 的 `targetPackage` 寫死了套件名，Play 版要有自己的一份（放 `src/play/res/xml/shortcuts.xml`）。
+   - Google Cloud 的 Android OAuth 用戶端綁套件名與簽章 SHA-1：Play 版要另建一個，填新套件名與 Play Console「應用程式簽署」頁的 SHA-1（不是上傳金鑰的）。
+   - `android.yml` 的 `play` job 加上 `-PplayApplicationIdSuffix=.play`，並把檢查改成新套件名。
+2. **簽章的位置**：Play 版的上傳金鑰（upload key）與側載版的正式金鑰分開，不要重用 `ANDROID_PREVIEW_*`。做法比照 `sign`：新增 GitHub Environment `play-signing`（需審核、只限 main），放 `ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64`、`ANDROID_PLAY_UPLOAD_STORE_PASSWORD`、`ANDROID_PLAY_UPLOAD_KEY_ALIAS`、`ANDROID_PLAY_UPLOAD_KEY_PASSWORD`，由一個不取出程式碼的 `play-sign` job 用 `jarsigner` 簽 `play` job 產出的 `.aab` 再上傳。這些 Secrets 與 job 目前都不存在；`build.gradle.kts` 的 release 簽章仍只讀 `key.properties`。
+3. **精準鬧鐘的申報**：主清單宣告了 `SCHEDULE_EXACT_ALARM`（「準時提醒」，使用者在提醒設定開啟、並到系統設定允許後才用）。Google Play 只讓核心功能是鬧鐘或行事曆的 App 預設使用精準鬧鐘，其他 App 要在 Play Console 的「應用程式內容 › 敏感權限」申報用途，或不宣告。兩個選擇：
+   - 申報：用途寫「使用者自己開啟的卡費與定期扣款到期提醒，需在指定的分鐘響」；Android 14 起新安裝預設不允許，App 已會引導到系統設定，被拒時照樣用不精準的鬧鐘。
+   - 不宣告：在 `src/play/AndroidManifest.xml` 用 `tools:node="remove"` 拿掉 `SCHEDULE_EXACT_ALARM`；`Reminders.kt` 在 `canScheduleExactAlarms()` 為否時已改用 `setAndAllowWhileIdle`（不精準，Android 可能延後幾分鐘），「準時提醒」在 Play 版要隱藏或註明。
+   不論哪一種，`REQUEST_INSTALL_PACKAGES` 都不在 Play 版裡（`play` job 已檢查）。
+4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md](privacy.md) 的資料流表逐項填（開發者沒有伺服器；送到證交所等的股票代號、使用者開啟的雲端硬碟與日曆同步要依 Google 的定義判斷是否算「收集」或「分享」），隱私權政策網址填 `docs/privacy.md` 在 GitHub 的網址。
 
 ## 分支保護
 
