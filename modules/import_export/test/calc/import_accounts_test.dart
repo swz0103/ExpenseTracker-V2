@@ -121,12 +121,7 @@ void main() {
       expect(asked.problems, isEmpty);
       expect(asked.waiting, 3);
       final question = asked.asking.single;
-      expect(question.key, (
-        name: '現金',
-        currency: null,
-        fileId: null,
-        place: null,
-      ));
+      expect(question.key, (name: '現金', currency: null, fileId: null));
       expect([for (final a in question.among) a.id], ['w1', 'w2']);
       // Each line naming it counted once, the transfer's too.
       expect(question.lines, 3);
@@ -145,9 +140,7 @@ void main() {
       final found = _import(
         _emptied(book),
         text,
-        chosen: {
-          (name: '現金', currency: null, fileId: null, place: null): 'gone',
-        },
+        chosen: {(name: '現金', currency: null, fileId: null): 'gone'},
       );
       expect(found.asking, hasLength(1));
       expect(found.entries, isEmpty);
