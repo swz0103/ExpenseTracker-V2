@@ -97,6 +97,7 @@ final class AndroidUpdatePort implements UpdatePort {
     });
     return UpdateInstall.values.firstWhere(
       (o) => o.name == outcome,
+      // Exception to error data: the installer's answer, a word of its own.
       orElse: () => throw StateError('Unknown install outcome: $outcome'),
     );
   }

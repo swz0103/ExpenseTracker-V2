@@ -246,8 +246,10 @@ Future<String> writeApart(CsvExport export) async {
     return switch (replies.current) {
       final String text => text,
       // What the worker threw ([Isolate.addErrorListener]), or its end
-      // without a file.
-      final reply => throw StateError('匯出檔沒有寫成：$reply'),
+      // without a file: never its words, which may hold the book's.
+      final reply => throw StateError(
+        reply == null ? 'export ended without a file' : 'export failed',
+      ),
     };
   } finally {
     back.close();

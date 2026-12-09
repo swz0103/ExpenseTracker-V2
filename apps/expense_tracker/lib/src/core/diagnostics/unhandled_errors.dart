@@ -101,6 +101,9 @@ final class UnhandledErrors {
     };
     log.record(
       ErrorSteps.isolateError,
+      // Exception to error data: the runtime's text of what an isolate
+      // threw, which the app's errors give fixed words (SEC-04); the log
+      // cleans it as any Error's.
       IsolateFault('$error'),
       stack == null ? StackTrace.empty : StackTrace.fromString('$stack'),
     );
