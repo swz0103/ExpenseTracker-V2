@@ -23,6 +23,7 @@ import 'package:design/words/words.dart';
 
 import 'budgets_pace.dart';
 import 'budgets_month_picker.dart';
+import 'month_line.dart';
 
 /// The colour of 預算管理, as on 更多.
 const _budgetColor = Palette.green;
@@ -250,10 +251,11 @@ class _AddLimitCard extends StatelessWidget {
   );
 }
 
-/// 「11 月 ⌄」 big on the left, tapped to pick a month; 回到本月 when
-/// another month is shown, and two round buttons to step, on the right,
-/// or under the month when the line has no room for both (a narrow phone,
-/// large text).
+/// 「11 月 ⌄」 big on the left, tapped to pick a month, and two round
+/// buttons to step on the right, on one line as on 定期交易; 回到本月, when
+/// another month is shown, between them, or under the month when the line
+/// has no room for it (a narrow phone, large text): the arrows stay on the
+/// month's line. At large text the month itself may wrap, never cut.
 class _MonthRow extends StatelessWidget {
   const _MonthRow({
     required this.month,
@@ -291,66 +293,70 @@ class _MonthRow extends StatelessWidget {
         ),
       ),
     );
-    return OverflowBar(
-      alignment: MainAxisAlignment.spaceBetween,
-      overflowAlignment: OverflowBarAlignment.end,
-      children: [
-        ReadAsButton(
-          label: BudgetWords.pickMonth(month),
+    // The arrows on the month's line, their middles lined up; 回到本月
+    // between, or under them when the line has no room (MonthLine).
+    return MonthLine(
+      gap: Space.s2,
+      month: ReadAsButton(
+        label: BudgetWords.pickMonth(month),
+        onTap: onPick,
+        child: InkWell(
           onTap: onPick,
-          child: InkWell(
-            onTap: onPick,
-            borderRadius: BorderRadius.circular(Radii.medium),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: Space.s1,
-                horizontal: Space.s1,
-              ),
-              child: Row(
-                children: [
-                  Text(
+          borderRadius: BorderRadius.circular(Radii.medium),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: Space.s1,
+              horizontal: Space.s1,
+            ),
+            // As wide as its words, so 回到本月 has the rest of the line.
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
                     BudgetWords.monthName(month),
                     style: const TextStyle(
                       fontSize: TextSize.big,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(width: Space.s2),
-                  Transform.rotate(
-                    angle: 1.5708,
-                    child: const GlyphIcon(
-                      Glyph.next,
-                      size: 16,
-                      color: AppColors.muted,
-                    ),
+                ),
+                const SizedBox(width: Space.s2),
+                Transform.rotate(
+                  angle: 1.5708,
+                  child: const GlyphIcon(
+                    Glyph.next,
+                    size: 16,
+                    color: AppColors.muted,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!current)
-              TextButton(
-                onPressed: onToday,
-                style: wordButton(
-                  AppColors.accent,
-                  fill: AppColors.selected,
-                  minimumSize: Size(0, Space.target),
-                  radius: Radii.largeIncreased,
-                ),
-                child: const Text(
-                  BudgetWords.backToThisMonth,
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
+      ),
+      aside: current
+          ? null
+          : TextButton(
+              onPressed: onToday,
+              style: wordButton(
+                AppColors.accent,
+                fill: AppColors.selected,
+                minimumSize: Size(0, Space.target),
+                radius: Radii.largeIncreased,
               ),
-            round(Glyph.back, Words.previousMonth, canBack ? onBack : null),
-            round(Glyph.next, Words.nextMonth, current ? null : onNext),
-          ],
-        ),
-      ],
+              child: const Text(
+                BudgetWords.backToThisMonth,
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+      arrows: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          round(Glyph.back, Words.previousMonth, canBack ? onBack : null),
+          round(Glyph.next, Words.nextMonth, current ? null : onNext),
+        ],
+      ),
     );
   }
 }
@@ -485,20 +491,22 @@ class _Main extends StatelessWidget {
     );
   }
 
-  /// The first day, today and the last day under this month's bar.
+  /// The first day, today and the last day under this month's bar: today
+  /// in the middle, wrapped at large text rather than running off.
   Widget _dayMarks(int passed, int days) {
     return Row(
       children: [
         Text('$month/1', style: mutedSmall),
-        const Spacer(),
-        Text(
-          BudgetWords.today(month, passed),
-          style: const TextStyle(
-            fontSize: TextSize.small,
-            fontWeight: FontWeight.w800,
+        Expanded(
+          child: Text(
+            BudgetWords.today(month, passed),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: TextSize.small,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
-        const Spacer(),
         Text('$month/$days', style: mutedSmall),
       ],
     );
