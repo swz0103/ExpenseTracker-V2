@@ -138,7 +138,8 @@ class BackupPlanTest {
 
     @Test
     fun theSameCasesAsTheAppKeepTheSame() {
-        // WP4-B3: the cases backup_keeping_property_test.dart wrote, of
+        // WP4-B3: the cases that
+        // test/scenarios/backup/backup_keeping_property_test.dart wrote, of
         // histories with restores, clocks set wrong, unread files, backups
         // from before lineages and two phones, with what the app let go.
         java.util.TimeZone.setDefault(utc)
