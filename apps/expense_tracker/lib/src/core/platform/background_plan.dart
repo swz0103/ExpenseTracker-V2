@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
 import 'app_files.dart';
+import 'replaced_files.dart';
 import 'state_files.dart';
 
 /// Google Drive, when linked: on Wi-Fi only with the photos, and its last

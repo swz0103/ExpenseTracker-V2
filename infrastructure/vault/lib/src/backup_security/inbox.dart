@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:storage/files.dart';
 
 import 'file_box.dart';
 import 'keyring.dart';
@@ -168,10 +169,47 @@ final class LedgerInbox {
   /// Written beside, then renamed over: a reader never sees half a file.
   static Future<void> _write(File file, List<int> bytes) async {
     await file.parent.create(recursive: true);
-    final next = File('${file.path}.${Random.secure().nextInt(1 << 30)}.new');
-    await next.writeAsBytes(bytes, flush: true);
-    await next.rename(file.path);
+    await replaceFile(file, bytes);
   }
+
+  /// How long a copy beside may be in the writing: a writer without the
+  /// ledger (InboxWriter.kt, from a notification) may post while the
+  /// ledger opens.
+  static const writing = Duration(minutes: 5);
+
+  /// Deletes the copies a stop part way through a write left in the
+  /// ledger's [directory]: of the key files, and of the items in `inbox/`
+  /// (this side's and InboxWriter.kt's), once older than [writing] before
+  /// [now]. What will not go goes to [failed]. Returns the names deleted.
+  static Future<List<String>> clearHalfWritten(
+    Directory directory, {
+    DateTime? now,
+    void Function(Object error, StackTrace stack)? failed,
+  }) async {
+    final keys = {
+      _public(directory).uri.pathSegments.last,
+      _private(directory).uri.pathSegments.last,
+    };
+    return [
+      ...await clearReplaceLeftovers(
+        directory,
+        keys.contains,
+        olderThan: writing,
+        now: now,
+        failed: failed,
+      ),
+      ...await clearReplaceLeftovers(
+        folder(directory),
+        (name) => name.endsWith(_item),
+        olderThan: writing,
+        now: now,
+        failed: failed,
+      ),
+    ];
+  }
+
+  /// What an item's file name ends in.
+  static const _item = '.json';
 
   /// Every item waiting, oldest first (names start with the time written).
   Future<List<InboxItem>> read() async {
@@ -179,7 +217,7 @@ final class LedgerInbox {
     if (!items.existsSync()) return const [];
     final files = [
       for (final f in items.listSync())
-        if (f is File && f.path.endsWith('.json')) f,
+        if (f is File && f.path.endsWith(_item)) f,
     ]..sort((a, b) => a.path.compareTo(b.path));
     return [
       for (final file in files)
@@ -211,7 +249,7 @@ final class LedgerInbox {
     final item = await InboxSeal.seal(public, plain);
     final name =
         '${DateTime.now().toUtc().millisecondsSinceEpoch}-'
-        '${Random.secure().nextInt(1 << 30)}.json';
+        '${Random.secure().nextInt(1 << 30)}$_item';
     await _write(File('${folder(directory).path}/$name'), utf8.encode(item));
   }
 }

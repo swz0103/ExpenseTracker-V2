@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'src/features/backup/model/file_cleanup.dart';
 import 'src/app/bootstrap.dart';
+import 'src/app/half_written.dart';
 import 'src/app/production_startup.dart';
 import 'src/app/first_screen.dart';
 import 'src/core/diagnostics/performance_monitor.dart';
@@ -130,4 +131,5 @@ Future<void> _clearLeftovers(Directory directory) async {
   } on Object catch (error) {
     ErrorLog.instance.record(ErrorSteps.cleanup, error);
   }
+  await clearHalfWritten(directory);
 }
