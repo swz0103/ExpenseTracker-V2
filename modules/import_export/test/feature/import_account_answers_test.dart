@@ -259,4 +259,69 @@ void main() {
     expect(reads.added, ['現金']);
     expect({for (final e in ledger.entries) e.account}, hasLength(1));
   });
+
+  group('R129-3: the file\'s question chosen again, the line by hand\'s '
+      'answer said as what it does', () {
+    // w1 is the file's account, renamed since; a line by hand of the
+    // file's name, the book's 現金 then one account of it.
+    const text =
+        '日期,類型,金額,帳戶,分類,編號,帳戶編號\n'
+        '2026-10-05,支出,20,現金,飲食日常,f2,w1\n'
+        '2026-10-06,支出,30,現金,飲食日常,,\n';
+    FakeBook book() => FakeBook(
+      accounts: [
+        Account('w1', '老公現金', AccountKind.cash, 0),
+        Account('a', '現金', AccountKind.cash, 0),
+      ],
+    );
+    final add = importAccountAddWords('現金');
+    final join = importAccountAddWords('現金', joins: true);
+
+    /// The file's answered to add one, the line by hand's [answer]ed,
+    /// then the file's chosen again as w1.
+    Future<Future<void> Function(String)> chooseAgain(
+      WidgetTester tester,
+      FakeReads reads,
+      String answer,
+    ) async {
+      final tap = await _pasted(tester, reads, text);
+      await tap(add);
+      expect(find.text(join), findsOneWidget);
+      await tap(answer);
+      expect(find.text(importAccountChosenWords('現金', answer)), findsOneWidget);
+      await tester.tap(find.text(importAccountAgainWords).first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is Text && (w.data ?? '').startsWith('老公現金・'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tap;
+    }
+
+    testWidgets('to add one: still said, one added', (tester) async {
+      final ledger = book();
+      final reads = FakeReads(ledger);
+      final tap = await chooseAgain(tester, reads, add);
+      expect(find.text(importAccountChosenWords('現金', add)), findsOneWidget);
+      await tap('匯入 2 筆');
+      expect(reads.added, ['現金']);
+      final [file, hand] = [for (final e in ledger.entries) e.account];
+      expect(file, 'w1');
+      expect(hand, isNot(anyOf('w1', 'a')));
+    });
+
+    testWidgets('to put it in the one added, none added: no longer said, '
+        'the line in the book\'s 現金', (tester) async {
+      final ledger = book();
+      final reads = FakeReads(ledger);
+      final tap = await chooseAgain(tester, reads, join);
+      expect(find.text(importAccountChosenWords('現金', join)), findsNothing);
+      expect(find.textContaining(join), findsNothing);
+      await tap('匯入 2 筆');
+      expect(reads.added, isEmpty);
+      expect([for (final e in ledger.entries) e.account], ['w1', 'a']);
+    });
+  });
 }

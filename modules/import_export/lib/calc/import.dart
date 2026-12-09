@@ -54,8 +54,12 @@ typedef LineExample = ({String day, String amount, String what});
 /// first: `renamed` what the book calls it now when renamed since, and
 /// `archived` whether it is (review 123, R123-1, R123-4); `learned` when
 /// found by the lines the book holds, not by its id (review 125,
-/// R125-1). `joins`: the lines may be put in one this import adds of the
-/// name already ([joinAddedAnswer]; R123-6).
+/// R125-1), of none of these when those lines are in more than one;
+/// `shared` when found for another account of the file too (review 129,
+/// R129-1, R129-2); `lost` when the lines the book holds of it are in no
+/// account of its name and currency (R129-5). `joins`: the
+/// lines may be put in one this import adds of the name already
+/// ([joinAddedAnswer]; R123-6).
 typedef AccountQuestion = ({
   AccountKey key,
   List<Account> among,
@@ -67,6 +71,8 @@ typedef AccountQuestion = ({
   String? renamed,
   bool archived,
   bool learned,
+  bool shared,
+  bool lost,
   bool joins,
 });
 
@@ -92,7 +98,13 @@ final class Import {
     this.untypedMostlyNegative = false,
     this.asking = const [],
     this.joining = const {},
+    this.stale = const {},
   });
+
+  /// The answers given this read did not follow (review 129, R129-3):
+  /// of a question asked no more, or no longer one it may take, once
+  /// another question is answered again. Never shown as chosen.
+  final Set<AccountKey> stale;
 
   /// The questions answered to put the lines in the one this import adds
   /// of the name already ([joinAddedAnswer]; review 123, R123-6).
@@ -156,6 +168,7 @@ final class Import {
       untypedMostlyNegative: untypedMostlyNegative,
       asking: asking,
       joining: joining,
+      stale: stale,
       waiting: waiting,
       lines: lines,
       held: held,
@@ -303,6 +316,7 @@ final class Import {
       untypedMostlyNegative: untypedMostlyNegative,
       asking: asking,
       joining: joining,
+      stale: stale,
       waiting: waiting,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
       held: {for (final e in chosen) e.id: ?held[e.id]},
