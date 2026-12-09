@@ -5,7 +5,6 @@
 import 'dart:collection' show SplayTreeMap;
 
 import 'package:core/constants/category_colors.dart';
-import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/typed_text.dart' show plainText;
 import 'package:domain/data_exchange.dart';
@@ -158,6 +157,7 @@ final class ImportReader {
     cell(ExchangeColumn.into),
     currency: AmountCell.codeOf(cell(ExchangeColumn.received)),
     fileId: cell(ExchangeColumn.intoId),
+    into: true,
   );
 
   /// Why the account [id] cannot take an amount the line says is in
@@ -225,52 +225,20 @@ final class ImportReader {
   /// Reads the [line] of the file; why it cannot be kept, or null.
   String? read(ImportCell cell, {required int line}) {
     _line = line;
-    accounts.line = line;
+    accounts
+      ..line = line
+      ..cell = cell;
     _readCount++;
-    final latest = latestEntryDay(book.today);
-    final read = ExchangeColumn.date.cell.read(
-      cell(ExchangeColumn.date),
-      latest: BusinessDate.of(latest),
-    );
-    if (read case DayRefused(problem: DayProblem.tooLate)) {
-      // A transfer the app wrote, 編號 kept, as the settlement before an
-      // account is archived may be dated beyond the limit (review 38 1).
-      final kind = ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind));
-      return importTooLateWords(
-        latest,
-        transfer:
-            kind is KindNamed &&
-            kind.kind == LineKind.transfer &&
-            cell(ExchangeColumn.id).isNotEmpty,
-      );
-    }
-    if (read case DayRefused(:final problem)) return dayProblemWords(problem);
-    final day = utcDayOf(read)!;
-    final LineKind? named;
-    final bool blank;
-    switch (ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind))) {
-      case KindUnknown(:final words):
-        return ImportLineWords.unknownKind(words);
-      case KindNamed(:final kind):
-        // A line with no 類型, the column missing or its cell blank, read
-        // as the person said (D155; review 110, R110-1): as spending, a
-        // 支出 of a plain file, whatever the signs of the typed lines.
-        blank = kind == null;
-        named =
-            kind ??
-            (reading == UntypedReading.spending ? LineKind.expense : null);
-    }
-    final dayTrade = ExchangeColumn.dayTrade.cell.read(
-      cell(ExchangeColumn.dayTrade),
-    );
-    if (dayTrade == null) return importDayTradeWords;
-    final LineMark? mark;
-    switch (ExchangeColumn.mark.cell.read(cell(ExchangeColumn.mark))) {
-      case MarkUnknown(:final words):
-        return importMarkWords(words);
-      case MarkNamed(mark: final named):
-        mark = named;
-    }
+    final (head, refused) = lineHead(cell, book.today);
+    if (refused != null) return refused;
+    final (:day, kind: written, :dayTrade, :mark) = head!;
+    // A line with no 類型, the column missing or its cell blank, read as
+    // the person said (D155; review 110, R110-1): as spending, a 支出 of
+    // a plain file, whatever the signs of the typed lines.
+    final blank = written == null;
+    final named =
+        written ??
+        (reading == UntypedReading.spending ? LineKind.expense : null);
     final fileId = cell(ExchangeColumn.id);
     final (id, taken) = _idOf(fileId);
     if (taken != null) return taken;
