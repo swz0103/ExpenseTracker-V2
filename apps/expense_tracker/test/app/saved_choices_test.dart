@@ -103,6 +103,22 @@ void main() {
     expect((await open()).backup.photosOnWifi, isTrue);
   });
 
+  test('隱藏金額 is off until chosen, and the choice is kept (SEC-03)', () async {
+    expect((await open()).overview.amountsHidden, isFalse);
+    final choices = await open();
+    var told = 0;
+    choices.overview
+        .watch(const {OverviewTopic.amountsHidden})
+        .addListener(() => told++);
+    choices.overview.update(amountsHidden: true);
+    expect(told, 1);
+    await choices.saved;
+    expect((await open()).overview.amountsHidden, isTrue);
+    // A file written before the setting existed reads as off.
+    settings('overview.json').writeAsStringSync('{}');
+    expect((await open()).overview.amountsHidden, isFalse);
+  });
+
   test('自動上鎖 is 5 分鐘 until chosen, and the choice is kept (SEC-07)', () async {
     expect((await open()).lock.autoLock, AutoLock.fiveMinutes);
     var told = 0;
