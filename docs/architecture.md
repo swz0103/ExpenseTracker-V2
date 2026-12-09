@@ -181,7 +181,7 @@ flowchart LR
 
 **一筆寫入怎麼走**：`entryCommands.add(e)` → `entries.add` → `holdings.replay`（股數不夠就還原並丟出）→ `CommandContext` 通知 `Topic.entries` 等主題、交出 `WriteBatch` → `WriteQueue` 依序 `keep` 成資料庫一個交易。畫面先生效；寫入失敗時 `problem` 變成 `KeepFailed`，佇列清空後整本重讀，畫面回到實際存下的狀態。
 
-**分錄跟著紀錄（2.0）**：紀錄仍是唯一真相、寫入仍走上面那條路；分錄是由紀錄算出、可整批重建的索引，存在同一個加密檔的衍生資料表（`posting`、`month_sum`…，不進備份）。開帳時若分錄不是由這一版規則、這一個 `revision` 算出（例如舊版 App 寫過紀錄，D49），就在 worker isolate 上整本重放（開帳時與讀帳同一趟：`book_opening.dart`、`journal_rebuild.dart`、`EncryptedDatabase.workApart`，D51），畫面所在的 isolate 只等待；分類帳戶以分類代號為準（D88），股數與 App 同精度（D87）；每次 `keep` 之後，`JournalKeeper` 把變動的紀錄記成分錄，再在背景比對畫面上的數字（餘額、每月收支與分類、持股、卡費、各幣別為零），不同就寫進診斷紀錄（只寫哪種數字，不寫金額）。畫面還沒有讀分錄。
+**分錄跟著紀錄（2.0）**：紀錄仍是唯一真相、寫入仍走上面那條路；分錄是由紀錄算出、可整批重建的索引，存在同一個加密檔的衍生資料表（`posting`、`month_sum`…，不進備份）。開帳時若分錄不是由這一版規則、這一個 `revision` 算出（例如舊版 App 寫過紀錄，D49），就在 worker isolate 上整本重放（開帳時與讀帳同一趟：`book_opening.dart`、`journal_rebuild.dart`、`EncryptedDatabase.workApart`，D51），畫面所在的 isolate 只等待；分類帳戶以分類代號為準（D88），股數與 App 同精度（D87）；每次 `keep` 之後，`JournalKeeper` 把變動的紀錄記成分錄，再在背景比對畫面上的數字（餘額、每月收支與分類、持股、卡費、各幣別為零），不同就寫進診斷紀錄（只寫哪種數字，不寫金額）。手機空間不足讓分錄重放失敗時（`JournalFaults`，PRF-06），這次執行不再重放、之後的變動也不記，分錄的標記不動，下次打開 App 再整本重放；同時用背景失敗的提示（`QuietStep.journalFull`）請使用者清出空間。最近刪除的到期日看 `TrashClock`（COR-03）：手機時間一次往後跳超過 3 天，要到之後另一天仍是那樣才採信，採信的日子記在 meta（`trashSeen`、`trashAhead`）。畫面還沒有讀分錄。
 
 **一次讀取怎麼走**：`balanceService.balance(id)` 先查 `QueryCache`；沒有時計算，計算中讀過的 `Reader` 自動回報主題（`entries`、`accounts`）。之後只有這些主題變動才重算；改預算不會讓餘額重算。
 
@@ -212,8 +212,10 @@ flowchart LR
 | 加密 | SQLCipher；資料金鑰由密碼（Argon2id）、救援碼、指紋金鑰分別包裝，或免密碼存在私有資料夾 |
 | 備份格式 | v3：分塊、gzip、AES-256-GCM，AAD 綁定標頭雜湊與塊序；還原前先寫暫存庫檢查 |
 | Android 系統備份 | 只帶 `files/cloud/` 的加密帳本，給換手機時還原（ADR-0005） |
-| 雲端硬碟 | `drive.file` 權限，有變就每天一份，留最新 5 份；收據照片另外開 |
-| 手機資料夾 | 使用者選的資料夾，每天或每週，留最新 5 份 |
+| 雲端硬碟 | `drive.file` 權限，有變就每天一份；收據照片另外開 |
+| 手機資料夾 | 使用者選的資料夾，每天或每週 |
+| 保留 | 每個位置（App 自己的每週備份、手機資料夾、雲端）一樣分層：最近 7 天各留最新一份、最近 4 週各一份、最近 6 個月各一份（`BackupKeeping`，背景工作 `BackupPlan.beyond` 用 App 交給它的同一組數字）。新舊看備份標頭裡的帳本 revision（雲端看 Drive 自己的時間），不看手機時鐘；剛寫好的那份一定留下，刪舊份前先把它讀回來確認完整 |
+| 到期 | 上次備份時間比現在晚（手機時鐘曾被調快）時視為立即到期，寫完就把紀錄改回正確時間；設定頁也標示為過期 |
 | 背景 | 離開時把加密備份放進 `outbox/`，`BackupWorker` 不需金鑰就能送出 |
 
 細節：`infrastructure/vault/README.md`、[android.md](android.md)。

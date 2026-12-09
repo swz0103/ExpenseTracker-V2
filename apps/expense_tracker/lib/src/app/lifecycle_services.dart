@@ -108,20 +108,26 @@ final class LifecycleServices {
   final modules = ModuleRegistry(installModules);
 
   /// Where the book is kept, with the market's gateway.
-  late final dataSource = SqlLedgerDataSource(
-    vault.store,
-    clock: AppClock.clock,
-    market: MarketDataGateway(
-      transport: _marketCache ?? _transport,
-      // The exchanges' snapshots are a few MiB of JSON.
-      decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
-    ),
-    // A book an earlier version kept is copied before it is brought up,
-    // and not brought up while the copy cannot be kept (D19).
-    beforeUpgrade: () => keepUpgradeBackup(backupManager.keepBeforeUpgrade),
-    keepsJournal: true,
-    modules: modules,
-  )..onJournalDamaged = startup.journalDamaged;
+  late final dataSource =
+      SqlLedgerDataSource(
+          vault.store,
+          clock: AppClock.clock,
+          market: MarketDataGateway(
+            transport: _marketCache ?? _transport,
+            // The exchanges' snapshots are a few MiB of JSON.
+            decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
+          ),
+          // A book an earlier version kept is copied before it is brought up,
+          // and not brought up while the copy cannot be kept (D19).
+          beforeUpgrade: () =>
+              keepUpgradeBackup(backupManager.keepBeforeUpgrade),
+          keepsJournal: true,
+          modules: modules,
+        )
+        ..journalFaults.damaged = startup.journalDamaged
+        // PRF-06: the phone found full holds the journal; the person is told
+        // to make room.
+        ..journalFaults.full = (() => quiet.failed(QuietStep.journalFull));
 
   Ledger? _ledger;
 
@@ -168,6 +174,7 @@ final class LifecycleServices {
           withBackup: backupManager.withBackup<void>,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
+          facts: EncryptedBackupManager.facts,
         )
       : null;
 

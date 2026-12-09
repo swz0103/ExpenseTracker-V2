@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -67,7 +68,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
     private fun handed(json: JSONObject?): BackupPlan.Handed? = try {
         json?.let {
             BackupPlan.Handed(
-                keep = it.getInt("keep"),
+                keepDays = it.getInt("keepDays"),
+                keepWeeks = it.getInt("keepWeeks"),
+                keepMonths = it.getInt("keepMonths"),
                 daily = it.getLong("daily"),
                 weekly = it.getLong("weekly"),
                 drive = it.getLong("drive"),
@@ -144,7 +147,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             if (BackupPlan.due(now, at, made, revision, every)) {
                 stopIfAsked()
                 try {
-                    toFolder(openFolder(phone.getString("folder")), backup, plan)
+                    toFolder(openFolder(phone.getString("folder")), backup, plan, revision)
                     delivered.put("phone", entry(now, revision, ledger).put("folder", folderId))
                     problems.remove("phone")
                 } catch (e: Exception) {
@@ -227,16 +230,40 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         return Uri.parse(String(open, Charsets.UTF_8))
     }
 
-    /** Writes the backup into the folder and keeps the newest of this ledger. */
-    private fun toFolder(tree: Uri, backup: File, plan: BackupPlan.Handed) {
+    /**
+     * Writes the backup of [revision] into the folder, reads it back as
+     * that one (PRF-07), and keeps those of this ledger the plan keeps
+     * (COR-06), told apart by the revision each holds (COR-02).
+     */
+    private fun toFolder(tree: Uri, backup: File, plan: BackupPlan.Handed, revision: Int) {
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
-        FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
-        val listed = FolderFiles.list(resolver, tree)
-        val old = BackupPlan.beyondKept(listed.map { it["name"] as String }, plan).toSet()
-        for (file in listed) {
-            if ((file["name"] as String) in old) FolderFiles.delete(resolver, tree, file["id"] as String)
+        val written = FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
+        if (revisionOf(resolver, tree, written) != revision) throw BackupPlan.CopyUnread()
+        val ours = FolderFiles.list(resolver, tree).filter { BackupPlan.isOurs(it["name"] as String, plan) }
+        val files = ours.map {
+            val id = it["id"] as String
+            BackupPlan.FolderBackup(
+                id,
+                it["name"] as String,
+                if (id == written) revision else revisionOf(resolver, tree, id),
+                it["modified"] as Long,
+            )
         }
+        for (id in BackupPlan.beyondKept(files, plan, revision, written)) {
+            FolderFiles.delete(resolver, tree, id)
+        }
+    }
+
+    /** The revision the header of the folder's file [id] names; null when it is not read. */
+    private fun revisionOf(resolver: ContentResolver, tree: Uri, id: String): Int? = try {
+        val start = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START)
+        BackupPlan.headerLength(start)?.let {
+            BackupPlan.revisionIn(FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START + it))
+        }
+    } catch (e: Exception) {
+        // Unread: kept by its time alone.
+        null
     }
 
     private fun unmetered(): Boolean {

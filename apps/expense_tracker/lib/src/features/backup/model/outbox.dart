@@ -152,8 +152,9 @@ final class Outbox {
   }
 
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
-  /// ([BackupRules.handover]).
-  static const _version = 2;
+  /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
+  /// (COR-06) in place of a count.
+  static const _version = 3;
 
   /// Writes [ready] again with this version's plan, taken for the time
   /// its backup was written.
@@ -244,8 +245,12 @@ final class Outbox {
     );
   }
 
-  static bool _newer(DateTime at, DateTime? than) =>
-      than == null || at.isAfter(than);
+  /// Whether a delivery noted at [at] is newer than the one noted
+  /// [than]. One noted after now was noted by a clock set wrong (COR-02):
+  /// taken, it would hold the next backups until that time, so the
+  /// app's own note stands and the next backup puts it right.
+  bool _newer(DateTime at, DateTime? than) =>
+      !at.isAfter(_clock()) && (than == null || at.isAfter(than));
 
   static Map<String, Object?>? _read(File file) {
     if (!file.existsSync()) return null;

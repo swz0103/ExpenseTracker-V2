@@ -161,8 +161,8 @@ internal class DriveUploader(
 
     /**
      * Uploads [file] into the folder marked as a backup of [ledger], then
-     * moves that ledger's backups beyond the newest [BackupPlan.Handed.keep] to
-     * the Drive trash; pruning is best effort. An upload cut short is kept
+     * moves that ledger's backups beyond those the plan keeps
+     * ([BackupPlan.beyond]) to the Drive trash; pruning is best effort. An upload cut short is kept
      * in [sessions] and goes on from where Drive says it stopped the next
      * time the same file is uploaded, rather than from the start (AND-05).
      */
@@ -260,11 +260,12 @@ internal class DriveUploader(
                 "&orderBy=${encode("modifiedTime desc")}&pageSize=100&spaces=drive",
         )
         val files = JSONObject(listed.body).optJSONArray("files") ?: JSONArray()
+        // Told apart by Drive's own clock, never the phone's (COR-02).
         val ours = (0 until files.length())
             .map { files.getJSONObject(it) }
             .filter { it.optString("name").endsWith(plan.suffix) }
-            .sortedByDescending { it.optString("modifiedTime") }
-        for (old in ours.drop(plan.keep)) {
+            .map { BackupPlan.Kept(it, 0, BackupPlan.driveTime(it.optString("modifiedTime")) ?: 0L) }
+        for (old in BackupPlan.beyond(ours, 0, plan)) {
             try {
                 send(
                     "PATCH",
