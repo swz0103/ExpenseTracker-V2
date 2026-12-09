@@ -113,6 +113,92 @@ class BackupPlanTest {
     }
 
     @Test
+    fun afterARestoreTheBackupsFromBeforeItKeepTheirNewestDays() {
+        // Review 119, as backup_keeping_test.dart: a backup a day for 60
+        // days, revisions 0 to 590; the book restored to revision 300,
+        // then the backup of 301 written. Those from before the restore
+        // keep their own newest and days, weeks and months.
+        val backups = (0 until 60).map { BackupPlan.Kept("d$it", it * 10, dayAt(it) + 9 * 3_600_000L) } +
+            BackupPlan.Kept("new", 301, dayAt(60) + 9 * 3_600_000L)
+        val gone = BackupPlan.beyond(backups, 301, plan) { it == "new" }.toSet()
+        for (i in 53 until 60) assertFalse("d$i", "d$i" in gone)
+        assertFalse("new" in gone)
+        assertFalse("d30" in gone)
+        assertTrue(backups.size - gone.size <= 2 * (7 + 4 + 6))
+    }
+
+    @Test
+    fun unreadBackupsKeepTheirNewestAndDaysOfTheirOwn() {
+        val backups = (0 until 30).map { BackupPlan.Kept("r$it", it, dayAt(it)) } +
+            BackupPlan.Kept("unread", null, dayAt(10))
+        assertFalse("unread" in BackupPlan.beyond(backups, 29, plan))
+    }
+
+    @Test
+    fun aCopyThatDoesNotReadBackIsTakenAway() {
+        // Review 119: tried again and again, it never leaves copy after copy.
+        val deleted = mutableListOf<String>()
+        BackupPlan.readBack("new", 7, { 7 }) { deleted.add(it) }
+        assertEquals(emptyList<String>(), deleted)
+        for (said in listOf<Int?>(6, null)) {
+            try {
+                BackupPlan.readBack("new", 7, { said }) { deleted.add(it) }
+                fail("read back as $said")
+            } catch (e: BackupPlan.CopyUnread) {
+                // Said unread.
+            }
+        }
+        assertEquals(listOf("new", "new"), deleted)
+        // One that cannot be taken away is still said unread.
+        try {
+            BackupPlan.readBack("new", 7, { 6 }) { throw IOException("gone") }
+            fail("read back")
+        } catch (e: BackupPlan.CopyUnread) {
+            assertEquals(1, e.suppressed.size)
+        }
+    }
+
+    @Test
+    fun aV2ReadyKeepingACountKeepsTheAppsDaysWeeksAndMonths() {
+        // Review 119: a ready.json of v2, left before the update, until
+        // the app hands over its plan again.
+        assertEquals(Triple(7, 4, 6), BackupPlan.keeping(null, null, null, 5))
+        assertEquals(Triple(3, 2, 1), BackupPlan.keeping(3, 2, 1, null))
+        assertEquals(Triple(3, 2, 1), BackupPlan.keeping(3, 2, 1, 5))
+        assertNull(BackupPlan.keeping(null, null, null, null))
+        assertNull(BackupPlan.keeping(3, null, 1, null))
+    }
+
+    @Test
+    fun theLastDeliveryNotedAfterNowIsNotTaken() {
+        // Review 119: the app's note of a clock set a year on does not
+        // make a backup due at every run once the job has delivered.
+        val now = 1_000_000_000L
+        val ahead = now + 365 * day
+        assertEquals(now - day to 4, BackupPlan.lastOf(now, ahead, 5, now - day, 4))
+        assertEquals(now - day to 4, BackupPlan.lastOf(now, now - 2 * day, 3, now - day, 4))
+        assertEquals(now - day to 5, BackupPlan.lastOf(now, now - day, 5, now - 2 * day, 4))
+        assertEquals(now - day to 5, BackupPlan.lastOf(now, now - day, 5, ahead, 6))
+        assertEquals(now - day to 5, BackupPlan.lastOf(now, now - day, 5, null, null))
+        assertEquals(null to null, BackupPlan.lastOf(now, ahead, 5, null, null))
+    }
+
+    @Test
+    fun everyPageIsReadUpToTheMost() {
+        // Review 119: Drive's backups past its first page are kept too,
+        // as the app reads them (drive_backup.dart).
+        val asked = mutableListOf<String?>()
+        val pages = mapOf<String?, Pair<List<Int>, String?>>(
+            null to (listOf(1, 2) to "b"),
+            "b" to (listOf(3) to "c"),
+            "c" to (listOf(4) to ""),
+        )
+        assertEquals(listOf(1, 2, 3, 4), BackupPlan.allPages(50) { asked.add(it); pages.getValue(it) })
+        assertEquals(listOf(null, "b", "c"), asked)
+        assertEquals(listOf(1, 2), BackupPlan.allPages(1) { pages.getValue(it) })
+    }
+
+    @Test
     fun onlyThisLedgersOlderBackupsAreLetGo() {
         val ours = (1..9).map {
             BackupPlan.FolderBackup("id$it", "記帳本-abc123-2026100$it-0900.etbk", it, 0)

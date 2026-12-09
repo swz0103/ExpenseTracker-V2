@@ -254,15 +254,21 @@ internal class DriveUploader(
     private fun prune(parent: String, ledger: String) {
         val query = "'${quote(parent)}' in parents and trashed=false and " +
             "appProperties has { key='ledger' and value='${quote(ledger)}' }"
-        val listed = send(
-            "GET",
-            "$API?q=${encode(query)}&fields=${encode("files(id,name,modifiedTime)")}" +
-                "&orderBy=${encode("modifiedTime desc")}&pageSize=100&spaces=drive",
-        )
-        val files = JSONObject(listed.body).optJSONArray("files") ?: JSONArray()
+        // Every page, as the app reads them (review 119).
+        val all = BackupPlan.allPages(MOST_PAGES) { token ->
+            val listed = send(
+                "GET",
+                "$API?q=${encode(query)}&fields=${encode("nextPageToken,files(id,name,modifiedTime)")}" +
+                    "&orderBy=${encode("modifiedTime desc")}&pageSize=100&spaces=drive" +
+                    (token?.let { "&pageToken=${encode(it)}" } ?: ""),
+            )
+            val answer = JSONObject(listed.body)
+            val files = answer.optJSONArray("files") ?: JSONArray()
+            (0 until files.length()).map { files.getJSONObject(it) } to
+                answer.optString("nextPageToken")
+        }
         // Told apart by Drive's own clock, never the phone's (COR-02).
-        val ours = (0 until files.length())
-            .map { files.getJSONObject(it) }
+        val ours = all
             .filter { it.optString("name").endsWith(plan.suffix) }
             .map { BackupPlan.Kept(it, 0, BackupPlan.driveTime(it.optString("modifiedTime")) ?: 0L) }
         for (old in BackupPlan.beyond(ours, 0, plan)) {
@@ -280,6 +286,9 @@ internal class DriveUploader(
     }
 
     internal companion object {
+        /** The most pages of a ledger's backups read before pruning, as the app reads (`DriveBackup._mostPages`). */
+        private const val MOST_PAGES = 50
+
         /** Whether [location] is Google's own upload address, over HTTPS. */
         fun isGoogleUpload(location: String): Boolean {
             val uri = try {
