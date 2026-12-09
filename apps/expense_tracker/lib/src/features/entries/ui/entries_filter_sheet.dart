@@ -369,18 +369,30 @@ class _FilterSheetState extends State<_FilterSheet> {
     );
   }
 
-  /// 全部, 支出, 收入 and the other kinds side by side, the chosen one marked.
-  Widget _kinds() => Row(
-    children: [
-      for (final (i, kind) in KindFilter.values.indexed) ...[
-        if (i > 0) const SizedBox(width: Space.s2),
-        Expanded(
-          child: _KindTile(
-            kind: kind,
-            selected: kind == _kind,
-            onTap: () => setState(() => _kind = kind),
-          ),
+  /// 全部, 支出, 收入 and the other kinds side by side, the chosen one
+  /// marked; with large text three to a row, so each name is whole.
+  Widget _kinds() {
+    final tiles = [
+      for (final kind in KindFilter.values)
+        _KindTile(
+          kind: kind,
+          selected: kind == _kind,
+          onTap: () => setState(() => _kind = kind),
         ),
+    ];
+    if (largeText(context)) {
+      return Column(
+        children: CardGrid.rowsOf(tiles, columns: 3, gap: Space.s2),
+      );
+    }
+    return _kindsInRow(tiles);
+  }
+
+  Widget _kindsInRow(List<Widget> tiles) => Row(
+    children: [
+      for (final (i, tile) in tiles.indexed) ...[
+        if (i > 0) const SizedBox(width: Space.s2),
+        Expanded(child: tile),
       ],
     ],
   );
@@ -531,11 +543,9 @@ class _ChoiceRow extends StatelessWidget {
               Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(width: Space.s3),
               Expanded(
-                child: Text(
+                child: WholeText(
                   value,
                   textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: clear == null ? AppColors.ink : AppColors.accent,
@@ -583,6 +593,7 @@ class _AmountField extends StatelessWidget {
     keyboardType: TextInputType.number,
     decoration: InputDecoration(
       hintText: hint,
+      hintMaxLines: hintLines(context),
       errorText: error,
       isDense: true,
       filled: true,

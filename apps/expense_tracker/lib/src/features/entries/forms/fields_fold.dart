@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:design/components.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
@@ -76,10 +77,8 @@ class FieldsFold extends StatelessWidget {
           const GlyphIcon(Glyph.note, size: 18, color: AppColors.muted),
           const SizedBox(width: Space.s2),
           Expanded(
-            child: Text(
+            child: WholeText(
               closed,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: open ? FontWeight.w700 : FontWeight.w600,

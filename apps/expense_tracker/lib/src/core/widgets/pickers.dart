@@ -220,10 +220,8 @@ class _OptionCell<T> extends StatelessWidget {
             children: [
               RoundIcon(option.icon, option.color, size: IconTile.row),
               const SizedBox(height: Space.s2),
-              Text(
+              WholeText(
                 option.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: picked ? FontWeight.w700 : FontWeight.w500,
@@ -352,6 +350,18 @@ class _Pairs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // One to a row with large text, so a name and its balance are whole.
+    if (largeText(context)) {
+      return Column(
+        children: [
+          for (final child in children)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s2),
+              child: child,
+            ),
+        ],
+      );
+    }
     return Column(
       children: [
         for (var i = 0; i < children.length; i += 2)
@@ -431,21 +441,14 @@ class _AccountChoice extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      WholeText(
                         account.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: TextSize.body,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(
-                        balance,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: mutedCaption,
-                      ),
+                      OneLine(balance, style: mutedCaption),
                     ],
                   ),
                 ),

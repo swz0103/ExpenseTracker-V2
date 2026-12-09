@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:design/components.dart';
 
 import '../../../../design_system/display/status.dart';
 
@@ -24,11 +25,18 @@ const frontCardHeight = 150.0;
 const cardStripHeight = 60.0;
 
 /// The strip and front heights for the phone's text size: larger text
-/// makes the cards taller, so the words still fit.
+/// makes the cards taller, so the words still fit; with [largeText] by a
+/// line more, for a name on two lines rather than cut short (A11Y-01).
 (double, double) cardHeights(BuildContext context) {
   final grow = textGrowth(context) - 1;
   final more = grow > 0 ? grow : 0.0;
-  return (cardStripHeight + 26 * more, frontCardHeight + 100 * more);
+  final line = largeText(context)
+      ? TextSize.body * textGrowth(context) * 1.5
+      : 0.0;
+  return (
+    cardStripHeight + 26 * more + line,
+    frontCardHeight + 100 * more + line,
+  );
 }
 
 /// The kind of an account as its card writes it.
@@ -102,7 +110,7 @@ class AccountCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _head(color),
+                  _head(context, color),
                   if (front) ...[
                     const Spacer(),
                     _Figure(label: label, figure: figure, note: note),
@@ -118,7 +126,14 @@ class AccountCard extends StatelessWidget {
 
   /// The top line: the mark, the name, and the kind on the front card or
   /// the figure on a card's strip.
-  Widget _head(Color color) {
+  Widget _head(BuildContext context, Color color) {
+    final figure = Text(
+      _strip(),
+      style: const TextStyle(
+        fontSize: TextSize.title,
+        fontWeight: FontWeight.w700,
+      ),
+    );
     return Row(
       children: [
         Container(
@@ -133,10 +148,8 @@ class AccountCard extends StatelessWidget {
         ),
         const SizedBox(width: Space.s2),
         Expanded(
-          child: Text(
+          child: WholeText(
             account.name.isEmpty ? '帳戶名稱' : account.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: TextSize.body,
               fontWeight: FontWeight.w700,
@@ -147,14 +160,18 @@ class AccountCard extends StatelessWidget {
         const SizedBox(width: Space.s2),
         if (front)
           Text(cardKindLabel(account), style: mutedSmall)
-        else
-          Text(
-            _strip(),
-            style: const TextStyle(
-              fontSize: TextSize.title,
-              fontWeight: FontWeight.w700,
+        else if (largeText(context))
+          // With large text a large figure takes at most half the strip,
+          // made smaller, so the name keeps room for two lines (A11Y-01).
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: figure,
             ),
-          ),
+          )
+        else
+          figure,
       ],
     );
   }

@@ -119,11 +119,9 @@ class TagPage extends StatelessWidget {
                         vertical: Space.s4,
                         horizontal: Space.s2,
                       ),
-                      child: Text(
+                      child: WholeText(
                         merchant ? other : '#$other',
                         textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: TextSize.body,
                           fontWeight: FontWeight.w800,

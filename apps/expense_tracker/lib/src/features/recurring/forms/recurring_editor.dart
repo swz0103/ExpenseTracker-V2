@@ -300,10 +300,8 @@ class _RecurringEditorState extends State<_RecurringEditor> {
             ),
             decoration: InputDecoration.collapsed(
               hintText: '點這裡取個名字',
-              hintStyle: TextStyle(
-                fontSize: TextSize.heading,
-                color: ink.withValues(alpha: 0.55),
-              ),
+              hintMaxLines: hintLines(context),
+              hintStyle: hintText.copyWith(fontSize: TextSize.heading),
             ),
           ),
         ),

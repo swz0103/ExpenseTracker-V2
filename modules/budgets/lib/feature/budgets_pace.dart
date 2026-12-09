@@ -277,10 +277,8 @@ class BudgetLimit extends StatelessWidget {
             alert: status is BudgetWithin ? null : look,
           ),
           const SizedBox(height: Space.s2),
-          Text(
+          WholeText(
             budget.category,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: TextSize.body,
               fontWeight: FontWeight.w800,

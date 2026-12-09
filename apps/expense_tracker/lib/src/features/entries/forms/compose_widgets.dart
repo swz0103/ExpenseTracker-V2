@@ -56,10 +56,8 @@ class OriginalEntryTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('原支出 · ${formatMd(entry.date)}', style: mutedSmall),
-                Text(
+                WholeText(
                   entry.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ],
@@ -402,6 +400,49 @@ class ChoiceStripItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lit = picked || solid;
+    final mark = Container(
+      width: 50,
+      height: 50,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: solid
+            ? color
+            : picked
+            ? color.withValues(alpha: 0.14)
+            : AppColors.surface,
+        borderRadius: BorderRadius.circular(Radii.large),
+        border: picked ? Border.all(color: color, width: 2) : null,
+      ),
+      child: GlyphIcon(
+        icon,
+        size: 22,
+        color: solid
+            ? wordsOn(color)
+            : picked
+            ? color
+            : AppColors.muted,
+      ),
+    );
+    final style = TextStyle(
+      fontSize: TextSize.caption,
+      fontWeight: lit ? FontWeight.w700 : FontWeight.w500,
+      color: lit ? color : AppColors.muted,
+    );
+    // With large text, a line of the list [ChoiceStrip] lays out: the
+    // mark beside the whole name, which a square 58 wide cuts to 「飲…」.
+    if (largeText(context)) {
+      return TapArea(
+        onTap: onTap,
+        selected: picked,
+        child: Row(
+          children: [
+            mark,
+            const SizedBox(width: Space.s2),
+            Expanded(child: Text(label, style: style)),
+          ],
+        ),
+      );
+    }
     return TapArea(
       onTap: onTap,
       selected: picked,
@@ -410,40 +451,9 @@ class ChoiceStripItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 50,
-              height: 50,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: solid
-                    ? color
-                    : picked
-                    ? color.withValues(alpha: 0.14)
-                    : AppColors.surface,
-                borderRadius: BorderRadius.circular(Radii.large),
-                border: picked ? Border.all(color: color, width: 2) : null,
-              ),
-              child: GlyphIcon(
-                icon,
-                size: 22,
-                color: solid
-                    ? wordsOn(color)
-                    : picked
-                    ? color
-                    : AppColors.muted,
-              ),
-            ),
+            mark,
             const SizedBox(height: Space.s1),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: TextSize.caption,
-                fontWeight: lit ? FontWeight.w700 : FontWeight.w500,
-                color: lit ? color : AppColors.muted,
-              ),
-            ),
+            WholeText(label, style: style),
           ],
         ),
       ),

@@ -282,6 +282,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// button once something is typed.
   InputDecoration _searchDecoration() => InputDecoration(
     hintText: '搜尋備註、商家、標籤、金額',
+    hintMaxLines: hintLines(context),
     isDense: true,
     filled: true,
     fillColor: AppColors.white,

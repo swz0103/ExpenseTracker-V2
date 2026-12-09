@@ -76,22 +76,15 @@ class RecurringRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                WholeText(
                   item.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w800,
                     color: deepOf(color),
                   ),
                 ),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: mutedCaption,
-                ),
+                WholeText(sub, style: mutedCaption),
               ],
             ),
           ),
@@ -180,6 +173,15 @@ class RecurringFigureCell extends StatelessWidget {
   final String value;
   final VoidCallback? onTap;
 
+  /// What the figure is set in.
+  static const figureStyle = TextStyle(
+    fontSize: TextSize.body,
+    fontWeight: FontWeight.w800,
+  );
+
+  /// What the cell takes across besides its figure: its padding.
+  static const across = Space.s3 + Space.s2;
+
   @override
   Widget build(BuildContext context) {
     return ColorCard(
@@ -205,13 +207,7 @@ class RecurringFigureCell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.half),
-          OneLine(
-            value,
-            style: const TextStyle(
-              fontSize: TextSize.body,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          OneLine(value, style: figureStyle),
         ],
       ),
     );

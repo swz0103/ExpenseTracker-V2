@@ -136,10 +136,8 @@ Widget _merchantRow(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            WholeText(
               name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             Text(
@@ -275,10 +273,8 @@ List<Widget> tagsSection(ReportBook book, Report report) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              WholeText(
                 '#$tag',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: deepOf(nameColor(tag)),

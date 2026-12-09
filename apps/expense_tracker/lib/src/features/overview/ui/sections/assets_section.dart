@@ -165,10 +165,8 @@ class _AssetsSectionState extends State<AssetsSection> {
         Text(scope, style: mutedSmall),
         const SizedBox(width: Space.s2),
         Flexible(
-          child: Text(
+          child: WholeText(
             shown,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w600,
