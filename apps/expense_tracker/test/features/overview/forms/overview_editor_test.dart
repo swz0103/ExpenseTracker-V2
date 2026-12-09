@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/features/overview/forms/overview_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,9 +12,9 @@ import '../../../support/places.dart';
 void main() {
   setUpAll(loadFonts);
 
-  late Preferences preferences;
+  late OverviewSettings preferences;
 
-  setUp(() => preferences = Preferences());
+  setUp(() => preferences = OverviewSettings());
 
   Future<void> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 900);

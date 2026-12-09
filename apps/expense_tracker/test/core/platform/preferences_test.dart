@@ -1,102 +1,209 @@
+import 'package:ledger_trade_costs/calc/charges.dart'
+    show BrokerMinimums, highestMinimumFee;
+
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
+import 'package:design/theme.dart';
+import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
-import 'package:expense_tracker/src/core/platform/quick_action.dart';
+import 'package:expense_tracker/src/core/ledger/models/broker_settings.dart';
+import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
-    show reminderBookOf;
 
+import '../../support/saved_parts.dart';
+
+/// What the whole app keeps of the person's choices (`Preferences`): the
+/// look, the first-start tour, the phone's copy of the broker's terms; and
+/// the choices' words. Each feature's part is tested beside it.
 void main() {
-  test('preferences are kept in their file and read back', () {
-    final directory = Directory.systemTemp.createTempSync('preferences-');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final file = File('${directory.path}/preferences.json');
-    Preferences(file: file).update(
-      appearance: Appearance.dark,
-      vibration: Vibration.light,
-      dailyNudge: true,
-      nudgeHour: 22,
-      nudgeMinute: 45,
-      exactReminders: true,
-      phoneDaily: true,
+  late Directory directory;
+  late File former;
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('preferences-');
+    former = File('${directory.path}/preferences.json');
+  });
+  tearDown(() => directory.deleteSync(recursive: true));
+
+  File own() => File('${directory.path}/settings/app.json');
+
+  /// The app's part kept in [directory], as the app opens it at its
+  /// start. Whatever opening writes is written before it is used.
+  Future<Preferences> open() async {
+    final preferences = await keptIn(Preferences(), directory);
+    await preferences.saved;
+    return preferences;
+  }
+
+  test('a settings file that cannot be read or written is kept in the error '
+      'log; the defaults and this run go on', () async {
+    own()
+      ..parent.createSync()
+      ..writeAsStringSync('not json');
+    var before = ErrorLog.instance.count;
+    final read = await open();
+    expect(read.appearance, Appearance.system);
+    expect(ErrorLog.instance.count, before + 1);
+    expect(ErrorLog.instance.entries.first.$2, startsWith('讀取設定：'));
+
+    // Where its folder should be there is a file: nothing can be written.
+    // The change is kept for this run, and the fault for 診斷.
+    File('${directory.path}/blocked').writeAsStringSync('x');
+    before = ErrorLog.instance.count;
+    final unwritable = await keptIn(
+      Preferences(),
+      Directory('${directory.path}/blocked'),
     );
-    Preferences(file: file)
-        .phoneFolderSet('content://tree/backups', name: '備份');
-    final again = Preferences(file: file);
-    expect(again.nudgeMinute, 45);
-    expect(again.exactReminders, isTrue);
-    expect(again.phoneDaily, isTrue);
+    unwritable.update(appearance: Appearance.dark);
+    await unwritable.saved;
+    expect(unwritable.appearance, Appearance.dark);
+    expect(ErrorLog.instance.count, before + 1);
     expect(
-      (again.phoneFolder, again.phoneFolderName),
-      ('content://tree/backups', '備份'),
+      ErrorLog.instance.entries.first.$2,
+      startsWith('儲存設定：FileSystemException: '),
     );
+  });
+
+  test('the look and the tour are kept in their file and read back', () async {
+    final preferences = await open()
+      ..update(
+        appearance: Appearance.dark,
+        vibration: Vibration.light,
+        started: true,
+      );
+    await preferences.saved;
+    final again = await open();
     expect(again.appearance, Appearance.dark);
     expect(again.vibration, Vibration.light);
-    expect(again.dueAlerts, isFalse);
-    expect(again.dailyNudge, isTrue);
-    expect(again.nudgeHour, 22);
+    expect(again.started, isTrue);
+    expect(jsonDecode(own().readAsStringSync()), {
+      'appearance': 'dark',
+      'vibration': 'light',
+      'started': true,
+      'brokerFromBook': false,
+    });
   });
 
-  test('a save leaves one whole file behind', () {
-    final directory = Directory.systemTemp.createTempSync('preferences-');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final file = File('${directory.path}/preferences.json');
-    final preferences = Preferences(file: file)
-      ..update(vibration: Vibration.off);
-    preferences.driveBackup(DateTime.utc(2026, 10, 27), 4);
-    expect(File('${file.path}.new').existsSync(), isFalse);
-    final again = Preferences(file: file);
-    expect(again.vibration, Vibration.off);
-    expect(again.driveRevision, 4);
-  });
-
-  test('one field of the wrong kind costs only itself', () {
-    // As a file from an older version, or one partly damaged: the Drive
-    // stays linked though another setting cannot be read.
-    final directory = Directory.systemTemp.createTempSync('preferences-');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final file = File('${directory.path}/preferences.json')
-      ..writeAsStringSync(
-        '{"driveLinked":true,"haptics":"yes","nudgeHour":21.0,'
-        '"nudgeMinute":"30","overview":["flow",3,"daily"],'
-        '"phoneFolder":"content://tree/backups"}',
-      );
-    final read = Preferences(file: file);
-    expect(read.driveLinked, isTrue);
-    expect(
-      read.vibration,
-      Vibration.standard,
-      reason: 'not a yes or no: the default',
+  test("D146: the broker's terms kept on the phone are read, held to "
+      "range, never forgotten, and marked as the book's copy until an "
+      'older app rewrites them (FIX-R53)', () async {
+    expect((await open()).phoneBroker, isNull);
+    former.writeAsStringSync(
+      '{"brokerDiscount": 2800, "minimumFee": -5, '
+      '"oddLotMinimumFee": ${highestMinimumFee + 1}}',
     );
-    expect(read.nudgeHour, 21);
-    expect(read.nudgeMinute, 0, reason: 'not a number: the default');
-    expect(read.overview, ['flow', 'daily']);
-    expect(read.phoneFolder, 'content://tree/backups');
+    final preferences = await open();
+    expect(
+      preferences.phoneBroker,
+      const BrokerSettings(
+        discount: 2800,
+        minimums: BrokerMinimums(boardLot: 0, oddLot: highestMinimumFee),
+      ),
+    );
+    // Kept as read until the book takes them over.
+    preferences.update(appearance: Appearance.dark);
+    await preferences.saved;
+    expect((await open()).phoneBroker?.discount, 2800);
+    expect((await open()).brokerFromBook, isFalse);
+    final again = await open();
+    const book = BrokerSettings(discount: 3000);
+    again.keepBrokerFromBook(book);
+    await again.saved;
+    expect((await open()).phoneBroker, book);
+    expect((await open()).brokerFromBook, isTrue);
+    final kept = jsonDecode(own().readAsStringSync()) as Map<String, Object?>;
+    expect(kept['brokerDiscount'], 3000);
+    // An older app keeps only the keys it knows, and so drops the mark;
+    // what it wrote is the person's last change, and is taken.
+    former.writeAsStringSync('{"brokerDiscount": 2000}');
+    expect((await open()).brokerFromBook, isFalse);
+    expect((await open()).phoneBroker?.discount, 2000);
+    // One field alone is enough to bring over; the rest standard.
+    former.writeAsStringSync('{"minimumFee": 10}');
+    expect(
+      (await open()).phoneBroker,
+      const BrokerSettings(minimums: BrokerMinimums(boardLot: 10)),
+    );
   });
 
-  test('震動 kept as on or off before 0.20.0 reads as 標準 or 關', () {
-    final directory = Directory.systemTemp.createTempSync('preferences-');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final file = File('${directory.path}/preferences.json');
-    file.writeAsStringSync('{"haptics":false}');
-    expect(Preferences(file: file).vibration, Vibration.off);
-    file.writeAsStringSync('{"haptics":true}');
-    expect(Preferences(file: file).vibration, Vibration.standard);
+  test('震動 kept as on or off before 0.20.0 reads as 標準 or 關', () async {
+    former.writeAsStringSync('{"haptics":false}');
+    expect((await open()).vibration, Vibration.off);
+    former.writeAsStringSync('{"haptics":true}');
+    expect((await open()).vibration, Vibration.standard);
+    // Written again in the way of now.
+    final changed = await open()
+      ..update(vibration: Vibration.light);
+    await changed.saved;
+    expect((await open()).vibration, Vibration.light);
   });
 
-  test('a broken file leaves the defaults', () {
-    final directory = Directory.systemTemp.createTempSync('preferences-');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final file = File('${directory.path}/preferences.json')
+  test('a broken file leaves the defaults', () async {
+    own()
+      ..parent.createSync()
       ..writeAsStringSync('{not json');
-    final preferences = Preferences(file: file);
+    final preferences = await open();
     expect(preferences.appearance, Appearance.system);
     expect(preferences.vibration, Vibration.standard);
+  });
+
+  test('a change tells only the part it is in', () {
+    final preferences = Preferences();
+    var look = 0;
+    var start = 0;
+    preferences.watch(const {PreferenceTopic.look}).addListener(() => look++);
+    preferences.watch(const {PreferenceTopic.start}).addListener(() => start++);
+    preferences.update(appearance: Appearance.system);
+    expect((look, start), (0, 0), reason: 'nothing changed');
+    preferences.update(appearance: Appearance.dark);
+    preferences.update(started: true);
+    preferences.keepBrokerFromBook(const BrokerSettings(discount: 3000));
+    expect((look, start), (1, 1));
+  });
+
+  test('the auto-lock choices: their words and how long away locks', () {
+    expect(
+      [for (final a in AutoLock.values) (a.label, a.after)],
+      const [
+        ('立即', Duration.zero),
+        ('1 分鐘', Duration(minutes: 1)),
+        ('5 分鐘', Duration(minutes: 5)),
+        ('15 分鐘', Duration(minutes: 15)),
+        ('不自動上鎖', null),
+      ],
+    );
+    expect(AutoLock.standard, AutoLock.fiveMinutes);
+  });
+
+  test('a trip the app itself started locks no sooner than five minutes, '
+      'and a longer choice or never is left as it is', () {
+    Duration? limit(AutoLock a, {required bool onErrand}) =>
+        a.limit(onErrand: onErrand);
+    expect(limit(AutoLock.immediately, onErrand: false), Duration.zero);
+    expect(
+      limit(AutoLock.immediately, onErrand: true),
+      const Duration(minutes: 5),
+    );
+    expect(
+      limit(AutoLock.oneMinute, onErrand: true),
+      const Duration(minutes: 5),
+    );
+    expect(
+      limit(AutoLock.oneMinute, onErrand: false),
+      const Duration(minutes: 1),
+    );
+    expect(
+      limit(AutoLock.fiveMinutes, onErrand: true),
+      const Duration(minutes: 5),
+    );
+    expect(
+      limit(AutoLock.fifteenMinutes, onErrand: true),
+      const Duration(minutes: 15),
+    );
+    expect(limit(AutoLock.never, onErrand: true), isNull);
+    expect(limit(AutoLock.never, onErrand: false), isNull);
   });
 
   test('the palette turns dark and back when painted', () {
@@ -156,73 +263,5 @@ void main() {
         expect(contrast(AppColors.onAccent, fill), greaterThanOrEqualTo(4.5));
       }
     }
-  });
-
-  group('notifications', () {
-    final ledger = demoLedger();
-    final morning = DateTime(2026, 10, 4, 8);
-
-    test('none unless asked for', () {
-      expect(
-        alertsFor(reminderBookOf(ledger), Preferences(), morning),
-        isEmpty,
-      );
-    });
-
-    test('due dates at nine, card payments two days early as well', () {
-      final preferences = Preferences()..update(dueAlerts: true);
-      final alerts = alertsFor(reminderBookOf(ledger), preferences, morning);
-      expect(alerts, isNotEmpty);
-      expect(alerts.every((a) => a.at.hour == 9), isTrue);
-      expect(alerts.every((a) => a.at.isAfter(morning)), isTrue);
-      final netflix = alerts.firstWhere((a) => a.title.contains('Netflix'));
-      expect((netflix.at.month, netflix.at.day), (10, 5));
-      final cards = alerts.where((a) => a.title.startsWith('繳卡費')).length;
-      expect(
-        alerts.where((a) => a.title.startsWith('2 天後 繳卡費')).length,
-        lessThanOrEqualTo(cards),
-      );
-      final times = [for (final a in alerts) a.at];
-      expect(times, [...times]..sort());
-    });
-
-    test('the nudge skips today once something is recorded', () {
-      final preferences = Preferences()..update(dailyNudge: true);
-      final alerts = alertsFor(reminderBookOf(ledger), preferences, morning);
-      // The demo book has entries on its today, 10/4.
-      expect(alerts.first.at, DateTime(2026, 10, 5, 21));
-      expect(alerts, hasLength(6));
-      expect(alerts.every((a) => a.quick == QuickAction.expense), isTrue);
-      expect(alerts.every((a) => a.tag == nudgeTag), isTrue);
-    });
-
-    test('the nudge comes on the minute chosen', () {
-      final preferences = Preferences()
-        ..update(dailyNudge: true, nudgeHour: 20, nudgeMinute: 30);
-      expect(
-        alertsFor(reminderBookOf(ledger), preferences, morning).first.at.minute,
-        30,
-      );
-    });
-
-    test('a nudge showing is taken away once something is recorded', () {
-      final preferences = Preferences()
-        ..update(dailyNudge: true, dueAlerts: true);
-      // The demo book has entries on its today.
-      final wanted = wantedTags(reminderBookOf(ledger), preferences);
-      expect(wanted, isNot(contains(nudgeTag)));
-      // Due dates, and the demo's budgets already past their mark.
-      expect(
-        wanted.every(
-          (tag) => tag.startsWith('due:') || tag.startsWith('budget:'),
-        ),
-        isTrue,
-      );
-      final dueTags = {
-        for (final a in alertsFor(reminderBookOf(ledger), preferences, morning))
-          if (a.tag.startsWith('due:')) a.tag,
-      };
-      expect(wanted, containsAll(dueTags));
-    });
   });
 }

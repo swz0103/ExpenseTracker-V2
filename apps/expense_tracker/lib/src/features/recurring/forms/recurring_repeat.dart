@@ -1,6 +1,38 @@
-part of 'recurring_editor.dart';
+import 'package:flutter/material.dart';
 
-class _RepeatSheetState extends State<_RepeatSheet> {
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
+import '../../../core/ledger/ledger.dart';
+import '../../../core/widgets/pickers.dart';
+
+import 'package:ledger_recurring/calc/recurring_schedule.dart';
+
+import '../model/recurring_form.dart';
+
+import 'package:design/display/date.dart';
+
+import '../../../core/messages/recurring_messages.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
+/// 多久一次: 每天, 每週, 每月 or 每年; then the day: a grid of dates for a
+/// month, seven weekdays for a week, the twelve months and a date for a
+/// year, how many days for every few days; every how many; and the next
+/// three times.
+class RepeatSheet extends StatefulWidget {
+  const RepeatSheet({super.key, required this.form});
+
+  final RecurringForm form;
+
+  @override
+  State<RepeatSheet> createState() => _RepeatSheetState();
+}
+
+class _RepeatSheetState extends State<RepeatSheet> {
   RecurringForm get _f => widget.form;
 
   Widget _cell(String label, bool chosen, VoidCallback onTap) => Semantics(
@@ -13,7 +45,10 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         borderRadius: BorderRadius.circular(Radii.medium),
         onTap: () => setState(onTap),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(
+            minHeight: Space.target,
+            minWidth: Space.target,
+          ),
           child: Center(
             child: Text(
               label,
@@ -29,17 +64,30 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     ),
   );
 
-  Widget _days() => CardGrid(columns: 7, gap: 6, [
+  /// [cells] in as many columns, up to [most], as leave each one
+  /// [Space.target] wide (review 55 #6): seven days across on a wide
+  /// phone, fewer rows of wider cells on a narrow one.
+  Widget _fit(int most, List<Widget> cells) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = Space.s1;
+      final fits = ((box.maxWidth + gap) / (Space.target + gap)).floor();
+      return CardGrid(columns: fits.clamp(1, most), gap: gap, cells);
+    },
+  );
+
+  Widget _days() => _fit(7, [
     for (var d = 1; d <= 31; d++)
-      _cell('$d', _f.start.day == d, () => _f.setDayOfMonth(d)),
+      _cell('$d', _f.day == d, () => _f.setDayOfMonth(d)),
   ]);
 
   /// The days of the week, from Sunday, to choose which a weekly item
-  /// falls on.
+  /// falls on: always seven across, a week split over two rows reading
+  /// like a calendar (review 68 #3). Each cell is [Space.target] high and
+  /// as wide as a seventh of the row, about 37 dp on a 320 dp phone.
   Widget _weekdays() => Row(
     children: [
       for (final (i, name) in weekdayNames.indexed) ...[
-        if (i > 0) const SizedBox(width: Space.s2),
+        if (i > 0) const SizedBox(width: Space.s1),
         Expanded(
           child: _cell(
             name,
@@ -57,14 +105,14 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     children: [
       const Text('哪個月', style: mutedSmall),
       const SizedBox(height: Space.s2),
-      CardGrid(columns: 6, gap: 6, [
+      _fit(6, [
         for (var m = 1; m <= 12; m++)
-          _cell('$m', _f.start.month == m, () => _setMonth(m)),
+          _cell('$m', _f.start.month == m, () => _f.setMonthOfYear(m)),
       ]),
       const SizedBox(height: Space.s3),
       const Text('哪一天', style: mutedSmall),
       const SizedBox(height: Space.s2),
-      CardGrid(columns: 7, gap: 6, [
+      _fit(7, [
         for (var d = 1; d <= 31; d++)
           _cell('$d', _f.start.day == d, () {
             final s = _f.start;
@@ -109,16 +157,6 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     ],
   );
 
-  void _setMonth(int month) {
-    final start = _f.start;
-    var day = DateTime.utc(start.year, month, start.day);
-    if (day.month != month) day = DateTime.utc(start.year, month + 1, 0);
-    if (day.isBefore(DateTime.utc(start.year, start.month, start.day))) {
-      day = DateTime.utc(day.year + 1, day.month, day.day);
-    }
-    _f.start = day;
-  }
-
   @override
   Widget build(BuildContext context) {
     const units = [
@@ -128,70 +166,92 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       (RepeatUnit.year, '每年'),
     ];
     final next = nextTimes(_f.build(), _f.start);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Center(
-            child: Text(
-              '多久一次',
-              style: TextStyle(
-                fontSize: TextSize.heading,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+    // 完成 stays under the scrolling part, in reach on a short phone
+    // (review 68 #3).
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(child: _choices(units, next)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.s4,
+            Space.s3,
+            Space.s4,
+            Space.s4,
           ),
-          const SizedBox(height: Space.s3),
-          Row(
-            children: [
-              for (final (i, (unit, label)) in units.indexed) ...[
-                if (i > 0) const SizedBox(width: Space.s2),
-                Expanded(
-                  child: _cell(label, _f.unit == unit, () => _f.unit = unit),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: Space.s4),
-          switch (_f.unit) {
-            RepeatUnit.month => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('每個月的哪一天', style: mutedSmall),
-                const SizedBox(height: Space.s2),
-                _days(),
-              ],
-            ),
-            RepeatUnit.week => _weekdays(),
-            RepeatUnit.year => _dayOfYear(),
-            RepeatUnit.day => const SizedBox(),
-          },
-          const SizedBox(height: Space.s4),
-          _every(),
-          const SizedBox(height: Space.s2),
-          Text(
-            '接下來：${next.map((d) => formatMd(d)).join('、')}',
-            textAlign: TextAlign.center,
-            style: mutedSmall,
-          ),
-          const SizedBox(height: Space.s3),
-          PanelButton(
+          child: PanelButton(
             Words.done,
             color: AppColors.accent,
             onTap: () => Navigator.of(context).pop(),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+
+  Widget _choices(List<(RepeatUnit, String)> units, List<DateTime> next) =>
+      SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(
+              child: Text(
+                '多久一次',
+                style: TextStyle(
+                  fontSize: TextSize.heading,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.s3),
+            Row(
+              children: [
+                for (final (i, (unit, label)) in units.indexed) ...[
+                  if (i > 0) const SizedBox(width: Space.s2),
+                  Expanded(
+                    child: _cell(label, _f.unit == unit, () => _f.unit = unit),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: Space.s4),
+            switch (_f.unit) {
+              RepeatUnit.month => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('每個月的哪一天', style: mutedSmall),
+                  const SizedBox(height: Space.s2),
+                  _days(),
+                ],
+              ),
+              RepeatUnit.week => _weekdays(),
+              RepeatUnit.year => _dayOfYear(),
+              RepeatUnit.day => const SizedBox(),
+            },
+            const SizedBox(height: Space.s4),
+            _every(),
+            const SizedBox(height: Space.s2),
+            Text(
+              '接下來：${next.map((d) => formatMd(d)).join('、')}',
+              textAlign: TextAlign.center,
+              style: mutedSmall,
+            ),
+          ],
+        ),
+      );
 }
 
 /// 其他設定: when it starts and ends, whether it books itself when due,
 /// and whether it is paused.
-class _OtherSheet extends StatefulWidget {
-  const _OtherSheet({required this.form, required this.today});
+class RecurringOtherSheet extends StatefulWidget {
+  const RecurringOtherSheet({
+    super.key,
+    required this.form,
+    required this.today,
+  });
 
   final RecurringForm form;
 
@@ -199,10 +259,10 @@ class _OtherSheet extends StatefulWidget {
   final DateTime today;
 
   @override
-  State<_OtherSheet> createState() => _OtherSheetState();
+  State<RecurringOtherSheet> createState() => _OtherSheetState();
 }
 
-class _OtherSheetState extends State<_OtherSheet> {
+class _OtherSheetState extends State<RecurringOtherSheet> {
   RecurringForm get _f => widget.form;
 
   Future<DateTime?> _pick(String title, DateTime selected) => pickDate(

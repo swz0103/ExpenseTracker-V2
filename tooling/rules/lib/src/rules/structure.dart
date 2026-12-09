@@ -19,7 +19,7 @@ final class NoPart extends FileRule {
   String get purpose => 'a file uses part or part of';
 
   @override
-  bool appliesTo(SourceFile file) => file.isUnder(appLib);
+  bool appliesTo(SourceFile file) => isScreenCode(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) => [
@@ -85,7 +85,7 @@ final class CatchHandled extends FileRule {
       'a catch clause neither rethrows, throws nor records the error';
 
   @override
-  bool appliesTo(SourceFile file) => file.isUnder(appLib);
+  bool appliesTo(SourceFile file) => isScreenCode(file.path);
 
   @override
   List<Violation> checkFile(SourceFile file) {
@@ -105,8 +105,9 @@ final class CatchHandled extends FileRule {
 
 /// C1: every unit of the pure packages and every feature has a test.
 ///
-/// (a) A file `lib/src/**/<name>.dart` of core or domain needs a
-/// `<name>_test.dart` anywhere under the package's `test/`. (b) A feature
+/// (a) A file `lib/src/**/<name>.dart` of core or domain, or any file
+/// under `lib/` of a ledger subject package (`packages/ledger/<subject>`),
+/// needs a `<name>_test.dart` anywhere under the package's `test/`. (b) A feature
 /// folder needs at least one `*_test.dart` under its test folder.
 ///
 /// Known noise: matching by file name only. A file tested through another
@@ -119,7 +120,8 @@ final class TestsExist extends Rule {
   String get id => 'C1-tests-exist';
 
   @override
-  String get purpose => 'a core/domain file or a feature has no test file';
+  String get purpose =>
+      'a core/domain/ledger package file or a feature has no test file';
 
   @override
   List<Violation> check(Project project) {
@@ -132,6 +134,27 @@ final class TestsExist extends Rule {
       };
       for (final path in paths) {
         if (!path.startsWith('$pkg/lib/src/')) continue;
+        final base = p.posix.basenameWithoutExtension(path);
+        if (!testNames.contains('${base}_test.dart')) {
+          found.add(
+            Violation(id, path, 1, 'no ${base}_test.dart under $pkg/test'),
+          );
+        }
+      }
+    }
+    // A ledger subject package or a module: every file of its lib/,
+    // folders and all.
+    final ledgerPackages = {
+      for (final path in paths)
+        if (ledgerPackageOf(path) ?? modulePackageOf(path) case final pkg?) pkg,
+    };
+    for (final pkg in ledgerPackages) {
+      final testNames = {
+        for (final path in paths)
+          if (path.startsWith('$pkg/test/')) p.posix.basename(path),
+      };
+      for (final path in paths) {
+        if (!path.startsWith('$pkg/lib/')) continue;
         final base = p.posix.basenameWithoutExtension(path);
         if (!testNames.contains('${base}_test.dart')) {
           found.add(
@@ -158,5 +181,101 @@ final class TestsExist extends Rule {
       }
     }
     return found;
+  }
+}
+
+/// Whether [node] is a call of the error log's `record`: the app's
+/// `ErrorLog.instance.record`, a `log.record` handed the log, or a
+/// module's `looks.record`, which records in the app's log.
+bool _isErrorRecord(MethodInvocation node) {
+  if (node.methodName.name != 'record') return false;
+  final target = node.target?.toSource();
+  if (target == null) return false;
+  final last = target.split('.').last;
+  return target == 'ErrorLog.instance' || last == 'log' || last == 'looks';
+}
+
+final class _Records extends RecursiveAstVisitor<void> {
+  _Records(this.file, this.id);
+
+  final SourceFile file;
+  final String id;
+  final found = <Violation>[];
+
+  /// The catch clauses around the node visited, innermost last.
+  final _catches = <CatchClause>[];
+
+  @override
+  void visitCatchClause(CatchClause node) {
+    _catches.add(node);
+    super.visitCatchClause(node);
+    _catches.removeLast();
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (_isErrorRecord(node)) {
+      final args = node.argumentList.arguments;
+      if (args.isNotEmpty && args.first is StringLiteral) {
+        found.add(
+          Violation(
+            id,
+            file.path,
+            file.lineOfNode(node),
+            'error-log label written inline: use a named constant',
+          ),
+        );
+      }
+      final names = {
+        for (final a in args)
+          if (a is SimpleIdentifier) a.name,
+      };
+      // Recorded in a catch: what is recorded comes of its error (the
+      // error, or a fault made of it), so its stack goes with it.
+      final stack = _catches.lastOrNull?.stackTraceParameter?.name.lexeme;
+      if (_catches.isNotEmpty && (stack == null || !names.contains(stack))) {
+        found.add(
+          Violation(
+            id,
+            file.path,
+            file.lineOfNode(node),
+            "the catch's stack trace not recorded with its error",
+          ),
+        );
+      }
+    }
+    super.visitMethodInvocation(node);
+  }
+}
+
+/// E2: what the error log keeps can be grouped and traced. Its label is
+/// a named constant (the app's `ErrorSteps`, a module's own words), so a
+/// step is spelled once and one fault never splits into two rows of
+/// 設定 › 關於 › 診斷; and a caught error is recorded with its catch's
+/// stack trace (`catch (error, stack)`), so the diagnostics a person
+/// sends say where it came from (review 115 R115-4).
+///
+/// Known noise: only calls written `ErrorLog.instance.record`,
+/// `….log.record` or `….looks.record` are read; a label held in a
+/// variable passes whatever it holds; an error recorded outside a catch
+/// clause (an `onError` callback) is not checked for its stack.
+final class ErrorRecords extends FileRule {
+  const ErrorRecords();
+
+  @override
+  String get id => 'E2-error-records';
+
+  @override
+  String get purpose =>
+      'an error-log label written inline, or a caught stack not recorded';
+
+  @override
+  bool appliesTo(SourceFile file) => isScreenCode(file.path);
+
+  @override
+  List<Violation> checkFile(SourceFile file) {
+    final visitor = _Records(file, id);
+    file.unit.accept(visitor);
+    return visitor.found;
   }
 }

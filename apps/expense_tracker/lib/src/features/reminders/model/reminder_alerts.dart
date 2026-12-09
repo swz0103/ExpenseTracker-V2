@@ -1,19 +1,30 @@
 import 'dart:async';
 
-import '../../../core/formatting/amounts.dart';
+import 'package:core/foundation_values.dart'
+    show BusinessDate, NameId, NameSalt;
+
+import 'package:design/display/amount.dart';
+
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/reminder_messages.dart';
+import 'coalesced_run.dart';
+import 'reminder_rules.dart';
 import 'reminders.dart';
-import '../../../core/platform/preferences.dart';
+import 'reminder_settings.dart';
 import '../../../core/platform/quick_action.dart';
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/time/app_clock.dart';
 
-/// One notification to show at [at].
+import 'package:design/words/status_words.dart';
+
+/// One notification to show at [at], on the wall clock.
 final class Alert {
   const Alert(
     this.at,
     this.title,
     this.text, {
+    required this.kind,
     this.quick,
     this.tag = '',
     this.confirms,
@@ -22,6 +33,9 @@ final class Alert {
   final DateTime at;
   final String title;
   final String text;
+
+  /// Its kind: its channel, and how late it may still be posted.
+  final ReminderKind kind;
 
   /// What tapping it opens: the composer, or the app when null.
   final QuickAction? quick;
@@ -33,6 +47,48 @@ final class Alert {
   /// The recurring item and day 「確認入帳」 on it books, through the
   /// book's inbox; null when it offers none.
   final (String, DateTime)? confirms;
+
+  /// The same from one plan to the next, so the phone posts it once:
+  /// its kind, what it is about and its day.
+  String get id => '${kind.name}|$tag|${BusinessDate.of(at)}';
+
+  /// Whether [other] says the same, at the same time.
+  bool sameAs(Alert other) =>
+      at == other.at &&
+      title == other.title &&
+      text == other.text &&
+      kind == other.kind &&
+      quick == other.quick &&
+      tag == other.tag &&
+      confirms == other.confirms;
+}
+
+/// What the phone is given to keep: every notification to come within
+/// the horizon, and those just past still within their grace (posted at
+/// once); whether they ring on the minute; and the tags of those that
+/// still apply, so others showing are taken away.
+final class ReminderPlan {
+  const ReminderPlan(this.alerts, {required this.exact, required this.wanted});
+
+  final List<Alert> alerts;
+  final bool exact;
+  final Set<String> wanted;
+
+  /// Whether [other] asks the phone for the same, so it need not be told
+  /// again.
+  bool sameAs(ReminderPlan? other) {
+    if (other == null ||
+        exact != other.exact ||
+        alerts.length != other.alerts.length ||
+        wanted.length != other.wanted.length ||
+        !wanted.containsAll(other.wanted)) {
+      return false;
+    }
+    for (var i = 0; i < alerts.length; i++) {
+      if (!alerts[i].sameAs(other.alerts[i])) return false;
+    }
+    return true;
+  }
 }
 
 /// What the phone allows of reminders: posting them, alarms on the
@@ -44,24 +100,21 @@ abstract interface class NotifyPort {
   /// Asks once to post notifications; whether it may.
   Future<bool> access();
 
-  /// Replaces every notification still to come with [alerts], on the
-  /// minute when [exact]; those showing whose tag is not [wanted] are
-  /// taken away.
-  Future<void> schedule(
-    List<Alert> alerts, {
-    bool exact = false,
-    Set<String>? wanted,
-  });
+  /// Hands the phone [plan] in place of the one before: it keeps it and
+  /// posts each notification at its time, also after a restart, without
+  /// the app.
+  Future<void> schedule(ReminderPlan plan);
 
-  /// A test notification in a minute.
-  Future<void> test({bool exact = false});
+  /// A test notification in a minute, on the minute when [exact].
+  Future<void> test({required bool exact});
 
   /// Posts [alert] now, as notification [id].
   Future<void> post(Alert alert, int id);
 
   Future<ReminderStatus> status();
 
-  /// The system settings for alarms on the minute, and for the battery.
+  /// The system settings for alarms on the minute, and the app's own
+  /// page of the system settings, where its battery use is chosen.
   Future<void> openExactSettings();
   Future<void> openBatterySettings();
 }
@@ -73,51 +126,83 @@ const nudgeTag = 'nudge';
 /// nudge while nothing was recorded today. Others showing are taken away,
 /// so recording something clears today's nudge and booking or paying an
 /// item clears its notice.
-Set<String> wantedTags(ReminderBook book, Preferences preferences) => {
+Set<String> wantedTags(ReminderBook book, ReminderSettings preferences) => {
   if (preferences.dueAlerts)
-    for (final r in book.reminders(days: 30)) 'due:${r.key}',
+    for (final r in book.dueReminders()) 'due:${r.key}',
+  // Exception to as-of-today: an entry dated today is never 預定; anything
+  // written for today will do.
   if (preferences.dailyNudge && book.entries.onDay(book.today).isEmpty)
     nudgeTag,
   // A budget's notice stays while the budget is still past its mark.
   for (final c in budgetCrossings(book, preferences)) c.tag,
 };
 
-/// A budget past its warning share, or used up, this month.
-typedef BudgetCrossing = ({String key, String tag, String title, String text});
+/// The tag of the notice of the budget on [category] (a category's name,
+/// a `#` and a tag, or all spending): an id that does not say it, made
+/// under this install's [salt] so it cannot be matched by guessing.
+String budgetTag(String category, NameSalt salt) =>
+    'budget:${NameId.of(category, salt)}';
+
+/// A budget past its warning share, or used up, this month. `key` names
+/// the month, the budget by what it is kept under ([budgetIdOf]) and the
+/// level; `named` is the key as it was written before review 41, by the
+/// budget's name, still read so a notice posted then is not posted again.
+typedef BudgetCrossing = ({
+  String key,
+  String named,
+  String tag,
+  String title,
+  String text,
+});
+
+/// What [b] is known by for good: its category's id, which a rename keeps
+/// (review 41 #5); all spending and a `#` tag budget by their names, as
+/// the book keeps them.
+String budgetIdOf(ReminderBook book, Budget b) {
+  if (b.category == allSpending || b.tag != null) return b.category;
+  final id = book.categories.byName(b.category).id;
+  return id.isEmpty ? b.category : id;
+}
 
 /// The budgets past their warning share (or used up) this month, each as
 /// the notification to post once: its key names the month, budget and
 /// level, so the warning and the used up notice come once
-/// each. None when budget notifications are off.
+/// each. None when budget notifications are off. What each budget allows
+/// and has spent is worked out once per change and day ([_budgetsUsed]),
+/// shared by [wantedTags] and [Notifier.postBudgets].
 List<BudgetCrossing> budgetCrossings(
   ReminderBook book,
-  Preferences preferences,
+  ReminderSettings preferences,
 ) {
   if (!preferences.budgetAlerts) return const [];
   final today = book.today;
   final month = '${today.year}-${today.month}';
   final found = <BudgetCrossing>[];
-  for (final b in book.budgets.all) {
-    if (b.limit <= 0) continue;
-    final allowed = book.budgetService.allowance(b, today.year, today.month);
-    if (allowed <= 0) continue;
-    final spent = book.budgetService.spentAgainst(b, today.year, today.month);
-    final share = spent * 100 ~/ allowed;
-    final name = b.category == allSpending ? '本月總預算' : '「${b.category}」預算';
+  for (final (:budget, :allowed, :spent, :id) in _budgetsUsed(book)) {
+    final share = percent(spent, allowed);
+    final name = budget.category == allSpending
+        ? '本月總預算'
+        : '「${budget.category}」預算';
+    // The tag Android keeps names the budget by an id, never its name.
+    final tag = budgetTag(budget.category, preferences.noticeSalt);
     final BudgetCrossing crossing;
     if (spent > allowed) {
       crossing = (
-        key: '$month|${b.category}|over',
-        tag: 'budget:${b.category}',
-        title: '$name已超支',
-        text: '已用 ${groupDigits(spent)}，超出 ${groupDigits(spent - allowed)}',
+        key: '$month|$id|over',
+        named: '$month|${budget.category}|over',
+        tag: tag,
+        title: '$name已${StatusWords.over}',
+        text: book.amountsHidden
+            ? ''
+            : '已用 ${groupDigits(spent)}，超出 ${groupDigits(spent - allowed)}',
       );
-    } else if (share >= b.warning) {
+    } else if (spent * 100 >= budget.warning * allowed) {
       crossing = (
-        key: '$month|${b.category}|${b.warning}',
-        tag: 'budget:${b.category}',
+        key: '$month|$id|${budget.warning}',
+        named: '$month|${budget.category}|${budget.warning}',
+        tag: tag,
         title: '$name已用 $share%',
-        text: '還剩 ${groupDigits(allowed - spent)}',
+        text: book.amountsHidden ? '' : '還剩 ${groupDigits(allowed - spent)}',
       );
     } else {
       continue;
@@ -127,29 +212,68 @@ List<BudgetCrossing> budgetCrossings(
   return found;
 }
 
-/// The most notifications kept waiting at once.
-const _most = 48;
+/// Each budget that allows something this month, with what it allows,
+/// what was spent against it and the id it is known by ([budgetIdOf]):
+/// what [budgetCrossings] reads, worked out once per change and day
+/// ([ReminderBook.keptPerChange]), as it is asked twice per change
+/// (review 113, R113-4).
+List<({Budget budget, int allowed, int spent, String id})> _budgetsUsed(
+  ReminderBook book,
+) => book.keptPerChange(#budgetsUsed, () {
+  final today = book.today;
+  final service = book.budgetService;
+  return List.unmodifiable([
+    for (final b in book.budgets.all)
+      if (b.limit > 0)
+        if (service.allowance(b, today.year, today.month) case final allowed
+            when allowed > 0)
+          (
+            budget: b,
+            allowed: allowed,
+            spent: service.spentAgainst(b, today.year, today.month),
+            id: budgetIdOf(book, b),
+          ),
+  ]);
+});
 
-/// What the book has to say ahead: on each day a recurring item or a
-/// card payment falls due (card payments two days early as well), at
-/// 9:00; and, when asked, a nudge at the chosen time on days nothing was
-/// recorded. Only times after [now], soonest first.
+/// Whether [alert] goes to the phone when the plan is written at [now]:
+/// still to come, or (for a kind told late) past by no more than its
+/// grace, to be posted at once.
+bool _stillToTell(Alert alert, DateTime now) =>
+    alert.at.isAfter(now) ||
+    (alert.kind.lateWhenPlanned &&
+        !now.difference(alert.at).isNegative &&
+        now.difference(alert.at) <= alert.kind.grace);
+
+/// What the book has to say ahead, up to [ReminderTiming.horizonDays]: on
+/// each day a recurring item or a card payment falls due (card payments
+/// some days early as well), at [ReminderTiming.dueHour]; and, when asked,
+/// a nudge at the chosen time on days nothing was recorded. Times after
+/// [now], and due dates passed within their grace (today's 9:00 gone by,
+/// a payment overdue), which the phone posts at once; soonest first.
 List<Alert> alertsFor(
   ReminderBook book,
-  Preferences preferences,
+  ReminderSettings preferences,
   DateTime now,
 ) {
   final alerts = <Alert>[];
   if (preferences.dueAlerts) {
-    for (final r in book.reminders(days: 30)) {
-      DateTime nine(int daysBefore) =>
-          DateTime(r.day.year, r.day.month, r.day.day - daysBefore, 9);
+    for (final due in book.dueReminders()) {
+      // With amounts hidden, none on the phone's shade either.
+      final r = book.amountsHidden ? due.withoutAmount : due;
+      DateTime at(int daysBefore) => DateTime(
+        r.day.year,
+        r.day.month,
+        r.day.day - daysBefore,
+        ReminderTiming.dueHour,
+      );
       final tag = 'due:${r.key}';
       alerts.add(
         Alert(
-          nine(0),
+          at(0),
           r.title,
           r.note,
+          kind: ReminderKind.due,
           tag: tag,
           confirms: switch (r.recurring) {
             final id? => (id, r.day),
@@ -160,9 +284,10 @@ List<Alert> alertsFor(
       if (r.daysAhead > 0) {
         alerts.add(
           Alert(
-            nine(r.daysAhead),
-            '${r.daysAhead} 天後 ${r.title}',
+            at(r.daysAhead),
+            '${countOf(r.daysAhead, CountUnit.days)}後 ${r.title}',
             r.note,
+            kind: ReminderKind.dueAhead,
             tag: tag,
           ),
         );
@@ -171,8 +296,10 @@ List<Alert> alertsFor(
   }
   if (preferences.dailyNudge) {
     final today = book.today;
+    // Exception to as-of-today: an entry dated today is never 預定; anything
+    // written for today will do.
     final recorded = book.entries.onDay(today).isNotEmpty;
-    for (var d = 0; d < 7; d++) {
+    for (var d = 0; d < ReminderTiming.horizonDays; d++) {
       if (d == 0 && recorded) continue;
       final at = DateTime(
         today.year,
@@ -184,71 +311,99 @@ List<Alert> alertsFor(
       alerts.add(
         Alert(
           at,
-          '今天記帳了嗎？',
-          '點一下記一筆',
+          ReminderMessages.nudgeTitle,
+          ReminderMessages.nudgeText,
+          kind: ReminderKind.nudge,
           quick: QuickAction.expense,
           tag: nudgeTag,
         ),
       );
     }
   }
-  final ahead = [
+  final told = [
     for (final a in alerts)
-      if (a.at.isAfter(now)) a,
+      if (_stillToTell(a, now)) a,
   ]..sort((a, b) => a.at.compareTo(b.at));
-  return ahead.take(_most).toList();
+  return told.take(ReminderTiming.most).toList();
 }
 
+/// The whole plan for the phone at [now]: [alertsFor], on the minute when
+/// asked, with [wantedTags].
+ReminderPlan planFor(
+  ReminderBook book,
+  ReminderSettings preferences,
+  DateTime now,
+) => ReminderPlan(
+  alertsFor(book, preferences, now),
+  exact: preferences.exactReminders,
+  wanted: wantedTags(book, preferences),
+);
+
 /// Keeps the phone's notifications matching the book and the person's
-/// choices: rescheduled a few seconds after either changes.
+/// choices: planned again as soon as what they rest on changes (not a new
+/// closing price), and handed to the phone only when the plan differs
+/// from the one it holds.
 final class Notifier {
   Notifier(this.port, this.preferences);
 
   final NotifyPort port;
-  final Preferences preferences;
+  final ReminderSettings preferences;
+
+  /// The reminders chosen, the one part of the settings the plan reads: a
+  /// backup noted in the background, or a theme chosen, plans nothing.
+  late final _chosen = preferences.watch(const {ReminderTopic.reminders});
 
   ReminderBook? _following;
-  Timer? _timer;
+  CoalescedRun? _run;
+
+  /// The plan the phone was last given while following this book.
+  ReminderPlan? _given;
 
   void follow(ReminderBook book) {
     stop();
     _following = book;
-    book.addListener(_changed);
-    preferences.addListener(_changed);
+    _given = null;
+    final run = _run = CoalescedRun(sync);
+    book.addListener(run.ask);
+    _chosen.addListener(run.ask);
     unawaited(sync());
   }
 
   void stop() {
-    _timer?.cancel();
-    _following?.removeListener(_changed);
-    preferences.removeListener(_changed);
+    final run = _run;
+    if (run != null) {
+      run.stop();
+      _following?.removeListener(run.ask);
+      _chosen.removeListener(run.ask);
+    }
+    _run = null;
     _following = null;
   }
 
-  void _changed() {
-    _timer?.cancel();
-    _timer = Timer(const Duration(seconds: 3), () => unawaited(sync()));
-  }
+  /// Done once the plans asked for so far are handed over.
+  Future<void> get idle => _run?.idle ?? Future<void>.value();
 
-  /// Schedules what [alertsFor] gives now, none when nothing is asked
-  /// for; and posts each budget notice not posted yet this month.
+  /// Hands the phone what [planFor] gives now, when it differs from what
+  /// it holds; and posts each budget notice not posted yet this month.
   Future<void> sync() async {
     final book = _following;
     if (book == null) return;
     try {
-      await port.schedule(
-        alertsFor(book, preferences, AppClock.now()),
-        exact: preferences.exactReminders,
-        wanted: wantedTags(book, preferences),
-      );
+      final plan = planFor(book, preferences, AppClock.now());
+      if (!plan.sameAs(_given)) {
+        await port.schedule(plan);
+        _given = plan;
+      }
       await postBudgets(book);
-    } on Object catch (error) {
-      ErrorLog.instance.record('通知', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.notifications, error, stack);
     }
   }
 
   /// Posts the budget notices of [budgetCrossings] not posted before, and
-  /// forgets those of earlier months.
+  /// forgets those of earlier months. Each is written down as soon as it
+  /// is posted, so a post that fails part way never posts an earlier one
+  /// again (review 41 #5).
   Future<void> postBudgets(ReminderBook book) async {
     final today = book.today;
     final month = '${today.year}-${today.month}|';
@@ -258,7 +413,7 @@ final class Notifier {
     };
     final fresh = [
       for (final c in budgetCrossings(book, preferences))
-        if (!posted.contains(c.key)) c,
+        if (!posted.contains(c.key) && !posted.contains(c.named)) c,
     ];
     if (fresh.isEmpty && posted.length == preferences.budgetAlerted.length) {
       return;
@@ -266,11 +421,17 @@ final class Notifier {
     for (final c in fresh) {
       // Ids 700 to 763, apart from the alerts' and the test's (990).
       await port.post(
-        Alert(AppClock.now(), c.title, c.text, tag: c.tag),
+        Alert(
+          AppClock.now(),
+          c.title,
+          c.text,
+          kind: ReminderKind.budget,
+          tag: c.tag,
+        ),
         700 + (c.tag.hashCode & 0x3f),
       );
-      posted.add(c.key);
+      preferences.budgetAlertedSet(posted..add(c.key));
     }
-    preferences.budgetAlertedSet(posted);
+    if (fresh.isEmpty) preferences.budgetAlertedSet(posted);
   }
 }

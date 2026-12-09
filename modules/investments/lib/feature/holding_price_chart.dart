@@ -1,0 +1,639 @@
+// Exception to file length: one chart's state, its line, the finger's
+// reading and the buys on it, which all follow the same closes as they
+// load; split, each part would carry the others' state.
+import 'dart:math';
+
+import 'package:core/time/utc_days.dart';
+import 'package:flutter/material.dart';
+
+import '../model/words.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
+import 'package:design/paint.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:domain/investments.dart' show PriceHistory, PriceLine;
+import 'package:ledger_entries/model.dart' show Entry;
+
+import '../model/investments_book.dart';
+
+/// The holding's daily closes as a line over 1月, 3月, 1年 or 全部, on
+/// the page itself, each point placed by its date: the average cost as a
+/// dashed line, the buys as dots, today's close and the average named on
+/// the right. A finger on the line reads the day and close under it, or,
+/// for a month whose days are not yet read, that month's 均價; on a buy,
+/// that buy: when, how many at what price, and how it stands now. The
+/// closes come from the exchanges through the app's quotes ([InvestmentsBook.prices]), kept on the phone
+/// once read.
+class HoldingPriceChart extends StatefulWidget {
+  const HoldingPriceChart({
+    super.key,
+    required this.today,
+    required this.price,
+    required this.prices,
+    required this.code,
+    required this.average,
+    required this.buys,
+    this.hidden = false,
+  });
+
+  /// Whether amounts are dotted (隱藏金額): a buy's shares and price are
+  /// read as dots, as everywhere on the page (review 108, R108-7).
+  final bool hidden;
+
+  /// The book's today, the end of every span.
+  final DateTime today;
+
+  /// The holding's price as the book has it; null when it has none, and
+  /// the last close is named instead.
+  final double? price;
+  final PriceHistory? prices;
+  final String code;
+  final double average;
+  final List<Entry> buys;
+
+  @override
+  State<HoldingPriceChart> createState() => _PriceChartState();
+}
+
+/// The spans the chart offers, shortest first, each with its words; the
+/// days each covers are [_PriceChartState._from]'s (review 86, R86-11).
+enum _Span {
+  month(ChartWords.month),
+  quarter(ChartWords.quarter),
+  year(ChartWords.year),
+  all(ChartWords.all);
+
+  const _Span(this.label);
+
+  final String label;
+}
+
+class _PriceChartState extends State<HoldingPriceChart> {
+  var _span = _Span.all;
+  List<(DateTime, double)>? _closes;
+
+  /// The days of [_closes] that are a month's average, not a close.
+  Set<DateTime> _averages = const {};
+
+  /// The day under the finger, kept by date while the line fills.
+  DateTime? _touched;
+
+  List<Entry>? _buy;
+  var _loading = false;
+
+  static const _gutter = 46.0;
+  static const _height = 190.0;
+
+  DateTime get _from {
+    final today = widget.today;
+    final first = widget.buys.isEmpty
+        ? DateTime.utc(today.year - 1, today.month)
+        : widget.buys
+              .map((e) => e.date)
+              .reduce((a, b) => a.isBefore(b) ? a : b);
+    return switch (_span) {
+      _Span.month => monthsAfter(today, -1),
+      _Span.quarter => monthsAfter(today, -3),
+      _Span.year => yearBefore(today),
+      _Span.all => first,
+    };
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final feed = widget.prices;
+    if (feed == null) return;
+    // A new span clears what the finger read.
+    setState(() {
+      _loading = true;
+      _touched = null;
+      _buy = null;
+    });
+    final from = _from;
+    final asked = ++_asked;
+    // The line is drawn as it fills, what is kept first (D137); a range
+    // picked since is not drawn over.
+    // The month the span starts in keeps its average, drawn at the
+    // month's start (review 72 #1).
+    final month = monthStart(from);
+    void show(PriceLine all, {bool done = false}) {
+      if (!mounted || asked != _asked) return;
+      setState(() {
+        if (done) _loading = false;
+        _closes = [
+          for (final c in all)
+            if (!c.$1.isBefore(all.averages.contains(c.$1) ? month : from)) c,
+        ];
+        _averages = all.averages;
+        // The line filling in keeps what the finger reads: the same day
+        // while it is still drawn, and the same buy (review 72 #4).
+        if (!_closes!.any((c) => c.$1 == _touched)) _touched = null;
+        // A month's days read move its buys off the average onto their
+        // own days: the buy picked is grouped again where it now sits,
+        // so no stale group stays picked (review 77, 3).
+        if (_buy case final picked?) {
+          final days = {for (final c in _closes!) c.$1};
+          final at = _dotOf(picked.first, days);
+          _buy = at == null
+              ? null
+              : [
+                  for (final e in widget.buys)
+                    if (_dotOf(e, days) == at) e,
+                ];
+        }
+      });
+    }
+
+    show(await feed.history(widget.code, from, onPartial: show), done: true);
+  }
+
+  /// Which [_load] is the latest.
+  var _asked = 0;
+
+  String _price(double p) => stockPrice(p);
+
+  /// The point [buy]'s dot sits on: its day's close or, while its month's
+  /// days are not read, its average; none off the line (review 74 #3).
+  DateTime? _dotOf(Entry buy, Set<DateTime> days) {
+    final day = dayOf(buy.date);
+    if (day.isBefore(_from)) return null;
+    if (days.contains(day)) return day;
+    final month = monthStart(day);
+    return _averages.contains(month) && days.contains(month) ? month : null;
+  }
+
+  /// The line itself, at least two closes: a touch reads the close under
+  /// the finger, or a buy within its reach.
+  Widget _plot(
+    List<(DateTime, double)> closes,
+    double price,
+    List<Entry>? buy,
+    int? touched,
+  ) => LayoutBuilder(
+    builder: (context, box) {
+      final axis = _Axis(closes, box.maxWidth - _gutter);
+      final scale = _Scale.of(closes, widget.average, _height);
+      final days = {for (final c in closes) c.$1};
+      // Buys on one month's average share its point (review 74 #2).
+      final buys = <DateTime, List<Entry>>{};
+      for (final e in widget.buys) {
+        if (_dotOf(e, days) case final at?) (buys[at] ??= []).add(e);
+      }
+      // Red when the span closed higher than it began, green when lower.
+      final tone = AppColors.ofMarket(closes.last.$2 - closes.first.$2);
+      void touch(Offset at) {
+        // The point nearest the finger in time.
+        var i = 0;
+        for (var j = 1; j < closes.length; j++) {
+          if ((axis.x(closes[j].$1) - at.dx).abs() <
+              (axis.x(closes[i].$1) - at.dx).abs()) {
+            i = j;
+          }
+        }
+        // A buy within a finger's reach is read as that buy.
+        List<Entry>? near;
+        var nearest = 24.0;
+        for (final (day, close) in closes) {
+          final hit = buys[day];
+          if (hit == null) continue;
+          final d = (Offset(axis.x(day), scale.y(close)) - at).distance;
+          if (d < nearest) {
+            nearest = d;
+            near = hit;
+          }
+        }
+        setState(() {
+          _buy = near;
+          _touched = near == null ? closes[i].$1 : null;
+        });
+      }
+
+      return Semantics(
+        label: ChartWords.title,
+        child: GestureDetector(
+          onTapDown: (d) => touch(d.localPosition),
+          onHorizontalDragUpdate: (d) => touch(d.localPosition),
+          child: CustomPaint(
+            size: Size(box.maxWidth, _height),
+            painter: _LinePainter(
+              closes: closes,
+              axis: axis,
+              scale: scale,
+              gutter: _gutter,
+              average: widget.average,
+              price: price,
+              buys: buys.keys.toSet(),
+              chosen: buy == null ? null : _dotOf(buy.first, days),
+              touched: touched,
+              line: markOf(tone),
+              fill: tintOf(markOf(tone), 0.25),
+              dash: AppColors.investment,
+              rule: AppColors.line,
+              words: AppColors.muted,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  /// How far the price moved from [from] to [to], in per cent, red up and
+  /// green down, after [prefix]; marked rough when [rough].
+  Widget _change(double from, double to, String prefix, {bool rough = false}) {
+    final up = to >= from;
+    return Text(
+      '$prefix${rough ? ChartWords.roughly : ''}'
+      '${ratioPercent((to - from) / from)}',
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: up ? AppColors.rise : AppColors.fall,
+      ),
+    );
+  }
+
+  /// The line above the chart: the touched buy, the touched day's close,
+  /// or the span shown, then how far the price moved over it.
+  Widget _reading(
+    List<Entry>? buys,
+    (DateTime, double)? shown,
+    double price,
+    (DateTime, double)? first,
+    (DateTime, double)? last,
+  ) {
+    final buy = buys?.first;
+    final shares = buys?.fold(0, (sum, e) => sum + e.shares) ?? 0;
+    final paid = buys?.fold(0, (sum, e) => sum + e.amount) ?? 0;
+    final buyPrice = buy == null || shares == 0 ? null : paid / shares;
+    final many = buys != null && buys.length > 1;
+    // Buys on one real day read that day, not only its month (review 77,
+    // 4).
+    final oneDay =
+        buy != null && buys!.every((e) => dayOf(e.date) == dayOf(buy.date));
+    final dots = Shown(widget.hidden);
+    final sharesText = dots.shares(shares);
+    final fromAverage = first != null && _averages.contains(first.$1);
+    final rough = fromAverage || (last != null && _averages.contains(last.$1));
+    return Row(
+      children: [
+        if (buy != null) ...[
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: markOf(AppColors.investment),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: Space.s2),
+        ],
+        Expanded(
+          child: buy != null
+              ? Text.rich(
+                  TextSpan(
+                    text: many
+                        ? '${oneDay ? formatYMd(buy.date) : formatYM(buy.date)} '
+                              '${ChartWords.boughtMany(buys.length, sharesText)}'
+                        : '${formatYMd(buy.date)} '
+                              '${ChartWords.bought(sharesText)}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    children: [
+                      if (buyPrice != null)
+                        TextSpan(
+                          text: '  @ ${dots.orDots(_price(buyPrice))}',
+                          style: mutedSmall,
+                        ),
+                    ],
+                  ),
+                )
+              : Text(
+                  shown == null
+                      ? (fromAverage
+                            ? ChartWords.sinceMonthAverage(formatYM(first.$1))
+                            : _span == _Span.all
+                            ? ChartWords.sinceFirstBuy
+                            : ChartWords.thisSpan)
+                      : _averages.contains(shown.$1)
+                      ? ChartWords.monthAverage(
+                          formatYM(shown.$1),
+                          _price(shown.$2),
+                        )
+                      : '${formatYMd(shown.$1)} '
+                            '${ChartWords.close(_price(shown.$2))}',
+                  style: mutedSmall,
+                ),
+        ),
+        if (buyPrice != null && buyPrice > 0)
+          _change(
+            buyPrice,
+            price,
+            many ? ChartWords.theseLots : ChartWords.thisLot,
+          )
+        else if (first != null && last != null && first.$2 > 0)
+          _change(first.$2, last.$2, '', rough: rough),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final closes = _closes;
+    final touched = switch (closes?.indexWhere((c) => c.$1 == _touched)) {
+      final int i when i >= 0 => i,
+      _ => null,
+    };
+    final buy = _buy;
+    final shown = closes == null || touched == null || touched >= closes.length
+        ? null
+        : closes[touched];
+    final first = closes == null || closes.isEmpty ? null : closes.first;
+    final last = closes == null || closes.isEmpty ? null : closes.last;
+    final price = widget.price ?? last?.$2 ?? 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Segments(
+          labels: [for (final span in _Span.values) span.label],
+          selected: _span.index,
+          onChanged: (i) {
+            setState(() => _span = _Span.values[i]);
+            _load();
+          },
+        ),
+        const SizedBox(height: Space.s2),
+        _reading(buy, shown, price, first, last),
+        const SizedBox(height: Space.s2),
+        SizedBox(
+          height: _height,
+          child: closes == null || closes.length < 2
+              ? Center(
+                  child: Text(
+                    _loading
+                        ? ChartWords.reading
+                        : widget.prices != null
+                        ? ChartWords.noCloses
+                        : ChartWords.offline,
+                    style: mutedSmall,
+                  ),
+                )
+              : _plot(closes, price, buy, touched),
+        ),
+        if (closes != null && closes.length >= 2) ...[
+          const SizedBox(height: Space.s1),
+          Padding(
+            padding: const EdgeInsets.only(right: _gutter),
+            child: Row(
+              children: [
+                for (final (i, label) in _ticks(closes).indexed) ...[
+                  if (i > 0) const Spacer(),
+                  Text(label, style: mutedTiny),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: Space.s2),
+        Wrap(
+          spacing: 14,
+          runSpacing: 4,
+          children: [
+            LegendKey(
+              AppColors.investment,
+              widget.buys.isEmpty ? ChartWords.bought0 : ChartWords.boughtTap,
+            ),
+            const LegendKey(
+              AppColors.investment,
+              ChartWords.average,
+              line: true,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Three dates under the line: its start, the day halfway in time, and
+  /// 現在; years for a long span, month and day for a short one.
+  List<String> _ticks(List<(DateTime, double)> closes) {
+    final start = closes.first.$1;
+    final span = closes.last.$1.difference(start).inDays;
+    final middle = start.add(Duration(days: span ~/ 2));
+    final long = span > 400;
+    String at(DateTime d) => long ? formatYM(d) : formatMd(d);
+    return [at(start), at(middle), ChartWords.now];
+  }
+}
+
+/// Where a day sits across the chart's [width]: by its date, from the
+/// first point at the left to the last at the right, so a month drawn as
+/// one average takes a month's width, as its days will (review 72 #1).
+final class _Axis {
+  _Axis(List<(DateTime, double)> closes, this.width)
+    : first = closes.first.$1,
+      days = max(1, closes.last.$1.difference(closes.first.$1).inDays);
+
+  final DateTime first;
+  final int days;
+  final double width;
+
+  double x(DateTime day) => day.difference(first).inDays / days * width;
+}
+
+/// Where a price sits on the chart: the closes and the average, with a
+/// little room above and below.
+final class _Scale {
+  const _Scale(this.low, this.high, this.height);
+
+  factory _Scale.of(
+    List<(DateTime, double)> closes,
+    double average,
+    double height,
+  ) {
+    var low = closes.map((c) => c.$2).reduce(min);
+    var high = closes.map((c) => c.$2).reduce(max);
+    if (average > 0) {
+      low = min(low, average);
+      high = max(high, average);
+    }
+    if (high == low) high = low + 1;
+    final pad = (high - low) * 0.08;
+    return _Scale(low - pad, high + pad, height);
+  }
+
+  final double low;
+  final double high;
+  final double height;
+
+  double y(double v) => height * (1 - (v - low) / (high - low));
+}
+
+class _LinePainter extends CustomPainter {
+  _LinePainter({
+    required this.closes,
+    required this.axis,
+    required this.scale,
+    required this.gutter,
+    required this.average,
+    required this.price,
+    required this.buys,
+    required this.chosen,
+    required this.touched,
+    required this.line,
+    required this.fill,
+    required this.dash,
+    required this.rule,
+    required this.words,
+  });
+
+  final List<(DateTime, double)> closes;
+  final _Axis axis;
+  final _Scale scale;
+  final double gutter;
+  final double average;
+  final double price;
+  final Set<DateTime> buys;
+  final DateTime? chosen;
+  final int? touched;
+  final Color line;
+  final Color fill;
+  final Color dash;
+  final Color rule;
+  final Color words;
+
+  String _label(double v) => priceTick(v);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width - gutter;
+    double x(int i) => axis.x(closes[i].$1);
+    final y = scale.y;
+    _paintLevels(canvas, width);
+    final path = Path()..moveTo(0, y(closes.first.$2));
+    for (var i = 1; i < closes.length; i++) {
+      path.lineTo(x(i), y(closes[i].$2));
+    }
+    final area = Path.from(path)
+      ..lineTo(width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+    if (average > 0) {
+      final ay = y(average);
+      final paint = Paint()
+        ..color = dash
+        ..strokeWidth = 1.4;
+      for (var dx = 0.0; dx < width; dx += 10) {
+        canvas.drawLine(Offset(dx, ay), Offset(min(dx + 5, width), ay), paint);
+      }
+      _paintTag(canvas, width, average, dash);
+    }
+    if (price > 0) _paintTag(canvas, width, price, line);
+    for (final (i, (day, close)) in closes.indexed) {
+      if (!buys.contains(day)) continue;
+      final at = Offset(x(i), y(close));
+      if (day == chosen) {
+        canvas.drawLine(
+          Offset(at.dx, 0),
+          Offset(at.dx, size.height),
+          Paint()
+            ..color = rule
+            ..strokeWidth = 1.5,
+        );
+        canvas.drawCircle(
+          at,
+          10,
+          Paint()..color = dash.withValues(alpha: 0.25),
+        );
+        canvas.drawCircle(at, 6.5, Paint()..color = dash);
+      } else {
+        canvas.drawCircle(at, 5, Paint()..color = dash);
+      }
+    }
+    final t = touched;
+    if (t != null && t < closes.length) {
+      final at = Offset(x(t), y(closes[t].$2));
+      canvas.drawLine(
+        Offset(at.dx, 0),
+        Offset(at.dx, size.height),
+        Paint()
+          ..color = rule
+          ..strokeWidth = 1.5,
+      );
+      canvas.drawCircle(at, 6, Paint()..color = line);
+    }
+  }
+
+  /// Three faint levels across the chart's [width], with their prices on
+  /// the right.
+  void _paintLevels(Canvas canvas, double width) {
+    final y = scale.y;
+    final tagged = [if (average > 0) y(average), if (price > 0) y(price)];
+    for (var k = 0; k < 3; k++) {
+      final v = scale.low + (scale.high - scale.low) * (0.15 + k * 0.35);
+      final at = y(v);
+      // A level under a price's tag keeps its line, not its words.
+      final hidden = tagged.any((t) => (t - at).abs() < 18);
+      canvas.drawLine(
+        Offset(0, at),
+        Offset(width, at),
+        Paint()
+          ..color = rule
+          ..strokeWidth = 1,
+      );
+      if (hidden) continue;
+      final text = layoutText(
+        _label(v),
+        TextStyle(fontSize: TextSize.tiny, color: words),
+      );
+      text.paint(canvas, Offset(width + 6, at - text.height / 2));
+    }
+  }
+
+  /// The price [v] on a tag of [color] in the gutter right of [width].
+  void _paintTag(Canvas canvas, double width, double v, Color color) {
+    final text = layoutText(
+      _label(v),
+      TextStyle(
+        fontSize: TextSize.tiny,
+        fontWeight: FontWeight.w800,
+        color: wordsOn(color),
+      ),
+    );
+    final at = scale.y(v);
+    final box = RRect.fromRectAndRadius(
+      Rect.fromLTWH(width + 2, at - 10, gutter - 2, 20),
+      const Radius.circular(Radii.small),
+    );
+    canvas.drawRRect(box, Paint()..color = color);
+    text.paint(
+      canvas,
+      Offset(width + 2 + (gutter - 2 - text.width) / 2, at - text.height / 2),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      old.closes != closes ||
+      old.touched != touched ||
+      old.chosen != chosen ||
+      old.average != average ||
+      old.price != price;
+}

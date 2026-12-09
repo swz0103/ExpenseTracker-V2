@@ -154,15 +154,15 @@ void main() {
     expect(opened.databaseKey, created.unlocked.databaseKey);
   });
 
-  test('backup key rotation keeps older epochs readable', () async {
+  test('a key reset keeps older backup epochs readable', () async {
     final first = created.unlocked.backupKey(1);
-    final rotated = await created.unlocked.rotateBackupKey();
-    expect(rotated.currentBackupEpoch, 2);
-    final keyring = Keyring.parse(rotated.keyring.encode());
+    final renewed = (await created.unlocked.reset(password: password)).unlocked;
+    expect(renewed.currentBackupEpoch, 2);
+    final keyring = Keyring.parse(renewed.keyring.encode());
     expect(keyring.currentBackupEpoch, 2);
     final opened = await codec.unlockWithPassword(keyring, password);
     expect(opened.backupKey(1), first);
-    expect(opened.backupKey(2), rotated.backupKey(2));
+    expect(opened.backupKey(2), renewed.backupKey(2));
     expect(opened.backupKey(2), isNot(first));
     expect(() => opened.backupKey(3), throwsRangeError);
   });
@@ -212,6 +212,8 @@ void main() {
       'not json',
       [],
       {...json, 'extra': 1},
+      {...json, 'version': 3},
+      // The second layout needs its passphrase field.
       {...json, 'version': 2},
       {...json, 'id': 'ABC'},
       {...json, 'backupKeys': []},
@@ -225,7 +227,7 @@ void main() {
       final text = value is String ? value : jsonEncode(value);
       // Only another format version is unsupported; anything else is
       // malformed.
-      final newer = value is Map && value['version'] == 2;
+      final newer = value is Map && value['version'] == 3;
       expect(
         () => Keyring.parse(text),
         _fails(
@@ -276,5 +278,50 @@ void main() {
       'another long password',
     );
     expect(again.databaseKey, opened.databaseKey);
+  });
+
+  test('the passphrase slot is stretched harder than the password', () {
+    final production = KeyringCodec();
+    expect(production.kdf.id, 'argon2id-v19-m19456-t2-p1-k32');
+    // 64 MiB = 65536 KiB, 2 passes.
+    expect(production.passphraseKdf.id, 'argon2id-v19-m65536-t2-p1-k32');
+    expect(PasswordKdf.passphrase.memory, 65536);
+    expect(PasswordKdf.passphrase.iterations, 2);
+    // A codec with cheap parameters for tests stays cheap for both.
+    expect(codec.passphraseKdf.id, PasswordKdf.insecureForTests.id);
+  });
+
+  test('a passphrase slot names its parameters, old ones still open', () async {
+    const passphrase = 'a passphrase for backups';
+    // Today: the passphrase takes its own parameters, not the password's.
+    final split = KeyringCodec(
+      kdf: PasswordKdf.insecureForTests,
+      passphraseKdf: PasswordKdf.olderForTests,
+    );
+    final keys = await split.create(password);
+    final set = await keys.unlocked.setPassphrase(passphrase);
+    final json =
+        jsonDecode(set.keyring.exported.encode()) as Map<String, Object?>;
+    expect(
+      (json['passphrase']! as Map<String, Object?>)['kdf'],
+      PasswordKdf.olderForTests.id,
+    );
+    // A slot set before, with the password's parameters, opens with a
+    // codec whose passphrase parameters are new.
+    final before = await (await codec.create(password)).unlocked
+        .setPassphrase(passphrase);
+    final opened = await split.unlockWithPassphrase(
+      Keyring.parse(before.keyring.exported.encode()),
+      passphrase,
+    );
+    expect(opened.databaseKey, before.databaseKey);
+    // A codec that knows neither refuses rather than guesses.
+    await expectLater(
+      codec.unlockWithPassphrase(
+        Keyring.parse(set.keyring.exported.encode()),
+        passphrase,
+      ),
+      _fails(KeyringError.unsupportedVersion),
+    );
   });
 }

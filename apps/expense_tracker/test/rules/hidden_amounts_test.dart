@@ -1,0 +1,227 @@
+import 'package:design/display/amount.dart' show hiddenSpoken, stockPrice;
+import 'package:design/display/shown.dart';
+import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/features/entries/forms/entry_view_card.dart';
+import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/places.dart';
+import '../support/review_book.dart';
+
+/// 隱藏金額 hides every amount the book holds, on screen and to a screen
+/// reader (R116-2, as R64-4 and R108-7 before it): every place a person
+/// reaches (places.dart, on the demo and the review book), and an entry
+/// looked at with each detail that holds an amount, opened with amounts
+/// hidden, writes no run of three digits or more in its words or in what
+/// a screen reader says, past what is no amount of the book:
+///
+/// - a day, a month, a year or a time (`2026 / 10`, `2025/1/8`, `21:00`);
+/// - a share or a count (`12.0%`, `117 天`, `37 次`);
+/// - a stock's code (`2330`), and its price and the day's move on it
+///   (`1,050`, `▲ 4.00`): the market's, not the book's;
+/// - the forms where an amount is typed or changed ([_forms]), which show
+///   the figure being changed, as 記一筆 does;
+/// - the made-up figures of a sample ([_samples]).
+void main() {
+  setUpAll(loadFonts);
+
+  for (final place in _places) {
+    testWidgets('${place.name}: with amounts hidden, no amount is shown or '
+        'read out', (tester) async {
+      final semantics = tester.ensureSemantics();
+      _opened = null;
+      await place.open(tester, const Look(360, 1, height: 2600));
+      final market = <String>{
+        for (final h in _opened?.holdings.every ?? const <Holding>[]) ...[
+          h.code,
+          stockPrice(h.price),
+        ],
+      };
+      final excused = {...market, ...?_samples[place.name]}.toList()
+        // Longest first, so 1,050 goes before a code inside it.
+        ..sort((a, b) => b.length - a.length);
+      final faults = <String>{};
+      void check(String what, String words) {
+        if (words.isEmpty) return;
+        // A line read out that says one hidden figure in words says each
+        // of them so, the dots never left beside: a line with two read the
+        // gain in place of the shares (a holding's row, 2330 · 正 金額已隱藏
+        // 股 · 損益 ••••).
+        if (what == _readsOut &&
+            words
+                .split('\n')
+                .any(
+                  (line) => line.contains(hiddenSpoken) && line.contains(_dots),
+                )) {
+          faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
+          return;
+        }
+        var left = words;
+        for (final known in excused) {
+          left = left.replaceAll(known, '');
+        }
+        for (final notAmount in _notAmounts) {
+          left = left.replaceAll(notAmount, '');
+        }
+        for (final run in RegExp(r'\d[\d,]*').allMatches(left)) {
+          if (run[0]!.replaceAll(',', '').length >= 3) {
+            faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
+            return;
+          }
+        }
+      }
+
+      for (final text in find.byType(RichText).evaluate()) {
+        check(
+          'shows',
+          (text.renderObject! as RenderParagraph).text.toPlainText(),
+        );
+      }
+      // Every node a screen reader can reach: what it says, its value, its
+      // tooltip and its hint.
+      find.semantics
+          .byPredicate((node) {
+            final data = node.getSemanticsData();
+            check(_readsOut, data.label);
+            check(_readsOut, data.value);
+            check(_readsOut, data.tooltip);
+            check(_readsOut, data.hint);
+            return false;
+          })
+          .evaluate()
+          .toList();
+      semantics.dispose();
+      expect(faults, isEmpty, reason: faults.join('\n'));
+    });
+  }
+}
+
+/// What a screen reader says, as against what a screen shows.
+const _readsOut = 'reads out';
+
+/// A hidden figure as a screen shows it.
+final _dots = const Shown(true).orDots('');
+
+/// The book the place was opened on, its market's codes and prices
+/// excused.
+Ledger? _opened;
+
+Ledger _hidden(Ledger book) => _opened = book..amounts.toggle();
+
+/// The places, each on a book with amounts hidden, but the forms.
+final _places = <Place>[
+  for (final place in [
+    ...placesOn(() => _hidden(demoLedger())),
+    ...reviewPlacesOn(() => _hidden(reviewLedger())),
+  ])
+    if (!_forms.contains(place.name)) place,
+  for (final (name, entry, mode) in _details)
+    Place('entry view, $name', (tester, look) async {
+      final ledger = _hidden(demoLedger());
+      await showScene(
+        tester,
+        look,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: EntryView(
+              ledger: ledger,
+              entry: entry,
+              mode: mode,
+              marks: const [],
+              photos: null,
+              receipt: null,
+            ),
+          ),
+        ),
+      );
+    }),
+];
+
+/// The forms an amount is typed or changed on: they show the figure
+/// being changed, as 記一筆 does with amounts hidden.
+const _forms = {
+  '預算 編輯',
+  '編輯貸款',
+  '編輯定期交易',
+  '定期交易 重複',
+  '定期交易 重複 每週',
+  '定期交易 其他設定',
+  'review: 編輯券商帳戶',
+};
+
+/// The made-up figures a place shows as a sample of what it does.
+const _samples = <String, Set<String>>{
+  // 本月概況's choices, each drawn with made-up figures.
+  '桌面小工具': {'7,660'},
+  // A line of a file to import, as an example.
+  '匯入 CSV': {'268', '2026-11-03'},
+  // The calculator's key.
+  '記一筆 計算機': {'000'},
+};
+
+/// Days, months, years, times, shares, counts and a price's move: words
+/// with figures in them that are no amount of the book.
+final _notAmounts = [
+  RegExp(r'\d{4}\s*/\s*\d{1,2}(\s*/\s*\d{1,2})?'),
+  RegExp(r'\d{4}\s*年'),
+  RegExp(r'^\d{4}$'),
+  RegExp(r'\d{1,2}:\d{2}'),
+  RegExp(r'[+\-−]?\d[\d,.]*\s*%'),
+  RegExp(r'\d[\d,]*\s*(天|筆|次|個|期|月|日)'),
+  RegExp(r'[▲▼]\s*[\d,.]+'),
+];
+
+/// Entries looked at with every detail that holds an amount: its parts,
+/// instalments, the worth in NT$, shares, fee and tax, and what a
+/// transfer brought in. Each amount has three digits or more.
+final _details = <(String, Entry, ComposeMode)>[
+  (
+    'split, in instalments, worth in NT\$',
+    Entry(
+      id: 'split',
+      date: DateTime.utc(2026, 10, 1),
+      type: EntryType.expense,
+      amount: 9001,
+      account: 'card',
+      category: '飲食日常',
+      parts: const [('早餐', 4321), ('午餐', 4680)],
+      installments: 3,
+      home: 287654,
+    ),
+    ComposeMode.expense,
+  ),
+  (
+    'a sale with fee and tax',
+    Entry(
+      id: 'sale',
+      date: DateTime.utc(2026, 10, 1),
+      type: EntryType.sell,
+      amount: 105000,
+      account: 'bank',
+      category: '',
+      holding: '2330',
+      shares: -1000,
+      fee: 149,
+      tax: 315,
+    ),
+    ComposeMode.investment,
+  ),
+  (
+    'a transfer and what it brought in',
+    Entry(
+      id: 'moved',
+      date: DateTime.utc(2026, 10, 1),
+      type: EntryType.transfer,
+      amount: 3150,
+      account: 'bank',
+      to: 'cash',
+      received: 3149,
+      home: 3150,
+      category: '',
+    ),
+    ComposeMode.transfer,
+  ),
+];

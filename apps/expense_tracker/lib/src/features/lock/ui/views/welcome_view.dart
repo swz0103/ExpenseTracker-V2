@@ -1,14 +1,19 @@
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/glyphs.dart';
-import '../../../../core/design_system/theme.dart';
+import 'package:design/sizes.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+
 import 'lock_parts.dart';
-import '../../../../core/design_system/components/buttons.dart';
-import '../../../../core/design_system/keys.dart';
-import '../../../../core/formatting/dates.dart';
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/shape.dart';
-import '../../../../core/design_system/motion.dart';
+
+import 'package:design/components/buttons.dart';
+import 'package:design/keys.dart';
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+import 'package:design/shape.dart';
+import 'package:design/motion.dart';
 
 /// The first screen of a new ledger: the opening animation, then the page
 /// takes on the tint of 總覽's main tile, the mark rises a little with the
@@ -148,7 +153,7 @@ class _WelcomeViewState extends State<WelcomeView>
           left: (space.width - size) / 2,
           top: centreY - size / 2,
           child: Semantics(
-            label: '記帳本',
+            label: Words.appName,
             child: OpeningMark(t: opening.value, size: size),
           ),
         ),
@@ -159,7 +164,7 @@ class _WelcomeViewState extends State<WelcomeView>
           child: _rise(
             come,
             const Text(
-              '記帳本',
+              Words.appName,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: TextSize.figure,
@@ -210,7 +215,7 @@ class _WelcomeViewState extends State<WelcomeView>
               onPressed: busy ? null : widget.onStart,
               style: solidButton(
                 AppColors.accent,
-                minimumSize: Size.fromHeight(52),
+                minimumSize: Size.fromHeight(Controls.row),
                 radius: Radii.large,
               ),
               child: busy
@@ -236,8 +241,10 @@ class _WelcomeViewState extends State<WelcomeView>
                     ),
             ),
             const SizedBox(height: Space.s2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            // Wraps under the question when the text is large.
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text('已經有帳本？', style: mutedText),
                 TextButton(
@@ -245,7 +252,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onRestore,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size(48, 48),
+                    minimumSize: Size.square(Space.target),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(
@@ -281,8 +288,10 @@ class _WelcomeViewState extends State<WelcomeView>
               onTap: widget.onRestoreFound,
             ),
             const SizedBox(height: Space.s2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            // Wraps under the question when the text is large.
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text('或', style: mutedText),
                 TextButton(
@@ -290,7 +299,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onStart,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size(48, 48),
+                    minimumSize: Size.square(Space.target),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(
@@ -328,11 +337,6 @@ class _FoundBackupPill extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// 1234 as 1,234.
-  static String _grouped(int n) => n.toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => ',',
-  );
-
   /// What the backup is: 還原 and its date, then how many records.
   Widget _summary() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,7 +349,7 @@ class _FoundBackupPill extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      Text('${_grouped(rows)} 筆紀錄', style: mutedCaption),
+      Text('${countOf(rows, CountUnit.entries)}紀錄', style: mutedCaption),
     ],
   );
 

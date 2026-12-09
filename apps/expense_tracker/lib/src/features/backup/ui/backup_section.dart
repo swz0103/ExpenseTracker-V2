@@ -1,26 +1,41 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/sizes.dart';
+import 'package:design/display/amount.dart';
+
 import '../model/drive_backup.dart';
+import '../model/restore_sources.dart' show driveNote;
 import '../model/drive_sync.dart';
 import '../model/backup_manager.dart';
 import '../model/phone_backup.dart';
-import '../../../core/design_system/dialogs.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/platform/preferences.dart';
-import '../../../core/messages/problem_messages.dart';
-import '../../../core/design_system/recovery_code.dart';
-import '../../../core/design_system/settings_colors.dart';
-import '../../../core/diagnostics/error_log.dart';
-import '../../../core/formatting/dates.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/time/app_clock.dart';
-import '../../../core/formatting/words.dart';
 
-part 'backup_section_manual.dart';
-part 'backup_section_card_row.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
+import '../model/backup_settings.dart';
+import '../../../core/messages/problem_messages.dart';
+
+import 'package:design/recovery_code.dart';
+
+import '../../../core/messages/backup_messages.dart';
+
+import 'package:design/settings_colors.dart';
+
+import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/spacing.dart';
+
+import '../../../core/time/app_clock.dart';
+
+import 'package:shell/setting_topic.dart';
+import 'package:design/words/words.dart';
+
+import 'backup_section_manual.dart';
+import 'backup_section_card_row.dart';
 
 /// Keeps a backup of this ledger, then opens the lock screen on choosing
 /// the backup to restore, from a file or Google Drive.
@@ -28,14 +43,19 @@ Future<void> restoreFromBackup(
   BuildContext context,
   BackupManager backupManager,
 ) async {
-  final ok = await confirm(context, '從備份還原？會先把目前的帳本連同照片備份一份，再換成你選的備份。', '選擇備份');
+  final ok = await confirm(
+    context,
+    BackupWords.restoreAsk,
+    BackupWords.restoreChoose,
+    body: BackupWords.restoreAskBody,
+  );
   if (!ok) return;
   try {
     await backupManager.restoreAnother();
-  } on Object catch (error) {
-    ErrorLog.instance.record('還原', error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(Words.restore, error, stack);
     if (context.mounted) {
-      showNote(context, '沒有開始還原：${describeProblem(error)}');
+      showNote(context, problemNote(BackupWords.restoreNotStarted, error));
     }
   }
 }
@@ -57,7 +77,7 @@ class BackupSection extends StatefulWidget {
   final BackupManager backupManager;
 
   /// Redraws the page when a setting changes.
-  final Preferences? preferences;
+  final BackupSettings? preferences;
 
   /// Backups on Google Drive, on Android.
   final DriveSync? drive;
@@ -65,11 +85,35 @@ class BackupSection extends StatefulWidget {
   /// Backups to a folder on the phone, on Android.
   final PhoneBackup? phone;
 
+  // What search finds here (N8): each topic marks its card.
+  static const topics = [
+    BackupTopics.drive_,
+    BackupTopics.folder,
+    BackupTopics.export,
+    BackupTopics.restore,
+  ];
+
+  /// The [topics] whose cards the section shows with [drive] and [phone]
+  /// (review 39 #4).
+  static List<SettingTopic> offered({DriveSync? drive, PhoneBackup? phone}) => [
+    if (drive != null) BackupTopics.drive_,
+    if (phone != null) BackupTopics.folder,
+    BackupTopics.export,
+    BackupTopics.restore,
+  ];
+
   @override
   State<BackupSection> createState() => _BackupSectionState();
 }
 
 class _BackupSectionState extends State<BackupSection> {
+  @override
+  void initState() {
+    super.initState();
+    // A folder whose permission was taken back is said on its card.
+    widget.phone?.check().ignore();
+  }
+
   /// Saves a backup outside the app. Without a password, only a recovery
   /// code opens it on another phone, so a new one is made and shown.
   Future<void> _export(BackupManager backupManager) async {
@@ -82,17 +126,23 @@ class _BackupSectionState extends State<BackupSection> {
         await showRecoveryCode(
           context,
           code,
-          why: saved ? '在新手機還原這份備份時要輸入它' : '之前的救援碼不再適用',
+          why: saved ? BackupWords.codeForExport : BackupWords.codeReplaced,
         );
       } else if (saved) {
         showNote(
           context,
-          backupManager.hasPassword ? '已匯出備份檔' : '已匯出備份檔，還原時輸入你抄下的救援碼',
+          backupManager.hasPassword
+              ? BackupWords.exported
+              : BackupWords.exportedUseCode,
         );
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record('匯出備份', error);
-      if (mounted) showNote(context, '匯出失敗：${describeProblem(error)}');
+      // The page says when the ledger was last backed up, this one too.
+      if (saved) setState(() {});
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backupExport, error, stack);
+      if (mounted) {
+        showNote(context, problemNote(BackupWords.exportFailed, error));
+      }
     }
   }
 
@@ -110,18 +160,18 @@ class _BackupSectionState extends State<BackupSection> {
     try {
       code = await _codeFor(backupManager);
       note = await drive.link()
-          ? '已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次'
-          : '沒有連結 Google 雲端硬碟';
-    } on DriveException catch (error) {
-      // Its own message is said to the person.
-      note = error.message;
-    } on Object catch (error) {
-      ErrorLog.instance.record('備份', error);
-      note = '備份失敗：${describeProblem(error)}';
+          ? BackupWords.driveLinked
+          : BackupWords.driveNotLinked;
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
+      note = driveNote(error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backup, error, stack);
+      note = problemNote(BackupWords.backupFailed, error);
     }
     // The code changed even when the backup did not go up: shown anyway.
     if (code != null && mounted) {
-      await showRecoveryCode(context, code, why: '在新手機還原雲端硬碟上的備份時要輸入它');
+      await showRecoveryCode(context, code, why: BackupWords.codeForDrive);
     }
     if (mounted) showNote(context, note);
   }
@@ -131,21 +181,29 @@ class _BackupSectionState extends State<BackupSection> {
   Future<void> _drivePhotos(DriveSync drive, bool on) async {
     try {
       await drive.setPhotos(on);
-      if (mounted && on) showNote(context, '已連同收據照片備份到雲端硬碟');
-    } on DriveException catch (error) {
-      // Its own message is said to the person.
-      if (mounted) showNote(context, error.message);
-    } on Object catch (error) {
-      ErrorLog.instance.record('備份', error);
-      if (mounted) showNote(context, '備份失敗：${describeProblem(error)}');
+      if (mounted && on) showNote(context, BackupWords.photosAdded);
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
+      if (mounted) showNote(context, driveNote(error));
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backup, error, stack);
+      if (mounted) {
+        showNote(context, problemNote(BackupWords.backupFailed, error));
+      }
     }
   }
 
   Future<void> _unlinkDrive(DriveSync drive) async {
-    final ok = await confirm(context, '不再備份到 Google 雲端硬碟？已經在雲端的備份會留著。', '停止');
+    final ok = await confirm(
+      context,
+      BackupWords.driveStopAsk,
+      BackupWords.stop,
+      danger: true,
+      body: BackupWords.driveStopBody,
+    );
     if (!ok) return;
     await drive.unlink();
-    if (mounted) showNote(context, '已停止雲端硬碟備份');
+    if (mounted) showNote(context, BackupWords.driveStopped);
   }
 
   /// Says which folders Android lets the app keep, then opens the
@@ -154,27 +212,28 @@ class _BackupSectionState extends State<BackupSection> {
   /// chooser opens again.
   Future<void> _choosePhone(PhoneBackup phone) async {
     var go = await _folderRules(
-      '選一個已經有的資料夾，例如「文件（Documents）」或裡面的資料夾。'
-          'Android 不讓 App 直接用「下載」或儲存空間最外層。備份檔會直接放在你選的資料夾裡。',
-      '選資料夾',
+      BackupWords.folderRules,
+      BackupWords.chooseFolder,
     );
     while (go && mounted) {
       String? note;
       try {
         if (await phone.choose()) {
-          note = '已備份到「${phone.folderName}」，之後${phone.daily ? '每天' : '每週'}自動備份';
+          note = BackupWords.folderBackedUp(
+            phone.folderName,
+            daily: phone.daily,
+          );
         }
         go = false;
       } on FolderRejected {
         // The phone refused this place: said to the person.
         go = await _folderRules(
-          'Android 不讓 App 存到這個位置（「下載」或儲存空間最外層都不行）。'
-              '請進到「文件（Documents）」或其他資料夾裡，再按「使用這個資料夾」。',
-          '重新選',
+          BackupWords.folderRefused,
+          BackupWords.chooseAgain,
         );
-      } on Object catch (error) {
-        ErrorLog.instance.record('手機資料夾備份', error);
-        note = '沒有備份到手機資料夾：${describeProblem(error)}';
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
+        note = problemNote(BackupWords.folderFailed, error);
         go = false;
       }
       if (mounted && note != null) showNote(context, note);
@@ -188,7 +247,7 @@ class _BackupSectionState extends State<BackupSection> {
       (context) => CenterPanel(
         glyph: Glyph.records,
         color: SettingsColors.folder,
-        title: '存到資料夾',
+        title: BackupWords.toFolder,
         body: Text(
           rules,
           style: const TextStyle(fontSize: TextSize.body, height: 1.5),
@@ -210,24 +269,21 @@ class _BackupSectionState extends State<BackupSection> {
   }
 
   Future<void> _stopPhone(PhoneBackup phone) async {
-    final ok = await confirm(context, '停止自動備份到手機？資料夾裡的備份會留著。', '停止');
+    final ok = await confirm(
+      context,
+      BackupWords.folderStopAsk,
+      BackupWords.stop,
+      danger: true,
+      body: BackupWords.folderStopBody,
+    );
     if (!ok) return;
     await phone.stop();
-    if (mounted) showNote(context, '已停止備份到手機資料夾');
+    if (mounted) showNote(context, BackupWords.folderStopped);
   }
 
   /// 今天 21:03, 昨天 08:14, or 11/2 08:14.
   static String _when(DateTime at) {
-    final local = at.toLocal();
-    final now = AppClock.now();
-    String two(int n) => n.toString().padLeft(2, '0');
-    final time = '${two(local.hour)}:${two(local.minute)}';
-    final day = DateTime(local.year, local.month, local.day);
-    final today = DateTime(now.year, now.month, now.day);
-    final days = today.difference(day).inDays;
-    if (days == 0) return '今天 $time';
-    if (days == 1) return '昨天 $time';
-    return '${formatMd(local)} $time';
+    return formatWhen(at.toLocal(), today: AppClock.today());
   }
 
   static DateTime? _latest(Iterable<DateTime?> times) {
@@ -244,7 +300,16 @@ class _BackupSectionState extends State<BackupSection> {
     final phone = widget.phone;
     final preferences = widget.preferences;
     return ListenableBuilder(
-      listenable: Listenable.merge([?drive, ?phone, ?preferences]),
+      // What the cards show of the folder and Drive is kept in the
+      // settings: those two parts of them.
+      listenable: Listenable.merge([
+        ?drive,
+        ?phone,
+        ?preferences?.watch(const {
+          BackupTopic.phoneBackup,
+          BackupTopic.driveBackup,
+        }),
+      ]),
       builder: (context, _) {
         final folder = phone?.on ?? false;
         return Column(
@@ -259,22 +324,24 @@ class _BackupSectionState extends State<BackupSection> {
               const SizedBox(height: Space.s3),
               _folderCard(phone),
             ],
-            const RuleHead('手動'),
+            const RuleHead(BackupWords.byHand),
             Row(
               children: [
                 Expanded(
-                  child: _Manual(
+                  child: ManualBackup(
+                    topic: BackupTopics.export,
                     glyph: Glyph.upload,
-                    label: '匯出一份',
+                    label: BackupWords.exportOne,
                     color: SettingsColors.csv,
                     onTap: () => _export(widget.backupManager),
                   ),
                 ),
                 const SizedBox(width: Space.s3),
                 Expanded(
-                  child: _Manual(
+                  child: ManualBackup(
+                    topic: BackupTopics.restore,
                     glyph: Glyph.download,
-                    label: '還原',
+                    label: Words.restore,
                     color: SettingsColors.invoice,
                     onTap: () =>
                         restoreFromBackup(context, widget.backupManager),
@@ -298,11 +365,12 @@ class _BackupSectionState extends State<BackupSection> {
     final latest = _latest([
       if (linked) drive?.backedUp,
       if (folder) phone?.backedUp,
+      widget.backupManager.exportedAt,
     ]);
     return BackupHero(
       at: latest,
       on: linked || folder,
-      label: linked || folder ? null : '沒有自動備份',
+      label: linked || folder ? null : BackupWords.noAutoBackup,
     );
   }
 
@@ -311,10 +379,11 @@ class _BackupSectionState extends State<BackupSection> {
   Widget _driveCard(DriveSync drive) {
     const color = SettingsColors.backup;
     final linked = drive.linked;
-    return _BackupCard(
+    return BackupCard(
+      topic: BackupTopics.drive_,
       glyph: Glyph.upload,
       color: color,
-      title: 'Google 雲端硬碟',
+      title: BackupWords.drive,
       value: linked,
       onChanged: drive.busy
           ? null
@@ -323,28 +392,54 @@ class _BackupSectionState extends State<BackupSection> {
                 : _unlinkDrive(drive),
       rows: [
         if (linked) ...[
-          _CardRow(
+          if (drive.account case final account?)
+            BackupCardRow(
+              color: color,
+              title: BackupWords.account,
+              detail: account,
+            ),
+          BackupCardRow(
             color: color,
-            title: '上次備份',
+            title: BackupWords.lastBackup,
             value: drive.busy
-                ? drive.stage?.label ?? '備份中…'
+                ? drive.stage?.label ?? BackupWords.backingUp
                 : switch (drive.backedUp) {
                     final at? => _when(at),
-                    null => '還沒有',
+                    null => BackupWords.notYet,
                   },
           ),
-          _CardRow(
+          BackupCardRow(
             color: color,
-            title: '收據照片',
-            detail: drive.photos ? '連 Wi-Fi 時一起備份' : null,
+            title: BackupWords.photos,
+            detail: drive.photos
+                ? drive.photosOnWifi
+                      ? BackupWords.photosOnWifiOnly
+                      : BackupWords.photosAnyNetwork
+                : null,
             trailing: TickSwitch(
               value: drive.photos,
               color: color,
-              label: '收據照片',
+              label: BackupWords.photos,
               onChanged: drive.busy ? null : (v) => _drivePhotos(drive, v),
             ),
             onTap: drive.busy ? null : () => _drivePhotos(drive, !drive.photos),
           ),
+          // Photos make a backup large: by default it waits for Wi-Fi
+          // (AND-05), the person's choice.
+          if (drive.photos)
+            BackupCardRow(
+              color: color,
+              title: BackupWords.photosOnWifi,
+              detail: BackupWords.photosOnWifiOff,
+              trailing: TickSwitch(
+                key: Keys.photosOnWifi,
+                value: drive.photosOnWifi,
+                color: color,
+                label: BackupWords.photosOnWifi,
+                onChanged: (v) => drive.setPhotosOnWifi(v),
+              ),
+              onTap: () => drive.setPhotosOnWifi(!drive.photosOnWifi),
+            ),
         ],
       ],
     );
@@ -353,26 +448,32 @@ class _BackupSectionState extends State<BackupSection> {
   Widget _folderCard(PhoneBackup phone) {
     const color = SettingsColors.folder;
     final on = phone.on;
-    return _BackupCard(
+    return BackupCard(
+      topic: BackupTopics.folder,
       glyph: Glyph.records,
       color: color,
-      title: '存到資料夾',
+      title: BackupWords.toFolder,
       value: on,
       onChanged: phone.busy
           ? null
           : (next) => next ? _choosePhone(phone) : _stopPhone(phone),
       rows: [
         if (on) ...[
-          _CardRow(
+          if (phone.denied)
+            FolderDeniedRow(
+              color: color,
+              onChoose: phone.busy ? null : () => _choosePhone(phone),
+            ),
+          BackupCardRow(
             color: color,
-            title: '多久一次',
-            detail: phone.problem != null ? '上次沒有成功' : null,
-            value: phone.daily ? '每天' : '每週',
+            title: BackupWords.howOften,
+            detail: phone.problem != null ? BackupWords.lastFailed : null,
+            value: phone.daily ? BackupWords.everyDay : BackupWords.everyWeek,
             onTap: () => phone.setDaily(!phone.daily),
           ),
-          _CardRow(
+          BackupCardRow(
             color: color,
-            title: '資料夾',
+            title: BackupWords.folderShort,
             value: phone.folderName,
             onTap: phone.busy ? null : () => _choosePhone(phone),
           ),
@@ -419,22 +520,24 @@ class BackupHero extends StatelessWidget {
         ? null
         : AppClock.now().difference(at.toLocal()).inDays;
     final small = !on
-        ? (at == null ? '還沒有備份' : '上次 ${_BackupSectionState._when(at)}')
+        ? (at == null
+              ? BackupWords.none
+              : BackupWords.lastAt(_BackupSectionState._when(at)))
         : stale && days != null
-        ? '上次 ${_BackupSectionState._when(at!)}'
-        : '上次備份';
+        ? BackupWords.lastAt(_BackupSectionState._when(at!))
+        : BackupWords.lastBackup;
     final big =
         label ??
         (at == null
-            ? '還沒有備份'
+            ? BackupWords.none
             : stale && days != null
-            ? '已經 $days 天沒備份'
+            ? BackupWords.daysWithout(countOf(days, CountUnit.days))
             : _BackupSectionState._when(at));
     return ColorCard(
       color: color,
       amount: 0.22,
       onTap: onTap,
-      label: '$small，$big',
+      label: BackupWords.heroLabel(small, big),
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
         Space.s4,
@@ -446,7 +549,7 @@ class BackupHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(Glyph.safe, color, size: 56),
+              SquareIcon(Glyph.safe, color, size: IconTile.hero),
               const SizedBox(width: Space.s4),
               Expanded(
                 child: Column(
@@ -477,79 +580,6 @@ class BackupHero extends StatelessWidget {
           if (trailing != null) ...[
             const SizedBox(height: Space.s3),
             trailing!,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// A way of backing up as a tinted card: its icon, name and tick, then
-/// its settings below thin rules, each with its value on the right.
-class _BackupCard extends StatelessWidget {
-  const _BackupCard({
-    required this.glyph,
-    required this.color,
-    required this.title,
-    required this.value,
-    required this.onChanged,
-    required this.rows,
-  });
-
-  final Glyph glyph;
-  final Color color;
-  final String title;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-  final List<Widget> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final change = onChanged;
-    return ColorCard(
-      controlsInside: true,
-      color: color,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s3,
-        Space.s2,
-        Space.s3,
-      ),
-      child: Column(
-        children: [
-          ToggleRow(
-            value: value,
-            onChanged: change,
-            label: title,
-            child: Row(
-              children: [
-                SquareIcon(glyph, color, size: 40),
-                const SizedBox(width: Space.s4),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: TextSize.title,
-                      fontWeight: FontWeight.w800,
-                      color: deepOf(color),
-                    ),
-                  ),
-                ),
-                TickSwitch(
-                  value: value,
-                  color: color,
-                  label: title,
-                  onChanged: change,
-                ),
-              ],
-            ),
-          ),
-          for (final row in rows) ...[
-            Padding(
-              padding: const EdgeInsets.only(right: Space.s2),
-              child: Divider(height: 12, color: tintOf(color, 0.4)),
-            ),
-            row,
           ],
         ],
       ),

@@ -34,17 +34,43 @@ final class TagSummary {
   int get perDay => spent ~/ days;
 }
 
-/// [tag] as a project; null when no entry carries it.
-TagSummary? tagSummaryOf(EntryReader book, String tag) {
-  final entries = [
-    for (final e in book.all)
-      if (e.tags.contains(tag)) e,
-  ]..sort((a, b) => b.date.compareTo(a.date));
+/// [tag] as a project on [today]; null when no entry carries it. Its
+/// days are of its entries that are not refunds, its sums of all, of
+/// those that count today ([countsOn]): a
+/// 預定 one joins them on its day (D71), and stands in
+/// [TagSummary.entries] from the start. With only 預定 entries, it runs
+/// over their days and nothing is spent yet. Worked out once per list
+/// [ReportService.tagged] keeps, a change of the entries or the day: not a
+/// pass over the book on every build (review 86, R86-3).
+TagSummary? tagSummaryOf(ReportService reports, String tag, DateTime today) {
+  final entries = reports.tagged(tag);
   if (entries.isEmpty) return null;
+  return _kept[entries] ??= _summary(tag, entries, today)!;
+}
+
+/// Each summary, by the kept list it sums.
+final _kept = Expando<TagSummary>('tagSummary');
+
+TagSummary? _summary(String tag, List<Entry> entries, DateTime today) {
+  // Exception to as-of-today: the list holds every entry carrying the
+  // tag, 預定 ones marked; the sums below take only those that count.
+  if (entries.isEmpty) return null;
+  final counted = countedOn(entries, today).toList();
+  // A refund carries its purchase's tags, days later: it is summed, but
+  // does not stretch the trip (review 88, R88-4).
+  final bought = [
+    for (final e in counted)
+      if (!e.isRefund) e,
+  ];
+  final span = bought.isNotEmpty
+      ? bought
+      : counted.isNotEmpty
+      ? counted
+      : entries;
   var spent = 0;
   var income = 0;
   final byCategory = <String, int>{};
-  for (final e in entries) {
+  for (final e in counted) {
     spent += e.spending;
     income += e.earning;
     for (final (name, value) in e.spendingParts) {
@@ -53,8 +79,8 @@ TagSummary? tagSummaryOf(EntryReader book, String tag) {
   }
   return TagSummary(
     tag: tag,
-    from: entries.last.date,
-    to: entries.first.date,
+    from: span.last.date,
+    to: span.first.date,
     spent: spent,
     income: income,
     byCategory: [
@@ -63,37 +89,3 @@ TagSummary? tagSummaryOf(EntryReader book, String tag) {
     entries: entries,
   );
 }
-
-/// The tag of the latest entry that has one: 標籤與商家's cover.
-String? latestTag(EntryReader book) {
-  Entry? latest;
-  for (final e in book.all) {
-    if (e.tags.isEmpty) continue;
-    if (latest == null || e.date.isAfter(latest.date)) latest = e;
-  }
-  return latest?.tags.first;
-}
-
-/// Each tag in use under the year of its latest entry, latest years first
-/// and, in a year, latest tags first.
-List<(int, List<String>)> tagsByYear(EntryReader book) {
-  final last = <String, DateTime>{};
-  for (final e in book.all) {
-    for (final tag in e.tags) {
-      final seen = last[tag];
-      if (seen == null || e.date.isAfter(seen)) last[tag] = e.date;
-    }
-  }
-  final tags = last.keys.toList()..sort((a, b) => last[b]!.compareTo(last[a]!));
-  final years = <int, List<String>>{};
-  for (final tag in tags) {
-    (years[last[tag]!.year] ??= []).add(tag);
-  }
-  return [for (final MapEntry(:key, :value) in years.entries) (key, value)];
-}
-
-/// A merchant's visits, newest first; empty when none.
-List<Entry> visitsTo(EntryReader book, String merchant) => [
-  for (final e in book.all)
-    if (e.merchant == merchant) e,
-]..sort((a, b) => b.date.compareTo(a.date));

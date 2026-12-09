@@ -1,20 +1,42 @@
+import 'package:core/foundation_values.dart' show Currency;
+import 'package:design/display/amount.dart' show AmountSense;
+import 'package:design/display/shown.dart';
+
 import '../ledger/ledger.dart' show Ledger;
-import '../formatting/figures.dart';
 
-/// Amounts as a ledger shows them: dots in place of every figure while
-/// its 隱藏金額 switch is on. Each screen asks its own ledger, so two books
-/// open at once (as in tests) never share the switch.
+/// Amounts as a ledger shows them: the design system's [Shown] on this
+/// ledger's 隱藏金額 switch, so the app's screens write `ledger.money(…)`
+/// as a module's write `Shown(book.amountsHidden).money(…)`.
 extension ShownAmounts on Ledger {
-  /// [text], or dots while amounts are hidden.
-  String orDots(String text) => amounts.hidden ? '••••' : text;
+  Shown get _shown => Shown(amounts.hidden);
 
-  /// [groupDigits], or dots while amounts are hidden.
-  String money(int value) => orDots(groupDigits(value));
+  /// [Shown.orDots] on this ledger.
+  String orDots(String text) => _shown.orDots(text);
 
-  /// [signed], or dots while amounts are hidden.
-  String moneySigned(int value) => orDots(signed(value));
+  /// [Shown.money] on this ledger.
+  String money(int value) => _shown.money(value);
 
-  /// [amountIn], or dots while amounts are hidden.
-  String moneyIn(int minor, String currency) =>
-      orDots(amountIn(minor, currency));
+  /// [Shown.shares] on this ledger.
+  String shares(int count) => _shown.shares(count);
+
+  /// [Shown.moneySigned] on this ledger.
+  String moneySigned(int value) => _shown.moneySigned(value);
+
+  /// [Shown.spoken] on this ledger.
+  String spoken(
+    int value, {
+    String currency = Currency.ntd,
+    AmountSense sense = AmountSense.signed,
+  }) => _shown.spoken(value, currency: currency, sense: sense);
+
+  /// [Shown.readAloud] on this ledger.
+  String readAloud(
+    String shown,
+    int value, {
+    String currency = Currency.ntd,
+    AmountSense sense = AmountSense.signed,
+  }) => _shown.readAloud(shown, value, currency: currency, sense: sense);
+
+  /// [Shown.moneyIn] on this ledger.
+  String moneyIn(int minor, String currency) => _shown.moneyIn(minor, currency);
 }

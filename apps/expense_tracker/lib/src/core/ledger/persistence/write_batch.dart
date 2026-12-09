@@ -18,7 +18,51 @@ final class WriteBatch {
     this.receipts = const {},
     this.dropped = const [],
     this.drafts = const {},
+    this.putBack = false,
+    this.loans = const {},
+    this.broker,
+    this.seenFixes = const [],
   });
+
+  /// The broker's terms the book keeps (D146), when changed: kept on the
+  /// settings shelf like the records, and carried by a backup.
+  final BrokerSettings? broker;
+
+  /// The book step's fixes the person said 看過了 of (D161): kept seen in
+  /// the settings shelf's row of fixes, and carried by a backup.
+  final List<AutoFix> seenFixes;
+
+  /// The terms of the loans among [accounts], by account id: written with
+  /// the account they belong to (D142). The ledger fills them in as it
+  /// queues a batch ([withLoans]).
+  final Map<String, LoanTerms> loans;
+
+  /// This batch with [loanOf]'s terms for each of its [accounts].
+  WriteBatch withLoans(LoanTerms? Function(String id) loanOf) =>
+      accounts.isEmpty
+      ? this
+      : WriteBatch(
+          accounts: accounts,
+          categories: categories,
+          entries: entries,
+          budgets: budgets,
+          recurring: recurring,
+          trash: trash,
+          receipts: receipts,
+          dropped: dropped,
+          drafts: drafts,
+          putBack: putBack,
+          broker: broker,
+          seenFixes: seenFixes,
+          loans: {for (final a in accounts) a.id: ?loanOf(a.id)},
+        );
+
+  /// Whether the change is an undo putting back what one just before took
+  /// away (D82): each record it keeps that was taken away this run goes
+  /// back to the place it stood in the order kept, so it stands there
+  /// still once the book is opened again (D119). Anything else taken away
+  /// and kept anew comes last.
+  final bool putBack;
 
   final List<Account> accounts;
   final List<Category> categories;
@@ -47,6 +91,8 @@ final class WriteBatch {
       recurring.isEmpty &&
       trash.isEmpty &&
       receipts.isEmpty &&
+      broker == null &&
+      seenFixes.isEmpty &&
       dropped.isEmpty;
 
   bool get isEmpty =>
@@ -58,5 +104,7 @@ final class WriteBatch {
       trash.isEmpty &&
       receipts.isEmpty &&
       dropped.isEmpty &&
+      broker == null &&
+      seenFixes.isEmpty &&
       drafts.isEmpty;
 }

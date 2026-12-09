@@ -1,6 +1,6 @@
 # 設計系統
 
-> 畫面怎麼長、用哪些顏色、字級和元件。程式在 `apps/expense_tracker/lib/src/core/design_system/`；頁面不自己寫顏色、字級、按鈕樣式（`app_design_syntax_test` 讀語法樹檢查）。
+> 畫面怎麼長、用哪些顏色、字級和元件。程式在 `packages/design/lib/`；頁面不自己寫顏色、字級、按鈕樣式（`app_design_syntax_test` 讀語法樹檢查）。
 
 ## 原則
 
@@ -42,7 +42,7 @@
 - **色**：色盤、分類、帳戶群組、圖表的長條與線、圖例（`darkFill`、`markOf`）：同色相、飽和度 80%，亮度一律調到在卡片上 3.6:1，所以所有色塊一樣亮、比字暗一階。
 - **底**：色塊卡的淡底，由「色」混進底色（`tintOf`）。
 
-`test/core/design_system/theme_test.dart` 檢查每個色塊的深色值都照這條規則。
+`packages/design/test/theme_test.dart` 檢查每個色塊的深色值都照這條規則。
 
 ## 字級
 
@@ -96,6 +96,7 @@
 
 - 每一頁在 320／360／412 dp、字級 100／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）。
 - 放不下時先換排法（上下排、移到下一行，`wordsWidth` 量得出放不放得下），不要縮小；只差一點的短數字（月份、日期、按鍵）才用 `FittedBox` 縮一點。
+- 並排的數字卡（`CardRow`、`CardGrid`）給 `fit: FigureFit(...)`：數字要縮超過一成才放得下時，改成一張一列（D160）；報表分類方塊放不下時，把更多分類併進「其他」，不把方塊拉高（D160）。`test/rules/layout_large_amounts_test.dart` 用八、九位數的帳本檢查。
 - 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱（`accessibility_test`）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`）。
 - 標題固定在上；內容放得下（只差底部留白）時頁面不能拖。
 - 金額欄整列點了開計算機；開關整列可點。

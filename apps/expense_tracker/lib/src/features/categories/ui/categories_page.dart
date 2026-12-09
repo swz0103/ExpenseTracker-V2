@@ -1,17 +1,29 @@
+import 'package:core/constants/category_colors.dart';
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import 'package:design/display/amount.dart';
+
 import '../forms/category_editor.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/haptics.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/haptics.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
+
+import 'package:design/words/done_messages.dart';
+
 import '../../../core/navigation/nav.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 /// 分類: 支出 or 收入 on two big segments, then that kind's categories
 /// three to a row, each its solid icon and name on its own tint, a small
@@ -29,7 +41,7 @@ class CategoriesPage extends StatefulWidget {
 }
 
 class _CategoriesPageState extends State<CategoriesPage> {
-  static const _colors = AppColors.categoryColors;
+  static final _colors = AppColors.categoryColors;
 
   var _income = false;
 
@@ -50,7 +62,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       initial: Category(
         '',
         _income ? 'income' : 'other',
-        _colors[count % _colors.length].toARGB32(),
+        nextCategoryColor(count),
         income: _income,
       ),
       colors: _colors,
@@ -106,7 +118,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ledger,
+      // The categories alone.
+      listenable: ledger.watch(const {Topic.categories}),
       builder: (context, _) {
         final archived = [
           for (final c in ledger.categories.all)
@@ -215,10 +228,15 @@ class _CategoriesPageState extends State<CategoriesPage> {
             ),
           ),
           tooltip: '恢復「${c.name}」',
-          onPressed: () => ledger.categoryCommands.updateCategory(
-            c.name,
-            c.copyWith(archived: false),
-          ),
+          onPressed: () {
+            final undo = ledger.categoryCommands.setArchived(
+              c.name,
+              archived: false,
+            );
+            if (undo != null) {
+              showUndo(context, DoneWords.unarchived(c.name), undo);
+            }
+          },
         ),
     ],
   );
@@ -261,7 +279,7 @@ class _Kind extends StatelessWidget {
     final ink = chosen ? chosenInk(color) : AppColors.muted;
     return ReadAsButton(
       selected: chosen,
-      label: '$label $count 個',
+      label: '$label ${countOf(count, CountUnit.pieces)}',
       onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -277,7 +295,7 @@ class _Kind extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.large),
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
+              constraints: const BoxConstraints(minHeight: Controls.row),
               child: Center(
                 child: Text.rich(
                   TextSpan(
@@ -405,13 +423,15 @@ class _Tile extends StatelessWidget {
             alignment: Alignment.center,
             child: const GlyphIcon(Glyph.add, size: 24, color: AppColors.ink),
           )
-        : SquareIcon(glyph, color, size: 50);
+        : SquareIcon(glyph, color, size: IconTile.large);
     return ColorCard(
       color: plain ? AppColors.faint : color,
       amount: plain ? 0.25 : 0.2,
       radius: Radii.largeIncreased,
       onTap: onTap,
-      label: count > 0 ? '$label，$count 個子分類' : label,
+      label: count > 0
+          ? '$label，${countOf(count, CountUnit.pieces)}子分類'
+          : label,
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
         Space.s4,

@@ -1,7 +1,32 @@
-part of 'tags_page.dart';
+import 'package:flutter/material.dart';
+
+import 'package:design/sizes.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+
+import '../../../core/widgets/entry_tile.dart';
+import '../../../core/widgets/icons.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
+import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/visit_messages.dart';
+
+import 'package:design/words/done_messages.dart';
+
+import '../../../core/navigation/nav.dart';
+import '../model/tag_summary.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
+import 'tags_page.dart';
 
 /// A tag's page or a merchant's: the big card with ⋯ (改名, 合併到…,
-/// 移除), then its entries on a white board, each opening that entry.
+/// 刪除), then its entries on a white board, each opening that entry.
 class TagPage extends StatelessWidget {
   const TagPage({
     super.key,
@@ -18,19 +43,33 @@ class TagPage extends StatelessWidget {
 
   String get _shown => merchant ? name : '#$name';
 
-  void _move(String to) {
-    if (merchant) {
-      ledger.entryCommands.renameMerchant(name, to);
-    } else {
-      ledger.entryCommands.renameTag(name, to);
-    }
+  /// Renames, merges ([to] another's name) or, with an empty [to],
+  /// deletes the tag or merchant, told with 復原 and not asked first
+  /// (D82).
+  void _move(BuildContext context, String to, {bool merge = false}) {
+    final undo = merchant
+        ? ledger.entryCommands.renameMerchant(name, to)
+        : ledger.entryCommands.renameTag(name, to);
+    final into = merchant ? to : '#$to';
+    showUndo(
+      context,
+      to.isEmpty
+          ? DoneWords.deleted(_shown)
+          : merge
+          ? DoneWords.merged(_shown, into)
+          : DoneWords.renamed(_shown, into),
+      undo,
+    );
   }
 
+  /// The others to merge into: every tag, those only on 預定 entries too
+  /// (review 88, R88-5); every merchant written, whatever it is on, so a
+  /// rename into one is told as the merge it is (review 100, R100-5).
   List<String> _others() => [
-    for (final (other, _, _)
+    for (final other
         in merchant
-            ? ledger.reportService.merchantStats
-            : ledger.reportService.tagStats)
+            ? ledger.reportService.merchantNames
+            : ledger.reportService.tags)
       if (other != name) other,
   ];
 
@@ -43,25 +82,9 @@ class TagPage extends StatelessWidget {
       (_) => _RenameSheet(name: name, merchant: merchant),
     );
     if (typed == null || typed == name || !context.mounted) return;
-    if (_others().contains(typed)) {
-      final ok = await _askMerge(context, typed);
-      if (!ok) return;
-    }
-    _move(typed);
+    // A name another has merges into it.
+    _move(context, typed, merge: _others().contains(typed));
     _openOther(typed);
-  }
-
-  Future<bool> _askMerge(BuildContext context, String into) {
-    final count = merchant
-        ? visitsTo(ledger.entries, name).length
-        : tagSummaryOf(ledger.entries, name)?.entries.length ?? 0;
-    final target = merchant ? into : '#$into';
-    return confirm(
-      context,
-      '合併到 $target？',
-      '合併',
-      body: '$name 的 $count 筆紀錄會改成 $target，$_shown 就不見了。',
-    );
   }
 
   Future<void> _merge(BuildContext context) async {
@@ -116,44 +139,36 @@ class TagPage extends StatelessWidget {
       ),
     );
     if (into == null || !context.mounted) return;
-    if (!await _askMerge(context, into)) return;
-    _move(into);
+    _move(context, into, merge: true);
     _openOther(into);
   }
 
-  Future<void> _remove(BuildContext context) async {
-    final count = merchant
-        ? visitsTo(ledger.entries, name).length
-        : tagSummaryOf(ledger.entries, name)?.entries.length ?? 0;
-    final ok = await confirm(
-      context,
-      '移除 $_shown？',
-      '移除',
-      danger: true,
-      body: merchant
-          ? '$count 筆紀錄會拿掉這個商家，紀錄本身保留。'
-          : '$count 筆紀錄會拿掉這個標籤，紀錄本身保留。',
-    );
-    if (!ok) return;
-    _move('');
+  /// Takes the tag or merchant off its entries, which stay.
+  void _remove(BuildContext context) {
+    _move(context, '');
     nav.back();
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ledger,
+      // The entries of the tag or merchant, their categories' icons.
+      listenable: ledger.watch(const {Topic.entries, Topic.categories}),
       builder: (context, _) {
+        // Each is kept per change of the entries (review 86, R86-3).
+        final project = merchant
+            ? null
+            : tagSummaryOf(ledger.reportService, name, ledger.today);
         final entries = merchant
-            ? visitsTo(ledger.entries, name)
-            : tagSummaryOf(ledger.entries, name)?.entries ?? const <Entry>[];
+            ? ledger.reportService.visitsTo(name)
+            : project?.entries ?? const <Entry>[];
         final menu = DotsMenu([
           DotsItem(Glyph.edit, '改名', () => _rename(context)),
           if (_others().isNotEmpty)
             DotsItem(Glyph.merge, '合併到…', () => _merge(context)),
           DotsItem(
             Glyph.trash,
-            merchant ? '移除商家' : '移除標籤',
+            merchant ? '刪除商家' : '刪除標籤',
             () => _remove(context),
             danger: true,
           ),
@@ -165,18 +180,19 @@ class TagPage extends StatelessWidget {
             if (entries.isEmpty)
               EmptyState(
                 glyph: merchant ? Glyph.store : Glyph.ticket,
-                color: merchant ? _merchantColor : _tagColor,
+                color: merchant ? merchantColor : tagColor,
                 message: '沒有紀錄',
               )
             else ...[
               if (merchant)
-                _VisitsCard(name: name, visits: entries, menu: menu)
-              else
-                TagSummaryCard(
-                  ledger: ledger,
-                  project: tagSummaryOf(ledger.entries, name)!,
+                _VisitsCard(
+                  name: name,
+                  visits: entries,
+                  today: ledger.today,
                   menu: menu,
-                ),
+                )
+              else
+                TagSummaryCard(ledger: ledger, project: project!, menu: menu),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   Space.s2,
@@ -185,7 +201,9 @@ class TagPage extends StatelessWidget {
                   Space.s2,
                 ),
                 child: Text(
-                  merchant ? '紀錄' : '紀錄 · ${entries.length} 筆',
+                  merchant
+                      ? '紀錄'
+                      : '紀錄 · ${countOf(entries.length, CountUnit.entries)}',
                   style: const TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w800,
@@ -199,11 +217,11 @@ class TagPage extends StatelessWidget {
                     lead: SquareIcon(
                       iconFor(ledger.category(e.category).icon),
                       shownColor(Color(ledger.category(e.category).color)),
-                      size: 42,
+                      size: IconTile.row,
                     ),
                     title: e.title,
                     detail: '${e.category} · ${formatMd(e.date)}',
-                    trailing: RowFigure(ledger.orDots(groupDigits(e.amount))),
+                    trailing: EntryFigure(ledger, e),
                     onTap: () => nav.showEntry(e),
                   ),
               ]),
@@ -215,24 +233,37 @@ class TagPage extends StatelessWidget {
   }
 }
 
-/// A merchant's card: 去過 N 次, when last and first.
+/// A merchant's card: 去過 N 次, when last and first, of the spending
+/// that counts [today], as the 商家 list counts it (review 97, R97-3); a
+/// 預定 visit and income at the shop are listed below, not counted. With
+/// none yet: 還沒去過, and the next 預定 day when there is one.
 class _VisitsCard extends StatelessWidget {
   const _VisitsCard({
     required this.name,
     required this.visits,
+    required this.today,
     required this.menu,
   });
 
   final String name;
   final List<Entry> visits;
+  final DateTime today;
   final Widget menu;
 
   @override
   Widget build(BuildContext context) {
     final color = nameColor(name);
     final ink = deepOf(color);
-    final last = visits.first.date;
-    final first = visits.last.date;
+    final been = [
+      for (final e in visits)
+        if (e.type == EntryType.expense && countsOn(e.date, today)) e,
+    ];
+    // Only spending ahead is a visit to come: a 預定 income is none
+    // (review 100, R100-6).
+    final ahead = [
+      for (final e in visits)
+        if (e.type == EntryType.expense && !countsOn(e.date, today)) e,
+    ];
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Space.s5,
@@ -267,7 +298,7 @@ class _VisitsCard extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '${visits.length}',
+                        text: '${been.length}',
                         style: const TextStyle(
                           fontSize: TextSize.hero,
                           fontWeight: FontWeight.w800,
@@ -285,8 +316,12 @@ class _VisitsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.s2),
                 Text(
-                  '最近 ${formatMd(last)} · '
-                  '第一次 ${formatYMd(first)}',
+                  visitsLine(
+                    today: today,
+                    latest: been.firstOrNull?.date,
+                    first: been.lastOrNull?.date,
+                    next: ahead.lastOrNull?.date,
+                  ),
                   style: TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w700,
@@ -325,12 +360,24 @@ class _RenameSheetState extends State<_RenameSheet> {
   }
 
   void _done() {
-    final typed = _text.text.trim().replaceFirst(RegExp('^#'), '');
-    Navigator.of(context).pop(typed.isEmpty ? null : typed);
+    // A tag's # is how it is shown, not its name; a merchant's is its own
+    // (「#1 咖啡」, review 97, R97-6).
+    final trimmed = _text.text.trim();
+    final typed = widget.merchant
+        ? trimmed
+        : trimmed.replaceFirst(RegExp('^#'), '');
+    EditGuard.close(context, typed.isEmpty ? null : typed);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _text,
+    builder: (context, form) =>
+        EditGuard(changed: _text.text != widget.name, child: form!),
+    child: _form(),
+  );
+
+  Widget _form() {
     final color = nameColor(widget.name);
     final ink = deepOf(color);
     return Padding(
@@ -398,6 +445,21 @@ class _RenameSheetState extends State<_RenameSheet> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: Space.s4),
+          Row(
+            children: [
+              const Expanded(child: CancelButton()),
+              const SizedBox(width: Space.s2),
+              Expanded(
+                flex: 2,
+                child: PanelButton(
+                  Words.done,
+                  color: AppColors.accent,
+                  onTap: _done,
+                ),
+              ),
+            ],
           ),
         ],
       ),

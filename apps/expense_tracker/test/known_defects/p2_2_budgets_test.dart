@@ -1,9 +1,9 @@
 // Work package 2.2: budgets by month, parents counting their children.
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 void main() {
   test('BUD-01: raising the limit later does not rewrite earlier months', () {
@@ -32,10 +32,16 @@ void main() {
     ledger.budgetCommands.setBudget('飲食', 15000);
     final b = ledger.budgets.forCategory('飲食');
     // November keeps the 10,000 it had: 6,000 of 10,000 is 60%.
-    expect(ledger.budgetService.allowance(b, 2026, 11), 10000);
+    expect(
+      BudgetService.of(ledger.budgetSpending).allowance(b, 2026, 11),
+      10000,
+    );
     // December is 15,000 plus November's leftover, 10,000 - 6,000 = 4,000.
-    expect(ledger.budgetService.allowance(b, 2026, 12), 19000);
-  }, skip: knownDefect('BUD-01', '2.2'));
+    expect(
+      BudgetService.of(ledger.budgetSpending).allowance(b, 2026, 12),
+      19000,
+    );
+  });
 
   test('BUD-02: a parent category budget counts its sub-categories', () {
     final ledger = ledgerOf(
@@ -59,6 +65,9 @@ void main() {
     ledger.budgetCommands.setBudget('餐飲', 8000);
     final budget = ledger.budgets.forCategory('餐飲');
     // Lunch is food: 3,000 of the 8,000.
-    expect(ledger.budgetService.spentAgainst(budget, 2026, 11), 3000);
-  }, skip: knownDefect('BUD-02', '2.2'));
+    expect(
+      BudgetService.of(ledger.budgetSpending).spentAgainst(budget, 2026, 11),
+      3000,
+    );
+  });
 }

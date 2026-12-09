@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../formatting/figures.dart';
-import '../design_system/paint.dart';
-import '../design_system/theme.dart';
-import '../design_system/shape.dart';
-import '../design_system/motion.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/paint.dart';
+import 'package:design/theme.dart';
+import 'package:design/shape.dart';
+import 'package:design/motion.dart';
 
 /// One month of [FlowChart].
 final class FlowMonth {
@@ -138,7 +138,7 @@ class _FlowPainter extends CustomPainter {
       final worth = frame.floor + frame.span * step / 2;
       paintText(
         canvas,
-        hidden ? '••' : '${(worth / 10000).toStringAsFixed(1)}萬',
+        hidden ? '••' : '${tenThousands(worth.round())}萬',
         axis.copyWith(color: AppColors.investment),
         Offset(left + plot + 6, frame.y(value)),
         anchor: const Offset(0, 0.5),

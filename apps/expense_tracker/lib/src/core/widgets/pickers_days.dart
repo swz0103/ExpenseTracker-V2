@@ -1,4 +1,53 @@
-part of 'pickers.dart';
+import 'package:flutter/material.dart';
+
+import 'package:design/month_grid.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
+import 'package:core/time/utc_days.dart';
+import 'package:core/time/month_arithmetic.dart';
+
+import 'pickers.dart';
+
+/// The calendar of [pickDate], for a page of its own or one opened inside
+/// another sheet, the chosen day filled with [color].
+class DayChoices extends StatefulWidget {
+  const DayChoices({
+    super.key,
+    required this.selected,
+    this.earliest,
+    required this.latest,
+    required this.onPick,
+    this.marked = const {},
+    this.marksOf,
+    this.today,
+    this.color = AppColors.accent,
+  });
+
+  final DateTime selected;
+
+  /// The first day that may be chosen; null for any before [latest].
+  final DateTime? earliest;
+  final DateTime latest;
+  final ValueChanged<DateTime> onPick;
+  final Set<DateTime> marked;
+
+  /// The days of a month to dot, asked again for each month paged to
+  /// (review 50 7); [marked] when not given.
+  final Set<DateTime> Function(int year, int month)? marksOf;
+
+  /// Given, 今天, 昨天 and 前天 are cards above the calendar, each with
+  /// its date and day of the week.
+  final DateTime? today;
+  final Color color;
+
+  @override
+  State<DayChoices> createState() => _DayChoicesState();
+}
 
 class _DayChoicesState extends State<DayChoices> {
   late var _month = DateTime.utc(widget.selected.year, widget.selected.month);
@@ -6,9 +55,17 @@ class _DayChoicesState extends State<DayChoices> {
   @override
   Widget build(BuildContext context) {
     final first = _month;
+    final marked =
+        widget.marksOf?.call(first.year, first.month) ?? widget.marked;
     final latest = widget.latest;
     final atEnd =
-        first.year * 12 + first.month >= latest.year * 12 + latest.month;
+        monthIndex(first.year, first.month) >=
+        monthIndex(latest.year, latest.month);
+    final earliest = widget.earliest;
+    final atStart =
+        earliest != null &&
+        monthIndex(first.year, first.month) <=
+            monthIndex(earliest.year, earliest.month);
     // The days written down most: picked at once, without the calendar.
     final today = widget.today;
     final quick = [
@@ -45,13 +102,15 @@ class _DayChoicesState extends State<DayChoices> {
           nextLabel: Words.nextMonth,
           iconSize: 20,
           expand: true,
-          onPrevious: () => setState(() {
-            _month = DateTime.utc(first.year, first.month - 1);
-          }),
+          onPrevious: atStart
+              ? null
+              : () => setState(() {
+                  _month = monthStart(first, -1);
+                }),
           onNext: atEnd
               ? null
               : () => setState(() {
-                  _month = DateTime.utc(first.year, first.month + 1);
+                  _month = monthStart(first, 1);
                 }),
         ),
         const SizedBox(height: Space.s1),
@@ -59,22 +118,25 @@ class _DayChoicesState extends State<DayChoices> {
           year: first.year,
           month: first.month,
           blank: 48,
-          day: (d) => _day(DateTime.utc(first.year, first.month, d)),
+          day: (d) => _day(DateTime.utc(first.year, first.month, d), marked),
         ),
       ],
     );
   }
 
-  Widget _day(DateTime day) {
-    final future = day.isAfter(widget.latest);
+  Widget _day(DateTime day, Set<DateTime> marked) {
+    final earliest = widget.earliest;
+    final future =
+        day.isAfter(widget.latest) ||
+        (earliest != null && day.isBefore(earliest));
     final picked = day == widget.selected;
     // Only the chosen day is filled; a day with entries has a dot.
     final ink = picked
         ? chosenInk(widget.color)
         : future
-        ? AppColors.faint
+        ? AppColors.hint
         : AppColors.ink;
-    final dotted = !picked && widget.marked.contains(day);
+    final dotted = !picked && marked.contains(day);
     return InkResponse(
       onTap: future ? null : () => widget.onPick(day),
       radius: 24,
@@ -83,7 +145,10 @@ class _DayChoicesState extends State<DayChoices> {
         child: Center(
           // At least 40 across, and taller with the phone's largest text.
           child: Container(
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            constraints: const BoxConstraints(
+              minWidth: Space.s10,
+              minHeight: Space.s10,
+            ),
             decoration: BoxDecoration(
               color: picked ? chosenFill(widget.color) : null,
               shape: BoxShape.circle,
@@ -109,7 +174,7 @@ class _DayChoicesState extends State<DayChoices> {
                     height: 4,
                     margin: const EdgeInsets.only(top: Space.half),
                     decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: 0.6),
+                      color: deepOf(widget.color),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -141,12 +206,10 @@ class _QuickDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    return Material(
-      color: picked ? color.withValues(alpha: 0.12) : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: picked ? BorderSide(color: color, width: 1.5) : BorderSide.none,
-      ),
+    return TintedChip(
+      color: color,
+      picked: picked,
+      radius: Radii.large,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -164,7 +227,7 @@ class _QuickDay extends StatelessWidget {
                   style: TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w700,
-                    color: picked ? color : AppColors.ink,
+                    color: TintedChip.inkOf(color, picked: picked),
                   ),
                 ),
                 Text(formatMEd(day), style: mutedCaption),

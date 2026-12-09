@@ -1,8 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/design_system/design_system.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
@@ -30,9 +31,13 @@ final class _Keys implements BackupManager {
   var restores = 0;
 
   @override
+  DateTime? exportedAt;
+
+  @override
   Future<bool> exportBackup() async {
     exports++;
     if (exportFails case final error?) throw error;
+    if (saves) exportedAt = DateTime.now();
     return saves;
   }
 
@@ -54,15 +59,44 @@ final class _Keys implements BackupManager {
       throw UnimplementedError('${invocation.memberName} is not used by 備份與還原');
 }
 
+/// A backup file held in memory, as Drive is sent it: its length and
+/// bytes come back at once, with no file read, so the Drive tests step on
+/// the fake clock alone and no load on the host can outrun them.
+final class _MemoryBackup implements File {
+  static final _bytes = Uint8List.fromList(const [0x78]);
+
+  @override
+  String get path => '記帳本.etbk';
+
+  @override
+  Uri get uri => Uri.file(path);
+
+  @override
+  Future<int> length() async => _bytes.length;
+
+  @override
+  Future<Uint8List> readAsBytes() async => _bytes;
+
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} is not sent to Drive');
+}
+
+/// What the Drive tests back up: the file in memory.
+Future<void> _toDrive(
+  Future<void> Function(File file) use, {
+  bool withPhotos = true,
+}) => use(_MemoryBackup());
+
 void main() {
   late Directory directory;
   late _Keys keys;
-  late Preferences preferences;
+  late BackupSettings preferences;
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('backup-section-');
     keys = _Keys();
-    preferences = Preferences();
+    preferences = BackupSettings();
   });
   tearDown(() => directory.deleteSync(recursive: true));
 
@@ -82,7 +116,7 @@ void main() {
       forget: (_) async {},
     ),
     preferences,
-    withBackup: withBackup,
+    withBackup: _toDrive,
     revision: () => 1,
     ledger: 'L1',
   );
@@ -130,6 +164,10 @@ void main() {
     }
   }
 
+  /// The Drive tests' steps: every port is a fake that answers at once,
+  /// so the screen settles on the fake clock alone, with no real wait.
+  Future<void> step(WidgetTester tester) => tester.pumpAndSettle();
+
   /// The tick that turns a way of backing up on or off.
   Finder tick(String title) =>
       find.byWidgetPredicate((w) => w is TickSwitch && w.label == title);
@@ -176,13 +214,26 @@ void main() {
       expect(find.text('已匯出備份檔'), findsOneWidget);
     });
 
+    testWidgets('after an export the page no longer says 還沒有備份 (F46)', (
+      tester,
+    ) async {
+      keys.hasPassword = true;
+      await open(tester);
+      expect(find.text('還沒有備份'), findsOneWidget);
+      await tap(tester, '匯出一份');
+      expect(find.text('還沒有備份'), findsNothing);
+      expect(find.textContaining('上次 今天 '), findsOneWidget);
+      // No automatic backup is on, which it still says.
+      expect(find.text('沒有自動備份'), findsOneWidget);
+    });
+
     testWidgets('a failure is said', (tester) async {
       keys
         ..hasPassword = true
         ..exportFails = const FileSystemException('disk full');
       await open(tester);
       await tap(tester, '匯出一份');
-      expect(find.textContaining('匯出失敗：'), findsOneWidget);
+      expect(find.text('匯出失敗，可在診斷匯出詳細資料'), findsOneWidget);
     });
   });
 
@@ -203,7 +254,7 @@ void main() {
       await open(tester);
       await tap(tester, '還原');
       await tap(tester, '選擇備份');
-      expect(find.textContaining('沒有開始還原：'), findsOneWidget);
+      expect(find.text('沒有開始還原，可在診斷匯出詳細資料'), findsOneWidget);
     });
   });
 
@@ -214,20 +265,60 @@ void main() {
       addTearDown(sync.dispose);
       await open(tester, drive: sync);
       await tester.tap(tick('Google 雲端硬碟'));
-      await settle(tester);
+      await step(tester);
       expect(sync.linked, isTrue);
       expect(find.text('已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次'), findsOneWidget);
       expect(find.text('上次備份'), findsWidgets);
       expect(find.textContaining('今天'), findsWidgets);
       expect(find.text('沒有自動備份'), findsNothing);
+      // Which Google account it goes to (F90).
+      expect(find.text('帳號'), findsOneWidget);
+      expect(find.text('me@example.com'), findsOneWidget);
 
       // Stopping asks first, and leaves what is on Drive.
       await tester.tap(tick('Google 雲端硬碟'));
-      await settle(tester);
-      await tap(tester, '停止');
+      await step(tester);
+      await go(tester, ['^停止']);
+      await step(tester);
       expect(sync.linked, isFalse);
       expect(find.text('已停止雲端硬碟備份'), findsOneWidget);
       expect(find.text('沒有自動備份'), findsOneWidget);
+    });
+
+    testWidgets('with the photos, backups wait for Wi-Fi unless the person '
+        'turns that off (AND-05)', (tester) async {
+      preferences.update(driveLinked: true, drivePhotos: true);
+      var onWifi = false;
+      var sent = 0;
+      final sync = DriveSync(
+        DriveBackup(
+          FakeDrive(),
+          token: ({required interactive}) async => 'token',
+          forget: (_) async {},
+        ),
+        preferences,
+        withBackup: (use, {withPhotos = true}) async {
+          sent++;
+          await _toDrive(use);
+        },
+        revision: () => 1,
+        ledger: 'L1',
+        unmetered: () async => onWifi,
+      );
+      addTearDown(sync.dispose);
+      await open(tester, drive: sync);
+      expect(find.text('連 Wi-Fi 時一起備份'), findsOneWidget);
+      // On mobile data: waits.
+      expect(await sync.backUpIfDue(), isFalse);
+      expect(sent, 0);
+
+      await tester.tap(find.byKey(Keys.photosOnWifi));
+      await tester.pump();
+      expect(preferences.photosOnWifi, isFalse);
+      expect(find.text('任何網路都一起備份'), findsOneWidget);
+      // Now it goes on mobile data too.
+      expect(await sync.backUpIfDue(), isTrue);
+      expect(sent, 1);
     });
 
     testWidgets('a sign-in turned down links nothing', (tester) async {
@@ -236,7 +327,7 @@ void main() {
       addTearDown(sync.dispose);
       await open(tester, drive: sync);
       await tester.tap(tick('Google 雲端硬碟'));
-      await settle(tester);
+      await step(tester);
       expect(sync.linked, isFalse);
       expect(find.text('沒有連結 Google 雲端硬碟'), findsOneWidget);
     });
@@ -283,6 +374,26 @@ void main() {
       await tap(tester, '重新選');
       expect(backup.on, isTrue);
       expect(find.textContaining('已備份到「備份」'), findsOneWidget);
+    });
+
+    testWidgets('R37: a folder that refuses is said on its card with '
+        '重新選擇; choosing a folder takes it away', (tester) async {
+      final folder = FakeFolder();
+      final backup = phone(folder);
+      addTearDown(backup.dispose);
+      await tester.runAsync(backup.choose);
+      folder.allowedNow = false;
+      await open(tester, phone: backup);
+      await settle(tester);
+      expect(find.text('沒有這個資料夾的存取權，請重新選擇'), findsOneWidget);
+      expect(find.text('重新選擇'), findsOneWidget);
+      folder.allowedNow = true;
+      await tester.tap(find.byKey(Keys.chooseFolderAgain));
+      await settle(tester);
+      await tap(tester, '選資料夾');
+      expect(find.text('已備份到「備份」，之後每週自動備份'), findsOneWidget);
+      expect(find.text('沒有這個資料夾的存取權，請重新選擇'), findsNothing);
+      expect(backup.denied, isFalse);
     });
 
     testWidgets('取消 at the rules opens no chooser', (tester) async {

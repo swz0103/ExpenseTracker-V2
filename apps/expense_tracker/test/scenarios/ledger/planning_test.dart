@@ -1,3 +1,4 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,28 +12,24 @@ void main() {
     // Set this month: nothing to carry yet.
     expect(budget.since, DateTime.utc(today.year, today.month));
     expect(
-      ledger.budgetService.allowance(budget, today.year, today.month),
+      BudgetService.of(ledger.budgetSpending)
+          .allowance(budget, today.year, today.month),
       1000,
     );
     // Next month adds what this month left, never less than the limit.
-    final spent = ledger.budgetService.spentAgainst(
-      budget,
-      today.year,
-      today.month,
-    );
+    final spent = BudgetService.of(ledger.budgetSpending)
+        .spentAgainst(budget, today.year, today.month);
     final next = DateTime.utc(today.year, today.month + 1);
     expect(
-      ledger.budgetService.allowance(budget, next.year, next.month),
+      BudgetService.of(ledger.budgetSpending)
+          .allowance(budget, next.year, next.month),
       1000 + (spent < 1000 ? 1000 - spent : 0),
     );
     // Without carry the limit stays as set.
     ledger.budgetCommands.setBudget('訂閱服務', 1000, carry: false);
     expect(
-      ledger.budgetService.allowance(
-        ledger.budgets.forCategory('訂閱服務'),
-        next.year,
-        next.month,
-      ),
+      BudgetService.of(ledger.budgetSpending)
+          .allowance(ledger.budgets.forCategory('訂閱服務'), next.year, next.month),
       1000,
     );
   });
@@ -42,7 +39,8 @@ void main() {
     final today = ledger.today;
     final (year, month) = (today.year, today.month);
     expect(
-      ledger.budgetService.spentAgainst(Budget(allSpending, 1), year, month),
+      BudgetService.of(ledger.budgetSpending)
+          .spentAgainst(Budget(allSpending, 1), year, month),
       ledger.reportService.expense(year, month),
     );
     final byCategory = {
@@ -57,7 +55,8 @@ void main() {
     };
     for (final MapEntry(:key, :value) in byCategory.entries) {
       expect(
-        ledger.budgetService.spentAgainst(Budget(key, 1), year, month),
+        BudgetService.of(ledger.budgetSpending)
+            .spentAgainst(Budget(key, 1), year, month),
         value,
       );
     }
@@ -123,12 +122,12 @@ void main() {
         item('phone', 10),
       ],
     );
-    expect(ledger.recurringCommands.bookDue(), 1);
+    expect(ledger.recurringCommands.bookDue().booked, 1);
     final rent = ledger.entries.all.single;
     expect((rent.recurring, rent.date), ('rent', DateTime.utc(2026, 10, 1)));
     expect(ledger.balanceService.balance('bank'), 49000);
     // Booked already; the gym is confirmed by hand, the phone not due.
-    expect(ledger.recurringCommands.bookDue(), 0);
+    expect(ledger.recurringCommands.bookDue().booked, 0);
     expect(ledger.recurringService.due.map((r) => r.id), ['gym']);
   });
 }

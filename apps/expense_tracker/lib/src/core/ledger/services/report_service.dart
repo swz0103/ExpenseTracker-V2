@@ -1,9 +1,15 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
 import '../models/models.dart';
 import '../repositories/account_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
+import 'balance_service.dart';
+import 'month_tallies.dart';
+
+import 'package:core/time/utc_days.dart';
 
 /// Sums the screens show: a month's or any stretch of days' income and
 /// spending, by category, merchant and tag, and what a person still owes.
@@ -12,6 +18,7 @@ final class ReportService {
     required EntryReader entries,
     required AccountReader accounts,
     required CategoryReader categories,
+    required this._balances,
     required this._cache,
     required this._today,
   }) : _entries = TrackedEntryReader(entries, _cache),
@@ -19,53 +26,77 @@ final class ReportService {
        _categories = TrackedCategoryReader(categories, _cache);
 
   final EntryReader _entries;
+
+  /// The whole-book counts, a month at a time.
+  late final _tallies = MonthTallies(_entries);
   final AccountReader _accounts;
   final CategoryReader _categories;
+  final BalanceService _balances;
   final QueryCache _cache;
   final DateTime Function() _today;
 
+  /// The entries of [year]/[month] that count today ([countsOn]): a
+  /// 預定 entry, dated later, counts once its day comes (D25).
+  Iterable<Entry> _inMonth(int year, int month) =>
+      countedOn(_entries.inMonth(year, month), _today());
+
   /// Income of a month, dividends included.
   int income(int year, int month) =>
-      _entries.inMonth(year, month).fold(0, (total, e) => total + e.earning);
+      _inMonth(year, month).fold(0, (total, e) => total + e.earning);
 
-  /// Spending of a month, less refunds, with transfer fees.
-  int expense(int year, int month, {int? untilDay}) => _entries
-      .inMonth(year, month)
-      .where((e) => untilDay == null || e.date.day <= untilDay)
+  /// Spending of a month, less refunds, with transfer fees; with
+  /// [account], only what was spent from it, as its card says (D20):
+  /// transfers out, card payments and money lent are not spending.
+  int expense(int year, int month, {String? account}) => _inMonth(year, month)
+      .where((e) => account == null || e.account == account)
       .fold(0, (total, e) => total + e.spending);
 
-  int dividends(int year, int month) =>
-      _entries.inMonth(year, month).fold(0, (sum, e) => sum + e.dividendNet);
+  /// What [entries] earned and spent, of those that count today
+  /// ([countedOn]): the sums of a list as shown, where a 預定 entry is
+  /// listed, marked, and counted once its day comes (D25).
+  ({int income, int expense}) totalsOf(Iterable<Entry> entries) {
+    var income = 0;
+    var expense = 0;
+    for (final e in countedOn(entries, _today())) {
+      income += e.earning;
+      expense += e.spending;
+    }
+    return (income: income, expense: expense);
+  }
 
-  int spentOn(DateTime day) =>
-      _entries.onDay(day).fold(0, (total, e) => total + e.spending);
+  int dividends(int year, int month) =>
+      _inMonth(year, month).fold(0, (sum, e) => sum + e.dividendNet);
+
+  /// What [day] spent, of its entries that count today ([countedOn]); with
+  /// [asOf], those that count on that day instead: what the book will
+  /// show then, a 預定 entry counted once its day comes (the home widget's
+  /// days ahead, R113-1).
+  int spentOn(DateTime day, {DateTime? asOf}) => countedOn(
+    _entries.onDay(day),
+    asOf ?? _today(),
+  ).fold(0, (total, e) => total + e.spending);
+
+  /// The entries from [from] to [to], both counted, that count today
+  /// ([countsOn]).
+  Iterable<Entry> _between(DateTime from, DateTime to) =>
+      countedOn(_allBetween(from, to), _today());
 
   /// The entries from [from] to [to], both counted, read a month at a
   /// time from the month index rather than through every entry.
-  Iterable<Entry> _between(DateTime from, DateTime to) sync* {
-    for (
-      var m = DateTime.utc(from.year, from.month);
-      !m.isAfter(to);
-      m = DateTime.utc(m.year, m.month + 1)
-    ) {
+  Iterable<Entry> _allBetween(DateTime from, DateTime to) sync* {
+    for (final m in monthStarts(from, to)) {
+      // Exception to as-of-today: read only through _between, which takes it
+      // through countedOn.
       for (final e in _entries.inMonth(m.year, m.month)) {
         if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;
       }
     }
   }
 
-  /// Income, dividends included, and spending from [from] to [to].
-  (int, int) totalsBetween(DateTime from, DateTime to) {
-    var income = 0;
-    var expense = 0;
-    for (final e in _between(from, to)) {
-      income += e.earning;
-      expense += e.spending;
-    }
-    return (income, expense);
-  }
-
-  /// Spending by category name from [from] to [to].
+  /// Spending by category name from [from] to [to], summed from every
+  /// entry of those days: what the journal's figures are compared with
+  /// (`journal/parity.dart`); the screens read the month tallies
+  /// (`ReportReads.tallyBetween`, review 93, R93-3).
   Map<String, int> spendingBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
     for (final e in _between(from, to)) {
@@ -77,7 +108,10 @@ final class ReportService {
   }
 
   /// Spending by merchant from [from] to [to], largest first, with how
-  /// many times each was paid.
+  /// many times each was paid, summed from every entry of those days:
+  /// what the tests check [merchantStats] against; the screens read that
+  /// (review 86, R86-8).
+  @visibleForTesting
   List<(String, int, int)> merchantsBetween(DateTime from, DateTime to) {
     final amounts = <String, int>{};
     final counts = <String, int>{};
@@ -94,7 +128,10 @@ final class ReportService {
     return rows;
   }
 
-  /// Spending by tag from [from] to [to], largest first.
+  /// Spending by tag from [from] to [to], largest first, summed from
+  /// every entry of those days: what the tests check [tagStats] against;
+  /// the screens read that (review 86, R86-8).
+  @visibleForTesting
   List<(String, int)> tagsBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
     for (final e in _between(from, to)) {
@@ -113,84 +150,251 @@ final class ReportService {
   /// The day of the first entry, where the book starts.
   DateTime get firstDay => _entries.firstDate ?? _today();
 
-  /// What [person] still owes, payment by payment: each sum paid for
-  /// them, with what is left of it once what they paid back is taken off
-  /// the oldest first, after what they owed from the start; those paid
-  /// off are left out. Newest first.
-  List<(Entry, int)> owedBy(String person) =>
-      _cache.remember(('owedBy', person), () {
-        final moves = [
-          for (final e in _entries.all)
-            if (e.type == EntryType.transfer &&
-                (e.to == person || e.account == person))
-              e,
-        ]..sort((a, b) => a.date.compareTo(b.date));
-        // What they owed from the start is paid back before anything lent.
-        var back = -_accounts.resolve(person).opening;
-        final lent = <Entry>[];
-        for (final e in moves) {
-          if (e.to == person) {
-            lent.add(e);
-          } else {
-            back += e.amount;
-          }
-        }
-        final owed = <(Entry, int)>[];
-        for (final e in lent) {
-          final taken = back <= 0
-              ? 0
-              : back < e.amount
-              ? back
-              : e.amount;
-          back -= taken;
-          if (e.amount > taken) owed.add((e, e.amount - taken));
-        }
-        return owed.reversed.toList();
-      });
+  /// What [person] still owes, payment by payment: each entry that
+  /// raised their account's balance (a sum paid for them, as it arrived
+  /// in the account's currency), with what is left of it once whatever
+  /// lowered the balance (what they paid back, anything else kept on the
+  /// account) is taken off, as each came. What they owed from the start
+  /// is the oldest sum. A payback goes to the sums it was ticked against
+  /// ([Entry.settles], 對方還錢; [TransferDrafts.openingSettled] for what
+  /// was owed from the start, review 62, 5), then to the oldest still
+  /// owed; what is left over waits for the sums paid for them later.
+  /// Those paid off are left out. Newest first, and last what they owed
+  /// from the start and still owe ([TransferDrafts.openingOwed], review
+  /// 58, 1). Each entry counts what it does to the balance
+  /// ([BalanceService.effect]), so what is listed adds up to the balance
+  /// whenever it is owed. The entries in [without] are left out, as a
+  /// payback being changed sees the book without itself (review 62, 2).
+  List<(Entry, int)> owedBy(String person, {Set<String> without = const {}}) =>
+      without.isEmpty
+      ? _cache.remember((
+          'owedBy',
+          person,
+          _today(),
+        ), () => _owedBy(person, without))
+      : _owedBy(person, without);
+
+  List<(Entry, int)> _owedBy(String person, Set<String> without) {
+    final moves = [
+      for (final e in _balances.entriesOf(person).reversed)
+        if (countsOn(e.date, _today()) && !without.contains(e.id)) e,
+    ];
+    final openingId = TransferDrafts.openingOwedId(person);
+    // Above nothing: what they paid ahead, for the sums paid for them
+    // later. Below: what they owed from the start, the oldest sum.
+    var credit = -_accounts.resolve(person).opening;
+    final lent = <String>[];
+    final entries = <String, Entry>{};
+    final left = <String, int>{};
+    if (credit < 0) {
+      lent.add(openingId);
+      left[openingId] = -credit;
+      credit = 0;
+    }
+    // The oldest sum that may still be owed: those before it are paid
+    // off, so each payback starts there (review 62, 10).
+    var oldest = 0;
+    int take(String id, int most) {
+      final taken = most < left[id]! ? most : left[id]!;
+      left[id] = left[id]! - taken;
+      return taken;
+    }
+
+    for (final e in moves) {
+      final change = _balances.effect(e, person);
+      if (change > 0) {
+        lent.add(e.id);
+        entries[e.id] = e;
+        left[e.id] = change;
+        if (credit > 0) credit -= take(e.id, credit);
+        continue;
+      }
+      var paid = -change;
+      for (final ticked in e.settles) {
+        if (paid == 0) break;
+        final id = TransferDrafts.namesOpening(ticked) ? openingId : ticked;
+        if (left.containsKey(id)) paid -= take(id, paid);
+      }
+      while (paid > 0 && oldest < lent.length) {
+        paid -= take(lent[oldest], paid);
+        if (left[lent[oldest]] == 0) oldest++;
+      }
+      credit += paid;
+    }
+    final openingLeft = left[openingId] ?? 0;
+    return [
+      for (final id in lent.reversed)
+        if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),
+      if (openingLeft > 0)
+        (
+          TransferDrafts.openingOwed(
+            person,
+            date: moves.isEmpty ? _today() : moves.first.date,
+            amount: openingLeft,
+          ),
+          openingLeft,
+        ),
+    ];
+  }
 
   /// Every tag with how many entries carry it and their spending, most
-  /// used first.
+  /// used first: of the entries that count today ([countsOn]), so a 預定
+  /// entry joins on its day (D71), as the budgets by tag count it.
   List<(String, int, int)> get tagStats =>
-      _cache.remember('tagStats', _tagStats);
+      _cache.remember(('tagStats', _today()), _tagStats);
 
-  List<(String, int, int)> _tagStats() {
-    final counts = <String, int>{};
-    final sums = <String, int>{};
-    for (final e in _entries.all) {
-      for (final tag in e.tags) {
-        counts[tag] = (counts[tag] ?? 0) + 1;
-        sums[tag] = (sums[tag] ?? 0) + e.spending;
-      }
-    }
-    return [
-      for (final MapEntry(:key, :value) in counts.entries)
-        (key, value, sums[key] ?? 0),
-    ]..sort((a, b) => b.$2.compareTo(a.$2));
-  }
+  List<(String, int, int)> _tagStats() =>
+      _tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));
+
+  /// The tag first on the latest entry that has one and counts today
+  /// ([countsOn]): 標籤與商家's cover. A 預定 entry is not the latest, nor
+  /// a refund, which carries its purchase's tags (review 88, R88-4); of a
+  /// day's, the first written. Read from the month counts, as
+  /// [tagStats] (review 86, R86-3).
+  String? get latestTag => _cache.remember((
+    'latestTag',
+    _today(),
+  ), () => _tallies.latestTag(_today()));
+
+  /// Each tag in use under the year of its latest entry (a refund's only
+  /// for a tag on refunds alone, review 88, R88-4), latest years
+  /// first and, in a year, latest tags first; of a day's, the first
+  /// written first. Exception to as-of-today: an index of every tag, to
+  /// open each; a tag only on 預定 entries sits under their year.
+  List<(int, List<String>)> get tagsByYear =>
+      _cache.remember(('tagsByYear', _today()), () {
+        final last = _tallies.tagsLastWritten(_today());
+        // In the order first written, which breaks a tie of days: a sort
+        // of more than 32 is not stable (review 88, R88-7).
+        final written = {for (final (i, tag) in last.keys.indexed) tag: i};
+        final tags = last.keys.toList()
+          ..sort((a, b) {
+            final byDay = last[b]!.compareTo(last[a]!);
+            return byDay != 0 ? byDay : written[a]!.compareTo(written[b]!);
+          });
+        final years = <int, List<String>>{};
+        for (final tag in tags) {
+          (years[last[tag]!.year] ??= []).add(tag);
+        }
+        return List.unmodifiable([
+          for (final MapEntry(:key, :value) in years.entries)
+            (key, List<String>.unmodifiable(value)),
+        ]);
+      });
+
+  /// Every entry carrying [tag], newest first, 預定 ones too (each list
+  /// marks them): read from the month counts, already in [newestFirst]
+  /// order, the newest month first and each month as the book keeps it,
+  /// so nothing to sort (review 93, R93-4).
+  List<Entry> tagged(String tag) => _cache.remember((
+    'tagged',
+    tag,
+    _today(),
+  ), () => List.unmodifiable(_tallies.tagged(tag, _today())));
+
+  /// The visits to [merchant], a name, newest first, 預定 ones too: read
+  /// from the month counts, already in [newestFirst] order (R93-4).
+  List<Entry> visitsTo(String merchant) => _cache.remember((
+    'visitsTo',
+    merchant,
+    _today(),
+  ), () => List.unmodifiable(_tallies.visits(merchant, _today())));
 
   /// Every merchant with how many entries name it and their spending,
-  /// most used first.
-  List<(String, int, int)> get merchantStats =>
-      merchantsBetween(firstDay, _today())
-        ..sort((a, b) => b.$2.compareTo(a.$2));
+  /// most used first: worked out once per change of the entries. Those
+  /// used alike, by spending, largest first ([merchantsBetween] from the
+  /// first day to today).
+  List<(String, int, int)> get merchantStats => _cache.remember(
+    ('merchantStats', _today()),
+    () => List.unmodifiable(
+      _tallies.merchantSpending(_today())
+        ..sort((a, b) => b.$3.compareTo(a.$3))
+        ..sort((a, b) => b.$2.compareTo(a.$2)),
+    ),
+  );
 
-  /// Every tag in use, most used first.
-  List<String> get tags => [for (final (tag, _, _) in tagStats) tag];
+  /// Every merchant spent at, most used first ([merchantStats]), then
+  /// those with no spending yet and some on 預定 entries, in the order
+  /// first written: the names the 商家 tab lists and opens (review 94,
+  /// R94-5), as [tags] for tags. A name with no spending, 預定 or not (an
+  /// imported salary's 公司), is not shown as 0 visits (review 97,
+  /// R97-2); one with income and a 預定 purchase is (review 100, R100-5).
+  List<String> get merchants => _cache.remember(('merchants', _today()), () {
+    final used = [for (final (name, _, _) in merchantStats) name];
+    final counted = used.toSet();
+    final planned = _plannedSpendingAt();
+    return List<String>.unmodifiable([
+      ...used,
+      for (final name in _tallies.merchantUses(_today()).keys)
+        if (!counted.contains(name) && planned.contains(name)) name,
+    ]);
+  });
 
-  /// Open spending or [income] categories, the most used over this month
-  /// and the last first, so a new entry starts on the likely one.
-  List<String> categoriesByUse({required bool income}) {
-    final type = income ? EntryType.income : EntryType.expense;
-    final counts = <String, int>{};
-    for (final back in const [0, 1]) {
-      final month = DateTime.utc(_today().year, _today().month - back);
-      for (final e in _entries.inMonth(month.year, month.month)) {
-        if (e.type == type) counts[e.category] = (counts[e.category] ?? 0) + 1;
+  /// Every merchant written on any entry, the order first written: the
+  /// names a rename merges into and 合併到 offers (review 100, R100-5).
+  List<String> get merchantNames => _cache.remember((
+    'merchantNames',
+    _today(),
+  ), () => List<String>.unmodifiable(_tallies.merchantUses(_today()).keys));
+
+  /// The merchants of the spending on 預定 entries: read from the months
+  /// from today's on, the newest first, those of the past left unread.
+  Set<String> _plannedSpendingAt() {
+    final today = _today();
+    final found = <String>{};
+    // Exception to as-of-today: only what is still to come is wanted.
+    for (final month in _entries.newestMonths) {
+      // A month is newest first: its first entry is its latest.
+      if (month.isEmpty) continue;
+      if (!month.first.date.isAfter(today)) break;
+      for (final e in month) {
+        if (countsOn(e.date, today)) break;
+        if (e.type == EntryType.expense && e.merchant.isNotEmpty) {
+          found.add(e.merchant);
+        }
       }
     }
-    final names = [
-      for (final c in _categories.forEntries(income: income)) c.name,
-    ];
-    return names..sort((a, b) => (counts[b] ?? 0).compareTo(counts[a] ?? 0));
+    return found;
   }
+
+  /// Every tag in use, most used first ([tagStats]), then those only on
+  /// 預定 entries: the names offered to pick from.
+  List<String> get tags => _cache.remember(('tags', _today()), () {
+    final used = [for (final (tag, _, _) in tagStats) tag];
+    final counted = used.toSet();
+    // A tag only on a 預定 entry is still one to pick, in the order
+    // first written.
+    return [
+      ...used,
+      for (final tag in _tallies.tagsWritten(_today()))
+        if (!counted.contains(tag)) tag,
+    ];
+  });
+
+  /// Open spending or [income] categories, the most used over this month
+  /// and the last first, so a new entry or recurring item starts on the
+  /// likely one; a 預定 entry is a use once its day comes. Worked out once
+  /// a day per change of the entries or categories.
+  List<String> categoriesByUse({required bool income}) =>
+      _cache.remember(('categoriesByUse', income, _today()), () {
+        final type = income ? EntryType.income : EntryType.expense;
+        final counts = <String, int>{};
+        for (final back in const [0, 1]) {
+          final month = monthStart(_today(), -back);
+          for (final e in countedOn(
+            _entries.inMonth(month.year, month.month),
+            _today(),
+          )) {
+            if (e.type == type) {
+              counts[e.category] = (counts[e.category] ?? 0) + 1;
+            }
+          }
+        }
+        final names = [
+          for (final c in _categories.forEntries(income: income)) c.name,
+        ];
+        return List<String>.unmodifiable(
+          names..sort((a, b) => (counts[b] ?? 0).compareTo(counts[a] ?? 0)),
+        );
+      });
 }

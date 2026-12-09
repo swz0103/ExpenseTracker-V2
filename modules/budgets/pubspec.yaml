@@ -1,0 +1,25 @@
+name: ledger_budgets
+description: "The budgets module: what a budget is (its limits by month, from the month it counts on, its warning share), what counts against it, where a month stands and is heading, and the 預算管理 page with its button on 更多."
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.4
+dependencies:
+  ledger_accounts:
+    path: ../../packages/ledger/accounts
+  flutter:
+    sdk: flutter
+  core:
+    path: ../../packages/core
+  design:
+    path: ../../packages/design
+  kernel:
+    path: ../../packages/kernel
+  ledger_entries:
+    path: ../../packages/ledger/entries
+  shell:
+    path: ../../packages/shell
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

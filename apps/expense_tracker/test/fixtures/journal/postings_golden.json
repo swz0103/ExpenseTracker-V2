@@ -1,0 +1,54 @@
+{
+  "books": {
+    "0.17.0": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "271694fa85e8450b"
+    },
+    "0.18.0": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "5421430371e3c533"
+    },
+    "0.18.1": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "d8c11a2e3717a071"
+    },
+    "0.18.2": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "4f87e176280db913"
+    },
+    "0.18.3": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "30d787d14912e884"
+    },
+    "0.19.0": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "e1b0dcee4192e2a4"
+    },
+    "0.20.0": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "9f31d653f3066e4b"
+    },
+    "0.21.0": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "75bdad0fd0e9bb79"
+    },
+    "0.22.0": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "bfc38307b2b77550"
+    },
+    "awkward": {
+      "journalRules": 5,
+      "printShape": 2,
+      "print": "d09bb02a095fe173"
+    }
+  }
+}

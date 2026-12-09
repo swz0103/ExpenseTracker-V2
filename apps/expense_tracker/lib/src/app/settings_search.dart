@@ -1,96 +1,146 @@
 import 'package:flutter/material.dart';
 
-import '../core/design_system/design_system.dart';
-import '../core/design_system/glyphs.dart';
-import '../core/design_system/shape.dart';
-import '../core/design_system/spacing.dart';
-import '../core/design_system/theme.dart';
-import '../core/formatting/words.dart';
+import 'package:design/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+
+import 'package:kernel/kernel.dart' show Contributions;
+import 'package:shell/points.dart'
+    show SettingsItem, SettingsPageKey, ShellPoints;
+import 'package:shell/setting_topic.dart';
+
+import '../core/messages/settings_messages.dart';
 import '../core/navigation/nav.dart';
+import '../features/backup/ui/backup_section.dart';
+import '../features/entries/ui/trash_section.dart';
+import '../features/lock/ui/security_section.dart';
+import '../features/reminders/ui/reminders_section.dart';
+import '../features/settings/ui/preferences_section.dart';
+import 'about_section.dart';
+import 'module_pages.dart';
+import 'platform_services.dart';
 
-/// One setting as it is looked for: its name, other words for it, and
-/// the page it is on.
-typedef SettingTopic = ({
-  String name,
-  List<String> words,
+/// A setting search found, and the page it is on.
+typedef FoundSetting = ({SettingTopic topic, SettingsDestination page});
+
+/// The page of 設定 [page] is to the modules ([SettingsItem.page]).
+SettingsPageKey settingsPageOf(SettingsDestination page) =>
+    SettingsPageKey(page.name);
+
+/// The settings the modules of [contributions] add to [page], in their
+/// order: each module declares its words beside the cards it builds.
+List<SettingTopic> _contributedTo(
   SettingsDestination page,
-});
-
-/// Every setting by name, so one four taps away is found by typing a word
-/// of it. Kept beside the pages' own cards: a setting added without a line
-/// here is not found.
-const settingTopics = <SettingTopic>[
-  (name: '雲端硬碟備份', words: ['Google', '雲端'], page: SettingsDestination.backup),
-  (name: '手機資料夾備份', words: ['資料夾'], page: SettingsDestination.backup),
-  (name: '匯出備份', words: ['備份檔'], page: SettingsDestination.backup),
-  (name: '從備份還原', words: ['還原', '換手機'], page: SettingsDestination.backup),
-  (
-    name: '匯入 CSV',
-    words: ['CSV', '匯入'],
-    page: SettingsDestination.importExport,
-  ),
-  (
-    name: '匯出紀錄',
-    words: ['匯出', 'Excel'],
-    page: SettingsDestination.importExport,
-  ),
-  (name: '電子發票', words: ['發票', '載具'], page: SettingsDestination.importExport),
-  (
-    name: '到期提醒',
-    words: ['信用卡', '定期', '通知'],
-    page: SettingsDestination.reminders,
-  ),
-  (name: '預算提醒', words: ['預算', '通知'], page: SettingsDestination.reminders),
-  (
-    name: '每日記帳提醒',
-    words: ['每天', '提醒時間', '通知'],
-    page: SettingsDestination.reminders,
-  ),
-  (name: '日曆', words: ['行事曆', '同步'], page: SettingsDestination.reminders),
-  (name: '密碼', words: ['變更密碼', '設定密碼'], page: SettingsDestination.security),
-  (name: '救援碼', words: ['忘記密碼'], page: SettingsDestination.security),
-  (
-    name: '指紋解鎖',
-    words: ['指紋', '臉部', '生物辨識'],
-    page: SettingsDestination.security,
-  ),
-  (name: '禁止截圖', words: ['截圖', '錄影', '隱私'], page: SettingsDestination.security),
-  (name: '外觀', words: ['深色', '淺色', '主題'], page: SettingsDestination.appearance),
-  (name: '震動', words: ['觸感'], page: SettingsDestination.appearance),
-  (name: '桌面小工具', words: ['小工具', '桌面'], page: SettingsDestination.appearance),
-  (name: '總覽區塊', words: ['排序', '隱藏'], page: SettingsDestination.appearance),
-  (
-    name: '最近刪除',
-    words: [Words.delete, '回收', '放回'],
-    page: SettingsDestination.trash,
-  ),
-  (name: '自動檢查新版本', words: ['更新', '版本'], page: SettingsDestination.about),
-  (name: '診斷', words: ['錯誤', '效能'], page: SettingsDestination.about),
+  Contributions contributions,
+) => [
+  for (final item in contributions.sorted(ShellPoints.settings))
+    if (item.page == settingsPageOf(page)) ...item.topics,
 ];
 
-/// The settings whose name or other words hold [query]; none for a blank
-/// query.
-List<SettingTopic> findSettings(String query) {
-  final words = query.trim().toLowerCase();
-  if (words.isEmpty) return const [];
-  return [
-    for (final topic in settingTopics)
-      if ([
-        topic.name,
-        ...topic.words,
-      ].any((w) => w.toLowerCase().contains(words)))
-        topic,
-  ];
-}
+/// Every setting [page] can show, whatever the phone: each section
+/// declares its settings' words beside the cards it builds (N8), and
+/// each module's item of [contributions] its own;
+/// settings_search_rules_test fails on a card built without one.
+List<SettingTopic> topicsOn(
+  SettingsDestination page, [
+  Contributions? contributions,
+]) => switch (page) {
+  SettingsDestination.backup => BackupSection.topics,
+  SettingsDestination.importExport => _contributedTo(
+    page,
+    contributions ?? _installed,
+  ),
+  SettingsDestination.reminders => RemindersSection.topics,
+  SettingsDestination.security => SecuritySection.topics,
+  SettingsDestination.appearance => AppearanceSection.topics,
+  SettingsDestination.about => AboutSection.topics,
+  SettingsDestination.trash => TrashSection.topics,
+};
+
+/// The settings [page] shows on this phone and build ([services]), so
+/// search offers none the page then lacks (review 39 #4):
+/// settings_search_rules_test fails on a topic offered but not built.
+List<SettingTopic> offeredOn(
+  SettingsDestination page,
+  PlatformServices services, [
+  Contributions? contributions,
+]) => switch (page) {
+  SettingsDestination.backup =>
+    services.backupManager == null
+        ? const []
+        : BackupSection.offered(drive: services.drive, phone: services.phone),
+  SettingsDestination.importExport => topicsOn(page, contributions),
+  SettingsDestination.reminders => RemindersSection.offered(
+    notifier: services.notifier,
+    calendar: services.calendar,
+  ),
+  SettingsDestination.security => SecuritySection.offered(
+    backupManager: services.backupManager,
+    privacy: services.privacy,
+    preferences: services.preferences?.lock,
+  ),
+  SettingsDestination.appearance =>
+    services.preferences == null ? const [] : AppearanceSection.topics,
+  SettingsDestination.about => AboutSection.offered(services),
+  SettingsDestination.trash => TrashSection.topics,
+};
+
+/// The modules as `installModules` installs them, for the settings of
+/// every phone ([settingTopics]).
+final Contributions _installed = ModulePages.installed().contributions;
+
+/// Every setting, page by page, so one four taps away is found by typing
+/// a word of it.
+final List<FoundSetting> settingTopics = [
+  for (final page in SettingsDestination.values)
+    for (final topic in topicsOn(page)) (topic: topic, page: page),
+];
+
+/// The settings shown with [services] and the modules of
+/// [contributions] (as `installModules` installs them when null), page
+/// by page.
+List<FoundSetting> offeredTopics(
+  PlatformServices services, [
+  Contributions? contributions,
+]) => [
+  for (final page in SettingsDestination.values)
+    for (final topic in offeredOn(page, services, contributions))
+      (topic: topic, page: page),
+];
+
+/// The settings of [among] (every one when null) whose name or other
+/// words hold [query] (SettingTopic.matches: 臺 as 台, full-width as
+/// half, any case, spaces left out); none for a blank query.
+List<FoundSetting> findSettings(String query, {List<FoundSetting>? among}) => [
+  for (final found in among ?? settingTopics)
+    if (found.topic.matches(query)) found,
+];
 
 /// A search box above the settings' first page: typing shows the
-/// settings found, each opening its page; cleared, the page is back.
+/// settings found, each opening its page on it; cleared, the page is
+/// back.
 class SettingsSearch extends StatefulWidget {
-  const SettingsSearch({super.key, required this.child, required this.onOpen});
+  const SettingsSearch({
+    super.key,
+    required this.child,
+    required this.onOpen,
+    required this.services,
+    this.contributions,
+  });
+
+  /// What this phone and build offer: search lists only the settings
+  /// shown with them.
+  final PlatformServices services;
+
+  /// What the modules add, their settings with it; null for those
+  /// `installModules` installs.
+  final Contributions? contributions;
 
   /// The first page, shown while nothing is typed.
   final List<Widget> child;
-  final ValueChanged<SettingsDestination> onOpen;
+  final ValueChanged<FoundSetting> onOpen;
 
   @override
   State<SettingsSearch> createState() => _SettingsSearchState();
@@ -107,7 +157,10 @@ class _SettingsSearchState extends State<SettingsSearch> {
 
   @override
   Widget build(BuildContext context) {
-    final found = findSettings(_text.text);
+    final found = findSettings(
+      _text.text,
+      among: offeredTopics(widget.services, widget.contributions),
+    );
     final searching = _text.text.trim().isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,7 +169,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
           controller: _text,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: '搜尋設定',
+            hintText: SettingsWords.searchHint,
             isDense: true,
             filled: true,
             fillColor: AppColors.white,
@@ -127,7 +180,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
             ),
             suffixIcon: searching
                 ? IconButton(
-                    tooltip: '清除搜尋',
+                    tooltip: SettingsWords.clearSearch,
                     onPressed: () => setState(_text.clear),
                     icon: const GlyphIcon(
                       Glyph.close,
@@ -148,7 +201,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
         else if (found.isEmpty)
           const Padding(
             padding: EdgeInsets.all(Space.s4),
-            child: Text('找不到這個設定', style: mutedSmall),
+            child: Text(SettingsWords.nothingFound, style: mutedSmall),
           )
         else
           GroupBox(
@@ -156,7 +209,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
             child: Column(
               children: [
                 for (final topic in found)
-                  _Found(topic, onTap: () => widget.onOpen(topic.page)),
+                  _Found(topic, onTap: () => widget.onOpen(topic)),
               ],
             ),
           ),
@@ -169,12 +222,12 @@ class _SettingsSearchState extends State<SettingsSearch> {
 class _Found extends StatelessWidget {
   const _Found(this.topic, {required this.onTap});
 
-  final SettingTopic topic;
+  final FoundSetting topic;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => TapArea(
-    label: '${topic.name}，在${topic.page.label}',
+    label: SettingsWords.foundLabel(topic.topic.name, topic.page.label),
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.symmetric(
@@ -185,7 +238,7 @@ class _Found extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              topic.name,
+              topic.topic.name,
               style: const TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: FontWeight.w700,

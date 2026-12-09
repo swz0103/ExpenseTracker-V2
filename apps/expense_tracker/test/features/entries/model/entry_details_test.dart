@@ -1,5 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/model/entry_details.dart';
+import 'package:design/display/shown.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Ledger _book() => Ledger(
@@ -62,13 +63,21 @@ void main() {
 
   test('only what was written shows, in order', () {
     final l = _book();
-    final plain = entryDetails(l.accounts, _entry(), '餐飲');
+    final plain = entryDetails(
+      l.accounts,
+      _entry(),
+      '餐飲',
+      today: l.today,
+      shown: const Shown(false),
+    );
     expect([for (final (k, _) in plain) k], ['帳戶', '日期']);
     final full = entryDetails(
       l.accounts,
       _entry(merchant: '便當店', tags: ['家用'], installments: 3, note: '同事'),
       // The note shows apart only where something else is the title.
       '銀行 → 美元',
+      today: l.today,
+      shown: const Shown(false),
     );
     expect(
       [for (final (k, _) in full) k],
@@ -79,7 +88,13 @@ void main() {
 
   test('a note that only repeats the title is left out', () {
     final l = _book();
-    final details = entryDetails(l.accounts, _entry(note: '午餐'), '午餐');
+    final details = entryDetails(
+      l.accounts,
+      _entry(note: '午餐'),
+      '午餐',
+      today: l.today,
+      shown: const Shown(false),
+    );
     expect(details.any((d) => d.$1 == '備註'), isFalse);
   });
 
@@ -89,9 +104,53 @@ void main() {
       l.accounts,
       _entry(type: EntryType.transfer, to: 'usd', received: 3150, home: 1000),
       '銀行 → 美元',
+      today: l.today,
+      shown: const Shown(false),
     );
     expect(details.where((d) => d.$1 == '帳戶'), isEmpty);
     expect(details, contains(('轉入金額', 'USD 31.50')));
-    expect(details, contains(('折合台幣', '1,000')));
+    expect(details, contains(('折合新台幣', '1,000')));
+  });
+
+  // R116-2: with 隱藏金額 on, the tiles under the hidden amount hide theirs
+  // too: the parts, the instalments, the shares, the fee and tax, the
+  // worth in NT$ and what a transfer brought in.
+  test('with amounts hidden, no tile writes an amount', () {
+    final l = _book();
+    final details = [
+      ...entryDetails(
+        l.accounts,
+        Entry(
+          id: 'e',
+          date: DateTime.utc(2026, 10, 4),
+          type: EntryType.expense,
+          amount: 9001,
+          account: 'usd',
+          category: '餐飲',
+          parts: const [('早餐', 4321), ('午餐', 4680)],
+          installments: 3,
+          fee: 125,
+          tax: 316,
+          home: 287654,
+        ),
+        '餐飲',
+        today: l.today,
+        shown: const Shown(true),
+      ),
+      ...entryDetails(
+        l.accounts,
+        _entry(type: EntryType.transfer, to: 'usd', received: 3150, home: 1000),
+        '銀行 → 美元',
+        today: l.today,
+        shown: const Shown(true),
+      ),
+    ];
+    expect([
+      for (final (k, _) in details) k,
+    ], containsAll(['拆分', '分期', '手續費', '稅', '折合新台幣', '轉入金額']));
+    for (final (what, written) in details) {
+      if (what == '日期') continue;
+      expect(written, isNot(contains(RegExp(r'\d{3}|\d,\d'))), reason: what);
+    }
   });
 }

@@ -1,14 +1,18 @@
+import 'package:core/money/typed_text.dart' show searchKey;
 import 'package:flutter/material.dart';
 
-import '../../../core/formatting/figures.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import 'trade_cards.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 // The page of every holding a trade may be in, opened from the entry
 // form.
@@ -39,18 +43,17 @@ class _HoldingChoicesState extends State<HoldingChoices> {
   @override
   Widget build(BuildContext context) {
     final ledger = widget.ledger;
-    final words = _typed.trim().toLowerCase();
+    // Matched as 紀錄's search matches (review 67 #4).
+    final words = searchKey(_typed);
     final cards = <Widget>[
       for (final h in ledger.holdings.all)
         if (words.isEmpty ||
-            h.code.toLowerCase().contains(words) ||
-            h.name.toLowerCase().contains(words))
+            searchKey(h.code).contains(words) ||
+            searchKey(h.name).contains(words))
           HoldingCard(
             code: h.code,
             name: shortHoldingName(h),
-            held: h.shares > 0
-                ? '${ledger.orDots(groupDigits(h.shares))} 股'
-                : '已賣完',
+            held: h.shares > 0 ? '${ledger.shares(h.shares)} 股' : '已賣完',
             picked: h.code == widget.selected,
             onTap: () => widget.onPick(h.code),
           ),
@@ -112,7 +115,7 @@ class _HoldingChoicesState extends State<HoldingChoices> {
       borderRadius: BorderRadius.circular(Radii.large),
       onTap: add,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 74),
+        constraints: const BoxConstraints(minHeight: Space.s18),
         child: const Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

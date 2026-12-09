@@ -1,15 +1,28 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
-import '../../../../core/design_system/glyphs.dart';
-import '../../../../core/design_system/theme.dart';
-import '../../../../core/design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/calc/budget_status.dart';
+
+import 'package:design/sizes.dart';
+import 'package:design/display/amount.dart';
+
+import '../../../../../design_system/display/status.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/widgets/entry_tile.dart';
 import '../../../../core/navigation/nav.dart';
 import '../../../../core/widgets/shown_amounts.dart';
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/shape.dart';
-import '../../../../core/formatting/words.dart';
+
+import 'package:design/spacing.dart';
+import 'package:design/shape.dart';
+import 'package:design/words/words.dart';
+import 'package:design/display/date.dart';
 
 /// 預算 and 即將扣款 side by side: what is left of the month's limit, and
 /// what falls due.
@@ -33,6 +46,8 @@ class PlanSection extends StatelessWidget {
         Topic.budgets,
         Topic.recurring,
         Topic.entries,
+        // 即將扣款 reads the account's currency.
+        Topic.accounts,
       }),
       builder: (context, _) => CardRow([_budgetTile(), _dueTile()]),
     );
@@ -45,16 +60,19 @@ class PlanSection extends StatelessWidget {
   Widget _budgetTile() {
     final (year, m) = month;
     final spent = ledger.reportService.expense(year, m);
-    final limit = ledger.budgetService.allowance(
+    final budgets = ledger.budgetSpending.budgetService;
+    final limit = budgets.allowance(
       ledger.budgets.forCategory(allSpending),
       year,
       m,
     );
-    final (gone, days) = ledger.budgetService.daysGone(year, m);
+    final (gone, days) = budgets.daysGone(year, m);
     final today = ledger.today;
     final current = today.year == year && today.month == m;
-    final left = limit - spent;
-    final used = limit <= 0 ? 0 : (spent * 100 / limit).round();
+    // 本月 only when the month shown is this month.
+    final shown = monthWord(year, m, today: today);
+    final status = budgets.wholeStatus(year, m);
+    final used = limit <= 0 ? 0 : percent(spent, limit);
     return ColorCard(
       color: ToolColors.budgets,
       radius: Radii.largeIncreased,
@@ -65,29 +83,34 @@ class PlanSection extends StatelessWidget {
         Space.s3,
       ),
       onTap: () => nav.open(AppRoutes.budgets),
-      label: limit == 0
-          ? '預算，本月花了 ${ledger.money(spent)}'
-          : '預算，本月剩 ${ledger.money(left)}',
+      label: status == null
+          ? '預算，$shown花了 ${ledger.money(spent)}'
+          : '預算，$shown${budgetLead(status)} ${ledger.money(budgetFigure(status))}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _budgetHead(limit == 0 ? '本月花了' : '本月剩'),
+          _budgetHead(
+            status == null ? '$shown花了' : '$shown${budgetLead(status)}',
+            status == null || status is BudgetWithin
+                ? null
+                : budgetLook(status),
+          ),
           const SizedBox(height: Space.s2),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              ledger.money(limit == 0 ? spent : left),
-              style: TextStyle(
+              ledger.money(status == null ? spent : budgetFigure(status)),
+              style: const TextStyle(
                 fontSize: TextSize.large,
                 fontWeight: FontWeight.w800,
                 height: 1.15,
-                color: limit == 0 ? AppColors.ink : AppColors.ofBalance(left),
+                color: AppColors.ink,
               ),
             ),
           ),
           const SizedBox(height: Space.s2),
-          if (limit == 0)
+          if (status == null)
             const OneLine('設定預算 ›', style: accentSmall)
           else
             _tenths(current ? (gone * 10 / days).ceil() : 10, current, used),
@@ -96,10 +119,11 @@ class PlanSection extends StatelessWidget {
     );
   }
 
-  /// The budget's icon and [title], 本月剩 or 本月花了.
-  Widget _budgetHead(String title) => Row(
+  /// The budget's icon and [title], such as 本月剩, 本月超支 or 9 月花了,
+  /// with the badge of [alert] (快用完 or 超支) when there is one.
+  Widget _budgetHead(String title, StatusLook? alert) => Row(
     children: [
-      const SquareIcon(Glyph.budget, ToolColors.budgets, size: 28),
+      const SquareIcon(Glyph.budget, ToolColors.budgets, size: IconTile.inline),
       const SizedBox(width: Space.s2),
       Expanded(
         child: OneLine(
@@ -111,18 +135,17 @@ class PlanSection extends StatelessWidget {
           ),
         ),
       ),
+      if (alert != null) StatusBadge(alert),
     ],
   );
 
   /// Ten segments for the month, [passed] of them filled (the last one
   /// today's when [current]), and the share of the budget [used] at their
-  /// end.
-  Widget _tenths(int passed, bool current, int used) => Row(
+  /// end; under them when the share leaves the bar too little room, as
+  /// far over a budget (R111-4).
+  Widget _tenths(int passed, bool current, int used) => _BesideOrUnder(
     children: [
-      Expanded(
-        child: DayBar(passed: passed, days: 10, today: current, height: 10),
-      ),
-      const SizedBox(width: Space.s2),
+      DayBar(passed: passed, days: 10, today: current, height: 10),
       Text('$used%', style: mutedCaption),
     ],
   );
@@ -139,9 +162,12 @@ class PlanSection extends StatelessWidget {
     final until = day?.difference(today).inDays;
     final (String figure, Color tone) = switch (until) {
       null => ('—', AppColors.ink),
-      _ when due.isNotEmpty => ('已到期 ${due.length} 筆', AppColors.negative),
+      _ when due.isNotEmpty => (
+        '已到期 ${countOf(due.length, CountUnit.entries)}',
+        AppColors.negative,
+      ),
       0 => (Words.today, AppColors.negative),
-      final n => ('$n 天後', AppColors.ink),
+      final n => ('${countOf(n, CountUnit.days)}後', AppColors.ink),
     };
     return ColorCard(
       color: ToolColors.recurring,
@@ -162,7 +188,7 @@ class PlanSection extends StatelessWidget {
               const SquareIcon(
                 Glyph.cycleCalendar,
                 ToolColors.recurring,
-                size: 28,
+                size: IconTile.inline,
               ),
               const SizedBox(width: Space.s2),
               Expanded(
@@ -195,7 +221,7 @@ class PlanSection extends StatelessWidget {
           const SizedBox(height: Space.half),
           OneLine(
             next == null
-                ? '沒有待扣款項目'
+                ? Words.noDue
                 : '${next.name} ${ledger.orDots(recurringAmount(ledger, next))}',
             style: const TextStyle(
               fontSize: TextSize.small,
@@ -206,4 +232,123 @@ class PlanSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A bar and the words that end it: the words at their own width on the
+/// bar's right, the bar taking the rest, while that leaves the bar at
+/// least [_leastBar]; else the bar across and the words under its end.
+/// Unlike a [LayoutBuilder] it can say how tall it is for a width, as
+/// the cards it sits in, side by side and as tall as each other, ask.
+class _BesideOrUnder extends MultiChildRenderObjectWidget {
+  const _BesideOrUnder({required super.children})
+    : assert(children.length == 2);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBesideOrUnder();
+}
+
+/// The least width the budget's ten segments are drawn in beside its
+/// share: two pixels apart, each still a segment.
+const _leastBar = 60.0;
+
+class _BesideOrUnderData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderBesideOrUnder extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _BesideOrUnderData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _BesideOrUnderData> {
+  RenderBox get _bar => firstChild!;
+  RenderBox get _words => lastChild!;
+
+  double get _wordsWidth => _words.getMaxIntrinsicWidth(double.infinity);
+
+  bool _beside(double width) => width - Space.s2 - _wordsWidth >= _leastBar;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _BesideOrUnderData) {
+      child.parentData = _BesideOrUnderData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _leastBar + Space.s2 + _wordsWidth;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _bar.getMaxIntrinsicWidth(height) + Space.s2 + _wordsWidth;
+
+  double _height(double width, double Function(RenderBox, double) of) {
+    if (!_beside(width)) {
+      return of(_bar, width) + Space.s1 + of(_words, width);
+    }
+    final words = _wordsWidth;
+    return math.max(of(_bar, width - Space.s2 - words), of(_words, words));
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (c, w) => c.getMinIntrinsicHeight(w));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (c, w) => c.getMaxIntrinsicHeight(w));
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final width = constraints.maxWidth;
+    return constraints.constrain(
+      Size(
+        width,
+        _height(
+          width,
+          (c, w) => c.getDryLayout(BoxConstraints(maxWidth: w)).height,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final words = math.min(_wordsWidth, width);
+    final barData = _bar.parentData! as _BesideOrUnderData;
+    final wordsData = _words.parentData! as _BesideOrUnderData;
+    if (_beside(width)) {
+      final barWidth = width - Space.s2 - words;
+      _bar.layout(
+        BoxConstraints.tightFor(width: barWidth),
+        parentUsesSize: true,
+      );
+      _words.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+      final height = math.max(_bar.size.height, _words.size.height);
+      barData.offset = Offset(0, (height - _bar.size.height) / 2);
+      wordsData.offset = Offset(
+        width - _words.size.width,
+        (height - _words.size.height) / 2,
+      );
+      size = constraints.constrain(Size(width, height));
+      return;
+    }
+    _bar.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+    _words.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+    barData.offset = Offset.zero;
+    wordsData.offset = Offset(
+      width - _words.size.width,
+      _bar.size.height + Space.s1,
+    );
+    size = constraints.constrain(
+      Size(width, _bar.size.height + Space.s1 + _words.size.height),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }

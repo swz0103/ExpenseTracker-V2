@@ -1,13 +1,17 @@
 name: Supply chain
 
 # Known vulnerabilities and licenses of every locked dependency (code audit
-# M-02). Runs when a lockfile changes, and weekly, because new advisories
-# appear without any change here.
+# M-02): the Dart packages' pubspec.lock and the Android build's Gradle
+# lockfiles (CI-1) that osv-scanner knows by name (gradle.lockfile,
+# buildscript-gradle.lockfile). Runs when a lockfile
+# changes, and weekly, because new advisories appear without any change
+# here.
 on:
   pull_request:
     branches: [main]
     paths:
       - '**/pubspec.lock'
+      - 'apps/expense_tracker/android/**/*.lockfile'
       - '.github/workflows/supply-chain.yml'
   schedule:
     - cron: '17 3 * * 1'

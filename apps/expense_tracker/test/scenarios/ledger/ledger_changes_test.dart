@@ -1,9 +1,8 @@
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
+import 'package:expense_tracker/src/app/ledger_import_reads.dart';
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
 
 /// Keeps nothing: only remembers the batches it was handed.
 final class _Batches implements LedgerDataSource {
@@ -109,7 +108,14 @@ void main() {
     );
     final ledger = book(entries: [buy, sell]);
     expect(ledger.entryCommands.remove('buy'), isNull);
-    expect(ledger.problem.value, isA<SharesShort>());
+    expect(
+      ledger.problem.value,
+      isA<RecordRefused>().having(
+        (r) => r.first,
+        'first',
+        isA<SaleExceedsHolding>().having((i) => i.later, 'later', true),
+      ),
+    );
     expect(ledger.entries.all, hasLength(2));
     expect(ledger.trash.all, isEmpty);
     await ledger.settled;
@@ -314,7 +320,7 @@ void main() {
       holding: '2330',
       shares: -10,
     );
-    expect(() => ledger.entryCommands.add(cut), throwsStateError);
+    expect(() => ledger.entryCommands.add(cut), throwsA(isA<RecordRefused>()));
     expect(ledger.entries.all, isEmpty);
     // A book that already holds one still opens, without it.
     final kept = book(entries: [cut]);
@@ -399,7 +405,7 @@ void main() {
       tags: const ['家用 午餐', '公司'],
     );
     final from = book(entries: [buy, sell, lunch]);
-    final csv = toCsv(from.accounts, from.entries.all);
+    final csv = toCsv(from.accounts.resolve, from.entries.all);
     final into = book();
     final found = importCsv(importBookOf(into), csv, fallback: 'bank');
     expect(found.problems, isEmpty);

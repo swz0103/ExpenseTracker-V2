@@ -11,12 +11,14 @@
 
 ## 資料夾（`lib/src/`）
 
+金額、筆數、股價、百分比怎麼顯示、怎麼念，只在 `lib/design_system/display/`（`amount.dart`、`AmountText`）；解析與取位在 `packages/core` 的 `money/`、`percent/`。
+
 | 位置 | 內容 |
 | --- | --- |
 | `app/` | 啟動、底部分頁（`shell.dart`）、設定與更多的入口頁、Android 通道（`android/`）、網頁預覽（`demo/`） |
 | `features/<功能>/` | `model/` 資料與服務、`forms/` 表單與面板、`ui/` 頁面 |
-| `core/formatting/` | 金額、日期的文字格式 |
-| `core/design_system/` | 設計系統：`theme.dart`（顏色 `AppColors`）、`type.dart`（字級）、`glyphs.dart`（圖示，產生的）、`components/`（元件） |
+| `core/formatting/` | 讀外部 JSON 的欄位（`JsonFields`） |
+| `packages/design`（App 之外） | 設計系統：`theme.dart`（顏色 `AppColors`）、`type.dart`（字級）、`glyphs.dart`（圖示，產生的）、`components/`（元件）、`display/`（金額與日期的寫法）、`words/`（共用用詞 `Words`） |
 | `core/charts/` | 圖表 |
 | `core/ledger/` | 帳本 `Ledger` 與資料型別；`persistence/sql_ledger_data_source.dart` 寫進加密檔 |
 | `core/platform/` | 偏好設定、同步工作、開啟帳本、隱私 |
@@ -32,7 +34,7 @@
 
 - Android 端在 `android/app/src/main/kotlin/`，每塊能力一個 `ChannelHandler`；細節見 [android.md](../../docs/android.md)。
 - 字型：Nunito ＋ Noto Sans TC（Regular／Bold，OFL 授權見 `fonts/`）；`font_coverage_test` 檢查沒有缺字。
-- App 圖示原稿 `tool/app_icon.svg`；畫面裡用 `core/design_system/app_mark.dart` 畫同一個圖。
+- App 圖示原稿 `tool/app_icon.svg`；畫面裡用 `packages/design/lib/app_mark.dart` 畫同一個圖。
 
 ## 測試與工具
 

@@ -17,11 +17,11 @@ void main() {
         for (final what in (finder..found.clear()).run(unit)) '$path: $what',
   ];
 
-  test('colours are named in core/design_system, not written in a page', () {
+  test('colours are named in the design system, not written in a page', () {
     // A category's colour is data, kept with the ledger and made up for
     // the preview; the design system names every other colour.
     const exempt = [
-      'src/core/design_system/',
+      'packages/design/lib/',
       'src/core/ledger/',
       '/model/',
       'src/app/demo/',
@@ -33,11 +33,22 @@ void main() {
     expect(faults, isEmpty, reason: 'name the colour in theme.dart');
   });
 
+  test('colours on a fill come from the design system, not Colors', () {
+    // `Colors.white` on a person's colour reads at 2.4:1 on gold; the
+    // design system's wordsOn(fill) keeps 4.5:1 (review 41 #3).
+    const exempt = ['packages/design/lib/', 'src/app/demo/'];
+    final faults = found(
+      (path) => !exempt.any(path.contains),
+      FlutterColours(),
+    );
+    expect(faults, isEmpty, reason: 'use wordsOn or an AppColors name');
+  });
+
   test('words take a size from the type scale', () {
     // Also a size picked between two, as `fontSize: done ? 16 : 15`; a
     // size worked out from another, as `size * 0.44`, may stand.
     final faults = found(
-      (path) => !path.endsWith('core/design_system/type.dart'),
+      (path) => path != 'packages/design/lib/type.dart',
       FontSizeLiterals(),
     );
     expect(faults, isEmpty, reason: 'use TextSize from type.dart');
@@ -47,7 +58,7 @@ void main() {
     // Read through JsonFields (core/formatting/json_fields.dart) instead:
     // a cast throws a TypeError for one field of the wrong kind and takes
     // the rest down with it. What is left is the ledger's own rows.
-    const most = 18;
+    const most = 12;
     final casts = found((_) => true, Casts());
     expect(casts.length, lessThanOrEqualTo(most), reason: casts.join('\n'));
     expect(casts.length, most, reason: 'fewer now: lower `most`');
@@ -59,7 +70,7 @@ void main() {
     // ledger.dart): it says what it uses, and a test gives it only that.
     // Only the features count: the app's own files put the ledger
     // together and hand it out (lib/app_syntax.dart).
-    const most = 58;
+    const most = 33;
     final whole = wholeLedgerFiles(units);
     expect(whole.length, lessThanOrEqualTo(most), reason: 'take the part');
     expect(whole.length, most, reason: 'fewer now: lower `most`');
