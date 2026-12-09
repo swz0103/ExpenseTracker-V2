@@ -15,11 +15,14 @@ import '../../support/places.dart' show loadFonts;
 /// (A11Y-04, UX-03): it is a dialog of its own, so the page under the dim
 /// is not read; what is read is its card, the line first, then the small
 /// one, then 略過 and 下一步; and 略過 sits in the card, not on 下個月
-/// at the page's top right.
+/// at the page's top right. So from the moment it is laid over the page,
+/// before its card has come in, and while the light moves between stops,
+/// when the card a reader is on stays read (review 128); once it ends,
+/// the page reads again.
 void main() {
   setUpAll(loadFonts);
 
-  Future<void> showTour(WidgetTester tester) async {
+  Future<void> showTour(WidgetTester tester, {bool settle = true}) async {
     final preferences = SavedChoices();
     final ledger = demoLedger();
     final stand = previewServices(preferences, ledger: () => ledger);
@@ -42,6 +45,7 @@ void main() {
         ),
       ),
     );
+    if (!settle) return;
     // The tour waits for the page under it to come in.
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -100,6 +104,64 @@ void main() {
       (n) => n.flagsCollection.scopesRoute && n.flagsCollection.namesRoute,
     );
     expect(card.evaluate(), hasLength(1));
+    semantics.dispose();
+  });
+
+  const page = ['下個月', '總覽', '紀錄', '本月結餘'];
+
+  testWidgets('before its card comes in, the page under the dim is not '
+      'read', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await showTour(tester, settle: false);
+    for (final ms in [0, 100, 300, 380, 450]) {
+      await tester.pump(Duration(milliseconds: ms == 0 ? 0 : 50));
+      final said = readOrder(tester);
+      for (final under in page) {
+        expect(
+          said.where((s) => s.contains(under)),
+          isEmpty,
+          reason: '「$under」 read under the tour at about $ms ms: $said',
+        );
+      }
+    }
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
+  testWidgets('while the light moves, the card is read, and 下一步 is the '
+      'same button a reader was on', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await showTour(tester);
+    final before = tester.getSemantics(find.byTooltip('下一步')).id;
+    await tester.tap(find.byTooltip('下一步'));
+    for (var ms = 0; ms <= 800; ms += 100) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final said = readOrder(tester);
+      expect(said, contains('略過'), reason: 'at +$ms ms: $said');
+      expect(
+        said.where((s) => s.contains('下一步') || s.contains('開始')),
+        isNotEmpty,
+        reason: 'at +$ms ms: $said',
+      );
+      for (final under in page) {
+        expect(said.where((s) => s.contains(under)), isEmpty);
+      }
+    }
+    await tester.pumpAndSettle();
+    final after = tester.getSemantics(find.byTooltip('下一步')).id;
+    expect(after, before, reason: 'a new node: the reader lost its place');
+    expect(readOrder(tester).first, isNot(contains('記一筆從這裡開始')));
+    semantics.dispose();
+  });
+
+  testWidgets('after 略過 the page reads again', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await showTour(tester);
+    await tester.tap(find.byKey(Keys.skipTour));
+    await tester.pumpAndSettle();
+    final said = readOrder(tester);
+    expect(said.where((s) => s.contains('本月結餘')), isNotEmpty);
+    expect(said.where((s) => s.contains('略過')), isEmpty);
     semantics.dispose();
   });
 
