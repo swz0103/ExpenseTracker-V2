@@ -20,7 +20,7 @@ abstract final class LicenseWords {
   /// copy of it and the source are.
   static const legalese =
       '${Words.appName}是自由軟體：你可以依自由軟體基金會發布的 GNU 通用公共授權'
-      '條款第 3 版（GPL-3.0），加上允許與 Google Play 服務等程式庫結合的附加許可，'
+      '條款第 3 版（GPL-3.0），加上允許與 Google Play 服務、ML Kit 等程式庫結合的附加許可，'
       '再發布或修改它。\n\n'
       '本程式不提供任何擔保，也不擔保可售性或適合特定用途；詳見下方「$appPackage」'
       '的授權全文。\n\n'
