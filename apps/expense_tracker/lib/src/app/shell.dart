@@ -31,7 +31,9 @@ import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
 import 'settings_page.dart';
 import '../core/widgets/shown_amounts.dart';
+import 'backup_nudge.dart';
 import 'between_frames.dart';
+import '../core/messages/tour_messages.dart';
 import 'ledger_book.dart';
 import 'module_pages.dart';
 
@@ -87,23 +89,23 @@ class _AppShellState extends State<AppShell> {
         round: true,
         pad: 10,
         glyph: Glyph.add,
-        title: '記一筆從這裡開始',
-        detail: '支出、收入、轉帳都從這顆記',
+        title: TourWords.recordTitle,
+        detail: TourWords.recordDetail,
       ),
       TourStop(
         target: _summaryKey,
         pad: 6,
         glyph: Glyph.eye,
-        title: '這個月的收支都在這',
-        detail: '點眼睛可以先把金額藏起來',
+        title: TourWords.summaryTitle,
+        detail: TourWords.summaryDetail,
       ),
       TourStop(
         target: _moreKey,
         round: true,
         pad: 8,
         glyph: Glyph.safe,
-        title: '帳本每天自動備份',
-        detail: '照片要另外開雲端硬碟備份',
+        title: TourWords.backupTitle,
+        detail: TourWords.backupDetail,
       ),
     ],
   );
@@ -300,6 +302,7 @@ class _AppShellState extends State<AppShell> {
         nav: _nav,
         preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
+        notice: _backupNudge(),
       ),
       _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
       _Tab.accounts => AccountsPage(ledger: widget.ledger, nav: _nav),
@@ -310,6 +313,22 @@ class _AppShellState extends State<AppShell> {
         book: LedgerBook(widget.ledger),
       ),
     };
+  }
+
+  /// 總覽's reminder that no backup is on; none where the app keeps no
+  /// choices or cannot back up (the preview).
+  Widget? _backupNudge() {
+    final services = widget.services;
+    final preferences = services.preferences;
+    if (preferences == null) return null;
+    if (services.drive == null && services.phone == null) return null;
+    return BackupNudge(
+      overview: preferences.overview,
+      backup: preferences.backup,
+      drive: services.drive,
+      phone: services.phone,
+      onOpen: () => _open(AppRoutes.settingsPart(SettingsDestination.backup)),
+    );
   }
 
   /// The page [page] opens over the tabs.

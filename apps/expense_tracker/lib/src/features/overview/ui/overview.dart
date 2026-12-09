@@ -33,6 +33,7 @@ class OverviewPage extends StatefulWidget {
     required this.nav,
     this.preferences,
     this.summaryKey,
+    this.notice,
   });
 
   final Ledger ledger;
@@ -43,6 +44,10 @@ class OverviewPage extends StatefulWidget {
 
   /// On the month's figures, for the app's tour to find.
   final GlobalKey? summaryKey;
+
+  /// What the app asks attention for under the month's figures, such as
+  /// that no backup is on; it draws nothing when there is nothing to say.
+  final Widget? notice;
 
   @override
   State<OverviewPage> createState() => _OverviewPageState();
@@ -131,6 +136,7 @@ class _OverviewPageState extends State<OverviewPage> {
           key: widget.summaryKey,
           child: SummarySection(ledger: ledger, month: _month),
         ),
+        ?widget.notice,
         CardDueSection(
           changes: ledger.watch(const {Topic.entries, Topic.accounts}),
           accounts: ledger.accounts,

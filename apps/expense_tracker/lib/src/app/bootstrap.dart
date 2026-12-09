@@ -445,11 +445,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
           reset
               ? _afterReset(code)
               : widget.startup.passwordless
-              ? showRecoveryCode(
-                  context,
-                  code,
-                  why: '帳本每天自動備份到 Google，換手機還原時要輸入它',
-                )
+              ? showRecoveryCode(context, code, why: '從備份還原或換手機時要輸入它')
               : showRecoveryCode(context, code),
         );
       }
