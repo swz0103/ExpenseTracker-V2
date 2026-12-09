@@ -108,7 +108,9 @@ void main() {
         data: MediaQueryData(textScaler: TextScaler.linear(text)),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: Center(child: SizedBox(width: width, child: words)),
+          child: Center(
+            child: SizedBox(width: width, child: words),
+          ),
         ),
       ),
     );
@@ -162,18 +164,20 @@ void main() {
     }
   }
 
-  test('the runs never broken: a figure with its sign and currency, a date', () {
-    String found(String words) => Unbroken.runs(
-      words,
-    ).map((r) => r.textInside(words)).join('|');
-    expect(found('餘額 177,641'), '177,641');
-    expect(found('USD 1,250.00'), 'USD 1,250.00');
-    expect(found('\u2212NT\$1,250'), '\u2212NT\$1,250');
-    expect(found('-286,975,673'), '-286,975,673');
-    expect(found('買進 2025/3/12，共 3 筆。'), '2025/3/12|3');
-    expect(found('結餘率 52.5%'), '52.5%');
-    expect(found('飲食日常'), '');
-  });
+  test(
+    'the runs never broken: a figure with its sign and currency, a date',
+    () {
+      String found(String words) =>
+          Unbroken.runs(words).map((r) => r.textInside(words)).join('|');
+      expect(found('餘額 177,641'), '177,641');
+      expect(found('USD 1,250.00'), 'USD 1,250.00');
+      expect(found('\u2212NT\$1,250'), '\u2212NT\$1,250');
+      expect(found('-286,975,673'), '-286,975,673');
+      expect(found('買進 2025/3/12，共 3 筆。'), '2025/3/12|3');
+      expect(found('結餘率 52.5%'), '52.5%');
+      expect(found('飲食日常'), '');
+    },
+  );
 
   testWidgets('a space inside a figure does not break; it is read as typed', (
     tester,
