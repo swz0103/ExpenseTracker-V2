@@ -175,6 +175,19 @@ final class Ledger extends ChangeNotifier {
     if (source != null) {
       _writes = WriteQueue(source, problem: problem, onReloaded: _adopt);
     }
+    _redateTrash();
+  }
+
+  /// Keeps each entry deleted on a day after the one the trash believes,
+  /// by a clock that ran ahead and was put right since, as deleted on
+  /// that day: it then goes [TrashClock]'s 30 days after it, not 30 days
+  /// after the day the clock said (review 119). Not while a day far on
+  /// is still pending: believed later, that day is the deletion's own.
+  void _redateTrash() {
+    final day = _trashClock.seen;
+    if (day == null || _trashClock.ahead != null) return;
+    final moved = _trash.redate(day);
+    if (moved.isNotEmpty) _keep(WriteBatch(trash: moved));
   }
 
   @override
@@ -205,7 +218,9 @@ final class Ledger extends ChangeNotifier {
     _holdings.turnDay(_entries, today: now);
     // What the trash keeps no longer goes, as on opening (D77), by the
     // day it believes: not a clock set a year on for a moment (COR-03).
-    entryCommands.expireTrash(from: _trashClock.from(now));
+    final from = _trashClock.from(now);
+    _redateTrash();
+    entryCommands.expireTrash(from: from);
     // What was worked out for yesterday, such as the last statement,
     // is worked out again.
     notifyListeners();

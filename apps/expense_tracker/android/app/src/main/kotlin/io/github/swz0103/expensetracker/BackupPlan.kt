@@ -119,11 +119,14 @@ internal object BackupPlan {
 
     /**
      * Of [backups], those to let go, as the app's `BackupKeeping.beyond`
-     * tells them: the newest stays, and the newest of each of the last
-     * [Handed.keepDays] days, [Handed.keepWeeks] weeks (Monday to Sunday)
-     * and [Handed.keepMonths] months; never one [kept] says is to stay
-     * (the one just written). Which is newer is told by the revision each
-     * holds before the phone's clock ([inOrder], COR-02).
+     * tells them: in each line ([lineOf]) on its own, the newest stays,
+     * and the newest of each of the last [Handed.keepDays] days,
+     * [Handed.keepWeeks] weeks (Monday to Sunday) and [Handed.keepMonths]
+     * months; never one [kept] says is to stay (the one just written).
+     * Which is newer is told by the revision each holds before the phone's
+     * clock ([inOrder], COR-02). The backups from before a restore of an
+     * older book keep their own (review 119): never all let go for those
+     * of the book restored.
      */
     fun <T> beyond(
         backups: List<Kept<T>>,
@@ -131,23 +134,42 @@ internal object BackupPlan {
         plan: Handed,
         kept: (T) -> Boolean = { false },
     ): List<T> {
-        val days = HashSet<Long>()
-        val weeks = HashSet<Long>()
-        val months = HashSet<Int>()
+        val lines = HashMap<Int, Line>()
         val gone = mutableListOf<T>()
-        inOrder(backups, current).forEachIndexed { i, b ->
+        for (b in inOrder(backups, current)) {
+            val key = lineOf(b.revision, current)
+            val first = key !in lines
+            val seen = lines.getOrPut(key) { Line() }
             val day = dayOf(b.at)
             // Each taken in turn, whatever came before.
-            val byDay = take(days, day, plan.keepDays)
-            val byWeek = take(weeks, weekOf(day), plan.keepWeeks)
-            val byMonth = take(months, monthOf(b.at), plan.keepMonths)
-            if (!(i == 0 || kept(b.item) || byDay || byWeek || byMonth)) gone.add(b.item)
+            val byDay = take(seen.days, day, plan.keepDays)
+            val byWeek = take(seen.weeks, weekOf(day), plan.keepWeeks)
+            val byMonth = take(seen.months, monthOf(b.at), plan.keepMonths)
+            if (!(first || kept(b.item) || byDay || byWeek || byMonth)) gone.add(b.item)
         }
         return gone
     }
 
+    /** The days, weeks and months a line of backups has taken. */
+    private class Line {
+        val days = HashSet<Long>()
+        val weeks = HashSet<Long>()
+        val months = HashSet<Int>()
+    }
+
     private fun <K> take(seen: MutableSet<K>, bucket: K, most: Int): Boolean =
         seen.size < most && seen.add(bucket)
+
+    /**
+     * The line a backup of [revision] is kept in (`BackupKeeping.lineOf`):
+     * 0 for the book as it is now ([current] or before), 1 for one unread,
+     * 2 for one from before a restore of an older book.
+     */
+    fun lineOf(revision: Int?, current: Int): Int = when {
+        revision == null -> 1
+        revision > current -> 2
+        else -> 0
+    }
 
     /**
      * [backups] newest first: those of the book as it is now (a revision
@@ -155,17 +177,12 @@ internal object BackupPlan {
      * their time, then those of a revision past [current], left from
      * before a restore of an older book, by revision.
      */
-    fun <T> inOrder(backups: List<Kept<T>>, current: Int): List<Kept<T>> {
-        fun group(b: Kept<T>): Int {
-            val revision = b.revision ?: return 1
-            return if (revision > current) 2 else 0
-        }
-        return backups.sortedWith(
-            compareBy<Kept<T>> { group(it) }
+    fun <T> inOrder(backups: List<Kept<T>>, current: Int): List<Kept<T>> =
+        backups.sortedWith(
+            compareBy<Kept<T>> { lineOf(it.revision, current) }
                 .thenByDescending { it.revision ?: 0 }
                 .thenByDescending { it.at },
         )
-    }
 
     /** The day [at] falls on in [zone], counted from 1970-01-01. */
     fun dayOf(at: Long, zone: TimeZone = TimeZone.getDefault()): Long =
@@ -259,4 +276,75 @@ internal object BackupPlan {
 
     /** The backup just written into the phone's folder did not read back as the one written (PRF-07). */
     class CopyUnread : IllegalStateException("CopyUnread")
+
+    /**
+     * Keeps the copy just [written] only when it reads back, by
+     * [revisionOf], as the backup of [revision] (PRF-07); one that does
+     * not is taken away with [delete] and [CopyUnread] thrown: tried
+     * again and again, it never leaves copy after copy (review 119). A
+     * copy that cannot be taken away is still said unread.
+     */
+    fun <I> readBack(written: I, revision: Int, revisionOf: (I) -> Int?, delete: (I) -> Unit) {
+        if (revisionOf(written) == revision) return
+        val unread = CopyUnread()
+        try {
+            delete(written)
+        } catch (e: Exception) {
+            unread.addSuppressed(e)
+        }
+        throw unread
+    }
+
+    /**
+     * The days, weeks and months handed over to keep ([Handed]); from a
+     * ready.json of v2, left before the app was updated, which handed a
+     * count alone ([keep]), the app's own 7, 4 and 6 (`BackupKeeping`,
+     * review 119); null when none is handed.
+     */
+    fun keeping(keepDays: Int?, keepWeeks: Int?, keepMonths: Int?, keep: Int?): Triple<Int, Int, Int>? = when {
+        keepDays != null && keepWeeks != null && keepMonths != null -> Triple(keepDays, keepWeeks, keepMonths)
+        keepDays == null && keepWeeks == null && keepMonths == null && keep != null ->
+            Triple(V2_KEEP_DAYS, V2_KEEP_WEEKS, V2_KEEP_MONTHS)
+        else -> null
+    }
+
+    // What a v2 count is kept as: the app's numbers when ready.json v3 came.
+    private const val V2_KEEP_DAYS = 7
+    private const val V2_KEEP_WEEKS = 4
+    private const val V2_KEEP_MONTHS = 6
+
+    /**
+     * The last delivery to a place, time to revision: the later of the
+     * app's ([handedAt]) and this job's ([hereAt]), of those not after
+     * [now]. One noted after now was noted by a clock set wrong (COR-02):
+     * taken, it would make a backup due at every run (review 119), as
+     * `Outbox` does not take one either.
+     */
+    fun lastOf(now: Long, handedAt: Long?, handedRevision: Int?, hereAt: Long?, hereRevision: Int?): Pair<Long?, Int?> {
+        val handed = handedAt?.takeIf { it <= now }
+        val here = hereAt?.takeIf { it <= now }
+        return when {
+            here != null && (handed == null || here > handed) -> here to hereRevision
+            handed != null -> handed to handedRevision
+            else -> null to null
+        }
+    }
+
+    /**
+     * Everything listed, page by page: [page] gives a page's items and
+     * the token of the next (null or empty after the last), from the
+     * token given (null for the first); at most [most] pages, as the app
+     * reads Drive (`DriveBackup.list`).
+     */
+    fun <T> allPages(most: Int, page: (String?) -> Pair<List<T>, String?>): List<T> {
+        val all = mutableListOf<T>()
+        var token: String? = null
+        for (read in 0 until most) {
+            val (items, next) = page(token)
+            all.addAll(items)
+            if (next.isNullOrEmpty()) break
+            token = next
+        }
+        return all
+    }
 }

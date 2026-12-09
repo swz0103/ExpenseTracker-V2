@@ -49,17 +49,24 @@ void main() {
       'suffix': '.etbk',
       'driveFolder': '記帳本備份',
     });
-    // BackupWorker.kt reads each into BackupPlan.Handed, and reads no other.
+    // BackupWorker.kt reads each into BackupPlan.Handed, and reads no other
+    // but the count a v2 ready.json handed (review 119).
     final worker = File('$kotlin/BackupWorker.kt').readAsStringSync();
-    final start = worker.indexOf('BackupPlan.Handed(');
+    final start = worker.indexOf('private fun handed(');
     final body = worker.substring(
       start,
-      worker.indexOf('\n            )', start),
+      worker.indexOf(
+        '\n            )',
+        worker.indexOf('BackupPlan.Handed(', start),
+      ),
     );
     final read = {
-      for (final m in RegExp(r'it\.get\w+\("(\w+)"\)').allMatches(body)) m[1]!,
+      for (final m in RegExp(
+        r'(?:it\.get\w+|whole)\("(\w+)"\)',
+      ).allMatches(body))
+        m[1]!,
     };
-    expect(read, handed.keys.toSet());
+    expect(read, {...handed.keys, 'keep'});
     final plan = File('$kotlin/BackupPlan.kt').readAsStringSync();
     for (final field in handed.keys) {
       expect(plan, contains('val $field: '), reason: field);
