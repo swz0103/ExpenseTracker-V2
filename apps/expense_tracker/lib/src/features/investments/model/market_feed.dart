@@ -33,11 +33,10 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     required this._holdings,
     required this._commands,
     required this._today,
-    required bool Function() ratesWanted,
+    required this._ratesWanted,
     super.clock,
     this.kept,
-  }) : _ratesWanted = ratesWanted,
-       super('收盤價與匯率', gap: MarketDataGateway.refreshGap) {
+  }) : super('收盤價與匯率', gap: MarketDataGateway.refreshGap) {
     _changes.addListener(_changed);
   }
 
