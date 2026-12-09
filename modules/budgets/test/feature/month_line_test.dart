@@ -157,5 +157,38 @@ void main() {
         expect(box.getMinIntrinsicHeight(width), box.size.height);
       }
     });
+
+    testWidgets('its least width is the month and arrows, or the aside', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(line()));
+      final box = tester.renderObject<RenderMonthLine>(find.byType(MonthLine));
+      expect(box.getMinIntrinsicWidth(double.infinity), 130);
+      await tester.pumpWidget(
+        app(
+          MonthLine(
+            month: const SizedBox(width: 20, height: 30),
+            aside: const SizedBox(width: 90, height: 20),
+            arrows: const SizedBox(width: 30, height: 40),
+          ),
+        ),
+      );
+      expect(box.getMinIntrinsicWidth(double.infinity), 90);
+    });
+
+    testWidgets('a new gap lays it out again', (tester) async {
+      MonthLine spaced(double gap) => MonthLine(
+        gap: gap,
+        month: const SizedBox(width: 80, height: 30),
+        aside: const SizedBox(width: 60, height: 20),
+        arrows: const SizedBox(width: 50, height: 40),
+      );
+      await tester.pumpWidget(app(UnconstrainedBox(child: spaced(8))));
+      expect(tester.getSize(find.byType(MonthLine)).width, 198);
+      await tester.pumpWidget(app(UnconstrainedBox(child: spaced(20))));
+      expect(tester.getSize(find.byType(MonthLine)).width, 210);
+      await tester.pumpWidget(app(UnconstrainedBox(child: spaced(20))));
+      expect(tester.getSize(find.byType(MonthLine)).width, 210);
+    });
   });
 }
