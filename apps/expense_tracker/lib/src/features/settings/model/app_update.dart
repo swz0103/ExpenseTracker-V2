@@ -84,8 +84,7 @@ final class UpdateInfo {
   }
 
   /// 「第 186 版（2.0.0 · 8af812b）」.
-  String get label =>
-      '第 $build 版（${[version, commit].where((s) => s.isNotEmpty).join(' · ')}）';
+  String get label => UpdateMessages.build(build, version, commit);
 }
 
 /// What became of handing the APK to Android's installer.

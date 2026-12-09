@@ -846,24 +846,6 @@ final class UnlockedKeyring {
     return _next(keyring._copyWith(devices: devices.toList()));
   }
 
-  /// Starts a new backup key epoch. New backups use the new key; backups
-  /// from earlier epochs remain readable.
-  Future<UnlockedKeyring> rotateBackupKey() async {
-    if (_backupKeys.length >= _maxBackupEpochs) {
-      throw const KeyringException(KeyringError.invalidFormat);
-    }
-    final epoch = _backupKeys.length + 1;
-    final key = _codec._randomBytes(32);
-    final box = await _codec._seal(_master, key, keyring.id, 'backup:$epoch');
-    return UnlockedKeyring._(
-      _codec,
-      keyring._copyWith(backupKeys: [...keyring._backupKeys, box]),
-      _master,
-      _database,
-      [..._backupKeys, key],
-    );
-  }
-
   UnlockedKeyring _next(Keyring next) =>
       UnlockedKeyring._(_codec, next, _master, _database, _backupKeys);
 

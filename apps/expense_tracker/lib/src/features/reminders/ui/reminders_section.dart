@@ -29,7 +29,6 @@ import 'package:design/spacing.dart';
 import 'package:design/shape.dart';
 import 'package:shell/setting_topic.dart';
 
-import '../../../../design_system/display/status_messages.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'reminders_phone.dart';
 
@@ -151,7 +150,7 @@ class _RemindersSectionState extends State<RemindersSection>
         allowed = false;
       }
       if (!allowed) {
-        if (mounted) showNote(context, '沒有取得通知權限，可以到系統設定開啟');
+        if (mounted) showNote(context, ReminderMessages.accessRefused);
         return;
       }
     }
@@ -173,8 +172,7 @@ class _RemindersSectionState extends State<RemindersSection>
       ErrorLog.instance.record(ErrorSteps.notificationPermission, error, stack);
       allowed = false;
     }
-    // Exception to glossary: a switch in the system settings, which is turned on (開啟).
-    if (!allowed && mounted) showNote(context, '請到系統設定開啟記帳本的通知');
+    if (!allowed && mounted) showNote(context, ReminderMessages.accessOff);
     await _readStatus();
   }
 
@@ -186,7 +184,7 @@ class _RemindersSectionState extends State<RemindersSection>
         hour: preferences.nudgeHour,
         minute: preferences.nudgeMinute,
       ),
-      title: '每天幾點提醒',
+      title: ReminderMessages.nudgeTimeTitle,
       color: SettingsColors.daily,
     );
     if (picked != null) {
@@ -199,7 +197,7 @@ class _RemindersSectionState extends State<RemindersSection>
   Future<void> _exact(Notifier notifier, bool on) async {
     notifier.preferences.update(exactReminders: on);
     if (on && _status?.exact == false) {
-      showNote(context, '請在接下來的畫面允許「鬧鐘與提醒」');
+      showNote(context, ReminderMessages.allowAlarms);
       await notifier.port.openExactSettings();
     }
   }
@@ -207,10 +205,12 @@ class _RemindersSectionState extends State<RemindersSection>
   Future<void> _test(Notifier notifier) async {
     try {
       await notifier.port.test(exact: notifier.preferences.exactReminders);
-      if (mounted) showNote(context, '一分鐘後會跳出一則測試通知');
+      if (mounted) showNote(context, ReminderMessages.testSent);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.testNotification, error, stack);
-      if (mounted) showNote(context, problemNote('無法傳送測試通知', error));
+      if (mounted) {
+        showNote(context, problemNote(ReminderMessages.testFailed, error));
+      }
     }
   }
 
@@ -234,8 +234,8 @@ class _RemindersSectionState extends State<RemindersSection>
   /// asked for and allowed, else as late as the phone may post it.
   String _nudgeTiming(ReminderSettings preferences) =>
       preferences.exactReminders && _status?.exact != false
-      ? ' · 準時'
-      : ' · ${ReminderMessages.lateBy(ReminderTiming.inexactLateness)}';
+      ? ReminderMessages.onTime
+      : ReminderMessages.lateTiming(ReminderTiming.inexactLateness);
 
   // The details of each card.
 
@@ -245,14 +245,14 @@ class _RemindersSectionState extends State<RemindersSection>
       context,
       glyph: Glyph.bell,
       color: SettingsColors.reminders,
-      title: '到期提醒',
-      detail: '定期扣款、卡費',
+      title: ReminderMessages.due,
+      detail: ReminderMessages.dueAbout,
       value: () => _shownOn(preferences.dueAlerts),
       onChanged: (on) => _notify(notifier, due: on),
       body: (context) {
         final coming = reminderBookOf(_ledger).reminders().take(4).toList();
         return ReminderLabelled(
-          '接下來會提醒',
+          ReminderMessages.dueComing,
           coming.isEmpty
               ? Text(
                   ReminderMessages.nothingDueWithin(ReminderTiming.horizonDays),
@@ -278,8 +278,8 @@ class _RemindersSectionState extends State<RemindersSection>
       context,
       glyph: Glyph.pie,
       color: SettingsColors.budget,
-      title: '預算提醒',
-      detail: '用到警示比例、${StatusWords.over}時',
+      title: ReminderMessages.budget,
+      detail: ReminderMessages.budgetAbout,
       value: () => _shownOn(preferences.budgetAlerts),
       onChanged: (on) => _notify(notifier, budget: on),
       body: (context) {
@@ -288,16 +288,20 @@ class _RemindersSectionState extends State<RemindersSection>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ReminderLabelled(
-              '現在的設定',
+              ReminderMessages.budgetNow,
               budgets.isEmpty
-                  ? const EmptyState.inline('還沒有設定預算')
+                  ? const EmptyState.inline(ReminderMessages.noBudgets)
                   : CardGrid([
                       for (final b in budgets.take(4))
                         ReminderChip(
                           color: SettingsColors.budget,
-                          top: '用到',
-                          bottom:
-                              '${b.category == allSpending ? BudgetWords.total : b.category} ${b.warning}%',
+                          top: ReminderMessages.budgetUsed,
+                          bottom: ReminderMessages.budgetChip(
+                            b.category == allSpending
+                                ? BudgetWords.total
+                                : b.category,
+                            b.warning,
+                          ),
                         ),
                     ], gap: 10),
             ),
@@ -316,7 +320,7 @@ class _RemindersSectionState extends State<RemindersSection>
                   },
                   icon: const GlyphIcon(Glyph.pie, size: 18),
                   label: const Text(
-                    '到預算管理改比例 ›',
+                    ReminderMessages.toBudgets,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -334,8 +338,8 @@ class _RemindersSectionState extends State<RemindersSection>
       context,
       glyph: Glyph.calendar,
       color: color,
-      title: '每日記帳',
-      detail: '當天沒記帳才提醒',
+      title: ReminderMessages.daily,
+      detail: ReminderMessages.dailyAbout,
       value: () => _shownOn(preferences.dailyNudge),
       onChanged: (on) => _notify(notifier, nudge: on),
       body: (context) => ListenableBuilder(
@@ -348,8 +352,9 @@ class _RemindersSectionState extends State<RemindersSection>
               amount: 0.16,
               radius: Radii.large,
               // The time too, not only what it is for.
-              label:
-                  '提醒時間：${formatHm(preferences.nudgeHour, preferences.nudgeMinute)}',
+              label: ReminderMessages.nudgeAt(
+                formatHm(preferences.nudgeHour, preferences.nudgeMinute),
+              ),
               onTap: () => _pickNudgeTime(notifier),
               padding: const EdgeInsets.symmetric(vertical: Space.s4),
               child: Center(
@@ -369,9 +374,9 @@ class _RemindersSectionState extends State<RemindersSection>
             const SizedBox(height: Space.s2),
             ReminderToggleRow(
               color: color,
-              title: '準時提醒',
+              title: ReminderMessages.exact,
               detail: preferences.exactReminders
-                  ? '需要允許鬧鐘'
+                  ? ReminderMessages.exactNeedsAlarm
                   : ReminderMessages.lateWithout(
                       ReminderTiming.inexactLateness,
                     ),
@@ -404,8 +409,8 @@ class _RemindersSectionState extends State<RemindersSection>
               topic: ReminderTopics.due,
               glyph: Glyph.bell,
               color: SettingsColors.reminders,
-              title: '到期提醒',
-              detail: '信用卡、定期交易',
+              title: ReminderMessages.due,
+              detail: ReminderMessages.dueCard,
               value: _shownOn(preferences.dueAlerts),
               onChanged: (on) => _notify(notifier, due: on),
               onTap: () => _dueDetails(notifier),
@@ -414,8 +419,8 @@ class _RemindersSectionState extends State<RemindersSection>
               topic: ReminderTopics.budget,
               glyph: Glyph.pie,
               color: SettingsColors.budget,
-              title: '預算提醒',
-              detail: '用到幾成時',
+              title: ReminderMessages.budget,
+              detail: ReminderMessages.budgetCard,
               value: _shownOn(preferences.budgetAlerts),
               onChanged: (on) => _notify(notifier, budget: on),
               onTap: () => _budgetDetails(notifier),
@@ -424,10 +429,11 @@ class _RemindersSectionState extends State<RemindersSection>
               topic: ReminderTopics.daily,
               glyph: Glyph.calendar,
               color: SettingsColors.daily,
-              title: '每日記帳',
-              detail:
-                  '每天 ${formatHm(preferences.nudgeHour, preferences.nudgeMinute)}'
-                  '${_nudgeTiming(preferences)}',
+              title: ReminderMessages.daily,
+              detail: ReminderMessages.dailyCard(
+                formatHm(preferences.nudgeHour, preferences.nudgeMinute),
+                _nudgeTiming(preferences),
+              ),
               value: _shownOn(preferences.dailyNudge),
               onChanged: (on) => _notify(notifier, nudge: on),
               onTap: () => _dailyDetails(notifier),
@@ -441,7 +447,7 @@ class _RemindersSectionState extends State<RemindersSection>
               title: ReminderMessages.calendarTitle,
               detail: calendar.chosen == null
                   ? ReminderMessages.calendarAbout
-                  : '已連結${calendar.amounts ? ' · 寫金額' : ''}',
+                  : ReminderMessages.calendarLinked(amounts: calendar.amounts),
               value: calendar.chosen != null,
               onChanged: (on) =>
                   on ? linkCalendar(calendar) : forgetCalendar(calendar),

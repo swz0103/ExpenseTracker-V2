@@ -5,7 +5,10 @@ import 'package:design/display/amount.dart';
 import 'package:design/findable.dart';
 import 'package:design/glyphs.dart';
 
+import '../core/messages/backup_messages.dart';
 import '../core/messages/flow_messages.dart';
+import '../core/messages/settings_messages.dart';
+import '../core/messages/update_messages.dart';
 
 import 'package:shell/points.dart' show PageContext, ShellPoints;
 import 'package:shell/setting_topic.dart';
@@ -110,7 +113,10 @@ class SettingsPage extends StatelessWidget {
           onMissing: () => showNote(context, FlowWords.notOnThisPhone),
           child: HeadedList(
             padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
-            header: CenterHeader(part?.label ?? '設定與資料', onBack: nav.back),
+            header: CenterHeader(
+              part?.label ?? SettingsWords.title,
+              onBack: nav.back,
+            ),
             children: part == null
                 ? [
                     SettingsSearch(
@@ -172,14 +178,14 @@ class SettingsPage extends StatelessWidget {
       at: latest,
       on: on,
       stale: stale,
-      label: on ? null : '沒有自動備份',
+      label: on ? null : BackupWords.noAutoBackup,
       onTap: () => _open(SettingsDestination.backup),
       trailing: Wrap(
         spacing: 8,
         runSpacing: 6,
         children: [
-          if (drive != null) _way('雲端硬碟', linked),
-          _way('資料夾', folder),
+          if (drive != null) _way(BackupWords.driveShort, linked),
+          _way(BackupWords.folderShort, folder),
         ],
       ),
     );
@@ -214,7 +220,7 @@ class SettingsPage extends StatelessWidget {
         _Row(
           glyph: Glyph.bell,
           color: SettingsColors.reminders,
-          title: '通知與提醒',
+          title: SettingsDestination.reminders.label,
           detail: _reminders(),
           onTap: () => _open(SettingsDestination.reminders),
         ),
@@ -222,48 +228,50 @@ class SettingsPage extends StatelessWidget {
         _Row(
           glyph: Glyph.shield,
           color: SettingsColors.security,
-          title: '安全',
+          title: SettingsDestination.security.label,
           detail: backupManager == null
-              ? '截圖'
+              ? SettingsWords.screenshots
               : backupManager.hasPassword
-              ? '已設密碼'
-              : '目前不用密碼',
+              ? SettingsWords.passwordSet
+              : SettingsWords.noPassword,
           onTap: () => _open(SettingsDestination.security),
         ),
       if (services.preferences case final preferences?)
         _Row(
           glyph: Glyph.moon,
           color: SettingsColors.appearance,
-          title: '外觀與操作',
+          title: SettingsDestination.appearance.label,
           detail: preferences.app.appearance.label,
           onTap: () => _open(SettingsDestination.appearance),
         ),
       _Row(
         glyph: Glyph.swap,
         color: SettingsColors.importExport,
-        title: '匯入與匯出',
-        detail: 'CSV、發票',
+        title: SettingsDestination.importExport.label,
+        detail: SettingsWords.importKinds,
         onTap: () => _open(SettingsDestination.importExport),
       ),
       _Row(
         glyph: Glyph.reset,
         color: SettingsColors.trash,
-        title: '最近刪除',
+        title: SettingsDestination.trash.label,
         detail: ledger.trash.all.isEmpty
-            ? '沒有'
-            : '${countOf(ledger.trash.all.length, CountUnit.entries)}可放回',
+            ? SettingsWords.trashEmpty
+            : SettingsWords.trashCount(
+                countOf(ledger.trash.all.length, CountUnit.entries),
+              ),
         onTap: () => _open(SettingsDestination.trash),
       ),
       _Row(
         glyph: Glyph.info,
         color: SettingsColors.about,
-        title: '關於',
+        title: SettingsDestination.about.label,
         detail: [
-          if (appVersion.isNotEmpty) appVersion else '開發版',
+          if (appVersion.isNotEmpty) appVersion else AboutWords.devBuild,
           if (update?.newer != null)
-            '有新版'
+            AboutWords.newer
           else if (update?.upToDate ?? false)
-            '最新',
+            AboutWords.newest,
         ].join(' · '),
         onTap: () => _open(SettingsDestination.about),
       ),
@@ -280,7 +288,7 @@ class SettingsPage extends StatelessWidget {
       if (preferences?.dailyNudge ?? false) 1,
       if (calendar) 1,
     ].length;
-    return on == 0 ? '都沒開' : '$on 種開著';
+    return on == 0 ? SettingsWords.noReminders : SettingsWords.remindersOn(on);
   }
 
   List<Widget> _page(BuildContext context, SettingsDestination part) {
@@ -375,7 +383,7 @@ class _Row extends StatelessWidget {
       key: Keys.tool(title),
       color: color,
       onTap: onTap,
-      label: '$title，$detail',
+      label: SettingsWords.cardLabel(title, detail),
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
         Space.s4,

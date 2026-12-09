@@ -139,7 +139,7 @@ class CardPage extends StatelessWidget {
             _extras(card),
             if (card.plans.isNotEmpty) ..._plans(card),
             ..._unbilled(card),
-            const SectionTitle(CardWords.settings),
+            const SectionTitle(Words.settings),
             _settings(card),
           ],
         );
@@ -187,7 +187,7 @@ class CardPage extends StatelessWidget {
         Expanded(
           child: looks.action(
             icon: Glyph.add,
-            label: CardWords.record,
+            label: Words.record,
             onTap: () =>
                 nav.compose(type: EntryType.expense, draft: card.spending),
           ),
@@ -198,7 +198,7 @@ class CardPage extends StatelessWidget {
           Expanded(
             child: looks.action(
               icon: Glyph.calculator,
-              label: CardWords.reconcile,
+              label: Words.reconcile,
               onTap: () => page.edits.reconcile(context, card.card.id),
             ),
           ),

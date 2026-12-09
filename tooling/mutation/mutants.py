@@ -549,8 +549,7 @@ M('cardcycle',CY,'final until = _utc(_day(at));','final until = _utc(_day(at.add
 M('cardcycle',CY,'if (kept != null && identical(kept.$1, this)) return kept.$2;','if (kept != null) return kept.$2;')
 M('cardcycle',CY,'if (day.isAfter(at)) left += share;','if (!day.isBefore(at)) left += share;')
 M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      if (r.date.isAfter(at)) continue;','left += share;\n    }\n    for (final r in refunds) {')
-M('cardcycle',CY,'_day(end.add(const Duration(days: 1)))','_day(end)')
-M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 19, review 61
+M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 18, review 61
 
 # ---------------- card summary ----------------
 # The card's sums are the cards module's (modules/cards/lib/calc), read

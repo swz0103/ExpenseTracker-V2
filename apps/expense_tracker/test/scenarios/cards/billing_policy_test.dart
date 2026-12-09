@@ -92,12 +92,12 @@ void main() {
           final end = card.closingOn(day);
           final (start, due) = card.cycleEnding(end);
           expect(policy.closedBy(card, day), (start, end, due));
-          // The statement after a close is the one that ends at the next.
+          // The statement after a close starts the day after it.
           final next = policy.statementOf(
             card,
             end.add(const Duration(days: 1)),
           );
-          expect(next.$2, card.closeAfter(end));
+          expect(next.$1, end.add(const Duration(days: 1)));
           // A day is in the statement closing on or after it.
           final (from, to, _) = policy.statementOf(card, day);
           expect(!day.isBefore(from) && !day.isAfter(to), isTrue);

@@ -128,7 +128,7 @@ class MorePage extends StatelessWidget {
         ToolButton(
           glyph: Glyph.gear,
           color: ToolColors.settings,
-          label: '設定',
+          label: Words.settings,
           detail: '備份、提醒',
           onTap: () => nav.open(AppRoutes.settings),
         ),

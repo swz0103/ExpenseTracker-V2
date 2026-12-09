@@ -72,14 +72,14 @@ class AboutSection extends StatelessWidget {
   /// The figures, then each problem kept, as text to copy or download.
   static String get _report => [
     for (final (name, figure) in PerformanceMonitor.instance.report)
-      '$name：$figure',
+      AboutWords.reportLine(name, figure),
     '',
     ErrorLog.instance.text,
   ].join('\n');
 
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: _report));
-    if (context.mounted) showNote(context, '已複製診斷紀錄');
+    if (context.mounted) showNote(context, AboutWords.copied);
   }
 
   Future<void> _export(BuildContext context) async {
@@ -90,11 +90,11 @@ class AboutSection extends StatelessWidget {
         diagnosticsReportName,
         _report,
       );
-      if (context.mounted && saved) showNote(context, '已下載診斷紀錄');
+      if (context.mounted && saved) showNote(context, AboutWords.downloaded);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.logExport, error, stack);
       if (context.mounted) {
-        showNote(context, problemNote('下載失敗', error));
+        showNote(context, problemNote(AboutWords.downloadFailed, error));
       }
     }
   }
@@ -109,7 +109,7 @@ class AboutSection extends StatelessWidget {
     );
     if (!ok) return;
     ledger.resetTo(sample());
-    if (context.mounted) showNote(context, '已重設範例資料');
+    if (context.mounted) showNote(context, AboutWords.sampleResetDone);
   }
 
   void _diagnostics(BuildContext context) {
@@ -152,14 +152,14 @@ class AboutSection extends StatelessWidget {
       (context) => CenterPanel(
         glyph: Glyph.bolt,
         color: color,
-        title: '診斷',
+        title: AboutWords.diagnostics,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CardGrid(columns: 3, gap: 8, [
-              figure('載入', figures.load),
-              figure('影格', figures.frame),
-              figure('錯誤', '${ErrorLog.instance.count}'),
+              figure(AboutWords.load, figures.load),
+              figure(AboutWords.frame, figures.frame),
+              figure(AboutWords.errors, '${ErrorLog.instance.count}'),
             ]),
             const SizedBox(height: Space.s2),
             Text(buildLabel, style: mutedSmall),
@@ -171,8 +171,12 @@ class AboutSection extends StatelessWidget {
           ],
         ),
         actions: [
-          PanelButton('複製', onTap: () => _copy(context)),
-          PanelButton('下載', color: color, onTap: () => _export(context)),
+          PanelButton(AboutWords.copy, onTap: () => _copy(context)),
+          PanelButton(
+            AboutWords.download,
+            color: color,
+            onTap: () => _export(context),
+          ),
         ],
       ),
     );
@@ -202,15 +206,15 @@ class AboutSection extends StatelessWidget {
                   topic: AboutTopics.updates,
                   glyph: Glyph.reset,
                   color: SettingsColors.main,
-                  title: '自動檢查新版本',
+                  title: AboutWords.updates,
                   // It looks and tells; installing is always the person's
                   // own choice (Android lets no app from outside the store
                   // update itself).
-                  detail: '有新版會通知你，按了才更新',
+                  detail: AboutWords.updatesDetail,
                   trailing: TickSwitch(
                     value: preferences.updateChecks,
                     color: SettingsColors.main,
-                    label: '自動檢查新版本',
+                    label: AboutWords.updates,
                     onChanged: (on) => preferences.update(updateChecks: on),
                   ),
                   onTap: () => preferences.update(
@@ -221,7 +225,7 @@ class AboutSection extends StatelessWidget {
                 topic: AboutTopics.diagnostics,
                 glyph: Glyph.bolt,
                 color: SettingsColors.about,
-                title: '診斷',
+                title: AboutWords.diagnostics,
                 onTap: () => _diagnostics(context),
               ),
             ],
@@ -234,7 +238,7 @@ class AboutSection extends StatelessWidget {
             Findable(
               topic: AboutTopics.sampleReset,
               child: PanelButton(
-                '重設範例資料',
+                AboutWords.sampleReset,
                 onTap: () => _reset(context, sample),
               ),
             ),
@@ -404,7 +408,7 @@ class _VersionCardState extends State<_VersionCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  appVersion.isEmpty ? '開發版' : appVersion,
+                  appVersion.isEmpty ? AboutWords.devBuild : appVersion,
                   style: const TextStyle(
                     fontSize: TextSize.figure,
                     fontWeight: FontWeight.w800,
@@ -445,7 +449,7 @@ class _VersionCardState extends State<_VersionCard> {
                 radius: Radii.large,
               ),
               child: const Text(
-                '更新',
+                UpdateMessages.install,
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -462,9 +466,9 @@ const appCommit = String.fromEnvironment('APP_COMMIT');
 
 /// This build as 關於 says it.
 String get buildLabel => appVersion.isEmpty
-    ? '開發版'
+    ? AboutWords.devBuild
     : [
         appVersion,
-        if (currentBuild > 0) '第 $currentBuild 版',
+        if (currentBuild > 0) AboutWords.buildNumber(currentBuild),
         if (appCommit.isNotEmpty) appCommit,
       ].join(' · ');

@@ -480,7 +480,7 @@ class _BottomBar extends StatelessWidget {
 
   /// 記一筆: the round accent button in the middle of the bar.
   Widget _record() => Tooltip(
-    message: '記一筆',
+    message: Words.record,
     child: Pressable(
       depth: 0.9,
       child: DecoratedBox(
