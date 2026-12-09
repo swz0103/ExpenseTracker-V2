@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_drive.dart';
 import '../support/fake_folder.dart';
+import '../support/places.dart';
 
 void main() {
   late BackupSettings backup;
@@ -60,7 +61,7 @@ void main() {
       'backup settings', (tester) async {
     await show(tester, with_: phone);
     expect(find.text(BackupWords.nudgeTitle), findsOneWidget);
-    await tester.tap(find.text(BackupWords.nudgeTitle));
+    await go(tester, [BackupWords.nudgeTitle]);
     expect(opened, 1);
   });
 

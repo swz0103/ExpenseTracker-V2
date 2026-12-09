@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/places.dart';
+
 void main() {
   Future<void> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 1600);
@@ -34,7 +36,7 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await tester.tap(find.text(LicenseWords.title));
+    await go(tester, [LicenseWords.title]);
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
     expect(find.text(LicenseWords.legalese), findsOneWidget);
@@ -54,7 +56,7 @@ void main() {
       },
     );
     await open(tester);
-    await tester.tap(find.text(PrivacyWords.title));
+    await go(tester, [PrivacyWords.title]);
     await tester.pumpAndSettle();
     for (final (heading, lines) in PrivacyWords.sections) {
       expect(find.text(heading), findsOneWidget);
@@ -63,7 +65,7 @@ void main() {
       }
     }
     expect(find.text(PrivacyWords.policyUrl), findsOneWidget);
-    await tester.tap(find.text(PrivacyWords.copyLink));
+    await go(tester, [PrivacyWords.copyLink]);
     await tester.pump();
     expect(copied, PrivacyWords.policyUrl);
   });
