@@ -6,6 +6,6 @@
 
 Additional permission under GNU GPL version 3 section 7:
 
-> If you modify this Program, or any covered work, by linking or combining it with Google Play Services libraries, or other non-free libraries of the Android platform (or a modified version of those libraries), containing parts covered by the terms of their own licenses, the licensors of this Program grant you additional permission to convey the resulting work. Corresponding Source for a non-source form of such a combination shall not include the source code for the parts of those libraries used as well as that of the covered work.
+> If you modify this Program, or any covered work, by linking or combining it with Google Play Services libraries, or other non-free libraries of the Android platform (or a modified version of those libraries), containing parts covered by the terms of their own licenses, the licensors of this Program grant you additional permission to convey the resulting work. Corresponding Source for a non-source form of such a combination shall include the source code of the covered work; it need not include the source code for the parts of those libraries used.
 
 目前用到的這類程式庫：`play-services-auth`（Google 雲端硬碟登入）、`play-services-code-scanner`（電子發票 QR 掃描）、`play-services-base`。

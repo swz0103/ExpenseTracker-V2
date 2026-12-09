@@ -105,9 +105,10 @@ class FolderHandler(private val activity: FragmentActivity) : ChannelHandler {
                 if (tree == null || path == null || name == null) {
                     result.error("bad-arguments", "uri, path and name are required", null)
                 } else {
+                    // The new file's id: the folder may name it apart
+                    // from one of the same name (review 119).
                     background(result) {
                         FolderFiles.write(activity.contentResolver, tree, File(path), name)
-                        null
                     }
                 }
             }

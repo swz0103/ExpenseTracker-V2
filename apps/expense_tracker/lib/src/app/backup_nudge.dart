@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+
+import 'package:design/design_system.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/settings_colors.dart';
+import 'package:design/sizes.dart';
+import 'package:design/spacing.dart';
+
+import '../core/messages/backup_messages.dart';
+import '../features/backup/model/backup_settings.dart';
+import '../features/backup/model/drive_sync.dart';
+import '../features/backup/model/phone_backup.dart';
+import '../features/overview/model/overview_settings.dart';
+
+/// 總覽's reminder that no backup is on (UX-02): the ledger is only on
+/// this phone until Google Drive or a folder is chosen. A row as the
+/// cards falling due have, a tap opening 備份與還原 ([onOpen]) and a cross
+/// closing it for good; it goes by itself once either way is on. Not
+/// shown where the app cannot back up (the preview).
+class BackupNudge extends StatelessWidget {
+  const BackupNudge({
+    super.key,
+    required this.overview,
+    required this.onOpen,
+    this.backup,
+    this.drive,
+    this.phone,
+  });
+
+  /// Where the reminder being closed is kept.
+  final OverviewSettings overview;
+
+  /// What the two ways keep, followed so the reminder goes as one is on.
+  final BackupSettings? backup;
+  final DriveSync? drive;
+  final PhoneBackup? phone;
+  final VoidCallback onOpen;
+
+  /// Whether to remind: the app can back up, neither way is on, and the
+  /// reminder was not closed.
+  static bool due({
+    required bool closed,
+    DriveSync? drive,
+    PhoneBackup? phone,
+  }) =>
+      !closed &&
+      (drive != null || phone != null) &&
+      !(drive?.linked ?? false) &&
+      !(phone?.on ?? false);
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      overview.watch(const {OverviewTopic.backupNudge}),
+      ?backup?.watch(const {BackupTopic.phoneBackup, BackupTopic.driveBackup}),
+      ?drive,
+      ?phone,
+    ]),
+    builder: (context, _) {
+      if (!due(
+        closed: overview.backupNudgeClosed,
+        drive: drive,
+        phone: phone,
+      )) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.s3),
+        child: QuoteBoard([
+          QuoteRow(
+            key: const ValueKey('backup-nudge'),
+            lead: const SquareIcon(
+              Glyph.safe,
+              SettingsColors.warning,
+              size: IconTile.row,
+            ),
+            title: BackupWords.nudgeTitle,
+            detail: BackupWords.nudgeDetail,
+            onTap: onOpen,
+            trailing: IconButton(
+              tooltip: BackupWords.nudgeClose,
+              icon: const GlyphIcon(Glyph.close, size: 18),
+              onPressed: () => overview.update(backupNudgeClosed: true),
+            ),
+          ),
+        ]),
+      );
+    },
+  );
+}

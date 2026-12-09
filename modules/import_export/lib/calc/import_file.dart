@@ -12,6 +12,7 @@ import '../model/words.dart';
 import 'exchange_cells.dart';
 import 'import.dart';
 import 'import_lines.dart' show SpendingSigns, UntypedReading;
+import 'import_accounts.dart';
 import 'import_reader.dart';
 import 'invoices.dart';
 
@@ -270,11 +271,15 @@ Iterable<Import?> _importing(
   // (review 110, R110-6).
   var blank = 0;
   var blankNegative = 0;
+  // The accounts each line names, noted before any is read (review 118,
+  // R118-1, R118-2).
+  final found = ImportAccounts(book, fallback, chosen: accounts);
   // A step a line, as the reading below: one pass over a long file at
   // once would hold the screen (the import gate).
   for (final (line: _, cells: row) in rows.skip(1)) {
     yield null;
     String cell(ExchangeColumn column) => head.cell(row, column);
+    found.note(cell);
     final kind = ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind));
     final counted = switch (kind) {
       KindNamed(kind: LineKind.expense) => true,
@@ -307,7 +312,7 @@ Iterable<Import?> _importing(
     signs: spending == 0
         ? SpendingSigns.none
         : chosen ?? SpendingSigns.of(negative, spending),
-    chosen: accounts,
+    accounts: found,
   );
   for (final (:line, cells: row) in rows.skip(1)) {
     final problem = reader.read((column) => head.cell(row, column), line: line);

@@ -372,9 +372,27 @@ const importUntypedCautionWords = '這個檔案大多是負數，正數可能是
 
 /// What the preview asks of a name of the file that is more than one
 /// account of the book (COR-01): the [name], how many [lines] name it,
-/// and how many accounts it may be ([among]).
-String importAccountQuestionWords(String name, int lines, int among) =>
-    '檔案裡的「$name」（$lines 行）在帳本裡有 $among 個同名帳戶，要記到哪一個？';
+/// and how many accounts it may be ([among]); of the file's [place]th
+/// account of the name, where it has more than one the book has not by
+/// their ids (review 118, R118-2), which that is.
+String importAccountQuestionWords(
+  String name,
+  int lines,
+  int among, {
+  int? place,
+}) => place == null
+    ? '檔案裡的「$name」（$lines 行）在帳本裡有 $among 個同名帳戶，要記到哪一個？'
+    : '檔案裡有不只一個「$name」帳戶，第 $place 個（$lines 行）要記到哪一個？';
+
+/// The offer to add an account of [name] for such a name, in place of
+/// one of the book's (review 118, R118-2).
+String importAccountAddWords(String name) => '新增一個「$name」帳戶';
+
+/// Why a transfer is left out whose two ends were found the one account
+/// [name] (review 118, R118-2): two of the file's accounts were said to
+/// be one of the book's, or a line moves money into its own account.
+String importSameAccountWords(String name) =>
+    '轉出與轉入都是「$name」這個帳戶，這筆轉帳沒有匯入；同名帳戶請選不同的帳戶';
 
 /// One account offered for such a name: its [name], the [currency] it is
 /// kept in, whether [archived], and, where another is all these too, its
@@ -391,9 +409,12 @@ String importAccountChoiceWords(
   if (place != null) '第 $place 個',
 ].join('・');
 
-/// What was chosen for such a name, and the offer to choose again.
-String importAccountChosenWords(String name, String account) =>
-    '檔案裡的「$name」記到：$account';
+/// What was chosen for such a name, the file's [place]th of it where it
+/// has more than one, and the offer to choose again.
+String importAccountChosenWords(String name, String account, {int? place}) =>
+    place == null
+    ? '檔案裡的「$name」記到：$account'
+    : '檔案裡第 $place 個「$name」記到：$account';
 const importAccountAgainWords = '重選';
 
 /// The import's button while such a name waits: why.

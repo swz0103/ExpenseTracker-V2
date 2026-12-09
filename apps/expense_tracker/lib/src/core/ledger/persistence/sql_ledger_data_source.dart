@@ -12,7 +12,6 @@ import 'dart:io' show Platform;
 import 'dart:isolate';
 
 import 'package:core/app_core.dart';
-import 'package:core/constants/retention.dart';
 import 'package:core/foundation_values.dart';
 import 'package:core/money/amount_parser.dart' show parseDecimal;
 import 'package:core/time/work_slice.dart';
@@ -27,7 +26,7 @@ import 'package:storage/storage.dart';
 import 'book_migrations.dart';
 import 'book_opening.dart';
 import 'market_rows.dart';
-import 'damage_report.dart';
+import 'journal_faults.dart';
 import 'journal_keeper.dart';
 import '../journal/module_registry.dart';
 import 'journal_rebuild.dart';
@@ -42,6 +41,7 @@ import 'quarantine.dart';
 import 'rate_board_note.dart';
 import 'record_version.dart';
 import 'upgrade_backup.dart';
+import 'trash_clock_kept.dart';
 import 'codec/record_json.dart';
 import 'codec/book_settings_json.dart';
 import 'codec/record_shape.dart';
@@ -56,7 +56,7 @@ const _market = marketShelf;
 
 /// When each record was deleted, by `collection/id`, so a deletion can be
 /// told from a record never kept (for a later sync); dropped when the id
-/// is kept again, and once [trashRetention] has passed. Nothing reads them
+/// is kept again, and once the trash lets go of it (`trashRetention`). Nothing reads them
 /// but a backup's check.
 const _gone = goneShelf;
 
@@ -136,34 +136,24 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     busy: () => _store.busyApart,
     quiet: _quiet,
     postApart: _postJournalApart,
-    fault: _journalFault,
+    fault: journalFaults.call,
     modules: _modules,
   );
 
-  /// Told when a page of the journal's tables is found damaged (D102):
-  /// the connection is of no more use, and the database is to be made
-  /// again from its records. Answers whether the report was acted on;
-  /// once it was, it is not told again this session ([DamageReport]).
-  Future<bool> Function(Object error)? get onJournalDamaged =>
-      _journalDamage.tell;
-  set onJournalDamaged(Future<bool> Function(Object error)? tell) =>
-      _journalDamage.tell = tell;
-
-  final _journalDamage = DamageReport();
+  /// What a fault of the journal calls for: damage told (D102), the phone
+  /// found full told and the journal held this run (PRF-06).
+  final journalFaults = JournalFaults();
 
   /// Where each record taken away this run stood in the order kept, by
   /// `shelf/id`: put back by an undo ([WriteBatch.putBack]), it goes
   /// there again (D119), as an entry back from the trash does (D75).
   final _droppedAt = <String, int>{};
 
-  void _journalFault(Object error) {
-    if (EncryptedDatabase.damageIn(error)) _journalDamage(error);
-  }
-
   /// The whole journal posted afresh on a worker isolate (D51): from the
   /// records as kept, those set aside as the book opened left out, the
   /// mark of the records' revision kept last.
   Future<ReplayReport> _postJournalApart(List<Holding> start) async {
+    journalFaults.check();
     return _whenQuiet(
       () => _store.postApart(
         postingWork(
@@ -337,7 +327,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     // kept, and the person has not chosen to go on without it.
     if (await bringUp() case final no?) throw UpgradeHeld(no);
     final today = _today();
-    final trashFrom = today.subtract(trashRetention);
+    final trashClock = keptTrashClock(_store, _whenQuiet);
+    final trashFrom = trashClock.from(today);
     final Future<ReplayReport?>? posting;
     final DecodedBook book;
     OpeningWorked? worked;
@@ -388,6 +379,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       quoteDays: market.days,
       history: datedOfMarket(market),
       trash: book.trash,
+      trashClock: trashClock,
       receipts: book.receipts,
       drafts: book.drafts,
       broker: brokerSettingsKept(book.settings[brokerSettingId]),
@@ -462,7 +454,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
             books: books.sendPort,
             today: today,
             trashFrom: trashFrom,
-            rules: keepsJournal ? journalRules : null,
+            rules: keepsJournal && !journalFaults.held ? journalRules : null,
             // A second worker only where there is a core beside the
             // worker's: the screen's isolate only waits for the book
             // meanwhile.
@@ -478,7 +470,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         (book: final DecodedBook book, :final OpeningWorked worked) => (
           book: book,
           worked: worked,
-          posting: work.then((opened) => opened.posted),
+          // Its fault (a full phone, PRF-06) is the journal's, taken up
+          // once the store is free: never left unheard meanwhile.
+          posting: work.then((opened) => opened.posted)..ignore(),
         ),
         (
           book: final DecodedBook book,

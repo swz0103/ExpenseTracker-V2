@@ -12,7 +12,8 @@ import 'backup_rules.dart';
 /// Backups on the person's Google Drive: linked once with Google's
 /// sign-in, then sent by hand from the settings and daily by themselves
 /// when the ledger changed. Each carries the ledger, and the receipt
-/// photos only when asked ([photos]); the newest five are kept.
+/// photos only when asked ([photos]); the newest of the last days, weeks
+/// and months are kept (`BackupKeeping`).
 final class DriveSync extends ChangeNotifier {
   DriveSync(
     this._drive,
@@ -108,17 +109,19 @@ final class DriveSync extends ChangeNotifier {
   /// Sends a backup now, asking Google's screens when needed.
   Future<void> backUpNow() => _send(interactive: true);
 
-  /// Sends a backup when linked, the last one is older than [every] and
-  /// the ledger changed since, on Wi-Fi when it carries the photos; never
+  /// Sends a backup when linked and one is due ([BackupRules.due]: the
+  /// last one older than [every] and the ledger changed since, or noted
+  /// by a clock set wrong), on Wi-Fi when it carries the photos; never
   /// shows Google's screens. True when one was sent.
   Future<bool> backUpIfDue({Duration every = BackupRules.drive}) async {
     if (!linked || _busy) return false;
-    final last = backedUp;
-    if (last != null &&
-        (_clock().difference(last) < every ||
-            _preferences.driveRevision == _revision())) {
-      return false;
-    }
+    final due = BackupRules.due(
+      backedUp,
+      _clock(),
+      every: every,
+      changed: _preferences.driveRevision != _revision(),
+    );
+    if (!due) return false;
     final unmetered = _unmetered;
     if (photos &&
         _preferences.photosOnWifi &&
