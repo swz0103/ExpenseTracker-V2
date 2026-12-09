@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'src/features/backup/model/file_cleanup.dart';
 import 'src/app/bootstrap.dart';
+import 'src/app/bundled_licenses.dart';
 import 'src/app/half_written.dart';
 import 'src/app/production_startup.dart';
 import 'src/app/first_screen.dart';
@@ -34,6 +35,8 @@ import 'src/core/platform/sensitive_clipboard.dart';
 /// a way out, never a blank app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 關於 › 開源授權 lists what Flutter does not find itself.
+  BundledLicenses.register();
   PerformanceMonitor.instance.watchFrames();
   // A fault nothing caught is kept with its stack; a release build tells
   // the person once, any other shows it to the developer. Before any

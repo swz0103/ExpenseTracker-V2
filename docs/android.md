@@ -8,7 +8,7 @@
 
 每次 main 有變更，`V2 integration validation` 跑完且全部通過後，`Android APK` 工作流程建置同一個 commit，發布在這個版號自己的 release `v<版號>`（`ExpenseTracker-<版號>.apk`，旁邊有 `update.json` 與測試帳本 `test-ledger.etbk`），並標成 GitHub 的最新版；驗證每次 push 只跑一次（驗證進行中又有好幾次 push 時，GitHub 只留最新一次排隊，中間的 commit 不會各自驗證與發布）。PR 與手動執行只檢查能否建置。
 
-工作流程分成四個工作：`play` 另外建置給 Google Play 的 `play` 版（App Bundle，不上傳到任何地方），確認它的清單沒有 `REQUEST_INSTALL_PACKAGES`、程式裡沒有自我更新的程式碼，`publish` 也要等它通過；`build` 只有讀取權限、看不到簽章 Secrets，建置 `sideload` 版的 APK（沒有金鑰，要明確加 `-PallowDebugSignedRelease=true` 才會用 debug 金鑰簽署，否則 release 建置會失敗）並存下；`sign` 只在驗證過的 main 執行，簽章金鑰放在 GitHub Environment `release-signing` 的 Secrets（需審核才能使用），不取出程式碼，用 `apksigner` 換上正式簽章、確認不是 debug 金鑰並寫出 `update.json`；`publish` 是唯一能寫 release 的工作。`publish` 有自己的 concurrency 群組且不取消進行中的執行，所以之後完成的驗證（即使失敗或略過）或建置都不會把它中途打斷；main 的建置也依序排隊，發布順序與 commit 順序一致。`publish` 先打標籤 `v<版號>`（打了就不移動，也不刪除），再建立這個版號的 release：先建成草稿，三個檔案都上傳後才公開並標成最新版，所以沒有人（包括 App）會看到缺安裝檔的 release；說明列出 `whats_new.txt` 的每一行與 APK 的 SHA-256。會發布的 PR 都要升版（ADR-0011），所以同一個版號只發布一次；重跑時發現這個版號已有 APK 就不再動它。舊版的 release 與標籤都保留，新版出問題時可以退回前一版；App 讀 `releases/latest`，任何舊版手機都找得到最新的那一版。各版寫出的帳本與備份樣本留在 repo 的 `test/fixtures/books`，不靠標籤。PR 的建置有新 push 時會取消舊的。每次建置都檢查 16 KB 分頁對齊。版本名稱取自 `pubspec.yaml`，版本號（versionCode）用工作流程的執行次數，所以新版一定能蓋過舊版安裝；兩者與 commit 也以 `--dart-define`（`APP_VERSION`、`APP_BUILD`、`APP_COMMIT`）傳進 App，顯示在「設定 › 關於」。
+工作流程分成四個工作：`play` 另外建置給 Google Play 的 `play` 版（App Bundle，不上傳到任何地方），確認它的清單沒有 `REQUEST_INSTALL_PACKAGES`、程式裡沒有自我更新的程式碼，`publish` 也要等它通過；`build` 只有讀取權限、看不到簽章 Secrets，建置 `sideload` 版的 APK（沒有金鑰，要明確加 `-PallowDebugSignedRelease=true` 才會用 debug 金鑰簽署，否則 release 建置會失敗）並存下；`sign` 只在驗證過的 main 執行，簽章金鑰放在 GitHub Environment `release-signing` 的 Secrets（需審核才能使用），不取出程式碼，用 `apksigner` 換上正式簽章、確認不是 debug 金鑰並寫出 `update.json`；`publish` 是唯一能寫 release 的工作。`publish` 有自己的 concurrency 群組且不取消進行中的執行，所以之後完成的驗證（即使失敗或略過）或建置都不會把它中途打斷；main 的建置也依序排隊，發布順序與 commit 順序一致。`publish` 先打標籤 `v<版號>`（打了就不移動，也不刪除），再建立這個版號的 release：先建成草稿，三個檔案都上傳後才公開並標成最新版，所以沒有人（包括 App）會看到缺安裝檔的 release；說明列出 `whats_new.txt` 的每一行與 APK 的 SHA-256。會發布的 PR 都要升版（ADR-0011），所以同一個版號只發布一次；重跑時發現這個版號已有 APK 就不再動它。GitHub 上保留最近 5 個 release（依版號，各自連同 APK），新版出問題時可以退回前幾版；更早的 release 在發布後由 `publish` 的最後一步刪掉，標籤都保留（保留幾個是那一步的 `KEEP`）。App 讀 `releases/latest`，任何舊版手機都找得到最新的那一版。各版寫出的帳本與備份樣本留在 repo 的 `test/fixtures/books`，不靠標籤。PR 的建置有新 push 時會取消舊的。每次建置都檢查 16 KB 分頁對齊。版本名稱取自 `pubspec.yaml`，版本號（versionCode）是 `BUILD_BASE`（`android.yml` 開頭，目前 10000）加上工作流程的執行次數（run number）。run number 只在同一個工作流程檔內遞增，工作流程改名、重建或 repo 搬家都會從 1 重算，所以加上基數，並由 `build` 的第一步「The build number is above the latest release's」讀最新 release 的 `update.json`：新的版本號不大於它時，main 的建置直接失敗（PR 與手動執行只警告），不會發出手機會拒裝的版本；遇到時把 `BUILD_BASE` 再加 10000。0.22.0 以前直接用 run number（0.22.0 是 478），基數讓之後的每一版都比它大；兩者與 commit 也以 `--dart-define`（`APP_VERSION`、`APP_BUILD`、`APP_COMMIT`）傳進 App，顯示在「設定 › 關於」。
 
 APK 只含 arm64（現行手機都是），約 28 MB：CI 用 `--target-platform android-arm64` 建置，`build.gradle.kts` 的 release 也只收 `arm64-v8a`（debug 與 profile 不限，模擬器才能跑 x86_64）。除錯符號不放進安裝檔，每次建置另存成工作流程的 artifact `symbols-<commit>`（保留 90 天），用 `flutter symbolize` 還原當機堆疊。中文字型是 Noto Sans TC 的 Regular 與 Bold（見 App 的 README）。main 的安裝檔一定用正式金鑰簽章：缺 Secrets 時工作流程直接失敗，不會發出無法覆蓋安裝的版本。正式金鑰只在 `sign` 工作裡寫出（簽完即刪除），建置過程（Gradle 外掛與套件的程式）碰不到它；PR 與手動執行一律用 debug 金鑰。debug 簽章的安裝檔只供試用，不能覆蓋正式版。除錯符號的 artifact 以實際建置的 commit 命名：main 是驗證過的 commit，PR 是 GitHub 測試用的合併 commit。
 
@@ -50,15 +50,19 @@ APK 只含 arm64（現行手機都是），約 28 MB：CI 用 `--target-platform
 
 ## App 內更新
 
-每次發布時，`android.yml` 在 APK 旁邊放 `update.json`（`build` 為 workflow 的 run number，與 App 的 `APP_BUILD` 相同；另有 `version`、`commit`、`sha256`、`size`，以及 `notes`：`apps/expense_tracker/whats_new.txt` 的每一行，App 更新前在浮窗裡列出），release 在檔案都上傳後才公開，所以它說的版本一定下載得到。App（`lib/src/features/settings/model/app_update.dart`）從 `github.com/swz0103/ExpenseTracker-V2/releases/latest/download/update.json` 讀最新版的資訊（repo 是公開的，不需登入），再到那個版號的 release 下載 `v<版號>/ExpenseTracker-<版號>.apk`；背景的 `UpdateWorker.kt` 也讀同一個 `update.json`，下載到快取 `updates/`（啟動時清掉），`UpdateHandler.kt` 先核對（`UpdateGate.kt`）：大小不超過 150 MiB（`maxApkBytes`，Dart 端也在下載時擋）、SHA-256、APK 內的套件名等於本 App、版本碼嚴格大於已安裝的、簽章憑證的 SHA-256 與正在執行的 App 相同，任何一項不符就刪掉檔案不安裝，通過才以 `FileProvider` 交給系統安裝程式（`REQUEST_INSTALL_PACKAGES`；Android 8 以上第一次會開「安裝不明應用程式」設定）。Android 只在簽章相同時才覆蓋安裝，資料保留；側載的 App 不能在背景自動更新，每次都要使用者確認。
+每次發布時，`android.yml` 在 APK 旁邊放 `update.json`（`build` 為版本號 `BUILD_BASE` + run number，與 App 的 `APP_BUILD`、APK 的 versionCode 相同；另有 `version`、`commit`、`sha256`、`size`，以及 `notes`：`apps/expense_tracker/whats_new.txt` 的每一行，App 更新前在浮窗裡列出），release 在檔案都上傳後才公開，所以它說的版本一定下載得到。App（`lib/src/features/settings/model/app_update.dart`）從 `github.com/swz0103/ExpenseTracker-V2/releases/latest/download/update.json` 讀最新版的資訊（repo 是公開的，不需登入），再到那個版號的 release 下載 `v<版號>/ExpenseTracker-<版號>.apk`；背景的 `UpdateWorker.kt` 也讀同一個 `update.json`，下載到快取 `updates/`（啟動時清掉），`UpdateHandler.kt` 先核對（`UpdateGate.kt`）：大小不超過 150 MiB（`maxApkBytes`，Dart 端也在下載時擋）、SHA-256、APK 內的套件名等於本 App、版本碼嚴格大於已安裝的、簽章憑證的 SHA-256 與正在執行的 App 相同，任何一項不符就刪掉檔案不安裝，通過才以 `FileProvider` 交給系統安裝程式（`REQUEST_INSTALL_PACKAGES`；Android 8 以上第一次會開「安裝不明應用程式」設定）。Android 只在簽章相同時才覆蓋安裝，資料保留；側載的 App 不能在背景自動更新，每次都要使用者確認。
+
+退回舊版：從 GitHub Releases 下載保留的前幾版 APK（簽章相同）。Android 不讓版本號較低的 APK 直接蓋過較新的，所以要先在 App 內備份（雲端硬碟或資料夾），解除安裝（會刪掉手機上的帳本），裝舊版，再從歡迎頁「還原備份」。新版寫出的備份，舊版不一定讀得懂；舊版本身留下的備份才確定能還原。
 
 ### 兩個建置版本
 
-Android 有兩個 product flavor（`android/app/build.gradle.kts`，`pubspec.yaml` 的 `default-flavor` 是 `sideload`）：`sideload` 是發布在 GitHub Releases 的版本，有上面的自我更新；`play` 是預留給 Google Play 的版本（還沒上架，套件名目前相同），政策不允許 App 用 Play 以外的方式更新自己，所以它沒有 `REQUEST_INSTALL_PACKAGES`、沒有 `UpdateHandler`／`UpdateWorker`（`src/play` 只有空的 `SelfUpdate`）、沒有 `updates/` 的 FileProvider 路徑，也不會連網檢查更新，「關於」看不到更新的介面。Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷這件事。
+Android 有兩個 product flavor（`android/app/build.gradle.kts`，`pubspec.yaml` 的 `default-flavor` 是 `sideload`）：`sideload` 是發布在 GitHub Releases 的版本，有上面的自我更新；`play` 是預留給 Google Play 的版本（還沒上架，套件名目前相同；上架前要做的事見「上架 Google Play 前」），政策不允許 App 用 Play 以外的方式更新自己，所以它沒有 `REQUEST_INSTALL_PACKAGES`、沒有 `UpdateHandler`／`UpdateWorker`（`src/play` 只有空的 `SelfUpdate`）、沒有 `updates/` 的 FileProvider 路徑，也不會連網檢查更新，「關於」看不到更新的介面。Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷這件事。
 
 `compileSdk`、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不再跟著 Flutter 預設浮動。沒有 `android/key.properties` 時，release 的 APK 與 Bundle 建置會失敗並說明原因；要建 debug 簽章的 release（CI 就是，之後由 `sign` 換簽章）要明確加 `-PallowDebugSignedRelease=true`。
 
 Android 函式庫的版本鎖在 Gradle lockfile（`android/app/gradle.lockfile` 與 buildscript 的 lockfile，CI-1，做法寫在 `build.gradle.kts`）。lockfile 由 `gradle-locks.yml` 產生：改到 Android 建置、App 的 `pubspec.lock` 或任何工作流程的 PR 都會自動跑，也可以手動執行；它把新的 lockfile 存成 artifact，與已提交的不同就失敗，下載後解壓到 `apps/expense_tracker/android` 再提交。Flutter 引擎本身（`io.flutter:*`）不鎖，但它的 Android embedding 帶進來的函式庫（`androidx.window`、`androidx.fragment` 等）有鎖，所以升級 Flutter（各工作流程的 `flutter-version`，必須全部相同，由 `tooling/architecture_checks/test/flutter_pin_test.dart` 檢查）也要一起更新 lockfile。
+
+lockfile 也是「開源授權」頁的清單來源（`lib/src/app/bundled_licenses.dart`）：Flutter 只自動列出 Dart 套件的授權，SQLCipher、OpenSSL、SQLite、字型與 Android 函式庫的授權全文放在 `assets/licenses/`，由 App 啟動時以 `LicenseRegistry.addLicense` 註冊。`test/app/bundled_licenses_test.dart` 逐行讀 lockfile 的 release 依賴：新加的函式庫沒有對應的授權就失敗；Google 的函式庫（Play 服務、ML Kit 等）內含的開源元件授權由 `tool/google_notices.py` 從 AAR 讀出、寫成 `assets/licenses/google-third-party.json`，這些函式庫的版本一變，測試會要求重跑它（`python3 tool/google_notices.py`，在 `apps/expense_tracker`）。CI 的 `build` 也確認 APK 裡有這些檔案。
 
 ## 桌面小工具
 
@@ -120,6 +124,21 @@ Release 版經 R8 縮減：WorkManager 啟動時以名稱找 Room 產生的 `Wor
    ```
 
 4. Google 雲端硬碟登入用的 Android OAuth 用戶端要填發佈簽章的 SHA-1：`keytool -list -v -keystore ~/expense-tracker.jks -alias expense-tracker`（設定步驟見上方「Google 雲端硬碟備份」）。
+
+## 上架 Google Play 前（預留，現在不啟用）
+
+現在只發布側載版；下面是上架 Google Play 時要做的事，已預留的設定都**預設關閉**，側載版的套件名 `io.github.swz0103.expensetracker`、簽章、`update.json` 更新流程與 CI 產出都不受影響（SEC-09）。
+
+1. **套件名**：Play 採用 Play App Signing，Google 用自己的金鑰簽 Play 版，和側載版的簽章不同；兩者套件名相同時，手機上互相無法覆蓋，使用者只能先解除安裝（帳本在 App 的私有資料夾，會一起刪掉）。`build.gradle.kts` 的 `play` flavor 已預留 `applicationIdSuffix`，只在明確加 `-PplayApplicationIdSuffix=.play` 時生效（例如 Play 版成為 `io.github.swz0103.expensetracker.play`，可與側載版並存，使用者用備份檔搬過去）。啟用前還要一起處理：
+   - `res/xml/shortcuts.xml` 的 `targetPackage` 寫死了套件名，Play 版要有自己的一份（放 `src/play/res/xml/shortcuts.xml`）。
+   - Google Cloud 的 Android OAuth 用戶端綁套件名與簽章 SHA-1：Play 版要另建一個，填新套件名與 Play Console「應用程式簽署」頁的 SHA-1（不是上傳金鑰的）。
+   - `android.yml` 的 `play` job 加上 `-PplayApplicationIdSuffix=.play`，並把檢查改成新套件名。
+2. **簽章的位置**：Play 版的上傳金鑰（upload key）與側載版的正式金鑰分開，不要重用 `ANDROID_PREVIEW_*`。做法比照 `sign`：新增 GitHub Environment `play-signing`（需審核、只限 main），放 `ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64`、`ANDROID_PLAY_UPLOAD_STORE_PASSWORD`、`ANDROID_PLAY_UPLOAD_KEY_ALIAS`、`ANDROID_PLAY_UPLOAD_KEY_PASSWORD`，由一個不取出程式碼的 `play-sign` job 用 `jarsigner` 簽 `play` job 產出的 `.aab` 再上傳。這些 Secrets 與 job 目前都不存在；`build.gradle.kts` 的 release 簽章仍只讀 `key.properties`。
+3. **精準鬧鐘的申報**：主清單宣告了 `SCHEDULE_EXACT_ALARM`（「準時提醒」，使用者在提醒設定開啟、並到系統設定允許後才用）。Google Play 只讓核心功能是鬧鐘或行事曆的 App 預設使用精準鬧鐘，其他 App 要在 Play Console 的「應用程式內容 › 敏感權限」申報用途，或不宣告。兩個選擇：
+   - 申報：用途寫「使用者自己開啟的卡費與定期扣款到期提醒，需在指定的分鐘響」；Android 14 起新安裝預設不允許，App 已會引導到系統設定，被拒時照樣用不精準的鬧鐘。
+   - 不宣告：在 `src/play/AndroidManifest.xml` 用 `tools:node="remove"` 拿掉 `SCHEDULE_EXACT_ALARM`；`Reminders.kt` 在 `canScheduleExactAlarms()` 為否時已改用 `setAndAllowWhileIdle`（不精準，Android 可能延後幾分鐘），「準時提醒」在 Play 版要隱藏或註明。
+   不論哪一種，`REQUEST_INSTALL_PACKAGES` 都不在 Play 版裡（`play` job 已檢查）。
+4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md](privacy.md) 的資料流表逐項填（開發者沒有伺服器；送到證交所等的股票代號、使用者開啟的雲端硬碟與日曆同步要依 Google 的定義判斷是否算「收集」或「分享」），隱私權政策網址填 `docs/privacy.md` 在 GitHub 的網址。
 
 ## 分支保護
 
