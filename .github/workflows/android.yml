@@ -37,6 +37,19 @@ on:
 permissions:
   contents: read
 
+env:
+  # The versionCode (Android's build number, update.json's `build`) is
+  # BUILD_BASE + this workflow's run number (SEC-06, TST-08). The run
+  # number counts runs of this one workflow file only: renaming or
+  # recreating the workflow, or moving the repository, starts it at 1
+  # again. The base keeps every build above 0.22.0's, the last published
+  # with the bare run number (build 478), and `build` refuses a build not
+  # above the latest release's, so a restarted count fails here instead
+  # of publishing an APK phones would refuse as not newer (UpdateGate.kt).
+  # When that happens, raise the base by 10000. Android accepts up to
+  # 2100000000.
+  BUILD_BASE: 10000
+
 # No workflow-level concurrency: every validation that completes starts a
 # run here, even a failed or skipped one, and a workflow-wide group would
 # let such a run cancel a publish half way. Each job sets its own group.
@@ -104,6 +117,45 @@ jobs:
           else
             echo '::notice::No Gradle lockfiles are committed yet: the Android dependencies are not checked. Run the Gradle locks workflow (gradle-locks.yml) and commit its artifact.'
           fi
+      - name: The build number is above the latest release's
+        # A build number not above the published one would be refused by
+        # every phone (UpdateGate.kt: NOT_NEWER), silently. Main fails
+        # here; a pull request or a manual run only warns. With no release
+        # yet (GitHub's 404) any number goes.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: ${{ github.event_name == 'workflow_run' }}
+        run: |
+          set -euo pipefail
+          build=$((BUILD_BASE + GITHUB_RUN_NUMBER))
+          echo "BUILD=$build" >> "$GITHUB_ENV"
+          problem() {
+            if [ "$MAIN" = true ]; then echo "::error::$1"; exit 1; fi
+            echo "::warning::$1"
+            exit 0
+          }
+          mkdir -p "$RUNNER_TEMP/latest"
+          if ! release="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" 2> "$RUNNER_TEMP/latest/error")"; then
+            if grep -q 'HTTP 404' "$RUNNER_TEMP/latest/error"; then
+              echo "No release yet: build $build."
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/latest/error" >&2
+            problem 'The latest release could not be read, so whether this build number is newer is not known. Re-run the job.'
+          fi
+          tag="$(jq -r .tag_name <<< "$release")"
+          if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern update.json \
+              --dir "$RUNNER_TEMP/latest" --clobber; then
+            problem "The latest release $tag's update.json could not be read."
+          fi
+          latest="$(jq -r '.build // empty' "$RUNNER_TEMP/latest/update.json")"
+          if ! [[ "$latest" =~ ^[0-9]+$ ]]; then
+            problem "The latest release $tag's update.json names no build ('$latest')."
+          fi
+          if (( build <= latest )); then
+            problem "Build $build (BUILD_BASE $BUILD_BASE + run $GITHUB_RUN_NUMBER) is not above $tag's build $latest: phones would refuse it. The run number restarted (the workflow renamed or recreated?): raise BUILD_BASE in android.yml."
+          fi
+          echo "Build $build is above $tag's build $latest."
       - name: Build the APK
         working-directory: apps/expense_tracker
         run: |
@@ -119,9 +171,9 @@ jobs:
           # debug-signed on purpose, and `sign` re-signs it.
           flutter build apk --release --flavor sideload \
             -PallowDebugSignedRelease=true \
-            --build-number=${{ github.run_number }} \
+            --build-number="$BUILD" \
             --dart-define=APP_VERSION="$version" \
-            --dart-define=APP_BUILD=${{ github.run_number }} \
+            --dart-define=APP_BUILD="$BUILD" \
             --dart-define=APP_COMMIT="${SOURCE_SHA:0:7}" \
             --target-platform android-arm64 \
             --split-debug-info="$RUNNER_TEMP/symbols"
@@ -136,7 +188,21 @@ jobs:
             echo '::error::The sideload APK lost REQUEST_INSTALL_PACKAGES: it could not update itself.'
             exit 1
           fi
+          # 設定 › 關於 › 開源授權 reads these (bundled_licenses.dart): the
+          # licenses of what Flutter's own list does not know, such as
+          # SQLCipher, OpenSSL and the fonts.
+          listed=$(unzip -l "$RUNNER_TEMP/ExpenseTracker.apk")
+          for notice in assets/licenses/SQLCipher.txt assets/licenses/Apache-2.0.txt \
+              assets/licenses/GPL-3.0.txt assets/licenses/google-third-party.json \
+              fonts/OFL-NotoSansTC.txt fonts/OFL-Nunito.txt; do
+            if ! grep -q "assets/flutter_assets/$notice\$" <<< "$listed"; then
+              echo "::error::The APK lacks $notice: 關於 › 開源授權 would miss a license."
+              exit 1
+            fi
+          done
           echo "$version" > "$RUNNER_TEMP/version.txt"
+          # The build number, for update.json (`sign`).
+          echo "$BUILD" > "$RUNNER_TEMP/build.txt"
           # What this version changes, shown before updating (whats_new.txt).
           cp whats_new.txt "$RUNNER_TEMP/whats_new.txt"
       - name: Make the test backup
@@ -222,6 +288,7 @@ jobs:
           path: |
             ${{ runner.temp }}/ExpenseTracker.apk
             ${{ runner.temp }}/version.txt
+            ${{ runner.temp }}/build.txt
             ${{ runner.temp }}/whats_new.txt
             ${{ runner.temp }}/test-ledger.etbk
           if-no-files-found: error
@@ -275,7 +342,7 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter build appbundle --release --flavor play \
             -PallowDebugSignedRelease=true \
-            --build-number=${{ github.run_number }} \
+            --build-number=$((BUILD_BASE + GITHUB_RUN_NUMBER)) \
             --target-platform android-arm64
       - name: The play flavor cannot update itself
         # No aapt2 on a bundle: the merged manifest Gradle made (text) and
@@ -370,11 +437,16 @@ jobs:
             exit 1
           fi
           "$tools/zipalign" -c -P 16 4 "$apk"
+          build="$(cat "$RUNNER_TEMP/apk/build.txt")"
+          if ! [[ "$build" =~ ^[0-9]+$ ]]; then
+            echo "::error::Not a build number: '$build'."
+            exit 1
+          fi
           # What the app reads to update itself (app_update.dart): this
           # build's number, its SHA-256 and size, and what it changes, a few
           # lines shown before updating; published beside the APK.
           jq -n \
-            --argjson build "${{ github.run_number }}" \
+            --argjson build "$build" \
             --arg version "$(cat "$RUNNER_TEMP/apk/version.txt")" \
             --arg commit "${SOURCE_SHA:0:7}" \
             --arg sha256 "$(sha256sum "$apk" | cut -d' ' -f1)" \
@@ -429,11 +501,11 @@ jobs:
           path: ${{ runner.temp }}/apk
       - name: Tag the version
         # The version gets a tag of its own, v<version>, on the first build
-        # published as it: the code behind the APK. It is never moved, and
-        # no release or tag is ever deleted: every version stays on the
-        # releases page, so a bad one can be rolled back to the one before
-        # (the app reads releases/latest, which is the newest). The
-        # books and backups each version writes are kept in the repository
+        # published as it: the code behind the APK. It is never moved nor
+        # deleted. The newest five releases stay with their APKs, so a bad
+        # version can be rolled back (the last step; the app reads
+        # releases/latest, which is the newest). The books and backups
+        # each version writes are kept in the repository
         # (test/fixtures/books, docs/adr/0010-data-that-lasts.md).
         env:
           GH_TOKEN: ${{ github.token }}
@@ -534,3 +606,25 @@ jobs:
           fi
           gh release edit "$tag" --repo "$repo" --draft=false "$mark" \
             --notes "$notes"
+      - name: Keep the newest five releases
+        # TST-06: the newest KEEP releases stay, each with its APK, so a
+        # version gone wrong can be rolled back to one before; older
+        # releases are deleted, their tags kept (the code behind each
+        # version). Newest by version number; the release marked the
+        # latest is never deleted, nor a draft (one being made).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: 5
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          latest="$(gh api "repos/$repo/releases/latest" --jq .tag_name)"
+          gh api --paginate "repos/$repo/releases" \
+            --jq '.[] | select(.draft | not) | .tag_name' |
+            grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r > "$RUNNER_TEMP/releases.txt" || true
+          tail -n +$((KEEP + 1)) "$RUNNER_TEMP/releases.txt" | while read -r old; do
+            if [ "$old" = "$latest" ]; then continue; fi
+            echo "Deleting the release $old (its tag stays)."
+            gh release delete "$old" --repo "$repo" --yes
+          done
+          echo "Kept: $(head -n "$KEEP" "$RUNNER_TEMP/releases.txt" | paste -sd ' ')"
