@@ -10,6 +10,7 @@ import 'package:domain/data_exchange.dart'
     show FileText, TextRead, TextUnreadable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ledger_accounts/model.dart' show Account;
 import 'package:ledger_entries/model.dart';
 
 import '../calc/import_file.dart';
@@ -649,6 +650,16 @@ class _ImportPageState extends State<ImportPage> {
         ],
       );
 
+  /// The account [id] as the preview shows it: one this import adds
+  /// ([Import.accounts]) is not in the book yet, which would stand a
+  /// bare id in NT\$ in for it.
+  Account _accountOf(String id) {
+    for (final a in _found?.accounts ?? const <Account>[]) {
+      if (a.id == id) return a;
+    }
+    return _book.account(id);
+  }
+
   Widget _row(Entry e, int i, {String? reason}) {
     final looks = widget.book.looks;
     final ticked = _ticked(i);
@@ -670,7 +681,7 @@ class _ImportPageState extends State<ImportPage> {
       title: [
         if (e.holding != null) e.holding!,
         if (e.to != null)
-          ImportPageWords.transferTo(_book.account(e.to!).name)
+          ImportPageWords.transferTo(_accountOf(e.to!).name)
         else if (e.merchant.isNotEmpty)
           e.merchant
         else
@@ -678,11 +689,8 @@ class _ImportPageState extends State<ImportPage> {
       ].join(' · '),
       detail: detail.isEmpty ? null : detail.join(' · '),
       trailing: RowFigure(
-        looks.entryAmount(e, currency: _book.account(e.account).currency),
-        spoken: looks.entrySpoken(
-          e,
-          currency: _book.account(e.account).currency,
-        ),
+        looks.entryAmount(e, currency: _accountOf(e.account).currency),
+        spoken: looks.entrySpoken(e, currency: _accountOf(e.account).currency),
         color: ticked ? looks.entryTone(e) : AppColors.faint,
       ),
     );
