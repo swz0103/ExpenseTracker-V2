@@ -6,6 +6,7 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/platform/bounded_https.dart';
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/diagnostics/error_steps.dart';
+import 'backup_keeping.dart';
 import 'backup_rules.dart';
 import '../../../core/diagnostics/app_fault.dart';
 
@@ -448,8 +449,8 @@ final class DriveBackup {
 
   /// Uploads [file] into the folder, marked as a backup of [ledger] and
   /// with the key [epoch] it was sealed with ([epochProperty]), then
-  /// moves that ledger's older backups beyond the newest [keep] to the
-  /// Drive trash. Backups of other ledgers, and those made before backups
+  /// moves that ledger's older backups beyond those kept ([BackupKeeping])
+  /// to the Drive trash. Backups of other ledgers, and those made before backups
   /// were marked, are never touched. Pruning is best effort: the upload
   /// stands even when it fails.
   Future<void> upload(
@@ -457,7 +458,6 @@ final class DriveBackup {
     required String ledger,
     int? epoch,
     bool interactive = true,
-    int keep = BackupRules.keep,
   }) async {
     final folder = await _folderId(interactive: interactive);
     final name = file.uri.pathSegments.last;
@@ -499,8 +499,11 @@ final class DriveBackup {
       file: file,
     );
     try {
+      // Newest first by Drive's own clock, never the phone's (COR-02).
       final kept = await list(interactive: interactive, ledger: ledger);
-      for (final old in kept.skip(keep)) {
+      for (final old in BackupKeeping.beyond([
+        for (final f in kept) (item: f, revision: 0, at: f.modified),
+      ], current: 0)) {
         await trash(old.id, interactive: interactive);
       }
     } on DriveException catch (error, stack) {

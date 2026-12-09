@@ -6,6 +6,7 @@ import 'backup_settings.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/time/app_clock.dart';
+import 'backup_keeping.dart';
 import 'backup_rules.dart';
 import '../../../core/diagnostics/app_fault.dart';
 
@@ -36,6 +37,21 @@ typedef FolderFile = ({String id, String name, DateTime modified});
 /// they are not a backup's start). `EncryptedBackupManager.head`.
 typedef BackupHead = ({int reach, int Function(List<int> leading) epochIn});
 
+/// How the ledger's revision a backup holds is read from its first bytes:
+/// how many to read, and the revision they name (throws when they are
+/// not a backup's start). `EncryptedBackupManager.facts`.
+typedef BackupFacts = ({int reach, int Function(List<int> leading) revisionIn});
+
+/// The backup just written into the phone's folder could not be read
+/// back as the one written (PRF-07): nothing older is let go for it, and
+/// it is written again at the next backup.
+final class FolderCopyUnread implements AppFault {
+  const FolderCopyUnread();
+
+  @override
+  String toString() => 'FolderCopyUnread';
+}
+
 /// A folder on the phone chosen once, which the app keeps writing into:
 /// Android's folder chooser and its documents API; a fake in tests.
 abstract interface class FolderPort {
@@ -62,8 +78,8 @@ abstract interface class FolderPort {
 /// Backups to a folder on the phone, such as one in Documents that the
 /// phone's own backup or a computer can copy: chosen once, then written
 /// daily or weekly when the ledger changed, each with the receipt photos.
-/// The newest [BackupRules.keep] are kept; the app only touches its own
-/// files there.
+/// The newest of the last days, weeks and months are kept
+/// ([BackupKeeping]); the app only touches its own files there.
 final class PhoneBackup extends ChangeNotifier {
   PhoneBackup(
     this._folder,
@@ -71,9 +87,16 @@ final class PhoneBackup extends ChangeNotifier {
     required this._withBackup,
     required this._revision,
     required String ledger,
+    this._facts,
     DateTime Function()? clock,
   }) : _mark = BackupRules.markOf(ledger),
        _clock = clock ?? AppClock.now;
+
+  /// How a backup in the folder tells the revision it holds: the one just
+  /// written is read back before an older one is let go, and the older
+  /// ones are told apart by it rather than by the phone's clock. None (as
+  /// in tests of other things): by the times in their names alone.
+  final BackupFacts? _facts;
 
   final FolderPort _folder;
   final BackupSettings _preferences;
@@ -146,13 +169,13 @@ final class PhoneBackup extends ChangeNotifier {
   /// kept in [problem] rather than thrown.
   Future<bool> backUpIfDue() async {
     if (!on || _busy) return false;
-    final last = backedUp;
-    final every = BackupRules.phoneEvery(daily: daily);
-    if (last != null &&
-        (_clock().difference(last) < every ||
-            _preferences.phoneRevision == _revision())) {
-      return false;
-    }
+    final due = BackupRules.due(
+      backedUp,
+      _clock(),
+      every: BackupRules.phoneEvery(daily: daily),
+      changed: _preferences.phoneRevision != _revision(),
+    );
+    if (!due) return false;
     try {
       await _write();
       return true;
@@ -182,10 +205,15 @@ final class PhoneBackup extends ChangeNotifier {
       _denied = false;
       final at = _clock();
       final revision = _revision();
-      await _withBackup((file) => _folder.write(uri, file, nameAt(at)));
+      final name = nameAt(at);
+      await _withBackup((file) => _folder.write(uri, file, name));
+      final ours = await _ours(uri);
+      if (!await _readsBack(uri, ours, name, revision)) {
+        throw const FolderCopyUnread();
+      }
       _preferences.phoneBackup(at, revision);
       _problem = null;
-      await _prune(uri);
+      await _prune(uri, ours, name, revision);
     } finally {
       _busy = false;
       notifyListeners();
@@ -246,13 +274,67 @@ final class PhoneBackup extends ChangeNotifier {
         file,
   ]..sort((a, b) => b.name.compareTo(a.name));
 
-  /// Deletes this ledger's backups beyond the newest [BackupRules.keep];
-  /// other files
-  /// in the folder, another ledger's backups among them, are never
-  /// touched.
-  Future<void> _prune(String uri) async {
-    final ours = await _ours(uri);
-    for (final old in ours.skip(BackupRules.keep)) {
+  /// Whether the backup just written as [name], among [ours], reads back
+  /// as one of [revision] (PRF-07); without [_facts], whether it is there.
+  Future<bool> _readsBack(
+    String uri,
+    List<FolderFile> ours,
+    String name,
+    int revision,
+  ) async {
+    final written = ours.where((f) => f.name == name).firstOrNull;
+    if (written == null) return false;
+    return _facts == null || await _revisionOf(uri, written) == revision;
+  }
+
+  /// The revision [file]'s header names; null when it cannot be read.
+  Future<int?> _revisionOf(String uri, FolderFile file) async {
+    final facts = _facts;
+    if (facts == null) return null;
+    try {
+      return facts.revisionIn(await _folder.head(uri, file.id, facts.reach));
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
+      return null;
+    }
+  }
+
+  /// When [file] was taken, by the time in its name; by when the folder
+  /// says it was written when its name has none.
+  DateTime _takenAt(FolderFile file) {
+    final start = BackupRules.phonePrefix(_mark).length;
+    final stamp = RegExp(r'^(\d{8})-(\d{4})')
+        .firstMatch(file.name.substring(start));
+    return switch (stamp) {
+      final s? => DateTime.tryParse('${s[1]}T${s[2]}') ?? file.modified,
+      null => file.modified,
+    };
+  }
+
+  /// Deletes this ledger's backups, [ours], beyond those kept
+  /// ([BackupKeeping]), never the one just written as [name] of
+  /// [revision]; other files in the folder, another ledger's backups
+  /// among them, are never touched.
+  Future<void> _prune(
+    String uri,
+    List<FolderFile> ours,
+    String name,
+    int revision,
+  ) async {
+    final seen = <KeptBackup<FolderFile>>[
+      for (final file in ours)
+        (
+          item: file,
+          revision: file.name == name ? revision : await _revisionOf(uri, file),
+          at: _takenAt(file),
+        ),
+    ];
+    final gone = BackupKeeping.beyond(
+      seen,
+      current: revision,
+      kept: (file) => file.name == name,
+    );
+    for (final old in gone) {
       await _folder.delete(uri, old.id);
     }
   }

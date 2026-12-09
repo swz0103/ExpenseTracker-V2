@@ -200,6 +200,9 @@ final class JournalKeeper {
         // mark not moved, so it is posted afresh at the next opening.
         if (error is! _Closed) {
           ErrorLog.instance.record(what, error, stack);
+          // Not the records' own now: nothing more is posted on it, nor
+          // its mark moved past what it lacks (PRF-06), until it opens.
+          _journal = null;
           _fault(error);
         }
       } finally {
@@ -520,7 +523,7 @@ final class JournalKeeper {
   Future<void> _check() async {
     final ledger = _ledger;
     final scope = _wanted;
-    if (ledger == null || scope == null) return;
+    if (ledger == null || scope == null || _journal == null) return;
     await ledger.settled;
     while (_blocked) {
       await _quiet();

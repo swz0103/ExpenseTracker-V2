@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 
 /**
@@ -51,8 +52,10 @@ internal object FolderFiles {
     }
 
     /**
-     * Copies [file] into [tree] as [name]; a copy [stopped] on the way
-     * ends with [BackgroundWork.Stopped], and the half copy is taken away.
+     * Copies [file] into [tree] as [name] and waits until it is on the
+     * disk where the folder lets it (PRF-07); the new file's id. A copy
+     * [stopped] on the way ends with [BackgroundWork.Stopped], and the
+     * half copy is taken away.
      */
     fun write(
         resolver: ContentResolver,
@@ -60,7 +63,7 @@ internal object FolderFiles {
         file: File,
         name: String,
         stopped: () -> Boolean = { false },
-    ) {
+    ): String {
         val folder = DocumentsContract.buildDocumentUriUsingTree(
             tree,
             DocumentsContract.getTreeDocumentId(tree),
@@ -84,12 +87,18 @@ internal object FolderFiles {
                         out.write(buffer, 0, read)
                     }
                 }
+                out.flush()
+                // A folder on the phone's own storage hands a file's own
+                // stream: on the disk before it is told written. Another
+                // (a cloud folder's) keeps its own copy and says when.
+                (out as? FileOutputStream)?.fd?.sync()
             }
         } catch (e: Exception) {
             // Half a backup is worse than none.
             DocumentsContract.deleteDocument(resolver, made)
             throw e
         }
+        return DocumentsContract.getDocumentId(made)
     }
 
     /**

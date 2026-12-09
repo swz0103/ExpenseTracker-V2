@@ -22,6 +22,10 @@ void main() {
   });
   tearDown(() => directory.deleteSync(recursive: true));
 
+  /// The phone's clock as the outbox reads it.
+  var now = DateTime.utc(2026, 10, 28, 9);
+  setUp(() => now = DateTime.utc(2026, 10, 28, 9));
+
   Outbox outbox({String ledger = 'ledger-one'}) => Outbox(
     directory,
     preferences,
@@ -35,7 +39,7 @@ void main() {
     revision: () => revision,
     ledger: ledger,
     schedule: ({required on}) async => scheduled.add(on),
-    clock: () => DateTime.utc(2026, 10, 28, 9),
+    clock: () => now,
   );
 
   Directory folder() => Outbox.folderOf(directory);
@@ -62,7 +66,7 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 2,
+      'v': 3,
       'file': '記帳本-1.etbk',
       'drivePhotos': false,
       'revision': 1,
@@ -71,7 +75,9 @@ void main() {
       'at': DateTime.utc(2026, 10, 28, 9).millisecondsSinceEpoch,
       // The rules the job follows; it keeps none of its own (review 32).
       'plan': {
-        'keep': 5,
+        'keepDays': 7,
+        'keepWeeks': 4,
+        'keepMonths': 6,
         'daily': 86400000, // 24 × 60 × 60 × 1000
         'weekly': 604800000, // 7 × 86,400,000
         'drive': 86400000,
@@ -100,8 +106,8 @@ void main() {
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
     expect(await box.prepare(), isFalse);
     expect(written, 1);
-    expect(ready()['v'], 2);
-    expect((ready()['plan']! as Map<String, Object?>)['keep'], 5);
+    expect(ready()['v'], 3);
+    expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
     expect(ready()['file'], '記帳本-1.etbk');
   });
 
@@ -137,11 +143,37 @@ void main() {
       },
       'problems': <String, Object?>{},
     });
+    now = DateTime.utc(2026, 10, 29);
     expect(box.collect(), isEmpty);
     expect(preferences.phoneBackedUp, at);
     expect(preferences.phoneRevision, 1);
     expect(preferences.driveBackedUp, at);
     expect(preferences.driveRevision, 1);
+  });
+
+  test('COR-02: a delivery the job noted while the clock was set a year on '
+      'is not taken once it is put right: it would hold the next backups '
+      'for that year', () async {
+    preferences
+      ..phoneFolderSet('content://tree/backups', name: '備份')
+      ..update(driveLinked: true)
+      ..phoneBackup(DateTime.utc(2026, 10, 27), 1)
+      ..driveBackup(DateTime.utc(2026, 10, 27), 1);
+    final box = outbox();
+    final ahead = DateTime.utc(2027, 10, 28).millisecondsSinceEpoch;
+    deliver({
+      'phone': {
+        'at': ahead,
+        'revision': 2,
+        'ledger': 'ledger-one',
+        'uri': 'content://tree/backups',
+      },
+      'drive': {'at': ahead, 'revision': 2, 'ledger': 'ledger-one'},
+    });
+    box.collect();
+    expect(preferences.phoneBackedUp, DateTime.utc(2026, 10, 27));
+    expect(preferences.driveBackedUp, DateTime.utc(2026, 10, 27));
+    expect(preferences.phoneRevision, 1);
   });
 
   test('the revision delivered, as a restore reads it: the highest of the '

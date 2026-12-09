@@ -578,7 +578,7 @@ final class EntryCommands {
   );
 
   /// [TrashCommands.expireTrash].
-  int expireTrash() => _trashed.expireTrash();
+  int expireTrash({DateTime? from}) => _trashed.expireTrash(from: from);
 
   /// [TrashCommands.discardTrashed].
   int discardTrashed(Iterable<Trashed> trashed) =>
