@@ -154,7 +154,10 @@ List<Place> reviewPlacesOn(Ledger Function() book) => [
         keys: ReviewKeys(),
         calendar: CalendarSync(FakeCalendars(), dir),
       );
-      await go(tester, taps);
+      // Scrolled to where needed: with large text a name takes more
+      // lines (A11Y-01), and an entry further down the list lies past
+      // the first screen.
+      await go(tester, taps, scroll: true);
     }),
 ];
 
@@ -171,7 +174,10 @@ List<Place> placesOn([Ledger Function()? book]) => [
         scaler: look.scaler,
         book: book?.call(),
       );
-      await go(tester, taps);
+      // Scrolled to where needed: with large text a name takes more
+      // lines (A11Y-01), and an entry further down the list lies past
+      // the first screen.
+      await go(tester, taps, scroll: true);
     }),
 ];
 
