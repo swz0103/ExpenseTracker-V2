@@ -205,10 +205,8 @@ class _DailySectionState extends State<DailySection> {
   Widget _dayHeading(int count, bool roomy, Widget spent) => Row(
     children: [
       Flexible(
-        child: Text(
+        child: WholeText(
           formatMMMd(_day),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w700,
@@ -394,21 +392,23 @@ class _DayCards extends StatelessWidget {
         ),
       );
     }
-    final scale = textGrowth(context);
+    final scale = textGrowth(context).clamp(1.0, 1.9);
     return SizedBox(
-      height: 96 * scale.clamp(1.0, 1.6),
+      height: 96 * scale,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // Out to the screen's edge, so the row reads as going on.
         clipBehavior: Clip.none,
         itemCount: entries.length,
         separatorBuilder: (_, _) => const SizedBox(width: Space.s2),
-        itemBuilder: (context, i) => _card(entries[i]),
+        itemBuilder: (context, i) => _card(entries[i], scale),
       ),
     );
   }
 
-  Widget _card(Entry e) {
+  /// A day's entry as a card, wider with large text ([scale]) so its
+  /// name and amount stay whole.
+  Widget _card(Entry e, double scale) {
     final (icon, mark) = entryMark(ledger, e);
     final tone = entryTone(e);
     final currency = ledger.account(e.account).currency;
@@ -418,7 +418,7 @@ class _DayCards extends StatelessWidget {
       hidden: ledger.amounts.hidden,
     );
     return SizedBox(
-      width: 84,
+      width: 84 * scale,
       child: ColorCard(
         color: mark,
         radius: Radii.large,

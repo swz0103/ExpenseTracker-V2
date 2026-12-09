@@ -103,10 +103,8 @@ class FormFieldTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(label, style: mutedTiny),
-                    Text(
+                    WholeText(
                       value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: TextSize.body,
                         fontWeight: FontWeight.w800,
@@ -255,10 +253,8 @@ class CategoryChoice extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Space.s1),
-            Text(
+            WholeText(
               category.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: TextSize.caption,
                 fontWeight: chosen ? FontWeight.w800 : FontWeight.w400,

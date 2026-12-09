@@ -256,10 +256,8 @@ class PersonPill extends StatelessWidget {
                     ),
                     const SizedBox(width: Space.s2),
                     Flexible(
-                      child: Text(
+                      child: WholeText(
                         text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: TextSize.small,
                           fontWeight: FontWeight.w700,
@@ -268,14 +266,7 @@ class PersonPill extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: Space.s2),
-                    Flexible(
-                      child: Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: mutedCaption,
-                      ),
-                    ),
+                    Flexible(child: WholeText(sub, style: mutedCaption)),
                   ],
                 ),
               ),
@@ -342,10 +333,8 @@ class OwedCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      WholeText(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: TextSize.body,
                           fontWeight: FontWeight.w700,
