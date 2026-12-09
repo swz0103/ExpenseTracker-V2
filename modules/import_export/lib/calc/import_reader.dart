@@ -1049,6 +1049,7 @@ final class ImportReader {
         0,
         asking: asking,
         joining: accounts.joining,
+        stale: accounts.stale,
         waiting: _readCount,
       );
       return;
@@ -1157,6 +1158,7 @@ final class ImportReader {
       reading: reading,
       untypedMostlyNegative: reading != null && mostlyNegative,
       joining: accounts.joining,
+      stale: accounts.stale,
       doubtful: {
         for (final e in kept) e.id: ?_doubtful[e.id],
         for (final e in kept)

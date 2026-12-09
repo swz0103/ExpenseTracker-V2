@@ -198,6 +198,14 @@ class _ImportPageState extends State<ImportPage> {
       return;
     }
     if (!mounted || reading != _reading) return;
+    // An answer the read did not follow is never shown as chosen (review
+    // 129, R129-3): asked again if its question still is.
+    if (found.stale.isNotEmpty) {
+      _chosenAccounts = {
+        for (final MapEntry(:key, :value) in _chosenAccounts.entries)
+          if (!found.stale.contains(key)) key: value,
+      };
+    }
     _shownWith = (
       text: _text,
       account: _account,

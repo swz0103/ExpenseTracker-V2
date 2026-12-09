@@ -398,7 +398,12 @@ String importLineExampleWords(LineExample line) =>
 /// or by where the lines the book holds of it are booked when [learned],
 /// the book's of another name, [renamed], or [archived] (review 123,
 /// R123-1, R123-4): what was found said, never that it is the same
-/// account, which an id alike does not make it (review 125, R125-7).
+/// account, which an id alike does not make it (review 125, R125-7);
+/// that it was found for another account of the file too when [shared]
+/// (review 129, R129-1, R129-2); found by those lines, of none of these,
+/// that they are in more than one account. Read before, the lines the
+/// book holds of it in no account of its name and currency when [lost]
+/// (R129-5).
 String importAccountQuestionWords(
   String name,
   int lines,
@@ -408,13 +413,27 @@ String importAccountQuestionWords(
   String? renamed,
   bool archived = false,
   bool learned = false,
+  bool shared = false,
+  bool lost = false,
 }) {
   final like = examples.isEmpty
       ? ''
       : '，例如 ${examples.map(importLineExampleWords).join('；')}';
-  if (renamed != null || archived) {
+  if (lost) {
+    return '檔案裡的「$name」（$lines 行$like）先前匯入過，'
+        '帳本裡卻沒有同名、同幣別的帳戶（可能改了名稱），要記到哪一個？';
+  }
+  if (learned && renamed == null && !archived && !shared) {
+    return '檔案裡的「$name」（$lines 行$like）先前匯入的幾行記在帳本的'
+        '不只一個帳戶，要記到哪一個？';
+  }
+  if (renamed != null || archived || shared) {
     final found = learned ? '先前匯入的幾行記在' : '的帳戶編號對到';
-    final what = [if (archived) '已封存', if (renamed != null) '名稱不同'];
+    final what = [
+      if (archived) '已封存',
+      if (renamed != null) '名稱不同',
+      if (shared) '檔案裡另一個帳戶也對到它',
+    ];
     return '檔案裡的「$name」（$lines 行$like）$found帳本的'
         '「${renamed ?? name}」（${what.join('、')}），要記到它嗎？';
   }
