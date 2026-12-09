@@ -14,6 +14,7 @@ import 'package:design/design_system.dart';
 import 'package:ledger_accounts/model.dart' show Category;
 
 import '../calc/budget_month.dart';
+import '../model/budget_book.dart';
 import '../calc/budget_status.dart';
 import 'budgets_book.dart';
 
@@ -48,13 +49,14 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
 
   /// The shown year's twelve months, kept until the year, the book or
   /// its day moves on: a rebuild reads none of them again (review 101,
-  /// R101-10).
+  /// R101-10). The book is in the key as itself too: another book's
+  /// revision may be the same number (review 117, R117-4).
   List<BudgetMonth> _months = const [];
-  (int, int, DateTime)? _monthsFor;
+  (int, int, DateTime, BudgetBook)? _monthsFor;
 
   List<BudgetMonth> get _shownMonths {
     final reads = widget.book.reads;
-    final key = (_year, reads.revision, reads.today);
+    final key = (_year, reads.revision, reads.today, reads);
     if (_monthsFor != key) {
       _monthsFor = key;
       _months = [

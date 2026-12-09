@@ -122,10 +122,14 @@ String? _textOrNull(Object? value) => value is String ? value : null;
 /// The row [body] of [autoFixSettingId] with each fix that is one of
 /// [seen] kept seen (D161); the others as they were, a fix seen stays
 /// seen. Read off the row as kept, not the ledger's copy, so a fix written
-/// since by a book step is not lost.
-String autoFixesSeenBody(String? body, List<AutoFix> seen) => autoFixesBody([
-  for (final f in autoFixesKept(body)) seen.any(f.sameFix) ? f.asSeen : f,
-]);
+/// since by a book step is not lost. Each found by its [AutoFix.key],
+/// once, however many are kept (review 117, R117-1).
+String autoFixesSeenBody(String? body, List<AutoFix> seen) {
+  final keys = {for (final f in seen) f.key};
+  return autoFixesBody([
+    for (final f in autoFixesKept(body)) keys.contains(f.key) ? f.asSeen : f,
+  ]);
+}
 
 /// The rows of [settingShelf] [batch] changes, by id, each made from the
 /// row kept before it (null for none), at [at] (ms since the epoch): the

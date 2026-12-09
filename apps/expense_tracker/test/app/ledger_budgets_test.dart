@@ -190,4 +190,15 @@ void main() {
     }
     expect(found, isEmpty);
   });
+
+  test('the same book over the same ledger, made anew or not; another '
+      'ledger is another book (R117-4)', () {
+    final ledger = _book(const [], const []);
+    expect(LedgerBudgets(ledger), LedgerBudgets(ledger));
+    expect(LedgerBudgets(ledger).hashCode, LedgerBudgets(ledger).hashCode);
+    expect(
+      LedgerBudgets(ledger),
+      isNot(LedgerBudgets(_book(const [], const []))),
+    );
+  });
 }

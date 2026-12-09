@@ -265,8 +265,13 @@ final class Outbox {
   }
 
   /// The files the app and the job write here, whose copies a stop part
-  /// way leaves beside them.
-  static const replaced = {AppFiles.outboxReady, AppFiles.outboxDelivered};
+  /// way leaves beside them: the job's upload under way among them
+  /// (review 117, R117-5).
+  static const replaced = {
+    AppFiles.outboxReady,
+    AppFiles.outboxDelivered,
+    AppFiles.outboxUpload,
+  };
 }
 
 /// Where the background job delivers a backup, by the name it notes it

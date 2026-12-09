@@ -183,6 +183,33 @@ void main() {
     expect(book.monthReads, greaterThan(second));
   });
 
+  testWidgets('the picker works the months out again for another book at '
+      'the same revision and day (R117-4)', (tester) async {
+    var shown = _book();
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      onScreen(
+        StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return BudgetMonthPicker(
+              book: pageBook(shown),
+              chosen: YearMonth(2026, 10),
+              first: YearMonth(2025, 1),
+              last: YearMonth(2026, 10),
+            );
+          },
+        ),
+      ),
+    );
+    final other = _book();
+    expect(other.revision, shown.revision);
+    expect(other.today, shown.today);
+    rebuild(() => shown = other);
+    await tester.pump();
+    expect(other.monthReads, greaterThan(0));
+  });
+
   testWidgets('a month is picked from the year it is in', (tester) async {
     await _show(tester, _book());
     await tester.tap(find.bySemanticsLabel('10 月，選月份'));

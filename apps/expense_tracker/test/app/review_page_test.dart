@@ -249,6 +249,31 @@ void main() {
       });
     });
 
+    test('R117-3: what the step did is kept across a save of another '
+        'record, made again once its record changes or goes', () {
+      final ledger = book(fixes: [fixedOct1]);
+      final first = ReviewList.of(ledger);
+      ledger.entryCommands.add(
+        entryOf('more', day(2026, 10, 2), EntryType.expense, 50, 'bank'),
+      );
+      final saved = ReviewList.of(ledger);
+      expect(identical(saved, first), isFalse);
+      expect(identical(saved.autoFixed, first.autoFixed), isTrue);
+      expect(saved.toCheck, 1);
+
+      final fixed = ledger.entries.byId('fixed')!;
+      ledger.entryCommands.replace(fixed.withWorth(home: 3300, received: null));
+      final changed = ReviewList.of(ledger);
+      expect(identical(changed.autoFixed, first.autoFixed), isFalse);
+      expect(changed.autoFixed.single.entry.home, 3300);
+      expect(identical(changed.autoFixed.single.entry, fixed), isFalse);
+
+      ledger.entryCommands.remove('fixed');
+      final gone = ReviewList.of(ledger);
+      expect(gone.autoFixed, isEmpty);
+      expect(gone.toCheck, 0);
+    });
+
     test('a book with nothing to look at lists nothing', () {
       final ledger = ledgerOf(
         today: today,

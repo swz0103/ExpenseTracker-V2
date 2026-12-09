@@ -36,7 +36,7 @@ internal data class UploadSession(val location: String, val name: String, val si
 
         override fun write(session: UploadSession) {
             val next = File(file.parentFile, "${file.name}.new")
-            next.writeText(session.encode())
+            next.writeTextSynced(session.encode())
             if (!next.renameTo(file)) next.delete()
         }
 
@@ -47,7 +47,7 @@ internal data class UploadSession(val location: String, val name: String, val si
 
     companion object {
         /** The file in the outbox an upload under way is kept in. */
-        const val FILE = "upload.txt"
+        const val FILE = AppFiles.OUTBOX_UPLOAD
 
         /** What [encode] wrote; null for anything else. */
         fun decode(text: String): UploadSession? {

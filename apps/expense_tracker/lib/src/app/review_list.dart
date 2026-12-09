@@ -43,7 +43,7 @@ final class ReviewItem {
 /// costs the records listed, not the whole book; and a save of a record
 /// not listed costs not even those (review 116, R116-1).
 final class ReviewList {
-  ReviewList._(this.toFix, this.autoFixed, this.count);
+  ReviewList._(this.toFix, this.autoFixed, this.count, this.toCheck);
 
   factory ReviewList.of(Ledger ledger) => ledger.remember(
     (ReviewList, ledger.today, ledger.settings.autoFixes),
@@ -55,35 +55,9 @@ final class ReviewList {
     final fixes = ledger.settings.autoFixes;
     final read = _FixesRead.of(fixes);
     final listing = _ToFix.of(ledger, fixes, read);
-    final listed = listing.listed;
-    final since = ledger.today.subtract(const Duration(days: autoFixShownDays));
-    final shownFixes = <String, List<AutoFix>>{};
-    final firstFix = <String, AutoFix>{};
-    for (final fix in fixes.reversed) {
-      if (fix.on.isBefore(since)) {
-        // Kept in the order made, the latest last: every fix before it is
-        // older still (review 116, R116-6).
-        if (read.ordered) break;
-        continue;
-      }
-      if (fix.kind == AutoFixKind.moved) continue;
-      for (final id in [fix.entry, ?fix.made]) {
-        if (listed.contains(id)) continue;
-        (shownFixes[id] ??= []).add(fix);
-        firstFix.putIfAbsent(id, () => fix);
-      }
-    }
-    final autoFixed = <ReviewItem>[
-      for (final MapEntry(key: id, value: fix) in firstFix.entries)
-        if (ledger.entries.byId(id) case final e?)
-          ReviewItem(
-            e,
-            ReviewMessages.autoFixedOf(fix.kind),
-            ReviewMessages.autoFixedAction,
-            fixes: shownFixes[id]!,
-          ),
-    ];
-    return ReviewList._(listing.items, autoFixed, listing.count);
+    final shown = _AutoFixed.of(fixes, read, listing.listed, ledger.today);
+    final (autoFixed, toCheck) = shown.itemsIn(ledger.entries);
+    return ReviewList._(listing.items, autoFixed, listing.count, toCheck);
   }
 
   /// The records the person puts right, in the order the book keeps them.
@@ -98,7 +72,7 @@ final class ReviewList {
   final int count;
 
   /// How many records put right by themselves are yet to be checked.
-  int get toCheck => autoFixed.where((i) => !i.seen).length;
+  final int toCheck;
 
   /// The fixes 看過了 on [autoFixed] marks: those of each record not seen.
   List<AutoFix> get autoFixedToSee => [
@@ -196,4 +170,100 @@ final class _ToFix {
   final List<ReviewItem> items;
   final Set<String> listed;
   final int count;
+}
+
+/// [ReviewList.autoFixed] and how many of it are yet to be checked,
+/// worked out once for each list of fixes, records listed to put right
+/// ([_ToFix.listed]) and day: the fixes of the last [autoFixShownDays]
+/// days by record, which just after the upgrade are every fix step 9
+/// made, tens of thousands in a long book. At each ask only each record
+/// is looked up again, its item made again only when one of them changed
+/// or went, so a save of another record makes none (review 117, R117-3).
+final class _AutoFixed {
+  _AutoFixed._(this.listed, this.today, this.ids, this.first, this.shown);
+
+  factory _AutoFixed.of(
+    List<AutoFix> fixes,
+    _FixesRead read,
+    Set<String> listed,
+    DateTime today,
+  ) {
+    if (_made[fixes] case final kept?
+        when identical(kept.listed, listed) && kept.today == today) {
+      return kept;
+    }
+    final since = today.subtract(const Duration(days: autoFixShownDays));
+    final shown = <String, List<AutoFix>>{};
+    final first = <String, AutoFix>{};
+    for (final fix in fixes.reversed) {
+      if (fix.on.isBefore(since)) {
+        // Kept in the order made, the latest last: every fix before it is
+        // older still (review 116, R116-6).
+        if (read.ordered) break;
+        continue;
+      }
+      if (fix.kind == AutoFixKind.moved) continue;
+      for (final id in [fix.entry, ?fix.made]) {
+        if (listed.contains(id)) continue;
+        (shown[id] ??= []).add(fix);
+        first.putIfAbsent(id, () => fix);
+      }
+    }
+    return _made[fixes] = _AutoFixed._(
+      listed,
+      today,
+      List.unmodifiable(first.keys),
+      [for (final id in first.keys) first[id]!],
+      [for (final id in first.keys) shown[id]!],
+    );
+  }
+
+  static final _made = Expando<_AutoFixed>();
+
+  final Set<String> listed;
+  final DateTime today;
+
+  /// Each record shown, the latest put right first; the first (latest)
+  /// fix of it, and every fix of it shown, by the same place.
+  final List<String> ids;
+  final List<AutoFix> first;
+  final List<List<AutoFix>> shown;
+
+  /// The entry each of [ids] was found as when [_items] were made; null
+  /// for one not kept.
+  List<Entry?>? _found;
+  (List<ReviewItem>, int)? _items;
+
+  /// The items of the records shown still kept in [entries], and how
+  /// many are not seen: those made before while each record is the same.
+  (List<ReviewItem>, int) itemsIn(EntryReader entries) {
+    if ((_found, _items) case (final before?, final items?)
+        when _same(before, entries)) {
+      return items;
+    }
+    final found = [for (final id in ids) entries.byId(id)];
+    final items = <ReviewItem>[
+      for (var i = 0; i < ids.length; i++)
+        if (found[i] case final e?)
+          ReviewItem(
+            e,
+            ReviewMessages.autoFixedOf(first[i].kind),
+            ReviewMessages.autoFixedAction,
+            fixes: shown[i],
+          ),
+    ];
+    _found = found;
+    return _items = (
+      List.unmodifiable(items),
+      items.where((i) => !i.seen).length,
+    );
+  }
+
+  /// Whether each of [ids] is found in [entries] as it was [before].
+  bool _same(List<Entry?> before, EntryReader entries) {
+    for (var i = 0; i < ids.length; i++) {
+      if (!identical(entries.byId(ids[i]), before[i])) return false;
+    }
+    return true;
+  }
 }

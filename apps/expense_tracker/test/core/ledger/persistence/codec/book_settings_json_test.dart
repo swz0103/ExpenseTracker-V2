@@ -11,6 +11,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/book_settings_repository.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
@@ -159,6 +160,98 @@ void main() {
       final third = await reopen(again);
       expect(store!.row(settingShelf, autoFixSettingId)!.body, before);
       expect(third.settings.autoFixes, [home, moved.asSeen]);
+    });
+
+    group('R117-1: each fix found by its key, not against every other', () {
+      /// [count] fixes of every kind, with and without [AutoFix.made] and
+      /// [AutoFix.from], some seen already, and each tenth kept twice.
+      List<AutoFix> fixesOf(int count) => [
+        for (var i = 0; i < count; i++) ...[
+          AutoFix(
+            entry: 'e$i',
+            kind: AutoFixKind.values[i % AutoFixKind.values.length],
+            on: DateTime.utc(2026, 11, 1 + i % 28),
+            made: i.isEven ? 'e$i-fee' : null,
+            from: i % 3 == 0 ? 'closed' : null,
+            seen: i % 7 == 0,
+          ),
+          if (i % 10 == 0)
+            AutoFix(
+              entry: 'e$i',
+              kind: AutoFixKind.values[i % AutoFixKind.values.length],
+              on: DateTime.utc(2026, 11, 1 + i % 28),
+              made: i.isEven ? 'e$i-fee' : null,
+              from: i % 3 == 0 ? 'closed' : null,
+            ),
+        ],
+      ];
+
+      /// Every third fix kept, seen or not, and fixes that are not kept:
+      /// another day, another account named, another record made.
+      List<AutoFix> askedOf(List<AutoFix> kept) => [
+        for (var i = 0; i < kept.length; i += 3)
+          i.isEven ? kept[i] : kept[i].asSeen,
+        for (final f in kept.take(50)) ...[
+          AutoFix(entry: f.entry, kind: f.kind, on: DateTime.utc(2020)),
+          AutoFix(
+            entry: f.entry,
+            kind: f.kind,
+            on: f.on,
+            made: f.made,
+            from: 'other',
+          ),
+          AutoFix(entry: f.entry, kind: f.kind, on: f.on, made: 'other'),
+        ],
+      ];
+
+      // As they were before: each fix against every one asked of.
+      (List<AutoFix>, List<AutoFix>) markSeenBefore(
+        List<AutoFix> kept,
+        List<AutoFix> fixes,
+      ) {
+        final marked = [
+          for (final f in kept)
+            if (!f.seen && fixes.any(f.sameFix)) f,
+        ];
+        return (
+          [for (final f in kept) marked.contains(f) ? f.asSeen : f],
+          marked,
+        );
+      }
+
+      String seenBodyBefore(String? body, List<AutoFix> seen) => autoFixesBody([
+        for (final f in autoFixesKept(body)) seen.any(f.sameFix) ? f.asSeen : f,
+      ]);
+
+      test('the same fixes marked, and the same row, as before', () {
+        final kept = fixesOf(3000);
+        final asked = askedOf(kept);
+        final settings = BookSettingsRepository(autoFixes: kept);
+        final marked = settings.markSeen(asked);
+        final (keptBefore, markedBefore) = markSeenBefore(kept, asked);
+        expect(marked, markedBefore);
+        expect(settings.autoFixes, keptBefore);
+        expect(marked, isNotEmpty);
+        expect(settings.markSeen(asked), isEmpty);
+
+        final body = autoFixesBody(kept);
+        expect(autoFixesSeenBody(body, marked), seenBodyBefore(body, marked));
+        expect(autoFixesSeenBody(body, asked), seenBodyBefore(body, asked));
+      });
+
+      // How long it takes is gated in test/perf/seen_fixes_gate_test.dart.
+      test('20,000 fixes marked seen at once: every one not seen yet', () {
+        final kept = fixesOf(20000);
+        final settings = BookSettingsRepository(autoFixes: kept);
+        final marked = settings.markSeen(kept);
+        final written = autoFixesSeenBody(autoFixesBody(kept), marked);
+        expect(settings.autoFixes.every((f) => f.seen), isTrue);
+        expect(autoFixesKept(written), settings.autoFixes);
+        expect(marked, [
+          for (final f in kept)
+            if (!f.seen) f,
+        ]);
+      });
     });
   });
 
