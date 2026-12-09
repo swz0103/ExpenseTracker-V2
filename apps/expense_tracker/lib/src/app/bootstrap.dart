@@ -175,12 +175,9 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
   void _hideScreen() {
     final privacy = widget.privacy;
     if (privacy == null) return;
-    privacy.showing(locked: widget.startup.state is! Ready).catchError((
-      Object error,
-      StackTrace stack,
-    ) {
-      ErrorLog.instance.record(ErrorSteps.screenPrivacy, error, stack);
-    });
+    void kept(Object e, StackTrace s) =>
+        ErrorLog.instance.record(ErrorSteps.screenPrivacy, e, s);
+    privacy.showing(locked: widget.startup.state is! Ready).catchError(kept);
   }
 
   /// Leaving and coming back go through [AppLifecycle] only: the gate
