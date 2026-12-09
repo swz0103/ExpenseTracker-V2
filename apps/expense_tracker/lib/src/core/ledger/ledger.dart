@@ -490,8 +490,9 @@ final class Ledger extends ChangeNotifier {
   /// The records in an old shape the person should look at (decision
   /// D47): each kept with today's figures, none changed; for a screen to
   /// list, so they can be put right by hand. Whatever their day, as
-  /// `review.recordsNeedingReview` reads them off the whole book; kept
-  /// change by change, not read off it again ([ReviewIndex]).
+  /// reading them off the whole book gives them (the tests' oracle,
+  /// test/support/whole_book_review.dart); kept change by change, not
+  /// read off it again ([ReviewIndex]).
   List<review.NeedsReview> recordsNeedingReview() => _review.records;
 
   /// The records the book step moved to 找不到的帳戶 (D153) still on it,

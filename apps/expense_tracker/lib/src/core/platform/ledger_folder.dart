@@ -52,7 +52,7 @@ final class LedgerFolder {
     await beforeRestore.create(recursive: true);
     await copy.rename(
       '${beforeRestore.path}/brought-back-'
-      '${AppClock.now().millisecondsSinceEpoch}.etbk',
+      '${AppClock.now().millisecondsSinceEpoch}${AppFiles.backupEnd}',
     );
   }
 
@@ -67,7 +67,7 @@ final class LedgerFolder {
     if (!folder.existsSync()) return const [];
     return [
       for (final entity in folder.listSync())
-        if (entity is File && entity.path.endsWith('.etbk')) entity,
+        if (entity is File && entity.path.endsWith(AppFiles.backupEnd)) entity,
     ]..sort((a, b) => b.path.compareTo(a.path));
   }
 

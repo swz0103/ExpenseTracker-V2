@@ -16,6 +16,10 @@ extension type const Shown(bool hidden) {
   /// hidden: a count, not money, so it has no currency.
   String shares(int count) => orDots(groupDigits(count));
 
+  /// What a screen reader says for [shares]: the count grouped, or
+  /// [hiddenSpoken] while amounts are hidden, never the dots.
+  String spokenShares(int count) => hidden ? hiddenSpoken : groupDigits(count);
+
   /// [signed], or dots while amounts are hidden.
   String moneySigned(int value) => orDots(signed(value));
 

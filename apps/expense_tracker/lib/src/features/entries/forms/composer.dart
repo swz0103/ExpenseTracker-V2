@@ -9,7 +9,7 @@ import '../../../core/ledger/trading.dart';
 import '../../accounts/forms/account_editor.dart';
 import '../../categories/forms/category_editor.dart';
 import '../../../core/platform/scan.dart';
-import '../model/receipt_photos.dart';
+import 'receipt_images.dart';
 
 export '../model/compose_form.dart' show ComposeMode;
 
@@ -40,7 +40,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   Entry? entry,
   Entry? draft,
   Entry? refundOf,
-  ReceiptPhotos? photos,
+  ReceiptImages? photos,
   ScanQr? scan,
   int brokerDiscount = defaultBrokerDiscount,
   BrokerMinimums brokerMinimums = BrokerMinimums.standard,
@@ -104,7 +104,7 @@ class Composer extends StatefulWidget {
   final Entry? refundOf;
 
   /// The phone's receipt photos; none in the preview, which hides them.
-  final ReceiptPhotos? photos;
+  final ReceiptImages? photos;
 
   /// Reads a QR code with the camera, for a paper e-invoice; none in the
   /// preview.

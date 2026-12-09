@@ -83,9 +83,9 @@ const _putBackable = {
 };
 
 /// Up to this many rows a book is read and decoded here, on the screen's
-/// isolate, as a small book takes less than a frame; above it, or when
-/// the journal is kept, on a worker ([EncryptedDatabase.workApart]).
-const _decodeApart = 2000;
+/// isolate (less than a frame); above it, or when the journal is kept, on
+/// a worker ([EncryptedDatabase.workApart]), as it is brought up there.
+const _decodeApart = bringUpApartFrom;
 
 /// How many rows a book is read at a time when it opens.
 const readPage = 5000;

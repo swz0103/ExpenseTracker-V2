@@ -8,6 +8,7 @@ import 'package:design/design_system.dart';
 
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
+import '../features/tags/ui/tags_page.dart' show TagsPage;
 
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
@@ -117,7 +118,7 @@ class MorePage extends StatelessWidget {
         ToolButton(
           glyph: Glyph.tag,
           color: ToolColors.tags,
-          label: '標籤與商家',
+          label: TagsPage.title,
           detail:
               '${countOf(ledger.reportService.tags.length, CountUnit.pieces)}標籤',
           onTap: () => nav.open(AppRoutes.tags),

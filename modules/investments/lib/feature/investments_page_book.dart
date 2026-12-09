@@ -39,6 +39,9 @@ final class InvestmentsPageBook {
   /// [Shown.shares] on this book.
   String shares(int count) => _shown.shares(count);
 
+  /// [Shown.spokenShares] on this book.
+  String spokenShares(int count) => _shown.spokenShares(count);
+
   /// [Shown.spoken] on this book.
   String spoken(int value) => _shown.spoken(value);
 }

@@ -127,18 +127,24 @@ class _Figure extends StatelessWidget {
   static FigureFit fitOf(List<String> figures) => FigureFit(
     figures,
     _style,
-    across: 2 * Space.s2 + IconTile.row + Space.s2,
+    across: _padding.horizontal + IconTile.row + _iconGap,
   );
+
+  /// The card's padding, which [fitOf] reads too.
+  static const _padding = EdgeInsets.fromLTRB(
+    Space.s2,
+    Space.s2,
+    Space.s2,
+    Space.s2,
+  );
+
+  /// The gap between the icon and the words.
+  static const _iconGap = Space.s2;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s2,
-        Space.s2,
-        Space.s2,
-        Space.s2,
-      ),
+      padding: _padding,
       decoration: BoxDecoration(
         color: AppColors.group,
         borderRadius: BorderRadius.circular(Radii.large),
@@ -146,7 +152,7 @@ class _Figure extends StatelessWidget {
       child: Row(
         children: [
           SquareIcon(glyph, color, size: IconTile.row),
-          const SizedBox(width: Space.s2),
+          const SizedBox(width: _iconGap),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +231,15 @@ class BudgetLimit extends StatelessWidget {
   /// not fit two to a row (D160). Across a square besides its figure: its
   /// padding.
   static FigureFit fitOf(List<String> figures) =>
-      FigureFit(figures, _style, across: Space.s3 + Space.s2);
+      FigureFit(figures, _style, across: _padding.horizontal);
+
+  /// The square's padding, which [fitOf] reads too.
+  static const _padding = EdgeInsets.fromLTRB(
+    Space.s3,
+    Space.s2,
+    Space.s2,
+    Space.s2,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -252,12 +266,7 @@ class BudgetLimit extends StatelessWidget {
       label:
           '${budget.category}，${book.looks.lead(status)} '
           '${book.spoken(book.looks.figure(status))}',
-      padding: const EdgeInsets.fromLTRB(
-        Space.s3,
-        Space.s2,
-        Space.s2,
-        Space.s2,
-      ),
+      padding: _padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

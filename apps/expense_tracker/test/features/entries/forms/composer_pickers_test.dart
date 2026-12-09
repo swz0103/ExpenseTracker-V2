@@ -16,7 +16,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/scan.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
-import 'package:expense_tracker/src/features/entries/model/receipt_photos.dart';
+import 'package:expense_tracker/src/features/entries/forms/receipt_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +24,7 @@ import '../../../support/places.dart';
 
 /// The phone's receipt photos: [leftover] waiting from before, and the
 /// camera failing when [broken].
-final class _Photos implements ReceiptPhotos {
+final class _Photos implements ReceiptImages {
   _Photos({this.leftover, this.broken = false});
 
   String? leftover;
@@ -72,7 +72,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    ReceiptPhotos? photos,
+    ReceiptImages? photos,
     ScanQr? scan,
     EntryType type = EntryType.expense,
   }) async {

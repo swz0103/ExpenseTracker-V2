@@ -220,19 +220,27 @@ class HoldingRow extends StatelessWidget {
     final gain = holdingStatus(held.shares) == HoldingStatus.soldOut
         ? held.made
         : held.gain;
+    final code = held.name.isEmpty ? '' : '${held.code} · ';
     return QuoteRow(
       onTap: onTap,
       // Its name, as people call it (台積電, not 2330); the code under it,
       // as a broker's app lists it.
       title: held.name.isEmpty ? held.code : held.name,
       detail:
-          (held.name.isEmpty ? '' : '${held.code} · ') +
+          code +
           InvestWords.sharesAndGain(
             book.shares(held.shares),
             book.orDots(signed(gain)),
           ),
-      detailAmount: gain,
-      hidden: book.view.amountsHidden,
+      // Each figure said in its own place: the shares, then the gain with
+      // its direction in words; 金額已隱藏 for each while amounts are
+      // hidden, never the dots.
+      spokenDetail:
+          code +
+          InvestWords.sharesAndGain(
+            book.spokenShares(held.shares),
+            book.spoken(gain),
+          ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
