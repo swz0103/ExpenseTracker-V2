@@ -1,6 +1,6 @@
-OpenSSL, statically linked into libsqlcipher.so (SQLCipher's encryption).
+OpenSSL 4.0.3, statically linked into libsqlcipher.so (SQLCipher's encryption).
 
-Copyright (c) 1998-2025 The OpenSSL Project Authors
+Copyright (c) 1998-2026 The OpenSSL Project Authors
 Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson
 All rights reserved.
 

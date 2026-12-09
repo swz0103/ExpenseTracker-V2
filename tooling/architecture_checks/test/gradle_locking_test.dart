@@ -147,12 +147,31 @@ void main() {
     }
     final runs = [for (final s in steps) '${s['run'] ?? ''}'].join('\n');
     expect(runs, contains('--write-locks :app:dependencies'));
-    final upload = steps.firstWhere(
-      (s) => '${s['uses']}'.startsWith('actions/upload-artifact@'),
+    YamlMap uploaded(String name) => steps.firstWhere(
+      (s) =>
+          '${s['uses']}'.startsWith('actions/upload-artifact@') &&
+          (s['with'] as YamlMap)['name'] == name,
     );
+    final upload = uploaded('gradle-lockfiles');
     final w = upload['with'] as YamlMap;
     expect(w['path'], 'apps/expense_tracker/android/**/*.lockfile');
     expect(w['if-no-files-found'], 'error');
+    // Review 120 LOW-6: the license page's notices are read again for the
+    // locks written, and kept beside them.
+    final write = steps.indexWhere(
+      (s) => '${s['run'] ?? ''}'.contains('--write-locks'),
+    );
+    final notices = steps.indexWhere(
+      (s) => '${s['run'] ?? ''}'.contains('tool/google_notices.py'),
+    );
+    expect(notices, greaterThan(write));
+    expect('${steps[notices]['run']}', contains('tool/notice_files.py'));
+    final kept = uploaded('license-notices');
+    expect(steps.indexOf(kept), greaterThan(notices));
+    expect(
+      '${(kept['with'] as YamlMap)['path']}',
+      allOf(contains('google-third-party.json'), contains('notice-files.json')),
+    );
     // The comparison comes after the upload, so drift still leaves the
     // new lockfiles to download, and it fails the run.
     final compare = steps.indexWhere(

@@ -177,6 +177,11 @@ final class StateFiles {
   /// too, so that it never comes back.
   var _sealedUnread = false;
 
+  /// The sealed part did not open at the start (the Keystore refused it)
+  /// and nothing private was chosen since: what it keeps is not known,
+  /// not absent.
+  bool get sealedUnread => _sealedUnread;
+
   late final _writes = WriteLater(_writeOnce);
 
   /// Done once every change so far is written (or could not be).

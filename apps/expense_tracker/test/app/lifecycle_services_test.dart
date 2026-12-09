@@ -159,15 +159,30 @@ void main() {
   test('closing prices are asked for on start, not again on coming back '
       'right away', () async {
     final s = services();
-    await s.start(await s.dataSource.load());
+    final ledger = await s.dataSource.load();
+    ledger.accountCommands.addAccount(
+      const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+    );
+    await s.start(ledger);
     await pumpEventQueue();
     final first = offline.asked;
-    expect(first, greaterThan(0), reason: 'rates are always asked for');
+    expect(first, greaterThan(0), reason: 'an account in USD wants rates');
     await s.left();
     s.resumed();
     await pumpEventQueue();
     // Asked at most every 20 minutes (MarketFeed's gap).
     expect(offline.asked, first);
+    s.dispose();
+  });
+
+  test('HIGH-1 (review 120): a ledger with no shares and no account in '
+      'another currency asks the exchanges and the bank nothing', () async {
+    final s = services();
+    await s.start(await s.dataSource.load());
+    await pumpEventQueue();
+    s.resumed();
+    await pumpEventQueue();
+    expect(offline.asked, 0);
     s.dispose();
   });
 
