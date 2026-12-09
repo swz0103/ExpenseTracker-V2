@@ -385,7 +385,7 @@ class _EntriesPageState extends State<EntriesPage> {
           message: widget.ledger.entries.isEmpty
               ? FlowWords.noEntriesYet
               : FlowWords.noEntriesThisMonth,
-          action: FlowWords.addEntry,
+          action: Words.record,
           actionKey: Keys.emptyAction('entries'),
           onAction: () => unawaited(widget.nav.compose()),
         );

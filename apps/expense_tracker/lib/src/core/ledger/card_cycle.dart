@@ -51,11 +51,6 @@ extension CardBilling on Account {
   /// keeps them.
   CardSchedule get schedule => _schedules[this] ??= _scheduleOf(this);
 
-  /// Whether the statement scheduled to close on [scheduled] may close on
-  /// [closesOn] instead ([closesMoved]).
-  bool canMoveClose(DateTime scheduled, DateTime closesOn) =>
-      closesMoved(scheduled, closesOn) != null;
-
   /// The card's moved closes once the statement scheduled to close on
   /// [scheduled] closes on [closesOn] instead; null when it may not: a
   /// close the schedule has, moved a week at most, still before the
@@ -186,11 +181,6 @@ extension CardBilling on Account {
 
   /// The last statement closing on or before [day].
   DateTime closingOn(DateTime day) => _utc(schedule.lastCloseOn(_day(day)));
-
-  /// The first statement close after [end], as it may have been moved:
-  /// the close of the cycle that starts the day after [end].
-  DateTime closeAfter(DateTime end) =>
-      _utc(schedule.cycleFor(_day(end.add(const Duration(days: 1)))).closesOn);
 
   /// The statement whose last day is [end]: its first day and when it
   /// must be paid.

@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart';
+
 import 'problem_messages.dart' show endSentence, failureNote;
 
 /// The words of the key settings and the screens about keys.
@@ -10,10 +12,23 @@ abstract final class KeyWords {
   static const newPassword = '新密碼';
   static const again = '再輸入一次';
   static const mismatch = '兩次輸入的新密碼不一樣';
-  static const set = '設定';
+  static const set = Words.settings;
   static const change = '變更';
   static const passwordSet = '已設定密碼';
   static const passwordChanged = '密碼已變更';
+
+  /// 安全's cards: the password (none yet, or set), the recovery code,
+  /// and locking now.
+  static const password = '密碼';
+  static const passwordNotSet = '還沒設定 · 點了設定';
+  static const passwordSetTap = '已設定 · 點了變更';
+  static const recoveryAbout = '忘記密碼、換手機用';
+  static const lockNow = '現在鎖上';
+  static const lockNowAbout = '回到解鎖畫面';
+
+  /// Over a new password, for one already set: the [rule], then what
+  /// changing it does.
+  static String changeRule(String rule) => '$rule。$passwordScope';
 
   /// What a changed password does, and does not do.
   static const passwordScope = '新密碼用於之後的解鎖與之後的備份。已經存在的舊備份不會改變，仍可用當時的密碼或救援碼打開。';

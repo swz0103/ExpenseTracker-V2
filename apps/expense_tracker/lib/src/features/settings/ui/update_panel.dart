@@ -58,10 +58,13 @@ class _UpdatePanelState extends State<_UpdatePanel> {
       case UpdateInstall.started:
         Navigator.of(context).pop();
       case UpdateInstall.needsPermission:
-        setState(() => _problem = '請允許「記帳本」安裝應用程式，回來後再按一次更新');
+        setState(() => _problem = UpdateMessages.allowInstall);
       case UpdateInstall.damaged:
       case UpdateInstall.rejected:
-        setState(() => _problem = widget.update.problem ?? '下載失敗，請稍後再試');
+        setState(
+          () =>
+              _problem = widget.update.problem ?? UpdateMessages.downloadFailed,
+        );
       case null:
         // Cancelled, or nothing to install: only a failure is said.
         setState(() => _problem = widget.update.problem);
@@ -81,7 +84,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '新版 ${info.name}',
+                UpdateMessages.newVersion(info.name),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: TextSize.heading,
@@ -124,7 +127,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              '・',
+              UpdateMessages.noteMark,
               style: TextStyle(
                 fontSize: TextSize.body,
                 color: AppColors.accent,
@@ -140,7 +143,11 @@ class _UpdatePanelState extends State<_UpdatePanel> {
         ),
       ),
     if (info.notes.isEmpty)
-      const Text('修正與改進', textAlign: TextAlign.center, style: mutedBody),
+      const Text(
+        UpdateMessages.noNotes,
+        textAlign: TextAlign.center,
+        style: mutedBody,
+      ),
   ];
 
   /// The download under way: a bar filling and 下載中 with how far, and
@@ -159,7 +166,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
     ),
     const SizedBox(height: Space.s2),
     Text(
-      '下載中 ${ratioWholePercent(progress)}',
+      UpdateMessages.downloading(progress),
       textAlign: TextAlign.center,
       style: mutedBody,
     ),
@@ -179,7 +186,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
   /// 更新, and 晚一點再說 and 略過這一版 side by side under it.
   List<Widget> _choices(UpdateInfo info) => [
     DialogChoice(
-      '更新',
+      UpdateMessages.install,
       key: Keys.install,
       tone: ChoiceTone.main,
       onTap: widget.update.busy ? null : _install,
@@ -195,7 +202,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
               widget.update.later();
               Navigator.of(context).pop();
             },
-            child: const Text('晚一點再說'),
+            child: const Text(UpdateMessages.later),
           ),
         ),
         Expanded(
@@ -206,7 +213,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
               widget.update.skip(info);
               Navigator.of(context).pop();
             },
-            child: const Text('略過這一版'),
+            child: const Text(UpdateMessages.skip),
           ),
         ),
       ],

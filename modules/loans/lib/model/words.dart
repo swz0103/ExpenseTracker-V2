@@ -76,7 +76,6 @@ abstract final class LoansWords {
 
   /// A loan with no count of its own (D144): what the page asks.
   static const askPeriods = '填入目前已繳期數，計算會更準';
-  static const reconcile = '對帳';
   static const payments = '還款紀錄';
   static const pay = '記一筆還款';
   static String payment(String day) => '還款 $day';

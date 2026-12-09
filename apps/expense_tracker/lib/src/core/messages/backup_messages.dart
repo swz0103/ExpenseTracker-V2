@@ -6,6 +6,14 @@ abstract final class BackupWords {
   /// No backup has been made yet.
   static const none = '還沒有備份';
 
+  /// Neither way of backing up is on.
+  static const noAutoBackup = '沒有自動備份';
+
+  /// The two ways of backing up, short: on 設定與資料's backup card, and
+  /// the folder card's row.
+  static const driveShort = '雲端硬碟';
+  static const folderShort = '資料夾';
+
   /// Asked before a restore from another backup, and its yes.
   static const restoreAsk = '從備份還原？';
   static const restoreAskBody = '會先把目前的帳本連同照片備份一份，再換成你選的備份';
@@ -61,6 +69,68 @@ abstract final class BackupWords {
   /// (`FolderDenied`), and the button that opens the chooser again.
   static const folderDenied = '沒有這個資料夾的存取權，請重新選擇';
   static const chooseFolderAgain = '重新選擇';
+
+  /// A restore from another backup that did not start.
+  static const restoreNotStarted = '沒有開始還原';
+
+  /// 匯出一份: the button, the step named in the error log, what is said
+  /// once saved (with the recovery code to type, for a ledger without a
+  /// password) or when it failed, and why the recovery code is shown.
+  static const exportOne = '匯出一份';
+  static const exportStep = '匯出備份';
+  static const exported = '已匯出備份檔';
+  static const exportedUseCode = '已匯出備份檔，還原時輸入你抄下的救援碼';
+  static const exportFailed = '匯出失敗';
+  static const codeForExport = '在新手機還原這份備份時要輸入它';
+  static const codeReplaced = '之前的救援碼不再適用';
+
+  /// The heading over the two backups made by hand.
+  static const byHand = '手動';
+
+  /// Google Drive: the card, linking it, the photos, and stopping.
+  static const drive = 'Google 雲端硬碟';
+  static const driveLinked = '已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次';
+  static const driveNotLinked = '沒有連結 Google 雲端硬碟';
+  static const codeForDrive = '在新手機還原雲端硬碟上的備份時要輸入它';
+  static const backupFailed = '備份失敗';
+  static const photosAdded = '已連同收據照片備份到雲端硬碟';
+  static const driveStopped = '已停止雲端硬碟備份';
+  static const lastBackup = '上次備份';
+  static const backingUp = '備份中…';
+  static const notYet = '還沒有';
+  static const photos = '收據照片';
+  static const photosOnWifiOnly = '連 Wi-Fi 時一起備份';
+
+  /// The phone's folder: the card and the panel before the chooser, the
+  /// rules it says (first, and when Android refused the place), and what
+  /// came of it.
+  static const toFolder = '存到資料夾';
+  static const folderRules =
+      '選一個已經有的資料夾，例如「文件（Documents）」或裡面的資料夾。'
+      'Android 不讓 App 直接用「下載」或儲存空間最外層。備份檔會直接放在你選的資料夾裡。';
+  static const chooseFolder = '選資料夾';
+  static const folderRefused =
+      'Android 不讓 App 存到這個位置（「下載」或儲存空間最外層都不行）。'
+      '請進到「文件（Documents）」或其他資料夾裡，再按「使用這個資料夾」。';
+  static const chooseAgain = '重新選';
+  static String folderBackedUp(String folder, {required bool daily}) =>
+      '已備份到「$folder」，之後${daily ? everyDay : everyWeek}自動備份';
+  static const folderStep = '手機資料夾備份';
+  static const folderFailed = '沒有備份到手機資料夾';
+  static const folderStopped = '已停止備份到手機資料夾';
+
+  /// How often the folder is written to, and its last try failing.
+  static const howOften = '多久一次';
+  static const lastFailed = '上次沒有成功';
+  static const everyDay = '每天';
+  static const everyWeek = '每週';
+
+  /// 上次備份's card: when it was ([at]), or how many days ago.
+  static String lastAt(String at) => '上次 $at';
+  static String daysWithout(String days) => '已經 $days沒備份';
+
+  /// A card read out: its [small] line, then its [big] one.
+  static String heroLabel(String small, String big) => '$small，$big';
 }
 
 /// What search finds in BackupSection (N8): each setting's name and the other
@@ -68,12 +138,15 @@ abstract final class BackupWords {
 abstract final class BackupTopics {
   static const drive_ = SettingTopic(
     '雲端硬碟備份',
-    words: ['Google', '雲端', '收據照片', 'Wi-Fi'],
+    words: ['Google', '雲端', BackupWords.photos, 'Wi-Fi'],
   );
 
-  static const folder = SettingTopic('手機資料夾備份', words: ['資料夾']);
+  static const folder = SettingTopic(
+    BackupWords.folderStep,
+    words: [BackupWords.folderShort],
+  );
 
-  static const export = SettingTopic('匯出備份', words: ['備份檔']);
+  static const export = SettingTopic(BackupWords.exportStep, words: ['備份檔']);
 
   static const restore = SettingTopic('從備份還原', words: [Words.restore, '換手機']);
 }
