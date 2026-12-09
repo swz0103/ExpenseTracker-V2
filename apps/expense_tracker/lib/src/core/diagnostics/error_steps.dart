@@ -167,9 +167,115 @@ abstract final class ErrorSteps {
   /// A close or rate fetched that was doubted and set aside (D95).
   static const doubtfulQuote = '可疑的行情';
 
+  /// The book could not be opened, as the lock screen or the app's start
+  /// opened it.
   static const bookOpen = '打開帳本';
 
   /// A record book step 9 could not read as it put old shapes right
   /// (D153): left as it is, for the opening to read or set aside.
   static const oldShapes = '自動修正舊資料';
+
+  // The steps below each say what the person was doing, or what the app
+  // did for them, when it failed (review 115 R115-4).
+
+  /// The home-screen shortcuts could not be listened for.
+  static const quickActions = '捷徑';
+
+  /// The diagnostics could not be downloaded as a file.
+  static const logExport = '下載診斷紀錄';
+
+  /// The phone could not say whether its network is metered.
+  static const networkStatus = '網路狀態';
+
+  /// The book's check of itself could not finish, or found a problem.
+  static const bookCheck = '帳本健檢';
+
+  /// The recurring items marked to book themselves could not be booked.
+  static const autoBooking = '定期自動入帳';
+
+  /// Receipt photos no entry keeps could not be swept away.
+  static const receiptSweep = '清除收據照片';
+
+  /// The weekly backup could not be taken.
+  static const weeklyBackup = '每週備份';
+
+  /// The backup to the phone's folder could not be written, or the folder
+  /// could not be chosen.
+  static const phoneBackup = '手機資料夾備份';
+
+  /// The copy Android's own backup takes could not be written.
+  static const cloudCopy = 'Google 備份';
+
+  /// A backup made by hand (to Drive, with photos or without) failed for
+  /// a reason other than Drive's own.
+  static const backup = '備份';
+
+  /// A backup could not be exported as a file.
+  static const backupExport = '匯出備份';
+
+  /// The header of a copy kept on the phone (Android's backup copy, or a
+  /// book kept before a restore) could not be read: listed without it.
+  static const keptCopyHeader = '讀取備份標頭';
+
+  /// The file of backups waiting for the background job could not be read.
+  static const outboxFile = '備份佇列檔';
+
+  /// Google's access could not be read as the app signed out.
+  static const googleAuth = 'Google 授權';
+
+  /// A close or rate kept could not be read, or the kept rows could not
+  /// be folded smaller: fetched again, or tried at the next opening.
+  static const marketRead = '讀取行情';
+
+  /// A closing price could not be fetched.
+  static const closingPrice = '收盤價';
+
+  /// A change could not be written to the book.
+  static const bookWrite = '寫入帳本';
+
+  /// The book could not be read again after a write was refused.
+  static const bookReload = '重新讀取帳本';
+
+  /// The book could not be made, on a first start without a password.
+  static const bookCreate = '建立帳本';
+
+  /// The phone's fingerprint or face could not be enrolled for unlocking.
+  static const deviceEnrolment = '生物辨識登記';
+
+  /// The book could not be locked cleanly.
+  static const lock = '上鎖';
+
+  /// A reset of the keys that never finished was undone.
+  static const keyReset = '重設金鑰';
+
+  /// The keyring could not be read to say what the lock screen offers.
+  static const keyringRead = '讀取金鑰';
+
+  /// The count of failed unlocks could not be read, kept or cleared, or
+  /// the phone's uptime could not be read for it.
+  static const unlockAttempts = '解鎖次數';
+
+  /// The clipboard could not be read to clear what the app copied.
+  static const clipboardClear = '清除剪貼簿';
+
+  /// A restore skipped photos whose names it would not keep.
+  static const restore = '還原備份';
+
+  /// A new recovery code could not be made.
+  static const passwordChange = '變更密碼';
+
+  /// The backup's own password could not be taken off.
+  static const backupPassphrase = '備份密碼';
+
+  /// A deleted record could not be put back.
+  static const trashRestore = '放回刪除的紀錄';
+
+  /// The home-screen widget's figures could not be written.
+  static const homeWidget = '桌面小工具';
+
+  /// The phone could not be asked to allow notifications.
+  static const notificationPermission = '通知權限';
+
+  /// A test notification could not be sent.
+  static const testNotification = '測試通知';
 }

@@ -100,8 +100,8 @@ Future<ScreenPrivacy> _privacy(Directory folder) async {
   final privacy = ScreenPrivacy(folder, androidSecureScreen);
   try {
     await privacy.apply();
-  } on Object catch (error) {
-    ErrorLog.instance.record(ErrorSteps.screenPrivacy, error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(ErrorSteps.screenPrivacy, error, stack);
   }
   return privacy;
 }
@@ -109,8 +109,8 @@ Future<ScreenPrivacy> _privacy(Directory folder) async {
 Future<void> _listenForQuickActions() async {
   try {
     await listenForQuickActions();
-  } on Object catch (error) {
-    ErrorLog.instance.record('捷徑', error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(ErrorSteps.quickActions, error, stack);
   }
 }
 
@@ -122,14 +122,14 @@ Future<void> _clearLeftovers(Directory directory) async {
   if (Platform.isAndroid) {
     try {
       cache = await androidCacheDirectory();
-    } on Object catch (error) {
-      ErrorLog.instance.record(ErrorSteps.cleanup, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
     }
   }
   try {
     await clearLeftovers(directory, cache: cache);
-  } on Object catch (error) {
-    ErrorLog.instance.record(ErrorSteps.cleanup, error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
   }
   await clearHalfWritten(directory);
 }

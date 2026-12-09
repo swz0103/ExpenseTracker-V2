@@ -14,10 +14,9 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:core/time/work_slice.dart';
 import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart'
-    show journalSlice;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
@@ -69,7 +68,7 @@ void main() {
           reader: posted.reader,
           pause: sliced
               ? () async {
-                  if (watch.elapsed < journalSlice) return;
+                  if (watch.elapsed < workSlice) return;
                   pausesTaken++;
                   await Future<void>.delayed(Duration.zero);
                   watch.reset();

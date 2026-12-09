@@ -1,4 +1,5 @@
 import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:core/time/work_slice.dart';
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
@@ -791,6 +792,6 @@ void main() {
     // A whole slice of steps each time, not one step and a yield, as
     // when the frame counted against the slice after it.
     final slices = [for (var i = 0; i < 4; i++) stepsToSlice()];
-    expect(slices, everyElement(greaterThan(importSlice.inMilliseconds)));
+    expect(slices, everyElement(greaterThan(workSlice.inMilliseconds)));
   });
 }

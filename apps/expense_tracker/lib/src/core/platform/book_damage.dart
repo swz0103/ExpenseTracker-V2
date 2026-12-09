@@ -92,8 +92,8 @@ final class BookDamage {
     await _oneDamage(() async {
       try {
         await _vault.noteJournalDamaged();
-      } on Object catch (noted) {
-        ErrorLog.instance.record(ErrorSteps.journalDamagedNote, noted);
+      } on Object catch (noted, stack) {
+        ErrorLog.instance.record(ErrorSteps.journalDamagedNote, noted, stack);
       }
       await _handle(error);
     });
@@ -135,21 +135,21 @@ final class BookDamage {
           _steps.locked(noSpace: isNoSpace(failed));
           return true;
       }
-    } on Object catch (failed) {
+    } on Object catch (failed, stack) {
       // Failed as the copy was put in place: the book was made again.
       _salvageSpent = true;
-      ErrorLog.instance.record(ErrorSteps.bookDamaged, failed);
+      ErrorLog.instance.record(ErrorSteps.bookDamaged, failed, stack);
       return false;
     }
     _salvageSpent = true;
     ErrorLog.instance.record(ErrorSteps.journalRebuilt, error);
     try {
       _steps.ready(await _vault.reopen(keys));
-    } on Object catch (failed) {
+    } on Object catch (failed, stack) {
       if (failed case StorageUnavailable(problem: StorageProblem.damaged)) {
         _steps.damaged(failed);
       } else {
-        ErrorLog.instance.record(ErrorSteps.rebuiltNotOpened, failed);
+        ErrorLog.instance.record(ErrorSteps.rebuiltNotOpened, failed, stack);
         _steps.locked();
       }
     }

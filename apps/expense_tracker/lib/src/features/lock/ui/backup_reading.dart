@@ -26,8 +26,8 @@ Future<({String about, BackupFacts? facts})> readBackupAbout(
   try {
     final header = await folder.peek(path);
     return (about: describeBackup(header), facts: header);
-  } on Object catch (error) {
-    ErrorLog.instance.record(ErrorSteps.backupHeader, error);
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
     return (about: LockWords.notABackup, facts: null);
   }
 }

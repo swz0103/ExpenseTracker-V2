@@ -26,9 +26,9 @@ Future<void> clearLeftovers(
   bool older(FileSystemEntity entity, Duration than) {
     try {
       return at.difference(entity.statSync().modified) > than;
-    } on FileSystemException catch (error) {
+    } on FileSystemException catch (error, stack) {
       // A file that cannot be read is treated as old enough.
-      ErrorLog.instance.record(ErrorSteps.cleanup, error);
+      ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
       return true;
     }
   }
@@ -71,9 +71,9 @@ Future<void> clearLeftovers(
   for (final leftover in leftovers) {
     try {
       if (await leftover.exists()) await leftover.delete(recursive: true);
-    } on FileSystemException catch (error) {
+    } on FileSystemException catch (error, stack) {
       // Tried again at the next start.
-      ErrorLog.instance.record(ErrorSteps.cleanup, error);
+      ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
     }
   }
 }
@@ -91,9 +91,9 @@ Future<void> sweepReceipts(Directory files, Set<String> kept) async {
     if (kept.contains(name)) continue;
     try {
       await entity.delete();
-    } on FileSystemException catch (error) {
+    } on FileSystemException catch (error, stack) {
       // Tried again at the next start.
-      ErrorLog.instance.record(ErrorSteps.cleanup, error);
+      ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
     }
   }
 }

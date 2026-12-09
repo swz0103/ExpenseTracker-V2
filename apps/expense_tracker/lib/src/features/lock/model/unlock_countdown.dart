@@ -39,8 +39,8 @@ final class UnlockCountdown {
     final Duration asked;
     try {
       asked = await _ask();
-    } on Object catch (error) {
-      ErrorLog.instance.record(LockWords.lockHeading, error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(LockWords.lockHeading, error, stack);
       return;
     }
     if (_closed) return;

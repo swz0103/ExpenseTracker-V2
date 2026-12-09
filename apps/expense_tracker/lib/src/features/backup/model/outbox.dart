@@ -250,8 +250,8 @@ final class Outbox {
     try {
       final json = jsonDecode(file.readAsStringSync());
       return json is Map<String, Object?> ? json : null;
-    } on Object catch (error) {
-      ErrorLog.instance.record('備份佇列檔', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.outboxFile, error, stack);
       return null;
     }
   }

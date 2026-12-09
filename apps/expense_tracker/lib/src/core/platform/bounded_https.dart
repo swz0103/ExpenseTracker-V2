@@ -42,6 +42,21 @@ abstract final class BoundedHttps {
   /// The most redirects one request follows.
   static const maxRedirects = 5;
 
+  /// How long a connection may take to open, and may sit idle, before it
+  /// is given up.
+  static const connectionWait = Duration(seconds: 20);
+
+  /// A client for [open]: the one place the app's own requests (Drive's,
+  /// the update's) set how long a connection may take (review 115
+  /// R115-6). A [userAgent] names the app where the server wants one.
+  static HttpClient client({String? userAgent}) {
+    final client = HttpClient()
+      ..connectionTimeout = connectionWait
+      ..idleTimeout = connectionWait;
+    if (userAgent != null) client.userAgent = userAgent;
+    return client;
+  }
+
   /// The only headers sent on to another origin than the one first asked:
   /// what to answer with and which part. Every other one (Authorization,
   /// Cookie, Proxy-Authorization, any key) stays with the first origin.
