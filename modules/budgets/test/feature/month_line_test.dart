@@ -109,4 +109,53 @@ void main() {
       );
     });
   }
+
+  group('review 118, R118-9: measured as well as laid out', () {
+    MonthLine line({bool aside = true}) => MonthLine(
+      month: const SizedBox(width: 80, height: 30),
+      aside: aside ? const SizedBox(width: 60, height: 20) : null,
+      arrows: const SizedBox(width: 50, height: 40),
+    );
+    Widget app(Widget child) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(alignment: Alignment.topLeft, child: child),
+    );
+
+    testWidgets('of no bound on its width: as wide as one line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(UnconstrainedBox(child: line())));
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(MonthLine)), const Size(198, 40));
+      await tester.pumpWidget(app(UnconstrainedBox(child: line(aside: false))));
+      expect(tester.getSize(find.byType(MonthLine)), const Size(130, 40));
+    });
+
+    testWidgets('in an IntrinsicHeight and an IntrinsicWidth', (tester) async {
+      await tester.pumpWidget(
+        app(SizedBox(width: 150, child: IntrinsicHeight(child: line()))),
+      );
+      expect(tester.takeException(), isNull);
+      // Too narrow for the aside beside the month: under them.
+      expect(tester.getSize(find.byType(MonthLine)), const Size(150, 60));
+      await tester.pumpWidget(app(IntrinsicWidth(child: line())));
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(MonthLine)).width, 198);
+    });
+
+    testWidgets('its dry size is the size it is laid out at', (tester) async {
+      for (final width in [100.0, 150.0, 300.0]) {
+        await tester.pumpWidget(app(SizedBox(width: width, child: line())));
+        final box = tester.renderObject<RenderMonthLine>(
+          find.byType(MonthLine),
+        );
+        expect(
+          box.getDryLayout(BoxConstraints(maxWidth: width)),
+          box.size,
+          reason: '$width wide',
+        );
+        expect(box.getMinIntrinsicHeight(width), box.size.height);
+      }
+    });
+  });
 }
