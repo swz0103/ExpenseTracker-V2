@@ -2,6 +2,7 @@ package io.github.swz0103.expensetracker
 
 import java.util.Calendar
 import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 /**
  * How the background job (BackupWorker.kt) decides; kept apart from
@@ -180,7 +181,8 @@ internal object BackupPlan {
         return calendar.get(Calendar.YEAR) * 12 + calendar.get(Calendar.MONTH)
     }
 
-    private const val DAY = 86_400_000L
+    // A calendar day of the clock, not a period handed over (BackupRules).
+    private val DAY = TimeUnit.DAYS.toMillis(1)
 
     /** A file in the phone's folder: its id and name, the revision its header names (null unread) and its last change. */
     data class FolderBackup(val id: String, val name: String, val revision: Int?, val modified: Long)
