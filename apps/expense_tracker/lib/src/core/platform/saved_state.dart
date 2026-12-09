@@ -113,6 +113,10 @@ abstract base class SavedState<T extends Enum> {
 
   // ---- keeping ----
 
+  /// Its sealed part did not open (the Keystore refused it) and nothing
+  /// private was chosen since: a private field read as unset may be set.
+  bool get privateUnread => _files?.sealedUnread ?? false;
+
   /// Done once every change so far is written (or could not be): before
   /// the app is left, so the background jobs read what was chosen.
   Future<void> get saved => _files?.saved ?? Future<void>.value();

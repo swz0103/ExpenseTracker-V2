@@ -37,13 +37,18 @@ class BackupNudge extends StatelessWidget {
   final VoidCallback onOpen;
 
   /// Whether to remind: the app can back up, neither way is on, and the
-  /// reminder was not closed.
+  /// reminder was not closed. Not while the backup settings' sealed part
+  /// did not open ([unread]: the Keystore busy at the start): the folder
+  /// chosen is in it, and an unread one is not a folder never chosen
+  /// (review 120 LOW-2), so no one closes the reminder for good over it.
   static bool due({
     required bool closed,
     DriveSync? drive,
     PhoneBackup? phone,
+    bool unread = false,
   }) =>
       !closed &&
+      !unread &&
       (drive != null || phone != null) &&
       !(drive?.linked ?? false) &&
       !(phone?.on ?? false);
@@ -61,6 +66,7 @@ class BackupNudge extends StatelessWidget {
         closed: overview.backupNudgeClosed,
         drive: drive,
         phone: phone,
+        unread: backup?.privateUnread ?? false,
       )) {
         return const SizedBox.shrink();
       }

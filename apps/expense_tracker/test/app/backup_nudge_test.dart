@@ -1,10 +1,14 @@
 // UX-02: a new ledger has no backup, and 總覽 says so until one is set
 // up or the reminder is closed; nothing promises a backup that is not on.
+import 'dart:io';
+
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/backup_nudge.dart';
 import 'package:expense_tracker/src/core/messages/backup_messages.dart';
 import 'package:expense_tracker/src/core/messages/tour_messages.dart';
 import 'package:expense_tracker/src/core/formatting/json_fields.dart';
+import 'package:expense_tracker/src/core/platform/memory_keystore.dart';
+import 'package:expense_tracker/src/core/platform/state_files.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
@@ -12,6 +16,7 @@ import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
 import '../support/fake_drive.dart';
 import '../support/fake_folder.dart';
@@ -108,6 +113,47 @@ void main() {
     expect(find.text(BackupWords.nudgeTitle), findsNothing);
   });
 
+  testWidgets('LOW-2 (review 120): a folder the Keystore could not open at '
+      'the start is not taken for none chosen', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('nudge-');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final keystore = _Refusing();
+    StateFiles Function(KeptState Function()) filesOf(BackupSettings b) =>
+        (kept) => StateFiles(folder, BackupSettings.savedAs, keystore, kept);
+    await tester.runAsync(() async {
+      final first = BackupSettings();
+      await first.keepIn(filesOf(first));
+      first.phoneFolderSet('content://tree/backups', name: '備份');
+      await first.saved;
+      keystore.refuse = true;
+      backup = BackupSettings();
+      await backup.keepIn(filesOf(backup));
+    });
+    expect(backup.phoneFolder, isNull);
+    expect(backup.privateUnread, isTrue);
+    phone = PhoneBackup(
+      FakeFolder(),
+      backup,
+      withBackup: (use) async {},
+      revision: () => 1,
+      ledger: 'L1',
+    );
+    await show(tester, with_: phone);
+    expect(find.text(BackupWords.nudgeTitle), findsNothing);
+    // Read again once the Keystore answers: the folder is there.
+    keystore.refuse = false;
+    final again = BackupSettings();
+    await tester.runAsync(() => again.keepIn(filesOf(again)));
+    expect(again.privateUnread, isFalse);
+    expect(again.phoneFolder, 'content://tree/backups');
+  });
+
+  test('LOW-3 (review 120): the reminder says which backups are not set, '
+      'not that there is none', () {
+    expect(BackupWords.nudgeTitle, '還沒設定雲端硬碟或資料夾備份');
+    expect(BackupWords.nudgeTitle, isNot(contains('任何')));
+  });
+
   test('the tour of a new ledger does not promise a backup', () {
     for (final words in [TourWords.backupTitle, TourWords.backupDetail]) {
       expect(words, isNot(contains('自動備份')));
@@ -123,4 +169,20 @@ void main() {
     expect(again.backupNudgeClosed, isTrue);
     expect(OverviewSettings.savedAs.keys, contains('backupNudgeClosed'));
   });
+}
+
+/// The phone's Keystore, refusing to open anything while [refuse]: one
+/// busy at the start.
+final class _Refusing implements DeviceKeyWrapper {
+  var refuse = false;
+
+  @override
+  Future<List<int>> wrap(List<int> secret, List<int> context) =>
+      MemoryKeystore.instance.wrap(secret, context);
+
+  @override
+  Future<List<int>> unwrap(List<int> wrapped, List<int> context) {
+    if (refuse) throw StateError('keystore busy');
+    return MemoryKeystore.instance.unwrap(wrapped, context);
+  }
 }
