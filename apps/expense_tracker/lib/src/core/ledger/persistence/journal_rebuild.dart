@@ -68,7 +68,13 @@ Future<OpenedBook> Function(ApartStore) openingWork({
     entryTail: halves?.records,
   );
   if (book.expired.isNotEmpty) {
-    store.write(book.expired, counts: book.expiredCounts);
+    store.writeWith((w) {
+      book.expired.forEach(w.apply);
+      // What expires is in the trash, out of the journal already: noted
+      // as keeping nothing it reads, so a journal kept is caught up, not
+      // posted afresh, for it (review 126 LOW-4).
+      if (rules != null && book.expiredCounts) w.owe('', '');
+    }, counts: book.expiredCounts);
   }
   final worked = (
     us: watch.elapsedMicroseconds,
