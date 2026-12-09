@@ -32,6 +32,10 @@ final class FakeDrive implements DriveHttp {
   var _next = 0;
   var _clock = DateTime.utc(2026, 10, 1);
 
+  /// How far Drive's own clock moves on between two files it is given:
+  /// a minute, or a day for backups sent a day apart.
+  var step = const Duration(minutes: 1);
+
   /// Answers 401 to this many requests first.
   var expired = 0;
 
@@ -145,7 +149,7 @@ final class FakeDrive implements DriveHttp {
     }
     if (method == 'PUT' && path.startsWith('/upload/session/')) {
       final id = path.split('/').last;
-      _clock = _clock.add(const Duration(minutes: 1));
+      _clock = _clock.add(step);
       files[id] = DriveRow(
         url.queryParameters['name']!,
         await file!.readAsBytes(),

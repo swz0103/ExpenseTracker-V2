@@ -9,8 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const kotlin = 'android/app/src/main/kotlin/io/github/swz0103/expensetracker';
 
-  test('five stay; the phone daily or weekly, Drive daily, the app weekly', () {
-    expect(BackupRules.keep, 5);
+  test('7 days, 4 weeks and 6 months stay (COR-06); the phone daily or '
+      'weekly, Drive daily, the app weekly', () {
+    expect(BackupRules.keepDays, 7);
+    expect(BackupRules.keepWeeks, 4);
+    expect(BackupRules.keepMonths, 6);
     expect(BackupRules.phoneEvery(daily: true), const Duration(days: 1));
     expect(BackupRules.phoneEvery(daily: false), const Duration(days: 7));
     expect(BackupRules.drive, const Duration(days: 1));
@@ -35,7 +38,9 @@ void main() {
       DateTime(2026, 10, 28, 11, 4),
     );
     expect(handed, {
-      'keep': 5,
+      'keepDays': 7,
+      'keepWeeks': 4,
+      'keepMonths': 6,
       'daily': 86400000, // 24 × 60 × 60 × 1000
       'weekly': 604800000, // 7 × 86,400,000
       'drive': 86400000,
@@ -145,11 +150,55 @@ void main() {
       }
     });
 
+    test('COR-02: one noted after now, by a clock set wrong, is late', () {
+      final now = DateTime(2026, 10, 28);
+      final ahead = DateTime(2027, 10, 28);
+      expect(BackupRules.stale(ahead, now, every: BackupRules.weekly), isTrue);
+      expect(
+        BackupRules.stale(
+          now,
+          now.add(const Duration(minutes: 1)),
+          every: BackupRules.daily,
+        ),
+        isFalse,
+      );
+    });
+
     test('no rhythm with no automatic backup', () {
       expect(
         BackupRules.rhythm(drive: false, phone: false, phoneDaily: true),
         isNull,
       );
     });
+  });
+
+  test('COR-02: a backup is due with none yet, after its rhythm once the '
+      'ledger changed, and at once when the last was noted after now', () {
+    final now = DateTime(2026, 10, 28, 9);
+    const every = BackupRules.daily;
+    expect(BackupRules.due(null, now, every: every, changed: false), isTrue);
+    final yesterday = now.subtract(every);
+    expect(
+      BackupRules.due(yesterday, now, every: every, changed: true),
+      isTrue,
+    );
+    expect(
+      BackupRules.due(yesterday, now, every: every, changed: false),
+      isFalse,
+    );
+    expect(
+      BackupRules.due(
+        now.subtract(const Duration(hours: 23)),
+        now,
+        every: every,
+        changed: true,
+      ),
+      isFalse,
+    );
+    // Noted while the clock was a year on, then put right: waiting for
+    // 2027 would stop every backup for a year.
+    final ahead = DateTime(2027, 10, 28);
+    expect(BackupRules.due(ahead, now, every: every, changed: false), isTrue);
+    expect(BackupRules.due(ahead, now, every: every, changed: true), isTrue);
   });
 }

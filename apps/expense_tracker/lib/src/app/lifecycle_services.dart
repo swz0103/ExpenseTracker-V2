@@ -168,6 +168,7 @@ final class LifecycleServices {
           withBackup: backupManager.withBackup<void>,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
+          facts: EncryptedBackupManager.facts,
         )
       : null;
 

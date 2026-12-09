@@ -19,6 +19,10 @@ final class FakeFolder implements FolderPort {
   var picks = true;
   var rejects = false;
 
+  /// Each file written is kept with its last byte changed, as a copy the
+  /// folder's storage spoiled.
+  var garbles = false;
+
   @override
   Future<({String uri, String name})?> pick() async {
     if (rejects) throw const FolderRejected();
@@ -40,6 +44,7 @@ final class FakeFolder implements FolderPort {
   @override
   Future<void> write(String uri, File file, String name) async {
     bytes[name] = file.readAsBytesSync();
+    if (garbles) bytes[name]!.last ^= 1;
     files[name] = utf8.decode(bytes[name]!, allowMalformed: true);
   }
 
