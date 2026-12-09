@@ -246,6 +246,41 @@ void main() {
     expect(chinese, contains('其中該程式庫的部分依其各自的授權條款'));
     expect(chinese, contains('仍須包含本程式自己的原始碼'));
     expect(english, contains('shall include the source code of the covered'));
+    // Review 124 LOW-6: the Chinese says what the English says. One
+    // condition, modifying by linking or combining, of the Program or any
+    // covered work; the libraries' own licensed parts; and Play services
+    // not read as one of the ML Kit libraries.
+    expect(english, contains('or any covered work, by linking or combining'));
+    expect(chinese, contains('如果你藉由將本程式或任何受涵蓋作品與'));
+    expect(chinese, contains('連結或結合來修改它'));
+    expect(chinese, isNot(contains('如果你修改本程式，或把它')));
+    expect(
+      english,
+      contains('containing parts covered by the terms of their own licenses'),
+    );
+    expect(chinese, contains('而該程式庫含有受其各自授權條款涵蓋的部分'));
+    expect(english, contains('the source code of the covered work'));
+    expect(chinese, contains('須包含受涵蓋作品的原始碼'));
+    expect(
+      english,
+      contains(
+        'Google Play services libraries (`com.google.android.gms`), '
+        'ML Kit libraries (`com.google.mlkit`, `com.google.android.odml`)',
+      ),
+    );
+    expect(
+      chinese,
+      contains(
+        '程式庫（`com.google.android.gms`）、ML Kit 程式庫'
+        '（`com.google.mlkit`、`com.google.android.odml`）',
+      ),
+    );
+    // What is not in the English is not in the Chinese terms either: the
+    // note on extending the permission is outside both, in both languages.
+    expect(chinese, isNot(contains('延伸')));
+    expect(english, isNot(contains('extend')));
+    expect(text, contains('可以把這項附加許可延伸到你的版本'));
+    expect(text, contains('extend this additional permission to your version'));
     // The list of the libraries used names every ML Kit one packaged.
     for (final library in _releaseLibraries()) {
       if (library.startsWith('com.google.mlkit:') ||
@@ -262,7 +297,23 @@ void main() {
       File('assets/licenses/Google-terms.txt')
           .readAsStringSync()
           .replaceAll(RegExp(r'\s+'), ' '),
-      allOf(contains('Google Play services and ML Kit'), contains('GPL-3.0')),
+      allOf(
+        contains('Google Play services libraries (com.google.android.gms)'),
+        contains(
+          'ML Kit libraries (com.google.mlkit, com.google.android.odml)',
+        ),
+        contains('or any covered work'),
+        contains('GPL-3.0'),
+      ),
+    );
+    final readme = File('../../README.md').readAsStringSync();
+    expect(
+      readme,
+      allOf(
+        contains('任何受涵蓋作品'),
+        contains('Google Play 服務（`com.google.android.gms`）'),
+        contains('ML Kit（`com.google.mlkit`、`com.google.android.odml`）'),
+      ),
     );
   });
 }
