@@ -15,6 +15,9 @@ The open-source components Google built into these libraries are listed
 on this page under their own names, each with its notice.
 
 This app's additional permission under GPL-3.0 section 7
-(LICENSE-EXCEPTION.md) allows conveying the app combined with the Google
-Play services and ML Kit libraries; those libraries' parts stay under
-Google's terms above, and the app's own source stays under GPL-3.0.
+(LICENSE-EXCEPTION.md) allows conveying the app, or any covered work,
+linked or combined with the Google Play services libraries
+(com.google.android.gms) and the ML Kit libraries (com.google.mlkit,
+com.google.android.odml); those libraries' parts stay under Google's
+terms above, and the source of the covered work, the app's own, stays
+under GPL-3.0.

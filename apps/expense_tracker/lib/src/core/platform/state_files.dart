@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
 import '../formatting/json_fields.dart';
@@ -140,16 +141,29 @@ final class StateFiles {
         _readElsewhere = true;
       }
     } on Object catch (error, stack) {
-      // A key gone (the phone's Keystore reset) leaves what the plain
-      // file had, or nothing: the folder is chosen again. The sealed file
-      // stays until the person chooses the account or the folder anew,
-      // so a Keystore that only failed this once opens it at the next
-      // start.
-      _sealedUnread = true;
+      // A Keystore that refused this once (busy at the start) opens it at
+      // the next start: the sealed file stays until the person chooses
+      // the account or the folder anew, and what it keeps is not known.
+      // A key gone for good (invalidated, or the Keystore reset: the
+      // blob opens with no key there is) never opens it: what it kept is
+      // gone, the folder is chosen again, and the backup reminder may
+      // say so (review 124 LOW-4). What the plain file had stays.
+      if (keyGone(error)) {
+        _sealedUnread = false;
+        _elsewhereUnread = false;
+      } else {
+        _sealedUnread = true;
+      }
       ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
     }
     return read;
   }
+
+  /// Whether [error], from opening a sealed part, says the key it was
+  /// sealed with is gone for good (`KeystoreHandler.kt`'s
+  /// `key-invalidated`): no later start opens it either.
+  static bool keyGone(Object error) =>
+      error is PlatformException && error.code == 'key-invalidated';
 
   /// [sealed] opened by the Keystore for [context], asked twice: one busy
   /// at the start often opens it a moment later. The second refusal is
@@ -179,7 +193,8 @@ final class StateFiles {
 
   /// The sealed part did not open at the start (the Keystore refused it)
   /// and nothing private was chosen since: what it keeps is not known,
-  /// not absent.
+  /// not absent. Not when its key is gone for good ([keyGone]): then
+  /// it keeps nothing that will ever be read.
   bool get sealedUnread => _sealedUnread;
 
   late final _writes = WriteLater(_writeOnce);

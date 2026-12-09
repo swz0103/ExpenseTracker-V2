@@ -70,6 +70,28 @@ void main() {
     );
   });
 
+  test('LOW-2 (review 124): a change to the release scripts runs the '
+      'validation that runs their tests, and the Android build', () {
+    List<String> paths(String file, String event) {
+      final on = (loadYaml(read('.github/workflows/$file')) as YamlMap)['on'];
+      return ((on as YamlMap)[event] as YamlMap)['paths']
+          .cast<String>()
+          .toList();
+    }
+
+    for (final event in ['push', 'pull_request']) {
+      expect(
+        paths('integration-validation.yml', event),
+        contains('.github/scripts/**'),
+        reason: event,
+      );
+    }
+    expect(
+      paths('android.yml', 'pull_request'),
+      contains('.github/scripts/**'),
+    );
+  });
+
   test('publish marks the latest and keeps releases with the scripts the '
       'tests below run, checked out alone and without credentials', () {
     final checkout = steps('publish')
@@ -132,7 +154,7 @@ void main() {
     /// The latest release is [tag], with update.json naming [build]
     /// ([updateJson] false: no update.json on it; [build] null: one that
     /// names none). Not called: GitHub answers 404 (no release yet).
-    void latest(String tag, {int? build, bool updateJson = true}) {
+    void latest(String tag, {Object? build, bool updateJson = true}) {
       File(p.join(fake.path, 'latest.json')).writeAsStringSync(
         jsonEncode({
           'tag_name': tag,
@@ -163,6 +185,38 @@ void main() {
             for (final (tag, draft) in tags) {'tag_name': tag, 'draft': draft},
           ]),
         );
+
+    /// The releases kept besides the latest, each with an update.json
+    /// naming its build ([builds]' value; null: one that names none), and
+    /// [latestTag] in the list as GitHub lists it.
+    void kept(String latestTag, Map<String, Object?> builds) {
+      File(p.join(fake.path, 'releases.json')).writeAsStringSync(
+        jsonEncode([
+          {
+            'tag_name': latestTag,
+            'draft': false,
+            'assets': [
+              {'name': 'notes.txt'},
+            ],
+          },
+          for (final tag in builds.keys)
+            {
+              'tag_name': tag,
+              'draft': false,
+              'assets': [
+                {'name': 'update.json'},
+              ],
+            },
+        ]),
+      );
+      for (final MapEntry(key: tag, value: build) in builds.entries) {
+        File(p.join(fake.path, 'assets', tag, 'update.json'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync(
+            jsonEncode({'version': tag.substring(1), 'build': ?build}),
+          );
+      }
+    }
 
     List<String> calls() {
       final file = File(p.join(fake.path, 'calls'));
@@ -261,17 +315,126 @@ void main() {
       });
     });
 
-    test('LOW-1: a latest release with no update.json, or one naming no '
-        'build, counts as build 0 in both the check and the mark', () {
-      for (final (updateJson, label) in [
-        (false, 'no update.json'),
-        (true, 'no build in it'),
-      ]) {
-        latest('v0.22.0', updateJson: updateJson);
-        final result = check(10650);
-        expect(result.exitCode, 0, reason: label);
-        expect(result.stdout, contains('taken as build 0'), reason: label);
-        expect(mark(10650), '--latest', reason: label);
+    group('MED-1 (review 124): a latest release with no build is compared '
+        'with the highest build of the other releases kept', () {
+      test('no update.json, or one naming no build: a build below a kept '
+          "release's fails main and is not marked the latest", () {
+        for (final (updateJson, label) in [
+          (false, 'no update.json'),
+          (true, 'no build in it'),
+        ]) {
+          latest('v0.30.0', updateJson: updateJson);
+          kept('v0.30.0', {'v0.29.0': 10700, 'v0.28.0': 10650});
+          final result = check(10001);
+          expect(result.exitCode, 1, reason: label);
+          expect(result.stdout, contains('::error::'), reason: label);
+          expect(result.stdout, contains("v0.29.0's build 10700"));
+          expect(mark(10001), '--latest=false', reason: label);
+          expect(mark(10700), '--latest=false', reason: label);
+          // Above every build kept: published and marked the latest.
+          final above = check(10701);
+          expect(above.exitCode, 0, reason: label);
+          expect(above.stdout, contains('::warning::'));
+          expect(mark(10701), '--latest', reason: label);
+        }
+      });
+
+      test('a pull request only warns', () {
+        latest('v0.30.0', updateJson: false);
+        kept('v0.30.0', {'v0.29.0': 10700});
+        final result = check(10001, main: false);
+        expect(result.exitCode, 0);
+        expect(result.stdout, contains('::warning::'));
+      });
+
+      test('with no release kept naming a build, main fails, a pull request '
+          'warns, and nothing is marked the latest', () {
+        latest('v0.30.0', updateJson: false);
+        kept('v0.30.0', {'v0.29.0': null});
+        final result = check(10001);
+        expect(result.exitCode, 1);
+        expect(result.stdout, contains('::error::'));
+        expect(result.stdout, contains('not known'));
+        final pr = check(10001, main: false);
+        expect(pr.exitCode, 0);
+        expect(pr.stdout, contains('::warning::'));
+        expect(mark(10001), isNull);
+        expect(mark(99999), isNull);
+      });
+
+      test('the list failing to be read fails like the latest failing', () {
+        latest('v0.30.0', updateJson: false);
+        File(p.join(fake.path, 'releases.fail'))
+            .writeAsStringSync('gh: Server Error (HTTP 500)');
+        final result = check(10001);
+        expect(result.exitCode, 1);
+        expect(result.stdout, contains('could not be read'));
+        expect(result.stderr, contains('HTTP 500'));
+        expect(mark(10001), isNull);
+      });
+    });
+
+    group('LOW-1 (review 124): a build is read in base 10', () {
+      test('leading zeros are not octal', () {
+        latest('v0.22.0', build: '010700');
+        final result = check(10001);
+        expect(result.exitCode, 1, reason: '${result.stdout}');
+        expect(result.stdout, contains('build 10700'));
+        expect(mark(10001), '--latest=false');
+        expect(mark(10701), '--latest');
+        latest('v0.22.0', build: '09');
+        final nine = check(10001);
+        expect(nine.exitCode, 0, reason: '${nine.stderr}');
+        expect(nine.stdout, contains("v0.22.0's build 9."));
+        expect(nine.stderr, isNot(contains('value too great')));
+        expect(mark(8), '--latest=false');
+        expect(mark(10), '--latest');
+      });
+
+      test('the build given to the scripts is read in base 10 too', () {
+        latest('v0.22.0', build: 10650);
+        expect(run('build-number-check.sh', ['010651']).exitCode, 0);
+        expect(run('build-number-check.sh', ['010650']).exitCode, 1);
+        for (final bad in ['10651x', '-1', '', '1' * 16]) {
+          final result = run('build-number-check.sh', [bad]);
+          expect(result.exitCode, 1, reason: bad);
+          expect(result.stdout, contains('Not a build number'), reason: bad);
+          final out = p.join(temp.path, 'mark');
+          final marked = run('release-mark.sh', [bad, 'v1.0.0', out]);
+          expect(marked.exitCode, 1, reason: bad);
+        }
+      });
+
+      test('a build that is not a number fails main, warns on a pull '
+          'request, and is never marked over', () {
+        for (final bad in ['10700x', '1e5', 10700.5, '']) {
+          latest('v0.22.0', build: bad);
+          final result = check(10701);
+          expect(result.exitCode, 1, reason: '$bad');
+          expect(result.stdout, contains('::error::'), reason: '$bad');
+          expect(check(10701, main: false).exitCode, 0, reason: '$bad');
+          expect(mark(10701), isNull, reason: '$bad');
+        }
+      });
+    });
+
+    test('LOW-8 (review 124): what GitHub answers cannot start a workflow '
+        'command', () {
+      latest('v0.22.0', build: '1\n::error::injected%0A::set-output name=x::y');
+      for (final result in [check(10701), check(10701, main: false)]) {
+        final commands = [
+          for (final line in '${result.stdout}'.split('\n'))
+            if (line.contains('::')) line,
+        ];
+        expect(commands, isNotEmpty);
+        for (final line in commands) {
+          // Only the scripts' own commands, each on a line of its own.
+          expect(line, matches(RegExp(r'^::(warning|error)::[A-Z]')));
+          final body = line.substring(line.indexOf('::', 2) + 2);
+          expect(body, isNot(contains('::')));
+        }
+        expect(result.stdout, isNot(contains('%0A')));
+        expect(result.stdout, isNot(contains('set-output name')));
       }
     });
 
@@ -412,7 +575,8 @@ void main() {
 }
 
 /// A fake `gh` for the release scripts: answers from the files in $FAKE
-/// (latest.json, latest.fail, releases.json, assets/<tag>/update.json),
+/// (latest.json, latest.fail, releases.json, releases.fail,
+/// assets/<tag>/update.json),
 /// 404 for anything else asked of the API, and logs every call to
 /// $FAKE/calls.
 const _fakeGh = r'''#!/usr/bin/env bash
@@ -436,6 +600,7 @@ if [ "$1" = api ]; then
       if [ ! -f "$FAKE/latest.json" ]; then echo 'gh: Not Found (HTTP 404)' >&2; exit 1; fi
       body="$(cat "$FAKE/latest.json")" ;;
     */releases)
+      if [ -f "$FAKE/releases.fail" ]; then cat "$FAKE/releases.fail" >&2; exit 1; fi
       body="$(cat "$FAKE/releases.json")" ;;
     *) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
   esac
