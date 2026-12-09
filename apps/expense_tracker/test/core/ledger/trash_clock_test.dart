@@ -17,8 +17,10 @@ void main() {
 
   group('TrashClock', () {
     test('a day or a few on, or back, is believed at once', () {
-      final kept = <(DateTime, DateTime?)>[];
-      final clock = TrashClock(keep: (seen, ahead) => kept.add((seen, ahead)));
+      final kept = <(DateTime, DateTime?, int)>[];
+      final clock = TrashClock(
+        keep: (seen, ahead, days) => kept.add((seen, ahead, days)),
+      );
       expect(clock.from(oct20), oct20.subtract(trashRetention));
       expect(clock.from(later(1)), later(1).subtract(trashRetention));
       expect(clock.from(later(4)), later(4).subtract(trashRetention));
@@ -26,32 +28,52 @@ void main() {
       expect(clock.from(later(4)), later(4).subtract(trashRetention));
       expect(clock.from(later(2)), later(2).subtract(trashRetention));
       expect(kept, [
-        (oct20, null),
-        (later(1), null),
-        (later(4), null),
-        (later(2), null),
+        (oct20, null, 0),
+        (later(1), null, 0),
+        (later(4), null, 0),
+        (later(2), null, 0),
       ]);
     });
 
-    test('a year on is not believed that day, nor again the same day; a '
-        'later day after it is', () {
+    test('a year on is not believed that day, nor again the same day, nor '
+        'the next; only on a third day in a row so far on', () {
       final clock = TrashClock(seen: oct20);
       final ahead = DateTime.utc(2027, 10, 20);
+      DateTime on(int days) => ahead.add(Duration(days: days));
       final held = oct20.subtract(trashRetention);
       expect(clock.from(ahead), held);
       expect(clock.ahead, ahead);
       expect(clock.from(ahead), held, reason: 'opened again the same day');
+      // Review 119: the day turning once under the wrong clock is not
+      // enough.
+      expect(clock.from(on(1)), held);
+      expect(clock.aheadDays, 2);
       // The clock put right: believed, and nothing far on is left.
       expect(clock.from(later(1)), later(1).subtract(trashRetention));
       expect(clock.ahead, isNull);
-      // Left closed for six weeks: believed from the next day on.
+      expect(clock.aheadDays, 0);
+      // Left closed for six weeks: believed on the third day so far on.
       final back = later(43);
+      DateTime after(int days) => back.add(Duration(days: days));
       expect(clock.from(back), later(1).subtract(trashRetention));
-      expect(
-        clock.from(back.add(const Duration(days: 1))),
-        back.add(const Duration(days: 1)).subtract(trashRetention),
-      );
-      expect(clock.seen, back.add(const Duration(days: 1)));
+      expect(clock.from(after(1)), later(1).subtract(trashRetention));
+      expect(clock.from(after(2)), after(2).subtract(trashRetention));
+      expect(clock.seen, after(2));
+      expect(clock.ahead, isNull);
+    });
+
+    test('days far on that jump about start the count again', () {
+      final clock = TrashClock(seen: oct20);
+      final ahead = DateTime.utc(2027, 10, 20);
+      final held = oct20.subtract(trashRetention);
+      expect(clock.from(ahead), held);
+      expect(clock.from(ahead.add(const Duration(days: 1))), held);
+      // A day before the last seen so far on, and one further than a
+      // step on from it: neither goes on from the days before.
+      expect(clock.from(ahead.subtract(const Duration(days: 30))), held);
+      expect(clock.aheadDays, 1);
+      expect(clock.from(ahead.add(const Duration(days: 90))), held);
+      expect(clock.aheadDays, 1);
     });
   });
 
@@ -83,17 +105,41 @@ void main() {
     now = later(1);
     ledger.checkDay();
     expect(ledger.trash.all, hasLength(1));
-    // And it still goes in its time.
-    now = DateTime.utc(2026, 11, 19);
-    ledger.checkDay();
-    expect(ledger.trash.all, hasLength(1), reason: '29 days on, held');
-    now = DateTime.utc(2026, 11, 20);
+    // And it still goes in its time, 30 days after it was deleted.
+    for (var day = 2; day <= 29; day++) {
+      now = later(day);
+      ledger.checkDay();
+    }
+    expect(ledger.trash.all, hasLength(1), reason: '30 days kept');
+    now = later(30);
     ledger.checkDay();
     expect(ledger.trash.all, isEmpty);
   });
 
-  test('an entry deleted while the clock ran a year ahead stays once it '
-      'is put right, as if deleted just now', () {
+  test('review 119: the day turning twice to a year on with the app open '
+      'still leaves the trash as it was', () {
+    var now = oct20;
+    final ledger = Ledger(
+      today: now,
+      clock: () => now,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      trash: [Trashed(spend('lunch'), DateTime.utc(2026, 10, 19))],
+    );
+    now = DateTime.utc(2027, 10, 20);
+    ledger.checkDay();
+    now = DateTime.utc(2027, 10, 21);
+    ledger.checkDay();
+    expect(ledger.trash.all, hasLength(1));
+  });
+
+  test('an entry deleted while the clock ran a year ahead, once the clock '
+      'is put right, counts as deleted that day: let go 30 days after it, '
+      'not a year on (review 119)', () {
     var now = oct20;
     final ledger = Ledger(
       today: now,
@@ -106,11 +152,42 @@ void main() {
       recurring: const [],
       trash: [Trashed(spend('ahead'), DateTime.utc(2027, 10, 20))],
     );
-    for (var day = 1; day <= 40; day++) {
+    expect(ledger.trash.all.single.on, oct20);
+    for (var day = 1; day <= 30; day++) {
       now = later(day);
       ledger.checkDay();
     }
     expect(ledger.trash.all, hasLength(1));
+    now = later(31);
+    ledger.checkDay();
+    expect(ledger.trash.all, isEmpty);
+  });
+
+  test('one deleted on a day far on not yet believed keeps its day: '
+      'believed after, it goes 30 days after that day', () {
+    final ahead = DateTime.utc(2027, 10, 20);
+    var now = ahead;
+    final ledger = Ledger(
+      today: now,
+      clock: () => now,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      trash: [Trashed(spend('far'), ahead)],
+      trashClock: TrashClock(seen: oct20)..from(ahead),
+    );
+    expect(ledger.trash.all.single.on, ahead);
+    for (var day = 1; day <= 30; day++) {
+      now = ahead.add(Duration(days: day));
+      ledger.checkDay();
+    }
+    expect(ledger.trash.all.single.on, ahead);
+    now = ahead.add(const Duration(days: 31));
+    ledger.checkDay();
+    expect(ledger.trash.all, isEmpty);
   });
 
   group('kept with the book', () {
@@ -159,13 +236,17 @@ void main() {
       ledger.entryCommands.remove(entry.id);
       ledger = await reopen(ledger);
       expect(ledger.trash.all, hasLength(1));
-      // Set a year on: opened twice that day.
+      // Set a year on: opened twice that day, and the next.
       now = DateTime.utc(2027, 10, 20);
       ledger = await reopen(ledger);
       expect(ledger.trash.all, hasLength(1));
       ledger = await reopen(ledger);
       expect(ledger.trash.all, hasLength(1));
+      now = DateTime.utc(2027, 10, 21);
+      ledger = await reopen(ledger);
+      expect(ledger.trash.all, hasLength(1));
       expect(store!.meta(trashAheadKey), isNot(store!.meta(trashSeenKey)));
+      expect(store!.meta(trashAheadDaysKey), 2);
       // Put right the next day.
       now = later(1);
       ledger = await reopen(ledger);
