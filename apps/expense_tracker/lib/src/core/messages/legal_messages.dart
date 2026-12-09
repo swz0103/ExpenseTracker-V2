@@ -20,7 +20,7 @@ abstract final class LicenseWords {
   /// copy of it and the source are.
   static const legalese =
       '${Words.appName}是自由軟體：你可以依自由軟體基金會發布的 GNU 通用公共授權'
-      '條款第 3 版（GPL-3.0），加上允許與 Google Play 服務等程式庫結合的附加許可，'
+      '條款第 3 版（GPL-3.0），加上允許與 Google Play 服務、ML Kit 等程式庫結合的附加許可，'
       '再發布或修改它。\n\n'
       '本程式不提供任何擔保，也不擔保可售性或適合特定用途；詳見下方「$appPackage」'
       '的授權全文。\n\n'
@@ -52,7 +52,8 @@ abstract final class PrivacyWords {
     (
       '會連網的功能',
       [
-        '收盤價與匯率：證交所、櫃買中心、臺灣銀行。每天的收盤價一次抓全部；打開某一檔的走勢圖時，會帶著那一檔的代號查詢。',
+        '收盤價與匯率：證交所、櫃買中心（有持股時）、臺灣銀行（有外幣帳戶時）。每天的收盤價一次抓全部；'
+            '打開某一檔的走勢圖時，或某一檔當天抓不到收盤價時，App 會自動帶著那一檔的代號查月報。',
         '檢查新版（從 GitHub 安裝的版本）：從 GitHub 讀版本資訊、下載安裝檔，不送帳本內容。關閉「自動檢查新版本」後，只在打開「關於」時查。',
         'Google 雲端硬碟備份（預設關）：上傳加密後的備份檔到你雲端硬碟的「${BackupWords.driveFolder}」資料夾',
         'Android 系統備份：手機開了 Google 備份時，Android 會帶走一份加密的帳本（不含照片）',
@@ -65,6 +66,7 @@ abstract final class PrivacyWords {
       '刪除資料',
       [
         '解除安裝 App 會刪掉手機上的帳本與照片',
+        '手機資料夾裡的備份解除安裝後仍在：要刪除請刪掉那裡的「${BackupWords.phoneNameStart}*.etbk」',
         '不再備份到雲端硬碟時，已上傳的備份會留著：請到 Google 雲端硬碟刪除「${BackupWords.driveFolder}」資料夾',
         'Android 系統備份：在手機的 Google 備份設定裡刪除',
         '日曆：按「不再同步」會刪掉未來的事件，過去的留在日曆裡',

@@ -27,6 +27,11 @@ abstract final class BundledLicenses {
   /// libraries, and which library versions it read them from.
   static const googleNotices = '$_folder/google-third-party.json';
 
+  /// What tool/notice_files.py wrote: the NOTICE files (Apache-2.0
+  /// section 4(d)) of the Android libraries a release packages, which
+  /// the APK leaves out, and which library versions it read.
+  static const noticeFiles = '$_folder/notice-files.json';
+
   /// The Android libraries, by their Maven coordinate's start, and the
   /// name each is listed under in [notices]. Every library the release
   /// build packages must start with one of these (bundled_licenses_test
@@ -109,6 +114,33 @@ abstract final class BundledLicenses {
     for (final MapEntry(key: text, value: names) in google.entries) {
       yield LicenseEntryWithLineBreaks(names, text);
     }
+    final files = noticesOf(await bundle.loadString(noticeFiles, cache: false));
+    for (final MapEntry(key: text, value: names) in files.entries) {
+      yield LicenseEntryWithLineBreaks(names, text);
+    }
+  }
+
+  /// The NOTICE files of [json] (what [noticeFiles] holds): each text with
+  /// the libraries it is the notice of, each listed under its name in
+  /// [androidLibraries] and its Maven coordinate.
+  static Map<String, List<String>> noticesOf(String json) {
+    final decoded = jsonDecode(json);
+    if (decoded case {'notices': final Map<String, Object?> notices}) {
+      final byText = <String, List<String>>{};
+      for (final MapEntry(key: library, value: text) in notices.entries) {
+        if (text is! String) {
+          throw FormatException('$noticeFiles: no text for $library');
+        }
+        final name = [
+          for (final MapEntry(key: start, value: name)
+              in androidLibraries.entries)
+            if (library.startsWith(start)) name,
+        ].firstOrNull;
+        (byText[text] ??= []).add(name == null ? library : '$name ($library)');
+      }
+      return byText;
+    }
+    throw const FormatException('$noticeFiles: not the notices');
   }
 
   /// The notices inside Google's libraries: each text with the names of

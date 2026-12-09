@@ -4,6 +4,10 @@ import 'package:expense_tracker/src/app/about_section.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:expense_tracker/src/core/messages/legal_messages.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,5 +98,49 @@ void main() {
       expect(lines, contains(word));
     }
     expect(PrivacyWords.policyUrl, endsWith('docs/privacy.md'));
+  });
+
+  test('MED-1 (review 120): the summary says a code is sent on its own '
+      'when its close is missing, not only from its chart', () {
+    final market = PrivacyWords.sections
+        .expand((s) => s.$2)
+        .firstWhere((l) => l.startsWith('收盤價與匯率'));
+    expect(market, contains('抓不到收盤價'));
+    expect(market, contains('代號'));
+    expect(market, contains('有外幣帳戶時'));
+  });
+
+  group('HIGH-2 (review 120): how many backups stay', () {
+    const days = BackupKeeping.days;
+    const weeks = BackupKeeping.weeks;
+    const months = BackupKeeping.months;
+    final privacy = File('../../docs/privacy.md').readAsStringSync();
+
+    test('docs/privacy.md says what BackupKeeping keeps', () {
+      expect(privacy, contains('最近 $days 天、最近 $weeks 週、最近 $months 個月各最新一份'));
+      expect(privacy, contains('最多約 ${days + weeks + months} 份'));
+      expect(privacy, contains('最久約 $months 個月'));
+    });
+
+    test('no document still says only the newest five stay', () {
+      final docs = [
+        File('../../README.md'),
+        ...Directory('../../docs')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.md'))
+            .where((f) => !f.path.endsWith('CHANGELOG.md')),
+      ];
+      for (final file in docs) {
+        for (final line in file.readAsLinesSync()) {
+          if (!line.contains('5 份')) continue;
+          expect(
+            line,
+            contains('後來改為'),
+            reason: '${file.path} still says five backups stay',
+          );
+        }
+      }
+    });
   });
 }

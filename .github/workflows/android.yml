@@ -121,7 +121,10 @@ jobs:
         # A build number not above the published one would be refused by
         # every phone (UpdateGate.kt: NOT_NEWER), silently. Main fails
         # here; a pull request or a manual run only warns. With no release
-        # yet (GitHub's 404) any number goes.
+        # yet (GitHub's 404) any number goes; a latest release with no
+        # update.json counts as build 0, as in `publish`
+        # (.github/scripts/build-number-check.sh, tested by
+        # tooling/architecture_checks/test/release_workflow_test.dart).
         env:
           GH_TOKEN: ${{ github.token }}
           MAIN: ${{ github.event_name == 'workflow_run' }}
@@ -129,33 +132,7 @@ jobs:
           set -euo pipefail
           build=$((BUILD_BASE + GITHUB_RUN_NUMBER))
           echo "BUILD=$build" >> "$GITHUB_ENV"
-          problem() {
-            if [ "$MAIN" = true ]; then echo "::error::$1"; exit 1; fi
-            echo "::warning::$1"
-            exit 0
-          }
-          mkdir -p "$RUNNER_TEMP/latest"
-          if ! release="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" 2> "$RUNNER_TEMP/latest/error")"; then
-            if grep -q 'HTTP 404' "$RUNNER_TEMP/latest/error"; then
-              echo "No release yet: build $build."
-              exit 0
-            fi
-            cat "$RUNNER_TEMP/latest/error" >&2
-            problem 'The latest release could not be read, so whether this build number is newer is not known. Re-run the job.'
-          fi
-          tag="$(jq -r .tag_name <<< "$release")"
-          if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern update.json \
-              --dir "$RUNNER_TEMP/latest" --clobber; then
-            problem "The latest release $tag's update.json could not be read."
-          fi
-          latest="$(jq -r '.build // empty' "$RUNNER_TEMP/latest/update.json")"
-          if ! [[ "$latest" =~ ^[0-9]+$ ]]; then
-            problem "The latest release $tag's update.json names no build ('$latest')."
-          fi
-          if (( build <= latest )); then
-            problem "Build $build (BUILD_BASE $BUILD_BASE + run $GITHUB_RUN_NUMBER) is not above $tag's build $latest: phones would refuse it. The run number restarted (the workflow renamed or recreated?): raise BUILD_BASE in android.yml."
-          fi
-          echo "Build $build is above $tag's build $latest."
+          bash .github/scripts/build-number-check.sh "$build"
       - name: Build the APK
         working-directory: apps/expense_tracker
         run: |
@@ -194,6 +171,7 @@ jobs:
           listed=$(unzip -l "$RUNNER_TEMP/ExpenseTracker.apk")
           for notice in assets/licenses/SQLCipher.txt assets/licenses/Apache-2.0.txt \
               assets/licenses/GPL-3.0.txt assets/licenses/google-third-party.json \
+              assets/licenses/notice-files.json \
               fonts/OFL-NotoSansTC.txt fonts/OFL-Nunito.txt; do
             if ! grep -q "assets/flutter_assets/$notice\$" <<< "$listed"; then
               echo "::error::The APK lacks $notice: 關於 › 開源授權 would miss a license."
@@ -499,6 +477,14 @@ jobs:
         with:
           name: apk
           path: ${{ runner.temp }}/apk
+      # The release scripts only (.github/scripts), of the commit
+      # validated and built, into scripts/; nothing of it is run but them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: scripts
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: Tag the version
         # The version gets a tag of its own, v<version>, on the first build
         # published as it: the code behind the APK. It is never moved nor
@@ -563,47 +549,15 @@ jobs:
             "$RUNNER_TEMP/apk/update.json" \
             "$RUNNER_TEMP/apk/test-ledger.etbk"
           # The latest only when this build is newer than the latest
-          # release's (review 56): two sign approvals can come in either
-          # order, and an older version marked the latest would roll the
-          # update feed back. With no release yet (GitHub's 404), this one is
-          # the latest; a latest release with no update.json, or one that
-          # names no build, is warned of and counts as build 0. Any other
-          # failure to read it fails the step, which can be re-run, rather
-          # than mark this build the latest unchecked (review 60).
+          # release's (review 56, .github/scripts/release-mark.sh): with no
+          # release yet this one is; a latest release with no update.json,
+          # or one that names no build, counts as build 0, as in `build`'s
+          # check. Any other failure to read it fails the step, which can be
+          # re-run, rather than mark this build the latest unchecked
+          # (review 60).
           build="$(jq -r .build "$RUNNER_TEMP/apk/update.json")"
-          if ! [[ "$build" =~ ^[0-9]+$ ]]; then
-            echo "::error::Not a build number: '$build'."
-            exit 1
-          fi
-          mkdir -p "$RUNNER_TEMP/latest"
-          latest=0
-          if release="$(gh api "repos/$repo/releases/latest" 2> "$RUNNER_TEMP/latest/error")"; then
-            latest_tag="$(jq -r .tag_name <<< "$release")"
-            if jq -e '.assets | any(.name == "update.json")' <<< "$release" > /dev/null; then
-              gh release download "$latest_tag" --repo "$repo" --pattern update.json \
-                --dir "$RUNNER_TEMP/latest" --clobber
-              found="$(jq -r '.build // empty' "$RUNNER_TEMP/latest/update.json" 2> /dev/null || true)"
-              if [[ "$found" =~ ^[0-9]+$ ]]; then
-                latest="$found"
-              else
-                echo "::warning::The latest release $latest_tag's update.json names no build ('$found'): taken as build 0."
-              fi
-            else
-              echo "::warning::The latest release $latest_tag has no update.json: taken as build 0."
-            fi
-          elif grep -q 'HTTP 404' "$RUNNER_TEMP/latest/error"; then
-            echo "No release is the latest yet."
-          else
-            cat "$RUNNER_TEMP/latest/error" >&2
-            echo "::error::The latest release could not be read, so whether $tag is newer is not known. Re-run the job."
-            exit 1
-          fi
-          if (( build > latest )); then
-            mark=--latest
-          else
-            mark=--latest=false
-            echo "Build $build is not newer than the latest release's build $latest: $tag is published but not marked the latest."
-          fi
+          bash scripts/.github/scripts/release-mark.sh "$build" "$tag" "$RUNNER_TEMP/mark"
+          mark="$(cat "$RUNNER_TEMP/mark")"
           gh release edit "$tag" --repo "$repo" --draft=false "$mark" \
             --notes "$notes"
       - name: Keep the newest five releases
@@ -611,20 +565,9 @@ jobs:
         # version gone wrong can be rolled back to one before; older
         # releases are deleted, their tags kept (the code behind each
         # version). Newest by version number; the release marked the
-        # latest is never deleted, nor a draft (one being made).
+        # latest is never deleted, nor a draft (one being made)
+        # (.github/scripts/keep-releases.sh).
         env:
           GH_TOKEN: ${{ github.token }}
           KEEP: 5
-        run: |
-          set -euo pipefail
-          repo="$GITHUB_REPOSITORY"
-          latest="$(gh api "repos/$repo/releases/latest" --jq .tag_name)"
-          gh api --paginate "repos/$repo/releases" \
-            --jq '.[] | select(.draft | not) | .tag_name' |
-            grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r > "$RUNNER_TEMP/releases.txt" || true
-          tail -n +$((KEEP + 1)) "$RUNNER_TEMP/releases.txt" | while read -r old; do
-            if [ "$old" = "$latest" ]; then continue; fi
-            echo "Deleting the release $old (its tag stays)."
-            gh release delete "$old" --repo "$repo" --yes
-          done
-          echo "Kept: $(head -n "$KEEP" "$RUNNER_TEMP/releases.txt" | paste -sd ' ')"
+        run: bash scripts/.github/scripts/keep-releases.sh

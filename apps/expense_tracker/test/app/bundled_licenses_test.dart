@@ -130,6 +130,62 @@ void main() {
     );
   });
 
+  group('LOW-5 (review 120): the NOTICE files of the Android libraries', () {
+    test('were read from every library the lockfile packages', () {
+      final json = jsonDecode(
+        File(BundledLicenses.noticeFiles).readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect(
+        json['checked'],
+        _releaseLibraries()..sort(),
+        reason:
+            'the Android libraries changed: run python3 tool/notice_files.py '
+            'in apps/expense_tracker and commit what it writes',
+      );
+    });
+
+    test('each is listed on the license page under its library', () {
+      final notices = BundledLicenses.noticesOf(
+        jsonEncode({
+          'checked': ['com.google.code.gson:gson:2.10.1', 'x.y:z:1'],
+          'notices': {
+            'com.google.code.gson:gson:2.10.1': 'Gson\nCopyright Google',
+            'x.y:z:1': 'Gson\nCopyright Google',
+          },
+        }),
+      );
+      expect(notices, {
+        'Gson\nCopyright Google': [
+          'Gson (com.google.code.gson:gson:2.10.1)',
+          'x.y:z:1',
+        ],
+      });
+      expect(
+        () => BundledLicenses.noticesOf('{"notices": {"a:b:1": 1}}'),
+        throwsFormatException,
+      );
+    });
+
+    test('the license page reads them', () async {
+      final entries = await BundledLicenses.entries(rootBundle).toList();
+      final kept =
+          (jsonDecode(File(BundledLicenses.noticeFiles).readAsStringSync())
+                  as Map<String, Object?>)['notices']
+              as Map<String, Object?>;
+      for (final text in kept.values) {
+        expect(
+          entries.where(
+            (e) => e.paragraphs
+                .map((p) => p.text)
+                .join('\n')
+                .contains((text as String).split('\n').first),
+          ),
+          isNotEmpty,
+        );
+      }
+    });
+  });
+
   test('the app license assets are the repository LICENSE files', () {
     expect(
       File('assets/licenses/GPL-3.0.txt').readAsStringSync(),
@@ -138,6 +194,58 @@ void main() {
     expect(
       File('assets/licenses/LICENSE-EXCEPTION.md').readAsStringSync(),
       File('../../LICENSE-EXCEPTION.md').readAsStringSync(),
+    );
+  });
+
+  test('MED-2 (review 120): the additional permission covers every non-free '
+      'Google group the release packages, in both languages, and leaves '
+      'the app\'s own source under GPL-3.0', () {
+    final text = File('../../LICENSE-EXCEPTION.md').readAsStringSync();
+    final quotes = [
+      for (final line in text.split('\n'))
+        if (line.startsWith('> ')) line,
+    ];
+    expect(quotes, hasLength(2), reason: 'the Chinese and English terms');
+    final (chinese, english) = (quotes[0], quotes[1]);
+    final groups = {
+      for (final library in _releaseLibraries())
+        for (final group in const [
+          'com.google.android.gms',
+          'com.google.mlkit',
+          'com.google.android.odml',
+        ])
+          if (library.startsWith('$group:')) group,
+    };
+    expect(groups, hasLength(3));
+    for (final group in groups) {
+      expect(chinese, contains('`$group`'));
+      expect(english, contains('`$group`'));
+    }
+    expect(chinese, contains('ML Kit'));
+    expect(english, contains('ML Kit'));
+    // Only the libraries' parts are under their own terms, never the
+    // whole combined work.
+    expect(chinese, isNot(contains('依該程式庫各自的授權條款傳遞')));
+    expect(chinese, contains('其中該程式庫的部分依其各自的授權條款'));
+    expect(chinese, contains('仍須包含本程式自己的原始碼'));
+    expect(english, contains('shall include the source code of the covered'));
+    // The list of the libraries used names every ML Kit one packaged.
+    for (final library in _releaseLibraries()) {
+      if (library.startsWith('com.google.mlkit:') ||
+          library.startsWith('com.google.android.odml:')) {
+        final name = library.substring(0, library.lastIndexOf(':'));
+        expect(text, contains(name));
+        expect(
+          File('assets/licenses/Google-terms.txt').readAsStringSync(),
+          contains(name.split(':')[1]),
+        );
+      }
+    }
+    expect(
+      File('assets/licenses/Google-terms.txt')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'\s+'), ' '),
+      allOf(contains('Google Play services and ML Kit'), contains('GPL-3.0')),
     );
   });
 }
