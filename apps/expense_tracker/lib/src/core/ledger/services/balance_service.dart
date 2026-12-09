@@ -336,6 +336,7 @@ final class BalanceService {
       if (_followed(id, own, version) == null) cold[id] = (own, version);
     }
     if (cold.isEmpty) return;
+    // Exception to as-of-today: every change is kept on its day.
     final gathered = await gatherByAccount(_entries.all, {...cold.keys}, pause);
     for (final MapEntry(key: id, value: (own, version)) in cold.entries) {
       RunningBalance? built;
@@ -408,6 +409,8 @@ final class BalanceService {
   }
 
   RunningBalance _buildRunning(String id, Account own) =>
+      // Exception to as-of-today: every change is kept on its day; a
+      // balance counts those that count on its own ([RunningBalance.until]).
       _building(id, own, _entries.ofAccount(id)).last!;
 
   /// [buildRunning] of [id]'s [entries], each entry's effect as this

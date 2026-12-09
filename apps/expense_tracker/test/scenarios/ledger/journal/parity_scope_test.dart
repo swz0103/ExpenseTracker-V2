@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 
 import '../../../baseline/baseline_ledger.dart';
-import 'posted_book.dart';
+import '../../../core/ledger/journal/posted_book.dart';
 
 /// PRF-01 and PRF-02: what the check after a save compares is what the
 /// save touched, from the first day it touched on, read without a pass

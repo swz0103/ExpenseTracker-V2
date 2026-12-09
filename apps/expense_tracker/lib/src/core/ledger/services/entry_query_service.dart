@@ -135,7 +135,8 @@ final class EntryQueryService {
   }) async {
     if (!await goOn()) return;
     // The months as they stand now: a change makes new lists, never
-    // changes these.
+    // changes these. Exception to as-of-today: a search runs over every
+    // entry written.
     final months = _entries.newestMonths.toList();
     final watch = Stopwatch()..start();
     for (final month in months) {
