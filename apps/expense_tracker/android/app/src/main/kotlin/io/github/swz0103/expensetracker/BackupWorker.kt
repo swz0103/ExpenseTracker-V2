@@ -250,7 +250,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
     /** Written beside, then renamed over: the app never reads half a file. */
     private fun save(file: File, text: String) {
         val next = File(file.parentFile, "${file.name}.${System.nanoTime()}.new")
-        next.writeText(text)
+        next.writeTextSynced(text)
         if (!next.renameTo(file)) next.delete()
     }
 

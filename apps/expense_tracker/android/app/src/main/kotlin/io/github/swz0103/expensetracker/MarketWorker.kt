@@ -43,7 +43,7 @@ class MarketWorker(context: Context, params: WorkerParameters) : Worker(context,
                 // Its own name beside the app's (market_cache_adapter.dart),
                 // so the two never write into one half-written file.
                 val partial = File(dir, target.name + MarketCache.PART_SUFFIX)
-                partial.writeText(body)
+                partial.writeTextSynced(body)
                 partial.renameTo(target)
             } catch (e: IOException) {
                 cut = e

@@ -12,8 +12,11 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_
 import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/old_shapes_step.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
+import 'package:expense_tracker/src/core/platform/book_damage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
+import 'package:vault/backup_security.dart';
+import 'package:vault/ledger_vault.dart';
 
 import '../../../scenarios/ledger/journal/awkward_book.dart' show keptFile;
 import '../journal/posted_book.dart';
@@ -1365,6 +1368,67 @@ void main() {
         ))
           words,
       ], contains(startsWith(ErrorSteps.oldShapes)));
+    });
+
+    // Review 117, R117-2: a damaged page met there is told as damage, as
+    // it was before what the steps noted came back with a throw, so the
+    // book's damage handling runs: here, with no keys to make it again
+    // from its records, it is set aside whole (D94).
+    test('a damaged page met there is told as damage, and the book is set '
+        'aside', () async {
+      writeLarge(2100);
+      store!.close();
+      store = null;
+      final vault = LedgerVault(
+        directory,
+        codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
+      );
+      File('${directory.path}/book.db').renameSync(vault.databaseFile.path);
+      final s = store = EncryptedDatabase.open(vault.databaseFile, key);
+      expect(s.count, greaterThan(bringUpApartFrom));
+      final before = rowsOf(s);
+      void damagedPage(RowStore store, RowWriter w, DateTime today) =>
+          throw SqliteException(
+            extendedResultCode: 11,
+            message: 'database disk image is malformed',
+          );
+      final told = <Object>[];
+      final damage = BookDamage(vault, (
+        close: () {
+          s.close();
+          return null;
+        },
+        damaged: told.add,
+        locked: ({bool noSpace = false}) => fail('not locked'),
+        ready: (_) => fail('not opened again'),
+      ));
+      // Counted, not kept anew, when the last problem kept is the same.
+      int noted() => ErrorLog.instance.carried
+          .where((p) => p.words.startsWith(ErrorSteps.oldShapes))
+          .fold(0, (n, p) => n + p.times);
+      final notedBefore = noted();
+      await expectLater(
+        damage.reading(
+          bringUpBookApart(
+            s,
+            today: DateTime.utc(2026, 10, 4),
+            steps: [...bookSteps, damagedPage],
+          ),
+        ),
+        throwsA(const StorageUnavailable(StorageProblem.damaged)),
+      );
+      expect(told, [const StorageUnavailable(StorageProblem.damaged)]);
+      expect(s.isOpen, isFalse);
+      store = null;
+      expect(vault.databaseFile.existsSync(), isFalse);
+      final aside = vault.damagedCopies().single;
+      // Set aside as it was: the transaction rolled back whole.
+      final kept = EncryptedDatabase.open(aside, key);
+      addTearDown(kept.close);
+      expect(rowsOf(kept), before);
+      expect(kept.meta(EncryptedDatabase.bookVersionKey), 8);
+      // What the steps before it noted there is kept still (R116-6).
+      expect(noted(), greaterThan(notedBefore));
     });
   });
 }

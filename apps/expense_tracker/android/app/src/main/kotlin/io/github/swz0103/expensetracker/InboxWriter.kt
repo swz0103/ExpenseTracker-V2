@@ -61,7 +61,7 @@ object InboxWriter {
         val folder = File(context.filesDir, "inbox").apply { mkdirs() }
         val name = "${System.currentTimeMillis()}-${random.nextInt(1 shl 30)}.json"
         val next = File(folder, "$name.new")
-        next.writeText(seal(public, plain))
+        next.writeTextSynced(seal(public, plain))
         return next.renameTo(File(folder, name))
     }
 

@@ -799,3 +799,19 @@ counts the steps kept with the entry. The gate is the share of the same
 book with every purchase paid at once, the least of three runs each: at
 most 30, about twice the share before FIX-R72, which the regression
 (about 110) is far over.
+
+## Review 117: 看過了 on 20,000 fixes (`seen_fixes_gate_test.dart`, R117-1)
+
+看過了 on the auto-fixed heading of 待檢查紀錄 marks every fix of the last
+30 days not seen yet: just after the upgrade, every fix book step 9 made.
+Each fix was matched against every fix marked, in the ledger's copy
+(`BookSettingsRepository.markSeen`) and again in the row as it is written
+(`autoFixesSeenBody`). Now each is found by its key (`AutoFix.key`, what
+`sameFix` compares) in a set. Measured by the gate on this container,
+2026-12-09, the least of three runs each (before: the code of `5deac56`;
+now: three runs of the gate):
+
+| 20,000 fixes | before | now | limit |
+| --- | --- | --- | --- |
+| `markSeen` | 2,625 ms | 5–7 ms | 500 ms |
+| `autoFixesSeenBody` (the row read and written whole) | 1,430 ms | 110–117 ms | 500 ms |

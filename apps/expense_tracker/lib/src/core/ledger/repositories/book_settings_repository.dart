@@ -49,15 +49,22 @@ final class BookSettingsRepository implements BookSettingsReader {
 
   /// Marks each of [fixes] seen (D161); those it marked, none when each
   /// was seen already or is not kept.
+  /// Each found by its [AutoFix.key], once, however many are kept
+  /// (review 117, R117-1).
   List<AutoFix> markSeen(Iterable<AutoFix> fixes) {
-    final marked = [
-      for (final f in _autoFixes)
-        if (!f.seen && fixes.any(f.sameFix)) f,
-    ];
+    final wanted = {for (final f in fixes) f.key};
+    final marked = <AutoFix>[];
+    final kept = <AutoFix>[];
+    for (final f in _autoFixes) {
+      if (!f.seen && wanted.contains(f.key)) {
+        marked.add(f);
+        kept.add(f.asSeen);
+      } else {
+        kept.add(f);
+      }
+    }
     if (marked.isEmpty) return const [];
-    _autoFixes = List.unmodifiable([
-      for (final f in _autoFixes) marked.contains(f) ? f.asSeen : f,
-    ]);
+    _autoFixes = List.unmodifiable(kept);
     return marked;
   }
 

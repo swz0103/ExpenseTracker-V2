@@ -68,10 +68,12 @@ abstract final class AppFiles {
 
   /// The backup waiting for the background job (`Outbox`), with
   /// [outboxReady] saying what it is and [outboxDelivered] what the job
-  /// did with it.
+  /// did with it; [outboxUpload], the job's upload to Drive under way
+  /// (`UploadSession.kt`).
   static const outbox = 'outbox';
   static const outboxReady = 'ready.json';
   static const outboxDelivered = 'delivered.json';
+  static const outboxUpload = 'upload.txt';
 
   // ---- in the cache ----
 
@@ -109,6 +111,7 @@ abstract final class AppFiles {
     'OUTBOX': outbox,
     'OUTBOX_READY': outboxReady,
     'OUTBOX_DELIVERED': outboxDelivered,
+    'OUTBOX_UPLOAD': outboxUpload,
     'RESTORE_COPY': restoreCopy,
     'UPDATES': updates,
     'CAMERA': camera,

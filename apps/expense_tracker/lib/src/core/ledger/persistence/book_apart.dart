@@ -38,8 +38,14 @@ Future<void> bringUpBookApart(
   try {
     noted = await store.writingApart(_bringingUp(today, steps));
   } on _StepFailed catch (failed) {
-    // Thrown on as the step threw it, once what it noted is kept.
+    // Thrown on as the step threw it, once what it noted is kept; a
+    // damaged page is told as damage, as the store tells it of work
+    // done here or apart, so the book's damage handling (D94, D102)
+    // sees it (review 117, R117-2).
     ErrorLog.instance.adopt(failed.noted);
+    if (EncryptedDatabase.damageIn(failed.error)) {
+      throw const StorageUnavailable(StorageProblem.damaged);
+    }
     Error.throwWithStackTrace(failed.error, failed.stack);
   }
   ErrorLog.instance.adopt(noted);

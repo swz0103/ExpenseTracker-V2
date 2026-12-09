@@ -24,6 +24,15 @@ enum AutoFixKind {
   moved,
 }
 
+/// What tells one fix from another, seen or not ([AutoFix.key]).
+typedef AutoFixKey = ({
+  String entry,
+  AutoFixKind kind,
+  DateTime on,
+  String? made,
+  String? from,
+});
+
 /// One record put right by the book step of D153.
 final class AutoFix {
   const AutoFix({
@@ -65,21 +74,21 @@ final class AutoFix {
     seen: true,
   );
 
+  /// What makes this fix the one it is, seen or not ([sameFix]): kept in
+  /// a set, a fix is found among many at once (review 117, R117-1).
+  AutoFixKey get key =>
+      (entry: entry, kind: kind, on: on, made: made, from: from);
+
   /// Whether [other] is the same fix, seen or not: what 看過了 is kept
   /// against in the book's row of fixes.
-  bool sameFix(AutoFix other) =>
-      other.entry == entry &&
-      other.kind == kind &&
-      other.on == on &&
-      other.made == made &&
-      other.from == from;
+  bool sameFix(AutoFix other) => other.key == key;
 
   @override
   bool operator ==(Object other) =>
       other is AutoFix && sameFix(other) && other.seen == seen;
 
   @override
-  int get hashCode => Object.hash(entry, kind, on, made, from, seen);
+  int get hashCode => Object.hash(key, seen);
 
   @override
   String toString() => 'AutoFix(${kind.name} $entry)';
