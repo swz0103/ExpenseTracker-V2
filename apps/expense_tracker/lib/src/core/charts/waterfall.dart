@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:core/foundation_values.dart' show Currency;
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';
@@ -19,7 +20,7 @@ class Waterfall extends StatelessWidget {
     required this.balance,
     required this.selected,
     required this.onSelect,
-    this.currency = 'TWD',
+    this.currency = Currency.ntd,
     this.hidden = false,
   });
 
@@ -189,7 +190,7 @@ class _WaterfallPainter extends CustomPainter {
       canvas,
       hidden
           ? '••••'
-          : currency == 'TWD'
+          : currency == Currency.ntd
           ? signed(change)
           : '${change > 0 ? '+' : ''}${amountIn(change, currency)}',
       TextStyle(

@@ -215,10 +215,10 @@ bool Function() sliceDue() {
 /// writes the file once it has them all, and hands it back whole
 /// (`Isolate.exit`, nothing copied). Sent at once, 100,000 entries held
 /// the screen for about 250 ms while they were copied. Fewer than
-/// [writeApartFrom] entries, or on the web, with no worker to give it to,
+/// [exportApartFrom] entries, or on the web, with no worker to give it to,
 /// the file is written at once.
 Future<String> writeApart(CsvExport export) async {
-  if (kIsWeb || export.entries.length < writeApartFrom) {
+  if (kIsWeb || export.entries.length < exportApartFrom) {
     return writeExport(export);
   }
   final back = ReceivePort();
@@ -259,8 +259,11 @@ Future<String> writeApart(CsvExport export) async {
 const exportChunk = 1000;
 
 /// From how many entries [writeApart] writes on a worker: fewer are
-/// written in about 10 ms on the host, less than starting a worker.
-const writeApartFrom = 500;
+/// written in about 10 ms on the host, less than starting a worker. Its
+/// own measure of an export's rows, not the ledger's `writeApartFrom`
+/// (records written to the database on a worker), though the two are
+/// the same number today (review 93, R93-7).
+const exportApartFrom = 500;
 
 /// The worker of [writeApart]: its inbox sent back first, then the
 /// entries gathered until a null, then the file written and handed back.

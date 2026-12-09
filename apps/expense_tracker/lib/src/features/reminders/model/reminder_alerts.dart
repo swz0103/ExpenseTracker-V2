@@ -15,7 +15,8 @@ import '../../../core/platform/quick_action.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/time/app_clock.dart';
-import '../../../../design_system/display/status_messages.dart';
+
+import 'package:design/words/status_words.dart';
 
 /// One notification to show at [at], on the wall clock.
 final class Alert {

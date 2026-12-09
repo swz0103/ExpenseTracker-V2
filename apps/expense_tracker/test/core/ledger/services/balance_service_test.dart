@@ -1,3 +1,4 @@
+import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,6 +52,26 @@ void main() {
     expect([for (final e in book.balances.entriesOf('bank')) e.id], ['c', 'a']);
     expect([for (final e in book.balances.entriesOf('cash')) e.id], ['b', 'c']);
     expect(book.balances.entriesOf('gone'), isEmpty);
+  });
+
+  test("an account's entries are copied once per change of the entries, "
+      'not on every build that asks (review 93, R93-6)', () {
+    final ledger = demoLedger();
+    final before = ledger.balanceService.entriesOf('cash');
+    expect(ledger.balanceService.entriesOf('cash'), same(before));
+    ledger.entryCommands.add(
+      Entry(
+        id: 'r93-6',
+        date: DateTime.utc(2026, 10, 3),
+        type: EntryType.expense,
+        amount: 5,
+        account: 'cash',
+        category: ledger.categories.forEntries(income: false).first.name,
+      ),
+    );
+    final after = ledger.balanceService.entriesOf('cash');
+    expect(after, hasLength(before.length + 1));
+    expect([for (final e in after) e.id], contains('r93-6'));
   });
 
   test("an account's flow in a month, in and out apart", () {

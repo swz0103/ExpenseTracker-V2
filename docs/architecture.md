@@ -19,11 +19,12 @@ flowchart TB
   recurring["modules/recurring<br/>定期交易模組"]
   cards["modules/cards<br/>信用卡模組"]
   investments["modules/investments<br/>投資模組"]
+  importexport["modules/import_export<br/>匯入匯出模組"]
   postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   accounts["packages/ledger/accounts<br/>帳戶是什麼（D142）"]
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring & cards & investments
+  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
   design --> shell & core
   loans --> kernel & shell & design
   reports --> kernel & shell & design
@@ -31,6 +32,7 @@ flowchart TB
   recurring --> kernel & shell & design
   cards --> kernel & shell & design & accounts & domain
   investments --> kernel & shell & design & domain
+  importexport --> kernel & shell & design & accounts & domain
   shell --> kernel
   vault --> storage
   storage --> kernel
@@ -105,7 +107,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`），頁�
 | 3（頁面已搬） | `investments`：持股、買賣、股利 | `pages`、`moreEntries` 已用：投資與股息（`investments.investments`）與持股頁（`investments.holding`，返回投資與股息），更多頁的按鈕在財務報表之後（`MoreOrder.investments`）。`Holding`、`Lot`、走勢圖的 `PriceLine` 與 `PriceHistory` 在 `packages/domain`（`investments.dart`，App 的 `models.dart`、`sync_job.dart` 照舊轉出）。`lib/calc` 有報酬（`Returns`：XIRR、預估股息、配息月份，經 `TradeReads` 讀帳本；全部的年化是逐檔股票從各自的交易算，沒寫股票代號的買賣與股利不算在內，持股重放也不算它們，R101-6、R108-8；現金流不滿 30 天不給年化，`shortestYearly`，R108-5；配息以入帳前 30 天的股數當除息日的股數，`exDateLead`，R108-6；今年再領的股利與去年那筆一對一配對，取隔 300 到 430 天之間最接近一年的一筆，`repeatWindow`，R108-2、R109-1）與 `DividendOutlook`（預計配息是本月與之後 12 個月共 13 根，D156，`monthsShown`，本月還沒領的也算，合計是一年內的，持股頁的「下次」就是第一根）；頁面、持股卡片與走勢圖（FMSRFK 年均價 D137b 的月點照舊）在 `lib/feature/`，經 `InvestmentsBook`（`lib/model/investments_book.dart`）讀帳本（頁面拿 `InvestmentsPageBook`：`reads` 與頁面的 `view`，今天與隱藏金額從 `view` 讀），App 依自己的計算實作（`app/ledger_investments.dart`：持股是重放的 `HoldingReader`，交易清單是 `EntryQueryService`，股息是 `ReportService`，`returnsOf` 照舊每天、每次紀錄或行情變動才換一份 `Returns`，收盤價的狀態與走勢是 App 的行情 `SyncJob`）；用詞在 `lib/model/words.dart`（含 `ChartWords`）。寫紀錄的留在 App：買進、賣出、股利經記帳表單寫入，持股重放與 `HoldingCommands`（`_newlyShort`、存檔時的重放，WP-e 另做），券商費用（`ledger_trade_costs`，D136/D146），行情與走勢的抓取（`market_feed.dart`、`price_months.dart`、Android 的 `MarketWorker`）。報酬與走勢的時間閘門仍在 App 的 `test/perf`。還沒用：`valuers`（仍是 App 的 `valueAsTheApp`）、`sheetClaims`；要的話再加回：記帳表單的種類（買進、賣出、股利）、編輯頁（分割、減資）、表單預設值（手續費與稅）、總覽區塊 |
 | 4（頁面已搬） | `recurring`：定期交易 | `pages`、`moreEntries` 已用：定期項目 `Recurring` 在 `ledger_entries` 的 `model/recurring.dart`（WP-c2，App 的 `models.dart` 照舊轉出），`lib/calc` 有每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）；頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕在 `lib/feature/`，經 `RecurringBook`（`lib/model/recurring_reads.dart`）讀帳本，App 依自己的計算實作（`app/ledger_recurring.dart` 的 `LedgerRecurring`：配對、折合台幣、下一期、入帳草稿都是 `RecurringService` 的，略過、恢復是 `RecurringCommands` 的）；類別圖示、被拒絕的說法與編輯表單由 `RecurringLooks` 交給模組。入帳會經帳本寫紀錄，所以留在 App：`RecurringService`、`RecurringCommands`、`entry_bookkeeping.dart`、開帳時自動入帳與 `held_bookings` 的詢問、項目的表單（`recurring_editor` 等）。還沒用：`settings`；要的話再加回：提醒、備份區段、總覽區塊（啟動時產生紀錄的擴充點，見缺口） |
 | 5（已搬） | `budgets`：預算 | `pages`、`moreEntries` 已接上；預算範圍、提醒、總覽區塊、備份區段等擴充點有需要時再加回。`Budget`（每月額度 `limitIn`、從哪個月起算 `countsIn`（評審 81 #2，`since` 唯一被讀的地方）、合併 `mergedWith`、提醒成數的選項 `warningChoices`）與讀取介面 `BudgetSpending`（預算數字讀帳本的窄介面：預算、某月支出與紀錄、分類的上層）在 `ledger_entries`（WP-c2）；`lib/model` 有 `BudgetBook`（預算管理頁另外要的：分類、標籤、設定與刪除額度）；`lib/calc` 有 `BudgetService`（花了多少、結轉、月底預估、每日可花，同一帳本版本與同一天內記住每個預算每月花了多少，評審 81 #7；`BudgetService.of` 每個 `BudgetSpending` 留一份）、`BudgetMonth`、`budgetStatus`；`lib/feature` 有預算管理頁、額度表單、選月份（顯示那年的 12 個 `BudgetMonth` 留到年份、帳本版本或日子變了才重算，R101-10）與新增額度。App 的 `Ledger.budgetSpending` 是 `core/ledger/services/ledger_budget_spending.dart`，總覽、提醒、桌面小工具、存檔後超支的震動都讀 `BudgetService.of(ledger.budgetSpending)`；頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給 |
-| 6（已搬） | `reports`：報表 | `pages`、`moreEntries` 已用；要的話再加：`settings`、總覽區塊 |
+| 6（已搬） | `reports`：報表 | `pages`、`moreEntries` 已用：財務報表頁與更多頁的按鈕在 `lib/feature/`，期間合計 `PeriodTally`、兩期比較與期間在 `lib/calc/`，經 `ReportReads`（`lib/model/report_reads.dart`）讀帳本，App 依自己的計算實作（`app/ledger_reports.dart` 的 `LedgerReports`：月合計 `tallyBetween`、`ReportService` 的加總、`BalanceService` 的淨資產）；用詞在 `lib/model/words.dart`。要的話再加：`settings`、總覽區塊 |
 | 7（匯入已搬） | `import_export`：匯入匯出 | `settings` 已用（「匯入與匯出」設定卡）；匯入欄位、備份區段要的話再加回；匯出單的各範圍筆數用 `exportCount` 從月份索引數，不收集紀錄，按下匯出才 `exportEntries`（R101-10）；`lib/calc` 有匯入的行（帳戶種類、支出正負號 D139/D140、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`；`lib/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）；用詞在 `lib/model/words.dart`。`importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。匯入頁、預覽、`import_read_notes` 與「匯入與匯出」設定卡在模組的 `lib/feature/`，經 `ShellPoints.settings` 加到設定頁 |
 
 
@@ -116,8 +118,8 @@ flowchart TB
   subgraph app["app/：組裝"]
     boot[bootstrap · shell · 設定與更多入口 · android 轉接 · demo 預覽]
   end
-  subgraph features["features/：14 個功能，各分 model · forms · ui"]
-    f[accounts backup categories debts entries import_export<br/>investments（行情） lock overview recurring reminders reports settings tags]
+  subgraph features["features/：13 個功能，各分 model · forms · ui"]
+    f[accounts backup categories debts entries import_export<br/>investments（行情） lock overview recurring reminders settings tags]
   end
   subgraph core["core/：共用"]
     widgets --> navigation & messages & platform & charts
@@ -143,6 +145,8 @@ flowchart TB
 | `navigation/` | `Nav`、`AppRoute`、`AppRoutes`、`openFullScreen`（設定頁可帶搜尋到的 `SettingTopic`） | ledger、platform、formatting |
 | `widgets/` | 認得帳本的共用元件：紀錄列、選擇器、計算機 | 以上全部 |
 
+狀態的樣子（每種狀態的用詞、顏色、圖示與朗讀，用詞本身在 `packages/design/lib/words/status_words.dart`）在 `lib/design_system/display/status.dart`，在 `lib/src` 之外：它要預算模組的 `budgetStatus`，而 core 不能 import 模組（R86-4、R101-1），所以由功能與 `app/` 引用。
+
 設計系統是 App 之外的套件 `packages/design`（顏色 `AppColors`、字級、圖示、動態、面板、對話框、`Findable`、`EditGuard`，`display/` 寫金額與日期，`words/` 是共用用詞 `Words`、`DoneWords`、`ProgressWords`）；它不知道帳本，模組的畫面也用它。模型只能用它的 `display/` 與 `words/`（不畫東西的部分）。各條畫面規則（B 家族、設計語法、對話框禁令、色碼禁令）也看這個套件與模組的 `lib/`。
 
 功能裡：`model/` 是資料與計算（不碰畫面，只拿帳本中用到的部分，ADR-0013）；`forms/` 是表單與面板，別的功能可以打開；`ui/` 是頁面，只給自己和 `app/` 用。功能之間不能互相需要（含間接）。規則的唯一來源是 `test/support/layout.dart`。
@@ -153,8 +157,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  page[頁面 / 表單] -- 讀 --> readers["*Reader（10 個）"] & services["*Service（7 個）"]
-  page -- 寫 --> commands["*Commands（7 個）"]
+  page[頁面 / 表單] -- 讀 --> readers["*Reader（11 個）"] & services["*Service（6 個）"]
+  page -- 寫 --> commands["*Commands（9 個）"]
   services --> cache[QueryCache] --> readers
   commands --> repos["*Repository：唯一擁有狀態"]
   readers -.介面.-> repos
@@ -166,14 +170,14 @@ flowchart LR
 | --- | --- | --- |
 | `models/` | 不可變的資料型別，一型別一檔 | Account Category Entry Holding Budget Recurring（在 `modules/recurring`，由此轉出） Trashed |
 | `repositories/` | 唯一擁有一種紀錄的狀態；對外只給 `*Reader` | entries accounts categories holdings budgets recurring trash marketData receipts drafts settings（帳本自己的設定：券商手續費折扣與最低手續費，D146） |
-| `services/` | 只讀、跨 Repository 的計算，經 `QueryCache` 記住答案 | balance statement report entryQuery budget recurring · entryValidator |
-| `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment settings |
+| `services/` | 只讀、跨 Repository 的計算，經 `QueryCache` 記住答案 | balance statement report entryQuery recurring integrity · entryValidator；它們用的 runningBalance datedWorth monthTallies、交給預算模組的 ledgerBudgetSpending、記下讀了哪些主題的 tracked readers |
+| `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment bookSettings trash |
 | `cache/` | `Topic`（資料主題）、`TopicNotifier`、`QueryCache`（讀了哪些主題自動追蹤，主題變了才作廢） | — |
 | `journal/` | 分錄（工作包 2.0）：紀錄對應成意圖（`BookMapping`，舊資料形狀 `OldShape`）、整本重放（`replayBook`）、與現行數字比對（`checkParity`）、需要使用者檢視的舊形狀紀錄（`recordsNeedingReview`，D47） | models、cache、repositories、services |
-| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`、紀錄版本與升級、一型別一檔的 JSON；`JournalKeeper` 讓分錄跟著紀錄 | — |
+| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`、紀錄版本與升級、一型別一檔的 JSON；`JournalKeeper` 讓分錄跟著紀錄 | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork`（R93-10） |
 | `ledger.dart` | 只做組合與通知：`today` `newId` `watch(topics)` `settled` `problem` `amounts` | — |
 
-依賴只往下：models ← cache ← repositories ← services ← journal ← commands；不用 `part`。
+依賴只往下：models ← cache ← repositories ← services ← journal ← commands ← persistence 與 `ledger.dart`（組合；commands 只用 persistence 的 `WriteBatch`、`UnitOfWork`）；不用 `part`。
 
 **一筆寫入怎麼走**：`entryCommands.add(e)` → `entries.add` → `holdings.replay`（股數不夠就還原並丟出）→ `CommandContext` 通知 `Topic.entries` 等主題、交出 `WriteBatch` → `WriteQueue` 依序 `keep` 成資料庫一個交易。畫面先生效；寫入失敗時 `problem` 變成 `KeepFailed`，佇列清空後整本重讀，畫面回到實際存下的狀態。
 
@@ -229,7 +233,7 @@ flowchart LR
 
 | 規則 | 在哪 |
 | --- | --- |
-| core 各部分、功能之間、帳本內部的依賴方向；core 不 import 模組套件，經由 App 的 `lib/design_system/` 間接也不行（R86-4、R101-1，沒有例外清單）；只有 `openFullScreen` 推路由；範例帳本只在 `app/demo/`；App、每個模組與每個套件的 `lib/` 都不位移 32 位以上（寫成數字或具名常數都算）、不用超過 32 位的遮罩（`& 0xffffffff`、九位以上的十六進位；`BigInt` 不算，例外寫 `Exception to web bits:`），因為網頁版的位元運算只有 32 位（R102-1、R107-4） | `test/rules/layers_test.dart` |
+| core 各部分、功能之間、帳本內部的依賴方向；core 不 import 模組套件，經由 App 的 `lib/design_system/` 間接也不行（R86-4、R101-1，沒有例外清單）；模型與帳本只用 Flutter 的 `foundation`（R93-9）；`persistence/` 不用 commands（R93-10）；只有 `openFullScreen` 推路由；範例帳本只在 `app/demo/`；App、每個模組與每個套件的 `lib/` 都不位移 32 位以上（寫成數字或具名常數都算）、不用超過 32 位的遮罩（`& 0xffffffff`、九位以上的十六進位；`BigInt` 不算，例外寫 `Exception to web bits:`），因為網頁版的位元運算只有 32 位（R102-1、R107-4） | `test/rules/layers_test.dart` |
 | 色碼、字級數字、轉型、依賴整本帳本的檔數（模型為 0） | `tooling/architecture_checks/test/app_syntax_test.dart` |
 | 設計系統：按鈕、退場元件、字級縮放、圓角與間距、動畫、共用詞 | `tooling/architecture_checks/test/app_design_syntax_test.dart` |
 | 每頁 48 dp、有名稱、念成按鈕就按得下；200% 字級不溢出 | `test/rules/accessibility_test.dart`、`layout_*_test.dart` |

@@ -45,15 +45,15 @@ abstract final class InvoiceMessages {
   static String recorded(String number) => '發票 $number 已經記過了';
 }
 
-// Exception to ledger words: the categories a merchant's name hints at
-// are the book's own words.
-
-/// Words that tell a merchant's category when the book has not seen it.
+/// Words that tell a merchant's category when the book has not seen it,
+/// by the mark (`Category.icon`) of the starter category they hint at
+/// (`starterCategories`), so a category renamed keeps its hints (review
+/// 86, R86-6).
 const merchantHints = {
-  '交通通勤': ['加油', '中油', '台塑', '停車', '捷運', '高鐵', '台鐵', '客運', 'Uber'],
-  '飲食日常': ['7-ELEVEN', '統一超商', '全家', '萊爾富', '咖啡', '餐', '麵', '飯', '食品'],
-  '居家生活': ['全聯', '家樂福', '大潤發', '屈臣氏', '康是美', '寶雅', 'IKEA'],
-  '購物休閒': ['MOMO', 'PChome', '蝦皮', '誠品', '影城', '百貨'],
+  'travel': ['加油', '中油', '台塑', '停車', '捷運', '高鐵', '台鐵', '客運', 'Uber'],
+  'food': ['7-ELEVEN', '統一超商', '全家', '萊爾富', '咖啡', '餐', '麵', '飯', '食品'],
+  'home': ['全聯', '家樂福', '大潤發', '屈臣氏', '康是美', '寶雅', 'IKEA'],
+  'bag': ['MOMO', 'PChome', '蝦皮', '誠品', '影城', '百貨'],
 };
 
 /// Between an invoice note's first item and how many there were:
