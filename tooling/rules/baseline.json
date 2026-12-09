@@ -23,13 +23,11 @@
     "apps/expense_tracker/lib/src/features/entries/forms/investment_fields.dart": 9,
     "apps/expense_tracker/lib/src/features/entries/forms/trade_cards.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/model/compose_form.dart": 1,
-    "apps/expense_tracker/lib/src/features/entries/model/entry_details.dart": 5,
     "apps/expense_tracker/lib/src/features/entries/ui/entries_filter_sheet.dart": 4,
     "apps/expense_tracker/lib/src/features/overview/model/home_widget.dart": 6,
     "apps/expense_tracker/lib/src/features/reminders/model/reminder_alerts.dart": 3,
     "apps/expense_tracker/lib/src/features/reminders/model/reminders.dart": 1,
     "modules/budgets/lib/feature/budget_editor.dart": 1,
-    "modules/budgets/lib/feature/budgets_module.dart": 1,
     "modules/import_export/lib/feature/import_export_card.dart": 2,
     "modules/import_export/lib/model/words.dart": 1,
     "modules/investments/lib/feature/investments.dart": 1
