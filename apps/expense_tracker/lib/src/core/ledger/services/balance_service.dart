@@ -12,6 +12,7 @@ import 'dated_worth.dart';
 import 'running_balance.dart';
 
 import 'package:core/foundation_values.dart' show BusinessDate, startOfWeek;
+import 'package:core/time/month_arithmetic.dart' show maxYear, minYear;
 import 'package:core/time/utc_days.dart';
 
 /// Balances and worth: each account's on any day, what is owned and owed
@@ -295,6 +296,15 @@ final class BalanceService {
   RunningBalance _runningOf(String id) {
     final own = _accounts.resolve(id);
     final version = _entries.versionOf(id);
+    if (_followed(id, own, version) case final kept?) return kept;
+    final running = _buildRunning(id, own);
+    _built[id] = (version, own, running);
+    return running;
+  }
+
+  /// [id]'s [RunningBalance] as last built, brought up to [version]; null
+  /// when it was never built, or is to be built again.
+  RunningBalance? _followed(String id, Account own, int version) {
     if (_built[id] case (final was, final from, final kept)
         when identical(from, own)) {
       if (was == version) return kept;
@@ -304,10 +314,51 @@ final class BalanceService {
         return kept;
       }
     }
-    final running = _buildRunning(id, own);
-    _built[id] = (version, own, running);
-    return running;
+    return null;
   }
+
+  /// Builds the [RunningBalance] of each of [accounts] not built yet,
+  /// ahead of a pass that reads them day by day (the journal's check),
+  /// [pause] offered as it goes: worked out cold in one piece, from the
+  /// index of entries by account (itself made in one piece), the account
+  /// of a book of 100,000 entries held the screen some 150 ms as the
+  /// check after opening began (PRF-02). Their entries are gathered in one
+  /// pass ([gatherByAccount]); one is kept only when its account and
+  /// entries did not change meanwhile, else the first read builds it.
+  Future<void> prepareRunning(
+    Iterable<String> accounts,
+    Future<void> Function() pause,
+  ) async {
+    final cold = <String, (Account, int)>{};
+    for (final id in accounts) {
+      final own = _accounts.resolve(id);
+      final version = _entries.versionOf(id);
+      if (_followed(id, own, version) == null) cold[id] = (own, version);
+    }
+    if (cold.isEmpty) return;
+    final gathered = await gatherByAccount(_entries.all, {...cold.keys}, pause);
+    for (final MapEntry(key: id, value: (own, version)) in cold.entries) {
+      RunningBalance? built;
+      var n = 0;
+      for (final step in _building(id, own, gathered[id]!)) {
+        built = step;
+        if (++n % 64 == 0) await pause();
+      }
+      if (built != null &&
+          identical(_accounts.resolve(id), own) &&
+          _entries.versionOf(id) == version) {
+        _built[id] = (version, own, built);
+      }
+    }
+  }
+
+  /// The days [account]'s balance changes on, from [from] on (every one
+  /// when null), in order, a day once for each change on it: from its
+  /// [RunningBalance], so a pass from a day on reads those days alone.
+  Iterable<DateTime> changeDays(String account, {DateTime? from}) =>
+      _runningOf(account)
+          .changesIn(from ?? DateTime.utc(minYear), DateTime.utc(maxYear))
+          .map((change) => change.$1);
 
   /// Brings [running], [id]'s as it stood, up to date with [changes], as
   /// [_buildRunning] would build it from the entries now: each entry's
@@ -356,59 +407,22 @@ final class BalanceService {
     return true;
   }
 
-  RunningBalance _buildRunning(String id, Account own) {
-    final days = <int>[];
-    final changes = <int>[];
-    // Instalments, each billed when its statement closes: few, and out of
-    // the entries' order, so sorted apart and merged in.
-    final steps = <(int, int)>[];
-    // Exception to as-of-today: every change is kept on its day; a balance
-    // counts those that count on its own ([RunningBalance.until]).
-    for (final e in _entries.ofAccount(id)) {
-      final from = e.account == id;
-      final into = e.type == EntryType.transfer && e.to == id;
-      if (!from && !into) continue;
-      if (e.type == EntryType.expense && e.installments > 1) {
-        if (from) {
-          for (final (day, share) in own.billingSteps(e)) {
-            steps.add((day.microsecondsSinceEpoch, -share));
-          }
-        }
-        continue;
-      }
-      // A refund cancelling instalments: what it cancels is billed on
-      // the days the rule says, apart from the refund itself.
-      final cancelled = from ? _cancelled(own, e) : const <(DateTime, int)>[];
-      if (cancelled.isNotEmpty) {
-        steps.add((e.date.microsecondsSinceEpoch, e.amount));
-        for (final (day, billed) in cancelled) {
-          steps.add((day.microsecondsSinceEpoch, -billed));
-        }
-        continue;
-      }
-      // Anything but an instalment purchase has its full effect at once.
-      days.add(e.date.microsecondsSinceEpoch);
-      changes.add(_effectOn(own, e, id, e.date));
-    }
-    steps.sort((a, b) => a.$1.compareTo(b.$1));
-    final running = RunningBalance();
-    var total = 0;
-    var i = 0;
-    var k = 0;
-    while (i < days.length || k < steps.length) {
-      final int day;
-      if (k == steps.length || (i < days.length && days[i] <= steps[k].$1)) {
-        day = days[i];
-        total += changes[i++];
-      } else {
-        day = steps[k].$1;
-        total += steps[k++].$2;
-      }
-      running.days.add(day);
-      running.totals.add(total);
-    }
-    return running;
-  }
+  RunningBalance _buildRunning(String id, Account own) =>
+      _building(id, own, _entries.ofAccount(id)).last!;
+
+  /// [buildRunning] of [id]'s [entries], each entry's effect as this
+  /// service works it out.
+  Iterable<RunningBalance?> _building(
+    String id,
+    Account own,
+    List<Entry> entries,
+  ) => buildRunning(
+    id,
+    own,
+    entries,
+    effect: (e) => _effectOn(own, e, id, e.date),
+    cancelled: (e) => _cancelled(own, e),
+  );
 
   /// The balance of [a] in whole NT$, held at the bank's buying rate and
   /// owed at its selling rate (D59); 0 for a foreign account without a

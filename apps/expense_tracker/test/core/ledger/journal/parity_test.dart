@@ -190,14 +190,18 @@ void main() {
       },
     );
     expect(parity, isA<InParity>(), reason: _said(parity));
-    // 30 (one per entry, the days each account changes on)
-    // + 3 accounts x (1 before its sums + 10 days + 1 after) = 36
+    // 3 accounts x (1 before its sums + 10 days + 1 after) = 36: the
+    //   days each account changes on are read from its running balance,
+    //   not a pass over every entry (PRF-01); its 30 entries are too few
+    //   to pause in as the balances are built (one pause in 1,024 entries
+    //   gathered, in 64 built, PRF-02), and the two months' postings are
+    //   read in one span (three months a span)
     // + 2 the opening balances of the bank and the cash, posted before
     //   every day (the card opens at 0)
     // + 2 months (September, October) + 0 stocks + 1 card's statement
     // + 1 the book's worth + 1 the modules' balance-sheet rows
-    // + 1 the currencies' sum = 74.
-    expect(offered, 74);
+    // + 1 the currencies' sum = 44.
+    expect(offered, 44);
     // A regression that stops offering pauses (or offers one per account
     // only) falls far below the count.
   });

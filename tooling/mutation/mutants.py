@@ -360,11 +360,11 @@ M('balance',BS,'EntryType.transfer => -(e.amount + e.fee),','EntryType.transfer 
 M('balance',BS,'change += e.arrived;','change += e.amount;')
 M('balance',BS,'EntryType.expense => -from.billed(e, at),','EntryType.expense => from.billed(e, at),')
 M('balance',BS,'EntryType.income => e.amount,','EntryType.income => -e.amount,')
-M('balance',BS,'e.to == id;\n      if (!from && !into) continue;','e.to == id;\n      if (!from) continue;')  # 05 transfer in
+M('balance',RB,'e.to == id;\n    if (!from && !into) continue;','e.to == id;\n    if (!from) continue;')  # 05 transfer in
 M('balance',BS,'if (change > 0) {','if (change >= 0) {')
 M('balance',BS,'outflow -= change;','outflow += change;')
-M('balance',BS,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((day.microsecondsSinceEpoch, share));')
-M('balance',BS,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
+M('balance',RB,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((day.microsecondsSinceEpoch, share));')
+M('balance',RB,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
 M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, until: day);','final worth = worthOf(a, until: day);')  # 10
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
 M('balance',BS,'if (_accounts.byId(id)?.kind == kind) total += owed;','total += owed;')  # 12
@@ -385,7 +385,7 @@ M('balance',RB,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','f
 M('balance',BS,"('flow', account, month.year, month.month, today),","('flow', account, month.year, month.month),")
 M('balance',BS,"        weeks,\n        _today(),\n      ), () => _weeklyChanges","        weeks,\n      ), () => _weeklyChanges")
 M('balance',BS,'owed -= worth;','owed += worth;')
-M('balance',BS,'if (cancelled.isNotEmpty) {','if (cancelled.isNotEmpty && false) {')
+M('balance',RB,'if (cancels.isNotEmpty) {','if (cancels.isNotEmpty && false) {')
 M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')
 
 # ---------------- report ----------------
