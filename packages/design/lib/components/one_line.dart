@@ -60,8 +60,8 @@ class WholeText extends StatelessWidget {
 /// their room down to [least] of their size, and past that cut short with
 /// an ellipsis, so they are never too small to read. With [largeText],
 /// past [least] they go onto more lines instead: a name cut to 「飲…」
-/// is a guess (A11Y-01). A figure, such as −1,390 or 52.5%, is never
-/// broken or cut: with large text it shrinks as far as its room needs.
+/// is a guess (A11Y-01); a figure, such as −1,390 or 52.5%, shrinks
+/// further first, to six tenths.
 class OneLine extends StatelessWidget {
   const OneLine(
     this.text, {
@@ -83,17 +83,21 @@ class OneLine extends StatelessWidget {
   /// with its direction in words.
   final String? semanticsLabel;
 
+  /// How far a figure shrinks with large text before it, too, goes onto
+  /// another line: six tenths, the least the layout check reads.
+  static const _figureLeast = 0.6;
+
   /// A figure, as the layout check reads one: digits with their
   /// separators, a sign and a percent.
   static final _figure = RegExp(r'^[+\u2212\-]?[\d,]+(\.\d+)?%?$');
 
   @override
   Widget build(BuildContext context) {
-    final figure = _figure.hasMatch(text.trim());
-    final whole = largeText(context) && !figure;
+    final whole = largeText(context);
+    final figure = whole && _figure.hasMatch(text.trim());
     return _Fit(
       alignment: alignment.resolve(Directionality.of(context)),
-      least: figure && largeText(context) ? 0 : least,
+      least: figure ? math.min(least, _figureLeast) : least,
       child: Text(
         text,
         semanticsLabel: semanticsLabel,
