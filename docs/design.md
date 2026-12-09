@@ -17,7 +17,7 @@
 | 類別 | 名稱 | 用在 |
 | --- | --- | --- |
 | 底與面 | `AppColors.paper` `white` `surface` `group` `tile` `hero` `line` | 頁面底、輸入框、按鈕底、清單分組、主卡、分隔線 |
-| 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用、待填 |
+| 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給裝飾與分隔，不寫字）、待填與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
 | 意義 | `AppColors.accent` `positive` `negative` `transfer` `investment` | 介面主色、收入、支出、轉帳、投資 |
 | 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted` |
 | 帳戶類型 | `AppColors.cash` `bank` `wallet` `card` `holdings` `receivable` | 帳戶卡與分組 |
@@ -84,6 +84,7 @@
 | 日期區間、時間 | `pickDateRange`、`pickTime` | `time_panels.dart` |
 | 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton` | `components/buttons.dart` |
 | 不換行的短字 | `OneLine` | `components/one_line.dart` |
+| 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText`；可截斷的次要說明 `MayShorten` | `components/one_line.dart` |
 | 報價列、空狀態、⋯ 選單 | `QuoteBoard`、`EmptyState`、`DotsMenu` | `components/boards.dart` |
 | 圖示 | `GlyphIcon`；卡片與色塊用方形 `SquareIcon`，清單列與選單用圓形 `RoundIcon`；新圖示加在 `tool/glyphs.py` 再產生 | `glyphs.dart`、`components/marks.dart` |
 | 小標記 | `Pill`、`LegendKey` | `components/marks.dart` |
@@ -95,8 +96,10 @@
 ## 版面規則
 
 - 每一頁在 320／360／412 dp、字級 100／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）。
+- 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）在大字級（`largeText`，150% 以上）不得被省略號截斷：`OneLine` 縮到 75% 仍放不下就換行、`WholeText` 換行、輸入框提示字給 `hintMaxLines: hintLines(context)`；排不下就換排法（記一筆的分類改兩欄清單、帳戶與日期上下各一整列、帳戶選單一個一列）。只有包在 `MayShorten` 裡、螢幕閱讀器念得到全文的次要說明可以截斷。版面測試的 `cutShort` 檢查（A11Y-01）。
 - 放不下時先換排法（上下排、移到下一行，`wordsWidth` 量得出放不放得下），不要縮小；只差一點的短數字（月份、日期、按鍵）才用 `FittedBox` 縮一點。
 - 並排的數字卡（`CardRow`、`CardGrid`）給 `fit: FigureFit(...)`：數字要縮超過一成才放得下時，改成一張一列（D160）；報表分類方塊放不下時，把更多分類併進「其他」，不把方塊拉高（D160）。`test/rules/layout_large_amounts_test.dart` 用八、九位數的帳本檢查。
+- 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容（A11Y-02）。蓋住整個畫面的層（導覽）用 `BlockSemantics`，底下不被念到，卡片標 `scopesRoute`／`namesRoute`（A11Y-04）。
 - 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱（`accessibility_test`）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`）。
 - 標題固定在上；內容放得下（只差底部留白）時頁面不能拖。
 - 金額欄整列點了開計算機；開關整列可點。
