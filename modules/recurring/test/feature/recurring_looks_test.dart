@@ -1,5 +1,5 @@
 import 'package:design/glyphs.dart';
-import 'package:design/theme.dart' show Palette;
+import 'package:design/theme.dart' show Palette, ToolColors;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recurring/feature/recurring_looks.dart';
@@ -35,7 +35,7 @@ void main() {
       RecurringPages.subscriptions,
       RecurringPages.paused,
     }, hasLength(4));
-    expect(recurringColor, Palette.orange);
+    expect(ToolColors.recurring, Palette.orange);
   });
 
   test('an item\'s amount in its account\'s currency, said with its '

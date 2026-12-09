@@ -121,13 +121,7 @@ final class LedgerReports implements ReportReads {
   String? parentOf(String name) => ledger.categories.byName(name).parent;
 
   @override
-  DateTime get today => ledger.today;
-
-  @override
   int get revision => ledger.revision;
-
-  @override
-  bool get amountsHidden => ledger.amounts.hidden;
 
   @override
   DateTime get firstDay => ledger.reportService.firstDay;

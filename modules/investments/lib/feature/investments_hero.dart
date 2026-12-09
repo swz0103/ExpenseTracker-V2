@@ -15,7 +15,7 @@ import 'investments.dart';
 
 import 'package:domain/investments.dart' show Holding;
 
-import '../model/investments_book.dart';
+import 'investments_page_book.dart';
 import '../model/words.dart';
 
 /// 市值 big with today's move beside the label, and under a rule three
@@ -24,16 +24,16 @@ import '../model/words.dart';
 class InvestHero extends StatelessWidget {
   const InvestHero({super.key, required this.book});
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
 
   @override
   Widget build(BuildContext context) {
-    final value = book.marketValue;
-    final cost = book.costBasis;
+    final value = book.reads.marketValue;
+    final cost = book.reads.costBasis;
     final gain = value - cost;
-    final day = book.dayChange;
+    final day = book.reads.dayChange;
     final before = value - day;
-    final rate = book.returns.rate();
+    final rate = book.reads.returns.rate();
     final figures = [
       _HeroFigure(
         InvestWords.unrealized,
@@ -44,10 +44,10 @@ class InvestHero extends StatelessWidget {
       ),
       _HeroFigure(
         InvestWords.realizedHead,
-        book.orDots(signed(book.realizedGain)),
-        AppColors.ofMarket(book.realizedGain),
+        book.orDots(signed(book.reads.realizedGain)),
+        AppColors.ofMarket(book.reads.realizedGain),
         InvestWords.soldShares,
-        spoken: book.spoken(book.realizedGain),
+        spoken: book.spoken(book.reads.realizedGain),
       ),
       _HeroFigure(
         InvestWords.yearly,
@@ -89,13 +89,13 @@ class InvestHero extends StatelessWidget {
                   height: 1.15,
                 ),
               ),
-              if (book.quotedOn case final quoted?)
+              if (book.reads.quotedOn case final quoted?)
                 Pill(
-                  '${tradingDayWord(quoted, today: book.today)} '
+                  '${tradingDayWord(quoted, today: book.view.today)} '
                   '${book.orDots(signed(day))}'
                   '${before == 0 ? '' : ' · ${percentOf(day, before)}'}',
                   amount: day,
-                  hidden: book.amountsHidden,
+                  hidden: book.view.amountsHidden,
                   color: AppColors.ofMarket(day),
                 ),
             ],
@@ -205,13 +205,13 @@ class HoldingRow extends StatelessWidget {
     required this.onTap,
   });
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
   final Holding held;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final quoted = book.hasQuote(held.code);
+    final quoted = book.reads.hasQuote(held.code);
     final before = held.value - held.change;
     final up = held.change >= 0;
     final perShare = held.shares == 0 ? 0.0 : held.change / held.shares;
@@ -232,7 +232,7 @@ class HoldingRow extends StatelessWidget {
             book.orDots(signed(gain)),
           ),
       detailAmount: gain,
-      hidden: book.amountsHidden,
+      hidden: book.view.amountsHidden,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

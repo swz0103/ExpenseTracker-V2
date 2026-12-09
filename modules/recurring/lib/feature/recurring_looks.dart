@@ -9,9 +9,6 @@ import 'package:ledger_entries/model/recurring.dart';
 
 import '../model/recurring_reads.dart';
 
-/// The colour of 定期交易, as on 更多.
-const recurringColor = Palette.orange;
-
 /// The pages of 定期交易, by key.
 abstract final class RecurringPages {
   /// 定期交易: the month's calendar, which the app also opens from

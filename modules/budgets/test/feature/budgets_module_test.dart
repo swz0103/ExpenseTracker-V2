@@ -27,7 +27,7 @@ void main() {
     expect(page.parent, isNull);
     final more = contributions.of(ShellPoints.moreEntries).single;
     expect((more.group, more.key), (MoreGroup.plans, 'budgets'));
-    expect(more.order, lessThan(10));
+    expect(more.order, MoreOrder.budgets);
   });
 
   for (final (budgets, line) in [
@@ -49,7 +49,7 @@ void main() {
                     .single
                     .build(
                       context,
-                      MoreContext(book: FakeView(), open: opened.add),
+                      MoreContext(book: FakeView(book), open: opened.add),
                     ),
                 SizedBox(
                   height: 1600,
@@ -59,7 +59,7 @@ void main() {
                       .build(
                         context,
                         PageContext(
-                          book: FakeView(),
+                          book: FakeView(book),
                           edits: _NoEdits(),
                           nav: FakeNav(),
                         ),

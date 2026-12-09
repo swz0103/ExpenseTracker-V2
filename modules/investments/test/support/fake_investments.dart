@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue;
 import 'package:ledger_investments/calc/returns.dart';
+import 'package:ledger_investments/feature/investments_page_book.dart';
 import 'package:ledger_investments/model/investments_book.dart';
 import 'package:shell/book.dart';
 
@@ -116,15 +117,13 @@ final class FakeInvestments implements InvestmentsBook {
   @override
   final PriceHistory? prices;
 
+  /// Whether the page's view hides amounts ([FakeFrame]).
   bool hidden;
 
-  @override
+  /// The book's day, as the page's view ([FakeFrame]) gives it.
   final DateTime today;
 
   final changes = ChangeNotifier();
-
-  @override
-  bool get amountsHidden => hidden;
 
   @override
   Holding? holding(String code) {
@@ -320,3 +319,7 @@ Future<void> onScreen(
   );
   await tester.pumpAndSettle();
 }
+
+/// [book] as the pages draw it, over its frame's view.
+InvestmentsPageBook pageBook(FakeInvestments book) =>
+    InvestmentsPageBook(book, FakeFrame(book));

@@ -22,7 +22,10 @@ void main() {
     for (final quoted in [true, false]) {
       await onScreen(
         tester,
-        Builder(builder: (context) => holdingBento(book, '2330', held, quoted)),
+        Builder(
+          builder: (context) =>
+              holdingBento(pageBook(book), '2330', held, quoted),
+        ),
       );
       expect(find.text('賠了'), findsOneWidget);
       expect(find.text('現在值'), findsOneWidget);

@@ -58,10 +58,10 @@ void main() {
     );
     Future<int> after(ReportSpan span) async {
       final period = ReportPeriod.of(span, ledger.today);
-      reportOf(LedgerReports(ledger), period);
+      reportOf(LedgerReports(ledger), period, ledger.today);
       save();
       final watch = Stopwatch()..start();
-      reportOf(LedgerReports(ledger), period);
+      reportOf(LedgerReports(ledger), period, ledger.today);
       return watch.elapsedMicroseconds;
     }
 

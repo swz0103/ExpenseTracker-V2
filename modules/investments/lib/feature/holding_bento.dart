@@ -12,7 +12,7 @@ import 'holding_page.dart';
 
 import 'package:domain/investments.dart' show Holding;
 
-import '../model/investments_book.dart';
+import 'investments_page_book.dart';
 import '../model/words.dart';
 
 /// A block of the holding's bento: a label, a big figure and a line or
@@ -92,13 +92,13 @@ class _Bento extends StatelessWidget {
 /// The holding's bento: what [held] made and what it is worth now side by
 /// side, over its 股息.
 Widget holdingBento(
-  InvestmentsBook book,
+  InvestmentsPageBook book,
   String code,
   Holding held,
   bool quoted,
 ) {
   final tone = AppColors.ofMarket(held.gain);
-  final returns = book.returns;
+  final returns = book.reads.returns;
   final rate = returns.rate(code: code);
   final next = returns.nextDividend(code);
   return Column(
@@ -110,7 +110,7 @@ Widget holdingBento(
           label: held.gain < 0 ? InvestWords.lost : InvestWords.made,
           value: book.orDots(signed(held.gain)),
           amounts: [held.gain],
-          hidden: book.amountsHidden,
+          hidden: book.view.amountsHidden,
           lines: [
             '${percentOf(held.gain, held.cost)}'
                 '${rate == null ? '' : InvestWords.yearlyAfter(yearlyRate(rate))}',
@@ -128,7 +128,7 @@ Widget holdingBento(
             if (quoted) InvestWords.today(book.orDots(signed(held.change))),
           ],
           amounts: [null, null, if (quoted) held.change],
-          hidden: book.amountsHidden,
+          hidden: book.view.amountsHidden,
         ),
       ]),
       const SizedBox(height: Space.s2),

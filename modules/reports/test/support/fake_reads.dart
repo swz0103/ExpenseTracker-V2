@@ -28,9 +28,6 @@ class FakeReads extends FakeSource implements ReportReads {
   int get revision => changes;
 
   @override
-  bool get amountsHidden => hidden;
-
-  @override
   DateTime get firstDay => entries.isEmpty
       ? today
       : entries.map((e) => e.date).reduce((a, b) => a.isBefore(b) ? a : b);
@@ -55,8 +52,19 @@ class FakeReads extends FakeSource implements ReportReads {
       ReportCategory(name, 'food', 0xFF5C9A83);
 }
 
-/// The shell's view of a book that never changes.
+/// The shell's view of a book that never changes: [reads]' day, and its
+/// amounts hidden as [FakeReads.hidden] says.
 class FakeView implements BookView {
+  FakeView(this.reads);
+
+  final FakeReads reads;
+
+  @override
+  DateTime get today => reads.today;
+
+  @override
+  bool get amountsHidden => reads.hidden;
+
   @override
   Listenable watch(Set<BookTopic> topics) => _never;
 
@@ -101,4 +109,4 @@ final looks = ReportsLooks(
 );
 
 /// [reads] as the page draws it.
-ReportBook bookOf(ReportReads reads) => ReportBook(reads, FakeView(), looks);
+ReportBook bookOf(FakeReads reads) => ReportBook(reads, FakeView(reads), looks);

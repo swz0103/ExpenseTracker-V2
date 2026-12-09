@@ -43,7 +43,7 @@ class BudgetPaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    switch (book.service.pace(spent, total, year, month)) {
+    switch (book.reads.service.pace(spent, total, year, month)) {
       case PastPace(:final days, :final perDay, :final saved):
         final daily = book.money(perDay);
         final against = '${saved >= 0 ? '省' : '超'} ${book.money(saved.abs())}';
@@ -226,7 +226,7 @@ class BudgetLimit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tag = budget.tag != null;
-    final category = tag ? null : book.category(budget.category);
+    final category = tag ? null : book.reads.category(budget.category);
     final shade = category?.color;
     final color = shownColor(shade == null ? AppColors.accent : Color(shade));
     final glyph = tag ? Glyph.tag : book.glyphOf(category!.icon);

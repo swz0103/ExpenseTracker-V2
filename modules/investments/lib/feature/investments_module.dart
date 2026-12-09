@@ -8,6 +8,7 @@ import 'package:shell/points.dart';
 import '../model/investments_book.dart';
 import '../model/words.dart';
 import 'holding_page.dart';
+import 'investments_page_book.dart';
 import 'investments.dart';
 
 /// The investments module's pages.
@@ -27,10 +28,6 @@ abstract final class InvestmentsModule {
   /// Who the module's contributions are from.
   static const owner = OwnerId('investments');
 
-  /// Where 投資與股息 stands on 更多: first of the app's own in its group,
-  /// after the reports module's 財務報表.
-  static const moreOrder = 10;
-
   /// Adds the module's contributions to [contributions]: the two pages
   /// and the button on 更多. [reads] reads the investments of the book a
   /// page is given, with the app's quotes when its frame `nav` has them;
@@ -46,8 +43,7 @@ abstract final class InvestmentsModule {
         ShellPage(
           key: InvestmentsPages.investments,
           build: (context, page) => InvestmentsPage(
-            book: reads(page.book, page.nav),
-            view: page.book,
+            book: InvestmentsPageBook(reads(page.book, page.nav), page.book),
             nav: page.nav,
           ),
         ),
@@ -58,8 +54,7 @@ abstract final class InvestmentsModule {
           key: InvestmentsPages.holding,
           parent: InvestmentsPages.investments,
           build: (context, page) => HoldingPage(
-            book: reads(page.book, page.nav),
-            view: page.book,
+            book: InvestmentsPageBook(reads(page.book, page.nav), page.book),
             nav: page.nav,
             code: page.id!,
           ),
@@ -72,10 +67,13 @@ abstract final class InvestmentsModule {
           MoreEntry(
             key: 'investments',
             group: MoreGroup.reports,
-            order: moreOrder,
+            order: MoreOrder.investments,
             build: (context, more) {
-              final book = reads(more.book, null);
-              final gain = book.marketValue - book.costBasis;
+              final book = InvestmentsPageBook(
+                reads(more.book, null),
+                more.book,
+              );
+              final gain = book.reads.marketValue - book.reads.costBasis;
               return ToolButton(
                 glyph: Glyph.pie,
                 color: ToolColors.investments,

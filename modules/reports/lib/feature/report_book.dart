@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';
 
-import '../calc/period_tally.dart';
 import '../model/report_reads.dart';
 
 /// What the app draws for the report's page: a category's glyph, an
@@ -40,9 +39,11 @@ final class ReportsLooks {
 }
 
 /// The book as the report's page reads and draws it: its [reads], the
-/// shell's [view] of it (to watch it and to draw an entry's row) and the
-/// app's [looks].
-final class ReportBook implements ReportReads {
+/// shell's [view] of it (to watch it, for the day and whether amounts are
+/// hidden, and to draw an entry's row) and the app's [looks]. The page
+/// reads each from the one that answers it: nothing is forwarded (review
+/// 101, R101-7).
+final class ReportBook {
   const ReportBook(this.reads, this.view, this.looks);
 
   final ReportReads reads;
@@ -58,7 +59,7 @@ final class ReportBook implements ReportReads {
     BookTopic.market,
   });
 
-  Shown get _shown => Shown(amountsHidden);
+  Shown get _shown => Shown(view.amountsHidden);
 
   /// [Shown.orDots] on this book.
   String orDots(String text) => _shown.orDots(text);
@@ -75,43 +76,6 @@ final class ReportBook implements ReportReads {
 
   /// The glyph of [category].
   Glyph glyphOf(ReportCategory category) => looks.glyphOf(category.icon);
-
-  @override
-  PeriodTally tallyBetween(DateTime from, DateTime to) =>
-      reads.tallyBetween(from, to);
-
-  @override
-  int netWorthAt(DateTime day) => reads.netWorthAt(day);
-
-  @override
-  List<Entry> inMonth(int year, int month) => reads.inMonth(year, month);
-
-  @override
-  String? parentOf(String name) => reads.parentOf(name);
-
-  @override
-  DateTime get today => reads.today;
-
-  @override
-  int get revision => reads.revision;
-
-  @override
-  bool get amountsHidden => reads.amountsHidden;
-
-  @override
-  DateTime get firstDay => reads.firstDay;
-
-  @override
-  List<(String, int, int)> get tagStats => reads.tagStats;
-
-  @override
-  bool get hasHoldings => reads.hasHoldings;
-
-  @override
-  (int, int) monthTotals(int year, int month) => reads.monthTotals(year, month);
-
-  @override
-  ReportCategory category(String name) => reads.category(name);
 
   /// The same book as another of equal [reads] and [view] and the same
   /// [looks]: a page's report is kept for it across rebuilds, each of

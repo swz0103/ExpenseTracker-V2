@@ -32,9 +32,6 @@ abstract final class LoansModule {
   /// app's parity check (review 46, 12).
   static const peopleRow = 'loans.people';
 
-  /// The module's colour: its button on 更多, its page's accents.
-  static const colour = Palette.violet;
-
   /// The kinds of account the module claims, for the balance sheet and
   /// for their pages, wherever an account is opened from.
   static const kinds = {AccountKind.loan, AccountKind.receivable};
@@ -96,12 +93,12 @@ abstract final class LoansModule {
           MoreEntry(
             key: 'loans',
             group: MoreGroup.plans,
-            order: 30,
+            order: MoreOrder.loans,
             build: (context, more) {
               final lent = debts(more.book).owedByPeople();
               return ToolButton(
                 glyph: Glyph.swap,
-                color: colour,
+                color: ToolColors.loans,
                 label: LoansWords.title,
                 detail: lent == 0
                     ? LoansWords.nothingOwed

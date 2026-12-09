@@ -139,7 +139,7 @@ class _RecurringPageState extends State<RecurringPage> {
       header,
       EmptyState(
         glyph: Glyph.cycleCalendar,
-        color: recurringColor,
+        color: ToolColors.recurring,
         message: RecurringWords.empty,
         action: RecurringWords.addFirst,
         onAction: _edit,

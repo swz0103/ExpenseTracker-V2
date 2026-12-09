@@ -12,7 +12,7 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
 import '../calc/dividend_outlook.dart';
-import '../model/investments_book.dart';
+import 'investments_page_book.dart';
 import '../model/words.dart';
 
 /// 預計配息: the next twelve months as bars, each stacked by holding, the
@@ -21,7 +21,7 @@ import '../model/words.dart';
 class InvestReturns extends StatefulWidget {
   const InvestReturns({super.key, required this.book});
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
 
   @override
   State<InvestReturns> createState() => _ReturnsState();
@@ -60,7 +60,7 @@ class _ReturnsState extends State<InvestReturns> {
               // next year's apart (D156).
               semanticsLabel: InvestWords.monthSpoken(
                 m.month,
-                nextYear: m.year != widget.book.today.year,
+                nextYear: m.year != widget.book.view.today.year,
               ),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -102,7 +102,7 @@ class _ReturnsState extends State<InvestReturns> {
             sums: outlook.sums,
             average: outlook.total / _monthsInAYear,
             picked: picked,
-            hidden: widget.book.amountsHidden,
+            hidden: widget.book.view.amountsHidden,
             words: AppColors.muted,
             rule: AppColors.line,
             band: tintOf(Palette.gold, 0.18),
@@ -115,7 +115,7 @@ class _ReturnsState extends State<InvestReturns> {
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    final guesses = book.returns.expectedDividends();
+    final guesses = book.reads.returns.expectedDividends();
     if (guesses.isEmpty) {
       return const Padding(
         padding: EdgeInsets.only(top: Space.s4),
@@ -126,7 +126,7 @@ class _ReturnsState extends State<InvestReturns> {
         ),
       );
     }
-    final outlook = DividendOutlook.of(guesses, book.today);
+    final outlook = DividendOutlook.of(guesses, book.view.today);
     final months = outlook.months;
     final colour = {
       for (final (i, code) in outlook.order.indexed)
@@ -182,7 +182,7 @@ class _ReturnsState extends State<InvestReturns> {
 class _ReturnsHeading extends StatelessWidget {
   const _ReturnsHeading({required this.book, required this.outlook});
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
   final DividendOutlook outlook;
 
   @override
@@ -207,7 +207,7 @@ class _ReturnsHeading extends StatelessWidget {
                 InvestWords.span(
                   months.first.month,
                   last.month,
-                  nextYear: last.year != book.today.year,
+                  nextYear: last.year != book.view.today.year,
                 ),
                 style: mutedSmall,
               ),
@@ -242,7 +242,7 @@ class _MonthChips extends StatelessWidget {
     required this.month,
   });
 
-  final InvestmentsBook book;
+  final InvestmentsPageBook book;
   final DividendOutlook outlook;
 
   /// Each holding's colour in the stacks, by its code.

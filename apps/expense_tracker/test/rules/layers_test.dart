@@ -421,22 +421,67 @@ export 'package:ledger_loans/b.dart' show B;
     }
   });
 
-  test('no bit shift of 32 or more: the web works bitwise in 32 bits', () {
+  test('no bit shift of 32 or more and no wide mask, in any library the '
+      'web compiles: it works bitwise in 32 bits', () {
     // On the web (dart2js) `x << 32` is 0 and `|` keeps 32 bits: a
     // version packed so lost its generation and a batch import left a
     // balance stale (review 102, R102-1). Pack by multiplying instead
-    // (`EntryVersion`).
-    final wide = RegExp(r'(<<|>>>?)\s*(3[2-9]|[4-9]\d|\d{3,})\b');
-    for (final file in imports.keys) {
-      final lines = File(file).readAsLinesSync();
-      for (final (i, line) in lines.indexed) {
-        if (line.trimLeft().startsWith('//')) continue;
-        expect(
-          wide.hasMatch(line),
-          isFalse,
-          reason: '$file:${i + 1} shifts by 32 or more, which the web cannot',
-        );
-      }
+    // (`EntryVersion`). The modules and packages compile to the web too,
+    // and a shift by a named 32, or a mask of more than 32 bits, is the
+    // same mistake spelled otherwise (review 107, R107-4).
+    final files = webLibraries();
+    // The modules' and packages' libraries too, nested ones included.
+    for (final part in [
+      'modules/loans/lib/',
+      'packages/shell/lib/',
+      'packages/ledger/entries/lib/',
+    ]) {
+      expect(
+        files.any((f) => Layout.shortPath(f.path).startsWith(part)),
+        isTrue,
+        reason: part,
+      );
+    }
+    final constants = intConstants(files);
+    final problems = [
+      for (final file in files)
+        for (final problem in wideBits(file.readAsLinesSync(), constants))
+          '${Layout.shortPath(file.path)}:$problem',
+    ];
+    expect(problems, isEmpty);
+  });
+
+  test('the wide-bits rule catches each way of spelling it, and passes '
+      'what is safe (R107-4)', () {
+    const constants = {'bits': 32, 'small': 30, 'wide': 0x100000000};
+    List<String> caught(String line) => wideBits([line], constants);
+    for (final line in [
+      'final x = v << 32;',
+      'final x = v >>> 40;',
+      'final x = v >> bits;',
+      'x <<= bits;',
+      'final low = v & 0xffffffff;',
+      'final low = v & 0xFFFF_FFFF;',
+      'final x = v | 0x1_0000_0000;',
+      'final x = 0x100000000 ^ v;',
+      'v &= 0x7fffffffffff;',
+    ]) {
+      expect(caught(line), hasLength(1), reason: line);
+    }
+    for (final line in [
+      'final x = v << 30;',
+      'final x = v >> small;',
+      'final x = Random().nextInt(1 << 30);',
+      'final x = BigInt.one << 64;',
+      'final m = <List<int>>[];',
+      'Future<List<int>> Function() read;',
+      'hash = (hash * 403) % 0x100000000;',
+      'const white = Color(0xFFFFFFFF);',
+      'final ok = a && 0xff > b || c;',
+      '// v << 32 in a comment',
+      'final x = v << 32; // Exception to web bits: a test of the rule',
+    ]) {
+      expect(caught(line), isEmpty, reason: line);
     }
   });
 
@@ -491,4 +536,84 @@ export 'package:ledger_loans/b.dart' show B;
     }
     expect(excused, ceilings.keys.toSet(), reason: 'a ceiling left behind');
   });
+}
+
+/// Every library the web compiles: the app's, each module's and each
+/// package's (`lib/` of every package under `modules/` and `packages/`).
+List<File> webLibraries() {
+  final roots = [
+    Directory('lib'),
+    for (final top in ['../../modules', '../../packages'])
+      for (final d in Directory(top).listSync(recursive: true))
+        if (d is Directory &&
+            d.path.endsWith('/lib') &&
+            !d.path.substring(top.length).contains('/.') &&
+            File('${d.parent.path}/pubspec.yaml').existsSync())
+          d,
+  ];
+  return [
+    for (final root in roots)
+      for (final f in root.listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart')) f,
+  ]..sort((a, b) => a.path.compareTo(b.path));
+}
+
+/// Every int constant [files] name with a literal (`const bits = 32;`,
+/// `static const int wide = 0x1_0000_0000;`): what a shift by a name is
+/// read as. A name given twice keeps its larger value, so the rule errs
+/// towards asking.
+Map<String, int> intConstants(List<File> files) {
+  final named = RegExp(
+    r'\b(?:const|final|var)\s+(?:int\s+)?(\w+)\s*=\s*'
+    r'(0x[0-9a-fA-F_]+|\d[\d_]*)\s*;',
+  );
+  final found = <String, int>{};
+  for (final file in files) {
+    for (final m in named.allMatches(file.readAsStringSync())) {
+      final value = int.parse(m[2]!.replaceAll('_', ''));
+      final kept = found[m[1]!];
+      if (kept == null || value > kept) found[m[1]!] = value;
+    }
+  }
+  return found;
+}
+
+/// The 32-bit limits on the web: a shift by 32 or more, written as a
+/// number or as one of [constants], and a mask wider than 32 bits (more
+/// than eight hex digits, or all 32 bits as `0xffffffff`, which splits a
+/// wider value) beside `&`, `|` or `^`. A `BigInt` line is whole-number
+/// arithmetic and passes; a line marked `Exception to web bits:` (on it
+/// or in the comments above it) says why it is safe. Each problem is its
+/// line number and what it is.
+List<String> wideBits(List<String> lines, Map<String, int> constants) {
+  final literal = RegExp(r'(<<|>>>?)=?\s*(\d[\d_]*)\b');
+  final named = RegExp(r'(<<|>>>?)=?\s*([A-Za-z_]\w*)\b');
+  final masks = [
+    RegExp(r'(?<![&|])[&|^]=?\s*(0x[0-9a-fA-F_]+)'),
+    RegExp(r'(0x[0-9a-fA-F_]+)\s*[&|^](?![&|])'),
+  ];
+  bool wideMask(String hex) {
+    final digits = hex.substring(2).replaceAll('_', '');
+    final value = BigInt.parse(digits, radix: 16);
+    return value >= BigInt.from(0xffffffff);
+  }
+
+  return [
+    for (final (i, line) in lines.indexed)
+      if (!line.trimLeft().startsWith('//') &&
+          !line.contains('BigInt') &&
+          !excusedAt(lines, i, 'web bits'))
+        for (final problem in [
+          for (final m in literal.allMatches(line))
+            if (int.parse(m[2]!.replaceAll('_', '')) >= 32)
+              '${i + 1} shifts by ${m[2]}',
+          for (final m in named.allMatches(line))
+            if ((constants[m[2]!] ?? 0) >= 32)
+              '${i + 1} shifts by ${m[2]} (${constants[m[2]!]})',
+          for (final mask in masks)
+            for (final m in mask.allMatches(line))
+              if (wideMask(m[1]!)) '${i + 1} masks with ${m[1]}',
+        ])
+          problem,
+  ];
 }

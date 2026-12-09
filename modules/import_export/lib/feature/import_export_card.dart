@@ -131,9 +131,14 @@ class _ExportSheetState extends State<_ExportSheet> {
   late final ImportBook _book = widget.book.importBook();
   DateTime get _today => _book.today;
 
-  /// The entries [span] covers ([exportEntries]).
+  /// The entries [span] covers ([exportEntries]): gathered only to export.
   List<Entry> _entries(ExportSpan span) =>
       exportEntries(_book, span, today: _today, from: _from, to: _to);
+
+  /// How many entries [span] covers ([exportCount]): counted on each
+  /// build, none gathered (review 101, R101-10).
+  int _count(ExportSpan span) =>
+      exportCount(_book, span, today: _today, from: _from, to: _to);
 
   String _name(ExportSpan span) {
     String day(DateTime d) => BusinessDate.of(d).compact;
@@ -224,7 +229,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     String sub(ExportSpan span) => switch (span) {
       ExportSpan.month => '${t.month} 月',
       ExportSpan.year => t.month == 1 ? '1 月' : '1–${t.month} 月',
-      ExportSpan.all => '${groupDigits(_book.entries.length)} 筆',
+      ExportSpan.all => '${groupDigits(_count(ExportSpan.all))} 筆',
       ExportSpan.custom => '選日期',
     };
     const names = {
@@ -301,9 +306,7 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final count = _span == ExportSpan.all
-        ? _book.entries.length
-        : _entries(_span).length;
+    final count = _count(_span);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s5),
       child: Column(
