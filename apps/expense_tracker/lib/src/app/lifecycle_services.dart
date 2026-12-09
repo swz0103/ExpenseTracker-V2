@@ -217,6 +217,13 @@ final class LifecycleServices {
   /// look for a newer version go on after this returns.
   Future<void> start(Ledger ledger) async {
     _ledger = ledger;
+    // 隱藏金額 as last chosen on this phone (SEC-03), before anything
+    // writes a notification or the widget.
+    final overview = preferences.overview;
+    ledger.amounts.keepIn(
+      hidden: overview.amountsHidden,
+      keep: (hidden) => overview.update(amountsHidden: hidden),
+    );
     if (android) {
       // Photos no entry keeps any more: replaced, taken away, or taken
       // for an entry never saved. Done before a photo can be taken, so
