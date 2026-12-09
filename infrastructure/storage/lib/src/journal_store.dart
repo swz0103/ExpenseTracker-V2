@@ -337,12 +337,15 @@ final class SqlPostingStore implements PostingStore {
   /// and id, each once ([RowWriter.owe]): what a journal marked at
   /// [after] lacks of the records at [upTo]. Null when a change among
   /// them noted none (one written apart, or by an older version): what
-  /// it kept is not known, and the journal is to be posted afresh.
+  /// it kept is not known, and the journal is to be posted afresh. Null
+  /// too when the mark is ahead of the records ([upTo] before [after]):
+  /// the journal is not theirs (review 126 LOW-3).
   List<({String shelf, String id})>? owed({
     required int after,
     required int upTo,
   }) {
-    if (upTo <= after) return const [];
+    if (upTo < after) return null;
+    if (upTo == after) return const [];
     final rows = _sql(
       'SELECT revision, shelf, id FROM journal_owed '
       'WHERE revision > ? AND revision <= ? ORDER BY revision',
