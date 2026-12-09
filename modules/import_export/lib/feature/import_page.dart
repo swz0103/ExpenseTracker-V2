@@ -10,6 +10,7 @@ import 'package:domain/data_exchange.dart'
     show FileText, TextRead, TextUnreadable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ledger_accounts/model.dart' show Account;
 import 'package:ledger_entries/model.dart';
 
 import '../calc/import_file.dart';
@@ -78,6 +79,11 @@ class _ImportPageState extends State<ImportPage> {
   /// than one of the book's ([Import.asking], COR-01), by id: for this
   /// file only, asked again for each file read.
   var _chosenAccounts = <AccountKey, String>{};
+
+  /// The first lines of each question asked of this file, by its key:
+  /// what a choice made is told by once its question is gone (review
+  /// 121, R121-2).
+  var _askedLines = <AccountKey, List<LineExample>>{};
 
   /// The lines of the file unticked, left out of the import, by their
   /// line in the file ([Import.lineOf]): a reading the other way may make
@@ -221,6 +227,10 @@ class _ImportPageState extends State<ImportPage> {
       }
       _found = found;
       _book = book;
+      _askedLines = {
+        ..._askedLines,
+        for (final q in found.asking) q.key: q.examples,
+      };
     });
   }
 
@@ -236,6 +246,7 @@ class _ImportPageState extends State<ImportPage> {
     _signs = null;
     _untyped = null;
     _chosenAccounts = {};
+    _askedLines = {};
     await _read();
   }
 
@@ -269,6 +280,7 @@ class _ImportPageState extends State<ImportPage> {
         _signs = null;
         _untyped = null;
         _chosenAccounts = {};
+        _askedLines = {};
         await _read();
     }
   }
@@ -290,6 +302,16 @@ class _ImportPageState extends State<ImportPage> {
     _account = picked;
     // The same lines, on another account: every decision kept (R110-7).
     await _read(keepDecided: true);
+  }
+
+  /// The account [id]: one the import adds first, as the book has it not
+  /// yet, so a line of it shows in its currency and by its name (review
+  /// 121, R121-5); else the book's.
+  Account _accountOf(String id) {
+    for (final a in _found?.accounts ?? const <Account>[]) {
+      if (a.id == id) return a;
+    }
+    return _book.account(id);
   }
 
   /// What is ticked of what was read.
@@ -495,7 +517,7 @@ class _ImportPageState extends State<ImportPage> {
         Space.s6,
       ),
       children: [
-        _summary(found, chosen.totals((id) => _book.account(id).currency)),
+        _summary(found, chosen.totals((id) => _accountOf(id).currency)),
         // A file with no 類型 column: what its positive amounts are, asked
         // first (D155); once said, a tap reads it the other way.
         if (found.untyped) _untypedChoice(found),
@@ -506,6 +528,11 @@ class _ImportPageState extends State<ImportPage> {
             asking: found.asking,
             chosen: _chosenAccounts,
             accounts: _book.accounts,
+            added: [
+              ...found.accounts,
+              for (final q in found.asking) ...q.among,
+            ],
+            examples: _askedLines,
             // The questions shown are of the file last read: none taken
             // while another is read (review 118, R118-5).
             enabled: _shownWith?.text == _text,
@@ -710,7 +737,7 @@ class _ImportPageState extends State<ImportPage> {
       title: [
         if (e.holding != null) e.holding!,
         if (e.to != null)
-          ImportPageWords.transferTo(_book.account(e.to!).name)
+          ImportPageWords.transferTo(_accountOf(e.to!).name)
         else if (e.merchant.isNotEmpty)
           e.merchant
         else
@@ -718,11 +745,8 @@ class _ImportPageState extends State<ImportPage> {
       ].join(' · '),
       detail: detail.isEmpty ? null : detail.join(' · '),
       trailing: RowFigure(
-        looks.entryAmount(e, currency: _book.account(e.account).currency),
-        spoken: looks.entrySpoken(
-          e,
-          currency: _book.account(e.account).currency,
-        ),
+        looks.entryAmount(e, currency: _accountOf(e.account).currency),
+        spoken: looks.entrySpoken(e, currency: _accountOf(e.account).currency),
         color: ticked ? looks.entryTone(e) : AppColors.faint,
       ),
     );

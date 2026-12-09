@@ -20,28 +20,39 @@ typedef DoubtfulLine = ({String reason, Entry? other});
 /// for NT\$, written or not: review 118, R118-6). Of a file of names
 /// alone (an earlier version's, or one written by hand) `fileId` is null,
 /// every line of the name one account; of the app's own file, it is the
-/// id the file gives the account (帳戶編號), and `place` its place among
-/// the file's accounts of the name and currency the book has not, when
-/// there is more than one (review 118, R118-2): what the person's choice
-/// is kept by (COR-01).
-typedef AccountKey = ({
-  String name,
-  String? currency,
-  String? fileId,
-  int? place,
-});
+/// id the file gives the account (帳戶編號): what the person's choice is
+/// kept by (COR-01), the same however often the file is read.
+typedef AccountKey = ({String name, String? currency, String? fileId});
 
 /// The answer to an [AccountQuestion] that adds an account of its name,
 /// in place of one of the book's (review 118, R118-2): never an account's
 /// id, as those are never blank.
 const addAccountAnswer = '';
 
+/// A line of a file, or an entry of the book, as a question shows it, so
+/// the person can tell two accounts of one name apart (review 121,
+/// R121-2): its `day`, `amount` and what it was (商家, 備註 or 分類), as
+/// the file writes them.
+typedef LineExample = ({String day, String amount, String what});
+
 /// An account of a file the book has more than one account it may be,
 /// or, of the app's own file, one of two or more of one name the book
 /// has not by their ids (COR-01; review 118, R118-2): which of `among`,
 /// or a new one ([addAccountAnswer]), the `lines` that name it go to is
-/// the person's to say ([Import.asking]), never guessed at.
-typedef AccountQuestion = ({AccountKey key, List<Account> among, int lines});
+/// the person's to say ([Import.asking]), never guessed at. `examples`
+/// are the first of those lines; `several` whether the file has more
+/// than one account of the name and currency to ask about; `latest`
+/// each of `among`'s latest entry in the book, or, of one this import
+/// adds (its id in `adding`), its first line in the file (R121-2).
+typedef AccountQuestion = ({
+  AccountKey key,
+  List<Account> among,
+  int lines,
+  List<LineExample> examples,
+  bool several,
+  Map<String, LineExample> latest,
+  Set<String> adding,
+});
 
 /// What an import found: the entries to add, the accounts and categories
 /// they name that the book does not have yet, and the lines left out, as

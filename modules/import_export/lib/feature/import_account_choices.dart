@@ -3,16 +3,19 @@ import 'package:design/spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_accounts/model.dart' show Account;
 
-import '../calc/import.dart' show AccountKey, AccountQuestion, addAccountAnswer;
+import '../calc/import.dart'
+    show AccountKey, AccountQuestion, LineExample, addAccountAnswer;
 import '../model/words.dart';
 
 /// The import preview's question of each name of the file that is more
-/// than one account of the book (COR-01), each account offered by its
-/// name, currency and whether archived; and, once answered, what was
-/// chosen, with 重選 to choose again. [onChoose] is told the name and the
-/// account chosen ([addAccountAnswer] to add one), or null to choose
-/// again; never while not [enabled], as while another file is read, the
-/// questions shown being the last file's (review 118, R118-5).
+/// than one account of the book (COR-01), told by the first of its lines,
+/// each account offered by its name, currency, whether archived and its
+/// latest entry, or, of one this import adds, its first line (review 121,
+/// R121-2); and, once answered, what was chosen, with 重選 to choose
+/// again. [onChoose] is told the name and the account chosen
+/// ([addAccountAnswer] to add one), or null to choose again; never while
+/// not [enabled], as while another file is read, the questions shown
+/// being the last file's (review 118, R118-5).
 class ImportAccountChoices extends StatelessWidget {
   const ImportAccountChoices({
     super.key,
@@ -20,6 +23,8 @@ class ImportAccountChoices extends StatelessWidget {
     required this.chosen,
     required this.accounts,
     required this.onChoose,
+    this.added = const [],
+    this.examples = const {},
     this.enabled = true,
   });
 
@@ -30,12 +35,19 @@ class ImportAccountChoices extends StatelessWidget {
 
   /// Every account of the book, in its order.
   final List<Account> accounts;
+
+  /// The accounts the import adds that an answer may be.
+  final List<Account> added;
+
+  /// The first lines of each question asked of this file, by its key:
+  /// what a choice made is told by.
+  final Map<AccountKey, List<LineExample>> examples;
   final void Function(AccountKey key, String? id) onChoose;
 
   /// What [account] is offered as: its place among the book's accounts of
   /// its name added when another of them is kept in the same currency and
-  /// is as archived.
-  String _label(Account account) {
+  /// is as archived; and [about] it.
+  String _label(Account account, {String? about}) {
     final named = [
       for (final a in accounts)
         if (a.name == account.name) a,
@@ -47,7 +59,10 @@ class ImportAccountChoices extends StatelessWidget {
       account.name,
       account.currency,
       archived: account.archived,
-      place: alike.length > 1 ? named.indexOf(account) + 1 : null,
+      place: alike.length > 1 && named.contains(account)
+          ? named.indexOf(account) + 1
+          : null,
+      about: about,
     );
   }
 
@@ -62,30 +77,46 @@ class ImportAccountChoices extends StatelessWidget {
       if (enabled) onChoose(key, id);
     }
 
+    String? chosenLabel(String id) {
+      for (final a in [...accounts, ...added]) {
+        if (a.id == id) return _label(a);
+      }
+      return null;
+    }
+
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (:key, :among, :lines) in asking) ...[
+        for (final q in asking) ...[
           const SizedBox(height: Space.s2),
           Semantics(
             header: true,
             child: Text(
               importAccountQuestionWords(
-                key.name,
-                lines,
-                among.length,
-                place: key.place,
+                q.key.name,
+                q.lines,
+                q.among.length,
+                several: q.several,
+                examples: q.examples,
               ),
               style: style,
             ),
           ),
           Wrap(
             children: [
-              for (final a in among)
-                SmallLink(_label(a), () => choose(key, a.id)),
+              for (final a in q.among)
+                SmallLink(
+                  _label(
+                    a,
+                    about: q.adding.contains(a.id)
+                        ? importAccountAddingWords(q.latest[a.id])
+                        : importAccountLatestWords(q.latest[a.id]),
+                  ),
+                  () => choose(q.key, a.id),
+                ),
               SmallLink(
-                importAccountAddWords(key.name),
-                () => choose(key, addAccountAnswer),
+                importAccountAddWords(q.key.name),
+                () => choose(q.key, addAccountAnswer),
               ),
             ],
           ),
@@ -94,14 +125,20 @@ class ImportAccountChoices extends StatelessWidget {
           if (!asked.contains(key))
             if (id == addAccountAnswer
                     ? importAccountAddWords(key.name)
-                    : accounts.where((a) => a.id == id).map(_label).firstOrNull
+                    : chosenLabel(id)
                 case final label?) ...[
               const SizedBox(height: Space.s2),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    importAccountChosenWords(key.name, label, place: key.place),
+                    importAccountChosenWords(
+                      key.name,
+                      label,
+                      examples: key.fileId == null
+                          ? const []
+                          : examples[key] ?? const [],
+                    ),
                     style: style,
                   ),
                   SmallLink(importAccountAgainWords, () => choose(key, null)),

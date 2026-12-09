@@ -276,10 +276,10 @@ Iterable<Import?> _importing(
   final found = ImportAccounts(book, fallback, chosen: accounts);
   // A step a line, as the reading below: one pass over a long file at
   // once would hold the screen (the import gate).
-  for (final (line: _, cells: row) in rows.skip(1)) {
+  for (final (:line, cells: row) in rows.skip(1)) {
     yield null;
     String cell(ExchangeColumn column) => head.cell(row, column);
-    found.note(cell);
+    found.note(cell, line: line);
     final kind = ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind));
     final counted = switch (kind) {
       KindNamed(kind: LineKind.expense) => true,
