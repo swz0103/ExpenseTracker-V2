@@ -142,7 +142,7 @@ final class Outbox {
     // The one waiting before is replaced: only the newest is delivered.
     for (final old in _folder.listSync()) {
       if (old is File &&
-          old.path.endsWith('.etbk') &&
+          old.path.endsWith(BackupRules.suffix) &&
           old.path != file.path &&
           old.path != driveFile?.path) {
         await old.delete();
@@ -178,7 +178,9 @@ final class Outbox {
     if (!folder.existsSync()) return;
     if (_ready.existsSync()) await _ready.delete();
     for (final old in folder.listSync()) {
-      if (old is File && old.path.endsWith('.etbk')) await old.delete();
+      if (old is File && old.path.endsWith(BackupRules.suffix)) {
+        await old.delete();
+      }
     }
   }
 

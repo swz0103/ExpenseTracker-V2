@@ -176,7 +176,6 @@ export 'package:ledger_loans/b.dart' show B;
       if (!file.contains(Layout.modelFolder)) continue;
       models++;
       final text = File(file).readAsStringSync();
-      if (excusedFile(text.split('\n'), 'models paint nothing')) continue;
       for (final m in flutter.allMatches(text)) {
         expect(
           m[1],

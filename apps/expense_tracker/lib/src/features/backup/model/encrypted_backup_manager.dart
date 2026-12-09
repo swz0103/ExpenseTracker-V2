@@ -6,6 +6,7 @@ import 'package:domain/data_exchange.dart' show FileText, readFileText;
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
+import '../../../core/messages/backup_messages.dart';
 import '../../../core/messages/key_failures.dart' as words;
 import '../../../core/platform/startup.dart';
 import 'backup_manager.dart';
@@ -175,8 +176,7 @@ final class EncryptedBackupManager implements BackupManager {
   /// What a backup's file name starts with, before the time it was taken
   /// (`BackupWords.phoneNameStart` finds them): a mark, not
   /// `Words.appName`, that stays as it is whatever the app is called.
-  // Exception to shared words: a mark the backups already there carry.
-  static const _backupName = '記帳本';
+  static const _backupName = BackupWords.backupMark;
 
   /// The backups being written, one after another: two at once could take
   /// the same name in the same millisecond (F65).
@@ -211,10 +211,10 @@ final class EncryptedBackupManager implements BackupManager {
         '-${two(now.hour)}${two(now.minute)}${two(now.second)}'
         '${now.millisecond.toString().padLeft(3, '0')}';
     await folder.create(recursive: true);
-    var file = File('${folder.path}/$name-$stamp.etbk');
+    var file = File('${folder.path}/$name-$stamp${BackupRules.suffix}');
     // Two written in the same millisecond, as the outbox may.
     for (var n = 2; file.existsSync(); n++) {
-      file = File('${folder.path}/$name-$stamp-$n.etbk');
+      file = File('${folder.path}/$name-$stamp-$n${BackupRules.suffix}');
     }
     // Written beside and renamed once whole: a write cut short, as when
     // the phone stops the app, never looks like a backup, and so never
@@ -287,7 +287,7 @@ final class EncryptedBackupManager implements BackupManager {
     if (!_folder.existsSync()) return const [];
     return [
       for (final entity in _folder.listSync())
-        if (entity is File && entity.path.endsWith('.etbk')) entity,
+        if (entity is File && entity.path.endsWith(BackupRules.suffix)) entity,
     ]..sort((a, b) => b.path.compareTo(a.path));
   }
 

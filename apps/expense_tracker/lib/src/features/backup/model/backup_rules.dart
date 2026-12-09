@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show BusinessDate, twoDigits;
 
 import '../../../core/messages/backup_messages.dart';
+import '../../../core/platform/app_files.dart';
 
 /// The rules of the automatic backups, decided here once: how many stay,
 /// how often one is made, and how the files and the Drive folder are
@@ -56,7 +57,7 @@ abstract final class BackupRules {
 
   /// The start and end of the names of the backups in the phone's folder.
   static const _prefix = BackupWords.phoneNameStart;
-  static const suffix = '.etbk';
+  static const suffix = AppFiles.backupEnd;
 
   /// A short mark of [ledger] in its backups' names, so the folder can
   /// hold another ledger's backups (such as one restored in its place)

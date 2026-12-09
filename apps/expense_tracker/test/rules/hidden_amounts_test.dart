@@ -1,4 +1,5 @@
-import 'package:design/display/amount.dart' show stockPrice;
+import 'package:design/display/amount.dart' show hiddenSpoken, stockPrice;
+import 'package:design/display/shown.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/forms/entry_view_card.dart';
@@ -45,6 +46,19 @@ void main() {
       final faults = <String>{};
       void check(String what, String words) {
         if (words.isEmpty) return;
+        // A line read out that says one hidden figure in words says each
+        // of them so, the dots never left beside: a line with two read the
+        // gain in place of the shares (a holding's row, 2330 · 正 金額已隱藏
+        // 股 · 損益 ••••).
+        if (what == _readsOut &&
+            words
+                .split('\n')
+                .any(
+                  (line) => line.contains(hiddenSpoken) && line.contains(_dots),
+                )) {
+          faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
+          return;
+        }
         var left = words;
         for (final known in excused) {
           left = left.replaceAll(known, '');
@@ -71,10 +85,10 @@ void main() {
       find.semantics
           .byPredicate((node) {
             final data = node.getSemanticsData();
-            check('reads out', data.label);
-            check('reads out', data.value);
-            check('reads out', data.tooltip);
-            check('reads out', data.hint);
+            check(_readsOut, data.label);
+            check(_readsOut, data.value);
+            check(_readsOut, data.tooltip);
+            check(_readsOut, data.hint);
             return false;
           })
           .evaluate()
@@ -84,6 +98,12 @@ void main() {
     });
   }
 }
+
+/// What a screen reader says, as against what a screen shows.
+const _readsOut = 'reads out';
+
+/// A hidden figure as a screen shows it.
+final _dots = const Shown(true).orDots('');
 
 /// The book the place was opened on, its market's codes and prices
 /// excused.

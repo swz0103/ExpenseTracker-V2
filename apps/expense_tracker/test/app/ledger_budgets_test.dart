@@ -168,8 +168,21 @@ void main() {
     );
     final made = RegExp(r'\bBudgetService(?:\.of)?\(');
     final found = <String>[];
-    for (final file in Directory('lib').listSync(recursive: true)) {
+    // The app's library and every module's, but the accessor's own file
+    // (R116-6): no module makes one of its own either.
+    const owner = '../../modules/budgets/lib/calc/budget_service.dart';
+    final libraries = [
+      Directory('lib'),
+      for (final module in Directory('../../modules').listSync())
+        if (module is Directory && Directory('${module.path}/lib').existsSync())
+          Directory('${module.path}/lib'),
+    ];
+    expect(File(owner).existsSync(), isTrue);
+    for (final file in [
+      for (final library in libraries) ...library.listSync(recursive: true),
+    ]) {
       if (file is! File || !file.path.endsWith('.dart')) continue;
+      if (file.path == owner) continue;
       for (final (i, line) in file.readAsLinesSync().indexed) {
         if (line.trimLeft().startsWith('//')) continue;
         if (made.hasMatch(line)) found.add('${file.path}:${i + 1}');

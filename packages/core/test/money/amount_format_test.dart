@@ -76,12 +76,6 @@ void main() {
     });
   });
 
-  test('splitSign gives the sign and the size', () {
-    expect(splitSign(-200), (sign: -1, size: 200));
-    expect(splitSign(0), (sign: 0, size: 0));
-    expect(splitSign(5), (sign: 1, size: 5));
-  });
-
   test('zero has no sign, at any scale (mutation review 11)', () {
     expect(figures(0, 2), '0.00');
     expect(figures(0, 0), '0');

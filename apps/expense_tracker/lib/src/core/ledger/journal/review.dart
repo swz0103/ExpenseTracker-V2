@@ -1,5 +1,3 @@
-import '../models/models.dart';
-import 'book_mapping.dart';
 import 'old_shapes.dart';
 
 /// A record whose shape the journal makes visible and the person should
@@ -110,23 +108,3 @@ NeedsReview reviewOf(OldShape shape, String record) => switch (shape) {
   OldShape.missingAccount => NoSuchAccount(record),
   OldShape.instalmentsOffCard => InstalmentsOffCard(record),
 };
-
-/// Every record of [entries] in an old shape, in the order kept, each
-/// reason once: read off each record as the journal maps it, and off the
-/// trades the holdings leave out ([leftOut], `HoldingRepository`). Pure
-/// and in one pass, so a screen may ask it, or ask it on an isolate.
-List<NeedsReview> recordsNeedingReview({
-  required List<Entry> entries,
-  required Iterable<Account> accounts,
-  required Iterable<Category> categories,
-  List<String> leftOut = const [],
-}) {
-  final mapping = BookMapping(accounts: accounts, categories: categories);
-  final out = {for (final id in leftOut) id};
-  return [
-    for (final (i, e) in entries.indexed) ...[
-      for (final shape in mapping.map(e, i).shapes) reviewOf(shape, e.id),
-      if (out.contains(e.id)) Oversold(e.id),
-    ],
-  ];
-}

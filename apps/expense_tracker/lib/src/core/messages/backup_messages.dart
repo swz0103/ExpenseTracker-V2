@@ -63,7 +63,13 @@ abstract final class BackupWords {
   /// the backups already there carry them (`BackupRules`). Marks, not
   /// [Words.appName]: they stay as they are whatever the app is called.
   static const driveFolder = '記帳本備份';
-  static const phoneNameStart = '記帳本-';
+  static const phoneNameStart = '$backupMark-';
+
+  /// What a backup's name in the phone's folder starts with, before the
+  /// time it was taken (`EncryptedBackupManager` writes it, and
+  /// [phoneNameStart] finds it): a mark, as [driveFolder] is.
+  // Exception to shared words: a mark the backups already there carry.
+  static const backupMark = '記帳本';
 
   /// The phone's folder chosen for backups no longer lets the app write
   /// (`FolderDenied`), and the button that opens the chooser again.

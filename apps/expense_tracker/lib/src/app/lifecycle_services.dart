@@ -33,7 +33,7 @@ import '../features/backup/model/file_cleanup.dart';
 import '../features/backup/model/outbox.dart';
 import '../features/investments/model/price_months.dart';
 import '../features/backup/model/phone_backup.dart';
-import '../features/entries/model/receipt_photos.dart';
+import '../features/entries/forms/receipt_images.dart';
 import '../features/investments/model/market_feed.dart';
 import '../features/overview/model/home_widget.dart';
 import '../features/overview/ui/overview.dart' show widgetBookOf;
@@ -201,8 +201,8 @@ final class LifecycleServices {
   AppUpdate? _update;
 
   /// The phone's receipt photos, sealed with the ledger's key.
-  ReceiptPhotos? get receipts => _receipts;
-  ReceiptPhotos? _receipts;
+  ReceiptImages? get receipts => _receipts;
+  ReceiptImages? _receipts;
 
   /// Starts everything that follows [ledger]. The weekly backup and the
   /// look for a newer version go on after this returns.
