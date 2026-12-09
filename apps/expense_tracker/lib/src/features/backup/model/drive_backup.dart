@@ -9,18 +9,9 @@ import '../../../core/diagnostics/error_steps.dart';
 import 'backup_keeping.dart';
 import 'backup_rules.dart';
 import '../../../core/diagnostics/app_fault.dart';
+import 'drive_file.dart';
 
-/// One HTTP exchange with Google Drive: the status, the headers (lower
-/// case) and, unless it was saved to a file, the body.
-final class DriveResponse {
-  const DriveResponse(this.status, {this.headers = const {}, this.body = ''});
-
-  final int status;
-  final Map<String, String> headers;
-  final String body;
-
-  bool get ok => status >= 200 && status < 300;
-}
+export 'drive_file.dart' show DriveFile, DriveResponse;
 
 /// Sends requests to Google; [IoDriveHttp] on the phone, a fake in tests.
 abstract interface class DriveHttp {
@@ -127,23 +118,6 @@ final class IoDriveHttp implements DriveHttp {
       client.close(force: true);
     }
   }
-}
-
-/// A backup kept on Google Drive.
-final class DriveFile {
-  const DriveFile(this.id, this.name, this.modified, this.size, {this.epoch});
-
-  final String id;
-  final String name;
-  final DateTime modified;
-
-  /// Bytes; 0 when Google did not say.
-  final int size;
-
-  /// The backup key epoch it was sealed with, as marked when it went up
-  /// (its digits, as Drive keeps them); null for one sent before backups
-  /// were so marked.
-  final String? epoch;
 }
 
 /// Why talking to Google Drive stopped.
@@ -434,6 +408,7 @@ final class DriveBackup {
                 DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
             _size(row) ?? 0,
             epoch: row.object('appProperties')?.text(epochProperty),
+            lineage: row.object('appProperties')?.text(lineageProperty),
           ),
     ]..sort((a, b) => b.modified.compareTo(a.modified));
   }
@@ -447,16 +422,23 @@ final class DriveBackup {
   /// was sealed with, so those of keys since replaced can be found (D15).
   static const epochProperty = 'epoch';
 
-  /// Uploads [file] into the folder, marked as a backup of [ledger] and
-  /// with the key [epoch] it was sealed with ([epochProperty]), then
-  /// moves that ledger's older backups beyond those kept ([BackupKeeping])
-  /// to the Drive trash. Backups of other ledgers, and those made before backups
+  /// The property a backup goes up marked with: the history (lineage) of
+  /// the book it holds (`BackupHeader.lineage`, WP4-B3), so each
+  /// lineage's newest is kept.
+  static const lineageProperty = 'lineage';
+
+  /// Uploads [file] into the folder, marked as a backup of [ledger], with
+  /// the key [epoch] it was sealed with ([epochProperty]) and the
+  /// [lineage] of the book it holds ([lineageProperty]), then moves that
+  /// ledger's older backups beyond those kept ([BackupKeeping]) to the
+  /// Drive trash. Backups of other ledgers, and those made before backups
   /// were marked, are never touched. Pruning is best effort: the upload
   /// stands even when it fails.
   Future<void> upload(
     File file, {
     required String ledger,
     int? epoch,
+    String? lineage,
     bool interactive = true,
   }) async {
     final folder = await _folderId(interactive: interactive);
@@ -479,6 +461,7 @@ final class DriveBackup {
         'appProperties': {
           'ledger': ledger,
           if (epoch != null) epochProperty: '$epoch',
+          lineageProperty: ?lineage,
         },
       }),
     );
@@ -499,11 +482,13 @@ final class DriveBackup {
       file: file,
     );
     try {
-      // Newest first by Drive's own clock, never the phone's (COR-02).
+      // Newest first by Drive's own clock, never the phone's (COR-02);
+      // each lineage on its own (WP4-B3).
       final kept = await list(interactive: interactive, ledger: ledger);
       for (final old in BackupKeeping.beyond([
-        for (final f in kept) (item: f, revision: 0, at: f.modified),
-      ], current: 0)) {
+        for (final f in kept)
+          (item: f, revision: 0, at: f.modified, lineage: f.lineage),
+      ], current: lineage)) {
         await trash(old.id, interactive: interactive);
       }
     } on DriveException catch (error, stack) {

@@ -11,6 +11,11 @@ abstract interface class CommandContext {
   /// Today, as a UTC midnight.
   DateTime get today;
 
+  /// The day an entry deleted now is kept in the trash as deleted on:
+  /// [today], or the latest day the trash believed when the clock was
+  /// put back behind it (`TrashClock.deletedOn`, WP4-B3).
+  DateTime get deletedOn;
+
   /// The last change refused, for the screens to report.
   ValueNotifier<LedgerProblem?> get problem;
 

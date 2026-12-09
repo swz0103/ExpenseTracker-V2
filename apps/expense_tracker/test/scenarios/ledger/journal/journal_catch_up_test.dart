@@ -4,6 +4,7 @@ import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/trash_clock_kept.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
@@ -159,5 +160,50 @@ void main() {
     expect(last.journal.lastReplay, isNotNull);
     expect(last.journal.lastParity, isA<InParity>());
     expect(store.journal.mark, (rules: journalRules, revision: store.revision));
+  });
+
+  test('WP4-B3: the trash redated (TrashClock.lift, latest) and the trash '
+      'clock kept are owed or not counted, so the book still catches up '
+      'alone', () async {
+    final first = keptStore(scratch);
+    final (ledger, source) = await openWithJournal(first);
+    expect(ledger.entryCommands.remove('pay'), isNotNull);
+    await ledger.settled;
+    await source.journal.settled;
+    final trashed = ledger.trash.all.single;
+    final marked = first.journal.mark!;
+    expect(marked.revision, first.revision);
+    // As Ledger._redateTrash keeps what TrashRepository.redate moved.
+    await keptThenStopped(
+      source,
+      first,
+      WriteBatch(
+        trash: [
+          Trashed(
+            trashed.entry,
+            trashed.on.subtract(const Duration(days: 3)),
+            order: trashed.order,
+            letGo: trashed.letGo,
+            spentOn: trashed.spentOn,
+          ),
+        ],
+      ),
+    );
+
+    final store = reopen();
+    addTearDown(store.close);
+    expect(store.revision, marked.revision + 1);
+    expect(store.journal.owed(after: marked.revision, upTo: store.revision), [
+      (shelf: '', id: ''),
+    ], reason: 'owed, with nothing the journal reads');
+    // The trash clock keeps itself apart, not counted as a change.
+    store.write((w) => w.setMeta(trashLiftKey, -1), counts: false);
+    expect(store.revision, marked.revision + 1);
+    final (again, opened) = await openWithJournal(store);
+    expect(opened.journal.lastReplay, isNull, reason: 'not posted afresh');
+    expect(opened.journal.lastParity, isA<InParity>());
+    expect(store.journal.mark, (rules: journalRules, revision: store.revision));
+    expect(again.trash.all.single.entry.id, 'pay');
+    expect(store.journal.intent(const IntentId('pay')), isNull);
   });
 }
