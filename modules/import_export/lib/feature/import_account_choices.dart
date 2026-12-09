@@ -25,6 +25,7 @@ class ImportAccountChoices extends StatelessWidget {
     required this.onChoose,
     this.added = const [],
     this.examples = const {},
+    this.joining = const {},
     this.enabled = true,
   });
 
@@ -42,6 +43,10 @@ class ImportAccountChoices extends StatelessWidget {
   /// The first lines of each question asked of this file, by its key:
   /// what a choice made is told by.
   final Map<AccountKey, List<LineExample>> examples;
+
+  /// The questions asked of this file whose answer to add one joins the
+  /// one the import adds of the name already (review 123, R123-6).
+  final Set<AccountKey> joining;
   final void Function(AccountKey key, String? id) onChoose;
 
   /// What [account] is offered as: its place among the book's accounts of
@@ -98,6 +103,8 @@ class ImportAccountChoices extends StatelessWidget {
                 q.among.length,
                 several: q.several,
                 examples: q.examples,
+                renamed: q.renamed,
+                archived: q.archived,
               ),
               style: style,
             ),
@@ -115,7 +122,7 @@ class ImportAccountChoices extends StatelessWidget {
                   () => choose(q.key, a.id),
                 ),
               SmallLink(
-                importAccountAddWords(q.key.name),
+                importAccountAddWords(q.key.name, joins: q.joins),
                 () => choose(q.key, addAccountAnswer),
               ),
             ],
@@ -124,7 +131,10 @@ class ImportAccountChoices extends StatelessWidget {
         for (final MapEntry(:key, value: id) in chosen.entries)
           if (!asked.contains(key))
             if (id == addAccountAnswer
-                    ? importAccountAddWords(key.name)
+                    ? importAccountAddWords(
+                        key.name,
+                        joins: joining.contains(key),
+                      )
                     : chosenLabel(id)
                 case final label?) ...[
               const SizedBox(height: Space.s2),
