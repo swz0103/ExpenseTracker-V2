@@ -12,6 +12,7 @@ import '../../../core/messages/flow_messages.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/widgets/pickers.dart';
+import 'entries_filter_amount.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -347,14 +348,14 @@ class _FilterSheetState extends State<_FilterSheet> {
           Row(
             children: [
               Expanded(
-                child: _AmountField(_least, '最少', error: _problem(_least)),
+                child: FilterAmountField(_least, '最少', error: _problem(_least)),
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: Space.s2),
                 child: ExcludeSemantics(child: Text('–', style: mutedText)),
               ),
               Expanded(
-                child: _AmountField(_most, '最多', error: _problem(_most)),
+                child: FilterAmountField(_most, '最多', error: _problem(_most)),
               ),
             ],
           ),
@@ -577,35 +578,4 @@ class _ChoiceRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A bound for the amount filter, digits only, with what is wrong with it.
-class _AmountField extends StatelessWidget {
-  const _AmountField(this.controller, this.hint, {this.error});
-
-  final TextEditingController controller;
-  final String hint;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    keyboardType: TextInputType.number,
-    decoration: InputDecoration(
-      hintText: hint,
-      hintMaxLines: hintLines(context),
-      errorText: error,
-      isDense: true,
-      filled: true,
-      fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: Space.s4,
-        vertical: Space.s4,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.large),
-        borderSide: BorderSide.none,
-      ),
-    ),
-  );
 }
