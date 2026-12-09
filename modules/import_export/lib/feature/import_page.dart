@@ -506,7 +506,11 @@ class _ImportPageState extends State<ImportPage> {
             asking: found.asking,
             chosen: _chosenAccounts,
             accounts: _book.accounts,
+            // The questions shown are of the file last read: none taken
+            // while another is read (review 118, R118-5).
+            enabled: _shownWith?.text == _text,
             onChoose: (key, id) {
+              if (_shownWith?.text != _text) return;
               // A map anew, the read shown keeping its own (_shownWith).
               _chosenAccounts = {
                 for (final MapEntry(key: k, value: v)

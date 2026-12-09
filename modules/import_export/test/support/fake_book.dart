@@ -59,8 +59,13 @@ final class FakeBook implements ImportBook {
   @override
   String newId() => 'n${_ids++}';
 
+  /// As the app's ledger resolves an id it has not (an account the import
+  /// adds, shown in the preview): a stand-in of that id.
   @override
-  Account account(String id) => accounts.firstWhere((a) => a.id == id);
+  Account account(String id) => accounts.firstWhere(
+    (a) => a.id == id,
+    orElse: () => Account(id, id, AccountKind.bank, 0),
+  );
 
   @override
   bool holdsAccount(String id) => accounts.any((a) => a.id == id);
@@ -166,6 +171,9 @@ final class FakeBook implements ImportBook {
     final from = named(entry.account);
     final to = named(entry.to);
     if (entry.type == EntryType.transfer) {
+      // As the ledger refuses (entryIssues): a test never takes in a
+      // transfer the app would leave out (review 118, R118-1).
+      if (entry.account == entry.to) return const SameAccountTransfer();
       if (from?.kind == AccountKind.card) return const CardTransferOut();
       if (entry.fee > 0 && from != null && from.currency != homeCode) {
         return const ForeignTransferFee();

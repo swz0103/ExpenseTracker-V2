@@ -15,15 +15,32 @@ import 'import_lines.dart' show SpendingSigns, UntypedReading;
 /// would refuse it read that way, `reason` then saying why (review 80, 6).
 typedef DoubtfulLine = ({String reason, Entry? other});
 
-/// An account a file names by `name` alone (a file of an earlier version,
-/// or written by hand), its amounts in `currency` (null when they name
-/// none): what the person's choice of account is kept by (COR-01).
-typedef AccountKey = ({String name, String? currency});
+/// An account of the file the person says the book's account of, as
+/// [Import.asking] asks: one of `name`, its amounts in `currency` (null
+/// for NT\$, written or not: review 118, R118-6). Of a file of names
+/// alone (an earlier version's, or one written by hand) `fileId` is null,
+/// every line of the name one account; of the app's own file, it is the
+/// id the file gives the account (帳戶編號), and `place` its place among
+/// the file's accounts of the name and currency the book has not, when
+/// there is more than one (review 118, R118-2): what the person's choice
+/// is kept by (COR-01).
+typedef AccountKey = ({
+  String name,
+  String? currency,
+  String? fileId,
+  int? place,
+});
 
-/// A name of a file that is more than one account of the book, the
-/// currency of its amounts telling none apart (COR-01): which one the
-/// `lines` that name it go to is the person's to say ([Import.asking]),
-/// never guessed at.
+/// The answer to an [AccountQuestion] that adds an account of its name,
+/// in place of one of the book's (review 118, R118-2): never an account's
+/// id, as those are never blank.
+const addAccountAnswer = '';
+
+/// An account of a file the book has more than one account it may be,
+/// or, of the app's own file, one of two or more of one name the book
+/// has not by their ids (COR-01; review 118, R118-2): which of `among`,
+/// or a new one ([addAccountAnswer]), the `lines` that name it go to is
+/// the person's to say ([Import.asking]), never guessed at.
 typedef AccountQuestion = ({AccountKey key, List<Account> among, int lines});
 
 /// What an import found: the entries to add, the accounts and categories
