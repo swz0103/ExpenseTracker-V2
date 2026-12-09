@@ -59,19 +59,20 @@ void main() {
     expect(drawn, lessThanOrEqualTo(1));
   });
 
-  testWidgets('OneLine never breaks a figure: it shrinks past least', (
+  testWidgets('OneLine shrinks a figure past least, to six tenths', (
     tester,
   ) async {
+    // Half as wide again as its room: two thirds, on one line.
     final paragraph = await lay(
       tester,
-      const OneLine('-1,234,567,890', style: style),
+      const OneLine('123', style: style),
       text: 2,
     );
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
     final lines = paragraph.size.height / (TextSize.body * 2);
     expect(lines, lessThan(1.6), reason: 'one line');
     expect(paragraph.didExceedMaxLines, isFalse);
-    expect(drawn, lessThan(0.75));
+    expect(drawn, inInclusiveRange(0.6, 0.75));
   });
 
   testWidgets('largeText is 150% and more', (tester) async {
