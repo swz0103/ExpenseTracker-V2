@@ -1,8 +1,8 @@
 // Work package 4.2: forms keep what the person typed.
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
-import 'known_defect.dart';
 
 Ledger book(List<Entry> entries) => ledgerOf(
   today: day(2026, 10, 4),
@@ -46,7 +45,6 @@ void main() {
       // the form let go of it and no longer shows one.
       expect(built.parts.isNotEmpty, form.parts != null);
     },
-    skip: knownDefect('ENT-02', '4.2'),
   );
 
   group('ENT-03: closing 記一筆 with something typed', () {
@@ -93,14 +91,14 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(kept(tester, ledger), isTrue);
-    }, skip: knownDefect('ENT-03', '4.2') != null);
+    });
 
     testWidgets('a tap on the scrim asks, or keeps a draft', (tester) async {
       final ledger = await open(tester);
       await tester.tapAt(const Offset(210, 20));
       await tester.pumpAndSettle();
       expect(kept(tester, ledger), isTrue);
-    }, skip: knownDefect('ENT-03', '4.2') != null);
+    });
   });
 
   test(
@@ -118,13 +116,21 @@ void main() {
         ),
       ]);
       final form = ComposeForm(ledger, type: EntryType.expense)
-        ..account = 'card'
+        ..pickAccount('card')
         ..pickCategory('交通')
         ..pickMerchant('全聯');
       expect(form.account, 'card');
       expect(form.category, '交通');
+      // Nothing picked yet: the merchant still brings both.
+      final fresh = ComposeForm(ledger, type: EntryType.expense)
+        ..pickMerchant('全聯');
+      expect((fresh.account, fresh.category), ('cash', '居家'));
+      // Picked through the account card, as the screen does.
+      final viaCard = ComposeForm(ledger, type: EntryType.expense)
+        ..receiveInto('card')
+        ..pickMerchant('全聯');
+      expect((viaCard.account, viaCard.category), ('card', '居家'));
     },
-    skip: knownDefect('ENT-05', '4.2'),
   );
 
   test(
@@ -149,7 +155,44 @@ void main() {
       // Saving the same 1,000 again leaves the balances as they are.
       expect(form.fromAfter, 99000);
       expect(form.toAfter, 3000);
+      // Changed to 1,500: the preview moves by the 500 more only.
+      form.setAmount(1500);
+      expect((form.fromAfter, form.toAfter), (98500, 3500));
+      // A new transfer of 1,000 still counts against today's balances.
+      final fresh = ComposeForm(ledger, type: EntryType.transfer)
+        ..setFrom('bank')
+        ..setTo('cash')
+        ..setAmount(1000);
+      expect((fresh.fromAfter, fresh.toAfter), (98000, 4000));
     },
-    skip: knownDefect('ENT-06', '4.2'),
+  );
+
+  test(
+    'R109-3: editing a transfer dated ahead previews as entering it new',
+    () {
+      // Today is 10/4 in this book; the transfer is dated 10/20 (預定).
+      final ahead = entryOf(
+        't',
+        day(2026, 10, 20),
+        EntryType.transfer,
+        1000,
+        'bank',
+        to: 'cash',
+      );
+      final ledger = book([ahead]);
+      // Not in today's balances yet.
+      expect(ledger.balanceService.balance('bank'), 100000);
+      final form = ComposeForm(
+        ledger,
+        type: EntryType.transfer,
+        editing: ahead,
+      );
+      final fresh = ComposeForm(ledger, type: EntryType.transfer)
+        ..setFrom('bank')
+        ..setTo('cash')
+        ..setAmount(1000);
+      expect((form.fromAfter, form.toAfter), (99000, 3000));
+      expect((form.fromAfter, form.toAfter), (fresh.fromAfter, fresh.toAfter));
+    },
   );
 }

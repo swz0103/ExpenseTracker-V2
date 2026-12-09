@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:design/sizes.dart';
+import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
+import '../../../core/messages/amount_messages.dart';
 import '../../../core/ledger/ledger.dart';
-import '../../../core/formatting/figures.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 // The cards of a trade on the entry form: its figures, the sums it
 // settles at, and the holdings to choose from.
@@ -34,7 +38,7 @@ class TradeFigureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    final mark = SquareIcon(icon, AppColors.accent, size: 30);
+    final mark = SquareIcon(icon, AppColors.accent, size: IconTile.small);
     const gap = SizedBox(width: Space.s2);
     final name = Text(
       label,
@@ -71,7 +75,7 @@ class TradeFigureCard extends StatelessWidget {
           borderRadius: radius,
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: Controls.row),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.s3),
               // With the phone's largest text the figure goes under its
@@ -143,7 +147,7 @@ class SettlementBox extends StatelessWidget {
           borderRadius: radius,
           onTap: tap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: Controls.row),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.s2,
@@ -204,18 +208,12 @@ class HoldingCodePill extends StatelessWidget {
       onTap: onTap,
       selected: picked,
       label: name.isEmpty ? code : '$code $name',
-      child: Container(
-        height: 40,
+      child: TintedChip(
+        color: AppColors.investment,
+        picked: picked,
+        edge: 2,
+        height: Controls.chip,
         padding: const EdgeInsets.symmetric(horizontal: Space.s3),
-        decoration: BoxDecoration(
-          color: picked
-              ? AppColors.investment.withValues(alpha: 0.12)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.medium),
-          border: picked
-              ? Border.all(color: AppColors.investment, width: 2)
-              : null,
-        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -224,7 +222,7 @@ class HoldingCodePill extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.small,
                 fontWeight: FontWeight.w800,
-                color: picked ? AppColors.investment : AppColors.ink,
+                color: TintedChip.inkOf(AppColors.investment, picked: picked),
               ),
             ),
             if (name.isNotEmpty) ...[
@@ -233,7 +231,11 @@ class HoldingCodePill extends StatelessWidget {
                 name,
                 style: TextStyle(
                   fontSize: TextSize.small,
-                  color: picked ? AppColors.investment : AppColors.muted,
+                  color: TintedChip.inkOf(
+                    AppColors.investment,
+                    picked: picked,
+                    rest: AppColors.muted,
+                  ),
                 ),
               ),
             ],
@@ -277,8 +279,8 @@ String shortHoldingName(Holding h) {
   ];
   var short = name;
   // Only a fund is named for its house; a company such as 中信金 is not
-  // 金. Taiwan's exchange-traded funds are the codes that start with 00.
-  for (final house in h.code.startsWith('00') ? houses : const <String>[]) {
+  // 金.
+  for (final house in isEtf(h.code) ? houses : const <String>[]) {
     if (short.startsWith(house) && short.length > house.length) {
       short = short.substring(house.length);
       break;
@@ -309,16 +311,11 @@ class HoldingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    return Material(
-      color: picked
-          ? AppColors.investment.withValues(alpha: 0.12)
-          : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: picked
-            ? const BorderSide(color: AppColors.investment, width: 2)
-            : BorderSide.none,
-      ),
+    return TintedChip(
+      color: AppColors.investment,
+      picked: picked,
+      radius: Radii.large,
+      edge: 2,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -333,7 +330,7 @@ class HoldingCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: TextSize.title,
                   fontWeight: FontWeight.w800,
-                  color: picked ? AppColors.investment : AppColors.ink,
+                  color: TintedChip.inkOf(AppColors.investment, picked: picked),
                 ),
               ),
               Text(
@@ -373,8 +370,8 @@ class SquareIconButton extends StatelessWidget {
       onTap: onTap,
       label: label,
       child: Container(
-        width: 40,
-        height: 40,
+        width: Controls.chip,
+        height: Controls.chip,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -395,11 +392,15 @@ class TradeOutcomeCard extends StatelessWidget {
     required this.sub,
     required this.color,
     this.value,
+    this.spokenValue,
   });
 
   final String title;
   final String sub;
   final String? value;
+
+  /// What a screen reader says for [value]: its direction in words.
+  final String? spokenValue;
   final Color color;
 
   @override
@@ -434,6 +435,7 @@ class TradeOutcomeCard extends StatelessWidget {
           if (figure != null)
             Text(
               figure,
+              semanticsLabel: spokenValue,
               style: TextStyle(
                 fontSize: TextSize.large,
                 fontWeight: FontWeight.w700,
@@ -478,10 +480,13 @@ class SettlementRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: Space.s1),
     child: Text(
       sign,
+      // Read as a word: a screen reader may skip the sign itself.
+      semanticsLabel: spokenSign(sign),
+      // It carries meaning, so it reads at 4.5:1 (hint), not faint.
       style: const TextStyle(
         fontSize: TextSize.title,
         fontWeight: FontWeight.w700,
-        color: AppColors.faint,
+        color: AppColors.hint,
       ),
     ),
   );

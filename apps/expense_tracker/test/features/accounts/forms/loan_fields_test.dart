@@ -4,9 +4,9 @@
 library;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/accounts/forms/account_editor.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +72,7 @@ void main() {
       (loan.name, loan.kind, loan.principal, loan.dueDay),
       ('學貸', AccountKind.loan, 300000, 10),
     );
-    final terms = loan.loan!;
+    final terms = ledger.loanOf(loan.id)!;
     expect(
       (terms.months, terms.repay, terms.payFrom),
       (60, LoanRepay.principal, 'bank'),
@@ -93,7 +93,10 @@ void main() {
     await type(tester, '100000');
     await go(tester, ['期數', '2 年', '只繳息', '儲存']);
     final loan = added(count);
-    expect((loan.loan!.months, loan.loan!.repay), (24, LoanRepay.interest));
+    expect(
+      (ledger.loanOf(loan.id)!.months, ledger.loanOf(loan.id)!.repay),
+      (24, LoanRepay.interest),
+    );
     expect(ledger.balanceService.balance(loan.id), -100000);
   });
 
@@ -126,6 +129,6 @@ void main() {
     await type(tester, '12345');
     await go(tester, ['從哪扣款', '不指定', '儲存']);
     expect(ledger.balanceService.balance(loan.id), -12345);
-    expect(ledger.account(loan.id).loan?.payFrom, isNull);
+    expect(ledger.loanOf(loan.id)?.payFrom, isNull);
   });
 }

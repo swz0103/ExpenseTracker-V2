@@ -2,10 +2,78 @@ import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/same_values.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every record the data source keeps reads back as it was written.
 void main() {
+  test('a deleted booking keeps the day it let go, and none when not', () {
+    final entry = Entry(
+      id: 'e',
+      date: DateTime.utc(2026, 3, 1),
+      type: EntryType.expense,
+      amount: 100,
+      account: 'bank',
+    );
+    final on = DateTime.utc(2026, 4, 2);
+    final with_ = trashedFromJson(
+      trashedToJson(Trashed(entry, on, letGo: DateTime.utc(2026, 3, 1))),
+    );
+    expect(with_.letGo, DateTime.utc(2026, 3, 1));
+    final without = trashedToJson(Trashed(entry, on));
+    expect(without.containsKey('letGo'), isFalse);
+    expect(trashedFromJson(without).letGo, isNull);
+  });
+
+  group('entries read as the book opens', () {
+    Map<String, Object?> row(String id) => {
+      'id': id,
+      'date': '2026-09-04',
+      'type': 'expense',
+      'amount': 5,
+      // Made afresh for each row, as decoding each row's JSON makes them.
+      'account': String.fromCharCodes('cash'.codeUnits),
+      'merchant': String.fromCharCodes('全聯'.codeUnits),
+      'tags': [String.fromCharCodes('家用'.codeUnits)],
+      'note': String.fromCharCodes('午餐'.codeUnits),
+    };
+
+    test('share what they repeat through one SameValues', () {
+      final same = SameValues();
+      final a = entryFromJson(row('a'), null, same);
+      final b = entryFromJson(row('b'), null, same);
+      expect(identical(a.account, b.account), isTrue);
+      expect(identical(a.merchant, b.merchant), isTrue);
+      expect(identical(a.tags.single, b.tags.single), isTrue);
+      expect(identical(a.note, b.note), isTrue);
+      expect(b.note, '午餐');
+      expect(identical(a.date, b.date), isTrue);
+      expect(b.date, DateTime.utc(2026, 9, 4));
+    });
+
+    test('read alone, keep their own', () {
+      final a = entryFromJson(row('a'));
+      final b = entryFromJson(row('b'));
+      expect(identical(a.account, b.account), isFalse);
+      expect(a.account, b.account);
+    });
+
+    test('review 88, R88-6: a tag kept twice reads once', () {
+      final e = entryFromJson({
+        ...row('a'),
+        'tags': ['旅行', '家用', '旅行'],
+      });
+      expect(e.tags, ['旅行', '家用']);
+    });
+
+    test('with no tags or parts, have none', () {
+      final e = entryFromJson({...row('a')}..remove('tags'));
+      expect(e.tags, isEmpty);
+      expect(e.parts, isEmpty);
+    });
+  });
+
   test('an account keeps its card terms and its looks', () {
     final card = Account(
       'card',
@@ -48,27 +116,134 @@ void main() {
       principal: 2000000,
       place: 3,
       color: 0xFF5B8DB0,
-      loan: LoanTerms(
-        rate: 215,
-        months: 240,
-        repay: LoanRepay.principal,
-        payFrom: 'bank',
-      ),
     );
-    final kept = accountFromJson(accountToJson(loan));
+    const terms = LoanTerms(
+      rate: 215,
+      months: 240,
+      repay: LoanRepay.principal,
+      payFrom: 'bank',
+    );
+    final kept = accountFromJson(accountToJson(loan, terms));
+    final keptTerms = loanTermsFromJson(accountToJson(loan, terms));
     expect((kept.principal, kept.place), (2000000, 3));
     expect(
       (
         kept.color,
-        kept.loan?.rate,
-        kept.loan?.months,
-        kept.loan?.repay,
-        kept.loan?.payFrom,
+        keptTerms?.rate,
+        keptTerms?.months,
+        keptTerms?.repay,
+        keptTerms?.payFrom,
       ),
       (0xFF5B8DB0, 215, 240, LoanRepay.principal, 'bank'),
     );
     expect(accountToJson(usd).containsKey('place'), isFalse);
     expect(accountToJson(usd).containsKey('repay'), isFalse);
+  });
+
+  group('D6: a day-trade sale', () {
+    Map<String, Object?> row(String type) => {
+      'id': 's',
+      'date': '2026-10-04',
+      'type': type,
+      'amount': 100000,
+      'account': 'bank',
+      'holding': '2330',
+      'shares': 1000,
+      'dayTrade': true,
+    };
+    test('is read back as one', () {
+      final sale = entryFromJson(row('sell'));
+      expect(sale.dayTrade, isTrue);
+      expect(entryToJson(sale)['dayTrade'], true);
+    });
+    test('an older book, without the field, has none', () {
+      final old = entryFromJson(row('sell')..remove('dayTrade'));
+      expect(old.dayTrade, isFalse);
+      expect(entryToJson(old).containsKey('dayTrade'), isFalse);
+    });
+    test('the field left on what is no longer a sale is not one', () {
+      expect(entryFromJson(row('buy')).dayTrade, isFalse);
+    });
+  });
+
+  group('D7: an account keeps its own broker discount', () {
+    test('read back as written', () {
+      const broker = Account(
+        'b',
+        '券商交割',
+        AccountKind.bank,
+        0,
+        brokerDiscount: 2800,
+      );
+      expect(accountToJson(broker)['brokerDiscount'], 2800);
+      expect(accountFromJson(accountToJson(broker)).brokerDiscount, 2800);
+    });
+    test('an account of an older book, without it, takes the default', () {
+      final old = accountFromJson({
+        'id': 'b',
+        'name': '銀行',
+        'kind': 'bank',
+        'opening': 0,
+      });
+      expect(old.brokerDiscount, isNull);
+      expect(accountToJson(old).containsKey('brokerDiscount'), isFalse);
+    });
+    test('one outside the range is no discount, and takes the default', () {
+      Account read(int points) => accountFromJson({
+        'id': 'b',
+        'name': '銀行',
+        'kind': 'bank',
+        'opening': 0,
+        'brokerDiscount': points,
+      });
+      expect(read(0).brokerDiscount, isNull);
+      expect(read(10001).brokerDiscount, isNull);
+      expect(read(10000).brokerDiscount, 10000);
+    });
+  });
+
+  test('D128: a budget\'s earlier limits read back whole; a row kept '
+      'before them has its one limit in every month', () {
+    final budget = Budget(
+      '飲食',
+      15000,
+      since: DateTime.utc(2026, 3),
+      earlier: [
+        BudgetStep(DateTime.utc(2026, 6), 8000),
+        BudgetStep(DateTime.utc(2026, 12), 10000),
+      ],
+    );
+    final json = budgetToJson(budget);
+    expect(json['earlier'], [
+      {'until': '2026-06-01', 'limit': 8000},
+      {'until': '2026-12-01', 'limit': 10000},
+    ]);
+    final back = budgetFromJson(json);
+    expect(back.earlier, budget.earlier);
+    expect(budgetToJson(back), json);
+    // March to May 8,000, June to November 10,000, December on 15,000.
+    expect(
+      [
+        for (final m in [3, 5, 6, 11, 12]) back.limitIn(2026, m),
+      ],
+      [8000, 8000, 10000, 10000, 15000],
+    );
+    expect(back.limitIn(2027, 1), 15000);
+
+    final old = budgetFromJson({'category': '飲食', 'limit': 15000});
+    expect(old.earlier, isEmpty);
+    expect(old.limitIn(2020, 1), 15000);
+    expect(budgetToJson(old).containsKey('earlier'), isFalse);
+    expect(
+      () => budgetFromJson({
+        'category': '飲食',
+        'limit': 15000,
+        'earlier': [
+          {'until': 3, 'limit': 1},
+        ],
+      }),
+      throwsFormatException,
+    );
   });
 
   test('categories, budgets and recurring items read back whole', () {
@@ -117,6 +292,36 @@ void main() {
     final again = recurringFromJson(recurringToJson(rent));
     expect(recurringToJson(again), recurringToJson(rent));
     expect(again.datesIn(2026, 3), rent.datesIn(2026, 3));
+  });
+
+  test('D80: a transfer kept with no category reads under 轉帳; a '
+      'recurring item reads back with the day 恢復 brought back', () {
+    final kept = <String, Object?>{
+      'id': 't',
+      'date': '2026-10-01',
+      'type': 'transfer',
+      'amount': 100,
+      'account': 'bank',
+      'to': 'cash',
+    };
+    expect(entryFromJson(upgradeRecord('entry', kept)).category, '轉帳');
+    final trashed = upgradeRecord('trash', {'on': '2026-10-02', 'entry': kept});
+    expect(trashedFromJson(trashed).entry.category, '轉帳');
+    // Spending with no category, and a row already with one, as they are.
+    final spend = {...kept, 'type': 'expense'};
+    expect(identical(upgradeRecord('entry', spend), spend), isTrue);
+    final item = Recurring(
+      id: 'r',
+      name: 'r',
+      amount: 1,
+      day: 5,
+      account: 'bank',
+      category: '居家',
+      openFrom: DateTime.utc(2026, 6, 5),
+    );
+    final json = recurringToJson(item);
+    expect(json['openFrom'], '2026-06-05');
+    expect(recurringFromJson(json).openFrom, DateTime.utc(2026, 6, 5));
   });
 
   test('a record of the wrong shape is a format error', () {
@@ -175,6 +380,94 @@ void main() {
         ]),
       ).parts,
       [('c1', 100)],
+    );
+  });
+
+  group('D52: an entry\'s mark', () {
+    Map<String, Object?> row(Object? mark) => {
+      'id': 'r',
+      'date': '2026-10-04',
+      'type': 'income',
+      'amount': 40,
+      'account': 'card',
+      'mark': ?mark,
+    };
+    test('is read back as written', () {
+      final reward = entryFromJson(row('reward'));
+      expect(reward.mark, EntryMark.reward);
+      expect(entryToJson(reward)['mark'], 'reward');
+    });
+    test('none is kept as no field; one this version does not know reads '
+        'as none', () {
+      expect(
+        entryToJson(entryFromJson(row(null))).containsKey('mark'),
+        isFalse,
+      );
+      expect(entryFromJson(row('later')).mark, isNull);
+    });
+  });
+
+  test('a payback keeps the sums it was ticked against; one kept before '
+      'it had none (review 53, 3)', () {
+    final back = Entry(
+      id: 'b',
+      date: DateTime.utc(2026, 10, 3),
+      type: EntryType.transfer,
+      amount: 200,
+      account: 'ann',
+      to: 'bank',
+      category: transferCategory,
+      settles: const ['taxi'],
+    );
+    final json = entryToJson(back);
+    expect(json['settles'], ['taxi']);
+    expect(entryFromJson(json).settles, ['taxi']);
+    final older = {...json}..remove('settles');
+    expect(entryFromJson(older).settles, isEmpty);
+    expect(entryToJson(entryFromJson(older)).containsKey('settles'), isFalse);
+    expect(
+      () => entryFromJson({
+        ...json,
+        'settles': [1],
+      }),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('a loan keeps the day of its first payment, and one kept before had '
+      'none (D131)', () {
+    final loan = Account('car', '車貸', AccountKind.loan, -120000);
+    final json = accountToJson(
+      loan,
+      LoanTerms(rate: 0, months: 12, start: DateTime.utc(2026, 2, 15)),
+    );
+    expect(json['loanStart'], '2026-02-15');
+    expect(loanTermsFromJson(json)?.start, DateTime.utc(2026, 2, 15));
+    final older = {...json}..remove('loanStart');
+    expect(loanTermsFromJson(older)?.start, isNull);
+    expect(loanTermsFromJson(older)?.months, 12);
+  });
+
+  test('a loan keeps the day its terms last changed, and one kept before '
+      'had none (review 76, 2)', () {
+    final loan = Account('car', '車貸', AccountKind.loan, -120000);
+    final json = accountToJson(
+      loan,
+      LoanTerms(rate: 200, changedOn: DateTime.utc(2026, 6, 1)),
+    );
+    expect(json['loanChangedOn'], '2026-06-01');
+    expect(loanTermsFromJson(json)?.changedOn, DateTime.utc(2026, 6, 1));
+    final older = {...json}..remove('loanChangedOn');
+    expect(loanTermsFromJson(older)?.changedOn, isNull);
+    expect(loanTermsFromJson(older)?.rate, 200);
+    // Only the day kept is still a loan's terms.
+    expect(
+      loanTermsFromJson(
+        {...json}
+          ..remove('rate')
+          ..remove('loanTermsSeal'),
+      )?.changedOn,
+      DateTime.utc(2026, 6, 1),
     );
   });
 }

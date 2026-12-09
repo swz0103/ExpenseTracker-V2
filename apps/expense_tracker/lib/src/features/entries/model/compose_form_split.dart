@@ -1,6 +1,11 @@
-part of 'compose_form.dart';
+import '../../../core/ledger/ledger.dart';
+import 'compose_form.dart';
 
 // 拆分: an entry's parts by category, and the ends of a transfer or trade.
+
+/// How many categories the row under the amount shows: as many as fit
+/// without sliding (review 50 6).
+const categoryRowSize = 4;
 
 extension Splitting on ComposeForm {
   /// Splits the amount into parts, or puts it back into one; not while
@@ -112,7 +117,7 @@ extension Splitting on ComposeForm {
   /// [more] is whether 全部 follows, for those not shown or parts to add.
   ({List<String> shown, bool more}) categoryRow() {
     final choices = categoryChoices();
-    final shown = choices.take(4).toList();
+    final shown = choices.take(categoryRowSize).toList();
     final splitting = parts != null;
     if (!splitting &&
         category.isNotEmpty &&

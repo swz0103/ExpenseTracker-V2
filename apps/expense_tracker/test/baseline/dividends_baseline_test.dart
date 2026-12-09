@@ -83,7 +83,10 @@ void main() {
     test('totals between two days include dividends and no spending', () {
       final ledger = held([cash('d1', day(2026, 7, 15), 25000, 528)]);
       expect(
-        ledger.reportService.totalsBetween(day(2026, 7, 1), day(2026, 7, 31)),
+        (
+          ledger.reportService.income(2026, 7),
+          ledger.reportService.expense(2026, 7),
+        ),
         (24472, 0),
       );
     });

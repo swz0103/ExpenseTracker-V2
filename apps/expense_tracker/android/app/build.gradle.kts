@@ -1,5 +1,13 @@
 import java.util.Properties
 
+// The Flutter Gradle Plugin's own dependencies come on this classpath:
+// locked in app/buildscript-gradle.lockfile (see `dependencyLocking` below).
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -7,8 +15,14 @@ plugins {
 }
 
 // Release signing comes from android/key.properties (storeFile, storePassword,
-// keyAlias, keyPassword), which is never committed; without it a release
-// build is signed with the debug key.
+// keyAlias, keyPassword), which is never committed. Without it a release
+// build FAILS (see the task graph check below), unless it is asked for
+// explicitly with -PallowDebugSignedRelease=true (flutter build ... -P
+// allowDebugSignedRelease=true): then it is signed with the debug key, which
+// cannot update the released app. CI builds that way and re-signs the
+// APK in its `sign` job (.github/workflows/android.yml).
+val allowDebugSignedRelease =
+    providers.gradleProperty("allowDebugSignedRelease").orNull == "true"
 val keyProperties =
     Properties().apply {
         val file = rootProject.file("key.properties")
@@ -17,7 +31,9 @@ val keyProperties =
 
 android {
     namespace = "io.github.swz0103.expensetracker"
-    compileSdk = flutter.compileSdkVersion
+    // Written out rather than taken from Flutter's defaults, so a Flutter
+    // upgrade cannot move them unseen (Flutter 3.47.5 gives 36, 24, 36).
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -31,14 +47,30 @@ android {
         applicationId = "io.github.swz0103.expensetracker"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = 24
+        targetSdk = 36
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Two builds of the same app (the package name is the same for now):
+    //   sideload  what is published on GitHub Releases: it updates itself
+    //             (src/sideload: UpdateHandler.kt, UpdateWorker.kt, the
+    //             REQUEST_INSTALL_PACKAGES permission, the FileProvider path
+    //             of the downloaded APK).
+    //   play      for Google Play, which does not allow an app to update
+    //             itself by other means: none of that is in it (src/play
+    //             has no-op stand-ins). Not published yet.
+    // Dart reads the flavor as `appFlavor` (lib/src/core/platform/
+    // distribution.dart).
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("sideload") { dimension = "distribution" }
+        create("play") { dimension = "distribution" }
     }
 
     signingConfigs {
@@ -68,6 +100,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // Without the key only an explicit opt-in gets this far (the
+            // check below the android block): then the debug key signs it.
             signingConfig =
                 if (keyProperties.isEmpty()) {
                     signingConfigs.getByName("debug")
@@ -75,6 +109,26 @@ android {
                     signingConfigs.getByName("release")
                 }
         }
+    }
+}
+
+// A release APK or bundle without the release key is refused, so nobody
+// ships (or is handed) one that the released app cannot be updated from.
+gradle.taskGraph.whenReady {
+    val packagesRelease =
+        allTasks.any {
+            it.project == project &&
+                Regex("^(assemble|package|bundle)[A-Za-z]*Release$").matches(it.name)
+        }
+    if (packagesRelease && keyProperties.isEmpty && !allowDebugSignedRelease) {
+        throw GradleException(
+            "No release key: android/key.properties is missing, so this release " +
+                "build would be signed with the debug key and could not update " +
+                "the released app. Create android/key.properties (storeFile, " +
+                "storePassword, keyAlias, keyPassword), or, to build a " +
+                "debug-signed release on purpose (CI does, then re-signs it), " +
+                "pass -PallowDebugSignedRelease=true.",
+        )
     }
 }
 
@@ -88,9 +142,53 @@ flutter {
     source = "../.."
 }
 
+// Dependency locking (CI-1): the versions every Android library resolves
+// to, direct and transitive, are kept in app/gradle.lockfile for what
+// ships (the release builds) and what the Kotlin tests run on (the debug
+// builds), and the plugins' in the buildscript lockfiles (here, android/
+// and settings). An update to any of them is then a reviewed change of
+// the lockfile, which Dependabot cannot slip by and the supply-chain scan
+// (osv-scanner) reads.
+//
+// Gradle checks a lockfile only once it exists (the default lock mode):
+// a build that resolves a version other than the locked one, or a library
+// the lockfile does not list, fails. The lockfiles are written where the
+// Flutter engine's own Maven repository can be reached, by
+// .github/workflows/gradle-locks.yml (on a pull request that changes the
+// Android build, a Dependabot one too, or any workflow, or by hand), which
+// keeps them
+// as an artifact to commit and fails while they differ from the committed
+// ones. tooling/architecture_checks/test/gradle_locking_test.dart keeps
+// this set-up in place.
+//
+// Left out of the locks:
+// - io.flutter:*, the engine's own artifacts (libflutter.so, the
+//   embedding): their version is the engine's commit, set by the Flutter
+//   SDK the workflows pin, and which architectures come depends on
+//   --target-platform. The libraries the embedding depends on
+//   (androidx.window, androidx.fragment, androidx.tracing, relinker, ...)
+//   are locked like any other, so a Flutter SDK bump needs fresh
+//   lockfiles: gradle-locks.yml runs on any workflow change, which is
+//   where the SDK is pinned (R114-4).
+// - -PlenientDependencyLocks=true: the emulator workflow adds
+//   integration_test to the debug build on purpose (emulator.yml), which
+//   brings test libraries no lockfile lists; it only warns there.
+val lockedClasspath = Regex("^\\w+(Debug|Release)RuntimeClasspath$")
+configurations.matching { lockedClasspath.matches(it.name) }.configureEach {
+    resolutionStrategy.activateDependencyLocking()
+}
+dependencyLocking {
+    ignoredDependencies.add("io.flutter:*")
+    if (providers.gradleProperty("lenientDependencyLocks").orNull == "true") {
+        lockMode.set(LockMode.LENIENT)
+    }
+}
+
 dependencies {
     // BiometricPrompt for the Keystore key in MainActivity.kt.
     implementation("androidx.biometric:biometric:1.1.0")
+    // EXIF read alike on every Android version, mirrored photos included.
+    implementation("androidx.exifinterface:exifinterface:1.4.1")
     // Google sign-in for backups on Drive (drive.file), in MainActivity.kt.
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     // X25519 and HKDF for sealing items into the ledger's inbox

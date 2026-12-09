@@ -1,8 +1,8 @@
 # Weekly updates: the actions (pinned by commit, so each update is a
-# reviewed change) and the Dart packages' dependencies, each kind in one
-# pull request a week (the packages share versions, and the lockfile check
-# wants them moved together). Every update has to pass the same checks;
-# nothing merges by itself.
+# reviewed change), the Dart packages' dependencies and the Android side's
+# Gradle dependencies, each kind in one pull request a week (the packages
+# share versions, and the lockfile check wants them moved together). Every
+# update has to pass the same checks; nothing merges by itself.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -15,14 +15,47 @@ updates:
   - package-ecosystem: pub
     directories:
       - /apps/expense_tracker
-      - /packages/core
-      - /packages/domain
       - /infrastructure/market
       - /infrastructure/storage
       - /infrastructure/vault
+      - /modules/budgets
+      - /modules/cards
+      - /modules/import_export
+      - /modules/investments
+      - /modules/loans
+      - /modules/recurring
+      - /modules/reports
+      - /packages/core
+      - /packages/design
+      - /packages/domain
+      - /packages/kernel
+      - /packages/ledger/accounts
+      - /packages/ledger/entries
+      - /packages/ledger/postings
+      - /packages/ledger/trade_costs
+      - /packages/shell
+      - /tooling/architecture_checks
+      - /tooling/rules
     schedule:
       interval: weekly
     groups:
       dart:
+        patterns: ['*']
+    open-pull-requests-limit: 2
+  # The Android side: androidx, Play services, Tink, WorkManager (declared
+  # in android/app/build.gradle.kts) and the Gradle plugins. One pull
+  # request a week; the unit tests and both flavor builds (android.yml)
+  # must pass. Once Gradle lockfiles are committed (CI-1), an update whose
+  # lockfiles were not rewritten with it fails those builds: the Gradle
+  # locks workflow (gradle-locks.yml) runs on the update's pull request;
+  # commit its artifact on that branch. The same holds for a Flutter SDK
+  # bump (the workflows' `flutter-version`): the embedding's libraries are
+  # locked, and the locks workflow runs on any workflow change.
+  - package-ecosystem: gradle
+    directory: /apps/expense_tracker/android
+    schedule:
+      interval: weekly
+    groups:
+      android:
         patterns: ['*']
     open-pull-requests-limit: 2

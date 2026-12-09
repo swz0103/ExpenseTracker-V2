@@ -1,10 +1,18 @@
+import 'package:core/foundation_values.dart'
+    show BusinessDate, BusinessDayAnswer, taiwanHolidays;
+import 'package:domain/credit_cards.dart' show CardBillStatus, cardBillStatus;
+import 'package:ledger_accounts/billing.dart' show BillingPolicy;
+
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
-import '../card_cycle.dart';
 import '../cache/topic.dart';
 import '../models/models.dart';
 import '../repositories/account_repository.dart';
 import '../repositories/entry_repository.dart';
+
+import 'package:core/time/utc_days.dart' show monthStart;
+import 'package:ledger_entries/rules.dart' show maxInstallments;
+
 import 'balance_service.dart';
 
 import 'dart:math';
@@ -16,6 +24,7 @@ final class StatementService {
     required EntryReader entries,
     required AccountReader accounts,
     required BalanceService balanceService,
+    required this.billing,
     required this._cache,
     required this._today,
   }) : _balances = balanceService,
@@ -26,20 +35,18 @@ final class StatementService {
   final AccountReader _accounts;
   final BalanceService _balances;
   final QueryCache _cache;
+
+  /// How a card bills: the one policy a card's page and 我的帳戶 read too.
+  final BillingPolicy billing;
   final DateTime Function() _today;
 
   /// The card comes in as an argument: its own changes are not read, so
   /// every answer about a card rests on the accounts as well.
   static const _cardTopics = {Topic.accounts};
 
-  /// How much of [e] has reached its card's statements by [at]: all of
-  /// it, or the instalments billed so far.
-  int billed(Entry e, DateTime at) =>
-      _accounts.resolve(e.account).billed(e, at);
-
   /// How many instalments of [e] have been billed by [at].
   int billedPeriods(Entry e, DateTime at) =>
-      _accounts.resolve(e.account).billedPeriods(e, at);
+      billing.billedPeriods(_accounts.resolve(e.account), e, at);
 
   /// The last day whose statement closes are behind: a statement closes
   /// at the end of its day, so one closing today is still open.
@@ -47,17 +54,30 @@ final class StatementService {
 
   /// The last closed statement of [card]: its first and last day and when
   /// it must be paid.
-  (DateTime, DateTime, DateTime) statement(Account card) =>
-      _cache.remember(('statement', card.id, closedBy), () {
-        final end = card.closingOn(closedBy);
-        final (start, due) = card.cycleEnding(end);
-        return (start, end, due);
-      }, reads: _cardTopics);
+  (DateTime, DateTime, DateTime) statement(Account card) => _cache.remember(
+    ('statement', card.id, closedBy),
+    () => billing.closedBy(card, closedBy),
+    reads: _cardTopics,
+  );
+
+  /// Where the last statement of [card] stands today, as
+  /// [cardBillStatus] decides it: the one answer every screen shows.
+  CardBillStatus billStatus(Account card) {
+    final (_, _, due) = statement(card);
+    final today = _today();
+    return cardBillStatus(
+      owed: statementDue(card),
+      dueOn: BusinessDate.of(due),
+      payBy: payByOf(due).value,
+      today: BusinessDate.of(today),
+    );
+  }
 
   /// What is still to pay on the last statement of [card]: what it owed
-  /// when the statement closed, less what was paid in since.
+  /// when the statement closed, less what was paid in since and by
+  /// today: a 預定 payment pays the bill only once its day comes (D25).
   int statementDue(Account card) => _cache.remember(
-    ('due', card.id, closedBy),
+    ('due', card.id, closedBy, _today()),
     () => _statementDue(card),
     reads: _cardTopics,
   );
@@ -65,7 +85,7 @@ final class StatementService {
   int _statementDue(Account card) {
     final (_, end, _) = statement(card);
     var paid = 0;
-    for (final e in _entries.all) {
+    for (final e in countedOn(_after(card, end), _today())) {
       if (e.type == EntryType.transfer &&
           e.to == card.id &&
           e.date.isAfter(end)) {
@@ -76,36 +96,89 @@ final class StatementService {
   }
 
   /// Purchases on [card] since its last statement closed, and the
-  /// refunds and rewards credited against them.
+  /// refunds and rewards credited against them, that count today
+  /// ([countsOn]): a 預定 purchase joins on its day (D25).
   List<Entry> unbilled(Account card) => _cache.remember(
-    ('unbilled', card.id, closedBy),
+    ('unbilled', card.id, closedBy, _today()),
     () => _unbilled(card),
     reads: _cardTopics,
   );
 
   List<Entry> _unbilled(Account card) {
     final (_, end, _) = statement(card);
+    // A transfer paid from the card (a top-up, a cash advance) is on the
+    // next statement as a purchase is (review 104 #5); one paying the
+    // card in is the payer's, never the card's own.
     bool posted(Entry e) => switch (e.type) {
-      EntryType.income => true,
+      EntryType.income || EntryType.transfer => true,
       EntryType.expense => e.installments < 2,
       _ => false,
     };
-    return [
-      for (final e in _entries.all)
-        if (e.account == card.id && posted(e) && e.date.isAfter(end)) e,
-    ]..sort((a, b) => b.date.compareTo(a.date));
+    // In the order written before the sort, as a pass over the book
+    // found them.
+    return _entries.written([
+      for (final e in countedOn(_after(card, end), _today()))
+        if (e.account == card.id && posted(e)) e,
+    ])..sort((a, b) => b.date.compareTo(a.date));
   }
 
-  /// Purchases on [card] still being paid in instalments.
+  /// The entries paid from or into [card] after [end]: from the index
+  /// the entries keep by account, the days before found by a search.
+  List<Entry> _after(Account card, DateTime end) =>
+      // Exception to as-of-today: each caller takes them through countedOn.
+      entriesAfter(_entries.ofAccount(card.id), end);
+
+  /// The months after a purchase in instalments by which its last one is
+  /// billed, past its count: the first is billed at the first close
+  /// after it (a month and a moved close at most), and a change of
+  /// closing day stretches one cycle (review 81 #7).
+  static const _billedWithin = 3;
+
+  /// Purchases on [card] still being paid in instalments, of those that
+  /// count today: a 預定 purchase is paid in nothing yet, one its refunds
+  /// settled is paid.
   List<Entry> instalmentsOn(Account card) => _cache.remember(
     reads: _cardTopics,
-    ('instalments', card.id, closedBy),
-    () => [
-      for (final e in _entries.all)
+    ('instalments', card.id, closedBy, _today()),
+    // In the order written, as a pass over the book found them.
+    // Only purchases recent enough to have one still to bill: the walk
+    // starts at the oldest that could (review 81 #7).
+    () => _entries.written([
+      for (final e in countedOn(
+        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),
+        _today(),
+      ))
         if (e.account == card.id &&
             e.installments > 1 &&
-            billedPeriods(e, closedBy) < e.installments)
+            monthStart(
+              e.date,
+              e.installments + _billedWithin,
+            ).isAfter(closedBy) &&
+            _balances.stillToBill(e) > 0)
           e,
-    ],
+    ]),
   );
+}
+
+/// When a statement due on [due] can be paid by: [due], or the next
+/// business day on Taiwan's calendar when it falls on a day off (banks
+/// take payment then without a late fee). Late is counted from here.
+BusinessDayAnswer<BusinessDate> payByOf(DateTime due) =>
+    taiwanHolidays.onOrAfter(BusinessDate.of(due));
+
+/// The entries of [byDate], a list in date order such as
+/// `EntryReader.ofAccount`, dated after [end]: the days before found by
+/// a search, not walked one at a time.
+List<Entry> entriesAfter(List<Entry> byDate, DateTime end) {
+  var low = 0;
+  var high = byDate.length;
+  while (low < high) {
+    final middle = (low + high) >> 1;
+    if (byDate[middle].date.isAfter(end)) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return byDate.sublist(low);
 }

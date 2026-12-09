@@ -1,3 +1,6 @@
+import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/calc/budget_service.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -5,11 +8,22 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
 
-import '../../../core/formatting/amounts.dart';
-import '../../../core/formatting/dates.dart';
+import 'package:design/display/amount.dart';
+
+import '../../../../design_system/display/status.dart';
+
+import 'package:core/foundation_values.dart'
+    show BusinessDate, YearMonth, startOfWeek, weekdayIndex;
+
 import '../../../core/ledger/ledger.dart';
-import '../../../core/platform/preferences.dart';
+import 'overview_settings.dart';
+import '../../../core/platform/preference_choices.dart';
+import '../../../core/platform/replaced_files.dart';
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
+import '../../../core/messages/widget_messages.dart';
+
+import 'package:core/time/utc_days.dart';
 
 /// The parts of the ledger the home-screen widget is written from, its
 /// clock, and its changes to follow
@@ -21,10 +35,18 @@ final class WidgetBook implements Listenable {
     required this.reportService,
     required this.budgets,
     required this.budgetService,
+    this._amountsHidden,
   });
 
   final Listenable _changes;
   final DateTime Function() _clock;
+
+  /// The app's 隱藏金額 switch, read each time; never hidden when none.
+  final bool Function()? _amountsHidden;
+
+  /// Whether amounts are hidden in the app now: the widget then keeps
+  /// none either.
+  bool get amountsHidden => _amountsHidden?.call() ?? false;
   final ReportService reportService;
   final BudgetReader budgets;
   final BudgetService budgetService;
@@ -45,91 +67,157 @@ final class WidgetBook implements Listenable {
 /// [WidgetFigures.percent] no amount is kept at all: the share of the
 /// month's total budget used, and this week's days only as heights.
 ///
+/// This is the one place that decides what leaves the encrypted book for
+/// the home screen, which anyone holding the phone sees, locked or not:
+/// nothing until the person chose a level ([WidgetFigures]), amounts only
+/// under [WidgetFigures.amounts], and none of them while amounts are
+/// hidden in the app ([WidgetBook.amountsHidden]). Whatever is not
+/// allowed is never written, so it is not on disk in plain form; the
+/// widget draws what is written and decides nothing.
+///
 /// `budget` and `detail` sit under the budget bar, left and right;
 /// `pace` is how far through the month today is, a mark on that bar;
 /// `week` is each day from Sunday as a share of the week's largest day,
 /// -1 for days still to come; `shortLabel` and `shortFigure` are what the
-/// widget shows when made small; `date` is the day it was written, so the
-/// widget can move the week on by itself when the app is not opened.
+/// widget shows when made small; `date` is the day it was written.
+///
+/// The widget decides nothing (NAT-1): `ahead` holds, for each later day
+/// of the month, what it shows that day with nothing more recorded: the
+/// month's figures and the budget's state, the week, today's place in it,
+/// the pace and the week's total, as the book shows them that day, a
+/// 預定 entry counted once its day comes (D25, review 113, R113-1). So
+/// the widget moves on by itself while the app is not opened; `stale`
+/// holds the words it shows once the month is over.
 Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   if (figures == WidgetFigures.off) return null;
+  if (figures == WidgetFigures.amounts && book.amountsHidden) return null;
   final today = book.today;
   final m = today.month;
-  String two(int n) => n.toString().padLeft(2, '0');
-  final month = '${today.year}-${two(m)}';
-  final date = '$month-${two(today.day)}';
-  final spent = book.reportService.expense(today.year, m);
-  final allowance = _monthAllowance(book, today);
+  final written = BusinessDate.of(today);
+  final whole = _wholeBudget(book);
+  final allowance = whole == null
+      ? null
+      : book.budgetService.allowance(whole, today.year, today.month);
   final hasBudget = allowance != null && allowance > 0;
-  final used = hasBudget ? (spent * 100 / allowance).round() : null;
-  final days = DateTime.utc(today.year, m + 1, 0).day;
-  final pace = hasBudget ? (today.day * 100 / days).round() : null;
-  // The same days as 總覽's week, from Sunday.
-  final first = startOfWeek(today);
-  final daySpent = [
-    for (var i = 0; i < 7; i++)
-      book.reportService.spentOn(first.add(Duration(days: i))),
-  ];
-  final weekday = weekdayIndex(today);
-  final week = _weekHeights(daySpent, weekday);
+  // What the whole budget's status is decided on (wholeStatus), held
+  // against the month's spending as it stands on the day shown.
+  final limits = hasBudget
+      ? book.budgetService.wholeBudget(today.year, today.month)
+      : null;
+  final days = monthEnd(today.year, m).day;
   const noBudget = '沒有設定每月總預算';
-  return switch (figures) {
-    WidgetFigures.amounts => {
-      'v': 2,
-      'month': month,
-      'date': date,
-      'title': '$m 月支出',
+
+  // What each day spent once come, read once (review 115 R115-7), from
+  // the Sunday of the week written to the month's end: every day a face
+  // shows. A day's entries count from that day on (countsOn), so as of a
+  // later day it spent the same, and as of an earlier one nothing.
+  final from = startOfWeek(written).asUtcMidnight;
+  final last = written.asUtcMidnight.add(Duration(days: days - written.day));
+  final daily = <int>[];
+  for (var at = from; !at.isAfter(last); at = at.add(const Duration(days: 1))) {
+    daily.add(book.reportService.spentOn(at, asOf: at));
+  }
+  int spentBy(DateTime on, DateTime asOf) =>
+      countsOn(on, asOf) ? daily[on.difference(from).inDays] : 0;
+
+  // What the widget shows on [day], the month having spent [spent] by
+  // then: the one place each figure is worked out, for the day written
+  // and every day ahead alike.
+  Map<String, Object?> face(BusinessDate day, int spent) {
+    // Decided by the budget rules, worded by the status presentation: the
+    // widget shows these words and colours by `state`.
+    final status = limits == null
+        ? null
+        : budgetStatus(
+            spent: spent,
+            limit: limits.allowed,
+            warningPercent: limits.warning,
+          );
+    final over = status is BudgetOver;
+    final state = status == null ? '' : budgetLook(status).id;
+    final used = hasBudget ? percent(spent, allowance) : null;
+    final pace = hasBudget ? percent(day.day, days) : null;
+    // The same days as 總覽's week, from Sunday, each as it counts on
+    // [day]: a 預定 entry once its day has come.
+    final first = startOfWeek(day).asUtcMidnight;
+    final daySpent = [
+      for (var i = 0; i < 7; i++)
+        spentBy(first.add(Duration(days: i)), day.asUtcMidnight),
+    ];
+    final weekday = weekdayIndex(day);
+    final week = _weekHeights(daySpent, weekday);
+    if (figures != WidgetFigures.amounts) {
+      // No amount at all: the share used, and the week only as heights.
+      return {
+        'figure': used == null ? '—' : '已用 $used%',
+        'detail': used == null
+            ? noBudget
+            : over
+            ? StatusWords.over
+            : '',
+        'state': state,
+        'progress': used?.clamp(0, 100),
+        'pace': pace,
+        'week': week,
+        'weekTotal': '',
+        'today': weekday,
+        'shortLabel': '$m 月預算',
+        'shortFigure': used == null ? '—' : '已用 $used%',
+      };
+    }
+    return {
       'figure': groupDigits(spent),
-      'budget': hasBudget ? '預算 ${groupDigits(allowance)}' : '',
-      'detail': !hasBudget
+      'detail': status == null
           ? noBudget
-          : spent <= allowance
-          ? '剩 ${groupDigits(allowance - spent)}'
-          : '超支 ${groupDigits(spent - allowance)}',
+          : '${budgetLead(status)} ${groupDigits(budgetFigure(status))}',
+      'state': state,
       'progress': used?.clamp(0, 100),
       'pace': pace,
       'week': week,
       'weekTotal': groupDigits(daySpent.fold(0, (a, b) => a + b)),
       'today': weekday,
-      'shortLabel': !hasBudget
+      'shortLabel': status == null
           ? '$m 月支出'
-          : spent <= allowance
-          ? '$m 月預算剩'
-          : '$m 月超支',
-      'shortFigure': !hasBudget
+          : over
+          ? '$m 月${StatusWords.over}'
+          : '$m 月預算剩',
+      'shortFigure': status == null
           ? groupDigits(spent)
-          : groupDigits((allowance - spent).abs()),
-    },
-    WidgetFigures.percent => {
-      'v': 2,
-      'month': month,
-      'date': date,
-      'title': '$m 月預算',
-      'figure': used == null ? '—' : '已用 $used%',
-      'budget': '',
-      'detail': used == null ? noBudget : '',
-      'progress': used?.clamp(0, 100),
-      'pace': pace,
-      'week': week,
-      'weekTotal': '',
-      'today': weekday,
-      'shortLabel': '$m 月預算',
-      'shortFigure': used == null ? '—' : '已用 $used%',
-    },
-    WidgetFigures.off => null,
+          : groupDigits(budgetFigure(status)),
+    };
+  }
+
+  // Each later day of the month, by its date: the month has spent by then
+  // what it has today, and each day since as it counts once come.
+  var spent = book.reportService.expense(today.year, m);
+  final shown = face(written, spent);
+  final ahead = <String, Object?>{};
+  final start = written.asUtcMidnight;
+  for (var n = 1; written.day + n <= days; n++) {
+    final at = start.add(Duration(days: n));
+    spent += spentBy(at, at);
+    ahead[BusinessDate.of(at).toString()] = face(BusinessDate.of(at), spent);
+  }
+  final amounts = figures == WidgetFigures.amounts;
+  return {
+    'v': 2,
+    'month': YearMonth(today.year, m).toString(),
+    'date': written.toString(),
+    'title': amounts ? '$m 月支出' : '$m 月預算',
+    'budget': amounts && hasBudget ? '預算 ${groupDigits(allowance)}' : '',
+    ...shown,
+    'ahead': ahead,
+    'stale': widgetStaleFace,
   };
 }
 
-/// What the month's total budget allows by [today], or null when no
-/// total budget is set.
-int? _monthAllowance(WidgetBook book, DateTime today) {
+/// The budget for all spending, or null when no total budget is set.
+Budget? _wholeBudget(WidgetBook book) {
   Budget? total;
   for (final b in book.budgets.all) {
     if (b.category == allSpending && b.limit > 0) total = b;
   }
-  return total == null
-      ? null
-      : book.budgetService.allowance(total, today.year, today.month);
+  return total;
 }
 
 /// Each day of [daySpent] as a share of the week's largest day, -1 for
@@ -142,14 +230,16 @@ List<int> _weekHeights(List<int> daySpent, int weekday) {
           ? -1
           : most <= 0
           ? 0
-          : (max(daySpent[i], 0) * 100 / most).round(),
+          : percent(max(daySpent[i], 0), most),
   ];
 }
 
 /// Keeps the widget's snapshot (`widget.json` beside the book) up to
 /// date while the book is open, and asks the widget to show it again;
-/// the widget reads only that file, so it shows the figures while the
-/// book is locked. With no figures chosen the file is removed.
+/// the widget reads only that file, so it shows the figures the person
+/// chose to show while the book is locked too. With no figures to show
+/// ([widgetSnapshot] gives none) the file is removed, and the widget says
+/// amounts are hidden.
 final class HomeWidget {
   HomeWidget(
     this._file,
@@ -159,7 +249,11 @@ final class HomeWidget {
   });
 
   final File _file;
-  final Preferences _preferences;
+  final OverviewSettings _preferences;
+
+  /// What the widget shows, the one setting it reads: a backup noted, or
+  /// a theme chosen, writes nothing.
+  late final _figures = _preferences.watch(const {OverviewTopic.homeWidget});
 
   /// Tells the widget to read the file again.
   final Future<void> Function() _refresh;
@@ -178,14 +272,14 @@ final class HomeWidget {
   void follow(WidgetBook book) {
     _book = book;
     book.addListener(_soon);
-    _preferences.addListener(_soon);
+    _figures.addListener(_soon);
     unawaited(update());
   }
 
   void stop() {
     _timer?.cancel();
     _book?.removeListener(_soon);
-    _preferences.removeListener(_soon);
+    _figures.removeListener(_soon);
     _book = null;
   }
 
@@ -213,15 +307,11 @@ final class HomeWidget {
       } else {
         // Written beside, then renamed over: the widget never reads half.
         await _file.parent.create(recursive: true);
-        final next = File(
-          '${_file.path}.${Random.secure().nextInt(1 << 30)}.new',
-        );
-        await next.writeAsString(text, flush: true);
-        await next.rename(_file.path);
+        await replaceFile(_file, utf8.encode(text));
       }
       await _refresh();
-    } on Object catch (error) {
-      ErrorLog.instance.record('桌面小工具', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.homeWidget, error, stack);
     }
   }
 }

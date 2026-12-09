@@ -13,19 +13,27 @@ import 'android/home_widget_adapter.dart';
 import 'android/market_cache_adapter.dart';
 import 'android/update_adapter.dart';
 import 'platform.dart';
+import 'quiet_failures.dart';
 import '../core/diagnostics/error_log.dart';
+import '../core/diagnostics/error_steps.dart';
+import '../core/ledger/journal/module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/ledger/persistence/sql_ledger_data_source.dart';
-import '../core/platform/away_clock.dart';
-import '../core/platform/preferences.dart';
+import '../core/ledger/persistence/upgrade_backup.dart';
+import '../core/time/app_clock.dart';
+import '../core/platform/distribution.dart';
+import '../core/platform/one_at_a_time.dart';
 import '../core/platform/startup.dart';
+import '../core/messages/problem_messages.dart' show QuietStep;
+import '../core/messages/update_messages.dart';
 import '../features/backup/model/drive_backup.dart';
 import '../features/backup/model/drive_sync.dart';
 import '../features/backup/model/encrypted_backup_manager.dart';
 import '../features/backup/model/file_cleanup.dart';
 import '../features/backup/model/outbox.dart';
+import '../features/investments/model/price_months.dart';
 import '../features/backup/model/phone_backup.dart';
-import '../features/entries/model/receipt_photos.dart';
+import '../features/entries/forms/receipt_images.dart';
 import '../features/investments/model/market_feed.dart';
 import '../features/overview/model/home_widget.dart';
 import '../features/overview/ui/overview.dart' show widgetBookOf;
@@ -33,15 +41,21 @@ import '../features/reminders/model/calendar_sync.dart';
 import '../features/reminders/model/reminder_alerts.dart';
 import '../features/reminders/ui/reminders_section.dart' show reminderBookOf;
 import '../features/settings/model/app_update.dart';
+import '../core/platform/app_files.dart';
+import 'modules.dart';
+import 'saved_choices.dart';
 
 /// What runs beside an open ledger for as long as the app is: closing
 /// prices, the calendar, notifications and the home-screen widget follow
 /// it; backups are taken and left for the background job; newer versions
-/// are looked for; and the ledger locks after a while away. Most of it is
-/// Android's; elsewhere only the ledger's own backups and prices run.
+/// are looked for. Most of it is Android's; elsewhere only the ledger's
+/// own backups and prices run. Locking after a while away is not here:
+/// the lock gate decides it (core/platform/lock_gate.dart).
 ///
-/// The screens are reached only through [say] and [offerUpdate], so a
-/// test can run it without them.
+/// The screens are reached only through [say], [offerUpdate] and [run]'s
+/// notes, so a test can run it without them. A new one is made for each
+/// opening of the ledger; what it remembers for the whole run of the app
+/// is in [run].
 final class LifecycleServices {
   LifecycleServices({
     required this.startup,
@@ -49,11 +63,10 @@ final class LifecycleServices {
     required this.preferences,
     required this.say,
     required this.offerUpdate,
+    required this.run,
     this.android = false,
     MarketTransport? transport,
-    AwayClock? awayClock,
-  }) : _transport = transport ?? const IoMarketTransport(),
-       _awayClock = awayClock ?? AwayClock();
+  }) : _transport = transport ?? const IoMarketTransport();
 
   /// Where closing prices and rates are asked for: the network, or a fake
   /// in tests.
@@ -61,7 +74,7 @@ final class LifecycleServices {
 
   final Startup startup;
   final OpenVault vault;
-  final Preferences preferences;
+  final SavedChoices preferences;
 
   /// Whether the phone's own services are there to use.
   final bool android;
@@ -72,13 +85,14 @@ final class LifecycleServices {
   /// Offers a newer version found.
   final Future<void> Function(AppUpdate update) offerUpdate;
 
-  /// How long the app may sit in the background before the ledger locks.
-  static const away = Duration(minutes: 5);
+  /// What this run of the app remembers across its openings of the
+  /// ledger.
+  final ServicesRun run;
+
+  /// What runs by itself and failed, told once a run (D84).
+  QuietFailures get quiet => run.quiet;
 
   Directory get _directory => startup.directory;
-
-  /// How long the app was away, by a clock that cannot be set back.
-  final AwayClock _awayClock;
 
   /// On Android, the day lists the background job keeps (`MarketWorker`),
   /// read before the network.
@@ -89,15 +103,25 @@ final class LifecycleServices {
         )
       : null;
 
+  /// The modules, installed once (review 62 #9): the journal's reader
+  /// and the screens (PlatformServices.modules) share them.
+  final modules = ModuleRegistry(installModules);
+
   /// Where the book is kept, with the market's gateway.
   late final dataSource = SqlLedgerDataSource(
     vault.store,
+    clock: AppClock.clock,
     market: MarketDataGateway(
       transport: _marketCache ?? _transport,
       // The exchanges' snapshots are a few MiB of JSON.
       decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
     ),
-  );
+    // A book an earlier version kept is copied before it is brought up,
+    // and not brought up while the copy cannot be kept (D19).
+    beforeUpgrade: () => keepUpgradeBackup(backupManager.keepBeforeUpgrade),
+    keepsJournal: true,
+    modules: modules,
+  )..onJournalDamaged = startup.journalDamaged;
 
   Ledger? _ledger;
 
@@ -106,27 +130,32 @@ final class LifecycleServices {
     vault,
     beforeLock: () async => _ledger?.settled,
     export: android ? androidExportFile : null,
-    pick: android ? androidPickFile : null,
+    pick: android ? androidPickImportFile : null,
   );
 
   /// The phone's calendar for due dates.
   late final calendar = android
-      ? CalendarSync(const AndroidCalendar(), _directory)
+      ? CalendarSync(
+          const AndroidCalendar(),
+          _directory,
+          failed: () => quiet.failed(QuietStep.calendarSync),
+        )
       : null;
 
   /// The phone's notifications.
   late final notifier = android
-      ? Notifier(const AndroidNotifications(), preferences)
+      ? Notifier(const AndroidNotifications(), preferences.reminders)
       : null;
 
   /// Backups on Google Drive.
   late final drive = android
       ? DriveSync(
           androidDrive(),
-          preferences,
+          preferences.backup,
           withBackup: backupManager.withBackup<void>,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
+          epoch: () => backupManager.backupEpoch,
           unmetered: androidUnmetered,
         )
       : null;
@@ -135,7 +164,7 @@ final class LifecycleServices {
   late final phone = android
       ? PhoneBackup(
           const AndroidFolder(),
-          preferences,
+          preferences.backup,
           withBackup: backupManager.withBackup<void>,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
@@ -146,7 +175,7 @@ final class LifecycleServices {
   late final _outbox = android
       ? Outbox(
           _directory,
-          preferences,
+          preferences.backup,
           write: backupManager.writeInto,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
@@ -157,8 +186,8 @@ final class LifecycleServices {
   /// The figures the home-screen widget 本月概況 shows.
   late final _homeWidget = android
       ? HomeWidget(
-          File('${_directory.path}/widget.json'),
-          preferences,
+          File('${_directory.path}/${AppFiles.widget}'),
+          preferences.overview,
           refresh: androidRefreshWidgets,
         )
       : null;
@@ -172,8 +201,8 @@ final class LifecycleServices {
   AppUpdate? _update;
 
   /// The phone's receipt photos, sealed with the ledger's key.
-  ReceiptPhotos? get receipts => _receipts;
-  ReceiptPhotos? _receipts;
+  ReceiptImages? get receipts => _receipts;
+  ReceiptImages? _receipts;
 
   /// Starts everything that follows [ledger]. The weekly backup and the
   /// look for a newer version go on after this returns.
@@ -185,35 +214,42 @@ final class LifecycleServices {
       // none is swept as it is saved.
       try {
         await sweepReceipts(_directory, ledger.attachmentCommands.receiptFiles);
-      } on Object catch (error) {
-        ErrorLog.instance.record('清除收據照片', error);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.receiptSweep, error, stack);
+        quiet.failed(QuietStep.receiptSweep);
       }
       _receipts = AndroidReceipts(
         _directory,
-        await FileBox.derive(vault.keys, 'receipts'),
+        await FileBox.derive(vault.keys, FileBox.receipts),
+        failed: quiet.failed,
       );
     }
-    final market = _market = MarketFeed(
+    // The chart's months, sealed with the ledger's key; one another key
+    // sealed (a restore, a reset) or plain from an older version goes.
+    final box = await FileBox.derive(vault.keys, FileBox.prices);
+    final prices = PriceMonths(_directory, seal: box.seal, open: box.open);
+    unawaited(prices.settle());
+    _market = MarketFeed(
       dataSource,
       changes: ledger,
       holdings: ledger.holdings,
       commands: ledger.holdingCommands,
       today: () => ledger.today,
-      historyDir: Directory('${_directory.path}/prices'),
+      kept: prices,
     );
-    unawaited(market.refresh());
-    unawaited(_marketCache?.writeList());
-    unawaited(weeklyBackup());
-    if (android) {
+    _beside(refreshMarket());
+    _beside(_followMarket());
+    _beside(weeklyBackup());
+    if (android && canSelfUpdate) {
       try {
         _update = AppUpdate(
           const AndroidUpdatePort(),
-          preferences,
+          preferences.updates,
           cache: await androidCacheDirectory(),
         );
-        unawaited(checkUpdate());
-      } on Object catch (error) {
-        ErrorLog.instance.record('檢查更新', error);
+        _beside(checkUpdate());
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(UpdateMessages.checkStep, error, stack);
       }
     }
     calendar?.follow(reminderBookOf(ledger));
@@ -221,28 +257,89 @@ final class LifecycleServices {
     _homeWidget?.follow(widgetBookOf(ledger));
   }
 
-  /// The app was left: the clock starts, and the backup is left for the
-  /// background job.
-  Future<void> paused() async {
-    _awayClock.leave();
-    await prepareOutbox();
+  /// What [start] and [resumed] left running (the weekly backup, the
+  /// prices, the look for a newer version, the phone's folder): done when
+  /// all of it is. Each records its own failures; one it let through
+  /// fails this too.
+  Future<void> get settled async {
+    while (_running.isNotEmpty) {
+      await Future.wait(List.of(_running));
+    }
   }
 
-  /// The app came back: prices and versions are looked for again, what
-  /// the background job did is noted, and the ledger locks after [away]
-  /// or more (unless it has no password). True when it locked.
-  Future<bool> resumed() async {
-    _market?.refresh().ignore();
-    unawaited(checkUpdate());
+  /// What is running now: each piece leaves the list as it ends, so a
+  /// long run of resumes keeps nothing (review 27).
+  final _running = <Future<void>>[];
+
+  /// How many pieces of [settled] are still running.
+  int get running => _running.length;
+
+  /// Runs [work] beside the app, without waiting for it, kept for
+  /// [settled] until it ends. A failure it lets through still reaches
+  /// the zone, as an unawaited one did.
+  void _beside(Future<void> work) {
+    _running.add(work);
+    unawaited(work.whenComplete(() => _running.remove(work)));
+  }
+
+  /// Fetches closing prices and rates; a run that brought nothing back is
+  /// told once, when the ledger needs them (shares held, or an account in
+  /// another currency).
+  Future<void> refreshMarket() async {
+    final market = _market;
+    final ledger = _ledger;
+    if (market == null || ledger == null) return;
+    await market.refresh();
+    final wanted = marketWanted(ledger);
+    if (market.failed && (wanted.stocks || wanted.rates)) {
+      quiet.failed(QuietStep.marketRefresh);
+    }
+  }
+
+  /// What the market's background job fetches while the app is closed:
+  /// the exchanges' lists while shares are held, the bank's rates while an
+  /// account is kept in another currency (AND-05).
+  static ({bool stocks, bool rates}) marketWanted(Ledger ledger) => (
+    stocks: ledger.holdings.all.any((h) => h.shares > 0),
+    rates: ledger.accounts.all.any((a) => a.foreign),
+  );
+
+  /// Tells the market's background job what the ledger needs now, and
+  /// stops it when it needs nothing. Done at start and on each leave.
+  Future<void> _followMarket() async {
+    final cache = _marketCache;
+    final ledger = _ledger;
+    if (cache == null || ledger == null) return;
+    final wanted = marketWanted(ledger);
+    try {
+      final any = await cache.writeList(
+        stocks: wanted.stocks,
+        rates: wanted.rates,
+      );
+      await androidMarketJob(on: any);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.marketCache, error, stack);
+    }
+  }
+
+  /// The app was left (AppLifecycle calls this once a leave): the copy
+  /// for Android's own backup is kept and the backup left for the
+  /// background job. One at a time: a leave while these run starts them
+  /// once more after, not beside them, so two never write at once and
+  /// the change made in between is still kept. Done when the last is.
+  Future<void> left() => _leaving.run();
+
+  late final _leaving = OneAtATime(_prepareOutbox);
+
+  /// The app came back and the ledger stays open: prices and versions are
+  /// looked for again, and what the background job did is noted.
+  void resumed() {
+    refreshMarket().ignore();
+    _beside(checkUpdate());
     if (_ledger != null) {
       collectOutbox();
-      unawaited(phoneBackup());
+      _beside(phoneBackup());
     }
-    if (_awayClock.back(away) && !startup.passwordless) {
-      await backupManager.lock();
-      return true;
-    }
-    return false;
   }
 
   /// Takes the weekly backup, then sends one to Google Drive when linked;
@@ -251,8 +348,8 @@ final class LifecycleServices {
   Future<void> weeklyBackup() async {
     try {
       await backupManager.backUpIfDue();
-    } on Object catch (error) {
-      ErrorLog.instance.record('每週備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.weeklyBackup, error, stack);
       say('每週自動備份沒有完成，可以到「設定」手動備份');
     }
     collectOutbox();
@@ -261,30 +358,28 @@ final class LifecycleServices {
     if (drive == null) return;
     try {
       await drive.backUpIfDue();
-    } on DriveException catch (error) {
-      ErrorLog.instance.record('雲端硬碟備份', error);
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
       if (error.problem != DriveProblem.offline) {
         say('沒有備份到 Google 雲端硬碟，可以到「設定」重新連結');
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record('雲端硬碟備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
     }
   }
 
   /// Writes the backup to the phone's folder when one is due. A failure
-  /// is said once a run, not at each return to the app; the settings page
-  /// keeps showing it.
+  /// is said once a run, not at each return to the app nor at each
+  /// unlock; the settings page keeps showing it.
   Future<void> phoneBackup() async {
     final phone = this.phone;
     if (phone == null || await phone.backUpIfDue()) return;
     final problem = phone.problem;
-    if (problem == null || _phoneWarned) return;
-    _phoneWarned = true;
-    ErrorLog.instance.record('手機資料夾備份', problem);
+    if (problem == null || run.phoneWarned) return;
+    run.phoneWarned = true;
+    ErrorLog.instance.record(ErrorSteps.phoneBackup, problem);
     say('沒有備份到手機資料夾，可以到「設定」重新選擇');
   }
-
-  var _phoneWarned = false;
 
   /// Looks for a newer version, and offers it at once, with what it
   /// changes; offered once a run, after which it waits in 設定 › 關於.
@@ -292,47 +387,64 @@ final class LifecycleServices {
     final update = _update;
     final newer = await update?.checkIfDue();
     if (update == null || newer == null) return;
-    if (_offered == newer.build || !update.mayOffer(newer)) return;
-    _offered = newer.build;
+    if (run.offered == newer.build || !update.mayOffer(newer)) return;
+    run.offered = newer.build;
     await offerUpdate(update);
   }
-
-  /// The build last offered this run.
-  int? _offered;
 
   /// When the app is left with changes not in a backup yet, keeps the copy
   /// Android takes to the person's Google account by itself, and leaves
   /// the backup for the background job, so it reaches the phone's folder
   /// and Drive without the app being opened again.
-  Future<void> prepareOutbox() async {
+  Future<void> _prepareOutbox() async {
     final ledger = _ledger;
     if (ledger == null) return;
+    await _followMarket();
     try {
       await ledger.settled;
       // Android's own backup takes this copy, so a new phone can restore
       // the ledger from the welcome page.
       if (android) await backupManager.keepCloudCopy();
-    } on Object catch (error) {
-      ErrorLog.instance.record('Google 備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.cloudCopy, error, stack);
+      run.backupFailed = true;
     }
     final outbox = _outbox;
     if (outbox == null) return;
     try {
+      // The settings the job is handed are written before it is started.
+      await preferences.saved;
       await outbox.prepare();
-    } on Object catch (error) {
-      ErrorLog.instance.record('背景備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error, stack);
+      run.backupFailed = true;
+    }
+  }
+
+  /// After a reset of the keys: the backup waiting for the background
+  /// job was sealed with the old ones, and goes ([Outbox.empty]).
+  Future<void> emptyOutbox() async {
+    try {
+      await _outbox?.empty();
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.outboxEmpty, error, stack);
     }
   }
 
   /// Notes what the background job delivered while the app was closed.
   void collectOutbox() {
+    var failed = run.backupFailed;
+    run.backupFailed = false;
     try {
-      for (final problem in _outbox?.collect() ?? const <String>[]) {
-        ErrorLog.instance.record('背景備份', problem);
+      for (final problem in _outbox?.collect() ?? const <DeliveryFailed>[]) {
+        ErrorLog.instance.record(problem.step, problem);
+        failed = true;
       }
-    } on Object catch (error) {
-      ErrorLog.instance.record('背景備份', error);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error, stack);
+      failed = true;
     }
+    if (failed) quiet.failed(QuietStep.backgroundBackup);
   }
 
   void dispose() {
@@ -344,4 +456,28 @@ final class LifecycleServices {
     _market?.dispose();
     _update?.dispose();
   }
+}
+
+/// What [LifecycleServices] remembers for the whole run of the app, not
+/// one opening of the ledger: held above every opening (VaultRoot), so a
+/// lock after a while away and the unlock that follows start none of it
+/// again (review 31). Each of these is meant per run: none is per unlock.
+final class ServicesRun {
+  ServicesRun(this.quiet);
+
+  /// What ran by itself and failed, told once a run (D84).
+  final QuietFailures quiet;
+
+  /// The phone's folder could not be backed up to, and that was said: not
+  /// again this run ([LifecycleServices.phoneBackup]).
+  var phoneWarned = false;
+
+  /// The newer build offered this run, offered once; then it waits in
+  /// 設定 › 關於 ([LifecycleServices.checkUpdate]).
+  int? offered;
+
+  /// A backup left on leaving failed: told when the app is back
+  /// ([LifecycleServices.collectOutbox]), not while it is away, even when
+  /// it locked meanwhile and the ledger was opened again.
+  var backupFailed = false;
 }

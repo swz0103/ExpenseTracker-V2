@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:expense_tracker/src/app/app.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/journal_rebuild.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -12,6 +14,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
+import '../test/support/held.dart';
 import '../test/support/places.dart';
 
 /// Times the app on an emulator in profile mode: writing and loading
@@ -78,6 +81,22 @@ Future<void> bench(
   final writing = Stopwatch()..start();
   await dataSource.keep(WriteBatch(entries: entries));
   writing.stop();
+  // The first opening after this version: every posting of the journal
+  // made afresh from the records, on worker isolates, while the screen's
+  // isolate only waits; the longest it was held then, in ms.
+  final rebuilding = Stopwatch();
+  final rebuilt = await timeHeld(() async {
+    rebuilding.start();
+    final posted = await open.store.postApart(
+      postingWork(aside: const {}, start: const []),
+      mark: (rules: journalRules, revision: open.store.revision),
+    );
+    rebuilding.stop();
+    return posted;
+  });
+  expect(rebuilt.result.unposted, isEmpty, reason: 'every entry posted');
+  report[key('journal_rebuild_ms')] = rebuilding.elapsedMilliseconds;
+  report[key('journal_rebuild_held_ms')] = rebuilt.heldUs ~/ 1000;
   final loading = Stopwatch()..start();
   ledger = await dataSource.load();
   loading.stop();
@@ -148,31 +167,43 @@ Future<void> bench(
   report[key('reports_open_ms')] = opening.elapsedMilliseconds;
   await binding.watchPerformance(scroll, reportKey: key('reports'));
 
-  // One entry saved while the records show: how long until the screen
-  // shows it (what the person waits for), and how long until the store
-  // has it (in the background), in microseconds, since both can be under
-  // a millisecond. The entry must really be there afterwards, or the
-  // figures mean nothing.
+  // Entries saved while the records show: how long until the screen
+  // shows the first (what the person waits for), and how long until the
+  // store has it (in the background), in microseconds, since both can be
+  // under a millisecond. The entries must really be there afterwards, or
+  // the figures mean nothing.
   final before = ledger.entries.length;
   final shown = Stopwatch();
   final kept = Stopwatch();
+  var saved = 0;
   Future<void> save() async {
-    shown.start();
-    kept.start();
+    final first = saved++ == 0;
+    if (first) {
+      shown.start();
+      kept.start();
+    }
     ledger.entryCommands.add(entries.first.withId(ledger.newId()));
     await tester.pumpAndSettle();
-    shown.stop();
+    if (first) shown.stop();
     await ledger.settled;
-    kept.stop();
+    if (first) kept.stop();
   }
 
   await tap('紀錄');
-  await binding.watchPerformance(save, reportKey: key('save'));
-  expect(ledger.entries.length, before + 1, reason: 'the entry was not added');
+  // The frame a save draws, over several saves, each in its own timeline
+  // with the host witnessed around it: a save draws one frame, and that
+  // one frame gave 5.5 ms on one run and 2.1 ms on another with the same
+  // code (thresholds.md, "The save frame").
+  report[key('save')] = await saveFrames(binding, save);
+  expect(
+    ledger.entries.length,
+    before + saved,
+    reason: 'the entries were not added',
+  );
   expect(
     (await dataSource.load()).entries.length,
-    before + 1,
-    reason: 'the entry did not reach the store',
+    before + saved,
+    reason: 'the entries did not reach the store',
   );
   report[key('save_shown_us')] = shown.elapsedMicroseconds;
   report[key('save_kept_us')] = kept.elapsedMicroseconds;
@@ -195,4 +226,109 @@ Future<void> bench(
   report[key('keep_one_max_us')] = each.last;
   open.close();
   directory.deleteSync(recursive: true);
+}
+
+/// How many saves the save frame is measured over first.
+const saveRuns = 7;
+
+/// The most saves taken when fewer than [ShareResult.leastClean] of the
+/// first were clean (as `mediansOf` takes more on a busy host).
+const saveMostRuns = 11;
+
+/// The fields of a frame-timing summary that count over its frames:
+/// summed over the saves, not their median taken.
+const _summed = {
+  'frame_count',
+  'missed_frame_build_budget_count',
+  'missed_frame_rasterizer_budget_count',
+  'new_gen_gc_count',
+  'old_gen_gc_count',
+};
+
+/// The save frame's figures: [save] run [saveRuns] times (up to
+/// [saveMostRuns] on a busy host), each in its own `watchPerformance`
+/// timeline between the two quiet windows `timeHeld` reads the host in
+/// (test/support/held.dart; not `timeHeld` itself, whose 1 ms timer would
+/// run on the isolate whose frame is measured). Each timing field is its
+/// median over the saves the witness did not mark contended, or over all
+/// of them when fewer than [ShareResult.leastClean] were clean
+/// (`judged_on` says which), so a busy emulator still gives a figure to
+/// gate, never a skip or a pass. The counts are summed, the frame lists
+/// joined, and each save's build time and verdict kept in order
+/// (`run_build_ms`, `run_contended`).
+Future<Map<String, Object>> saveFrames(
+  IntegrationTestWidgetsFlutterBinding binding,
+  Future<void> Function() save,
+) async {
+  const scratch = '_save_frame';
+  const build = 'average_frame_build_time_millis';
+  final report = binding.reportData!;
+  final host = HostWitness.ofThisHost;
+  final summaries = <Map<String, dynamic>>[];
+  final result = await mediansOf(
+    first: saveRuns,
+    most: saveMostRuns,
+    // No limit here: tool/check_bench.dart gates the median.
+    limits: const {},
+    run: () async {
+      final r0 = host.read();
+      await Future<void>.delayed(quietWindow);
+      final r1 = host.read();
+      await binding.watchPerformance(save, reportKey: scratch);
+      // The save's own work winds down before the window after, as in
+      // `timeHeld`.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final r2 = host.read();
+      await Future<void>.delayed(quietWindow);
+      final r3 = host.read();
+      final summary = report.remove(scratch) as Map<String, dynamic>;
+      summaries.add(summary);
+      return Held(
+        {
+          for (final MapEntry(:key, :value) in summary.entries)
+            if (value is num) key: value.toDouble(),
+        },
+        0,
+        Contention.around(
+          before: host.between(r0, r1),
+          during: host.between(r1, r2),
+          after: host.between(r2, r3),
+          whole: host.between(r0, r3),
+        ),
+      );
+    },
+  );
+  final clean = result.cleanCount >= ShareResult.leastClean;
+  final judged = clean ? result.clean : result.samples;
+  double median(String field) {
+    final values = [for (final s in judged) s.result[field]!]..sort();
+    final n = values.length;
+    return n.isOdd ? values[n ~/ 2] : (values[n ~/ 2 - 1] + values[n ~/ 2]) / 2;
+  }
+
+  final figures = <String, Object>{
+    for (final MapEntry(:key, :value) in summaries.first.entries)
+      if (_summed.contains(key))
+        key: summaries.fold<num>(0, (sum, s) => sum + (s[key] as num))
+      else if (value is num)
+        key: median(key)
+      else if (value is List)
+        key: [for (final s in summaries) ...s[key] as List],
+    'runs': result.taken,
+    'clean_runs': result.cleanCount,
+    'judged_on': clean ? 'clean' : 'all',
+    'run_build_ms': [for (final s in result.samples) s.result[build]!],
+    'run_contended': [for (final s in result.samples) s.contended],
+  };
+  // ignore: avoid_print
+  print(
+    [
+      'save frame: build median ${figures[build]} ms over ${judged.length} '
+          'of ${result.taken} saves (${result.cleanCount} clean)',
+      for (final (i, s) in result.samples.indexed)
+        '  save ${i + 1}: build ${s.result[build]} ms (${s.load})'
+            '${s.contended ? ' CONTENDED' : ''}',
+    ].join('\n'),
+  );
+  return figures;
 }

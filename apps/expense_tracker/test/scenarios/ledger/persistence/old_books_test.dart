@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_draft.dart';
@@ -78,14 +79,14 @@ void main() {
         ) as Map<String, Object?>).map(
           (k, v) => MapEntry(k, [for (final s in v! as List) s as String]),
         );
-    // Through this version's own upgrade steps: a record whose shape
-    // changed since compares equal, and the kept file is never edited.
-    final expected = upgradeRecords(
-      written,
-      switch (written[recordVersionKey]) {
+    // Through this version's own upgrade steps, and book step 8's first
+    // months: a record whose shape changed since compares equal, and the
+    // kept file is never edited.
+    final expected = withFirstAskedMonths(
+      upgradeRecords(written, switch (written[recordVersionKey]) {
         [final v] => int.parse(v),
         _ => _recordVersionBefore[version]!,
-      },
+      }),
     );
 
     test('the book kept by $version opens with its password', () async {
@@ -98,6 +99,10 @@ void main() {
         codec: _codec(),
       ).unlockWithPassword(_password);
       addTearDown(open.close);
+      expect(canonicalRecords(bookRecords(await _load(open.store))), expected);
+      // Brought up to this version as it opened, and the same once read
+      // again from what the steps wrote.
+      expect(open.store.meta(EncryptedDatabase.bookVersionKey), bookVersion);
       expect(canonicalRecords(bookRecords(await _load(open.store))), expected);
     });
 
@@ -118,6 +123,8 @@ void main() {
         accept: SqlLedgerDataSource.check,
         onFile: (name, bytes) async => files[name] = bytes,
       );
+      expect(canonicalRecords(bookRecords(await _load(into))), expected);
+      expect(into.meta(EncryptedDatabase.bookVersionKey), bookVersion);
       expect(canonicalRecords(bookRecords(await _load(into))), expected);
       expect(files, {'r1.etr': _receipt});
     });
@@ -274,7 +281,7 @@ void _fill(Ledger live) {
     ..add(e('sell', 10, EntryType.sell, 33000, holding: '2330', shares: 50))
     ..add(e('div', 8, EntryType.dividend, 450, holding: '2330'))
     ..add(e('gone', 4, EntryType.expense, 80, category: '飲食'));
-  c.replaceGroup([
+  c.save([
     Entry(
       id: 'meal',
       date: ago(6),
@@ -294,8 +301,36 @@ void _fill(Ledger live) {
       category: '',
       group: 'g1',
     ),
-  ], const []);
+  ]);
   c.remove('gone');
+  // A split purchase and its refund, the refund in the trash (review 49
+  // 1): later versions bring it back with its share.
+  c.add(
+    Entry(
+      id: 'shoes',
+      date: ago(7),
+      type: EntryType.expense,
+      amount: 1000,
+      account: 'bank',
+      category: '飲食',
+      parts: const [('飲食', 600), ('居家', 400)],
+      tags: const ['家用'],
+    ),
+  );
+  c.add(
+    Entry(
+      id: 'shoes-back',
+      date: ago(6),
+      type: EntryType.income,
+      amount: 500,
+      account: 'bank',
+      category: '飲食',
+      parts: const [('飲食', 300), ('居家', 200)],
+      tags: const ['家用'],
+      refundOf: 'shoes',
+    ),
+  );
+  c.remove('shoes-back');
   live.budgetCommands
     ..setBudget(allSpending, 30000, warning: 90, carry: true)
     ..setBudget('飲食', 6000)

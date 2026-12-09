@@ -1,22 +1,28 @@
 import 'dart:async';
 
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/dialogs.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/display/shown.dart';
+
 import '../../../core/widgets/icons.dart';
 import '../../../core/widgets/shown_amounts.dart';
+import '../../../core/widgets/entry_tile.dart' show entrySpoken;
 import '../model/compose_form.dart';
 import '../model/entry_details.dart';
-import '../model/receipt_photos.dart';
+import 'receipt_images.dart';
 import 'compose_cards.dart';
-import 'receipt_square.dart';
 import 'compose_mode_look.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 /// The card on top of an entry looked at: in its colour with its mark,
 /// what kind it is ([mode]), what it is called ([title]), and its amount.
@@ -64,7 +70,7 @@ class EntryViewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SquareIcon(glyph, color, size: 52),
+              SquareIcon(glyph, color, size: IconTile.hero),
               const SizedBox(width: Space.s3),
               Expanded(
                 child: Column(
@@ -91,6 +97,11 @@ class EntryViewCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               '${entrySign(e.type)}${ledger.moneyIn(e.amount, currency)}',
+              semanticsLabel: entrySpoken(
+                e,
+                currency: currency,
+                hidden: ledger.amounts.hidden,
+              ),
               style: TextStyle(
                 fontSize: TextSize.big,
                 fontWeight: FontWeight.w800,
@@ -126,7 +137,7 @@ class EntryView extends StatelessWidget {
   final Entry entry;
   final ComposeMode mode;
   final List<(String, Color)> marks;
-  final ReceiptPhotos? photos;
+  final ReceiptImages? photos;
   final String? receipt;
 
   @override
@@ -136,12 +147,18 @@ class EntryView extends StatelessWidget {
     final photos = this.photos;
     final receipt = this.receipt;
     final cells = <Widget>[
-      for (final (label, value) in entryDetails(ledger.accounts, e, title))
+      for (final (label, value) in entryDetails(
+        ledger.accounts,
+        e,
+        title,
+        today: ledger.today,
+        shown: Shown(ledger.amounts.hidden),
+      ))
         ViewFieldTile(label: label, value: value),
       if (photos != null && receipt != null)
         TapArea(
           label: '查看收據',
-          onTap: () => unawaited(showReceipt(context, photos.image(receipt))),
+          onTap: () => unawaited(showImage(context, photos.image(receipt))),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(Radii.large),
             child: Image(

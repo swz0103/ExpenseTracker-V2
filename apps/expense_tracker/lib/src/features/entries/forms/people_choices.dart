@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/words/words.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 // The page of people a spending is paid for, opened from the entry form.
 
@@ -86,7 +90,9 @@ class _PeopleChoicesState extends State<PeopleChoices> {
                   )
                 : solidButton(widget.color, radius: Radii.large),
             child: Text(
-              _picked.isEmpty ? '不代墊' : '好了（${_picked.length} 人）',
+              _picked.isEmpty
+                  ? '不代墊'
+                  : '${Words.done}（${countOf(_picked.length, CountUnit.people)}）',
               style: const TextStyle(
                 fontSize: TextSize.title,
                 fontWeight: FontWeight.w700,

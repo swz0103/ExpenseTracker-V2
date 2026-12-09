@@ -3,6 +3,8 @@
 // archives it, across most of the ledger's category parts (ADR-0013).
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/validation_messages.dart'
+    show reservedCategoryWords;
 
 /// What the form of a category holds while it is filled in: a new one,
 /// or the changes to [initial]. The name is typed in a field the screen
@@ -62,14 +64,32 @@ final class CategoryForm {
       ledger != null && parents.isNotEmpty && children.isEmpty;
 
   /// Why [name] cannot be saved; null when it can. Categories are found
-  /// by name: two with one name would be one.
+  /// by name: two with one name would be one. The names the book keeps
+  /// for itself are refused as the book refuses them
+  /// (`CategoryReader.isNameFree`): 轉帳, 全部支出 and a name starting
+  /// with #, a tag's mark (review 43 7).
   String? problemOf(String name) {
-    final taken = ledger?.categories.all.any((c) => c.name == name) ?? false;
-    if (taken && name != initial.name) {
-      return '已經有「$name」這個分類，可以改用合併';
+    final trimmed = name.trim();
+    final book = ledger;
+    if (book == null || trimmed.isEmpty || trimmed == initial.name) {
+      return null;
     }
-    return null;
+    if (book.categories.all.any((c) => c.name == trimmed)) {
+      return '已經有「$trimmed」這個分類，可以改用合併';
+    }
+    if (book.categories.isNameFree(trimmed, except: initial.name)) {
+      return null;
+    }
+    return reservedCategoryWords(trimmed);
   }
+
+  /// Whether the form, its name typed as [name], differs from [initial]
+  /// (D83: leaving it then asks first).
+  bool changedFrom(String name) =>
+      name.trim() != initial.name ||
+      icon != initial.icon ||
+      color != initial.color ||
+      parent != initial.parent;
 
   /// The category as the form stands, named [name] (trimmed); null when
   /// it has no name.

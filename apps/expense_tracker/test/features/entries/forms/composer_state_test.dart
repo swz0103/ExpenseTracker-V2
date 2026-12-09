@@ -5,11 +5,12 @@
 library;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:expense_tracker/src/core/design_system/keys.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/formatting/words.dart';
+import 'package:design/keys.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -101,6 +102,27 @@ void main() {
       (EntryType.expense, 120, '購物休閒', 'cash'),
     );
     expect(outcomes.single!.$1, ComposeOutcome.saved);
+  });
+
+  testWidgets('F03: the untouched 0 waits in hint; a typed amount is not, '
+      'and is read out as spending', (tester) async {
+    await open(tester);
+    Color? colour(String figure) =>
+        tester.widget<Text>(find.text(figure)).style?.color;
+    // Nothing typed: the placeholder's grey (hint), in light and dark.
+    expect(colour('0'), AppColors.hint);
+    await amount(tester, '120');
+    expect(colour('−120'), isNot(AppColors.hint));
+    // Read as 金額, 支出 120 元: the direction in words, not the sign.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label == '金額' &&
+            w.properties.value == '支出 120 元',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a spending split over categories keeps each part', (
@@ -221,16 +243,15 @@ void main() {
     expect(outcomes.single!.$1, ComposeOutcome.saved);
   });
 
-  testWidgets('an entry looked at is deleted once agreed', (tester) async {
+  testWidgets('an entry looked at is deleted without asking: its note '
+      'offers 復原 (D82)', (tester) async {
     final lunch = ledger.entries.all.firstWhere(
       (e) => e.type == EntryType.expense,
     );
     await open(tester, entry: lunch);
     await tester.tap(find.byKey(Keys.discard));
     await tester.pumpAndSettle();
-    expect(find.text('刪除這一筆？'), findsOneWidget);
-    await tester.tap(find.byKey(Keys.confirm));
-    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.confirm), findsNothing);
     expect(outcomes.single!.$1, ComposeOutcome.deleted);
     expect(outcomes.single!.$2.id, lunch.id);
   });
@@ -296,7 +317,7 @@ void main() {
     final count = ledger.entries.length;
     final owed = ledger.balanceService.balance('lent');
     await open(tester);
-    await go(tester, ['代墊', '代墊朋友', '好了（1 人）']);
+    await go(tester, ['代墊', '代墊朋友', '${Words.done}（1 人）']);
     await amount(tester, '500');
     // Shared evenly, one's own half counted as spending.
     expect(find.text('記下支出'), findsOneWidget);
@@ -321,5 +342,109 @@ void main() {
     // It opens at all they owe.
     expect(ledger.balanceService.balance('lent'), 0);
     expect(owed, greaterThan(0));
+  });
+
+  testWidgets('D83: 取消 leaves an untouched form at once; one written in '
+      'asks 要捨棄修改嗎？ first, and 繼續編輯 keeps it', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(Keys.cancelEdit));
+    await tester.pumpAndSettle();
+    expect(find.text('要捨棄修改嗎？'), findsNothing);
+    expect(outcomes, [null]);
+
+    final count = ledger.entries.length;
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await amount(tester, '120');
+    await tester.tap(find.byKey(Keys.cancelEdit));
+    await tester.pumpAndSettle();
+    expect(find.text('要捨棄修改嗎？'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.confirmCancel));
+    await tester.pumpAndSettle();
+    // Still there, as written: saved as usual.
+    await save(tester);
+    expect(added(count).single.amount, 120);
+    expect(outcomes.last!.$1, ComposeOutcome.saved);
+  });
+
+  testWidgets('D83: back on a form written in asks, and 捨棄 drops it', (
+    tester,
+  ) async {
+    final count = ledger.entries.length;
+    await open(tester);
+    await amount(tester, '75');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('要捨棄修改嗎？'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    expect(find.byType(Composer), findsNothing);
+    expect(ledger.entries.length, count);
+    expect(outcomes, [null]);
+  });
+
+  testWidgets('R43 7: a new category the book refuses is not taken', (
+    tester,
+  ) async {
+    final names = ['#家用', '其他二'];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: Composer(
+            ledger: ledger,
+            type: EntryType.expense,
+            categoryEditor: (
+              context, {
+              required title,
+              required initial,
+              required colors,
+              ledger,
+            }) async => initial.copyWith(name: names.removeAt(0)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final state = tester.state<ComposerState>(find.byType(Composer));
+    expect(await state.newCategory(), isNull);
+    expect(ledger.categories.all.any((c) => c.name == '#家用'), isFalse);
+    expect(await state.newCategory(), '其他二');
+  });
+
+  testWidgets('R43 10: a refund opened again shows the refund form, no '
+      'category of its own', (tester) async {
+    final bought = ledger.entries.all.firstWhere(
+      (e) =>
+          e.type == EntryType.expense &&
+          e.parts.isEmpty &&
+          ledger.entryQueryService.refundable(e) > 50,
+    );
+    final refund = Entry(
+      id: 'back',
+      date: bought.date,
+      type: EntryType.income,
+      amount: 50,
+      account: bought.account,
+      category: bought.category,
+      tags: bought.tags,
+      refundOf: bought.id,
+    );
+    ledger.entryCommands.add(refund);
+    await open(tester, entry: refund);
+    await save(tester);
+    expect(find.text('編輯中'), findsOneWidget);
+    // As a new refund is written: 退款金額 and how much is left to give
+    // back, no category strip.
+    expect(find.bySemanticsLabel(RegExp('^退款金額')), findsWidgets);
+    expect(find.textContaining('最多可退'), findsOneWidget);
+    expect(find.text(bought.category), findsNothing);
+    await amount(tester, '40', label: '退款金額');
+    await save(tester);
+    final kept = ledger.entries.byId('back')!;
+    expect(
+      (kept.amount, kept.category, kept.refundOf),
+      (40, bought.category, bought.id),
+    );
   });
 }

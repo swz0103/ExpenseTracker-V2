@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
+import 'package:design/sizes.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/formatting/dates.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 export 'merchant_tag_pickers.dart';
 
@@ -42,7 +48,7 @@ class OriginalEntryTile extends StatelessWidget {
           RoundIcon(
             iconFor(category.icon),
             shownColor(Color(category.color)),
-            size: 36,
+            size: IconTile.row,
           ),
           const SizedBox(width: Space.s2),
           Expanded(
@@ -61,6 +67,11 @@ class OriginalEntryTile extends StatelessWidget {
           ),
           Text(
             '−${ledger.moneyIn(entry.amount, currency)}',
+            semanticsLabel: ledger.spoken(
+              entry.amount,
+              currency: currency,
+              sense: AmountSense.spending,
+            ),
             style: const TextStyle(
               fontSize: TextSize.title,
               fontWeight: FontWeight.w700,
@@ -74,7 +85,7 @@ class OriginalEntryTile extends StatelessWidget {
 }
 
 /// The kinds of entry along the top, sharing the width; the chosen one
-/// in ink over a thick line of its colour, the others faint over a thin
+/// in ink over a thick line of its colour, the others in hint over a thin
 /// one. [onReset] adds 重填 at the end, level with the words.
 class EntryTypeTabs extends StatelessWidget {
   const EntryTypeTabs({
@@ -121,7 +132,7 @@ class EntryTypeTabs extends StatelessWidget {
                   style: TextStyle(
                     fontSize: TextSize.title,
                     fontWeight: FontWeight.w700,
-                    color: i == selected ? AppColors.ink : AppColors.faint,
+                    color: i == selected ? AppColors.ink : AppColors.hint,
                   ),
                 ),
                 on: i == selected,
@@ -138,7 +149,7 @@ class EntryTypeTabs extends StatelessWidget {
                 icon: const GlyphIcon(
                   Glyph.reset,
                   size: 20,
-                  color: AppColors.faint,
+                  color: AppColors.hint,
                 ),
               ),
               on: false,
@@ -202,6 +213,7 @@ class AmountHero extends StatelessWidget {
     this.sub,
     this.under,
     this.empty = false,
+    this.spoken,
   });
 
   final String label;
@@ -209,9 +221,13 @@ class AmountHero extends StatelessWidget {
   final String value;
   final Color color;
 
-  /// Nothing typed yet: the 0 waits in the quiet colour of words still to
-  /// be filled in, so it is not read as an amount.
+  /// Nothing typed yet: the 0 waits in the grey of a placeholder (hint,
+  /// 4.5:1), as the unit beside it, not in the kind's colour of an amount.
   final bool empty;
+
+  /// What a screen reader says for [value] when it is an amount with a
+  /// sign: its direction in words (支出 200 元).
+  final String? spoken;
   final VoidCallback? onTap;
   final String? sub;
   final Widget? under;
@@ -232,10 +248,11 @@ class AmountHero extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: Space.s2),
           child: Text(
             unit,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: TextSize.title,
               fontWeight: FontWeight.w700,
-              color: AppColors.faint,
+              // Says what money the figure is in, so it reads at 4.5:1.
+              color: AppColors.hint,
             ),
           ),
         ),
@@ -265,7 +282,7 @@ class AmountHero extends StatelessWidget {
               child: Semantics(
                 button: tap != null,
                 label: label,
-                value: value,
+                value: spoken ?? value,
                 onTap: tap,
                 excludeSemantics: true,
                 child: GestureDetector(
@@ -410,7 +427,7 @@ class ChoiceStripItem extends StatelessWidget {
                 icon,
                 size: 22,
                 color: solid
-                    ? Colors.white
+                    ? wordsOn(color)
                     : picked
                     ? color
                     : AppColors.muted,

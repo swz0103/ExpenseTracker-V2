@@ -1,14 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
+import '../../../../design_system/display/status.dart';
+
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
+
+import 'package:design/theme.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/shown_amounts.dart';
-import '../../../core/formatting/dates.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/display/date.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 /// How tall a card of 我的帳戶 is when it lies in front, and how much of
 /// each card behind it shows.
@@ -20,12 +28,15 @@ const cardStripHeight = 60.0;
 (double, double) cardHeights(BuildContext context) {
   final grow = textGrowth(context) - 1;
   final more = grow > 0 ? grow : 0.0;
-  return (cardStripHeight + 26 * more, frontCardHeight + 80 * more);
+  return (cardStripHeight + 26 * more, frontCardHeight + 100 * more);
 }
 
 /// The kind of an account as its card writes it.
 String cardKindLabel(Account account) => switch (account.kind) {
-  AccountKind.bank => account.foreign ? '銀行 · ${account.currency}' : '銀行',
+  AccountKind.bank =>
+    account.foreign
+        ? '${Words.bankKind} · ${account.currency}'
+        : Words.bankKind,
   AccountKind.wallet => account.foreign ? '電子支付 · ${account.currency}' : '電子支付',
   AccountKind.cash => account.foreign ? '現金 · ${account.currency}' : '現金',
   AccountKind.card => '信用卡',
@@ -33,17 +44,10 @@ String cardKindLabel(Account account) => switch (account.kind) {
   AccountKind.receivable => Words.lend,
 };
 
-/// What [account] spent this month: everything that left it.
-int spentThisMonth(Ledger ledger, Account account) {
-  final today = ledger.today;
-  var out = 0;
-  for (final e in ledger.entries.inMonth(today.year, today.month)) {
-    if (e.account != account.id && e.to != account.id) continue;
-    final change = ledger.balanceService.effect(e, account.id);
-    if (change < 0) out -= change;
-  }
-  return out;
-}
+/// What [account] spent this month, as the reports count 支出: spending
+/// less refunds, with transfer fees; not money that only moved (D20).
+int spentThisMonth(Ledger ledger, Account account) => ledger.reportService
+    .expense(ledger.today.year, ledger.today.month, account: account.id);
 
 /// The face of an account's card: one tint, its own or its kind's, with the name,
 /// one large figure and one line under it. Behind the front card only
@@ -172,7 +176,10 @@ class AccountCard extends StatelessWidget {
         AccountKind.card => (
           '目前欠款',
           ledger.money(-shown),
-          account.dueDay == null ? '' : '每月 ${account.dueDay} 日繳款',
+          // The card's schedule, as its page and statement read it.
+          account.dueDay == null
+              ? ''
+              : '每月 ${ledger.billing.billingDays(account).due} 日繳款',
         ),
         AccountKind.loan => ('尚欠', ledger.money(-shown), ''),
         _ => ('餘額', ledger.moneyIn(shown, account.currency), ''),
@@ -185,7 +192,10 @@ class AccountCard extends StatelessWidget {
         return (
           '本期應繳',
           ledger.money(ledger.statementService.statementDue(account)),
-          '${formatMd(due)} 繳款',
+          cardBillWords(
+            ledger.statementService.billStatus(account),
+            postponed: postponedTo(due, payByOf(due)),
+          ),
         );
       case AccountKind.loan:
         return ('尚欠', ledger.money(-balance), '');
@@ -223,39 +233,72 @@ class _Figure extends StatelessWidget {
   final String figure;
   final String note;
 
+  static const _figureStyle = TextStyle(
+    fontSize: TextSize.figure,
+    fontWeight: FontWeight.w700,
+    height: 1.15,
+  );
+
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    if (note.isEmpty) return _labelled();
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The room the figure has beside the note, as the row gives it.
+        final noteRoom = math.min(
+          wordsWidth(context, note, mutedSmall) + Space.s2,
+          box.maxWidth / 2,
+        );
+        if (wordsWidth(context, figure, _figureStyle) <=
+            box.maxWidth - noteRoom) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(label, style: mutedSmall),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  figure,
-                  style: const TextStyle(
-                    fontSize: TextSize.figure,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
+              Expanded(child: _labelled()),
+              // A long note, such as a bill's moved due day and days
+              // left, wraps beside the figure rather than running off the
+              // card.
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: Space.s2,
+                    bottom: Space.s1,
+                  ),
+                  child: Text(
+                    note,
+                    style: mutedSmall,
+                    textAlign: TextAlign.end,
                   ),
                 ),
               ),
             ],
-          ),
-        ),
-        if (note.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(left: Space.s2, bottom: Space.s1),
-            child: Text(note, style: mutedSmall),
-          ),
-      ],
+          );
+        }
+        // A figure too wide to share its line, as a large book's nine
+        // digits with large text: the note goes under it (R111-4).
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _labelled(),
+            Text(note, style: mutedSmall, textAlign: TextAlign.end),
+          ],
+        );
+      },
     );
   }
+
+  /// [label] over the large [figure].
+  Widget _labelled() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: mutedSmall),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(figure, style: _figureStyle),
+      ),
+    ],
+  );
 }
 
 /// A card's shadow in the stack: a soft one above, where the card behind

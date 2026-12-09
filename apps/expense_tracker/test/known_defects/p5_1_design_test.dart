@@ -1,10 +1,8 @@
 // Work package 5.1: words that can be pressed read clearly.
-import 'package:expense_tracker/src/core/design_system/components.dart';
+import 'package:design/components.dart';
 import 'package:expense_tracker/src/features/entries/forms/compose_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'known_defect.dart';
 
 void main() {
   testWidgets('DSN-01: the 收入 and 轉帳 tabs of 記一筆 read at 4.5:1 on white', (
@@ -30,5 +28,5 @@ void main() {
         reason: '$label tab',
       );
     }
-  }, skip: knownDefect('DSN-01', '5.1') != null);
+  });
 }

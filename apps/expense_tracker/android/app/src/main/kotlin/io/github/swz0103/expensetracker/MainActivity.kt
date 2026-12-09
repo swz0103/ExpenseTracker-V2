@@ -3,9 +3,9 @@ package io.github.swz0103.expensetracker
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,14 +15,17 @@ import io.flutter.plugin.common.MethodChannel
  * (lib/src/app/android/), one [ChannelHandler] per concern: the Keystore
  * key for fingerprint unlock, receipt photos, files and the save and open
  * dialogs, the calendar, notifications and Google Drive. This class keeps
- * only what belongs to the activity itself: hiding the screen (from
- * screenshots when asked, and always from the recent apps list), and the
- * shortcuts, widget and notifications that open the composer.
+ * only what belongs to the activity itself: keeping the screen out of the
+ * recent apps list, and out of screenshots until the app says otherwise
+ * ([LockHandler]), and the shortcuts, widget and notifications that open
+ * the composer. Those only hand the app what was asked for (`quick`): the
+ * app's lock gate decides when the composer may open.
  */
 class MainActivity : FlutterFragmentActivity() {
     // Made with the activity: each registers its activity results now.
     private val handlers: List<ChannelHandler> = listOf(
         KeystoreHandler(this),
+        LockHandler(this),
         PhotosHandler(this),
         FilesHandler(this),
         CalendarHandler(this),
@@ -32,9 +35,11 @@ class MainActivity : FlutterFragmentActivity() {
         FolderHandler(this),
         BackupsHandler(this),
         WidgetsHandler(this),
-        UpdateHandler(this),
+        // The installer for a downloaded update: the sideload build only.
+        *SelfUpdate.handlers(this).toTypedArray(),
         ScanHandler(this),
         HapticsHandler(this),
+        ClipboardHandler(this),
     )
     private var channel: MethodChannel? = null
 
@@ -67,10 +72,14 @@ class MainActivity : FlutterFragmentActivity() {
         // Set before the engine is configured (during super.onCreate).
         restored = savedInstanceState != null
         super.onCreate(savedInstanceState)
-        // Looks for a newer version once a day while 自動檢查新版本 is on.
-        UpdateWorker.schedule(applicationContext)
-        // Keeps the exchanges' closes on the phone before 投資 is opened.
-        MarketWorker.schedule(applicationContext)
+        // Out of screenshots and recordings from the first frame: the app
+        // opens on its lock screen, and says so itself once it runs
+        // (`secureScreen`, LockHandler), lifting it over an open ledger
+        // unless 禁止截圖 is on.
+        LockWindow.secure(window, LockWindow.wanted(null))
+        // Sideload build: looks for a newer version once a day while
+        // 自動檢查新版本 is on. Play build: nothing.
+        SelfUpdate.start(applicationContext)
         // Android 13 and later show no picture of the app in the recent
         // apps list, so the app needs no cover of its own (privacy_cover.dart)
         // and a screenshot or the notification shade leaves it as it is.
@@ -114,14 +123,6 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "hidesRecents" ->
                     result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                "secureScreen" -> {
-                    if (call.argument<Boolean>("on") == true) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
-                    result.success(null)
-                }
                 else -> if (handlers.none { it.handle(call, result) }) result.notImplemented()
             }
         }
@@ -138,10 +139,14 @@ class MainActivity : FlutterFragmentActivity() {
          * Opens the app, and the composer when [quick] names one (`expense`,
          * `income`); [code] keeps each one's PendingIntent apart.
          */
-        fun opening(context: Context, quick: String, code: Int): PendingIntent {
+        fun opening(context: Context, quick: String, code: Int, data: String? = null): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             if (quick.isNotEmpty()) intent.putExtra(EXTRA_QUICK, quick)
+            // Only tells this PendingIntent from another under the same
+            // [code] ([ReminderAlarms.alertUri]); the app takes no links
+            // (flutter_deeplinking_enabled is off in the manifest).
+            if (data != null) intent.data = Uri.parse(data)
             return PendingIntent.getActivity(
                 context,
                 code,

@@ -1,15 +1,21 @@
 import 'dart:async';
 
-import '../design_system/theme.dart';
+import 'package:design/sizes.dart';
+import 'package:design/theme.dart';
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../design_system/glyphs.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../design_system/motion.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/components/buttons.dart';
+import 'package:design/keys.dart';
+
+import '../messages/flow_messages.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/motion.dart';
 
 /// One stop of a [Tour]: the place it lights and what it says there.
 final class TourStop {
@@ -222,6 +228,26 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
             child: CustomPaint(painter: _Dim(light, moving ? 0 : _ring.value)),
           ),
         ),
+        // A way out in sight at every stop, not only a tap on the dim
+        // (D85).
+        Positioned(
+          top: 0,
+          right: 0,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.s2),
+              child: TextButton(
+                key: Keys.skipTour,
+                onPressed: () => unawaited(_finish()),
+                style: wordButton(
+                  AppColors.tourPaper,
+                  minimumSize: const Size(Controls.wordWidth, Space.target),
+                ),
+                child: const Text(FlowWords.skipTour),
+              ),
+            ),
+          ),
+        ),
         if (_shown)
           _placed(
             cardAt,
@@ -401,11 +427,14 @@ class _Card extends StatelessWidget {
                 ? const Icon(
                     Icons.check_rounded,
                     size: 24,
+                    // Exception to words on a fill: the tour's own accent,
+                    // light on both themes.
                     color: AppColors.onSolid,
                   )
                 : const GlyphIcon(
                     Glyph.arrow,
                     size: 21,
+                    // Exception to words on a fill: the tour's own accent.
                     color: AppColors.onSolid,
                   ),
           ),

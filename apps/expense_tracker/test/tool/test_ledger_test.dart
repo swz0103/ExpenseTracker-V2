@@ -3,20 +3,21 @@ import 'dart:io';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
-import 'package:expense_tracker/src/features/import_export/model/import_export.dart';
+import 'package:expense_tracker/src/app/ledger_import_reads.dart';
+import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
+import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
+import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
-import 'package:expense_tracker/src/features/import_export/ui/import_page.dart'
-    show importBookOf;
 
 /// The test backup people restore to try the app with real-looking data:
 /// the five years of tool/test_ledger.py imported as its CSV would be, on
 /// accounts set up first (cards with their days and limits, the foreign
 /// accounts, the car loan), with budgets and recurring items added and the
 /// old salary account archived; kept as a backup that opens with
-/// `password`. Every line must import. With
+/// `password` (its backup passphrase). Every line must import. With
 /// TEST_BACKUP_OUT set, as the APK build does, the backup is copied
 /// there to be published beside the APK.
 void main() {
@@ -58,6 +59,9 @@ void main() {
     expect(ledger.problem.value, isNull);
 
     final backupManager = EncryptedBackupManager(startup, vault);
+    // Backups carry no app password: the same words open it as its
+    // backup passphrase.
+    await backupManager.setBackupPassphrase(password);
     final backup = await backupManager.backUp();
     await backupManager.lock();
 
@@ -78,7 +82,7 @@ void main() {
 /// The accounts the CSV needs more than a name for, made before it is
 /// read so its lines land on them.
 void _setUp(Ledger ledger) {
-  Account made(
+  (Account, LoanTerms?) made(
     String name,
     AccountKind kind, {
     int opening = 0,
@@ -88,17 +92,19 @@ void _setUp(Ledger ledger) {
     String currency = homeCode,
     int? principal,
     LoanTerms? loan,
-  }) => Account(
-    ledger.newId(),
-    name,
-    kind,
-    opening,
-    closingDay: closingDay,
-    dueDay: dueDay,
-    limit: limit,
-    currency: currency,
-    principal: principal,
-    loan: loan,
+  }) => (
+    Account(
+      ledger.newId(),
+      name,
+      kind,
+      opening,
+      closingDay: closingDay,
+      dueDay: dueDay,
+      limit: limit,
+      currency: currency,
+      principal: principal,
+    ),
+    loan,
   );
   for (final account in [
     made('國泰信用卡', AccountKind.card, closingDay: 5, dueDay: 20, limit: 150000),
@@ -115,7 +121,7 @@ void _setUp(Ledger ledger) {
       loan: const LoanTerms(rate: 260, months: 84, repay: LoanRepay.even),
     ),
   ]) {
-    ledger.accountCommands.addAccount(account);
+    ledger.accountCommands.addAccount(account.$1, loan: account.$2);
   }
 }
 

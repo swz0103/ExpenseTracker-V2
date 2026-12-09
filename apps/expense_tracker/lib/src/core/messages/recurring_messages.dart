@@ -1,5 +1,11 @@
 import '../ledger/ledger.dart';
-import '../formatting/dates.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart';
+import 'package:design/words/status_words.dart' show StatusWords;
+
+import 'amount_messages.dart' show boardTooOldWords;
+import 'validation_messages.dart';
 
 /// The unit as it follows a count: 「天」「週」「個月」「年」.
 String repeatUnitLabel(RepeatUnit unit) => switch (unit) {
@@ -9,18 +15,72 @@ String repeatUnitLabel(RepeatUnit unit) => switch (unit) {
   RepeatUnit.year => '年',
 };
 
-/// How often [item] comes round: 「每月 5 日」「每 2 週 週五」「每年 3/15」.
-String rhythmOf(Recurring item) {
-  final first = item.start;
-  final every = item.every;
-  final n = every == 1 ? '' : ' $every ';
-  final weekday = first == null ? '' : ' ${formatE(first)}';
-  final date = first == null ? '' : ' ${formatMd(first)}';
-  return switch (item.unit) {
-    RepeatUnit.day => '每$n天',
-    RepeatUnit.week => '每$n週$weekday',
-    RepeatUnit.month =>
-      '每$n${every == 1 ? '月' : '個月'} ${first?.day ?? item.day} 日',
-    RepeatUnit.year => '每$n年$date',
-  };
+/// A confirmation from a notification that the ledger refused to book:
+/// 「房租」10/5 沒有入帳：還沒有匯率，請輸入折合台幣的金額.
+String inboxRefused(String name, String day, RecordIssue issue) =>
+    '「$name」$day 沒有入帳：${validationMessage(issue)}';
+
+/// One item an automatic booking left (D61, R5): 「Netflix」4 期
+/// （4/15–7/15）, or why it was not booked by itself. Told on [today], a
+/// day of another year is written with its year (R95-3): 「房租」12 期
+/// （2025/12/15–11/15）.
+String heldLine(HeldBooking held, {DateTime? today}) {
+  final name = held.item.name;
+  String on(DateTime d) =>
+      today == null ? formatMd(d) : formatDay(d, today: today);
+  final first = on(held.days.first);
+  if (held.closed) return '「$name」的帳戶已封存，$first 起沒有自動入帳';
+  if (held.refusal case final refusal?) {
+    final why = validationMessage(refusal);
+    return held.boardTooOld
+        ? '「$name」$first 沒有自動入帳：$why（$boardTooOldWords）'
+        : '「$name」$first 沒有自動入帳：$why';
+  }
+  final count = held.days.length;
+  return count == 1
+      ? '「$name」$first'
+      : '「$name」$count 期（$first–${on(held.days.last)}）';
 }
+
+/// The question asked before booking what was left to confirm (D61).
+const heldTitle = '有定期交易多期尚未入帳';
+
+/// What [heldTitle] asks about, one line an item; at most
+/// [RecurringCommands.bookedAtOnce] days of an item are booked at once,
+/// which it says when an item has more (R95-4).
+String heldBody(List<HeldBooking> held, {DateTime? today}) => [
+  for (final h in held) heldLine(h, today: today),
+  '確認後各期記在自己的日期；不確認的話，可到「定期交易」逐期入帳',
+  if (held.any((h) => h.days.length > RecurringCommands.bookedAtOnce))
+    heldCapWords,
+].join('\n');
+
+/// Under [heldBody] when an item has more days than are booked at once.
+const heldCapWords = '每項一次最多記 ${RecurringCommands.bookedAtOnce} 期，其餘的下次開啟時再問';
+
+/// The yes of [heldTitle].
+const heldConfirm = '全部入帳';
+
+/// The other answer of [heldTitle]: let every day it asks about go
+/// (R95-4), each one brought back on the calendar if wanted.
+const heldSkipAll = '全部略過';
+
+/// What 全部略過 did: 已略過 488 期，可在月曆上恢復.
+String heldSkipped(int count) => '${StatusWords.skipped} $count 期，可在月曆上恢復';
+
+/// What was booked by itself as the ledger opened or came back.
+String autoBooked(int count) =>
+    '已自動記下 ${countOf(count, CountUnit.entries)}定期交易';
+
+/// What was booked once the person confirmed: 已記下 3 筆定期交易, or
+/// that none was; the days among them that could not be booked (no rate
+/// for the day, R103-6), and how many days are left for the next time
+/// when not all were (R95-4).
+String heldBooked(int count, {int left = 0, int refused = 0}) => [
+  count == 0 ? '沒有記下定期交易' : '已記下 ${countOf(count, CountUnit.entries)}定期交易',
+  if (refused > 0) '$refused 期無法記下',
+  if (left > 0) '還有 $left 期下次開啟時再問',
+].join('，');
+
+/// What could not be booked by itself, told once.
+const heldRefusedTitle = '定期交易未自動入帳';

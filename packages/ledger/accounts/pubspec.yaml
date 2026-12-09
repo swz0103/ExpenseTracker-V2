@@ -1,0 +1,16 @@
+name: ledger_accounts
+description: "What an account is: the record the app keeps for each account, shared with the modules (D142), and the category entries are kept under, with a new book's starter categories. A loan's terms are not on an account; the loans module keeps them by account id."
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  core:
+    path: ../../core
+  domain:
+    path: ../../domain
+  ledger_entries:
+    path: ../entries
+dev_dependencies:
+  lints: ^6.1.0
+  test: 1.33.0

@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/formatting/figures.dart';
-import '../../../core/design_system/glyphs.dart';
+import 'package:design/sizes.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/glyphs.dart';
+
 import '../../../core/widgets/icons.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 
 // The cards of the entry form's fields: a split's bar, a choice and the
@@ -46,7 +52,9 @@ class AllocationBar extends StatelessWidget {
                         vertical: Space.s2,
                       ),
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 44),
+                        constraints: const BoxConstraints(
+                          minHeight: Space.target,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -107,51 +115,54 @@ class PickCard extends StatelessWidget {
   final Glyph icon;
   final String label;
   final String value;
-  final VoidCallback onTap;
+
+  /// What pressing it does; none while the entry is only looked at, when
+  /// it is read out as its words, not as a button that cannot be pressed.
+  final VoidCallback? onTap;
   final Color valueColor;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    return ReadAsButton(
-      label: '$label：$value',
-      onTap: onTap,
-      child: Material(
-        color: AppColors.group,
+    final card = Material(
+      color: AppColors.group,
+      borderRadius: radius,
+      child: InkWell(
         borderRadius: radius,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.s3,
-                vertical: Space.s2,
-              ),
-              child: Row(
-                children: [
-                  SquareIcon(icon, AppColors.accent, size: 30),
-                  const SizedBox(width: Space.s2),
-                  Expanded(
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: TextSize.title,
-                        fontWeight: FontWeight.w700,
-                        color: valueColor,
-                      ),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Controls.tall),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s3,
+              vertical: Space.s2,
+            ),
+            child: Row(
+              children: [
+                SquareIcon(icon, AppColors.accent, size: IconTile.small),
+                const SizedBox(width: Space.s2),
+                Expanded(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: TextSize.title,
+                      fontWeight: FontWeight.w700,
+                      color: valueColor,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
+    final said = '$label：$value';
+    return onTap == null
+        ? Semantics(label: said, excludeSemantics: true, child: card)
+        : ReadAsButton(label: said, onTap: onTap, child: card);
   }
 }
 
@@ -191,7 +202,7 @@ class TransferEndCard extends StatelessWidget {
           borderRadius: radius,
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
+            constraints: const BoxConstraints(minHeight: Controls.tall),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 end ? Space.s6 : Space.s3,

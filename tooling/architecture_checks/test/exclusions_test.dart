@@ -14,8 +14,18 @@ void main() {
   /// Excluded path (from the repository root) → (workflow, words of the
   /// step that covers it), or null with the reason in a comment.
   const guards = <String, (String, String)?>{
-    // What the build writes; never written by hand.
+    // What the build writes; never written by hand (flutter pub get adds
+    // the line to a Flutter package's options).
     'apps/expense_tracker/build/**': null,
+    'packages/shell/build/**': null,
+    'packages/design/build/**': null,
+    'modules/loans/build/**': null,
+    'modules/reports/build/**': null,
+    'modules/budgets/build/**': null,
+    'modules/import_export/build/**': null,
+    'modules/recurring/build/**': null,
+    'modules/cards/build/**': null,
+    'modules/investments/build/**': null,
     'apps/expense_tracker/web/**': ('web-preview.yml', 'flutter build web'),
     'apps/expense_tracker/integration_test/**': (
       'integration-validation.yml',
@@ -27,7 +37,7 @@ void main() {
     ),
     'apps/expense_tracker/android/**': (
       'android.yml',
-      ':app:testDebugUnitTest',
+      ':app:testSideloadDebugUnitTest',
     ),
   };
 

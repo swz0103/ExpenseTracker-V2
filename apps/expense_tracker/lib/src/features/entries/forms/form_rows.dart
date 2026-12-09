@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/formatting/figures.dart';
+
+import 'package:design/glyphs.dart';
+import 'package:design/design_system.dart';
+import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
+
 import '../../../core/widgets/icons.dart';
 import '../model/compose_form.dart';
 import 'choice_strip.dart';
 import 'compose_actions.dart';
 import 'compose_chips.dart';
 import 'compose_widgets.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 /// 常用 under the amount of a new entry: a spending or income used often,
 /// or a transfer, to start from with one tap.
@@ -22,6 +26,9 @@ final class UsualFields {
   final ComposeActions _a;
 
   ComposeForm get _f => _a.form;
+
+  /// The 常用 chips' amounts, dots while 隱藏金額 is on (review 65).
+  Shown get _shown => Shown(_f.ledger.amounts.hidden);
 
   /// 常用: spending or income recorded alike again and again, each a tap
   /// away from a filled form, and, for spending, 掃發票 to fill it from a
@@ -53,7 +60,9 @@ final class UsualFields {
         UsualChip(
           icon: iconFor(category.icon),
           name: e.merchant.isEmpty ? e.category : e.merchant,
-          amount: groupDigits(e.amount),
+          amount: _shown.orDots(
+            amountIn(e.amount, _f.ledger.account(e.account).currency),
+          ),
           onTap: () => _a.update(() => _f.startFrom(e)),
         ),
     ]);
@@ -72,7 +81,9 @@ final class UsualFields {
           name:
               '${_f.ledger.account(e.account).name}→'
               '${_f.ledger.account(e.to ?? e.account).name}',
-          amount: groupDigits(e.amount),
+          amount: _shown.orDots(
+            amountIn(e.amount, _f.ledger.account(e.account).currency),
+          ),
           onTap: () => _a.update(() => _f.startTransferFrom(e)),
         ),
     ]);
@@ -88,30 +99,30 @@ final class CurrencyFields {
 
   ComposeForm get _f => _a.form;
 
-  /// The worth in NT$ of a foreign amount, at today's rate until typed.
+  /// The worth in NT$ of a foreign amount, at the rate of its day until
+  /// typed (D58).
   Widget home() {
     final value = _f.homeValue;
-    final rate = _f.ledger.marketData.rates[_f.currency];
     return Padding(
       padding: const EdgeInsets.only(top: Space.s2),
       child: FigureCard(
         color: _a.color,
         icon: Glyph.coins,
-        label: '折合台幣',
+        label: Words.homeWorth,
         value: value == null ? '請輸入' : groupDigits(value),
         valueColor: value == null ? AppColors.hint : AppColors.ink,
         size: TextSize.body,
-        sub: _f.home != null || rate == null ? null : '臺銀即期買入 $rate',
+        sub: _f.homeRateLine,
         onTap: () async {
-          final typed = await _a.ask('折合台幣', value ?? 0);
+          final typed = await _a.ask(Words.homeWorth, value ?? 0);
           if (typed != null) _a.update(() => _f.home = typed);
         },
       ),
     );
   }
 
-  /// What a transfer between currencies delivers, at today's rates until
-  /// typed.
+  /// What a transfer between currencies delivers, at the rates of its day
+  /// until typed, with the rate said ([RefundFields.receivedRateLine]).
   Widget received() {
     final value = _f.receivedValue;
     return Padding(
@@ -123,7 +134,7 @@ final class CurrencyFields {
         value: value == null ? '請輸入' : amountIn(value, _f.toCurrency),
         valueColor: value == null ? AppColors.hint : AppColors.ink,
         size: TextSize.body,
-        sub: _f.received == null && value != null ? '依臺銀即期匯率換算' : null,
+        sub: _f.receivedRateLine,
         onTap: () async {
           final typed = await _a.ask('轉入金額', value ?? 0, unit: _f.toCurrency);
           if (typed != null) _a.update(() => _f.received = typed);

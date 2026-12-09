@@ -15,10 +15,38 @@ dependencies:
     sdk: flutter
   core:
     path: ../../packages/core
+  design:
+    path: ../../packages/design
   domain:
     path: ../../packages/domain
+  kernel:
+    path: ../../packages/kernel
+  ledger_accounts:
+    path: ../../packages/ledger/accounts
+  ledger_entries:
+    path: ../../packages/ledger/entries
+  ledger_budgets:
+    path: ../../modules/budgets
+  ledger_import_export:
+    path: ../../modules/import_export
+  ledger_loans:
+    path: ../../modules/loans
+  ledger_recurring:
+    path: ../../modules/recurring
+  ledger_cards:
+    path: ../../modules/cards
+  ledger_investments:
+    path: ../../modules/investments
+  ledger_reports:
+    path: ../../modules/reports
+  ledger_postings:
+    path: ../../packages/ledger/postings
+  ledger_trade_costs:
+    path: ../../packages/ledger/trade_costs
   market:
     path: ../../infrastructure/market
+  shell:
+    path: ../../packages/shell
   storage:
     path: ../../infrastructure/storage
   vault:
@@ -36,6 +64,10 @@ hooks:
 
 flutter:
   uses-material-design: true
+  # Android has two flavors (android/app/build.gradle.kts): `sideload`, the
+  # one published on GitHub Releases, and `play`, which cannot update
+  # itself. Without --flavor the sideload one is built and run.
+  default-flavor: sideload
   fonts:
     # Nunito for numbers and Latin text, Noto Sans TC (Adobe's Source
     # Han Sans, Traditional Chinese) for Chinese; both under the SIL

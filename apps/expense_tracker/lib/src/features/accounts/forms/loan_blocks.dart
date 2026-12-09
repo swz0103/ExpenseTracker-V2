@@ -1,9 +1,22 @@
-part of 'account_editor.dart';
+import 'package:flutter/material.dart';
+
+import 'package:design/glyphs.dart';
+
+import '../../../core/widgets/icons.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
+import '../../../core/ledger/ledger.dart';
+
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 
 /// An account the loan is paid from or went into, as a block: its mark
 /// and name, or what having none means.
-class _AccountBlock extends StatelessWidget {
-  const _AccountBlock({
+class AccountBlock extends StatelessWidget {
+  const AccountBlock({
+    super.key,
     required this.label,
     required this.account,
     required this.empty,

@@ -1,16 +1,27 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/design_system/theme.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
-import 'package:expense_tracker/src/features/settings/model/platform_services.dart';
+import 'package:design/theme.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
+import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
+import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'built_places.dart';
+import 'fake_calendar.dart';
+import 'large_book.dart';
+import 'place.dart';
+import 'review_book.dart';
+
+export 'place.dart';
 
 /// Every page of the app and how to reach it, for the layout check
 /// (layout_*_test.dart) and the screenshots (tool/screenshots).
@@ -65,6 +76,7 @@ const places = <(String, List<String>)>[
   ('管理固定項目', ['更多', '定期交易', '~管理']),
   ('編輯定期交易', ['更多', '定期交易', '~管理', 'Netflix']),
   ('定期交易 重複', ['更多', '定期交易', '~管理', 'Netflix', '^每月 5 日']),
+  ('定期交易 重複 每週', ['更多', '定期交易', '~管理', 'Netflix', '^每月 5 日', '每週']),
   ('定期交易 其他設定', ['更多', '定期交易', '~管理', 'Netflix', '其他設定']),
   ('訂閱與固定支出', ['更多', '定期交易', '固定支出/年 ›']),
   ('分類', ['更多', '分類']),
@@ -105,6 +117,78 @@ const places = <(String, List<String>)>[
   ('記一筆 計算機', ['~記一筆', '~金額']),
 ];
 
+/// More places, reached on [reviewLedger] with a password, a fingerprint,
+/// a phone with a calendar to link: what the demo ledger has none of.
+const reviewPaths = <(String, List<String>)>[
+  ('紀錄 預定與退款', ['紀錄']),
+  ('檢視預定', ['紀錄', '朋友聚餐訂位']),
+  ('檢視退款', ['紀錄', '退款']),
+  ('預算 預估', ['更多', '預算管理']),
+  ('信用卡 順延', ['帳戶', '國慶信用卡']),
+  ('券商帳戶', ['帳戶', '永豐證券']),
+  ('編輯券商帳戶', ['帳戶', '永豐證券', '編輯']),
+  ('記一筆 買進', ['~記一筆', '^投資']),
+  ('設定 通知與提醒', ['更多', '設定', '通知與提醒']),
+  ('設定 安全', ['更多', '設定', '安全']),
+];
+
+/// [reviewPaths] on [reviewLedger], with its keys and calendar.
+final reviewPlaces = reviewPlacesOn(reviewLedger);
+
+/// [reviewPaths] on [book] (a [reviewLedger], as is or with more on it),
+/// with the review book's keys and calendar; each name starts with
+/// `review: `.
+List<Place> reviewPlacesOn(Ledger Function() book) => [
+  for (final (name, taps) in reviewPaths)
+    Place('review: $name', (tester, look) async {
+      final dir = Directory.systemTemp.createTempSync('places-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await show(
+        tester,
+        look.width,
+        look.text,
+        height: look.height,
+        still: look.still,
+        scaler: look.scaler,
+        book: book(),
+        keys: ReviewKeys(),
+        calendar: CalendarSync(FakeCalendars(), dir),
+      );
+      await go(tester, taps);
+    }),
+];
+
+/// The paths of [places] on [book], the demo ledger unless given.
+List<Place> placesOn([Ledger Function()? book]) => [
+  for (final (name, taps) in places)
+    Place(name, (tester, look) async {
+      await show(
+        tester,
+        look.width,
+        look.text,
+        height: look.height,
+        still: look.still,
+        scaler: look.scaler,
+        book: book?.call(),
+      );
+      await go(tester, taps);
+    }),
+];
+
+/// Every place, to check: the paths of [places] on the demo ledger, the
+/// paths of [reviewPaths] on [reviewLedger], and what is built where it
+/// stands ([builtPlaces]).
+final allPlaces = <Place>[...placesOn(), ...reviewPlaces, ...builtPlaces];
+
+/// The paths of [places] and [reviewPaths] again, on their books with
+/// figures of eight and nine digits and a long category name added
+/// ([withLarge]): what a large book shows on every page that shows the
+/// book.
+final largePlaces = <Place>[
+  ...placesOn(largeLedger),
+  ...reviewPlacesOn(() => withLarge(reviewLedger())),
+];
+
 /// The demo ledger's app, [width] wide and [height] high, with the text
 /// at [text], and motion turned off when [still]; [key] wraps it, such as
 /// to take a picture of it.
@@ -117,8 +201,10 @@ Future<void> show(
   Ledger? book,
   bool still = false,
   TextScaler? scaler,
+  BackupManager? keys,
+  CalendarSync? calendar,
 }) async {
-  final preferences = Preferences();
+  final preferences = SavedChoices();
   final ledger = book ?? demoLedger();
   final stand = previewServices(preferences, ledger: () => ledger);
   tester.view.physicalSize = Size(width, height);
@@ -148,7 +234,8 @@ Future<void> show(
             notifier: stand.notifier,
             privacy: stand.privacy,
             market: stand.market,
-            backupManager: stand.backupManager,
+            backupManager: keys ?? stand.backupManager,
+            calendar: calendar,
           ),
         ),
       ),
@@ -163,10 +250,18 @@ Future<void> show(
 /// fails here. `@` before the words is the same, kept for paths written
 /// so; `~` presses a button by its tooltip instead; `^` takes the last
 /// one found, as a sheet over a page that holds the same words.
-Future<void> go(WidgetTester tester, List<String> taps) async {
+///
+/// With [scroll], a step not on the screen is scrolled to, down the page
+/// on top, as a screen reader user swipes on: on a large book a demo
+/// entry or merchant lies below the first screen of many.
+Future<void> go(
+  WidgetTester tester,
+  List<String> taps, {
+  bool scroll = false,
+}) async {
   final semantics = tester.ensureSemantics();
   try {
-    await _go(tester, taps);
+    await _go(tester, taps, scroll: scroll);
   } finally {
     semantics.dispose();
   }
@@ -198,7 +293,11 @@ SemanticsNode? _named(String words, {required bool last}) {
   return null;
 }
 
-Future<void> _go(WidgetTester tester, List<String> taps) async {
+Future<void> _go(
+  WidgetTester tester,
+  List<String> taps, {
+  required bool scroll,
+}) async {
   for (final step in taps) {
     final last = step.startsWith('^');
     final words = last ? step.substring(1) : step;
@@ -210,10 +309,38 @@ Future<void> _go(WidgetTester tester, List<String> taps) async {
       await tester.tap(button.first, warnIfMissed: false);
     } else {
       final read = words.startsWith('@') ? words.substring(1) : words;
-      final node = _named(read, last: last);
+      var node = _named(read, last: last);
+      while (node == null && scroll && await _scrollOn(tester)) {
+        node = _named(read, last: last);
+      }
       expect(node, isNotNull, reason: 'no 「$read」 a screen reader can press');
       tester.semantics.tap(find.semantics.byPredicate((n) => n == node));
     }
     await tester.pumpAndSettle();
   }
+}
+
+/// Scrolls the page on top down by most of a screen; false when it is
+/// at its end already, or has nothing to scroll.
+Future<bool> _scrollOn(WidgetTester tester) async {
+  for (final element in find.byType(Scrollable).evaluate()) {
+    final route = ModalRoute.of(element);
+    if (route != null && !route.isCurrent) continue;
+    final state = (element as StatefulElement).state as ScrollableState;
+    final position = state.position;
+    if (axisDirectionToAxis(state.axisDirection) != Axis.vertical ||
+        position.maxScrollExtent <= 0) {
+      continue;
+    }
+    if (position.pixels >= position.maxScrollExtent) return false;
+    position.jumpTo(
+      math.min(
+        position.pixels + position.viewportDimension * 0.8,
+        position.maxScrollExtent,
+      ),
+    );
+    await tester.pumpAndSettle();
+    return true;
+  }
+  return false;
 }

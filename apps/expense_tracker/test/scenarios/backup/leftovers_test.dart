@@ -74,4 +74,23 @@ void main() {
     // No folder yet: nothing to do.
     await sweepReceipts(Directory('${files.path}/none'), const {});
   });
+
+  test('review 49 3: a copy cut short in before-restore/ is cleared at start, '
+      'a whole one kept', () async {
+    final files = Directory.systemTemp.createTempSync('r49-3-');
+    addTearDown(() => files.deleteSync(recursive: true));
+    final backups = Directory('${files.path}/backups')..createSync();
+    final before = Directory('${files.path}/before-restore')..createSync();
+    final a = File('${backups.path}/記帳本-20261125-101010000.etbk.abc.part')
+      ..writeAsBytesSync([1]);
+    final b = File(
+      '${before.path}/before-upgrade-20261125-101010000.etbk.xyz.part',
+    )..writeAsBytesSync(List.filled(1 << 20, 0));
+    final kept = File('${before.path}/before-upgrade-20261124.etbk')
+      ..writeAsBytesSync([2]);
+    await clearLeftovers(files);
+    expect(a.existsSync(), isFalse);
+    expect(b.existsSync(), isFalse);
+    expect(kept.existsSync(), isTrue);
+  });
 }

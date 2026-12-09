@@ -1,13 +1,57 @@
-import '../ledger/ledger.dart';
-import '../formatting/amounts.dart';
+import 'package:core/percent/percent.dart' show rateText;
 
-/// What the person is told when the ledger will not keep an entry: every
-/// reason's words, in one place.
-String validationMessage(EntryValidationFailure failure) => switch (failure) {
+import '../ledger/ledger.dart';
+
+import 'package:design/display/amount.dart';
+import 'package:design/words/words.dart';
+
+/// What a loan's form says when its rate as typed is no number, rather
+/// than keep it as no rate (D118).
+const loanRateUnreadable = '利率要填數字，例如 2.15';
+
+/// What a loan's form says when its rate is above nothing but less than
+/// the least kept, 0.01%: it would be kept as no interest (review 33).
+const loanRateTooSmall = '利率最小是 0.01%';
+
+/// Why an account's kind cannot change once it has records (D125): said
+/// under its kinds, and when a change is refused.
+const kindChangeInUseWords = '已有紀錄的帳戶不能改類型';
+
+/// What is asked before an account nothing names starts over as the
+/// kind called [label] (D125): the title, the yes and the words under it.
+(String, String, String) kindChangeQuestion(String label) =>
+    ('改成「$label」？', '改類型', '目前餘額、信用額度和結帳日會重設，請重新填寫');
+
+/// Why a form put aside cannot be kept under the category [name], since
+/// merged away or removed (review 44 3).
+String categoryGoneWords(String name) => '分類「$name」已不在，請重新選擇';
+
+/// Why a form put aside cannot pay for a person since archived or
+/// removed (review 44 3).
+const personGoneWords = '代墊的對象已封存或刪除，請重新選擇';
+
+/// Why a category cannot be named [name]: the book keeps it for itself
+/// (review 43 7), a # being a tag's mark.
+String reservedCategoryWords(String name) =>
+    name.startsWith('#') ? '分類名稱不能以 # 開頭，# 是標籤的記號' : '「$name」是帳本保留的名稱，請換一個';
+
+/// Why an account's kind changed without the fresh start it needs is not
+/// saved (D125): picked again from 類型, it is asked first.
+const kindNotAgreedWords = '改類型會重設餘額，請從「類型」重新選擇';
+
+/// What the person is told when the ledger will not keep a record, or
+/// warns before keeping it: every reason's words, in one place.
+String validationMessage(RecordIssue issue) => switch (issue) {
   MissingAmount(trade: true) => '請輸入股數和成交價',
   MissingAmount() => '請輸入金額',
+  // Exception to glossary: 記錄 is the verb here.
+  AmountTooLarge() => '金額超過可記錄的上限',
+  NegativeCharge() => '手續費和稅不能是負數',
+  DateNotMidnight() => '日期無效，請重新選擇',
+  UnknownAccount() => '找不到這個帳戶，請重新選擇',
+  MissingDestination() => '請選擇轉入帳戶',
   SameAccountTransfer() => '轉出與轉入不能是同一個帳戶',
-  MissingHomeAmount() => '還沒有匯率，請輸入折合台幣的金額',
+  MissingHomeAmount() => '還沒有匯率，請輸入${Words.homeWorth}的金額',
   CardTransferOut() => '信用卡不能轉出，請記成支出',
   ForeignTransferFee() => '外幣帳戶轉出時不能記手續費',
   CardPaymentFee() => '繳卡費不記手續費，請另記一筆支出',
@@ -19,7 +63,114 @@ String validationMessage(EntryValidationFailure failure) => switch (failure) {
   TaxExceedsDividend() => '補充保費不能超過股息',
   MissingHolding() => '請選擇投資標的',
   MissingShares() => '請輸入股數',
-  SaleExceedsHolding() => '賣出股數超過持股',
+  // Exception to glossary: 記錄 is the verb here.
+  SharesTooLarge() => '股數超過可記錄的上限',
+  DayTradeNotSale() => '只有賣出可以是當日沖銷',
+  DateTooFarAhead(:final days) => '日期最多只能排到 $days 天後',
+  InvestmentPlanned() => '股票買賣與股息要在當天或之前記，不能預定',
+  SaleExceedsHolding(later: false) => '賣出股數超過持股',
+  SaleExceedsHolding(later: true) => '這樣之後的賣出或減資會超過持股，請先改那一筆',
   RefundToOtherAccount() => '信用卡消費的退款要退回同一張卡',
+  RefundOtherCurrency() => '退款要退回和原支出同一種幣別的帳戶',
+  EntryDeleted() => '這筆已刪除，可到「最近刪除」救回',
+  RefundedPurchaseGone() => '這筆消費有退款，不能整筆改掉；請先刪除它的退款',
   RefundExceedsRemaining(:final left) => '超過可退金額 ${groupDigits(left)}',
+  RefundedBeyondAmount() => '這筆已有退款，金額不能少於已退的金額',
+  RefundedBeyondPart(:final category) => '這筆已有退款，「$category」的金額不能少於已退的金額',
+  RefundedOtherCurrency() => '這筆已有退款，不能改成其他幣別的帳戶',
+  RefundedBeforeSpending() => '這筆已有退款，日期不能晚於退款的日期',
+  RefundBeforeSpending() => '退款的日期不能早於原支出的日期',
+  SplitPartNotPositive() => '拆分的每一項金額都要大於 0',
+  SplitTotalMismatch(:final difference) =>
+    '拆分的金額要等於總額（差 ${groupDigits(difference)}）',
+  InstallmentsOffCard() => '只有信用卡消費可以分期',
+  InstallmentsOutOfRange(:final max) => '分期最多 $max 期',
+  NegativeBalanceAfter(:final after) => '扣款後餘額為負（${groupDigits(after)}）',
+  IntervalTooSmall() => '重複的間隔至少要 1',
+  DayOutOfRange() => '日期要在 1 到 31 日之間',
+  EndsBeforeStart() => '結束日不能早於開始日',
+  BlankName() => '請輸入帳戶名稱',
+  ClosingDayOutOfRange() => '結帳日要在 1 到 31 日之間',
+  DueDayOutOfRange() => '繳款日要在 1 到 31 日之間',
+  NegativeCreditLimit() => '信用額度不能是負數',
+  NegativeLoanRate() => '利率不能是負數',
+  LoanRateTooHigh(:final max) => '利率不能超過 ${rateText(max)}%，請確認是否打錯',
+  KindChangeInUse() => kindChangeInUseWords,
+  ArchivedOwing() => '還有沒結清的款項，結清後才能封存',
+  CloseMoveRefused() => '結帳日只能前後調整 7 天內，要在上一期結帳日之後、下一期結帳日之前，也要在繳款日之前',
+  NegativeBudgetLimit() => '預算額度不能是負數',
+  WarningOutOfRange() => '提醒比例要在 1% 到 100% 之間',
 };
+
+/// The words of a loan's 開始日 on its form (D135).
+abstract final class LoanFormWords {
+  /// The block's label and its picker's title.
+  static const start = '開始日';
+
+  /// The block while no day is chosen: the first payment starts it.
+  static const startUnset = '第一筆還款';
+
+  /// Under the loan's card: what the day changes.
+  static const startHint = '開始日是第一期的還款日；每月約、還款預填的本金利息與總利息都從這天算';
+
+  /// A day after the first payment into the loan: that payment would be
+  /// counted as one made early, and every period after it shifts.
+  static const startAfterFirstPaid = '開始日不能晚於第一筆還款日，否則第一筆會被當成提前還款、之後每期都錯開一個月';
+
+  /// The loan's own count of periods paid (D144), and the same typed as
+  /// the periods left instead.
+  static const periods = '目前已繳幾期';
+  static const periodsLeft = '剩餘期數';
+  static const byLeft = '改填剩餘期數';
+  static const byPaid = '改填已繳期數';
+
+  /// The count while none is given: worked out from the payments.
+  static String periodsUnset(int inferred) => '未填（推算 $inferred 期）';
+
+  /// A count that is no whole number from nothing to the loan's months.
+  static const periodsBad = '期數要是 0 到總期數之間的整數';
+
+  /// A repayment's period (D144), on the composer.
+  static const period = '第幾期';
+  static String periodOf(int period) => '第 $period 期';
+
+  /// A repayment beyond the periods it pays (D145): the composer's
+  /// question, and what it says until it is answered.
+  static const prepay = '提前還款';
+  static const prepayAsk = '提前還款：請選縮短年限、降低月付金或一般還款';
+
+  /// The answer that is neither (review 82, 4): a repayment as any other,
+  /// the loan's terms untouched.
+  static const plainRepay = '一般還款';
+}
+
+/// The words of an account's 期初餘額 on its form (D134).
+abstract final class OpeningWords {
+  /// The field's title on an account of money.
+  static const title = '期初餘額';
+
+  /// The field's title on a card or loan: what was owed at the start.
+  static const debtTitle = Words.owedFromStart;
+
+  /// Under the field: what changing it does, apart from 目前餘額.
+  static const detail = '記第一筆之前就有的金額；改這裡會讓目前餘額跟著變，不會新增對帳調整';
+
+  /// Under the field when the book has records older than the account's
+  /// first: one written back to then changes 目前餘額 unless the opening
+  /// is changed with it.
+  static const backdated =
+      '帳本裡有比這個帳戶第一筆更早的紀錄：補記更早的紀錄會改變目前餘額，若目前餘額本來就對，請同時調整期初餘額';
+
+  /// Both changed at once: each is worked out from the other, so one at
+  /// a time.
+  static const bothChanged = '期初餘額和目前餘額請分開修改，一次改一個';
+}
+
+/// 代墊 chosen with no one to lend to yet (review 50 6).
+const lendToWhomWords = '請選擇代墊對象';
+
+/// A share lent of nothing, or less.
+const lentNotPositiveWords = '代墊的金額要大於 0';
+
+/// Shares lent past the whole amount, by [over], written.
+String lentOverTotalWords(String over) => '代墊的金額超過總額（多 $over）';

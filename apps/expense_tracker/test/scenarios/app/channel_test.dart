@@ -20,7 +20,12 @@ void main() {
   };
 
   final dart = all('lib', '.dart');
-  final kotlin = all('android/app/src/main/kotlin', '.kt');
+  // The shared code and the sideload flavor's (the update installer; the
+  // play flavor answers nothing more).
+  final kotlin = [
+    all('android/app/src/main/kotlin', '.kt'),
+    all('android/app/src/sideload/kotlin', '.kt'),
+  ].join('\n');
 
   test('every method the app calls is answered on Android', () {
     final called = found(dart, [
@@ -41,5 +46,47 @@ void main() {
     final heard = found(dart, [r"call\.method\s*==\s*'(\w+)'"]);
     expect(sent, isNotEmpty);
     expect(sent.difference(heard), isEmpty);
+  });
+
+  // Review 56 finding 6: the keys of each call's arguments and results,
+  // which fail as silently as a method name when typed differently.
+  final adapters = all('lib/src/app/android', '.dart');
+  Set<String> quoted(String text) => found(text, [r"'(\w+)'"]);
+
+  test('every argument Android reads is one the app sends', () {
+    final read = found(kotlin, [r'argument<[^(]*>\(\s*"(\w+)"\s*\)']);
+    final sent = found(adapters, [r"'(\w+)'\s*:"]);
+    expect(read, isNotEmpty);
+    expect(read.difference(sent), isEmpty);
+  });
+
+  test('every result key Android returns is one the app reads', () {
+    final returned = found(kotlin, [r'"(\w+)"\s+to\s']);
+    expect(returned, isNotEmpty);
+    expect(returned.difference(quoted(adapters)), isEmpty);
+  });
+
+  test("an alert's fields are those Android keeps", () {
+    final reminders = File(
+      'android/app/src/main/kotlin/io/github/swz0103/expensetracker/Reminders.kt',
+    ).readAsStringSync();
+    Set<String> listed(String name) => found(
+      RegExp('val $name = listOf\\(([^)]*)\\)').firstMatch(reminders)![1]!,
+      [r'"(\w+)"'],
+    );
+    final kept = {
+      ...listed('CLOCK_FIELDS'),
+      ...listed('TEXT_FIELDS'),
+      // Read on their own (Reminders.replace).
+      'at',
+      'grace',
+    };
+    final adapter = File('lib/src/app/android/notification_adapter.dart')
+        .readAsStringSync();
+    final body = RegExp(r'alertFields\(Alert alert\) \{([\s\S]*?)\n  \}')
+        .firstMatch(adapter)![1]!;
+    final written = found(body, [r"'(\w+)'\s*:"]);
+    expect(kept, hasLength(15));
+    expect(written, kept);
   });
 }

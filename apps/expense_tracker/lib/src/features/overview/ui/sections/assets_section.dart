@@ -1,16 +1,20 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
-import '../../../../core/charts/treemap.dart';
+import 'package:design/display/amount.dart';
+
+import 'package:design/charts/treemap.dart';
+
 import '../../../../core/widgets/icons.dart';
-import '../../../../core/design_system/theme.dart';
-import '../../../../core/design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/widgets/shown_amounts.dart';
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/motion.dart';
-import '../../../../core/formatting/words.dart';
+
+import 'package:design/spacing.dart';
+import 'package:design/motion.dart';
+import 'package:design/words/words.dart';
 
 /// 財務分布: where the assets are as a map of tiles, largest first. A tap
 /// picks a tile; a second opens a group of accounts or the holdings.
@@ -71,48 +75,33 @@ class _AssetsSectionState extends State<AssetsSection> {
           if (h.value > 0) (h.code, h.name, h.value),
       ]);
     }
+    // The held side of the one net worth (review 51 2): every account it
+    // counts holding money, by its kind.
+    final worth = ledger.balanceService.netWorth(ledger.today);
+    final held = [
+      for (final MapEntry(key: id, value: value) in worth.heldBy.entries)
+        (ledger.account(id), value),
+    ];
     if (group != null) {
       return shaded([
-        for (final a in ledger.accounts.all)
-          if (a.kind.name == group &&
-              _counted(a) &&
-              ledger.balanceService.worthOf(a) > 0)
-            (a.id, a.name, ledger.balanceService.worthOf(a)),
+        for (final (a, value) in held)
+          if (a.kind.name == group) (a.id, a.name, value),
       ]);
     }
-    int sumOf(AccountKind kind) {
-      var total = 0;
-      for (final a in ledger.accounts.all) {
-        if (a.kind == kind && _counted(a)) {
-          total += max(0, ledger.balanceService.worthOf(a));
-        }
-      }
-      return total;
+    final byKind = <AccountKind, int>{};
+    for (final (a, value) in held) {
+      byKind[a.kind] = (byKind[a.kind] ?? 0) + value;
     }
-
     final parts = [
-      (
-        'investment',
-        Words.investment,
-        ledger.holdings.marketValue,
-        AppColors.holdings,
-      ),
-      for (final kind in const [
-        AccountKind.bank,
-        AccountKind.cash,
-        AccountKind.wallet,
-        AccountKind.receivable,
-      ])
-        (kind.name, groupName(kind), sumOf(kind), accountKindColor(kind)),
+      ('investment', Words.investment, worth.invested, AppColors.holdings),
+      for (final MapEntry(key: kind, value: value) in byKind.entries)
+        (kind.name, groupName(kind), value, accountKindColor(kind)),
     ]..sort((a, b) => b.$3.compareTo(a.$3));
     return [
       for (final p in parts)
         if (p.$3 > 0) p,
     ];
   }
-
-  /// Whether [a] counts: in net worth and still open.
-  static bool _counted(Account a) => a.inNetWorth && !a.archived;
 
   void _openAssets(String? group) {
     setState(() {
@@ -129,7 +118,7 @@ class _AssetsSectionState extends State<AssetsSection> {
     final total = parts.fold<int>(0, (sum, p) => sum + p.$3);
     if (total == 0 && group == null) return const [];
     final scope = switch (group) {
-      null => '資產',
+      null => Words.assets,
       'investment' => '資產 › 投資',
       _ => '資產 › ${groupName(AccountKind.values.byName(group))}',
     };
@@ -142,7 +131,7 @@ class _AssetsSectionState extends State<AssetsSection> {
     final shownAmount = tile == null ? total : parts[tile].$3;
     final share = tile == null || total == 0
         ? ''
-        : '　${(shownAmount * 100 / total).round()}%';
+        : '　${wholePercent(shownAmount, total)}';
     return [
       SectionTitle(
         '財務分布',

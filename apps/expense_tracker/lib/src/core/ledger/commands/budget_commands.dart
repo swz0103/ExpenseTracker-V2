@@ -1,8 +1,12 @@
+import 'package:ledger_entries/rules.dart' show budgetIssues;
+
 import '../cache/topic.dart';
 import '../models/models.dart';
 import '../persistence/write_batch.dart';
 import '../repositories/budget_repository.dart';
 import 'command_context.dart';
+import 'command_exceptions.dart';
+import 'undo.dart';
 
 /// Writes the budgets.
 final class BudgetCommands {
@@ -14,24 +18,67 @@ final class BudgetCommands {
   final CommandContext _context;
   final BudgetRepository _budgets;
 
+  /// Sets the budget on [category]; a limit below nothing or a warning
+  /// share outside 1% to 100% throws a [RecordRefused].
   void setBudget(String category, int limit, {int? warning, bool? carry}) {
     final old = _budgets.forCategory(category);
+    final kept = _budgets.all.any((b) => b.category == category);
+    final issues = budgetIssues(limit: limit, warning: warning ?? old.warning);
+    if (issues.isNotEmpty) throw RecordRefused(issues);
+    final month = DateTime.utc(_context.today.year, _context.today.month);
     final budget = Budget(
       category,
       limit,
       warning: warning ?? old.warning,
       carry: carry ?? old.carry,
-      since:
-          old.since ?? DateTime.utc(_context.today.year, _context.today.month),
+      // A budget kept keeps its start, none included (every month, a book
+      // kept before starts were); only a new one starts this month
+      // (review 85 #2).
+      since: kept ? old.since : month,
+      earlier: kept ? _earlierLimits(old, limit, month) : const [],
     );
     _budgets.put(budget);
     _context.changed(const {Topic.budgets});
     _context.keep(WriteBatch(budgets: [budget]));
   }
 
-  void removeBudget(String category) {
+  /// [old]'s earlier limits once its limit is [limit] from [month] on
+  /// (D128): the months before keep the limit they had, this month and
+  /// those after take the new one, a limit of 0 like any other (review 81
+  /// #3). A limit set this month, or of a budget that did not count
+  /// before it, leaves no step of its own.
+  static List<BudgetStep> _earlierLimits(
+    Budget old,
+    int limit,
+    DateTime month,
+  ) {
+    final kept = [
+      for (final step in old.earlier)
+        if (!step.until.isAfter(month)) step,
+    ];
+    if (old.limit == limit) return kept;
+    final since = old.since;
+    if (since != null && !since.isBefore(month)) return kept;
+    final from = kept.isEmpty ? null : kept.last.until;
+    if (from != null && !from.isBefore(month)) return kept;
+    return [...kept, BudgetStep(month, old.limit)];
+  }
+
+  /// Takes away the budget on [category]; the [Undo] puts it back where
+  /// it stood, as it was (D82), unless a budget was set on it since.
+  /// Null when there is none.
+  Undo? removeBudget(String category) {
+    final before = _budgets.all;
+    if (!before.any((b) => b.category == category)) return null;
     _budgets.remove(category);
+    final after = _budgets.all;
     _context.changed(const {Topic.budgets});
     _context.keep(WriteBatch(dropped: [(Collection.budget, category)]));
+    return () {
+      final (:put, dropped: _) = _budgets.restore(before, after, {category});
+      if (put.isEmpty) return;
+      _context.changed(const {Topic.budgets});
+      _context.keep(WriteBatch(budgets: put, putBack: true));
+    };
   }
 }

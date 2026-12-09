@@ -1,0 +1,637 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:expense_tracker/src/app/saved_choices.dart';
+import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
+import 'package:expense_tracker/src/core/platform/background_plan.dart';
+import 'package:expense_tracker/src/core/platform/memory_keystore.dart';
+import 'package:expense_tracker/src/core/platform/preference_choices.dart';
+import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
+import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
+import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
+import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
+import 'package:expense_tracker/src/features/settings/model/update_settings.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
+
+import '../support/keystores.dart';
+
+/// The person's choices as the app opens them at its start: each part in
+/// its feature's files, the private ones sealed, what the background jobs
+/// are handed, and who is told of a change.
+void main() {
+  late Directory directory;
+  setUp(() => directory = Directory.systemTemp.createTempSync('choices-'));
+  tearDown(() => directory.deleteSync(recursive: true));
+
+  /// The choices in [directory], as the app opens them at its start.
+  /// Whatever opening writes is written before they are used.
+  Future<SavedChoices> open({DeviceKeyWrapper? keystore}) async {
+    final choices = await SavedChoices.open(directory, keystore: keystore);
+    await choices.saved;
+    return choices;
+  }
+
+  /// Makes [change] to the choices in [directory], and waits until it is
+  /// written.
+  Future<void> change(void Function(SavedChoices choices) change) async {
+    final choices = await open();
+    change(choices);
+    await choices.saved;
+  }
+
+  File settings(String name) => File('${directory.path}/settings/$name');
+  Map<String, Object?> plain(String part) =>
+      jsonDecode(settings('$part.json').readAsStringSync())
+          as Map<String, Object?>;
+  String everyPlain() => [
+    for (final f in Directory('${directory.path}/settings').listSync())
+      if (f is File && f.path.endsWith('.json')) f.readAsStringSync(),
+  ].join();
+
+  test('each choice is kept in its feature\'s file and read back', () async {
+    await change((c) {
+      c.app.update(appearance: Appearance.dark, vibration: Vibration.light);
+      c.reminders.update(
+        dailyNudge: true,
+        nudgeHour: 22,
+        nudgeMinute: 45,
+        exactReminders: true,
+      );
+      c.backup.update(phoneDaily: true);
+      c.lock.update(autoLock: AutoLock.never);
+      c.overview.update(widgetFigures: WidgetFigures.percent);
+      c.overview.overviewSet(['flow', '!daily']);
+      c.updates.update(updateChecks: false);
+    });
+    await change(
+      (c) => c.backup.phoneFolderSet('content://tree/b', name: '備份'),
+    );
+    final again = await open();
+    expect(again.reminders.nudgeMinute, 45);
+    expect(again.reminders.exactReminders, isTrue);
+    expect(again.backup.phoneDaily, isTrue);
+    expect(
+      (again.backup.phoneFolder, again.backup.phoneFolderName),
+      ('content://tree/b', '備份'),
+    );
+    expect(again.app.appearance, Appearance.dark);
+    expect(again.app.vibration, Vibration.light);
+    expect(again.reminders.dueAlerts, isFalse);
+    expect(again.reminders.dailyNudge, isTrue);
+    expect(again.reminders.nudgeHour, 22);
+    expect(again.lock.autoLock, AutoLock.never);
+    expect(again.overview.widgetFigures, WidgetFigures.percent);
+    expect(again.overview.overview, ['flow', '!daily']);
+    expect(again.updates.updateChecks, isFalse);
+    // Each in its own file.
+    expect(plain('lock'), {'autoLock': 'never'});
+    expect(plain('reminders')['nudgeHour'], 22);
+    expect(plain('app').keys, isNot(contains('nudgeHour')));
+  });
+
+  test('backups with photos wait for Wi-Fi until the person says otherwise '
+      '(AND-05)', () async {
+    expect((await open()).backup.photosOnWifi, isTrue);
+    await change((c) => c.backup.update(photosOnWifi: false));
+    expect((await open()).backup.photosOnWifi, isFalse);
+    expect(plain('backup')['photosOnWifi'], isFalse);
+    File('${directory.path}/preferences.json')
+        .writeAsStringSync('{"drivePhotos": true}');
+    expect((await open()).backup.photosOnWifi, isTrue);
+  });
+
+  test('自動上鎖 is 5 分鐘 until chosen, and the choice is kept (SEC-07)', () async {
+    expect((await open()).lock.autoLock, AutoLock.fiveMinutes);
+    var told = 0;
+    final choices = await open();
+    choices.lock.watch(const {LockTopic.lock}).addListener(() => told++);
+    choices.lock.update(autoLock: AutoLock.immediately);
+    expect(told, 1);
+    await choices.saved;
+    expect((await open()).lock.autoLock, AutoLock.immediately);
+    // Another setting changed leaves it as chosen, and tells it nothing.
+    choices.reminders.update(dailyNudge: true);
+    expect(told, 1);
+    await choices.saved;
+    expect((await open()).lock.autoLock, AutoLock.immediately);
+    // A file written before the setting existed, or naming a choice this
+    // version does not have, reads as 5 分鐘.
+    settings('lock.json').writeAsStringSync('{}');
+    expect((await open()).lock.autoLock, AutoLock.fiveMinutes);
+    settings('lock.json').writeAsStringSync('{"autoLock": "tenSeconds"}');
+    expect((await open()).lock.autoLock, AutoLock.fiveMinutes);
+  });
+
+  test('a save leaves one whole file behind', () async {
+    final choices = await open();
+    choices.app.update(vibration: Vibration.off);
+    choices.backup.driveBackup(DateTime.utc(2026, 10, 27), 4);
+    await choices.saved;
+    bool halfWritten(FileSystemEntity f) => f.path.endsWith('.new');
+    expect(directory.listSync(recursive: true).where(halfWritten), isEmpty);
+    // One a stop part way left is cleared when the files are next opened.
+    final left = File('${settings('app.json').path}.12345.new')
+      ..writeAsStringSync('{');
+    final job = File('${directory.path}/background.json.678.new')
+      ..writeAsStringSync('{');
+    await open();
+    expect(left.existsSync(), isFalse);
+    expect(job.existsSync(), isFalse);
+    final again = await open();
+    expect(again.app.vibration, Vibration.off);
+    expect(again.backup.driveRevision, 4);
+  });
+
+  test('one field of the wrong kind costs only itself', () async {
+    // As a file from an older version, or one partly damaged: the Drive
+    // stays linked though another setting cannot be read.
+    File('${directory.path}/preferences.json').writeAsStringSync(
+      '{"driveLinked":true,"haptics":"yes","nudgeHour":21.0,'
+      '"nudgeMinute":"30","overview":["flow",3,"daily"],'
+      '"phoneFolder":"content://tree/backups"}',
+    );
+    final read = await open();
+    expect(read.backup.driveLinked, isTrue);
+    expect(
+      read.app.vibration,
+      Vibration.standard,
+      reason: 'not a yes or no: the default',
+    );
+    expect(read.reminders.nudgeHour, 21);
+    expect(read.reminders.nudgeMinute, 0, reason: 'not a number: the default');
+    expect(read.overview.overview, ['flow', 'daily']);
+    expect(read.backup.phoneFolder, 'content://tree/backups');
+  });
+
+  group('PRIV-1: what could name the person is sealed', () {
+    const folder =
+        'content://com.android.externalstorage.documents/tree/'
+        'primary%3ADocuments%2F王小明';
+
+    test('the account, the folder and the budgets told of are never in a '
+        'plain file, and come back from the sealed parts', () async {
+      await change((c) {
+        c.backup
+          ..driveAccountIs('alice@example.com')
+          ..phoneFolderSet(folder, name: '王小明');
+        c.reminders.budgetAlertedSet({'2026-10|餐飲|80'});
+      });
+      final written = everyPlain();
+      for (final secret in ['alice', 'example', '王小明', 'Documents', '餐飲']) {
+        expect(written, isNot(contains(secret)), reason: secret);
+      }
+      expect(plain('backup').keys, isNot(contains('driveAccount')));
+      for (final part in ['backup', 'reminders']) {
+        expect(
+          settings('$part.sealed').readAsStringSync(),
+          isNot(contains('alice')),
+        );
+      }
+      final again = await open();
+      expect(again.backup.driveAccount, 'alice@example.com');
+      expect(
+        (again.backup.phoneFolder, again.backup.phoneFolderName),
+        (folder, '王小明'),
+      );
+      expect(again.reminders.budgetAlerted, {'2026-10|餐飲|80'});
+    });
+
+    test('a file an older version wrote is sealed when it is opened', () async {
+      File('${directory.path}/preferences.json').writeAsStringSync(
+        jsonEncode({
+          'appearance': 'dark',
+          'driveAccount': 'alice@example.com',
+          'phoneFolder': folder,
+          'phoneFolderName': '王小明',
+          'budgetAlerted': ['2026-10|餐飲|80'],
+        }),
+      );
+      final opened = await open();
+      expect(everyPlain(), isNot(contains('alice')));
+      expect(everyPlain(), isNot(contains('王小明')));
+      expect(plain('app')['appearance'], 'dark');
+      // It was given an id that says nothing of it.
+      final id = opened.backup.phoneFolderId;
+      expect(id, isNotNull);
+      expect(id, isNot(contains('Documents')));
+      final again = await open();
+      expect(again.backup.driveAccount, 'alice@example.com');
+      expect(again.backup.phoneFolder, folder);
+      expect(again.backup.phoneFolderId, id);
+      expect(again.reminders.budgetAlerted, {'2026-10|餐飲|80'});
+    });
+
+    test('a Keystore that will not seal keeps them as before rather than '
+        'losing them', () async {
+      final choices = await SavedChoices.open(
+        directory,
+        keystore: RefusingKeystore(),
+      );
+      choices.backup.phoneFolderSet(folder, name: '王小明');
+      final before = ErrorLog.instance.count;
+      await choices.saved;
+      expect(ErrorLog.instance.count, greaterThan(before));
+      expect(plain('backup')['phoneFolder'], folder);
+      expect(settings('backup.sealed').existsSync(), isFalse);
+    });
+
+    test('a sealed part that no longer opens leaves the folder to choose '
+        'again, and says so', () async {
+      await change((c) => c.backup.phoneFolderSet(folder, name: '王小明'));
+      settings('backup.sealed').writeAsStringSync('memory:gone');
+      final before = ErrorLog.instance.count;
+      final again = await open();
+      expect(again.backup.phoneFolder, isNull);
+      expect(ErrorLog.instance.count, before + 1);
+      expect(ErrorLog.instance.entries.first.$2, startsWith('讀取設定：'));
+      // Kept as it is, for a Keystore that failed only once, until a
+      // folder is chosen again.
+      again.backup.update(drivePhotos: true);
+      await again.saved;
+      expect(settings('backup.sealed').readAsStringSync(), 'memory:gone');
+      again.backup.phoneFolderSet(folder, name: '王小明');
+      await again.saved;
+      expect(
+        settings('backup.sealed').readAsStringSync(),
+        isNot('memory:gone'),
+      );
+    });
+
+    test(
+      'R34: a Keystore that refuses once at the start is asked again',
+      () async {
+        final keystore = FlakyKeystore();
+        final first = await open(keystore: keystore);
+        first.backup.driveAccountIs('alice@example.com');
+        await first.saved;
+        keystore.refusals = 1;
+        final again = await SavedChoices.open(directory, keystore: keystore);
+        expect(again.backup.driveAccount, 'alice@example.com');
+      },
+    );
+
+    test('R34: what is cleared while the sealed part did not open stays '
+        'cleared at the next start', () async {
+      final keystore = FlakyKeystore();
+      final first = await open(keystore: keystore);
+      first.backup
+        ..driveAccountIs('alice@example.com')
+        ..phoneFolderSet(folder, name: '王小明');
+      await first.saved;
+      // Both tries at the start refused: nothing private reads.
+      keystore.refusals = 2;
+      final unread = await SavedChoices.open(directory, keystore: keystore);
+      expect(
+        (unread.backup.driveAccount, unread.backup.phoneFolder),
+        (null, null),
+      );
+      unread.backup
+        ..driveAccountIs(null)
+        ..phoneFolderSet(null);
+      await unread.saved;
+      expect(settings('backup.sealed').existsSync(), isFalse);
+      final later = await SavedChoices.open(directory, keystore: keystore);
+      expect(
+        (later.backup.driveAccount, later.backup.phoneFolder),
+        (null, null),
+      );
+    });
+
+    test('R34: a budget notice noted while unread leaves the other sealed '
+        'part for the next start', () async {
+      final keystore = FlakyKeystore();
+      final first = await open(keystore: keystore);
+      first.backup.driveAccountIs('alice@example.com');
+      await first.saved;
+      final kept = settings('backup.sealed').readAsStringSync();
+      keystore.refusals = 2;
+      final unread = await SavedChoices.open(directory, keystore: keystore);
+      unread.reminders.budgetAlertedSet({'2026-10|b1|80'});
+      await unread.saved;
+      expect(settings('backup.sealed').readAsStringSync(), kept);
+      final later = await SavedChoices.open(directory, keystore: keystore);
+      expect(later.backup.driveAccount, 'alice@example.com');
+      expect(later.reminders.budgetAlerted, {'2026-10|b1|80'});
+    });
+
+    test('R34: one value cleared while unread writes the sealed part over '
+        'with what is chosen now', () async {
+      final keystore = FlakyKeystore();
+      final first = await open(keystore: keystore);
+      first.backup
+        ..driveAccountIs('alice@example.com')
+        ..phoneFolderSet(folder, name: '王小明');
+      await first.saved;
+      keystore.refusals = 2;
+      final unread = await SavedChoices.open(directory, keystore: keystore);
+      unread.backup
+        ..phoneFolderSet(null)
+        ..driveAccountIs('bob@example.com');
+      await unread.saved;
+      final later = await SavedChoices.open(directory, keystore: keystore);
+      expect(
+        (later.backup.driveAccount, later.backup.phoneFolder),
+        ('bob@example.com', null),
+      );
+    });
+
+    test('nothing private kept: no sealed part, and none asked of the '
+        'Keystore', () async {
+      final keystore = CountingKeystore();
+      final choices = await open(keystore: keystore);
+      choices.app.update(appearance: Appearance.dark);
+      await choices.saved;
+      expect(settings('backup.sealed').existsSync(), isFalse);
+      expect(settings('reminders.sealed').existsSync(), isFalse);
+      expect(keystore.wraps, 0);
+      choices.backup.driveAccountIs('alice@example.com');
+      await choices.saved;
+      expect(settings('backup.sealed').existsSync(), isTrue);
+      choices.backup.driveAccountIs(null);
+      await choices.saved;
+      expect(settings('backup.sealed').existsSync(), isFalse);
+    });
+
+    test('R37: the notices\' salt is made once, at its first use, kept '
+        'sealed and never plain', () async {
+      final keystore = CountingKeystore();
+      final choices = await open(keystore: keystore);
+      // Not made before it is asked for.
+      expect(settings('reminders.sealed').existsSync(), isFalse);
+      final salt = choices.reminders.noticeSalt;
+      expect(choices.reminders.noticeSalt, salt);
+      await choices.saved;
+      expect(settings('reminders.sealed').existsSync(), isTrue);
+      expect(everyPlain(), isNot(contains(salt.value)));
+      expect(plain('reminders').keys, isNot(contains('noticeSalt')));
+      final again = await open(keystore: keystore);
+      expect(again.reminders.noticeSalt, salt);
+      // Another install has its own.
+      expect(ReminderSettings().noticeSalt, isNot(salt));
+    });
+
+    test('review 37: a Keystore that never seals keeps the salt plain, as '
+        'the other private fields, the same at every start', () async {
+      final choices = await open(keystore: RefusingKeystore());
+      final salt = choices.reminders.noticeSalt;
+      await choices.saved;
+      expect(plain('reminders')['noticeSalt'], salt.value);
+      expect(settings('reminders.sealed').existsSync(), isFalse);
+      // Opened again and again, as the app at each start: the budgets'
+      // notices keep their tags, so none is taken away and posted anew.
+      for (var start = 0; start < 3; start++) {
+        final again = await open(keystore: RefusingKeystore());
+        expect(again.reminders.noticeSalt, salt, reason: 'start $start');
+      }
+    });
+
+    test('review 37: a salt kept plain is sealed, and leaves the plain '
+        'file, once the Keystore seals', () async {
+      final refused = await open(keystore: RefusingKeystore());
+      final salt = refused.reminders.noticeSalt;
+      await refused.saved;
+      final sealing = await open(keystore: CountingKeystore());
+      expect(sealing.reminders.noticeSalt, salt);
+      expect(plain('reminders').keys, isNot(contains('noticeSalt')));
+      expect(everyPlain(), isNot(contains(salt.value)));
+      expect(settings('reminders.sealed').existsSync(), isTrue);
+      final later = await open(keystore: CountingKeystore());
+      expect(later.reminders.noticeSalt, salt);
+    });
+
+    test('review 37: a salt made while the sealed part did not open is kept '
+        'plain beside it, the same at the next start', () async {
+      final keystore = FlakyKeystore();
+      final first = await open(keystore: keystore);
+      first.reminders.budgetAlertedSet({'2026-10|b1|80'});
+      await first.saved;
+      final kept = settings('reminders.sealed').readAsStringSync();
+      keystore.refusals = 2;
+      final unread = await SavedChoices.open(directory, keystore: keystore);
+      final salt = unread.reminders.noticeSalt;
+      await unread.saved;
+      // The sealed part stays for a Keystore that failed only this once.
+      expect(settings('reminders.sealed').readAsStringSync(), kept);
+      expect(plain('reminders')['noticeSalt'], salt.value);
+      keystore.refusals = 2;
+      final still = await SavedChoices.open(directory, keystore: keystore);
+      expect(still.reminders.noticeSalt, salt);
+      await still.saved;
+    });
+
+    test('a folder chosen gets a new id; the same one again keeps it', () {
+      final backup = BackupSettings()..phoneFolderSet(folder, name: 'a');
+      final first = backup.phoneFolderId;
+      expect(first, isNotNull);
+      backup.phoneFolderSet(folder, name: 'a');
+      expect(backup.phoneFolderId, first);
+      backup.phoneFolderSet('content://tree/other', name: 'b');
+      expect(backup.phoneFolderId, isNot(first));
+      backup.phoneFolderSet(null);
+      expect(backup.phoneFolderId, isNull);
+    });
+  });
+
+  group('the background jobs are handed what they need, and no more', () {
+    File handed() => File('${directory.path}/background.json');
+
+    test(
+      'Drive and the folder, the folder sealed, times in milliseconds',
+      () async {
+        await change((c) {
+          c.backup
+            ..update(driveLinked: true, photosOnWifi: false, phoneDaily: true)
+            ..driveBackup(DateTime.utc(2026, 10, 28, 3, 4, 5, 123), 7)
+            ..phoneFolderSet('content://tree/backups', name: '備份')
+            ..phoneBackup(DateTime.utc(2026, 10, 28, 3, 4, 5, 123), 6)
+            ..driveAccountIs('alice@example.com');
+        });
+        final text = handed().readAsStringSync();
+        for (final secret in ['alice', 'content://', '備份']) {
+          expect(text, isNot(contains(secret)), reason: secret);
+        }
+        final plan = jsonDecode(text) as Map<String, Object?>;
+        final phone = plan['phone']! as Map<String, Object?>;
+        final choices = await open();
+        // 2026-10-28T03:04:05.123Z is 1,793,156,645,123 ms after 1970.
+        expect(plan, {
+          'v': 1,
+          'updateChecks': true,
+          'drive': {'photosOnWifi': false, 'at': 1793156645123, 'revision': 7},
+          'phone': {
+            'folder': phone['folder'],
+            'id': choices.backup.phoneFolderId,
+            'daily': true,
+            'at': 1793156645123,
+            'revision': 6,
+          },
+        });
+        // The folder opens for the job's use only.
+        final sealed = base64.decode(phone['folder']! as String);
+        expect(
+          utf8.decode(
+            await MemoryKeystore.instance.unwrap(
+              sealed,
+              utf8.encode(BackgroundPlan.folderContext),
+            ),
+          ),
+          'content://tree/backups',
+        );
+        await expectLater(
+          MemoryKeystore.instance.unwrap(sealed, utf8.encode('other')),
+          throwsStateError,
+        );
+      },
+    );
+
+    test('unlinked and no folder: nothing of either; the update checks as '
+        'chosen', () async {
+      await change((c) => c.updates.update(updateChecks: false));
+      expect(jsonDecode(handed().readAsStringSync()), {
+        'v': 1,
+        'updateChecks': false,
+        'drive': null,
+        'phone': null,
+      });
+    });
+
+    test('a file already opened is handed over once, then only when it '
+        'changes', () async {
+      final choices = await open();
+      expect(handed().existsSync(), isTrue);
+      handed().deleteSync();
+      // A choice the jobs do not read writes nothing for them.
+      choices.app.update(appearance: Appearance.dark);
+      choices.reminders.update(dueAlerts: true);
+      await choices.saved;
+      expect(handed().existsSync(), isFalse);
+      choices.updates.update(updateChecks: false);
+      await choices.saved;
+      expect(handed().existsSync(), isTrue);
+    });
+
+    test('a folder an older version left without an id is given one, and '
+        'handed over with it', () async {
+      final keystore = CountingKeystore();
+      await change((c) => c.backup.phoneFolderSet('content://tree/b'));
+      // As an older version kept it: no id.
+      final backup = await open();
+      expect(backup.backup.phoneFolderId, isNotNull);
+      File('${directory.path}/preferences.json').writeAsStringSync(
+        jsonEncode({'phoneFolder': 'content://tree/b', 'phoneDaily': true}),
+      );
+      final moved = await open(keystore: keystore);
+      final id = moved.backup.phoneFolderId;
+      expect(id, isNotNull);
+      final plan = jsonDecode(handed().readAsStringSync()) as Map;
+      expect((plan['phone']! as Map)['id'], id);
+      expect((await open()).backup.phoneFolderId, id);
+    });
+  });
+
+  group('3.3b: kept off the UI thread, in one write for changes together', () {
+    test('changes made together are written once, the last of each', () async {
+      final keystore = CountingKeystore();
+      final choices = await open(keystore: keystore);
+      for (var i = 0; i < 20; i++) {
+        choices.backup.driveAccountIs('a$i@example.com');
+        choices.reminders.update(nudgeHour: i);
+      }
+      // Nothing is written before the caller's turn ends.
+      expect(
+        settings('reminders.json').existsSync() &&
+            plain('reminders')['nudgeHour'] == 19,
+        isFalse,
+      );
+      await choices.saved;
+      expect(keystore.wraps, 1);
+      expect(plain('reminders')['nudgeHour'], 19);
+      expect((await open()).backup.driveAccount, 'a19@example.com');
+    });
+
+    test('a change while a write is under way is written after it', () async {
+      final choices = await open();
+      choices.reminders.update(nudgeHour: 5);
+      final first = choices.saved;
+      await Future<void>.delayed(Duration.zero);
+      choices.reminders.update(nudgeHour: 6);
+      await first;
+      await choices.saved;
+      expect(plain('reminders')['nudgeHour'], 6);
+    });
+  });
+
+  group('3.3b: a change tells only the part it is in', () {
+    late SavedChoices choices;
+    late Map<String, int> told;
+    setUp(() {
+      choices = SavedChoices();
+      told = {};
+      void follow(String name, Listenable part) =>
+          part.addListener(() => told[name] = (told[name] ?? 0) + 1);
+      for (final t in PreferenceTopic.values) {
+        follow(t.name, choices.app.watch({t}));
+      }
+      for (final t in LockTopic.values) {
+        follow(t.name, choices.lock.watch({t}));
+      }
+      for (final t in ReminderTopic.values) {
+        follow(t.name, choices.reminders.watch({t}));
+      }
+      for (final t in BackupTopic.values) {
+        follow(t.name, choices.backup.watch({t}));
+      }
+      for (final t in OverviewTopic.values) {
+        follow(t.name, choices.overview.watch({t}));
+      }
+      for (final t in UpdateTopic.values) {
+        follow(t.name, choices.updates.watch({t}));
+      }
+    });
+
+    test('a backup noted in the background plans no reminders and writes '
+        'no widget', () {
+      choices.backup.driveBackup(DateTime.utc(2026, 11, 1), 3);
+      expect(told, {'driveBackup': 1});
+      choices.backup.phoneBackup(DateTime.utc(2026, 11, 1), 3);
+      expect(told, {'driveBackup': 1, 'phoneBackup': 1});
+    });
+
+    test('each setting tells its own part', () {
+      choices.app.update(appearance: Appearance.dark);
+      choices.reminders.update(dailyNudge: true);
+      choices.overview.update(widgetFigures: WidgetFigures.amounts);
+      choices.updates.update(updateChecks: false);
+      choices.overview.overviewSet(['flow']);
+      choices.lock.update(autoLock: AutoLock.never);
+      choices.app.update(started: true);
+      expect(told, {
+        'look': 1,
+        'reminders': 1,
+        'homeWidget': 1,
+        'updates': 1,
+        'overview': 1,
+        'lock': 1,
+        'start': 1,
+      });
+    });
+
+    test('nothing changed, or kept for the app alone, tells no one', () {
+      choices.app.update(appearance: Appearance.system);
+      choices.overview.overviewSet(null);
+      choices.reminders.budgetAlertedSet({'2026-11|餐飲|80'});
+      choices.updates.updateChecked(DateTime.utc(2026, 11, 1));
+      choices.updates.updateLater(skip: 3);
+      expect(told, isEmpty);
+    });
+
+    test('the same order of blocks set again tells no one', () {
+      choices.overview.overviewSet(['flow', 'daily']);
+      choices.overview.overviewSet(['flow', 'daily']);
+      expect(told['overview'], 1);
+    });
+  });
+}

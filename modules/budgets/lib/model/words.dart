@@ -1,0 +1,80 @@
+/// Every word the budgets module says, in one place (rule B9 for a
+/// module): its button on 更多, 預算管理, a budget's form and the month
+/// picker.
+library;
+
+import 'package:design/words/status_words.dart';
+
+/// The words of 預算管理's button on 更多, its page and its sheets.
+abstract final class BudgetWords {
+  /// The page's name.
+  static const title = '預算管理';
+
+  /// The button's line when no whole budget is set.
+  static const notSet = '還沒設定';
+
+  /// The whole month's budget, by name (also on 提醒).
+  static const total = '總預算';
+
+  /// [month] by its number: 「11 月」.
+  static String monthName(int month) => '$month 月';
+
+  /// 本月, or [month] by its number when it is another.
+  static String monthOf(int month, {required bool current}) =>
+      current ? thisMonth : monthName(month);
+
+  static const thisMonth = '本月';
+
+  // The page.
+  static const limitsHeading = '分類與標籤額度';
+  static const overFirst = '${StatusWords.over}、${StatusWords.near}的排前面';
+  static const addLimitLabel = '為分類或標籤設定額度';
+  static const addLimit = '分類或標籤';
+  static String pickMonth(int month) => '${monthName(month)}，選月份';
+  static const backToThisMonth = '回到本月';
+  static const used = '已用 ';
+  static String ofTotal(String amount) => ' / $total $amount';
+  static String withCarried(String amount) => '（含上月剩 $amount）';
+  static const ended = ' · 已結束';
+  static String carriedTo(String amount, int month) =>
+      '剩下的 $amount 已加到 ${monthName(month)}';
+  static const editTotal = '改總預算';
+  static String today(int month, int day) => '今天 $month/$day';
+  static String spentIn(String when) => '$when花了';
+  static const setBudget = '設定預算';
+
+  // How the month is going.
+  static const averagePerDay = '平均每天花';
+  static String monthDays(int month, String days) =>
+      '${monthName(month)} $days';
+  static const againstBudget = '跟預算比';
+  static String savedOrOver(String amount, {required bool saved}) =>
+      '${saved ? '省' : '超'} $amount';
+  static String usedPercent(String percent) => '用了 $percent';
+  static const perDayLeft = '每天可以花';
+  static String daysLeft(String days) => '剩 $days';
+  static const monthEnd = '月底預估';
+  static String forecastFrom(int day) => '第 $day 天起估算';
+  static String willOver(String amount) => '會超 $amount';
+  static String aboutLeft(String amount) => '約剩 $amount';
+
+  // A budget's form.
+  static const monthlyLimit = '每月額度';
+  static String monthlyLimitIs(String limit) => '$monthlyLimit $limit';
+  static const warnAt = '用到幾成時提醒';
+  static const allSpending = '這個月所有支出';
+  static const tagLimit = '標籤額度';
+  static const categoryLimit = '分類額度';
+  static const deleteLimit = '刪除額度';
+  static const usedThisMonth = '這個月已用 ';
+  static String warnAtPercent(int percent) => '$percent% 時提醒';
+  static const carryOver = '沒用完的留到下個月';
+  static const carryOverHint = '上個月剩的，加到這個月的額度';
+
+  // The month picker and the sheet that adds an allowance.
+  static const previousYear = '前一年';
+  static const nextYear = '下一年';
+  static const pickerHint = '每個月下面寫用了幾成；${StatusWords.over}紅、到警示比例金色';
+  static const addLimitTitle = '幫哪個設額度';
+  static const addLimitHint = '已經設過額度的不會出現在這裡';
+}

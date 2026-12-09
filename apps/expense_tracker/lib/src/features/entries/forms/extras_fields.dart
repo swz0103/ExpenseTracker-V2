@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/keys.dart';
-import '../../../core/design_system/spacing.dart';
+import 'package:design/keys.dart';
+import 'package:design/spacing.dart';
+
 import '../model/compose_form.dart';
 import 'compose_actions.dart';
 import 'compose_chips.dart';
 import 'fields_fold.dart';
 import 'note_field.dart';
-import '../../../core/formatting/words.dart';
+
+import 'package:design/words/words.dart';
 
 /// The merchant, tags, note and receipt under one heading at the foot of
 /// the entry form, opened and closed with it; closed, the heading shows

@@ -1,18 +1,22 @@
+import 'package:design/words/words.dart';
+
+import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
 
-import '../design_system/glyphs.dart';
+import 'package:design/glyphs.dart';
+
 import 'icons.dart';
-import '../design_system/month_grid.dart';
-import '../design_system/theme.dart';
-import '../design_system/design_system.dart';
+
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+
 import '../ledger/ledger.dart';
 import 'shown_amounts.dart';
-import '../formatting/dates.dart';
-import '../design_system/shape.dart';
-import '../design_system/spacing.dart';
-import '../formatting/words.dart';
 
-part 'pickers_days.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+
+import 'pickers_days.dart';
 
 /// A bottom sheet with a title over [builder]'s content. The sheet's own
 /// drag handle closes it (down to the page below, when opened from one);
@@ -214,7 +218,7 @@ class _OptionCell<T> extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              RoundIcon(option.icon, option.color, size: 40),
+              RoundIcon(option.icon, option.color, size: IconTile.row),
               const SizedBox(height: Space.s2),
               Text(
                 option.label,
@@ -223,7 +227,10 @@ class _OptionCell<T> extends StatelessWidget {
                 style: TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: picked ? FontWeight.w700 : FontWeight.w500,
-                  color: picked ? (edge ?? AppColors.ink) : AppColors.ink,
+                  // The ring and its tint mark the pick; the words stay
+                  // in ink, which reads on the tint (review 76, 8: a
+                  // category's own colour on its 12% tint fell to 4.1:1).
+                  color: AppColors.ink,
                 ),
               ),
             ],
@@ -290,7 +297,7 @@ class AccountChoices extends StatelessWidget {
         if (currency == null || a.currency == currency) a,
     ];
     final groups = [
-      ('銀行', {AccountKind.bank}),
+      (Words.bankKind, {AccountKind.bank}),
       ('現金', {AccountKind.cash}),
       ('卡片與電子支付', {AccountKind.card, AccountKind.wallet}),
       ('其他', {AccountKind.loan, AccountKind.receivable}),
@@ -397,7 +404,7 @@ class _AccountChoice extends StatelessWidget {
         borderRadius: radius,
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: Controls.tall),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: Space.s2,
@@ -451,12 +458,13 @@ class _AccountChoice extends StatelessWidget {
   }
 }
 
-/// A month calendar, six rows from Sunday; days after [latest] cannot
-/// be chosen and days in [marked] have a dot.
+/// A month calendar, six rows from Sunday; days before [earliest] and
+/// after [latest] cannot be chosen and days in [marked] have a dot.
 Future<DateTime?> pickDate(
   BuildContext context, {
   required String title,
   required DateTime selected,
+  DateTime? earliest,
   required DateTime latest,
   Set<DateTime> marked = const {},
   DateTime? today,
@@ -469,6 +477,7 @@ Future<DateTime?> pickDate(
     builder: (context) => SingleChildScrollView(
       child: DayChoices(
         selected: selected,
+        earliest: earliest,
         latest: latest,
         marked: marked,
         today: today,
@@ -476,31 +485,4 @@ Future<DateTime?> pickDate(
       ),
     ),
   );
-}
-
-/// The calendar of [pickDate], for a page of its own or one opened inside
-/// another sheet, the chosen day filled with [color].
-class DayChoices extends StatefulWidget {
-  const DayChoices({
-    super.key,
-    required this.selected,
-    required this.latest,
-    required this.onPick,
-    this.marked = const {},
-    this.today,
-    this.color = AppColors.accent,
-  });
-
-  final DateTime selected;
-  final DateTime latest;
-  final ValueChanged<DateTime> onPick;
-  final Set<DateTime> marked;
-
-  /// Given, 今天, 昨天 and 前天 are cards above the calendar, each with
-  /// its date and day of the week.
-  final DateTime? today;
-  final Color color;
-
-  @override
-  State<DayChoices> createState() => _DayChoicesState();
 }

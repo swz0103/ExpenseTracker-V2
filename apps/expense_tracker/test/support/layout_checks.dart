@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/core/design_system/theme.dart';
+import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,12 +16,15 @@ import 'places.dart';
 /// how a page breaks on a real phone though it looked right at one size.
 ///
 /// Each width is a file of its own (layout_*_test.dart), so the three
-/// run side by side.
+/// run side by side. [at] checks other places than [allPlaces], such as
+/// [largePlaces], and [what] says so in the test's name.
 void layoutTests(
   double width, {
   List<bool> dark = const [false],
   List<double> texts = const [1.0, 1.3, 1.5],
   bool android200 = true,
+  List<Place>? at,
+  String what = '',
 }) {
   setUpAll(loadFonts);
 
@@ -33,19 +36,21 @@ void layoutTests(
     if (android200) (2.0, false),
   ]) {
     testWidgets('${width.toInt()} dp, text ${(text * 100).round()}%'
-        '${dark ? ', dark' : ''}: '
+        '${dark ? ', dark' : ''}$what: '
         'nothing overflows and no words overlap', (tester) async {
       Shade.dark = dark;
       addTearDown(() => Shade.dark = false);
       final faults = <String>[];
-      for (final (name, taps) in places) {
-        await show(
+      for (final place in at ?? allPlaces) {
+        final name = place.name;
+        await place.open(
           tester,
-          width,
-          text,
-          scaler: text == 2.0 ? const AndroidTextScaler200() : null,
+          Look(
+            width,
+            text,
+            scaler: text == 2.0 ? const AndroidTextScaler200() : null,
+          ),
         );
-        await go(tester, taps);
         final error = tester.takeException();
         if (error != null) faults.add('$name: $error');
         final shrunk = <String>[];

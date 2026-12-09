@@ -1,0 +1,325 @@
+import 'dart:async';
+
+import 'package:design/theme.dart';
+import 'package:domain/investments.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_entries/model.dart';
+import 'package:ledger_entries/rules.dart' show RecordIssue;
+import 'package:ledger_investments/calc/returns.dart';
+import 'package:ledger_investments/feature/investments_page_book.dart';
+import 'package:ledger_investments/model/investments_book.dart';
+import 'package:shell/book.dart';
+
+/// A trade of [code]: a buy, a sale or a dividend.
+Entry trade(
+  String id,
+  EntryType type,
+  DateTime date,
+  int amount, {
+  String code = '2330',
+  int shares = 0,
+  int fee = 0,
+}) => Entry(
+  id: id,
+  date: date,
+  type: type,
+  amount: amount,
+  account: 'bank',
+  category: investmentCategory,
+  holding: code,
+  shares: shares,
+  fee: fee,
+);
+
+/// The closes the app fetches, as the pages hear them.
+final class FakeQuotes extends ChangeNotifier implements Quotes {
+  @override
+  bool busy = false;
+
+  @override
+  String? problem;
+
+  final refreshed = <bool>[];
+
+  @override
+  Future<void> refresh({bool force = false}) async => refreshed.add(force);
+
+  void tell() => notifyListeners();
+}
+
+/// A stock's closes: [line] at once, or [partial] first and then [line]
+/// once [more] completes.
+final class FakePrices implements PriceHistory {
+  FakePrices(this.line, {this.partial, this.wait = false});
+
+  PriceLine line;
+  final PriceLine? partial;
+  final bool wait;
+  final more = Completer<void>();
+  final asked = <DateTime>[];
+
+  @override
+  Future<PriceLine> history(
+    String code,
+    DateTime from, {
+    void Function(PriceLine closes)? onPartial,
+  }) async {
+    asked.add(from);
+    if (partial case final p?) onPartial?.call(p);
+    if (wait) await more.future;
+    return line;
+  }
+}
+
+/// A book of fixed holdings and trades, answering as the app's does.
+final class FakeInvestments implements InvestmentsBook {
+  FakeInvestments({
+    this.holdings = const [],
+    this.entries = const [],
+    this.lots = const {},
+    this.quoted = const {},
+    this.started = const {},
+    this.ever = const {},
+    this.etfs = const {},
+    this.paid = const {},
+    this.quotedOn,
+    this.quotes,
+    this.prices,
+    this.hidden = false,
+    DateTime? day,
+  }) : today = day ?? DateTime.utc(2026, 10, 9);
+
+  @override
+  final List<Holding> holdings;
+
+  /// Every entry of the book, in the order written.
+  final List<Entry> entries;
+
+  @override
+  Iterable<String> get codes => {for (final e in entries) ?e.holding};
+
+  final Map<String, List<Lot>> lots;
+  final Set<String> quoted;
+  final Set<String> started;
+  final Map<String, Holding> ever;
+  final Set<String> etfs;
+
+  /// The dividends received, by (year, month).
+  final Map<(int, int), int> paid;
+
+  @override
+  final DateTime? quotedOn;
+
+  @override
+  final Quotes? quotes;
+
+  @override
+  final PriceHistory? prices;
+
+  /// Whether the page's view hides amounts ([FakeFrame]).
+  bool hidden;
+
+  /// The book's day, as the page's view ([FakeFrame]) gives it.
+  final DateTime today;
+
+  final changes = ChangeNotifier();
+
+  @override
+  Holding? holding(String code) {
+    for (final h in holdings) {
+      if (h.code == code) return h;
+    }
+    return null;
+  }
+
+  @override
+  bool startedWith(String code) => started.contains(code);
+
+  @override
+  int sharesOn(String code, DateTime day) {
+    var shares = holding(code)?.shares ?? 0;
+    for (final e in tradesInBookOrder(code)) {
+      if (!e.date.isAfter(day)) continue;
+      shares -= switch (e.type) {
+        EntryType.buy => e.shares,
+        EntryType.sell => -e.shares,
+        _ => e.shares,
+      };
+    }
+    return shares;
+  }
+
+  @override
+  List<Entry> tradesOf(String code) =>
+      [...tradesInBookOrder(code)]..sort(newestFirst);
+
+  @override
+  List<Entry> tradesInBookOrder(String code) => [
+    for (final e in entries)
+      if (e.holding == code) e,
+  ];
+
+  @override
+  int get marketValue => holdings.fold(0, (sum, h) => sum + h.value);
+
+  @override
+  int get costBasis => holdings.fold(0, (sum, h) => sum + h.cost);
+
+  @override
+  int get dayChange => holdings.fold(0, (sum, h) => sum + h.change);
+
+  @override
+  int get realizedGain => holdings.fold(0, (sum, h) => sum + h.realized);
+
+  @override
+  int get dividendsPaid => holdings.fold(0, (sum, h) => sum + h.dividends);
+
+  @override
+  int dividendsIn(int year, int month) => paid[(year, month)] ?? 0;
+
+  @override
+  bool hasQuote(String code) => quoted.contains(code);
+
+  @override
+  List<Lot> lotsOf(String code) => lots[code] ?? const [];
+
+  @override
+  Holding? everHeld(String code) => ever[code] ?? holding(code);
+
+  @override
+  Comparator<Entry> get newestFirst => (a, b) {
+    final byDay = b.date.compareTo(a.date);
+    return byDay != 0 ? byDay : b.id.compareTo(a.id);
+  };
+
+  @override
+  String get mainAccount => 'bank';
+
+  @override
+  bool isEtf(String code) => etfs.contains(code);
+
+  @override
+  late final Returns returns = Returns(this, today: today);
+}
+
+/// The frame a page is given: the book's view, its edits and the shell's
+/// navigation, noting what it was asked.
+final class FakeFrame implements BookView, BookEdits, ShellNav {
+  FakeFrame(this.book);
+
+  final FakeInvestments book;
+  final asked = <String>[];
+
+  @override
+  Listenable watch(Set<BookTopic> topics) => book.changes;
+
+  @override
+  DateTime get today => book.today;
+
+  @override
+  bool get amountsHidden => book.hidden;
+
+  @override
+  List<BookAccount> openAccounts(AccountKind kind) => const [];
+
+  @override
+  bool contains(String id) => false;
+
+  @override
+  BookAccount account(String id) => throw UnimplementedError();
+
+  @override
+  int balance(String id) => 0;
+
+  @override
+  int finalBalance(String id) => 0;
+
+  @override
+  int worthOf(String account) => 0;
+
+  @override
+  List<Entry> entriesOf(String id) => const [];
+
+  @override
+  int effect(Entry entry, String id) => 0;
+
+  @override
+  Entry groupLead(Entry entry) => entry;
+
+  @override
+  TransferDrafts get transferDrafts =>
+      TransferDrafts(main: 'bank', today: today);
+
+  @override
+  void rename(String id, String name) {}
+
+  @override
+  bool usedOutsideTrash(String id) => false;
+
+  @override
+  int trashedNaming(String id) => 0;
+
+  @override
+  void discardTrashedNaming(String id) {}
+
+  @override
+  VoidCallback? removeAccount(String id) => null;
+
+  @override
+  String explain(RecordIssue issue) => '';
+
+  @override
+  Future<bool> settleAndArchive(
+    BuildContext context,
+    String id,
+    int left,
+  ) async => false;
+
+  @override
+  Future<void> addLoan(BuildContext context) async {}
+
+  @override
+  Future<bool> editLoan(BuildContext context, String id) async => false;
+
+  @override
+  Future<void> reconcile(BuildContext context, String id) async {}
+
+  @override
+  void back() => asked.add('back');
+
+  @override
+  void open(PageKey page, {String? id}) => asked.add('open ${page.value} $id');
+
+  @override
+  Future<void> compose({required EntryType type, Entry? draft}) async =>
+      asked.add('compose ${type.name} ${draft?.holding} ${draft?.account}');
+
+  @override
+  void showEntry(Entry entry) => asked.add('show ${entry.id}');
+
+  @override
+  Future<bool> Function(String name, List<int> bytes)? get saveFile => null;
+}
+
+/// [child] on a page of the app's theme, [height] tall.
+Future<void> onScreen(
+  WidgetTester tester,
+  Widget child, {
+  double height = 2400,
+}) async {
+  tester.view.physicalSize = Size(420, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: appTheme(),
+      home: Scaffold(body: child),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// [book] as the pages draw it, over its frame's view.
+InvestmentsPageBook pageBook(FakeInvestments book) =>
+    InvestmentsPageBook(book, FakeFrame(book));

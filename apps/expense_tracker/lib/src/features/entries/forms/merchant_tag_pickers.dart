@@ -1,11 +1,12 @@
+import 'package:core/money/typed_text.dart' show searchKey;
 import 'package:flutter/material.dart';
 
-import '../../../core/design_system/glyphs.dart';
-import '../../../core/design_system/theme.dart';
-import '../../../core/design_system/design_system.dart';
-import '../../../core/design_system/shape.dart';
-import '../../../core/design_system/spacing.dart';
-import '../../../core/formatting/words.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/theme.dart';
+import 'package:design/design_system.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 // Picking a merchant or tags: typed, or chosen from those used before.
 
@@ -38,10 +39,11 @@ class _MerchantPickerState extends State<MerchantPicker> {
   @override
   Widget build(BuildContext context) {
     final typed = _text.text.trim();
+    // Matched as 紀錄's search matches (review 67 #4).
+    final key = searchKey(typed);
     final matches = [
       for (final name in widget.known)
-        if (typed.isEmpty || name.toLowerCase().contains(typed.toLowerCase()))
-          name,
+        if (key.isEmpty || searchKey(name).contains(key)) name,
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -170,7 +172,7 @@ class _TagPickerState extends State<TagPicker> {
               ),
             ),
             IconButton(
-              tooltip: '加入',
+              tooltip: Words.add,
               onPressed: _add,
               icon: const GlyphIcon(Glyph.add, color: AppColors.accent),
             ),
@@ -181,7 +183,7 @@ class _TagPickerState extends State<TagPicker> {
           onPressed: () => widget.onDone(_picked),
           style: solidButton(
             AppColors.accent,
-            minimumSize: Size.fromHeight(44),
+            minimumSize: Size.fromHeight(Space.target),
           ),
           child: const Text(Words.done),
         ),

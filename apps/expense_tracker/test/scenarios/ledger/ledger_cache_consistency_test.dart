@@ -1,3 +1,5 @@
+import 'package:ledger_budgets/calc/budget_service.dart';
+
 import 'dart:math';
 
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
@@ -67,7 +69,7 @@ void main() {
         'month $m ${l.reportService.income(2026, m)} ${l.reportService.expense(2026, m)} '
             '${l.reportService.dividends(2026, m)} ${ids(l.entries.inMonth(2026, m))}',
         for (final t in tags)
-          'tag $t $m ${l.budgetService.spentOnTag(t, 2026, m)}',
+          'tag $t $m ${BudgetService.of(l.budgetSpending).spentOnTag(t, 2026, m)}',
       ],
       for (final a in l.accounts.all)
         if (a.kind == AccountKind.card) ...[
@@ -85,8 +87,8 @@ void main() {
       'unrated ${l.balanceService.unrated.map((a) => a.id)}',
       'day ${l.reportService.spentOn(today)} ${ids(l.entries.onDay(today))}',
       for (final b in l.budgets.all) ...[
-        'budget ${b.category} ${l.budgetService.spentAgainst(b, 2026, 10)} '
-            '${l.budgetService.allowance(b, 2026, 10)} ${l.budgetService.forecast(1000, 2026, 10)}',
+        'budget ${b.category} ${BudgetService.of(l.budgetSpending).spentAgainst(b, 2026, 10)} '
+            '${BudgetService.of(l.budgetSpending).allowance(b, 2026, 10)} ${BudgetService.of(l.budgetSpending).forecast(1000, 2026, 10)}',
       ],
     ];
   }
@@ -218,9 +220,13 @@ void main() {
               item(r.nextBool() ? 'rent' : 'phone'),
             );
           case 12:
-            live.recurringCommands.confirm(
-              live.recurring.all[r.nextInt(live.recurring.all.length)],
-            );
+            final due =
+                live.recurring.all[r.nextInt(live.recurring.all.length)];
+            // A US$ item with no rate yet is not booked: the ledger refuses
+            // it (LOG-02).
+            if (live.recurringCommands.refusalOf(due) == null) {
+              live.recurringCommands.confirm(due);
+            }
           case 13:
             live.holdingCommands.setMarket(
               holdings: const [],

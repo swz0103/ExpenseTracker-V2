@@ -8,19 +8,39 @@ import 'package:path/path.dart' as p;
 /// What the app's rules look for in its syntax tree, shared by the rules
 /// (test/app_syntax_test.dart) and the status report (bin/status.dart).
 
-/// Every library under the app's lib, by its path from there.
-Map<String, CompilationUnit> appUnits(String root) {
+/// Every library the screens are made of, by its name: the app's by its
+/// path from the app's lib (`src/features/...`), the design system's and
+/// the modules' by their path from the repository's root
+/// (`packages/design/lib/theme.dart`, `modules/loans/lib/feature/...`),
+/// so code does not leave the rules by moving to a package.
+Map<String, File> screenFiles(String root) {
   final lib = p.join(root, 'apps', 'expense_tracker', 'lib');
+  final packages = [
+    p.join(root, 'packages', 'design', 'lib'),
+    for (final m in Directory(p.join(root, 'modules')).listSync())
+      if (m is Directory && Directory(p.join(m.path, 'lib')).existsSync())
+        p.join(m.path, 'lib'),
+  ];
+  String name(String path, String from) =>
+      p.relative(path, from: from).replaceAll(r'\', '/');
   return {
     for (final f in Directory(lib).listSync(recursive: true))
-      if (f is File && f.path.endsWith('.dart'))
-        p.relative(f.path, from: lib).replaceAll(r'\', '/'): parseString(
-          content: f.readAsStringSync(),
-          path: f.path,
-          throwIfDiagnostics: false,
-        ).unit,
+      if (f is File && f.path.endsWith('.dart')) name(f.path, lib): f,
+    for (final dir in packages)
+      for (final f in Directory(dir).listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart')) name(f.path, root): f,
   };
 }
+
+/// Every library of the screens ([screenFiles]), parsed.
+Map<String, CompilationUnit> appUnits(String root) => {
+  for (final MapEntry(key: path, value: f) in screenFiles(root).entries)
+    path: parseString(
+      content: f.readAsStringSync(),
+      path: f.path,
+      throwIfDiagnostics: false,
+    ).unit,
+};
 
 /// The screens and models of the features that take the whole ledger.
 /// The app's own files (src/app/) are where the ledger is put together and
@@ -72,6 +92,30 @@ final class ColourLiterals extends Finder {
       keep(node);
     }
     super.visitMethodInvocation(node);
+  }
+}
+
+/// One of Flutter's own colours, `Colors.white`, which no theme turns
+/// dark and no contrast check sees; `Colors.transparent` is no colour
+/// and may stand.
+final class FlutterColours extends Finder {
+  static bool _named(String target, String name) =>
+      target == 'Colors' && name != 'transparent';
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (_named(node.prefix.name, node.identifier.name)) keep(node);
+    super.visitPrefixedIdentifier(node);
+  }
+
+  @override
+  void visitPropertyAccess(PropertyAccess node) {
+    final target = node.target;
+    if (target is SimpleIdentifier &&
+        _named(target.name, node.propertyName.name)) {
+      keep(node);
+    }
+    super.visitPropertyAccess(node);
   }
 }
 
@@ -170,18 +214,11 @@ final class AppSource {
   }
 }
 
-/// Every library under the app's lib, read with its lines.
-List<AppSource> appSources(String root) {
-  final lib = p.join(root, 'apps', 'expense_tracker', 'lib');
-  return [
-    for (final f in Directory(lib).listSync(recursive: true))
-      if (f is File && f.path.endsWith('.dart'))
-        AppSource(
-          p.relative(f.path, from: lib).replaceAll(r'\', '/'),
-          f.readAsStringSync(),
-        ),
-  ];
-}
+/// Every library of the screens ([screenFiles]), read with its lines.
+List<AppSource> appSources(String root) => [
+  for (final MapEntry(key: path, value: f) in screenFiles(root).entries)
+    AppSource(path, f.readAsStringSync()),
+];
 
 /// A call as written, whether the parser read it as a constructor (with
 /// `const` or `new`) or as a method (without): `Radius.circular(8)` is

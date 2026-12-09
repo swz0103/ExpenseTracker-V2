@@ -1,0 +1,260 @@
+import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:design/motion.dart';
+import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_budgets/feature/budgets_month_picker.dart';
+import 'package:ledger_budgets/feature/budgets_page.dart';
+import 'package:ledger_entries/model/budget.dart';
+
+import '../support/fake_book.dart';
+
+FakeBook _book({List<Budget>? budgets, DateTime? today}) => FakeBook(
+  today: today ?? DateTime.utc(2026, 10, 10),
+  entries: [
+    spend('a', 900),
+    spend('b', 300, category: '交通', tags: ['旅行']),
+    spend('c', 2000, month: 9),
+    spend('d', 100, month: 8),
+  ],
+  budgets:
+      budgets ??
+      [
+        const Budget(allSpending, 3000, carry: true),
+        const Budget('飲食', 1000),
+        const Budget('#旅行', 200),
+      ],
+);
+
+Future<FakeNav> _show(WidgetTester tester, FakeBook book) async {
+  tester.view.physicalSize = const Size(1080, 4000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final nav = FakeNav();
+  await tester.pumpWidget(
+    onScreen(BudgetsPage(book: pageBook(book), nav: nav)),
+  );
+  return nav;
+}
+
+void main() {
+  testWidgets('this month: the whole budget, its pace, and each limit the '
+      'most used first', (tester) async {
+    final nav = await _show(tester, _book());
+    expect(find.text('預算管理'), findsOneWidget);
+    expect(find.text('10 月'), findsOneWidget);
+    expect(find.text('飲食'), findsOneWidget);
+    expect(find.text('#旅行'), findsOneWidget);
+    await tester.tap(find.byTooltip(Words.previousMonth).first);
+    await tester.pumpAndSettle();
+    expect(find.text('9 月'), findsWidgets);
+    expect(find.text('回到本月'), findsOneWidget);
+    await tester.tap(find.byTooltip(Words.nextMonth).first);
+    await tester.pumpAndSettle();
+    expect(find.text('10 月'), findsOneWidget);
+    await tester.tap(find.byTooltip(Words.previousMonth).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('回到本月'));
+    await tester.pumpAndSettle();
+    expect(find.text('回到本月'), findsNothing);
+    nav.back();
+    expect(nav.asked, ['back']);
+  });
+
+  testWidgets('a swipe goes to the month before and back', (tester) async {
+    await _show(tester, _book());
+    final card = find.textContaining('總預算').first;
+    await tester.fling(card, const Offset(400, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('回到本月'), findsOneWidget);
+    await tester.fling(card, const Offset(-400, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('回到本月'), findsNothing);
+  });
+
+  testWidgets('a swipe moves only from the design system\'s fling speed', (
+    tester,
+  ) async {
+    await _show(tester, _book());
+    final card = find.textContaining('總預算').first;
+    await tester.fling(card, const Offset(400, 0), Motion.flingSpeed * 0.8);
+    await tester.pumpAndSettle();
+    expect(find.text('回到本月'), findsNothing);
+    await tester.fling(card, const Offset(400, 0), Motion.flingSpeed * 1.2);
+    await tester.pumpAndSettle();
+    expect(find.text('回到本月'), findsOneWidget);
+  });
+
+  testWidgets('with no whole budget the card says how to set one', (
+    tester,
+  ) async {
+    calculated = 5000;
+    final book = _book(budgets: const []);
+    await _show(tester, book);
+    expect(find.text('分類與標籤額度'), findsOneWidget);
+    await tester.tap(find.text('設定預算'));
+    await tester.pumpAndSettle();
+    expect(find.text('總預算'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'每月額度 \d')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('沒用完的留到下個月'));
+    await tester.pumpAndSettle();
+    final save = find.text(Words.save);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final set = book.budgetFor(allSpending);
+    expect((set.limit, set.carry), (5000, true));
+  });
+
+  testWidgets('the whole budget is changed from its card; a month heading '
+      'under it says what is about left', (tester) async {
+    calculated = null;
+    final book = _book(budgets: const [Budget(allSpending, 10000)]);
+    await _show(tester, book);
+    expect(find.textContaining('約剩'), findsOneWidget);
+    await tester.tap(find.byTooltip('改總預算'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp(r'每月額度 \d')));
+    await tester.pumpAndSettle();
+    expect(find.text('總預算'), findsOneWidget);
+  });
+
+  testWidgets('a tag without a limit is picked from its chip', (tester) async {
+    final book = FakeBook(
+      entries: [spend('a', 100, month: 1, day: 5).copyWithYear(2025)],
+      tags: const ['旅行', '家用'],
+      today: DateTime.utc(2026, 10, 10),
+    );
+    await _show(tester, book);
+    await tester.tap(find.text('分類或標籤'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('家用'));
+    await tester.pumpAndSettle();
+    expect(find.text('標籤額度'), findsOneWidget);
+  });
+
+  testWidgets('the month picker steps a year back and on', (tester) async {
+    final book = FakeBook(
+      entries: [spend('a', 100, month: 1, day: 5).copyWithYear(2025)],
+      today: DateTime.utc(2026, 10, 10),
+    );
+    await _show(tester, book);
+    await tester.tap(find.bySemanticsLabel('10 月，選月份'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('前一年'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2025'), findsWidgets);
+    await tester.tap(find.byTooltip('下一年'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets("the picker works a year's months out once, not on each "
+      'build; again when the book or the year moves (R101-10)', (tester) async {
+    final book = _book();
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      onScreen(
+        StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return BudgetMonthPicker(
+              book: pageBook(book),
+              chosen: YearMonth(2026, 10),
+              first: YearMonth(2025, 1),
+              last: YearMonth(2026, 10),
+            );
+          },
+        ),
+      ),
+    );
+    final first = book.monthReads;
+    expect(first, greaterThan(0));
+    rebuild(() {});
+    await tester.pump();
+    expect(book.monthReads, first);
+    book.setBudget('飲食', 2000);
+    rebuild(() {});
+    await tester.pump();
+    final second = book.monthReads;
+    expect(second, greaterThan(first));
+    await tester.tap(find.byTooltip('前一年'));
+    await tester.pump();
+    expect(book.monthReads, greaterThan(second));
+  });
+
+  testWidgets('the picker works the months out again for another book at '
+      'the same revision and day (R117-4)', (tester) async {
+    var shown = _book();
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      onScreen(
+        StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return BudgetMonthPicker(
+              book: pageBook(shown),
+              chosen: YearMonth(2026, 10),
+              first: YearMonth(2025, 1),
+              last: YearMonth(2026, 10),
+            );
+          },
+        ),
+      ),
+    );
+    final other = _book();
+    expect(other.revision, shown.revision);
+    expect(other.today, shown.today);
+    rebuild(() => shown = other);
+    await tester.pump();
+    expect(other.monthReads, greaterThan(0));
+  });
+
+  testWidgets('a month is picked from the year it is in', (tester) async {
+    await _show(tester, _book());
+    await tester.tap(find.bySemanticsLabel('10 月，選月份'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('8 月').last);
+    await tester.pumpAndSettle();
+    expect(find.text('8 月'), findsWidgets);
+    expect(find.text('回到本月'), findsOneWidget);
+  });
+
+  testWidgets('a limit is added for a category without one, and edited', (
+    tester,
+  ) async {
+    calculated = 1500;
+    final book = _book();
+    await _show(tester, book);
+    await tester.tap(find.text('分類或標籤'));
+    await tester.pumpAndSettle();
+    expect(find.text('幫哪個設額度'), findsOneWidget);
+    await tester.tap(find.text('交通').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp(r'每月額度 \d')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('90%'));
+    await tester.pumpAndSettle();
+    final save = find.text(Words.save);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final set = book.budgetFor('交通');
+    expect((set.limit, set.warning), (1500, 90));
+  });
+
+  testWidgets('a limit taken away from its editor is put back by 復原', (
+    tester,
+  ) async {
+    final book = _book();
+    await _show(tester, book);
+    await tester.tap(find.text('飲食'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('刪除額度'));
+    await tester.pumpAndSettle();
+    expect(book.budgets.any((b) => b.category == '飲食'), isFalse);
+    await tester.tap(find.text('復原'));
+    await tester.pumpAndSettle();
+    expect(book.budgetFor('飲食').limit, 1000);
+  });
+}

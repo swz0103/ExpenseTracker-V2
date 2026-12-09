@@ -1,18 +1,18 @@
-// Work package 3.1: one lock gate above every screen.
+// Work package 3.1: one lock gate above every screen. Fixed in 3.1; kept as
+// regression tests of SEC-05 and SEC-03.
 import 'dart:async';
 import 'dart:io';
 
 import 'package:expense_tracker/src/app/bootstrap.dart';
 import 'package:expense_tracker/src/app/shell.dart';
-import 'package:expense_tracker/src/core/design_system/feedback.dart';
-import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:design/feedback.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
+import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
-
-import 'known_defect.dart';
 
 void main() {
   late Directory dir;
@@ -31,7 +31,7 @@ void main() {
       );
       await tester.runAsync(() => startup.setUp('correct horse battery'));
       await tester.pumpWidget(
-        VaultRoot(startup: startup, preferences: Preferences()),
+        VaultRoot(startup: startup, preferences: SavedChoices()),
       );
       // The ledger opens on the real encrypted store.
       for (var i = 0; i < 50 && find.byType(AppShell).evaluate().isEmpty; i++) {
@@ -51,7 +51,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('帳務內容'), findsNothing);
     },
-    skip: knownDefect('SEC-05', '3.1') != null,
   );
 
   LedgerVault vault() =>
@@ -70,6 +69,8 @@ void main() {
           await startup.unlockWithPassword('wrong password $i');
         } on KeyringException {
           // Each wrong one is refused.
+        } on UnlockDelayed {
+          // Or, after too many, not tried at all (the API 3.1 added).
         }
       }
       try {
@@ -79,6 +80,5 @@ void main() {
       }
       expect(startup.state, isNot(isA<Ready>()));
     },
-    skip: knownDefect('SEC-03', '3.1'),
   );
 }

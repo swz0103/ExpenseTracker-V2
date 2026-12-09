@@ -4,7 +4,31 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 /// The business rules run anywhere: no files, network, database or UI.
-const platformFree = ['packages/core', 'packages/domain'];
+/// The folders of their code: a package's `lib`, and of a module only
+/// its calculation and model (its `lib/feature` adds pages).
+const platformFree = [
+  'packages/core/lib',
+  'packages/domain/lib',
+  'packages/kernel/lib',
+  'packages/ledger/entries/lib',
+  'packages/ledger/accounts/lib',
+  'modules/loans/lib/calc',
+  'modules/loans/lib/model',
+  'modules/reports/lib/calc',
+  'modules/reports/lib/model',
+  'modules/budgets/lib/calc',
+  'modules/budgets/lib/model',
+  'modules/import_export/lib/calc',
+  'modules/import_export/lib/model',
+  'modules/recurring/lib/calc',
+  'modules/recurring/lib/model',
+  'modules/cards/lib/calc',
+  'modules/cards/lib/model',
+  'modules/investments/lib/calc',
+  'modules/investments/lib/model',
+  'packages/ledger/postings/lib',
+  'packages/ledger/trade_costs/lib',
+];
 
 /// The only SDK libraries the business packages may use.
 const allowedSdk = {
@@ -22,12 +46,12 @@ const forbiddenPackages = {'flutter', 'storage', 'vault', 'market', 'sqlite3'};
 final _directive = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''');
 
 void main() {
-  test('core and domain import no platform library', () {
+  test('the business packages import no platform library', () {
     final root = p.normalize(p.join(Directory.current.path, '..', '..'));
     final offenders = <String>[];
     var checked = 0;
     for (final package in platformFree) {
-      final lib = Directory(p.join(root, package, 'lib'));
+      final lib = Directory(p.join(root, package));
       for (final file in lib.listSync(recursive: true).whereType<File>()) {
         if (!file.path.endsWith('.dart')) continue;
         checked++;

@@ -12,6 +12,20 @@ const strictPackages = [
   'infrastructure/vault',
   'packages/core',
   'packages/domain',
+  'packages/kernel',
+  'packages/ledger/entries',
+  'packages/ledger/accounts',
+  'modules/loans',
+  'modules/reports',
+  'modules/budgets',
+  'modules/import_export',
+  'modules/recurring',
+  'modules/cards',
+  'modules/investments',
+  'packages/ledger/postings',
+  'packages/ledger/trade_costs',
+  'packages/shell',
+  'packages/design',
 ];
 
 final _vague = RegExp(r'throwsA\(\s*(anything|isA<(Object|Exception)>\(\))');

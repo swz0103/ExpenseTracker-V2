@@ -1,0 +1,83 @@
+import 'package:domain/investments.dart' show Holding, Lot, PriceHistory;
+import 'package:ledger_entries/model.dart' show Entry;
+
+import '../calc/returns.dart';
+import 'trade_reads.dart';
+
+/// What 投資與股息 and a holding's page read of the book: a narrow read
+/// the app implements over its own holdings (replayed from the trades),
+/// market data, reports and trade lists, each the one place its answer is
+/// decided. Booking a trade is the composer's: the pages only hand it a
+/// draft. Fetching closes is the app's: the pages read [quotes] and
+/// [prices]. The day and whether amounts are hidden are the page's
+/// `BookView`'s (`InvestmentsPageBook`, review 101, R101-7).
+abstract interface class InvestmentsBook implements TradeReads {
+  /// What the holdings are worth at their reference closes.
+  int get marketValue;
+
+  /// What the shares still held cost.
+  int get costBasis;
+
+  /// The holdings' change in value on their last trading day.
+  int get dayChange;
+
+  /// Profit or loss of shares no longer held, of every stock.
+  int get realizedGain;
+
+  /// Dividends received so far, of every stock.
+  int get dividendsPaid;
+
+  /// The dividends received in [month] of [year].
+  int dividendsIn(int year, int month);
+
+  /// Whether [code] has a fetched close, rather than the price it was last
+  /// bought at standing in for one.
+  bool hasQuote(String code);
+
+  /// The day of the closes the holdings are valued at; null when none
+  /// came.
+  DateTime? get quotedOn;
+
+  /// The lots of [code] still held, oldest first.
+  List<Lot> lotsOf(String code);
+
+  /// The stock [code] as the trades leave it, sold out or not; null when
+  /// never held.
+  Holding? everHeld(String code);
+
+  /// How the book orders entries newest first.
+  Comparator<Entry> get newestFirst;
+
+  /// The account a new trade is booked to.
+  String get mainAccount;
+
+  /// Whether [code] is an ETF, listed apart from the shares.
+  bool isEtf(String code);
+
+  /// The returns of the book for its day, kept until the entries, the
+  /// market or the day change.
+  Returns get returns;
+
+  /// The closes and rates the app fetches, to refresh and to say how they
+  /// stand; null where there are none (the preview).
+  Quotes? get quotes;
+
+  /// Each stock's past daily closes, when [quotes] keeps them.
+  PriceHistory? get prices;
+}
+
+/// The closes the app fetches: whether it is at work, and why the last
+/// fetch did not work; a listener added hears either change.
+abstract interface class Quotes {
+  bool get busy;
+
+  /// Why the last fetch did not work, in words; null when it did.
+  String? get problem;
+
+  /// Fetches now; without [force], only when it is due.
+  Future<void> refresh({bool force = false});
+
+  void addListener(void Function() listener);
+
+  void removeListener(void Function() listener);
+}

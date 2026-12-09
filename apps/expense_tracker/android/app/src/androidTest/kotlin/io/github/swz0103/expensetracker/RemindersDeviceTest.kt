@@ -2,21 +2,28 @@ package io.github.swz0103.expensetracker
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Notifications on the phone itself (Reminders.kt): posted on the app's
- * channel with its tag, and taken away once no longer wanted.
+ * Notifications on the phone itself (Reminders.kt): posted on the channel
+ * of their kind with their tag, and taken away once no longer wanted. The
+ * channels are the app's to hand over (reminder_rules.dart); the test
+ * hands over the one it posts in, as the app does before any alert.
  */
 @RunWith(AndroidJUnit4::class)
 class RemindersDeviceTest {
@@ -31,28 +38,65 @@ class RemindersDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+    @Before
+    fun channels() = Reminders.ensureChannels(context, listOf(mapOf("id" to CHANNEL, "name" to "到期提醒")))
+
     @After
     fun clear() = manager.cancelAll()
 
     @Test
     fun aDueItemIsShownOnTheRemindersChannelWithItsTag() {
         assertTrue(Reminders.allowed(context))
-        Reminders.show(context, 4242, "扣款：Netflix 390", "定期交易", "", tag = "due:test-netflix")
-        val shown = manager.activeNotifications.single { it.id == 4242 }
+        Reminders.show(context, 4242, "扣款：Netflix 390", "定期交易", "", tag = "due:test-netflix", channel = CHANNEL)
+        val shown = manager.settled { all -> all.any { it.id == 4242 } }.single { it.id == 4242 }
         assertEquals("due:test-netflix", shown.tag)
         if (Build.VERSION.SDK_INT >= 26) {
-            assertEquals("reminders", shown.notification.channelId)
+            assertEquals(CHANNEL, shown.notification.channelId)
         }
     }
 
     @Test
     fun aNoticeNoLongerWantedIsTakenAway() {
-        Reminders.show(context, 4243, "繳卡費", "", "", tag = "due:test-card")
-        Reminders.show(context, 4244, "扣款", "", "", tag = "due:test-kept")
+        Reminders.show(context, 4243, "繳卡費", "", "", tag = "due:test-card", channel = CHANNEL)
+        Reminders.show(context, 4244, "扣款", "", "", tag = "due:test-kept", channel = CHANNEL)
         Reminders.replace(context, emptyList(), wanted = setOf("due:test-kept"))
-        val tags = manager.activeNotifications.map { it.tag }.toSet()
+        // The notification service applies posts and cancels on its own
+        // thread: wait for it to settle rather than read it at once.
+        val tags = manager.settledTags { "due:test-kept" in it && "due:test-card" !in it }
         assertTrue("due:test-kept" in tags)
         assertTrue("due:test-card" !in tags)
+    }
+
+    @Test
+    fun anotherNoticeOfTheAppStaysWhenThePlanIsHandedOver() {
+        // Review 56 finding 2: as the sideload build posts 「新版本」.
+        Reminders.show(context, 900, "新版本", "", "", tag = "updates", channel = CHANNEL)
+        Reminders.show(context, 4246, "繳卡費", "", "", tag = "due:test-gone", channel = CHANNEL)
+        Reminders.replace(context, emptyList(), wanted = emptySet())
+        val tags = manager.settledTags { "updates" in it && "due:test-gone" !in it }
+        assertTrue("updates" in tags)
+        assertTrue("due:test-gone" !in tags)
+    }
+
+    @Test
+    fun aDueItemIsConfirmedAndShownLockedInTheAppsWords() {
+        // NAT-1: the app hands its words over with the plan; they are kept
+        // for the alarms going off while it is closed.
+        Reminders.keepWords(
+            context,
+            mapOf("confirm" to "入帳了", "publicTitle" to "提醒", "publicText" to "打開看看"),
+        )
+        Reminders.show(
+            context, 4245, "扣款：Netflix 390", "定期交易", "",
+            tag = "due:test-words", recurring = "netflix", day = "2026-11-25", channel = CHANNEL,
+        )
+        val shown = manager.settled { all -> all.any { it.id == 4245 } }.single { it.id == 4245 }.notification
+        assertEquals("入帳了", shown.actions.single().title.toString())
+        assertEquals("提醒", shown.publicVersion.extras.getCharSequence("android.title").toString())
+        assertEquals("打開看看", shown.publicVersion.extras.getCharSequence("android.text").toString())
+        Reminders.keepWords(context, NativeWords.run {
+            mapOf("confirm" to REMINDER_CONFIRM, "publicTitle" to REMINDER_PUBLIC_TITLE, "publicText" to REMINDER_PUBLIC_TEXT)
+        })
     }
 
     @Test
@@ -68,5 +112,69 @@ class RemindersDeviceTest {
         assertTrue(!prefs.contains("alerts"))
         assertEquals("繳卡費 12,800", ReminderStore.read(context).getJSONObject(0).getString("title"))
         Reminders.replace(context, emptyList())
+    }
+
+    @Test
+    fun anAlertThatCouldNotBePostedIsPostedWhenHandedOverAgain() {
+        // Review 21 finding 1. Before Android 8 every alert has a channel.
+        if (Build.VERSION.SDK_INT < 26) return
+        fun alert(channel: String) = mapOf(
+            "at" to System.currentTimeMillis() - 60_000L,
+            "grace" to 3_600_000L,
+            "id" to "due:test-missed@1",
+            "title" to "繳卡費",
+            "tag" to "due:test-missed",
+            "channel" to channel,
+        )
+        // A channel the phone does not have and the app never named:
+        // nothing to post in.
+        Reminders.replace(context, listOf(alert("test-no-such-channel")))
+        assertTrue("due:test-missed" !in manager.settledTags(steady = 500) { "due:test-missed" !in it })
+        // Handed over again with its channel, within its grace: posted now.
+        Reminders.replace(context, listOf(alert(CHANNEL)))
+        assertTrue("due:test-missed" in manager.settledTags { "due:test-missed" in it })
+        Reminders.replace(context, emptyList())
+    }
+
+    @Test
+    fun twoAlertsThatSwapSlotsKeepTheirOwnButtons() {
+        // Review 56 finding 1: A posted in slot 1; the plan moves on and B
+        // takes slot 1 while A still shows. B must not rewrite A's
+        // 「確認入帳」 or tap, which Android tells apart by request code
+        // and intent data, not by extras.
+        Reminders.show(
+            context, 1, "扣款：A", "", "",
+            tag = "due:test-a", recurring = "test-a", day = "2026-11-24", channel = CHANNEL, key = "due:test-a@1",
+        )
+        val a = manager.settled { all -> all.any { it.tag == "due:test-a" } }.single { it.tag == "due:test-a" }
+        Reminders.show(
+            context, 1, "扣款：B", "", "",
+            tag = "due:test-b", recurring = "test-b", day = "2026-11-25", channel = CHANNEL, key = "due:test-b@2",
+        )
+        val shown = manager.settled { all -> all.count { it.tag?.startsWith("due:test-") == true } == 2 }
+        val b = shown.single { it.tag == "due:test-b" }
+        val aNow = shown.single { it.tag == "due:test-a" }
+        val aAction = aNow.notification.actions.single().actionIntent
+        assertNotEquals(aAction, b.notification.actions.single().actionIntent)
+        assertNotEquals(aNow.notification.contentIntent, b.notification.contentIntent)
+        // A's button is still the one made for A, as it was before B came.
+        assertEquals(a.notification.actions.single().actionIntent, aAction)
+        val forA = Intent(context, ConfirmReceiver::class.java).setData(
+            Uri.parse(
+                ReminderAlarms.alertUri(
+                    ReminderAlarms.CONFIRM,
+                    ReminderAlarms.alertKey("due:test-a@1", "due:test-a", "test-a", "2026-11-24"),
+                ),
+            ),
+        )
+        val found = PendingIntent.getBroadcast(
+            context, 2001, forA, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )
+        assertEquals(aAction, found)
+    }
+
+    private companion object {
+        /** The channel of due reminders, as the app names it. */
+        const val CHANNEL = "due"
     }
 }

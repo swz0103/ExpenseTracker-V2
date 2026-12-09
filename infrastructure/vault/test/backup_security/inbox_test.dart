@@ -45,6 +45,13 @@ void main() {
     expect(utf8.decode(await InboxSeal.open(inbox, item)), _plain);
   });
 
+  test('the names the inbox key and the photos are kept under', () {
+    // Stored on the phone: a change here strands every kept key and photo.
+    expect(LedgerInbox.keyName, 'inbox.key');
+    expect(FileBox.inbox, 'inbox');
+    expect(FileBox.receipts, 'receipts');
+  });
+
   test('an item opens only with its inbox key, and unchanged', () async {
     final inbox = await pair(_inboxPrivate);
     final other = await X25519().newKeyPair();
@@ -110,5 +117,38 @@ void main() {
       isNot(public),
     );
     expect((await theirs.read()).single.plain, isNull);
+  });
+
+  test('the copies a stop part way left are cleared once old, and only '
+      'they', () async {
+    final keys = (await codec.create('inbox password')).unlocked;
+    final inbox = await LedgerInbox.open(directory, keys);
+    await LedgerInbox.post(directory, utf8.encode('kept'));
+    final items = LedgerInbox.folder(directory);
+    final now = DateTime.now();
+    final old = now.subtract(LedgerInbox.writing * 2);
+    File touch(String path, DateTime at) => File(path)
+      ..writeAsStringSync('half')
+      ..setLastModifiedSync(at);
+    // This side's names, and InboxWriter.kt's, stopped before the rename.
+    touch('${directory.path}/inbox.pub.123.new', old);
+    touch('${directory.path}/inbox.key.456.new', old);
+    touch('${items.path}/1-2.json.789.new', old);
+    touch('${items.path}/3-4.json.new', old);
+    // Still being written by a writer without the ledger.
+    touch('${items.path}/5-6.json.new', now);
+    // Another's: the keyring's pending copy is not the inbox's to clear.
+    touch('${directory.path}/keyring.json.new', old);
+
+    final deleted = await LedgerInbox.clearHalfWritten(directory, now: now);
+    expect(deleted..sort(), [
+      '1-2.json.789.new',
+      '3-4.json.new',
+      'inbox.key.456.new',
+      'inbox.pub.123.new',
+    ]);
+    expect(File('${items.path}/5-6.json.new').existsSync(), isTrue);
+    expect(File('${directory.path}/keyring.json.new').existsSync(), isTrue);
+    expect(utf8.decode((await inbox.read()).single.plain!), 'kept');
   });
 }

@@ -1,22 +1,13 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:shell/book.dart' show PageKey;
+import 'package:shell/setting_topic.dart';
+
 import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
-enum MoreDestination {
-  reports,
-  investments,
-  debts,
-  budgets,
-  recurring,
-  categories,
-  settings,
-  tags,
-}
-
-/// The pages under 定期交易, each with a back arrow to it.
-enum RecurringView { manage, subscriptions, paused }
+enum MoreDestination { categories, settings, tags, review }
 
 /// The pages under 設定與資料, each with a back arrow to it.
 enum SettingsDestination {
@@ -33,9 +24,9 @@ enum SettingsDestination {
   final String label;
 }
 
-/// A page the app frame can open: a [MoreDestination], an account or a holding.
-/// Typed, so a page is told what it shows rather than parsing a key, and
-/// the frame can check the account or holding is still there.
+/// A page the app frame can open: a [MoreDestination], an account or a
+/// module's page. Typed, so a page is told what it shows rather than
+/// parsing a key, and the frame can check the account is still there.
 sealed class AppRoute {
   const AppRoute();
 
@@ -69,37 +60,28 @@ final class AccountRoute extends AppRoute {
   int get hashCode => Object.hash(AccountRoute, id);
 }
 
-/// A holding's page, which returns to 投資.
-final class HoldingRoute extends AppRoute {
-  const HoldingRoute(this.code);
+/// A page a module adds (`ShellPoints.pages`), on the record [id] when
+/// it shows one, returning to the module's page [up], or to the tab
+/// underneath when none.
+final class ModuleRoute extends AppRoute {
+  const ModuleRoute(this.page, {this.id, this.up});
 
-  final String code;
-
-  @override
-  AppRoute get parent => AppRoutes.investments;
-
-  @override
-  bool operator ==(Object other) => other is HoldingRoute && other.code == code;
+  final PageKey page;
+  final String? id;
+  final PageKey? up;
 
   @override
-  int get hashCode => Object.hash(HoldingRoute, code);
-}
-
-/// A person paid for, or a loan, opened from 代墊與借貸 and returning
-/// to it.
-final class DebtRoute extends AppRoute {
-  const DebtRoute(this.id);
-
-  final String id;
+  AppRoute? get parent => switch (up) {
+    final up? => ModuleRoute(up),
+    null => null,
+  };
 
   @override
-  AppRoute get parent => AppRoutes.debts;
+  bool operator ==(Object other) =>
+      other is ModuleRoute && other.page == page && other.id == id;
 
   @override
-  bool operator ==(Object other) => other is DebtRoute && other.id == id;
-
-  @override
-  int get hashCode => Object.hash(DebtRoute, id);
+  int get hashCode => Object.hash(ModuleRoute, page, id);
 }
 
 /// 標籤與商家 on its 商家 half: where a merchant's page goes back to.
@@ -126,58 +108,54 @@ final class TagRoute extends AppRoute {
   int get hashCode => Object.hash(TagRoute, name, merchant);
 }
 
-/// A page of 設定與資料, which returns to it.
+/// A page of 設定與資料, which returns to it; opened from a search, with
+/// the setting [sought], which the page shows and marks (N8).
 final class SettingsRoute extends AppRoute {
-  const SettingsRoute(this.part);
+  const SettingsRoute(this.part, {this.sought});
 
   final SettingsDestination part;
+  final SettingTopic? sought;
 
   @override
   AppRoute get parent => AppRoutes.settings;
 
   @override
   bool operator ==(Object other) =>
-      other is SettingsRoute && other.part == part;
+      other is SettingsRoute && other.part == part && other.sought == sought;
 
   @override
-  int get hashCode => Object.hash(SettingsRoute, part);
-}
-
-/// A page of 定期交易, which returns to it.
-final class RecurringRoute extends AppRoute {
-  const RecurringRoute(this.view);
-
-  final RecurringView view;
-
-  @override
-  AppRoute get parent => AppRoutes.recurring;
-
-  @override
-  bool operator ==(Object other) =>
-      other is RecurringRoute && other.view == view;
-
-  @override
-  int get hashCode => Object.hash(RecurringRoute, view);
+  int get hashCode => Object.hash(SettingsRoute, part, sought);
 }
 
 /// The places pages open, by name.
 abstract final class AppRoutes {
-  static const reports = SectionRoute(MoreDestination.reports);
-  static const investments = SectionRoute(MoreDestination.investments);
-  static const debts = SectionRoute(MoreDestination.debts);
-  static const budgets = SectionRoute(MoreDestination.budgets);
-  static const recurring = SectionRoute(MoreDestination.recurring);
+  // Each module page by its key alone, so core needs no module (review
+  // 101, R101-5): modules_test checks that every one is a page installed.
+
+  /// 投資與股息, the investments module's page
+  /// (`InvestmentsPages.investments`).
+  static const investments = ModuleRoute(PageKey('investments.investments'));
+
+  /// 預算管理, the budgets module's page (`BudgetsPages.budgets`).
+  static const budgets = ModuleRoute(PageKey('budgets.budgets'));
+
+  /// 定期交易, the recurring module's page (`RecurringPages.main`).
+  static const recurring = ModuleRoute(PageKey('recurring.recurring'));
   static const categories = SectionRoute(MoreDestination.categories);
   static const settings = SectionRoute(MoreDestination.settings);
   static const tags = SectionRoute(MoreDestination.tags);
 
+  /// 待檢查紀錄 (D153), from 更多 while it lists any.
+  static const review = SectionRoute(MoreDestination.review);
+
   static AppRoute account(String id) => AccountRoute(id);
-  static AppRoute holding(String code) => HoldingRoute(code);
-  static AppRoute debt(String id) => DebtRoute(id);
+
   static AppRoute tag(String name) => TagRoute(name);
   static AppRoute merchant(String name) => TagRoute(name, merchant: true);
-  static AppRoute settingsPart(SettingsDestination part) => SettingsRoute(part);
-  static AppRoute recurringView(RecurringView view) => RecurringRoute(view);
+  static AppRoute settingsPart(
+    SettingsDestination part, {
+    SettingTopic? sought,
+  }) => SettingsRoute(part, sought: sought);
 }
 
 /// What a page may ask of the app frame.

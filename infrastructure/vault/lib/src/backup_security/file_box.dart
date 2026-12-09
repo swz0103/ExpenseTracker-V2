@@ -7,8 +7,11 @@ import 'keyring.dart';
 
 /// Seals files kept beside the ledger, such as receipt photos, with
 /// AES-256-GCM under a key derived (HKDF-SHA256) from the database key
-/// and a purpose. The database key never changes and a restored backup
-/// brings it back, so sealed files open again after a restore.
+/// and a purpose. The database key changes only when the keys are reset
+/// (`LedgerVault.resetKeys`), which seals the files again under the new
+/// one; a restored backup brings back the key it was taken under, and a
+/// restore that knows the keys it replaces seals the files it does not
+/// carry again under the backup's (`LedgerVault.restore`, review 49 2).
 ///
 /// A sealed file: the 6-byte magic, the 12-byte nonce, the ciphertext and
 /// the 16-byte tag; the magic and the file's [name] are bound in as
@@ -21,7 +24,22 @@ final class FileBox {
 
   final SecretKey _key;
 
-  /// The box for files of [purpose], such as `receipts`.
+  /// The purpose receipt photos are sealed under, by the app as it keeps
+  /// them and by the vault as a password change seals them again.
+  static const receipts = 'receipts';
+
+  /// The purpose the inbox's private key ([LedgerInbox.keyName]) is
+  /// sealed under.
+  static const inbox = 'inbox';
+
+  /// The purpose the app's cache of daily closes is sealed under: which
+  /// stocks a chart was opened for says what the ledger holds. Not sealed
+  /// again on a reset of the keys: the app lets it go and fetches again.
+  static const prices = 'prices';
+
+  /// The box for files of [purpose], such as [receipts]. A box opens only
+  /// what one of the same purpose sealed, so every side names it by these
+  /// constants.
   static Future<FileBox> derive(UnlockedKeyring keys, String purpose) async {
     final key = await Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
       secretKey: SecretKey(keys.databaseKey),
