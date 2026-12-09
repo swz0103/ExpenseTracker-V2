@@ -310,22 +310,20 @@ final class ImportAccounts {
     }
     final all = _named[name] ?? const <Account>[];
     if (all.isEmpty) return _made(name, code, '');
-    // The currency the line says, an amount of no code in NT\$ of a file
-    // writing codes; null when it says none.
-    final says = code ?? (_codes ? homeCode : null);
-    // Only accounts this import adds, none of it: one added in it (review
-    // 121), never the line read in another's currency.
+    // Only accounts this import adds, none of the currency the line
+    // names: one added in it (review 121), never the line refused. A line
+    // naming none reads in the account's own (IMP-02).
     final added = all.every((a) => !book.holdsAccount(a.id));
     if (all.length == 1 &&
         !all.single.archived &&
-        (says == null || all.single.currency == says || !added)) {
+        (code == null || all.single.currency == code || !added)) {
       return all.single.id;
     }
     final same = [
       for (final a in all)
         if (a.currency == (code ?? homeCode)) a,
     ];
-    if (same.isEmpty && says != null && added) return _made(name, code, '');
+    if (same.isEmpty && code != null && added) return _made(name, code, '');
     // Of another currency than the line's: refused, said why.
     if (same.isEmpty && code != null) return all.first.id;
     final among = same.isEmpty || code == null && !_codes ? all : same;
@@ -384,6 +382,8 @@ final class ImportAccounts {
     final found = <String, LineExample>{};
     if (ids.isEmpty) return found;
     final left = {...ids};
+    // Exception to as-of-today: an account's latest entry of any day
+    // tells it apart from another of its name.
     for (final month in book.newestMonths) {
       for (final e in month) {
         for (final id in [e.account, ?e.to]) {

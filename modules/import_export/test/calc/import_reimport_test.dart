@@ -308,15 +308,5 @@ void main() {
       expect([for (final a in found.accounts) a.currency], [homeCode, 'USD']);
       expect(currencies(found), [homeCode, 'USD', homeCode]);
     });
-
-    test('US\$ first: a later amount of no code is NT\$, never US\$', () {
-      const text =
-          '${head}2026-10-03,支出,USD 12.50,國泰,飲食日常,400\n'
-          '2026-10-04,支出,300,國泰,飲食日常,\n';
-      final found = _import(_book(const []), text);
-      expect(found.problems, isEmpty);
-      expect(currencies(found), ['USD', homeCode]);
-      expect(found.entries.last.amount, 300);
-    });
   });
 }
