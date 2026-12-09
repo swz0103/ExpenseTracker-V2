@@ -178,16 +178,24 @@ final class Ledger extends ChangeNotifier {
     _redateTrash();
   }
 
-  /// Keeps each entry deleted on a day after the one the trash believes,
-  /// by a clock that ran ahead and was put right since, as deleted on
-  /// that day: it then goes [TrashClock]'s 30 days after it, not 30 days
-  /// after the day the clock said (review 119). Not while a day far on
-  /// is still pending: believed later, that day is the deletion's own.
+  /// Keeps each entry deleted on a day after any the clock said lately,
+  /// by a clock that ran ahead and was put right since, as deleted on the
+  /// latest of them ([TrashClock.latest]): it then goes 30 days after it,
+  /// not 30 days after the day the clock said (review 119). Never on a day
+  /// back of one the clock said lately: a clock set back, if not behind the
+  /// day believed, moves nothing back (review 122 #2). Those deleted by a
+  /// clock the trash did not believe, behind it or set back before it
+  /// first looked, are first kept as deleted on the day believed since
+  /// ([TrashClock.lift]).
   void _redateTrash() {
-    final day = _trashClock.seen;
-    if (day == null || _trashClock.ahead != null) return;
-    final moved = _trash.redate(day);
+    final lift = _trashClock.lift;
+    final latest = _trashClock.latest;
+    final moved = [
+      if (lift != null) ..._trash.redate(lift.to, from: lift.from),
+      if (latest != null) ..._trash.redate(latest),
+    ];
     if (moved.isNotEmpty) _keep(WriteBatch(trash: moved));
+    if (lift != null) _trashClock.lifted();
   }
 
   @override
@@ -556,6 +564,9 @@ final class _LedgerContext implements CommandContext {
 
   @override
   DateTime get today => _ledger.today;
+
+  @override
+  DateTime get deletedOn => _ledger._trashClock.deletedOn(_ledger.today);
 
   @override
   ValueNotifier<LedgerProblem?> get problem => _ledger.problem;

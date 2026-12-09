@@ -10,70 +10,103 @@ import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
-/// COR-03: a clock set wrong for a moment never empties the trash.
+/// COR-03, WP4-B3: a clock set wrong for a moment never empties the trash.
 void main() {
   final oct20 = DateTime.utc(2026, 10, 20);
   DateTime later(int days) => oct20.add(Duration(days: days));
 
   group('TrashClock', () {
-    test('a day or a few on, or back, is believed at once', () {
-      final kept = <(DateTime, DateTime?, int)>[];
+    test('a day or a few on is believed at once; a day back is not, and '
+        'what is deleted then waits for the next day believed', () {
+      final kept = <(DateTime, String, DateTime?)>[];
       final clock = TrashClock(
-        keep: (seen, ahead, days) => kept.add((seen, ahead, days)),
+        keep: (seen, saw, liftFrom) => kept.add((seen, '$saw', liftFrom)),
       );
       expect(clock.from(oct20), oct20.subtract(trashRetention));
       expect(clock.from(later(1)), later(1).subtract(trashRetention));
       expect(clock.from(later(4)), later(4).subtract(trashRetention));
       // The same day again: nothing to keep.
       expect(clock.from(later(4)), later(4).subtract(trashRetention));
-      expect(clock.from(later(2)), later(2).subtract(trashRetention));
+      // Review 122 #2: a day back is never believed.
+      expect(clock.from(later(2)), later(4).subtract(trashRetention));
+      expect(clock.seen, later(4));
+      expect(clock.deletedOn(later(2)), later(4));
+      expect(clock.lift, isNull, reason: 'no day believed since');
       expect(kept, [
-        (oct20, null, 0),
-        (later(1), null, 0),
-        (later(4), null, 0),
-        (later(2), null, 0),
+        (oct20, '${[oct20]}', null),
+        (later(1), '${[oct20, later(1)]}', null),
+        (later(4), '${[oct20, later(1), later(4)]}', null),
+        (later(4), '${[oct20, later(1), later(4), later(2)]}', later(4)),
       ]);
+      // The next day believed: those deleted on the day believed while
+      // the clock was behind are kept as deleted on it.
+      expect(clock.from(later(5)), later(5).subtract(trashRetention));
+      expect(clock.lift, (from: later(4), to: later(5)));
+      clock.lifted();
+      expect(clock.lift, isNull);
+      expect(clock.liftFrom, isNull);
+      expect(kept.last, (later(5), '${clock.saw}', null));
     });
 
-    test('a year on is not believed that day, nor again the same day, nor '
-        'the next; only on a third day in a row so far on', () {
-      final clock = TrashClock(seen: oct20);
+    test('a year on is believed on the third of the last five days the '
+        'trash looked that comes up to it, not before', () {
+      final clock = TrashClock(seen: oct20, saw: [oct20]);
       final ahead = DateTime.utc(2027, 10, 20);
       DateTime on(int days) => ahead.add(Duration(days: days));
       final held = oct20.subtract(trashRetention);
       expect(clock.from(ahead), held);
-      expect(clock.ahead, ahead);
       expect(clock.from(ahead), held, reason: 'opened again the same day');
       // Review 119: the day turning once under the wrong clock is not
       // enough.
       expect(clock.from(on(1)), held);
-      expect(clock.aheadDays, 2);
-      // The clock put right: believed, and nothing far on is left.
-      expect(clock.from(later(1)), later(1).subtract(trashRetention));
-      expect(clock.ahead, isNull);
-      expect(clock.aheadDays, 0);
-      // Left closed for six weeks: believed on the third day so far on.
-      final back = later(43);
-      DateTime after(int days) => back.add(Duration(days: days));
-      expect(clock.from(back), later(1).subtract(trashRetention));
-      expect(clock.from(after(1)), later(1).subtract(trashRetention));
-      expect(clock.from(after(2)), after(2).subtract(trashRetention));
-      expect(clock.seen, after(2));
-      expect(clock.ahead, isNull);
+      expect(clock.seen, oct20);
+      expect(clock.latest, on(1));
+      // The third day so far on: believed, the clock as like right as not;
+      // what was deleted on a day between, by a clock not believed, waits
+      // to be kept as deleted on it.
+      expect(clock.from(on(2)), later(1));
+      expect(clock.seen, ahead);
+      expect(clock.lift, (from: later(1), to: ahead));
+      clock.lifted();
+      // Looked again the same day: a step on from the day believed.
+      expect(clock.from(on(2)), on(2).subtract(trashRetention));
     });
 
-    test('days far on that jump about start the count again', () {
-      final clock = TrashClock(seen: oct20);
+    test('a year on, put right before a third day: never believed', () {
+      final clock = TrashClock(seen: oct20, saw: [oct20]);
       final ahead = DateTime.utc(2027, 10, 20);
       final held = oct20.subtract(trashRetention);
       expect(clock.from(ahead), held);
       expect(clock.from(ahead.add(const Duration(days: 1))), held);
-      // A day before the last seen so far on, and one further than a
-      // step on from it: neither goes on from the days before.
-      expect(clock.from(ahead.subtract(const Duration(days: 30))), held);
-      expect(clock.aheadDays, 1);
-      expect(clock.from(ahead.add(const Duration(days: 90))), held);
-      expect(clock.aheadDays, 1);
+      // Put right the next day: believed, a day on.
+      expect(clock.from(later(1)), later(1).subtract(trashRetention));
+      for (var day = 2; day <= 5; day++) {
+        expect(clock.from(later(day)), later(day).subtract(trashRetention));
+      }
+      expect(clock.seen, later(5));
+      expect(clock.saw, [later(1), later(2), later(3), later(4), later(5)]);
+      expect(clock.lift, isNull);
+    });
+
+    test('review 122 #3: opened once a week, the trash goes by the day '
+        'two weeks back', () {
+      final clock = TrashClock();
+      for (var week = 0; week <= 5; week++) {
+        clock
+          ..from(later(7 * week))
+          ..lifted();
+      }
+      expect(clock.from(later(42)), later(28).subtract(trashRetention));
+      expect(clock.seen, later(28));
+    });
+
+    test('a clock behind keeps what is deleted on the day believed', () {
+      final clock = TrashClock(seen: oct20, saw: [oct20]);
+      final back = oct20.subtract(const Duration(days: 60));
+      expect(clock.from(back), oct20.subtract(trashRetention));
+      expect(clock.deletedOn(back), oct20);
+      expect(clock.deletedOn(later(1)), later(1));
+      expect(clock.liftFrom, oct20);
     });
   });
 
@@ -245,13 +278,16 @@ void main() {
       now = DateTime.utc(2027, 10, 21);
       ledger = await reopen(ledger);
       expect(ledger.trash.all, hasLength(1));
-      expect(store!.meta(trashAheadKey), isNot(store!.meta(trashSeenKey)));
-      expect(store!.meta(trashAheadDaysKey), 2);
+      int days(DateTime day) => day.difference(DateTime.utc(1970)).inDays;
+      expect(store!.meta(trashSeenKey), days(oct20));
+      expect(store!.meta(trashSawKey), 3);
+      expect(store!.meta(trashSawDayKey(2)), days(DateTime.utc(2027, 10, 21)));
       // Put right the next day.
       now = later(1);
       ledger = await reopen(ledger);
       expect(ledger.trash.all, hasLength(1));
-      expect(store!.meta(trashAheadKey), store!.meta(trashSeenKey));
+      expect(store!.meta(trashSeenKey), days(later(1)));
+      expect(store!.meta(trashLiftKey), -1);
       // Day by day to 30 days after: still there; the day after, gone.
       for (var day = 2; day <= 30; day++) {
         now = later(day);
