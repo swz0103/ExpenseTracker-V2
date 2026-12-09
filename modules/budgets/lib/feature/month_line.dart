@@ -58,34 +58,98 @@ class RenderMonthLine extends RenderBox
     }
   }
 
-  @override
-  void performLayout() {
+  /// The month, the aside when there is one, and the arrows.
+  (RenderBox, RenderBox?, RenderBox) get _children {
     final month = firstChild!;
-    final arrows = lastChild!;
-    final aside = childCount > 2 ? childAfter(month) : null;
-    final width = constraints.maxWidth;
-    arrows.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
-    final room = math.max(0.0, width - arrows.size.width);
-    month.layout(BoxConstraints(maxWidth: room), parentUsesSize: true);
-    var line = math.max(month.size.height, arrows.size.height);
+    return (month, childCount > 2 ? childAfter(month) : null, lastChild!);
+  }
+
+  /// How the children are laid out within [constraints], each child's
+  /// size found by [layout] (laid out, or measured dry): the line's
+  /// width, the height of its first line and of the whole, and whether
+  /// the aside is beside the month. Of no bound on the width (review 118,
+  /// R118-9), as wide as the three on one line.
+  ({double width, double line, double height, bool beside}) _arrange(
+    BoxConstraints constraints,
+    ChildLayouter layout,
+  ) {
+    final (month, aside, arrows) = _children;
+    final most = constraints.maxWidth;
+    final arrowsSize = layout(arrows, BoxConstraints(maxWidth: most));
+    final room = math.max(0.0, most - arrowsSize.width);
+    final monthSize = layout(month, BoxConstraints(maxWidth: room));
+    var line = math.max(monthSize.height, arrowsSize.height);
     var height = line;
-    _beside = false;
+    var beside = false;
+    var wide = monthSize.width + arrowsSize.width;
     if (aside != null) {
-      aside.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
-      _beside = month.size.width + _gap + aside.size.width <= room;
-      if (_beside) {
-        line = math.max(line, aside.size.height);
+      final asideSize = layout(aside, BoxConstraints(maxWidth: most));
+      beside = monthSize.width + _gap + asideSize.width <= room;
+      if (beside) {
+        line = math.max(line, asideSize.height);
         height = line;
+        wide += _gap + asideSize.width;
       } else {
-        height = line + aside.size.height;
+        height = line + asideSize.height;
+        wide = math.max(wide, asideSize.width);
       }
     }
+    final width = constraints.constrainWidth(most.isFinite ? most : wide);
+    return (width: width, line: line, height: height, beside: beside);
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final (:width, :height, line: _, beside: _) = _arrange(
+      constraints,
+      ChildLayoutHelper.dryLayoutChild,
+    );
+    return constraints.constrain(Size(width, height));
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    final (month, aside, arrows) = _children;
+    return math.max(
+      month.getMinIntrinsicWidth(double.infinity) +
+          arrows.getMinIntrinsicWidth(double.infinity),
+      aside?.getMinIntrinsicWidth(double.infinity) ?? 0,
+    );
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final (month, aside, arrows) = _children;
+    return month.getMaxIntrinsicWidth(double.infinity) +
+        arrows.getMaxIntrinsicWidth(double.infinity) +
+        (aside == null
+            ? 0
+            : _gap + aside.getMaxIntrinsicWidth(double.infinity));
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  void performLayout() {
+    final (month, aside, arrows) = _children;
+    final (:width, :line, :height, :beside) = _arrange(
+      constraints,
+      ChildLayoutHelper.layoutChild,
+    );
+    _beside = beside;
+    final room = math.max(0.0, width - arrows.size.width);
     void place(RenderBox child, double x, double y) =>
         (child.parentData! as _MonthLineData).offset = Offset(x, y);
     place(month, 0, (line - month.size.height) / 2);
     place(arrows, width - arrows.size.width, (line - arrows.size.height) / 2);
     if (aside != null) {
-      _beside
+      beside
           ? place(
               aside,
               room - aside.size.width,
