@@ -486,33 +486,36 @@ class _WidgetChoice extends StatelessWidget {
               Space.s2,
               Space.s3,
             ),
-            child: Row(
+            // The sample under the choice's name and switch, as wide as
+            // the card: beside the switch, on a small phone, the widget's
+            // row had no room for 10 月預算剩 or 7,660 (review 128).
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         label,
                         style: const TextStyle(
                           fontSize: TextSize.body,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: Space.s2),
-                      IgnorePointer(child: child),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: Space.s2),
+                    IgnorePointer(
+                      child: TickSwitch(
+                        value: chosen,
+                        color: color,
+                        label: label,
+                        onChanged: null,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: Space.s2),
-                IgnorePointer(
-                  child: TickSwitch(
-                    value: chosen,
-                    color: color,
-                    label: label,
-                    onChanged: null,
-                  ),
-                ),
+                const SizedBox(height: Space.s2),
+                IgnorePointer(child: child),
               ],
             ),
           ),

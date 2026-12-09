@@ -20,7 +20,9 @@ import '../../../core/widgets/shown_amounts.dart';
 // two ends of a transfer.
 
 /// The parts of a split as one bar: each a stretch as wide as its share,
-/// with its name and amount on it; a tap opens that part's amount.
+/// with its name and amount on it; a tap opens that part's amount. With
+/// large text a part to a row, as wide as the bar: a narrow share has no
+/// room for a figure at that size, and a figure is never cut (review 128).
 class AllocationBar extends StatelessWidget {
   const AllocationBar({super.key, required this.parts, required this.onTap});
 
@@ -29,6 +31,20 @@ class AllocationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (largeText(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, (category, amount)) in parts.indexed) ...[
+              if (i > 0) const SizedBox(height: Space.half),
+              _part(i, category, amount, row: true),
+            ],
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: Space.s3),
       // 56 high, taller when the phone's text is larger.
@@ -40,60 +56,66 @@ class AllocationBar extends StatelessWidget {
               if (i > 0) const SizedBox(width: Space.half),
               Expanded(
                 flex: amount <= 0 ? 1 : amount,
-                child: Material(
-                  color: shownColor(Color(category.color)),
-                  borderRadius: BorderRadius.circular(Radii.medium),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onTap(i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.s2,
-                        vertical: Space.s2,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: Space.target,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              category.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.clip,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: TextSize.caption,
-                                fontWeight: FontWeight.w700,
-                                color: wordsOn(
-                                  shownColor(Color(category.color)),
-                                ),
-                              ),
-                            ),
-                            Text(
-                              groupDigits(amount),
-                              maxLines: 1,
-                              overflow: TextOverflow.clip,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: TextSize.body,
-                                fontWeight: FontWeight.w700,
-                                color: wordsOn(
-                                  shownColor(Color(category.color)),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                child: _part(i, category, amount, row: false),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  /// One part: its name over its amount in the bar, or beside it on a
+  /// [row] of its own. Shrunk, then cut with an ellipsis, where a share
+  /// is narrow, never clipped to 12,5 for 12,500.
+  Widget _part(int i, Category category, int amount, {required bool row}) {
+    final fill = shownColor(Color(category.color));
+    final name = OneLine(
+      category.name,
+      style: TextStyle(
+        fontSize: TextSize.caption,
+        fontWeight: FontWeight.w700,
+        color: wordsOn(fill),
+      ),
+    );
+    final figure = OneLine(
+      groupDigits(amount),
+      alignment: row
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      style: TextStyle(
+        fontSize: TextSize.body,
+        fontWeight: FontWeight.w700,
+        color: wordsOn(fill),
+      ),
+    );
+    return Material(
+      color: fill,
+      borderRadius: BorderRadius.circular(Radii.medium),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onTap(i),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s2,
+            vertical: Space.s2,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.target),
+            child: row
+                ? Row(
+                    children: [
+                      Expanded(child: name),
+                      const SizedBox(width: Space.s2),
+                      Flexible(child: figure),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [name, figure],
+                  ),
+          ),
         ),
       ),
     );
@@ -315,6 +337,46 @@ class TransferEnds extends StatelessWidget {
     final moved = amount > 0;
     final fromNow = ledger.balanceService.balance(from.id);
     final toNow = ledger.balanceService.balance(to.id);
+    final fromCard = TransferEndCard(
+      account: from,
+      label: '轉出帳戶',
+      after: moved
+          ? '剩 ${_held(from, fromAfter)}'
+          : '餘額 ${_held(from, fromNow)}',
+      onTap: onPickFrom,
+    );
+    Widget toCard({required bool end}) => TransferEndCard(
+      account: to,
+      label: '轉入帳戶',
+      end: end,
+      after: moved ? '變 ${_held(to, toAfter)}' : '餘額 ${_held(to, toNow)}',
+      onTap: onPickTo,
+    );
+    final swap = IconButton(
+      tooltip: '對調',
+      onPressed: onSwap,
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.white,
+        elevation: 2,
+        shadowColor: AppColors.lift,
+      ),
+      icon: const GlyphIcon(Glyph.arrow, size: 18, color: AppColors.transfer),
+    );
+    // With large text one above the other, each as wide as the page: side
+    // by side, half a phone leaves a nine-digit balance no room.
+    if (largeText(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            fromCard,
+            Center(child: RotatedBox(quarterTurns: 1, child: swap)),
+            toCard(end: false),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: Space.s3),
       child: Stack(
@@ -322,44 +384,12 @@ class TransferEnds extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: TransferEndCard(
-                  account: from,
-                  label: '轉出帳戶',
-                  after: moved
-                      ? '剩 ${_held(from, fromAfter)}'
-                      : '餘額 ${_held(from, fromNow)}',
-                  onTap: onPickFrom,
-                ),
-              ),
+              Expanded(child: fromCard),
               const SizedBox(width: Space.s2),
-              Expanded(
-                child: TransferEndCard(
-                  account: to,
-                  label: '轉入帳戶',
-                  end: true,
-                  after: moved
-                      ? '變 ${_held(to, toAfter)}'
-                      : '餘額 ${_held(to, toNow)}',
-                  onTap: onPickTo,
-                ),
-              ),
+              Expanded(child: toCard(end: true)),
             ],
           ),
-          IconButton(
-            tooltip: '對調',
-            onPressed: onSwap,
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.white,
-              elevation: 2,
-              shadowColor: AppColors.lift,
-            ),
-            icon: const GlyphIcon(
-              Glyph.arrow,
-              size: 18,
-              color: AppColors.transfer,
-            ),
-          ),
+          swap,
         ],
       ),
     );
