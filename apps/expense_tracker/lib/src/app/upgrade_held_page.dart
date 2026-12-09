@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 
+import 'package:design/components.dart';
 import 'package:design/dialogs.dart';
 import 'package:design/keys.dart';
 import 'package:design/spacing.dart';
@@ -54,9 +55,12 @@ class UpgradeHeldPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              // Shrunk a little rather than broken at 130% on a small
+              // phone; on more lines with large text.
+              OneLine(
                 upgradeHeldTitle,
                 textAlign: TextAlign.center,
+                alignment: Alignment.center,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: Space.s3),

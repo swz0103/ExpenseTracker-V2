@@ -387,12 +387,14 @@ class ReportsPageState extends State<ReportsPage> {
       Row(
         children: [
           Expanded(
-            child: Text(
-              ReportWords.worthFromTo(
-                book.money(report.worthBefore),
-                book.money(report.worthNow),
+            child: KeepFigures(
+              child: Text(
+                ReportWords.worthFromTo(
+                  book.money(report.worthBefore),
+                  book.money(report.worthNow),
+                ),
+                style: mutedSmall,
               ),
-              style: mutedSmall,
             ),
           ),
           Text(

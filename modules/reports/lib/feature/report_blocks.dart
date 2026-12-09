@@ -80,17 +80,21 @@ class ReportReadout extends StatelessWidget {
     );
   }
 
-  Widget _figure(String label, int value, Color color) => Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(text: '$label ', style: mutedText),
-        TextSpan(
-          text: book.money(value),
-          style: TextStyle(fontWeight: FontWeight.w700, color: color),
-        ),
-      ],
+  // With large text a nine-digit figure goes onto a line of its own,
+  // never broken in two (review 128).
+  Widget _figure(String label, int value, Color color) => KeepFigures(
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '$label ', style: mutedText),
+          TextSpan(
+            text: book.money(value),
+            style: TextStyle(fontWeight: FontWeight.w700, color: color),
+          ),
+        ],
+      ),
+      style: const TextStyle(fontSize: TextSize.small),
     ),
-    style: const TextStyle(fontSize: TextSize.small),
   );
 }
 

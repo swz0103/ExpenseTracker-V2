@@ -82,81 +82,106 @@ List<Widget> merchantsSection(ReportBook book, Report report) {
         color: AppColors.group,
         borderRadius: BorderRadius.circular(Radii.largeIncreased),
       ),
-      child: Row(
-        children: [
-          Donut(
+      child: Builder(
+        builder: (context) {
+          // With large text the donut above the list, and each total
+          // under its merchant's words: beside them, on a small phone,
+          // they leave 每次約 2,793 no room (review 128).
+          final whole = largeText(context);
+          final donut = Donut(
             size: 96,
             thickness: 20,
             slices: [
               for (final (i, r) in rows.indexed)
                 (r.$3, AppColors.shades[(i + 2) % AppColors.shades.length]),
             ],
-          ),
-          const SizedBox(width: Space.s4),
-          Expanded(
-            child: Column(
+          );
+          final list = Column(
+            children: [
+              for (final (i, (name, count, amount)) in rows.indexed)
+                _merchantRow(book, i, name, count, amount, whole: whole),
+            ],
+          );
+          if (whole) {
+            return Column(
               children: [
-                for (final (i, (name, count, amount)) in rows.indexed)
-                  _merchantRow(book, i, name, count, amount),
+                donut,
+                const SizedBox(height: Space.s4),
+                list,
               ],
-            ),
-          ),
-        ],
+            );
+          }
+          return Row(
+            children: [
+              donut,
+              const SizedBox(width: Space.s4),
+              Expanded(child: list),
+            ],
+          );
+        },
       ),
     ),
   ];
 }
 
 /// The [i]th merchant of 常去商家: its colour beside the donut's, its
-/// name, how often it was gone to and how much each time, and its total.
+/// name, how often it was gone to and how much each time, and its total:
+/// beside them, or under them when [whole].
 Widget _merchantRow(
   ReportBook book,
   int i,
   String name,
   int count,
-  int amount,
-) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: Space.s1),
-  child: Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(top: Space.s1),
-        child: Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: AppColors.shades[(i + 2) % AppColors.shades.length],
-            borderRadius: BorderRadius.circular(Radii.extraSmall),
+  int amount, {
+  required bool whole,
+}) {
+  final total = Text(
+    book.money(amount),
+    style: const TextStyle(fontWeight: FontWeight.w800),
+  );
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.s1),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s1),
+          child: Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: AppColors.shades[(i + 2) % AppColors.shades.length],
+              borderRadius: BorderRadius.circular(Radii.extraSmall),
+            ),
           ),
         ),
-      ),
-      const SizedBox(width: Space.s2),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            WholeText(
-              name,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            Text(
-              ReportWords.visits(
-                countOf(count, CountUnit.times),
-                book.money(divideRounded(amount, count)),
+        const SizedBox(width: Space.s2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              WholeText(
+                name,
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              style: mutedCaption,
-            ),
-          ],
+              KeepFigures(
+                child: Text(
+                  ReportWords.visits(
+                    countOf(count, CountUnit.times),
+                    book.money(divideRounded(amount, count)),
+                  ),
+                  style: mutedCaption,
+                ),
+              ),
+              if (whole) total,
+            ],
+          ),
         ),
-      ),
-      Text(
-        book.money(amount),
-        style: const TextStyle(fontWeight: FontWeight.w800),
-      ),
-    ],
-  ),
-);
+        if (!whole) total,
+      ],
+    ),
+  );
+}
 
 /// 星期: what was spent on each day of the week over the period, the
 /// heaviest day in the spending colour.
