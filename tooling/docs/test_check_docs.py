@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Tests of check_docs.py on small trees made here.
+
+    python3 tooling/docs/test_check_docs.py
+"""
+
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_docs  # noqa: E402
+
+
+class CheckDocsTest(unittest.TestCase):
+    def tree(self, files):
+        folder = pathlib.Path(tempfile.mkdtemp())
+        for name, text in files.items():
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding='utf-8')
+        return folder, [pathlib.Path(n) for n in files if n.endswith('.md')]
+
+    def problems(self, files):
+        root, md = self.tree(files)
+        return check_docs.check(root, md)
+
+    def test_a_good_tree_passes(self):
+        self.assertEqual(self.problems({
+            'README.md': '# R\n\n[docs](docs/README.md) [web](https://x.y/z) '
+                         '[mail](mailto:a@b.c) ![shot](docs/images/a.png)\n',
+            'docs/README.md': '# 文件導覽\n\n> 要找什麼。\n\n'
+                              '[0001](adr/0001-a.md) [架構](a.md#app-內部分層)\n',
+            'docs/a.md': '# 架構\n\n> 摘要。\n\n## App 內部分層\n\n'
+                         '[same](#app-內部分層) [up](../README.md#r)\n',
+            'docs/adr/0001-a.md': '# ADR 1\n\nno summary needed\n',
+            'docs/images/a.png': 'png',
+        }), [])
+
+    def test_a_missing_file_or_heading_is_named_with_its_line(self):
+        got = self.problems({
+            'README.md': '# R\n\n> s\n\nfine\n[gone](docs/gone.md)\n',
+            'docs/a.md': '# A\n\n> s\n\n[bad](#no-such) [b](../README.md#nope)\n',
+        })
+        self.assertEqual(got, [
+            'README.md:6: docs/gone.md: no such file',
+            'docs/a.md:5: #no-such: no heading #no-such in docs/a.md',
+            'docs/a.md:5: ../README.md#nope: no heading #nope in README.md',
+        ])
+
+    def test_links_in_code_are_not_read(self):
+        self.assertEqual(self.problems({
+            'README.md': '# R\n\n`[x](gone.md)`\n\n```\n[y](gone.md)\n```\n',
+        }), [])
+
+    def test_a_reference_link_and_a_link_out_of_the_tree(self):
+        got = self.problems({
+            'README.md': '# R\n\n[r]: docs/gone.md\n[out](../../etc/passwd)\n',
+        })
+        self.assertEqual(got, [
+            'README.md:3: docs/gone.md: no such file',
+            'README.md:4: ../../etc/passwd leads out of the repository',
+        ])
+
+    def test_a_document_needs_its_title_and_summary_but_not_an_adr(self):
+        got = self.problems({
+            'docs/a.md': 'no title\n',
+            'docs/b.md': '# B\n\nno summary\n',
+            'docs/adr/0002-b.md': '# B\n\nno summary\n',
+            'docs/README.md': '# I\n\n> s\n\n[2](adr/0002-b.md)\n',
+        })
+        self.assertEqual(got, [
+            'docs/a.md:1: a document opens with its `# ` title',
+            'docs/b.md:1: the title is followed by a `> ` summary line',
+        ])
+
+    def test_an_adr_left_out_of_the_index(self):
+        got = self.problems({
+            'docs/README.md': '# I\n\n> s\n',
+            'docs/adr/0009-c.md': '# C\n',
+        })
+        self.assertEqual(got, ['docs/adr/0009-c.md:1: not in the ADR table of docs/README.md'])
+
+    def test_repeated_headings_and_punctuation_as_github_makes_anchors(self):
+        text = '# T\n\n## 四、文件\n\n## Same\n\n## Same\n\n## `code` and (more)!\n'
+        self.assertEqual(
+            check_docs.anchors(text),
+            {'t', '四文件', 'same', 'same-1', 'code-and-more'},
+        )
+
+    def test_verbatim_copies_are_left_alone(self):
+        self.assertEqual(self.problems({
+            'apps/expense_tracker/assets/licenses/X.md': '[l](LICENSE)\n',
+        }), [])
+
+    def test_the_repository_passes(self):
+        files = check_docs.markdown_files(check_docs.ROOT)
+        self.assertGreater(len(files), 10)
+        self.assertEqual(check_docs.check(check_docs.ROOT, files), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

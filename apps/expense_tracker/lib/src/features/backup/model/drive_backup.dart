@@ -151,6 +151,8 @@ final class DriveException implements AppFault {
   final int? status;
 
   @override
+  // Exception to error data: [detail] is what the app says of the
+  // failure (see above), never Drive's own sentence.
   String toString() =>
       'DriveException(${problem.name}${detail == null ? '' : ', $detail'})';
 }

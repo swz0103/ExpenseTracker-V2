@@ -1,8 +1,10 @@
-/// What 設定與資料's index says: its title and what each card says of how
-/// its page stands. The cards' names are the pages' own
+import 'package:design/words/words.dart';
+
+/// What 設定's index says: its title, as 更多 names it (UX-08), and what
+/// each card says of how its page stands. The cards' names are the pages' own
 /// (`SettingsDestination.label`).
 abstract final class SettingsWords {
-  static const title = '設定與資料';
+  static const title = Words.settings;
 
   /// 安全: with no backups to lock, only the screenshot setting is there;
   /// else whether a password is set.

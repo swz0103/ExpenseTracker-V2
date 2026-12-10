@@ -150,7 +150,7 @@ final class InvestmentFields {
               value: cost == null ? null : signed(settles - cost),
               spokenValue: cost == null
                   ? null
-                  : spokenAmount(settles - cost, sense: AmountSense.signed),
+                  : spokenAmount(settles - cost, sense: AmountSense.gain),
               color: cost == null
                   ? AppColors.positive
                   : AppColors.ofMarket(settles - cost),

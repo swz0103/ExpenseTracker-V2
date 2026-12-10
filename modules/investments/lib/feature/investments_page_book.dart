@@ -1,3 +1,4 @@
+import 'package:design/display/amount.dart' show AmountSense;
 import 'package:design/display/shown.dart';
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, holdingStatus;
@@ -42,6 +43,8 @@ final class InvestmentsPageBook {
   /// [Shown.spokenShares] on this book.
   String spokenShares(int count) => _shown.spokenShares(count);
 
-  /// [Shown.spoken] on this book.
-  String spoken(int value) => _shown.spoken(value);
+  /// [Shown.spoken] on this book: 正／負 by default, 賺／賠 for a gain
+  /// ([AmountSense.gain]), 漲／跌 for a move ([AmountSense.market]).
+  String spoken(int value, {AmountSense sense = AmountSense.signed}) =>
+      _shown.spoken(value, sense: sense);
 }

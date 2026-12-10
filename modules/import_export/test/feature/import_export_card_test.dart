@@ -76,6 +76,9 @@ void main() {
     );
     expect(find.text('CSV 檔案'), findsOneWidget);
     expect(find.text('電子發票'), findsOneWidget);
+    // It reads files and pasted lines; it scans nothing (UX-05).
+    expect(find.text('貼上載具或財政部 CSV'), findsOneWidget);
+    expect(find.textContaining('掃'), findsNothing);
     await tap(tester, '匯出 CSV');
     expect(find.text('匯出多少'), findsOneWidget);
   }

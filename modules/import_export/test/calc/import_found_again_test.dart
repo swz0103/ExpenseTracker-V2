@@ -66,7 +66,7 @@ void main() {
             renamed: q.renamed,
             learned: q.learned,
           ),
-          '檔案裡的「現金」（1 行）先前匯入的幾行記在帳本的「老公現金」（名稱不同），要記到它嗎？',
+          '檔案裡的「現金」（1 行）先前匯入的幾行記在帳本的「老公現金」（名稱不同），要記到哪一個？（它列第一）',
         );
         expect(found.accounts, isEmpty);
         final read = _import(book, whole, {q.key: 'mine'});

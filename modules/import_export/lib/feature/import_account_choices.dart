@@ -111,6 +111,7 @@ class ImportAccountChoices extends StatelessWidget {
                 learned: q.learned,
                 shared: q.shared,
                 lost: q.lost,
+                currency: q.key.currency,
               ),
               style: style,
             ),

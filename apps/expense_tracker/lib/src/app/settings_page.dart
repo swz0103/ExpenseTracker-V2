@@ -191,7 +191,7 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// One way of backing up, ticked when [on], marked with ! when not.
+  /// One way of backing up, ticked when [on], said to be not set when not.
   Widget _way(String name, bool on) => Container(
     padding: const EdgeInsets.symmetric(
       horizontal: Space.s2,
@@ -202,7 +202,7 @@ class SettingsPage extends StatelessWidget {
       borderRadius: BorderRadius.circular(Radii.small),
     ),
     child: Text(
-      '${on ? '✓' : '!'} $name',
+      on ? BackupWords.wayOn(name) : BackupWords.wayOff(name),
       style: TextStyle(
         fontSize: TextSize.small,
         fontWeight: FontWeight.w700,

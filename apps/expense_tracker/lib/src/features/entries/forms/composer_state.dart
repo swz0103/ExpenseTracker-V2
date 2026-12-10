@@ -211,7 +211,7 @@ class ComposerState extends State<Composer>
       EntryType.income => '記下收入',
       EntryType.transfer when form.mode == ComposeMode.lend =>
         form.back ? '記下還款' : '記下代墊',
-      EntryType.transfer => '確認轉帳',
+      EntryType.transfer => '記下轉帳',
       EntryType.buy => '記下買進',
       EntryType.sell => '記下賣出',
       EntryType.dividend => '記下股息',

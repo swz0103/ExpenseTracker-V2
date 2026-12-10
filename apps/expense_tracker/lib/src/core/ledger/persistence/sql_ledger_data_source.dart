@@ -334,8 +334,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     if (keepsJournal || _store.count > _decodeApart) {
       (:book, :worked, posting: posting) = await _openApart(today, trashFrom);
       if (worked.helperFault case final fault?) {
-        // The book opened all the same, only later: its second worker's
-        // half was decoded on the first.
+        // Opened all the same, later: the second worker's half was decoded
+        // on the first. Exception to error data: what describe kept of it.
         ErrorLog.instance.record(ErrorSteps.openingHelper, StateError(fault));
       }
     } else {

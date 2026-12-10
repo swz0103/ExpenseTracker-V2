@@ -216,7 +216,7 @@ class _AccountBodyState extends State<AccountBody> {
           hidden: ledger.amounts.hidden,
         ),
         SectionTitle(
-          '紀錄',
+          Words.records,
           trailing: MonthSwitch(
             month: _month,
             latest: (today.year, today.month),

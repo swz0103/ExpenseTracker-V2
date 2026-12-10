@@ -15,6 +15,9 @@ enum OverviewTopic {
 
   /// 隱藏金額 is on.
   amountsHidden,
+
+  /// The first steps on a new book were closed.
+  startSteps,
 }
 
 /// What 總覽 and the home-screen widget keep of the person's choices, in
@@ -34,6 +37,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
       'widgetShown',
       'backupNudgeClosed',
       'amountsHidden',
+      'startStepsClosed',
     ],
   );
 
@@ -50,6 +54,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     _widgetShown = json.flag('widgetShown') ?? false;
     _backupNudgeClosed = json.flag('backupNudgeClosed') ?? false;
     _amountsHidden = json.flag('amountsHidden') ?? false;
+    _startStepsClosed = json.flag('startStepsClosed') ?? false;
   }
 
   @override
@@ -59,6 +64,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     'widgetShown': _widgetShown,
     'backupNudgeClosed': _backupNudgeClosed,
     'amountsHidden': _amountsHidden,
+    'startStepsClosed': _startStepsClosed,
   };
 
   @override
@@ -67,6 +73,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     OverviewTopic.homeWidget => [_widgetFigures, _widgetShown],
     OverviewTopic.backupNudge => [_backupNudgeClosed],
     OverviewTopic.amountsHidden => [_amountsHidden],
+    OverviewTopic.startSteps => [_startStepsClosed],
   };
 
   /// 總覽's blocks in the order chosen, a hidden one written `!name`;
@@ -97,15 +104,21 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   bool get amountsHidden => _amountsHidden;
   var _amountsHidden = false;
 
+  /// 總覽's first steps on a new book were closed for good (UX-12).
+  bool get startStepsClosed => _startStepsClosed;
+  var _startStepsClosed = false;
+
   void update({
     WidgetFigures? widgetFigures,
     bool? widgetShown,
     bool? backupNudgeClosed,
     bool? amountsHidden,
+    bool? startStepsClosed,
   }) => change(() {
     _widgetFigures = widgetFigures ?? _widgetFigures;
     _widgetShown = widgetShown ?? _widgetShown;
     _backupNudgeClosed = backupNudgeClosed ?? _backupNudgeClosed;
     _amountsHidden = amountsHidden ?? _amountsHidden;
+    _startStepsClosed = startStepsClosed ?? _startStepsClosed;
   });
 }

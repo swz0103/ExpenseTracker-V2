@@ -14,6 +14,11 @@ abstract final class BackupWords {
   static const driveShort = '雲端硬碟';
   static const folderShort = '資料夾';
 
+  /// A way of backing up on the settings card, set or not: 「✓ 資料夾」,
+  /// 「資料夾未設定」 (UX-06: once a bare 「! 資料夾」).
+  static String wayOn(String way) => '✓ $way';
+  static String wayOff(String way) => '$way未設定';
+
   /// Asked before a restore from another backup, and its yes.
   static const restoreAsk = '從備份還原？';
   static const restoreAskBody = '會先把目前的帳本連同照片備份一份，再換成你選的備份';

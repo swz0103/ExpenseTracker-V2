@@ -74,4 +74,16 @@ void main() {
     await pumpEventQueue();
     expect(finished, isTrue);
   });
+
+  test('doneWithin gives up on a run that never ends, and says so '
+      '(review 133 LOW-1)', () async {
+    final never = Completer<void>();
+    final stuck = OneAtATime(() => never.future);
+    unawaited(stuck.run());
+    expect(await stuck.doneWithin(const Duration(milliseconds: 20)), isFalse);
+    expect(stuck.running, isTrue);
+    final quick = OneAtATime(() async {});
+    unawaited(quick.run());
+    expect(await quick.doneWithin(const Duration(seconds: 5)), isTrue);
+  });
 }

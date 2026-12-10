@@ -87,9 +87,9 @@ Release 版經 R8 縮減：WorkManager 啟動時以名稱找 Room 產生的 `Wor
 - `KeystoreHandler.kt` 在 Android Keystore 建立一把 AES-256-GCM 金鑰，每次使用都要指紋或臉部確認（`BIOMETRIC_STRONG`）；新增或刪除指紋後這把金鑰就失效。
 - 第一次用密碼打開帳本時會請你確認一次指紋；之後可直接用指紋打開。拒絕後不再詢問；之後想用，在解鎖畫面點指紋即可。
 - 指紋失效或換手機時，用密碼或救援碼打開。
-- App 在背景超過「自動上鎖」選的時間（預設 5 分鐘），帳本會自動鎖上：App 還在背景時時間一到就鎖上、放掉帳本金鑰（選「立即」則離開就鎖），離開時的備份會先做完；手機把 App 凍結而計時沒跑完時，回來那一刻再判斷一次。回來時的時間同時用手機時鐘與只會往前走的時鐘計算，把手機時間調回去會直接鎖上。
+- App 在背景超過「自動上鎖」選的時間（預設 5 分鐘），帳本會自動鎖上：App 還在背景時時間一到就鎖上、放掉帳本金鑰（選「立即」則離開就鎖），離開時的備份會先做完（最多等 15 秒，正在寫的備份仍會等它寫完）；在背景才打開的帳本（例如還原在離開後才完成）也照同樣的時間鎖上；手機把 App 凍結而計時沒跑完時，回來那一刻再判斷一次。回來時的時間同時用手機時鐘與只會往前走的時鐘計算，把手機時間調回去會直接鎖上。
 - 密碼打錯後的等待、「最近刪除」每小時最多往後算 3 天的限制，用手機開機後經過的時間（`SystemClock.elapsedRealtime`，含休眠）與開機次數（`Settings.Global.BOOT_COUNT`）計算（`LockHandler.kt` 的 `uptime`），調手機時間不影響，關掉 App 再打開也沿用；手機重新開機後無法得知中間經過多久，從頭算。手機不提供開機次數時，密碼等待改用手機時鐘，最近刪除則把每次啟動 App 當作重新開機。
-- 離開 App 時（含拉下通知欄）整個畫面，連同開著的表單與對話框，都蓋上只有「記帳本」字樣的遮罩，多工畫面看不到金額（`PrivacyCover`）。Android 13 以上 App 不提供多工畫面縮圖（`setRecentsScreenshotEnabled(false)`）；Android 12 以下，離開時（`onPause`）視窗先加上 `FLAG_SECURE`、回來（`onResume`）再依「禁止截圖」的設定，縮圖一律是空白，不必等遮罩畫出來（`LockHandler.kt` 的 `WindowGuard`）。
+- 離開 App 時（含拉下通知欄）整個畫面，連同開著的表單與對話框，都蓋上只有「記帳本」字樣的遮罩，多工畫面看不到金額（`PrivacyCover`）。Android 13 以上 App 不提供多工畫面縮圖（`setRecentsScreenshotEnabled(false)`）；Android 12 以下，離開時（按主畫面或多工鍵的 `onUserLeaveHint`，以及 `onPause`）視窗先加上 `FLAG_SECURE`、回來（`onResume`）再依「禁止截圖」的設定，縮圖一律是空白，不必等遮罩畫出來（`LockHandler.kt` 的 `WindowGuard`）。
 
 ## Google 日曆
 
@@ -146,14 +146,14 @@ Release 版經 R8 縮減：WorkManager 啟動時以名稱找 Room 產生的 `Wor
 main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗證過的程式建出來。在 GitHub 的 Settings › Rules › Rulesets › New branch ruleset：
 
 1. **Ruleset Name** 隨意（例如 `main`），**Enforcement status** 選 Active。
-2. **Bypass list**：Add bypass › Repository admin，模式改成 **For pull requests only**。CI 只在改到程式（`apps/`、`packages/`、`infrastructure/`、`tooling/`、`.github/workflows/`）時才跑，只改文件的 PR 沒有檢查，要靠這個例外在 PR 頁勾「略過規則」合併；直接推到 main 仍然被擋。
+2. **Bypass list**：Add bypass › Repository admin，模式改成 **For pull requests only**。整合驗證（`dart`、`flutter-host`）只在改到程式（`apps/`、`packages/`、`infrastructure/`、`tooling/`、`.github/`）時才跑；只改文件的 PR 只有 `links`（`docs.yml`，每個 PR 都跑，檢查連結、標題錨點與摘要），等它通過後再靠這個例外在 PR 頁勾「略過規則」合併；直接推到 main 仍然被擋。
 3. **Target branches**：Add target › Include default branch。
 4. **Rules** 勾選：
    - Restrict deletions、Block force pushes（預設已勾）。
    - Require a pull request before merging：Required approvals 設 0（只有一個人時，作者不能核准自己的 PR），其餘子選項不勾。
-   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`（名字要 CI 跑過才搜得到；`build` 有 App 與網頁預覽兩個，都要過）。
+   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`（名字要 CI 跑過才搜得到；`build` 有 App 與網頁預覽兩個，都要過）。
 5. 不要勾 Restrict creations／updates（會擋到 CI 與工作分支）、Require linear history（合併 commit 會被擋）、Require signed commits、Require deployments、code scanning 與 Copilot 審查。
-6. 按 Create。之後 PR 頁會列出這三項必過的檢查，沒全綠前合併按鈕不能按。
+6. 按 Create。之後 PR 頁會列出這幾項必過的檢查，沒全綠前合併按鈕不能按。
 
 ## 本機建置
 

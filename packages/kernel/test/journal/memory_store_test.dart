@@ -77,6 +77,8 @@ void main() {
       (20250215, 20250710),
       (20250101, 20250101),
       (0, 20250614),
+      // From a month's last day, which is all of that month it counts.
+      (20250228, 20250305),
     ]) {
       expect(
         store.sums(
@@ -153,6 +155,47 @@ void main() {
     );
     expect(store.inStream('none', from: (date: day(1, 1), seq: 0)), isEmpty);
     expect(store.postingsOfIntent(const IntentId('none')), isEmpty);
+    // Each end counted (TST-11): an intent standing at the place itself,
+    // a posting dated the day itself.
+    expect(
+      [
+        for (final r in store.inStream('s', from: (date: day(1, 3), seq: 0)))
+          r.id.value,
+      ],
+      ['mid', 'late'],
+    );
+    expect(
+      [for (final x in store.postingsOf(jar, from: day(1, 3))) x.amount],
+      [2, 3],
+    );
+  });
+
+  test("an account's day sums from one day to another, each end counted "
+      '(TST-11)', () {
+    final store = MemoryPostingStore();
+    for (final (i, d) in [day(1, 2), day(1, 5), day(1, 9)].indexed) {
+      store.put(row('i$i', d, i), [
+        p('i$i', 0, bank, i + 1, d, i),
+        p('i$i', 1, cash, -(i + 1), d, i),
+      ]);
+    }
+    expect(store.daySums(bank, from: day(1, 2), until: day(1, 5)), [
+      (day(1, 2), 1),
+      (day(1, 5), 2),
+    ]);
+    expect(store.daySums(bank, from: day(1, 9), until: day(1, 9)), [
+      (day(1, 9), 3),
+    ]);
+    // Sums from a month's last day: that day of the month counted.
+    expect(store.sums(from: day(1, 31), until: day(2, 3)), isEmpty);
+    store.put(row('end', day(1, 31), 9), [
+      p('end', 0, bank, 7, day(1, 31), 9),
+      p('end', 1, cash, -7, day(1, 31), 9),
+    ]);
+    expect(store.sums(from: day(1, 31), until: day(2, 3)), {
+      (bank, twd): (amount: 7, quantity: BigInt.zero),
+      (cash, twd): (amount: -7, quantity: BigInt.zero),
+    });
   });
 
   test('sums by sub key, and clear keeps only the accounts', () {
