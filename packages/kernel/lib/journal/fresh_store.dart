@@ -73,6 +73,7 @@ final class FreshPostingStore implements PostingStore {
   @override
   void put(IntentRow row, List<Posting> postings) {
     if (_byId.containsKey(row.id)) {
+      // Exception to error data: an intent's id, made by the app.
       throw StateError('posted afresh twice: ${row.id.value}');
     }
     _byId[row.id] = _intents.length;

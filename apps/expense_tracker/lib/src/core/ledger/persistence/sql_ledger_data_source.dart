@@ -1120,7 +1120,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       if (doubted.isNotEmpty) {
         ErrorLog.instance.record(
           ErrorSteps.doubtfulQuote,
-          StateError('rates of ${doubted.join(', ')} set aside'),
+          StateError('${doubted.length} rates set aside'),
         );
       }
       final keptDays = carryLeftOut(
@@ -1433,7 +1433,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     if (doubted.isNotEmpty) {
       ErrorLog.instance.record(
         ErrorSteps.doubtfulQuote,
-        StateError('closes of ${doubted.join(', ')} set aside'),
+        StateError('${doubted.length} closes set aside'),
       );
     }
     // A day kept from before that is after today (written by an earlier

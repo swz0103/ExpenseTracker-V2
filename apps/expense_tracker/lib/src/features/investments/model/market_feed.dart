@@ -290,6 +290,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
         // failing is seen rather than quietly costing a request a month.
         ErrorLog.instance.record(
           ErrorSteps.priceHistory,
+          // Exception to error data: a MarketState's name.
           StateError('A TWSE year report could not be read: ${result.state}'),
           StackTrace.current,
         );

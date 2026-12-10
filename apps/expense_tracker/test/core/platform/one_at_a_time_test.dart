@@ -56,4 +56,22 @@ void main() {
     await work.run();
     expect(started, 2);
   });
+
+  test('done waits for the runs asked for, failed or not (SEC-08)', () async {
+    final gate = Completer<void>();
+    final work = OneAtATime(() async {
+      await gate.future;
+      throw StateError('disk full');
+    });
+    await work.done;
+    final run = work.run();
+    var finished = false;
+    unawaited(work.done.then((_) => finished = true));
+    await pumpEventQueue();
+    expect(finished, isFalse);
+    gate.complete();
+    await expectLater(run, throwsStateError);
+    await pumpEventQueue();
+    expect(finished, isTrue);
+  });
 }

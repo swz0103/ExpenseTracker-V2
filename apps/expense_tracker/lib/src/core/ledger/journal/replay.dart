@@ -124,7 +124,9 @@ void postIntents(
     }
     final refusal = result as JournalRefusal;
     final at = todo.indexWhere((i) => i.id == refusal.intent);
-    if (at < 0) throw StateError('refused outside the batch: $refusal');
+    if (at < 0) {
+      throw StateError('refused outside the batch: ${refusal.runtimeType}');
+    }
     final was = todo[at];
     final record = records[was.id];
     if (mapping != null &&

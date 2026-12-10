@@ -481,6 +481,34 @@ void main() {
       expect(startup.state, isA<Locked>());
       expect(find.byType(LockScreen), findsOneWidget);
     });
+
+    testWidgets('with 立即 the ledger closes as the app leaves, while it is '
+        'still away, and nothing goes wrong on the way (SEC-08)', (
+      tester,
+    ) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      preferences.lock.update(autoLock: AutoLock.immediately);
+      final before = ErrorLog.instance.entries.length;
+      lifecycle(tester, AppLifecycleState.inactive);
+      lifecycle(tester, AppLifecycleState.hidden);
+      lifecycle(tester, AppLifecycleState.paused);
+      // Never back: before the fix the key stayed in memory until then.
+      await until(tester, () => startup.state is Locked);
+      expect(startup.state, isA<Locked>());
+      expect(
+        ErrorLog.instance.entries.take(
+          ErrorLog.instance.entries.length - before,
+        ),
+        isEmpty,
+      );
+      lifecycle(tester, AppLifecycleState.hidden);
+      lifecycle(tester, AppLifecycleState.inactive);
+      lifecycle(tester, AppLifecycleState.resumed);
+      await tester.pump();
+      expect(find.byType(LockScreen), findsOneWidget);
+    });
   });
 
   testWidgets('screenshots are kept off whatever shows while no ledger is '

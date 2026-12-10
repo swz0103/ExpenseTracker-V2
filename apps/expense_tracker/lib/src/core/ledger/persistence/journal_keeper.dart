@@ -527,6 +527,7 @@ final class JournalKeeper {
       final figures = {for (final d in parity.differences) d.figure.name};
       ErrorLog.instance.record(
         ErrorSteps.journalParity,
+        // Exception to error data: the names of the book's figures.
         StateError('figures differ: ${figures.join(', ')}'),
       );
     }

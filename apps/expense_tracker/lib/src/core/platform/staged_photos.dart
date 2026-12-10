@@ -31,6 +31,7 @@ final class StagedPhotos {
     if (_skipped == 0) return;
     ErrorLog.instance.record(
       ErrorSteps.restore,
+      // Exception to error data: a count.
       StateError('$_skipped files with names not kept were skipped'),
     );
   }
