@@ -16,14 +16,14 @@ abstract final class FlowWords {
   /// A setting found by search whose card this phone does not show.
   static const notOnThisPhone = '這支手機沒有這個設定';
 
-  /// 收支紀錄 with nothing written yet (no search, no filter).
+  /// 紀錄 with nothing written yet (no search, no filter).
   static const noEntriesYet = '還沒有紀錄';
 
-  /// 收支紀錄 on a month with nothing written, in a book that has entries
+  /// 紀錄 on a month with nothing written, in a book that has entries
   /// in other months (D117).
   static const noEntriesThisMonth = '這個月還沒有紀錄';
 
-  /// 收支紀錄 where the search or the filters leave nothing.
+  /// 紀錄 where the search or the filters leave nothing.
   static const noMatches = '沒有符合篩選的紀錄';
 
   /// What takes the search and the filters away.
@@ -56,7 +56,7 @@ abstract final class FlowWords {
   /// Ends the tour at any stop.
   static const skipTour = '略過';
 
-  /// 我的帳戶 with no account yet.
+  /// 帳戶 with no account yet.
   static const noAccountsYet = '還沒有帳戶，按右上的新增開始';
 }
 

@@ -19,7 +19,7 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-/// How tall a card of 我的帳戶 is when it lies in front, and how much of
+/// How tall a card of 帳戶 is when it lies in front, and how much of
 /// each card behind it shows.
 const frontCardHeight = 150.0;
 const cardStripHeight = 60.0;

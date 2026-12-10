@@ -433,6 +433,9 @@ final class EncryptedBackupManager implements BackupManager {
   bool get hasPassword => !_startup.passwordless;
 
   @override
+  final KeysChanged keysChanged = KeysChanged();
+
+  @override
   bool get canUseFingerprint => hasPassword && _startup.device != null;
 
   @override
@@ -491,18 +494,21 @@ final class EncryptedBackupManager implements BackupManager {
   Future<void> resetKeys(String? currentPassword) async {
     await _beforeLock?.call();
     await _said(() => _startup.resetKeys(password: currentPassword));
+    keysChanged.changed();
   }
 
   @override
   Future<void> setPassword(String next) async {
     await changePassword(await _startup.quickSecret(), next);
     await _startup.forgetQuickKey();
+    keysChanged.changed();
   }
 
   @override
   Future<void> changePassword(String current, String next) => _said(() async {
     await _startup.codec.unlockWithPassword(_vault.keys.keyring, current);
     await _vault.updateKeys(await _vault.keys.changePassword(next));
+    keysChanged.changed();
   });
 
   @override

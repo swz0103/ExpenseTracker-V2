@@ -78,4 +78,21 @@ void main() {
       isFalse,
     );
   });
+
+  // R136-2: the row's date is for its order only; no day is known.
+  test('what was owed from the start has no known day; a sum lent has '
+      'its own', () {
+    final row = TransferDrafts.openingOwed(
+      'ann',
+      date: DateTime.utc(2026, 10, 1),
+      amount: 400,
+    );
+    expect(TransferDrafts.lentOn(row), isNull);
+    final lent = TransferDrafts.between(
+      date: DateTime.utc(2026, 9, 3),
+      from: 'bank',
+      to: 'ann',
+    );
+    expect(TransferDrafts.lentOn(lent), DateTime.utc(2026, 9, 3));
+  });
 }

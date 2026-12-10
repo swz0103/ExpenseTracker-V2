@@ -11,6 +11,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 // The chips and pills under the amount and among the fields of the
 // entry form: 常用, someone's share, words to pick and their headings.
@@ -524,9 +525,12 @@ class OwedCardRow extends StatelessWidget {
               if (i > 0) const SizedBox(width: Space.s2),
               OwedCard(
                 title: titleOf(e),
-                when: e.group == null
-                    ? formatMd(e.date)
-                    : '${formatMd(e.date)} 一起付的',
+                // What was owed from the start has no known day (R136-2).
+                when: switch (TransferDrafts.lentOn(e)) {
+                  null => Words.owedSinceStart,
+                  final day when e.group == null => formatMd(day),
+                  final day => '${formatMd(day)} 一起付的',
+                },
                 amount: shown(amountIn(left, currency)),
                 picked: paying.contains(e.id),
                 color: color,

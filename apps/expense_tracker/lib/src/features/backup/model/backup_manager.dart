@@ -1,4 +1,5 @@
 import 'package:domain/data_exchange.dart' show FileText;
+import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
 
 import '../../../core/diagnostics/app_fault.dart';
 
@@ -55,6 +56,10 @@ abstract interface class BackupManager {
 
   /// False for a ledger that opens without a password.
   bool get hasPassword;
+
+  /// Told when the keys change: a password set, changed or the keys
+  /// reset, so what reads [hasPassword] reads it again (R136-5).
+  Listenable get keysChanged;
 
   /// Whether the password last typed to open the ledger is shorter or
   /// simpler than one set today may be: it keeps working, and the
@@ -141,3 +146,9 @@ abstract interface class KeepsNoFiles implements BackupManager {}
 /// rather than an export that silently does nothing (review 105, R105-4).
 BackupManager? filesOf(BackupManager? manager) =>
     manager is KeepsNoFiles ? null : manager;
+
+/// A [BackupManager.keysChanged]: told by its manager once a change of
+/// the keys is done.
+final class KeysChanged extends ChangeNotifier {
+  void changed() => notifyListeners();
+}

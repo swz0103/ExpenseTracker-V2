@@ -14,7 +14,7 @@ abstract final class CardsPages {
 
 /// The cards module as the app's composition root takes it in: a credit
 /// card's page, drawn for every card wherever it is opened from
-/// (我的帳戶, search, an entry). The app reaches the module's feature only
+/// (帳戶, search, an entry). The app reaches the module's feature only
 /// through those points (`lib/src/app/modules.dart` is the one place that
 /// names it).
 abstract final class CardsModule {

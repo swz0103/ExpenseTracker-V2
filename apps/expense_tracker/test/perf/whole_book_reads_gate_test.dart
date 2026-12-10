@@ -8,6 +8,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/whole_book_reads.dart';
 
 /// After a save the reads over the whole book count the saved month again
@@ -93,45 +94,45 @@ void main() {
       before.usualTransfers();
     }
 
-    final oldFive = await timed(oldComposer);
-    final oldEight = await timed(() {
-      oldComposer();
-      before.tagStats();
-      before.merchantStats();
-      before.tags();
-    });
-    // Warmed up, as the old reads were by their own runs: every month
+    // Warmed up, as the old reads are by their own runs: every month
     // counted once, then a few saves read after.
     for (var i = 0; i < _warmUps; i++) {
       save();
       all();
     }
 
-    final five = await timed(composer, saving: true);
-    final eight = await timed(all, saving: true);
-    expect(reports.merchantStats, before.merchantStats());
-    expect(queries.merchants, before.merchants());
-    if (bench) {
-      // ignore: avoid_print
-      print(
-        '記一筆 old $oldFive µs, after a save $five µs; '
-        'all eight old $oldEight µs, after a save $eight µs',
-      );
-    }
-    expect(
-      five / oldFive,
-      lessThanOrEqualTo(_composerMost),
-      reason:
-          '記一筆\'s reads after a save took $five µs, one pass over every '
-          'entry each $oldFive µs',
-    );
-    expect(
-      eight / oldEight,
-      lessThanOrEqualTo(_allMost),
-      reason:
-          'the eight reads after a save took $eight µs, one pass over every '
-          'entry each $oldEight µs',
-    );
+    await timingGate('whole_book_reads', () async {
+      final oldFive = await timed(oldComposer);
+      final oldEight = await timed(() {
+        oldComposer();
+        before.tagStats();
+        before.merchantStats();
+        before.tags();
+      });
+      final five = await timed(composer, saving: true);
+      final eight = await timed(all, saving: true);
+      expect(reports.merchantStats, before.merchantStats());
+      expect(queries.merchants, before.merchants());
+      if (bench) {
+        // ignore: avoid_print
+        print(
+          '記一筆 old $oldFive µs, after a save $five µs; '
+          'all eight old $oldEight µs, after a save $eight µs',
+        );
+      }
+      return Bounded({
+        '記一筆\'s reads after a save ($five µs) of one pass over every '
+            'entry each ($oldFive µs)': Bound.atMost(
+          five / oldFive,
+          _composerMost,
+        ),
+        'the eight reads after a save ($eight µs) of one pass over every '
+            'entry each ($oldEight µs)': Bound.atMost(
+          eight / oldEight,
+          _allMost,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 

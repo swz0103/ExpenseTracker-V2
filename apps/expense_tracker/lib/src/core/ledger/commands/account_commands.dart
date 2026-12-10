@@ -171,7 +171,7 @@ final class AccountCommands {
   /// statement of so few days (R59 #2): a moved close can be a week late.
   static const mergedCloseGap = Duration(days: 7);
 
-  /// Puts the accounts of [ids] in that order on 我的帳戶; the others
+  /// Puts the accounts of [ids] in that order on 帳戶; the others
   /// keep their places.
   void placeAccounts(List<String> ids) {
     final moved = _accounts.place(ids);

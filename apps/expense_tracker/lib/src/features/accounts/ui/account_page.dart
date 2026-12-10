@@ -125,7 +125,7 @@ class _AccountPageState extends State<AccountPage> {
 
 /// Under an account's card: what is done with it, four weeks of changes
 /// as a waterfall, and a month of its entries by day. Shown on its own
-/// page and under the cards of 我的帳戶; key it by the account, so
+/// page and under the cards of 帳戶; key it by the account, so
 /// another account starts at its own latest week and month.
 class AccountBody extends StatefulWidget {
   const AccountBody({
