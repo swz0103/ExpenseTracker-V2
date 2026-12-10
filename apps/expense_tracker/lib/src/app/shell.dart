@@ -31,7 +31,7 @@ import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
 import 'settings_page.dart';
 import '../core/widgets/shown_amounts.dart';
-import 'backup_nudge.dart';
+import 'start_steps.dart';
 import 'between_frames.dart';
 import '../core/messages/tour_messages.dart';
 import 'ledger_book.dart';
@@ -311,9 +311,13 @@ class _AppShellState extends State<AppShell> {
         nav: _nav,
         preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
-        notice: BackupNudge.of(
+        notice: overviewNotices(
           widget.services,
-          onOpen: () =>
+          widget.ledger,
+          onAccounts: () => setState(() => _tab = _Tab.accounts),
+          onSecurity: () =>
+              _open(AppRoutes.settingsPart(SettingsDestination.security)),
+          onBackup: () =>
               _open(AppRoutes.settingsPart(SettingsDestination.backup)),
         ),
       ),

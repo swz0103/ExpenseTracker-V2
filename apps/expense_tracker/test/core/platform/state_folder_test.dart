@@ -108,8 +108,9 @@ void main() {
       'updateLaterUntil', 'updateSkipped', 'vibration', 'widgetFigures',
       'widgetShown',
     };
-    // Kept since 0.22: the overview's backup reminder closed (UX-02).
-    const since = {'backupNudgeClosed'};
+    // Kept since 0.22: the overview's backup reminder closed (UX-02), and
+    // its first steps closed (UX-12).
+    const since = {'backupNudgeClosed', 'startStepsClosed'};
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});
     expect(keys, hasLength(former.length + since.length));
@@ -720,7 +721,11 @@ void main() {
       );
       await opened.saved;
       // Written again, a part also keeps what it has kept since 0.22.
-      final written = {...expected, 'backupNudgeClosed': false};
+      final written = {
+        ...expected,
+        'backupNudgeClosed': false,
+        'startStepsClosed': false,
+      };
       expect(await everyKept(), written, reason: 'written, seed $seed');
       final again = await open();
       expect(await everyKept(), written, reason: 'again, seed $seed');

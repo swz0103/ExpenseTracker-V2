@@ -12,6 +12,9 @@ enum OverviewTopic {
 
   /// The reminder that no backup is on was closed.
   backupNudge,
+
+  /// The first steps on a new book were closed.
+  startSteps,
 }
 
 /// What 總覽 and the home-screen widget keep of the person's choices, in
@@ -25,7 +28,13 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   /// Its keys, as the one settings file of 0.22 had them.
   static const savedAs = StatePart(
     'overview',
-    keys: ['overview', 'widgetFigures', 'widgetShown', 'backupNudgeClosed'],
+    keys: [
+      'overview',
+      'widgetFigures',
+      'widgetShown',
+      'backupNudgeClosed',
+      'startStepsClosed',
+    ],
   );
 
   @override
@@ -40,6 +49,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     );
     _widgetShown = json.flag('widgetShown') ?? false;
     _backupNudgeClosed = json.flag('backupNudgeClosed') ?? false;
+    _startStepsClosed = json.flag('startStepsClosed') ?? false;
   }
 
   @override
@@ -48,6 +58,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     'widgetFigures': _widgetFigures.name,
     'widgetShown': _widgetShown,
     'backupNudgeClosed': _backupNudgeClosed,
+    'startStepsClosed': _startStepsClosed,
   };
 
   @override
@@ -55,6 +66,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     OverviewTopic.overview => [_overview == null, ...?_overview],
     OverviewTopic.homeWidget => [_widgetFigures, _widgetShown],
     OverviewTopic.backupNudge => [_backupNudgeClosed],
+    OverviewTopic.startSteps => [_startStepsClosed],
   };
 
   /// 總覽's blocks in the order chosen, a hidden one written `!name`;
@@ -80,13 +92,19 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   bool get backupNudgeClosed => _backupNudgeClosed;
   var _backupNudgeClosed = false;
 
+  /// 總覽's first steps on a new book were closed for good (UX-12).
+  bool get startStepsClosed => _startStepsClosed;
+  var _startStepsClosed = false;
+
   void update({
     WidgetFigures? widgetFigures,
     bool? widgetShown,
     bool? backupNudgeClosed,
+    bool? startStepsClosed,
   }) => change(() {
     _widgetFigures = widgetFigures ?? _widgetFigures;
     _widgetShown = widgetShown ?? _widgetShown;
     _backupNudgeClosed = backupNudgeClosed ?? _backupNudgeClosed;
+    _startStepsClosed = startStepsClosed ?? _startStepsClosed;
   });
 }
