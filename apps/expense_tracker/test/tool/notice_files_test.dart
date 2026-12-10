@@ -175,4 +175,54 @@ print(json.dumps(result))
     expect(out['main'], 'unreachable');
     expect(out['kept'], 'before');
   });
+
+  test('the POM is read first and only the archive it names is asked for: '
+      'a bill of materials asks for no archive at all', () async {
+    const script = r"""
+import json, sys
+sys.path.insert(0, 'tool')
+import notice_files as nf
+nf._cached = lambda coordinate: None
+central = nf.REPOSITORIES[-1]
+def pom(packaging):
+    body = f'<packaging>{packaging}</packaging>' if packaging else ''
+    return f'<project>{body}</project>'.encode()
+files = {
+    'b/bom/1/bom-1.pom': pom('pom'),
+    'a/lib/1/lib-1.pom': pom('aar'),
+    'a/lib/1/lib-1.aar': b'AAR',
+    'j/lib/1/lib-1.pom': pom(None),
+    'j/lib/1/lib-1.jar': b'JAR',
+}
+out = {}
+for coordinate in ('b:bom:1', 'a:lib:1', 'j:lib:1'):
+    asked = []
+    def get(url):
+        asked.append(url)
+        if not url.startswith(central + '/'):
+            return None
+        return files.get(url[len(central) + 1:])
+    archive = nf.fetch(coordinate, get)
+    out[coordinate] = {
+        'archive': archive.decode() if archive else None,
+        'central': [u[len(central) + 1:] for u in asked if u.startswith(central)],
+    }
+print(json.dumps(out))
+""";
+    final result = await Process.run('python3', ['-c', script]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    final out = jsonDecode('${result.stdout}') as Map<String, Object?>;
+    expect(out['b:bom:1'], {
+      'archive': null,
+      'central': ['b/bom/1/bom-1.pom'],
+    });
+    expect(out['a:lib:1'], {
+      'archive': 'AAR',
+      'central': ['a/lib/1/lib-1.pom', 'a/lib/1/lib-1.aar'],
+    });
+    expect(out['j:lib:1'], {
+      'archive': 'JAR',
+      'central': ['j/lib/1/lib-1.pom', 'j/lib/1/lib-1.jar'],
+    });
+  });
 }
