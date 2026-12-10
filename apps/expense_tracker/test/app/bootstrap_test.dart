@@ -648,6 +648,12 @@ void main() {
       await setUpLedger(tester);
       await root(tester);
       await untilBook(tester);
+      // The book's own backup at opening, sealed with the keys to go.
+      final backups = Directory('${directory.path}/backups');
+      await until(
+        tester,
+        () => backups.existsSync() && backups.listSync().isNotEmpty,
+      );
       await tester.runAsync(() async {
         await startup.resetKeys(password: _password);
         startup.lock();
@@ -660,6 +666,10 @@ void main() {
       await go(tester, ['存好了']);
       await until(tester, () => !unseen().existsSync());
       expect(unseen().existsSync(), isFalse);
+      // Then the backups sealed with the old keys are offered to go: the
+      // one the ledger kept as it opened, before the reset.
+      await until(tester, () => shown(find.text(KeyWords.oldBackupsTitle)));
+      expect(find.text(KeyWords.oldBackupsTitle), findsOneWidget);
     });
 
     testWidgets('a reset of the keys the ledger locked during that failed is '
