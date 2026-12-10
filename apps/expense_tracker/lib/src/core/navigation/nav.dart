@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:shell/book.dart' show PageKey;
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';

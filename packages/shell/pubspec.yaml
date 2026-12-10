@@ -1,5 +1,5 @@
 name: shell
-description: "The app's screen shell: the typed contribution points screens read and modules add to, and the few types they share (SettingTopic)."
+description: "The app's screen shell: the typed contribution points screens read and modules add to, and the few types they share."
 version: 0.1.0
 publish_to: none
 environment:
@@ -9,6 +9,8 @@ dependencies:
     sdk: flutter
   core:
     path: ../core
+  design:
+    path: ../design
   kernel:
     path: ../kernel
   ledger_entries:

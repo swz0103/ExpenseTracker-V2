@@ -25,7 +25,7 @@ flowchart TB
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
   app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
-  design --> shell & core
+  design --> core
   loans --> kernel & shell & design
   reports --> kernel & shell & design
   budgets --> kernel & shell & design & accounts
@@ -33,7 +33,7 @@ flowchart TB
   cards --> kernel & shell & design & accounts & domain
   investments --> kernel & shell & design & domain
   importexport --> kernel & shell & design & accounts & domain
-  shell --> kernel
+  shell --> kernel & design
   vault --> storage
   storage --> kernel
   postings --> kernel & domain
@@ -147,7 +147,7 @@ flowchart TB
 
 狀態的樣子（每種狀態的用詞、顏色、圖示與朗讀，用詞本身在 `packages/design/lib/words/status_words.dart`）在 `lib/design_system/display/status.dart`，在 `lib/src` 之外：它要預算模組的 `budgetStatus`，而 core 不能 import 模組（R86-4、R101-1），所以由功能與 `app/` 引用。
 
-設計系統是 App 之外的套件 `packages/design`（顏色 `AppColors`、字級、圖示、動態、面板、對話框、`Findable`、`EditGuard`，`display/` 寫金額與日期，`words/` 是共用用詞 `Words`、`DoneWords`、`ProgressWords`）；它不知道帳本，模組的畫面也用它。模型只能用它的 `display/` 與 `words/`（不畫東西的部分）。各條畫面規則（B 家族、設計語法、對話框禁令、色碼禁令）也看這個套件與模組的 `lib/`。
+設計系統是 App 之外的套件 `packages/design`（顏色 `AppColors`、字級、圖示、動態、面板、對話框、`Findable`、`EditGuard`，`display/` 寫金額與日期，`words/` 是共用用詞 `Words`、`DoneWords`、`ProgressWords`，設定的搜尋項目 `SettingTopic`）；它不知道帳本，模組的畫面也用它。它的相依只有 `packages/core`：畫面的擴充點 `packages/shell` 建在它上面，不是反過來（ARC-02；`package_dependencies_test` 檢查設計系統一路往下都碰不到 `kernel`、`shell` 或 `packages/ledger/*`）。模型只能用它的 `display/` 與 `words/`（不畫東西的部分）。各條畫面規則（B 家族、設計語法、對話框禁令、色碼禁令）也看這個套件與模組的 `lib/`。
 
 功能裡：`model/` 是資料與計算（不碰畫面，只拿帳本中用到的部分，ADR-0013）；`forms/` 是表單與面板，別的功能可以打開；`ui/` 是頁面，只給自己和 `app/` 用。功能之間不能互相需要（含間接）。規則的唯一來源是 `test/support/layout.dart`。
 

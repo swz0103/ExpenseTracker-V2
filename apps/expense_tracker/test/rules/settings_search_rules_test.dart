@@ -7,7 +7,7 @@ import 'package:expense_tracker/src/app/settings_search.dart';
 import 'package:design/findable.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:expense_tracker/src/core/messages/reminder_messages.dart';
 import 'package:expense_tracker/src/core/messages/update_messages.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';

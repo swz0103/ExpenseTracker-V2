@@ -128,4 +128,8 @@ abstract final class Words {
   static const today = '今天';
   static const previousMonth = '上個月';
   static const nextMonth = '下個月';
+
+  /// What a screen reader says as a page opens on the setting [name]
+  /// that search found (`SettingTopic.foundSaid`).
+  static String found(String name) => '已找到「$name」';
 }

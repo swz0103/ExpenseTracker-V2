@@ -1,5 +1,5 @@
 import 'package:design/words/words.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 /// The words of the backup settings, in one place.
 abstract final class BackupWords {
