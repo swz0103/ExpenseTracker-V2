@@ -293,6 +293,10 @@ final class Startup extends ChangeNotifier {
     bool recovery = false,
     int revisionAtLeast = 0,
   }) async {
+    // From settings, the closed ledger (kept first) is replaced. Read before
+    // any wait: a lock meanwhile lets go of [_resume] (review 133 MED-2).
+    final replacing = _state is Locked;
+    final current = replacing ? _resume : null;
     final file = File(path);
     final header = await LedgerBackup.readHeader(file);
     final keyring = header.keyring;
@@ -300,18 +304,14 @@ final class Startup extends ChangeNotifier {
     final keys = byPassword
         ? await codec.unlockWithPassword(keyring, secret)
         : await _unlockWithCodeOrPassphrase(keyring, secret);
-    // From settings, the closed ledger is replaced; a backup of it was
-    // kept first.
-    final replacing = _state is Locked;
     final photos = StagedPhotos(_vault.stagedFiles);
     final open = await _vault.restore(
       keys,
       replacing: replacing,
       revisionBefore: max(revisionAtLeast, await _revisionBefore()),
-      // The keys of the ledger closed for it, while known: photos the
-      // backup does not carry are sealed again under its keys, also for a
-      // backup taken before a reset of the keys (review 49 2).
-      current: replacing ? _resume : null,
+      // Photos the backup does not carry are sealed again under its keys,
+      // also for a backup taken before a reset of the keys (review 49 2).
+      current: current,
       (staging) async {
         await LedgerBackup.restore(
           file: file,
