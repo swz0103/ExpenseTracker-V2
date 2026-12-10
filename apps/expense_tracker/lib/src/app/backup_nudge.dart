@@ -11,6 +11,7 @@ import '../features/backup/model/backup_settings.dart';
 import '../features/backup/model/drive_sync.dart';
 import '../features/backup/model/phone_backup.dart';
 import '../features/overview/model/overview_settings.dart';
+import 'platform_services.dart';
 
 /// 總覽's reminder that no backup is on (UX-02): the ledger is only on
 /// this phone until Google Drive or a folder is chosen. A row as the
@@ -26,6 +27,24 @@ class BackupNudge extends StatelessWidget {
     this.drive,
     this.phone,
   });
+
+  /// 總覽's reminder that no backup is on, of [services]; none where the
+  /// app keeps no choices or cannot back up (the preview).
+  static BackupNudge? of(
+    PlatformServices services, {
+    required VoidCallback onOpen,
+  }) {
+    final preferences = services.preferences;
+    if (preferences == null) return null;
+    if (services.drive == null && services.phone == null) return null;
+    return BackupNudge(
+      overview: preferences.overview,
+      backup: preferences.backup,
+      drive: services.drive,
+      phone: services.phone,
+      onOpen: onOpen,
+    );
+  }
 
   /// Where the reminder being closed is kept.
   final OverviewSettings overview;

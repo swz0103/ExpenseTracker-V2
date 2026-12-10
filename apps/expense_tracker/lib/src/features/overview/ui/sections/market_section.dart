@@ -17,6 +17,18 @@ import '../../../../core/widgets/shown_amounts.dart';
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
+
+/// 當日漲 1.2%, 當日跌 0.8%: the day's move as a share, its direction in
+/// words beside the arrow of the figure over it (D165, UX-09).
+String _daySub(int change, int before) {
+  final share = percentOf(change.abs(), before);
+  return switch (change) {
+    > 0 => '當日${Words.rise} $share',
+    < 0 => '當日${Words.fall} $share',
+    _ => '當日 $share',
+  };
+}
 
 /// 投資行情: today's profit and the market value, then each holding's move
 /// as a bar; a tap on one shows its value and gain so far.
@@ -85,10 +97,12 @@ class _MarketSectionState extends State<MarketSection> {
             icon: Glyph.investment,
             color: ToolColors.investments,
             label: '當日損益',
-            value: ledger.moneySigned(change),
-            spokenValue: ledger.spoken(change),
+            // Red is spending's colour too on this page: the arrow and
+            // 漲／跌 say it is the market's rise (D165, UX-09).
+            value: ledger.orDots(marketMove(change)),
+            spokenValue: ledger.spoken(change, sense: AmountSense.market),
             valueColor: tone,
-            sub: '當日 ${percentOf(change, before)}',
+            sub: _daySub(change, before),
           ),
         FigureCard(
           icon: Glyph.briefcase,
@@ -119,16 +133,13 @@ class _MarketSectionState extends State<MarketSection> {
                 TextSpan(text: '市值 ${ledger.money(picked.value)}　累計 '),
                 TextSpan(
                   text: ledger.orDots(
-                    '${signed(picked.gain)}'
+                    '${marketMove(picked.gain)}'
                     '（${percentOf(picked.gain, picked.cost)}）',
                   ),
-                  semanticsLabel: ledger.readAloud(
-                    ledger.orDots(
-                      '${signed(picked.gain)}'
-                      '（${percentOf(picked.gain, picked.cost)}）',
-                    ),
-                    picked.gain,
-                  ),
+                  semanticsLabel: ledger.amounts.hidden
+                      ? hiddenSpoken
+                      : '${ledger.spoken(picked.gain, sense: AmountSense.gain)}'
+                            '（${percentOf(picked.gain, picked.cost)}）',
                   style: TextStyle(color: AppColors.ofMarket(picked.gain)),
                 ),
               ],
@@ -187,8 +198,10 @@ class _MarketSectionState extends State<MarketSection> {
             SizedBox(
               width: 50 * textGrowth(context),
               child: Text(
-                quoted ? widget.ledger.moneySigned(h.change) : '—',
-                semanticsLabel: quoted ? widget.ledger.spoken(h.change) : null,
+                quoted ? widget.ledger.orDots(marketMove(h.change)) : '—',
+                semanticsLabel: quoted
+                    ? widget.ledger.spoken(h.change, sense: AmountSense.market)
+                    : null,
                 textAlign: TextAlign.end,
                 style: TextStyle(
                   fontSize: TextSize.small,

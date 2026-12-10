@@ -250,6 +250,7 @@ class Pill extends StatelessWidget {
     this.amount,
     this.hidden = false,
     this.tinted = false,
+    this.sense = AmountSense.signed,
   });
 
   final String text;
@@ -265,6 +266,9 @@ class Pill extends StatelessWidget {
   final int? amount;
   final bool hidden;
 
+  /// How [amount] reads: 正／負 by default, 漲／跌 for a market's move.
+  final AmountSense sense;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -279,7 +283,7 @@ class Pill extends StatelessWidget {
       child: Text(
         text,
         semanticsLabel: switch (amount) {
-          final amount? => readOut(text, amount, hidden: hidden),
+          final amount? => readOut(text, amount, sense: sense, hidden: hidden),
           null => null,
         },
         maxLines: 1,
