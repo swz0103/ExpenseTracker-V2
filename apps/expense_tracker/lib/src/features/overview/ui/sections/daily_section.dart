@@ -417,7 +417,10 @@ class _DayCards extends StatelessWidget {
     final (icon, mark) = entryMark(ledger, e);
     final tone = entryTone(e);
     final currency = ledger.account(e.account).currency;
-    final amount = entrySpoken(
+    // Shown as every list shows it (−200, dots while hidden); the words
+    // (支出 200 元, 金額已隱藏) are only read out (UX-01).
+    final amount = ledger.orDots(entryAmount(e, currency: currency));
+    final spoken = entrySpoken(
       e,
       currency: currency,
       hidden: ledger.amounts.hidden,
@@ -428,7 +431,7 @@ class _DayCards extends StatelessWidget {
         color: mark,
         radius: Radii.large,
         amount: 0.16,
-        label: '${e.title}，$amount',
+        label: '${e.title}，$spoken',
         onTap: () => onTap(e),
         padding: const EdgeInsets.fromLTRB(
           Space.s2,
