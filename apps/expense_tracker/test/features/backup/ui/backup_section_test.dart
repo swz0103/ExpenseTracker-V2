@@ -33,8 +33,10 @@ final class _Keys implements BackupManager {
   @override
   DateTime? exportedAt;
 
+  ({int count, int bytes})? own;
+
   @override
-  ({int count, int bytes})? ownBackups;
+  Future<({int count, int bytes})?> ownBackups() async => own;
 
   @override
   Future<bool> exportBackup() async {
@@ -155,6 +157,8 @@ void main() {
         ),
       ),
     );
+    // The backups the app keeps, counted away from the build.
+    await tester.pump();
   }
 
   /// Lets the files a backup reads and writes finish, then the screen.
@@ -213,13 +217,29 @@ void main() {
         'phone, and that they go only with the app', (tester) async {
       await open(tester);
       expect(find.textContaining('App 自己在手機上留了'), findsNothing);
-      keys.ownBackups = (count: 20, bytes: 3 * 1024 * 1024 ~/ 2);
+      keys.own = (count: 20, bytes: 3 * 1024 * 1024 ~/ 2);
       await open(tester);
       expect(
         find.textContaining('App 自己在手機上留了 20 份備份，共 1.5 MB'),
         findsOneWidget,
       );
       expect(find.textContaining('解除安裝 App 時才會刪掉'), findsOneWidget);
+    });
+
+    testWidgets('review 137 #5: the count is made away from the build, '
+        'counted again once a backup is made, and none shown when it '
+        'cannot be counted', (tester) async {
+      keys
+        ..hasPassword = true
+        ..own = (count: 2, bytes: 1024 * 1024);
+      await open(tester);
+      expect(find.textContaining('留了 2 份備份'), findsOneWidget);
+      keys.own = (count: 3, bytes: 2 * 1024 * 1024);
+      await tap(tester, '匯出一份');
+      expect(find.textContaining('留了 3 份備份，共 2.0 MB'), findsOneWidget);
+      keys.own = null;
+      await open(tester);
+      expect(find.textContaining('App 自己在手機上留了'), findsNothing);
     });
 
     testWidgets('with a password, no code', (tester) async {

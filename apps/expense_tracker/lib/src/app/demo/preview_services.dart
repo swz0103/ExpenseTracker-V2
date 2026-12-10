@@ -88,7 +88,7 @@ final class DemoBackupManager implements KeepsNoFiles {
   DateTime? get exportedAt => null;
 
   @override
-  ({int count, int bytes})? get ownBackups => null;
+  Future<({int count, int bytes})?> ownBackups() async => null;
 
   @override
   bool get passwordBelowRule => false;

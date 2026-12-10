@@ -50,10 +50,8 @@ import '../../diagnostics/app_fault.dart';
 /// and foreign accounts are valued offline.
 const _market = marketShelf;
 
-/// When each record was deleted, by `collection/id`, so a deletion can be
-/// told from a record never kept (for a later sync); dropped when the id
-/// is kept again, and once the trash lets go of it (`trashRetention`). Nothing reads them
-/// but a backup's check.
+/// When each record was deleted (`collection/id`), for a later sync and a
+/// backup's check: dropped when kept again, or 30 days after.
 const _gone = goneShelf;
 
 /// Forms put aside in the composer, by tab ([WriteBatch.drafts]).
@@ -186,8 +184,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   final EncryptedDatabase _store;
 
-  /// The app's one clock, handed over where the app is put together.
+  /// The app's one clock, and the trash's count that goes by it (COR-03).
   final Clock _clock;
+  late final _trash = BookTrashCount(_store, _whenQuiet, _clock);
 
   /// How many rows are read at a time when the book opens.
   final int _readPage;
@@ -325,13 +324,12 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     // kept, and the person has not chosen to go on without it.
     if (await bringUp() case final no?) throw UpgradeHeld(no);
     final today = _today();
-    final trashClock = await keptTrashClock(_store, _whenQuiet, _clock);
-    final trashFrom = trashClock.from(today);
+    final expiry = await _trash.read();
     final Future<ReplayReport?>? posting;
     final DecodedBook book;
     OpeningWorked? worked;
     if (keepsJournal || _store.count > _decodeApart) {
-      (:book, :worked, posting: posting) = await _openApart(today, trashFrom);
+      (:book, :worked, posting: posting) = await _openApart(today, expiry);
       if (worked.helperFault case final fault?) {
         // Opened all the same, later: the second worker's half was decoded
         // on the first. Exception to error data: what describe kept of it.
@@ -339,7 +337,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       }
     } else {
       posting = null;
-      book = decodeBook(await _shelves(), trashFrom: trashFrom, today: today);
+      book = decodeBook(await _shelves(), expiry: expiry, today: today);
       if (book.expired.isNotEmpty) {
         await _whenQuiet(
           () => _store.write(
@@ -377,7 +375,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       quoteDays: market.days,
       history: datedOfMarket(market),
       trash: book.trash,
-      trashClock: trashClock,
+      trashClock: _trash.clock,
       receipts: book.receipts,
       drafts: book.drafts,
       broker: brokerSettingsKept(book.settings[brokerSettingId]),
@@ -441,7 +439,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   Future<
     ({DecodedBook book, OpeningWorked worked, Future<ReplayReport?>? posting})
   >
-  _openApart(DateTime today, DateTime trashFrom) async {
+  _openApart(DateTime today, TrashExpiry expiry) async {
     final books = ReceivePort();
     try {
       // Taken in the turn the store is found free; the work itself runs on.
@@ -451,7 +449,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
           openingWork(
             books: books.sendPort,
             today: today,
-            trashFrom: trashFrom,
+            expiry: expiry,
             rules: keepsJournal && !journalFaults.held ? journalRules : null,
             // A second worker only where there is a core beside the
             // worker's: the screen's isolate only waits for the book
@@ -505,7 +503,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
           Account(PublicId.generate().value, '銀行帳戶', AccountKind.bank, 0),
         ],
       ),
-      also: (w) => markStarted(w, _today()),
+      also: markCurrent,
     );
   }
 
@@ -658,6 +656,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         claim: w,
       )) {}
       also?.call(w);
+      _trash.keepWith(batch, w);
     }, counts: !batch.onlyDrafts);
     for (final note in after) {
       note();
@@ -697,9 +696,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         : rows.moveNext()) {
       await breathe();
     }
-    await _whenQuiet(
-      () => _store.writeApart(changes, counts: !batch.onlyDrafts),
-    );
+    await _whenQuiet(() {
+      _store.write((w) => _trash.keepWith(batch, w), counts: false);
+      return _store.writeApart(changes, counts: !batch.onlyDrafts);
+    });
     for (final note in after) {
       note();
       await breathe();

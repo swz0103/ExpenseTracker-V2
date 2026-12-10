@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/write_queue.dart';
-import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -218,60 +216,5 @@ void main() {
     queue.enqueue(one('3'));
     await queue.settled;
     expect(queue.refused, 1);
-  });
-
-  test('review 134 #3: a step after the changes kept that throws is noted, '
-      'and the changes after it are still kept', () async {
-    final before = ErrorLog.instance.entries.length;
-    queue
-      ..enqueue(one('1'))
-      ..whenKept(() => throw StateError('step'));
-    var done = false;
-    queue
-      ..enqueue(one('2'))
-      ..whenKept(() => done = true);
-    await queue.settled;
-    expect(source.kept, ['1', '2']);
-    expect(done, isTrue);
-    expect(problem.value, isNull);
-    expect(ErrorLog.instance.entries.length, before + 1);
-  });
-
-  test('review 134 #4: the book read back brings its own trash clock, and '
-      'the one before keeps nothing more', () async {
-    final day = DateTime.utc(2026, 10, 4);
-    var now = day;
-    var before = 0;
-    var after = 0;
-    Ledger book(TrashClock clock, {LedgerDataSource? source}) => Ledger(
-      today: day,
-      clock: () => now,
-      accounts: const [Account('a', 'A', AccountKind.bank, 0)],
-      categories: [],
-      entries: const [],
-      holdings: const [],
-      budgets: const [],
-      recurring: const [],
-      trashClock: clock,
-      dataSource: source,
-    );
-    final old = TrashClock(seen: day, saw: [day], keep: (_) => before++);
-    final read = TrashClock(seen: day, saw: [day], keep: (_) => after++);
-    final source = _Source(book(read))..failNext = 1;
-    final ledger = book(old, source: source);
-    ledger.entryCommands.add(one('1').entries.single);
-    await ledger.settled;
-    expect(source.loads, 1);
-    // The day turns: the clock read back looks at it, the one before
-    // writes nothing over it.
-    now = day.add(const Duration(days: 1));
-    ledger.checkDay();
-    expect(read.seen, now);
-    expect(old.seen, day);
-    expect(after, 1);
-    // One before still told of a change keeps nothing.
-    old.from(now);
-    expect(old.seen, now);
-    expect(before, 0);
   });
 }

@@ -482,9 +482,7 @@ EncryptedDatabase keptStore(Directory scratch) {
         w.put(shelf, id, body);
       }
     }
-    // As the app keeps a book it has opened: its trash believes the day
-    // (a book with no trash clock kept lets nothing go, review 130 #5).
-    markStarted(w, keptClock.today().asUtcMidnight);
+    markCurrent(w);
   });
   return store;
 }

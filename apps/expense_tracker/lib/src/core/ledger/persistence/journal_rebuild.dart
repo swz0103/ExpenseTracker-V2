@@ -31,7 +31,7 @@ typedef AddPart = void Function(FreshPostingStore part);
 /// The work of opening the book on a worker isolate beside the records
 /// (`EncryptedDatabase.workApart`), decision D51: every row read in one
 /// read and decoded once ([decodeBook]); what has expired dropped
-/// ([DecodedBook.expired], [trashFrom]); the holdings replayed as of
+/// ([DecodedBook.expired], [expiry]); the holdings replayed as of
 /// [today]. When the journal is kept by [rules] and is not the records'
 /// own, nor behind them by changes noted as they were kept ([catchesUp]),
 /// the book is sent to [books] for the screens and posted afresh
@@ -49,7 +49,7 @@ typedef AddPart = void Function(FreshPostingStore part);
 Future<OpenedBook> Function(ApartStore) openingWork({
   required SendPort books,
   required DateTime today,
-  required DateTime trashFrom,
+  required TrashExpiry expiry,
   required int? rules,
   bool split = false,
   int splitFrom = splitOpeningFrom,
@@ -63,7 +63,7 @@ Future<OpenedBook> Function(ApartStore) openingWork({
       : null;
   final book = decodeBook(
     shelves,
-    trashFrom: trashFrom,
+    expiry: expiry,
     today: today,
     entryTail: halves?.records,
   );

@@ -3,6 +3,7 @@ import 'package:expense_tracker/src/core/ledger/cache/topic.dart';
 import 'package:expense_tracker/src/core/ledger/commands/command_context.dart';
 import 'package:expense_tracker/src/core/ledger/commands/command_exceptions.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
+import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
 import 'package:flutter/foundation.dart';
 
 /// A [CommandContext] that writes down what a command asked of it and,
@@ -16,9 +17,14 @@ final class RecordingContext implements CommandContext {
   @override
   DateTime today;
 
-  /// As the ledger with its clock right: the day it says.
+  /// As the ledger with nowhere to keep itself: each day on a day.
+  late final trashClock = TrashClock.byDay(() => today);
+
   @override
-  DateTime get deletedOn => today;
+  TrashStamp stampTrash() => trashClock.stamp();
+
+  @override
+  bool trashLetsGo(TrashStamp? since) => trashClock.letsGo(since);
 
   @override
   final problem = ValueNotifier<LedgerProblem?>(null);

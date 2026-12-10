@@ -46,22 +46,6 @@ final class WriteQueue {
     _chain = _chain.then((_) => _keep(batch));
   }
 
-  /// Runs [done] once every change queued so far was kept; never when
-  /// one of them was refused (review 130 #8). A [done] that throws is
-  /// noted, and the changes after it are kept all the same (review 134
-  /// #3).
-  void whenKept(void Function() done) {
-    final refused = _refused;
-    _chain = _chain.then((_) {
-      if (_refused != refused) return;
-      try {
-        done();
-      } on Object catch (error, stack) {
-        ErrorLog.instance.record(ErrorSteps.bookWrite, error, stack);
-      }
-    });
-  }
-
   Future<void> _keep(WriteBatch batch) async {
     try {
       await _dataSource.keep(batch);
