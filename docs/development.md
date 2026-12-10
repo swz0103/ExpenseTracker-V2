@@ -63,9 +63,10 @@
 | `V2 web preview` | PR 與 main | 建網頁預覽 |
 | `Emulator timings` | main | 模擬器量測載入、捲動、存檔時間 |
 | `Supply chain` | 每週 | OSV 弱點與授權掃描 |
+| `Docs` | 每個 PR、改到 Markdown 的 main | `links`：`tooling/docs/check_docs.py` 不連網檢查每個相對連結與 `#` 標題錨點、`docs/` 每份的摘要行、ADR 都在 `docs/README.md` 的表上 |
 | `Flutter tools` | `tools/*` 分支 | 代為更新 lockfile 與排版 |
 
-只改文件的 PR 不跑 CI；分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
+只改文件的 PR 只跑 `Docs`；分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
 
 ## 發版
 
