@@ -1,3 +1,4 @@
+import 'package:design/keys.dart';
 import 'package:design/spacing.dart';
 import 'package:expense_tracker/src/features/lock/ui/views/unlock_view.dart';
 import 'package:flutter/material.dart';
@@ -152,5 +153,18 @@ void main() {
     addTearDown(password.clear);
     await tester.pump();
     expect(dots(tester), [true, true, true, false]);
+  });
+
+  testWidgets('UX-11: the screen says to type the password, and a tap on '
+      'the words brings the keyboard', (tester) async {
+    await show(tester, view());
+    expect(find.text('輸入帳本密碼'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    field.focusNode!.unfocus();
+    await tester.pump();
+    expect(field.focusNode!.hasFocus, isFalse);
+    await tester.tap(find.byKey(Keys.typePassword));
+    await tester.pump();
+    expect(field.focusNode!.hasFocus, isTrue);
   });
 }

@@ -119,6 +119,9 @@ abstract final class Keys {
   /// The unlock screen's 忘記密碼？.
   static const forgot = ValueKey('lock:forgot');
 
+  /// The unlock screen's 輸入帳本密碼, which brings the keyboard back.
+  static const typePassword = ValueKey('lock:type-password');
+
   /// 安全: the password card, its 變更, and 現在鎖上.
   static const password = ValueKey('security:password');
   static const changePassword = ValueKey('security:change');

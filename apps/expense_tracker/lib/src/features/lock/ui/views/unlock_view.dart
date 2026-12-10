@@ -10,6 +10,7 @@ import 'package:design/motion.dart';
 import 'package:design/password_field.dart' show SecretKeyboard;
 import 'package:design/words/words.dart';
 
+import '../../../../core/messages/lock_messages.dart' show LockWords;
 import '../../../../core/widgets/diagnostics_button.dart';
 
 /// Opening a ledger with its password, on the welcome's ground: the mark
@@ -152,14 +153,24 @@ class _UnlockViewState extends State<UnlockView>
   static const _mark = 72.0;
   static const _nameBox = 32.0;
   static const _problemBox = 34.0;
+  static const _promptBox = 24.0;
   static const _height =
-      _mark + 14 + _nameBox + 22 + 20 + _problemBox + 58 + 6 + Space.target;
+      _mark +
+      14 +
+      _nameBox +
+      22 +
+      _promptBox +
+      20 +
+      _problemBox +
+      58 +
+      6 +
+      Space.target;
 
   /// [_height] with the words' boxes grown for the text size, and the
   /// room of 匯出診斷 when it shows under the problem.
   double _heightFor(double scale) =>
       _height +
-      (scale - 1) * (_nameBox + _problemBox + Space.target) +
+      (scale - 1) * (_nameBox + _promptBox + _problemBox + Space.target) +
       (DiagnosticsButton.shows(context, _sendable) ? Space.target * scale : 0);
 
   /// The problem 匯出診斷 may show under: none while the wait is said.
@@ -285,6 +296,7 @@ class _UnlockViewState extends State<UnlockView>
         const SizedBox(height: Space.s4),
         _rise(come, _name()),
         const SizedBox(height: Space.s6),
+        _rise(come, _prompt()),
         _rise(come, _dots()),
         _rise(come, _problem()),
         _rise(come, _fingerprint()),
@@ -323,6 +335,26 @@ class _UnlockViewState extends State<UnlockView>
         fontSize: TextSize.large,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.8,
+      ),
+    ),
+  );
+
+  /// What to do here, over the dots (UX-11): a tap on it, as on the
+  /// dots, brings the keyboard back. Not read out: the field is.
+  Widget _prompt() => ExcludeSemantics(
+    child: GestureDetector(
+      key: Keys.typePassword,
+      behavior: HitTestBehavior.opaque,
+      onTap: _type,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _promptBox),
+        child: const Center(
+          child: Text(
+            LockWords.typePassword,
+            textAlign: TextAlign.center,
+            style: mutedSmall,
+          ),
+        ),
       ),
     ),
   );
