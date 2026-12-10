@@ -68,6 +68,14 @@ abstract final class KeyWords {
       '完成後會列出這支手機與雲端硬碟上的舊備份，確認後可刪除；其他地方的請自行刪除。生物辨識解鎖與備份密碼需要重新設定。';
   static const resetDone = '金鑰已重設。舊的救援碼不再適用，請抄下新的';
 
+  /// A reset of the keys failed while the ledger locked during it: told
+  /// at the next unlock, the screen that asked being gone.
+  static const resetUndone =
+      '金鑰沒有重設：重設途中帳本上鎖，沒有完成。舊的密碼與救援碼照樣可用；需要時請到「安全」再重設一次。';
+
+  /// Why a ledger without a password shows its recovery code.
+  static const codeForNewPhone = '從備份還原或換手機時要輸入它';
+
   /// After a reset (D15): the backups still sealed with the old keys.
   static const oldBackupsTitle = '刪除舊金鑰的備份？';
 

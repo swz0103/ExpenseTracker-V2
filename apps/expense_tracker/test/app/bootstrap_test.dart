@@ -16,6 +16,7 @@ import 'package:expense_tracker/src/app/shell.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/messages/key_messages.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:design/feedback.dart';
 import 'package:design/keys.dart';
@@ -112,6 +113,7 @@ void main() {
   Future<void> setUpLedger(WidgetTester tester) async {
     await tester.runAsync(() => startup.setUp(_password));
     startup.takeRecoveryCode();
+    await tester.runAsync(startup.recoverySeen);
   }
 
   Future<void> unlock(WidgetTester tester) async {
@@ -602,6 +604,7 @@ void main() {
     startup
       ..takeRecoveryCode()
       ..takeKeysReset();
+    await tester.runAsync(startup.recoverySeen);
     await tester.pump();
     await untilBook(tester);
     // Its turn may come behind another note (the backup the lock cut).
@@ -609,6 +612,53 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }
     expect(find.text(note), findsOneWidget);
+  });
+
+  group('a new recovery code (review 135 MED-1, LOW-1)', () {
+    File unseen() => File('${directory.path}/recovery-unseen');
+
+    testWidgets('a lock before 存好了 keeps it for the next unlock; put '
+        'away, it is gone', (tester) async {
+      await tester.runAsync(() => startup.setUp(_password));
+      await root(tester);
+      await until(tester, () => shown(find.text('存好了')));
+      expect(find.text('存好了'), findsOneWidget);
+      startup.lock();
+      await until(tester, () => shown(find.byType(LockScreen)));
+      expect(find.text('存好了'), findsNothing);
+      expect(unseen().existsSync(), isTrue);
+
+      await tester.runAsync(() => startup.unlockWithPassword(_password));
+      await until(tester, () => shown(find.text('存好了')));
+      await tester.tap(find.text('存好了'));
+      await until(tester, () => !unseen().existsSync());
+      expect(unseen().existsSync(), isFalse);
+
+      startup.lock();
+      await tester.pump();
+      await unlock(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('存好了'), findsNothing);
+    });
+
+    testWidgets('a reset of the keys the ledger locked during that failed is '
+        'said at the next unlock', (tester) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      await tester.runAsync(() async {
+        final resetting = startup.resetKeys(password: 'not it');
+        startup.lock();
+        await expectLater(
+          resetting,
+          throwsA(const KeyringException(KeyringError.wrongSecret)),
+        );
+      });
+      await until(tester, () => shown(find.byType(LockScreen)));
+      await unlock(tester);
+      await until(tester, () => shown(find.text(KeyWords.resetUndone)));
+      expect(find.text(KeyWords.resetUndone), findsOneWidget);
+    });
   });
 
   testWidgets('back on the first screen puts the app behind, and the '
