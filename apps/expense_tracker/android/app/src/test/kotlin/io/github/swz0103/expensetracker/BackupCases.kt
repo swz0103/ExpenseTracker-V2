@@ -4,14 +4,13 @@ import java.io.File
 
 /**
  * The prunes test/scenarios/backup/backup_keeping_property_test.dart wrote into
- * test/fixtures/backup_keeping_cases.txt (WP4-B3), for BackupPlanTest to
- * keep alike: each backup handed by its index, the lineage named, the one
- * just written and what the app let go, in the order it let them go.
+ * test/fixtures/backup_keeping_cases.txt (WP4-B3, WP4-B4), for BackupPlanTest
+ * to keep alike: each backup handed by its index, the one just written and
+ * what the app let go, in the order it let them go.
  */
 internal object BackupCases {
     data class Case(
         val name: String,
-        val current: String?,
         val written: Int,
         val backups: List<BackupPlan.Kept<Int>>,
         val gone: List<Int>,
@@ -24,7 +23,6 @@ internal object BackupCases {
     fun read(file: File): List<Case> {
         val cases = mutableListOf<Case>()
         var name = ""
-        var current: String? = null
         var written = -1
         val backups = mutableListOf<BackupPlan.Kept<Int>>()
         for (line in file.readLines()) {
@@ -33,8 +31,7 @@ internal object BackupCases {
             when (words[0]) {
                 "case" -> {
                     name = words[1]
-                    current = orNone(words[2])
-                    written = words[3].toInt()
+                    written = words[2].toInt()
                     backups.clear()
                 }
                 "b" -> backups.add(
@@ -45,7 +42,7 @@ internal object BackupCases {
                         orNone(words[3]),
                     ),
                 )
-                "gone" -> cases.add(Case(name, current, written, backups.toList(), words.drop(1).map { it.toInt() }))
+                "gone" -> cases.add(Case(name, written, backups.toList(), words.drop(1).map { it.toInt() }))
                 else -> error("unknown line: $line")
             }
         }

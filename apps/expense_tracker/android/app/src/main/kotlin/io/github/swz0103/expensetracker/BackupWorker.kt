@@ -67,8 +67,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
     /**
      * The rules the app handed over with the backup; null from an app that
      * handed none. Those of a v2 ready.json keep the app's days, weeks and
-     * months ([BackupPlan.keeping]), and those before v4 the app's
-     * lineages ([BackupPlan.lines]).
+     * months ([BackupPlan.keeping]).
      */
     private fun handed(json: JSONObject?): BackupPlan.Handed? = try {
         json?.let {
@@ -79,13 +78,10 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 whole("keepMonths"),
                 whole("keep"),
             ) ?: return@let null
-            val (fullLines, mostLines) = BackupPlan.lines(whole("fullLines"), whole("mostLines"))
             BackupPlan.Handed(
                 keepDays = days,
                 keepWeeks = weeks,
                 keepMonths = months,
-                fullLines = fullLines,
-                mostLines = mostLines,
                 daily = it.getLong("daily"),
                 weekly = it.getLong("weekly"),
                 drive = it.getLong("drive"),
@@ -252,7 +248,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
         val written = FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
-        BackupPlan.readBack(written, revision, { markOf(resolver, tree, it)?.first }) {
+        BackupPlan.readBack(written, revision to lineage, { markOf(resolver, tree, it) }) {
             FolderFiles.delete(resolver, tree, it)
         }
         val ours = FolderFiles.list(resolver, tree).filter { BackupPlan.isOurs(it["name"] as String, plan) }
@@ -267,7 +263,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 mark?.second,
             )
         }
-        for (id in BackupPlan.beyondKept(files, plan, lineage, written)) {
+        for (id in BackupPlan.beyondKept(files, plan, written)) {
             FolderFiles.delete(resolver, tree, id)
         }
     }
@@ -281,10 +277,10 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val start = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START)
         BackupPlan.headerLength(start)?.let {
             val leading = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START + it)
-            BackupPlan.revisionIn(leading)?.let { revision -> revision to BackupPlan.lineageIn(leading) }
+            BackupPlan.markIn(leading)
         }
     } catch (e: Exception) {
-        // Unread: kept by its time alone.
+        // Unread: never let go for it (review 130 #4).
         null
     }
 

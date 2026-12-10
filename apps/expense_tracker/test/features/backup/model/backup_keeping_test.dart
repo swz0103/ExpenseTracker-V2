@@ -16,27 +16,19 @@ void main() {
 
   List<T> keptOf<T>(
     List<KeptBackup<T>> backups, {
-    String? current = 'L',
     bool Function(T item)? kept,
   }) {
-    final gone = BackupKeeping.beyond(
-      backups,
-      current: current,
-      kept: kept,
-    ).toSet();
+    final gone = BackupKeeping.beyond(backups, kept: kept).toSet();
     return [
       for (final b in backups)
         if (!gone.contains(b.item)) b.item,
     ];
   }
 
-  test('7 days, 4 weeks and 6 months; two lineages in full, eight at '
-      'least their newest', () {
+  test('7 days, 4 weeks and 6 months, for each lineage', () {
     expect(BackupKeeping.days, 7);
     expect(BackupKeeping.weeks, 4);
     expect(BackupKeeping.months, 6);
-    expect(BackupKeeping.fullLines, 2);
-    expect(BackupKeeping.mostLines, 8);
   });
 
   test('a year of daily backups keeps a week of days, then weeks, then '
@@ -61,11 +53,11 @@ void main() {
 
   test('a few backups all stay; several the same day keep the newest', () {
     final few = [for (var i = 0; i < 3; i++) of(i, i, dayAt(i))];
-    expect(BackupKeeping.beyond(few, current: 'L'), isEmpty);
+    expect(BackupKeeping.beyond(few), isEmpty);
     final oneDay = [
       for (var i = 0; i < 5; i++) of(i, i, dayAt(0).add(Duration(minutes: i))),
     ];
-    expect(BackupKeeping.beyond(oneDay, current: 'L'), [3, 2, 1, 0]);
+    expect(BackupKeeping.beyond(oneDay), [3, 2, 1, 0]);
   });
 
   test('COR-02: within a lineage the newest is told by its revision, not '
@@ -85,23 +77,9 @@ void main() {
 
   test('the one just written stays whatever its place', () {
     final backups = [for (var i = 0; i < 30; i++) of(i, 5, dayAt(i))];
-    final gone = BackupKeeping.beyond(
-      backups,
-      current: 'L',
-      kept: (item) => item == 3,
-    );
+    final gone = BackupKeeping.beyond(backups, kept: (item) => item == 3);
     expect(gone, isNot(contains(3)));
     expect(gone, contains(2));
-  });
-
-  test('without a lineage named, the one just written tells it', () {
-    final backups = [
-      for (var i = 0; i < 20; i++) of('a$i', 100 + i, dayAt(i), 'A'),
-      for (var i = 0; i < 20; i++) of('b$i', i, dayAt(20 + i), 'B'),
-    ];
-    final kept = keptOf(backups, current: null, kept: (b) => b == 'a0');
-    // A first, with its own days: a0, then the newest of A, a19.
-    expect(kept, containsAll(['a0', 'a19', 'a13', 'b19']));
   });
 
   test('review 119: after a restore of an older book, its backups and those '
@@ -112,7 +90,7 @@ void main() {
       for (var i = 0; i < 60; i++) of('d$i', i * 10, dayAt(i), 'A'),
       of('new', 301, dayAt(60), 'B'),
     ];
-    final kept = keptOf(backups, current: 'B', kept: (b) => b == 'new');
+    final kept = keptOf(backups, kept: (b) => b == 'new');
     expect(kept, containsAll([for (var i = 53; i < 60; i++) 'd$i']));
     expect(kept, contains('new'));
     expect(kept.length, lessThanOrEqualTo(2 * (7 + 4 + 6)));
@@ -125,11 +103,11 @@ void main() {
       for (var i = 0; i < 10; i++) of('m$i', 301 + i, dayAt(60 + i), 'B'),
       of('n', 101, dayAt(70), 'C'),
     ];
-    final kept = keptOf(backups, current: 'C', kept: (b) => b == 'n');
+    final kept = keptOf(backups, kept: (b) => b == 'n');
     // B is the latest of the others: all ten (seven days and their weeks).
     expect(kept, containsAll([for (var i = 3; i < 10; i++) 'm$i']));
-    // A keeps its newest at least.
-    expect(kept, contains('d59'));
+    // A keeps its newest, and its days (review 130 #3).
+    expect(kept, containsAll([for (var i = 53; i < 60; i++) 'd$i']));
   });
 
   test('review 122 #4: two phones of one book writing into one folder keep '
@@ -140,56 +118,53 @@ void main() {
         of('b$i', 300 + i, dayAt(i), 'B'),
       ],
     ];
-    final kept = keptOf(backups, current: 'A', kept: (b) => b == 'a39');
+    final kept = keptOf(backups, kept: (b) => b == 'a39');
     for (var i = 33; i < 40; i++) {
       expect(kept, containsAll(['a$i', 'b$i']));
     }
   });
 
-  test('lineages after the first two keep their newest; after eight, none', () {
+  test('review 130 #3: however many lineages, each keeps its days, weeks '
+      'and months, whatever its phone\'s clock said', () {
     final backups = [
       for (var l = 0; l < 12; l++)
-        for (var i = 0; i < 5; i++) of('$l.$i', i, dayAt(l * 10 + i), 'L$l'),
+        for (var i = 0; i < 5; i++)
+          of('$l.$i', i, dayAt(l * 10 + i - (l.isEven ? 365 : 0)), 'L$l'),
     ];
-    final kept = keptOf(backups, current: 'L11');
-    // The book's own and the one before it: all five.
-    for (final l in [11, 10]) {
-      expect(kept, containsAll([for (var i = 0; i < 5; i++) '$l.$i']));
+    final kept = keptOf(backups, kept: (b) => b == '11.4');
+    expect(kept, hasLength(backups.length));
+    // One lineage's many backups never make another's go.
+    final more = [
+      ...backups,
+      for (var i = 0; i < 400; i++) of('x$i', 1000 + i, dayAt(i), 'X'),
+    ];
+    final after = keptOf(more);
+    for (final b in backups) {
+      expect(after, contains(b.item));
     }
-    // The next six, latest first: the newest of each.
-    for (var l = 4; l < 10; l++) {
-      expect(kept.where((k) => k.startsWith('$l.')), ['$l.4']);
-    }
-    for (var l = 0; l < 4; l++) {
-      expect(kept.where((k) => k.startsWith('$l.')), isEmpty);
-    }
+    expect(after.where((k) => k.startsWith('x')).length, lessThanOrEqualTo(17));
   });
 
-  test('those written before backups carried a lineage keep their newest, '
-      'and make way as the book\'s own take the days', () {
+  test('review 130 #6: those written before backups carried a lineage are '
+      'never let go here: the history before the upgrade keeps its newest', () {
     final backups = [
       for (var i = 0; i < 30; i++) of('o$i', i, dayAt(i), null),
-      of('n0', 31, dayAt(30)),
+      for (var i = 0; i < 40; i++) of('n$i', 31 + i, dayAt(30 + i)),
     ];
-    final kept = keptOf(backups, kept: (b) => b == 'n0');
-    expect(kept, containsAll(['n0', 'o29', 'o24']));
-    // A week on, the book's own have the days.
-    final later = [
-      ...backups,
-      for (var i = 1; i < 8; i++) of('n$i', 31 + i, dayAt(30 + i)),
-    ];
-    final after = keptOf(later, kept: (b) => b == 'n7');
-    expect(after, contains('o29'), reason: 'their newest');
-    expect(after, isNot(contains('o28')));
+    final kept = keptOf(backups, kept: (b) => b == 'n39');
+    expect(kept, containsAll([for (var i = 0; i < 30; i++) 'o$i']));
+    expect(kept, isNot(contains('n0')), reason: 'the lineage still tiered');
   });
 
-  test('unread backups keep their newest and days of their own', () {
+  test('review 130 #4: unread backups are never let go, and make none go', () {
     final backups = [
       for (var i = 0; i < 30; i++) of('r$i', i, dayAt(i)),
-      of('unread', null, dayAt(10), null),
-      of('unread2', null, dayAt(9), null),
+      for (var i = 0; i < 30; i++) of('u$i', null, dayAt(i), null),
     ];
-    expect(keptOf(backups), containsAll(['unread', 'unread2', 'r29']));
+    final kept = keptOf(backups);
+    expect(kept, containsAll([for (var i = 0; i < 30; i++) 'u$i']));
+    final alone = keptOf([for (var i = 0; i < 30; i++) of('r$i', i, dayAt(i))]);
+    expect(kept.where((k) => k.startsWith('r')), alone);
   });
 
   test('days, weeks (Monday to Sunday) and months', () {

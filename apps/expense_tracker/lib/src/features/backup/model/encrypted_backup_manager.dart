@@ -363,11 +363,7 @@ final class EncryptedBackupManager implements BackupManager {
       at: written.createdAt,
       lineage: written.lineage,
     ));
-    final gone = BackupKeeping.beyond(
-      kept,
-      current: written.lineage,
-      kept: (f) => f.path == path,
-    );
+    final gone = BackupKeeping.beyond(kept, kept: (f) => f.path == path);
     for (final old in gone) {
       await old.delete();
     }

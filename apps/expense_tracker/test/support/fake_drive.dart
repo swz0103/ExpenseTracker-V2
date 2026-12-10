@@ -9,7 +9,14 @@ typedef DriveSent = ({String method, Uri url, Map<String, String> headers});
 
 /// A file kept on the fake Drive.
 final class DriveRow {
-  DriveRow(this.name, this.bytes, this.at, this.ledger, {this.epoch});
+  DriveRow(
+    this.name,
+    this.bytes,
+    this.at,
+    this.ledger, {
+    this.epoch,
+    this.lineage,
+  });
 
   final String name;
   final List<int> bytes;
@@ -18,6 +25,10 @@ final class DriveRow {
 
   /// The key epoch it went up marked with; null when unmarked.
   final String? epoch;
+
+  /// The history of the book it holds it went up marked with; null when
+  /// unmarked.
+  final String? lineage;
   var trashed = false;
 }
 
@@ -110,10 +121,11 @@ final class FakeDrive implements DriveHttp {
               'name': row.name,
               'size': '${row.bytes.length}',
               'modifiedTime': row.at.toIso8601String(),
-              if (row.epoch case final epoch?)
+              if (row.epoch != null || row.lineage != null)
                 'appProperties': {
                   'ledger': ?row.ledger,
-                  DriveBackup.epochProperty: epoch,
+                  DriveBackup.epochProperty: ?row.epoch,
+                  DriveBackup.lineageProperty: ?row.lineage,
                 },
             },
       ];
@@ -156,6 +168,7 @@ final class FakeDrive implements DriveHttp {
         _clock,
         _sessions[id]?['ledger'] as String?,
         epoch: _sessions[id]?[DriveBackup.epochProperty] as String?,
+        lineage: _sessions[id]?[DriveBackup.lineageProperty] as String?,
       );
       return _json({'id': id});
     }

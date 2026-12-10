@@ -19,105 +19,51 @@ typedef KeptBackup<T> = ({T item, int? revision, DateTime at, String? lineage});
 /// backup is restored (on this phone or another): two backups of one
 /// lineage are of one book changed on one phone, so the higher revision
 /// is the newer whatever the phone's clock said (COR-02); the revisions
-/// of two lineages say nothing of each other (review 122 #1, #4). So:
+/// of two lineages say nothing of each other (review 122 #1, #4), and
+/// neither do their times, each from its own phone's clock (review 130
+/// #3). So each lineage is kept on its own, alike whichever phone prunes
+/// the place (two phones writing into one folder keep each other's
+/// alike, review 130 #3):
 ///
-/// - each lineage keeps its newest, by revision: the state its book last
-///   stood at, which a restore made by mistake, or the other phone of two
-///   writing into one folder, may want back;
-/// - the lineage of the book as it is now (`current`) and the one whose
-///   newest backup is the latest of the others (the book before the last
-///   restore, or another phone's) keep days, weeks and months of their
-///   own ([fullLines]);
-/// - the next ones keep their newest only, up to [mostLines] lineages;
-///   older lineages, from more restores ago, are let go;
-/// - those written before backups carried a lineage keep their newest by
-///   time, and the days, weeks and months the book as it is now leaves
-///   free: they make way as the book's own come;
-/// - those whose header cannot be read keep their newest by time, and
-///   days, weeks and months of their own.
+/// - its newest, by revision: the state its book last stood at, which a
+///   restore made by mistake, or the other phone of two writing into one
+///   folder, may want back. No lineage is ever let go whole, however
+///   many there are or however old;
+/// - and the newest of each of its own last days, weeks and months.
 ///
-/// However long the history, a place then holds at most about
-/// 3 × 17 + [mostLines] backups, and mostly 17.
+/// Those that cannot be told apart by lineage are never let go here
+/// (review 130 #4, #6): those written by a version before backups carried
+/// one (that version kept them by its own rules, and no more come once
+/// it is brought up), and those whose header cannot be read (a file not
+/// yet synced down, a folder offline): a backup unread this time is
+/// never what makes one go.
+///
+/// A place so holds at most about 17 backups for each lineage, mostly
+/// one or two lineages: one more each time a backup is restored.
 abstract final class BackupKeeping {
   static const days = 7;
   static const weeks = 4;
   static const months = 6;
 
-  /// How many lineages keep days, weeks and months of their own.
-  static const fullLines = 2;
-
-  /// How many lineages keep at least their newest.
-  static const mostLines = 8;
-
-  /// Of [backups], those to let go: never the newest of a lineage among
-  /// the [mostLines] latest, nor one [kept] says is to stay (the one just
-  /// written). [current] is the lineage of the book as it is now; without
-  /// it, that of the one [kept] keeps.
+  /// Of [backups], those to let go: never the newest of a lineage, nor
+  /// one [kept] says is to stay (the one just written), nor one without
+  /// a lineage or unread.
   static List<T> beyond<T>(
     List<KeptBackup<T>> backups, {
-    String? current,
     bool Function(T item)? kept,
   }) {
     final stays = kept ?? (_) => false;
     final lines = <String, List<_Placed<T>>>{};
-    final before = <_Placed<T>>[];
-    final unread = <_Placed<T>>[];
     for (final (i, b) in backups.indexed) {
-      final placed = _Placed(i, b);
-      if (b.revision == null) {
-        unread.add(placed);
-      } else if (b.lineage case final lineage?) {
-        (lines[lineage] ??= []).add(placed);
-      } else {
-        before.add(placed);
+      if (b.lineage case final lineage? when b.revision != null) {
+        (lines[lineage] ??= []).add(_Placed(i, b));
       }
     }
-    final now =
-        current ??
-        [
-          for (final b in backups)
-            if (b.revision != null && stays(b.item)) b.lineage,
-        ].nonNulls.firstOrNull;
     final gone = <T>[];
-    final shared = _Buckets();
-    for (final (rank, lineage) in _rankOf(lines, now).indexed) {
-      final line = lines[lineage]!..sort(_byRevision);
-      if (rank < fullLines) {
-        _keep(line, lineage == now ? shared : _Buckets(), stays, gone);
-      } else {
-        for (final (j, b) in line.indexed) {
-          if (!(stays(b.backup.item) || (j == 0 && rank < mostLines))) {
-            gone.add(b.backup.item);
-          }
-        }
-      }
+    for (final lineage in lines.keys.toList()..sort()) {
+      _keep(lines[lineage]!..sort(_byRevision), _Buckets(), stays, gone);
     }
-    _keep(
-      before..sort(_byTime),
-      lines.containsKey(now) ? shared : _Buckets(),
-      stays,
-      gone,
-    );
-    _keep(unread..sort(_byTime), _Buckets(), stays, gone);
     return gone;
-  }
-
-  /// The lineages of [lines] in the order they are kept in: [current]
-  /// first, then by the time of their newest backup, the latest first
-  /// (by name when two have the same).
-  static List<String> _rankOf<T>(
-    Map<String, List<_Placed<T>>> lines,
-    String? current,
-  ) {
-    DateTime newest(String lineage) => lines[lineage]!
-        .map((b) => b.backup.at)
-        .reduce((a, b) => a.isAfter(b) ? a : b);
-    return lines.keys.toList()..sort((a, b) {
-      if (a == current) return b == current ? 0 : -1;
-      if (b == current) return 1;
-      final byTime = newest(b).compareTo(newest(a));
-      return byTime != 0 ? byTime : a.compareTo(b);
-    });
   }
 
   /// Keeps of [group], newest first, the first, those [stays] keeps, and
@@ -144,14 +90,8 @@ abstract final class BackupKeeping {
 
   /// Newest first by revision, then by time, then as handed.
   static int _byRevision<T>(_Placed<T> a, _Placed<T> b) {
-    final byRevision = (b.backup.revision ?? 0).compareTo(
-      a.backup.revision ?? 0,
-    );
-    return byRevision != 0 ? byRevision : _byTime(a, b);
-  }
-
-  /// Newest first by time, then as handed.
-  static int _byTime<T>(_Placed<T> a, _Placed<T> b) {
+    final byRevision = b.backup.revision!.compareTo(a.backup.revision!);
+    if (byRevision != 0) return byRevision;
     final byTime = b.backup.at.compareTo(a.backup.at);
     return byTime != 0 ? byTime : a.index.compareTo(b.index);
   }

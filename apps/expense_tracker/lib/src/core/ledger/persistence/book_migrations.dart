@@ -14,6 +14,7 @@ import 'package:storage/storage.dart';
 
 import '../models/models.dart' show Recurring, RepeatUnit;
 import 'codec/category_refs.dart';
+import 'trash_clock_kept.dart' show markTrashStarted;
 import 'codec/row_decoding.dart';
 import 'ledger_data_source.dart' show Collection;
 import 'old_shapes_step.dart';
@@ -134,6 +135,14 @@ void _receivedOffMoved(RowStore store, RowWriter w, DateTime _) =>
 /// is at this app's version.
 void markCurrent(RowWriter writer) =>
     writer.setMeta(EncryptedDatabase.bookVersionKey, bookVersion);
+
+/// Notes, through [writer], that the book made [today] is at this app's
+/// version ([markCurrent]) and that its trash believes [today]
+/// ([markTrashStarted]).
+void markStarted(RowWriter writer, DateTime today) {
+  markCurrent(writer);
+  markTrashStarted(writer, today);
+}
 
 /// Version 0 to 1: each category kept by its name, as books were before
 /// categories had ids, is given an id and kept under it. Two kept under

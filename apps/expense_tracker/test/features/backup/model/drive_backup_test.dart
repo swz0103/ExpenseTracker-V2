@@ -232,7 +232,11 @@ void main() {
     http.seed('舊版.etbk');
     // Several the same day: only the last of the day stays.
     for (var i = 0; i < 3; i++) {
-      await client.upload(backup('記帳本-$i.etbk', '$i'), ledger: 'L1');
+      await client.upload(
+        backup('記帳本-$i.etbk', '$i'),
+        ledger: 'L1',
+        lineage: 'A',
+      );
     }
     expect(
       [for (final f in await client.list(ledger: 'L1')) f.name],
@@ -241,7 +245,11 @@ void main() {
     // One a day for 120 days.
     http.step = const Duration(days: 1);
     for (var i = 3; i < 123; i++) {
-      await client.upload(backup('記帳本-$i.etbk', '$i'), ledger: 'L1');
+      await client.upload(
+        backup('記帳本-$i.etbk', '$i'),
+        ledger: 'L1',
+        lineage: 'A',
+      );
     }
     final mine = [for (final f in await client.list(ledger: 'L1')) f.name];
     expect(mine.take(7), [for (var i = 122; i >= 116; i--) '記帳本-$i.etbk']);
@@ -250,6 +258,7 @@ void main() {
     final oldest = int.parse(RegExp(r'\d+').firstMatch(mine.last)![0]!);
     expect(oldest, lessThan(122 - 60));
     expect(http.kept.where((f) => f.ledger == 'L2'), hasLength(6));
+    // Review 130 #6: one from before backups carried a lineage stays.
     expect(http.kept.where((f) => f.ledger == null), hasLength(1));
     // The others wait in the Drive trash.
     expect(
