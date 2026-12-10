@@ -39,7 +39,7 @@ final class _Choosing implements BackupManager {
   @override
   DateTime? get exportedAt => _rest.exportedAt;
   @override
-  ({int count, int bytes})? get ownBackups => _rest.ownBackups;
+  Future<({int count, int bytes})?> ownBackups() => _rest.ownBackups();
   @override
   bool get hasPassword => _rest.hasPassword;
   @override

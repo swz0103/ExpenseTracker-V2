@@ -22,7 +22,10 @@ Future<DecodedRecords> _failing(List<StoredRow> rows) =>
 /// it is read in one piece ([decodeBook]), the journal posted from it.
 void main() {
   final today = DateTime.utc(2026, 10, 4);
-  final trashFrom = DateTime.utc(2026, 9, 4);
+  final expiry = (
+    cut: (clock: 1, elapsed: Duration.zero),
+    goneBefore: DateTime.utc(2026, 9, 4),
+  );
 
   late Directory dir;
   late EncryptedDatabase store;
@@ -92,7 +95,7 @@ void main() {
         openingWork(
           books: books.sendPort,
           today: today,
-          trashFrom: trashFrom,
+          expiry: expiry,
           rules: journalRules,
           split: true,
           splitFrom: 4,
@@ -109,7 +112,7 @@ void main() {
   void expectAsWhole(DecodedBook book) {
     final whole = decodeBook(
       shelvesOf(store.rows()),
-      trashFrom: trashFrom,
+      expiry: expiry,
       today: today,
     );
     // e0, e2, e4, e5, e7, e9 read; at rows 3, 5, 7, 8, 10, 12 (the
@@ -178,7 +181,7 @@ void main() {
       openingWork(
         books: books.sendPort,
         today: today,
-        trashFrom: trashFrom,
+        expiry: expiry,
         rules: null,
         split: true,
         splitFrom: 11,
@@ -190,7 +193,7 @@ void main() {
       openingWork(
         books: books.sendPort,
         today: today,
-        trashFrom: trashFrom,
+        expiry: expiry,
         rules: null,
         splitFrom: 4,
       ),
