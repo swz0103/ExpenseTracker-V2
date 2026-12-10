@@ -318,8 +318,9 @@ class _EntriesPageState extends State<EntriesPage> {
     final searching = words.isNotEmpty;
     final account = filter.account;
     return [
+      // Named as its tab is (UX-08).
       PageHeader(
-        '收支紀錄',
+        Words.records,
         trailing: MonthSwitch(
           month: _month,
           latest: (ledger.today.year, ledger.today.month),
