@@ -150,8 +150,12 @@ final class IsolateFault implements AppFault {
 
   /// Of the runtime's text of [error] (any uncaught one's `toString`, a
   /// library's exception too), what names its kind: the type before the
-  /// first `:`, or the SDK's own opening of an Error (`Bad state`); never
-  /// the words after it, which can quote data (review 133 LOW-5).
+  /// first `:` when it is named as one ([_typeName]: `…Error`,
+  /// `…Exception`, `…Fault`, with a `(name)` after it left out), or the
+  /// SDK's own opening of an Error (`Bad state`); never the words after
+  /// it, which can quote data (review 133 LOW-5). Anything else, a word
+  /// of the book among it (`TSLA`, `Costco: card declined`), is kept as
+  /// `Unknown` (review 135 LOW-3).
   factory IsolateFault.of(Object? error) {
     final text = '$error';
     final colon = text.indexOf(':');
@@ -159,10 +163,16 @@ final class IsolateFault implements AppFault {
     if (RegExp(r"^Instance of '(\w+)'$").firstMatch(head) case final m?) {
       return IsolateFault._(m[1]!);
     }
-    final kind =
-        RegExp(r'^[A-Z]\w*$').hasMatch(head) || _sdkOpenings.contains(head);
-    return IsolateFault._(kind ? head : 'Unknown');
+    final type = head.replaceFirst(RegExp(r' \([^()]*\)$'), '');
+    if (_typeName.hasMatch(type)) return IsolateFault._(type);
+    return IsolateFault._(_sdkOpenings.contains(head) ? head : 'Unknown');
   }
+
+  /// How a type of fault is named: a Dart name that ends in `Error`,
+  /// `Exception` or `Fault`.
+  static final _typeName = RegExp(
+    r'^_?(?:[A-Z]\w*)?(?:Error|Exception|Fault)$',
+  );
 
   /// How the SDK's Errors begin their words.
   static const _sdkOpenings = {
