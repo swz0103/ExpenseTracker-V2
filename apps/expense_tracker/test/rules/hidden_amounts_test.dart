@@ -46,6 +46,12 @@ void main() {
       final faults = <String>{};
       void check(String what, String words) {
         if (words.isEmpty) return;
+        // A screen shows the dots, never the words said for them: the day's
+        // cards once drew 「支出 金…」 (UX-01).
+        if (what == _shows && words.contains(hiddenSpoken)) {
+          faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
+          return;
+        }
         // A line read out that says one hidden figure in words says each
         // of them so, the dots never left beside: a line with two read the
         // gain in place of the shares (a holding's row, 2330 · 正 金額已隱藏
@@ -76,7 +82,7 @@ void main() {
 
       for (final text in find.byType(RichText).evaluate()) {
         check(
-          'shows',
+          _shows,
           (text.renderObject! as RenderParagraph).text.toPlainText(),
         );
       }
@@ -101,6 +107,9 @@ void main() {
 
 /// What a screen reader says, as against what a screen shows.
 const _readsOut = 'reads out';
+
+/// What a screen shows.
+const _shows = 'shows';
 
 /// A hidden figure as a screen shows it.
 final _dots = const Shown(true).orDots('');
