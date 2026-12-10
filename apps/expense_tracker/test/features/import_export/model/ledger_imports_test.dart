@@ -1,4 +1,5 @@
 import 'package:core/time/utc_days.dart' show dayOf;
+import 'package:core/time/work_slice.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/ledger_import_reads.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -103,7 +104,16 @@ void main() {
     final apart = await readApart(csv);
     expect(apart.rows?.length, readCsvText(csv).rows?.length);
     expect(apart.rows, isNotEmpty);
-    expect(sliceDue()(), isFalse);
+    // On a clock the test moves, not the wall's: a host busy elsewhere
+    // once held the thread past a slice between the stopwatch starting
+    // and the first call, and the test failed under load.
+    var time = Duration.zero;
+    final due = sliceDue(elapsed: () => time);
+    expect(due(), isFalse);
+    time = workSlice;
+    expect(due(), isFalse, reason: 'a whole slice is not yet spent');
+    time += const Duration(microseconds: 1);
+    expect(due(), isTrue);
   });
 
   test('the reads of 匯入與匯出 are the ledger\'s open accounts, and no files '
