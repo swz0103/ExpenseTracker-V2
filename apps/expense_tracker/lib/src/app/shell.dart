@@ -256,7 +256,9 @@ class _AppShellState extends State<AppShell> {
     showNote(
       context,
       note,
-      spoken: made == null ? null : ledger.readAloud(note, made),
+      spoken: made == null
+          ? null
+          : ledger.readAloud(note, made, sense: AmountSense.gain),
       action: again ? '再記一筆' : '查看',
       onAction: again
           ? () => _compose(type: saved.type, draft: _again(saved))
@@ -309,7 +311,11 @@ class _AppShellState extends State<AppShell> {
         nav: _nav,
         preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
-        notice: _backupNudge(),
+        notice: BackupNudge.of(
+          widget.services,
+          onOpen: () =>
+              _open(AppRoutes.settingsPart(SettingsDestination.backup)),
+        ),
       ),
       _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
       _Tab.accounts => AccountsPage(ledger: widget.ledger, nav: _nav),
@@ -320,22 +326,6 @@ class _AppShellState extends State<AppShell> {
         book: LedgerBook(widget.ledger),
       ),
     };
-  }
-
-  /// 總覽's reminder that no backup is on; none where the app keeps no
-  /// choices or cannot back up (the preview).
-  Widget? _backupNudge() {
-    final services = widget.services;
-    final preferences = services.preferences;
-    if (preferences == null) return null;
-    if (services.drive == null && services.phone == null) return null;
-    return BackupNudge(
-      overview: preferences.overview,
-      backup: preferences.backup,
-      drive: services.drive,
-      phone: services.phone,
-      onOpen: () => _open(AppRoutes.settingsPart(SettingsDestination.backup)),
-    );
   }
 
   /// The page [page] opens over the tabs.

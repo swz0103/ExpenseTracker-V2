@@ -493,7 +493,7 @@ class _SoldOut extends StatelessWidget {
           ),
           Text(
             book.orDots(signed(made)),
-            semanticsLabel: book.spoken(made),
+            semanticsLabel: book.spoken(made, sense: AmountSense.gain),
             style: TextStyle(
               fontSize: TextSize.big,
               fontWeight: FontWeight.w800,

@@ -21,6 +21,14 @@ abstract final class Words {
 
   /// Spending given back: an income entry that refunds an expense.
   static const refund = '退款';
+
+  /// A market's move, after ▲ or ▼, as Taiwan's brokers say it (UX-09).
+  static const rise = '漲';
+  static const fall = '跌';
+
+  /// A gain or a loss on stocks, as a screen reader says it (UX-06).
+  static const earned = '賺';
+  static const lost = '賠';
   static const transfer = '轉帳';
   static const dividend = '股息';
   static const investment = '投資';
