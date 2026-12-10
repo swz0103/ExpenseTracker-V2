@@ -473,16 +473,12 @@ void main() {
     now = DateTime.utc(2026, 11, 2, 4);
     ledger = await reopen();
     expect(ledger.trash.all, hasLength(1));
-    // A month on at once: believed once three of the last five days seen
-    // reach it (COR-03, WP4-B3): on 11-05, 11-02; on 11-06, 11-04, more
-    // than 30 days after the deletion. Held till then.
-    now = DateTime.utc(2026, 11, 4, 4);
+    // 30 days to the minute after the deletion, by the time that passed
+    // (a test's clock is its own uptime, COR-03).
+    now = DateTime.utc(2026, 11, 3, 3, 59);
     ledger = await reopen();
     expect(ledger.trash.all, hasLength(1));
-    now = DateTime.utc(2026, 11, 5, 4);
-    ledger = await reopen();
-    expect(ledger.trash.all, hasLength(1));
-    now = DateTime.utc(2026, 11, 6, 4);
+    now = DateTime.utc(2026, 11, 3, 4);
     ledger = await reopen();
     expect(ledger.trash.all, isEmpty);
     expect(store!.rows(shelf: Collection.trash.name), isEmpty);

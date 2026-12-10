@@ -1,11 +1,30 @@
 import 'package:ledger_entries/model.dart' show Entry;
 
+/// When an entry went to the trash, by the trash's count of time
+/// (`TrashClock`) named `clock`: the time it had counted then (`at`).
+typedef TrashStamp = ({int clock, Duration at});
+
 /// An entry deleted on [on], kept for a while to be restored.
 final class Trashed {
-  const Trashed(this.entry, this.on, {this.order, this.letGo, this.spentOn});
+  const Trashed(
+    this.entry,
+    this.on, {
+    this.order,
+    this.letGo,
+    this.spentOn,
+    this.since,
+  });
 
   final Entry entry;
+
+  /// The day the phone said as it was deleted: the trash's order, and
+  /// nothing more (when it goes is [since]'s).
   final DateTime on;
+
+  /// When it was deleted by the trash's count of time (`TrashClock`),
+  /// which lets it go `trashRetention` after; null when deleted before
+  /// that count was kept, taken as deleted when the book's count began.
+  final TrashStamp? since;
 
   /// Where the entry stood in the order written, for it to come back to
   /// (D75); null when not known, and it comes back last.

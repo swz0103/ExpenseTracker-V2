@@ -163,9 +163,8 @@ void main() {
     expect(store.journal.mark, (rules: journalRules, revision: store.revision));
   });
 
-  test('WP4-B3: the trash redated (TrashClock.lift, latest) and the trash '
-      'clock kept are owed or not counted, so the book still catches up '
-      'alone', () async {
+  test('WP4-B3: a trash record kept again and the trash count kept are '
+      'owed or not counted, so the book still catches up alone', () async {
     final first = keptStore(scratch);
     final (ledger, source) = await openWithJournal(first);
     expect(ledger.entryCommands.remove('pay'), isNotNull);
@@ -174,7 +173,7 @@ void main() {
     final trashed = ledger.trash.all.single;
     final marked = first.journal.mark!;
     expect(marked.revision, first.revision);
-    // As Ledger._redateTrash keeps what TrashRepository.redate moved.
+    // A trash record kept again (as a rename of what it names does).
     await keptThenStopped(
       source,
       first,
@@ -198,7 +197,7 @@ void main() {
       (shelf: '', id: ''),
     ], reason: 'owed, with nothing the journal reads');
     // The trash clock keeps itself apart, not counted as a change.
-    store.write((w) => w.setMeta(trashLiftKey, -1), counts: false);
+    store.write((w) => w.setMeta(trashElapsedKey, 0), counts: false);
     expect(store.revision, marked.revision + 1);
     final (again, opened) = await openWithJournal(store);
     expect(opened.journal.lastReplay, isNull, reason: 'not posted afresh');
@@ -220,12 +219,16 @@ void main() {
       expect(source.journal.lastParity, isA<InParity>());
       final kept = store.revision;
       expect(store.journal.mark, (rules: journalRules, revision: kept));
-      // Deleted long ago, as if: it expires at the next opening. The
-      // date moved without a change of the book, as the trash's clock
-      // moves its dates.
+      // 31 days counted since it was deleted, as if: it expires at the
+      // next opening. The count moved without a change of the book, as
+      // the trash's count keeps itself.
       final row = jsonDecode(store.row('trash', 'fee')!.body) as Map;
-      row['on'] = '2026-06-01';
-      store.write((w) => w.put('trash', 'fee', jsonEncode(row)), counts: false);
+      final at = row['at']! as int;
+      store.write(
+        (w) =>
+            w.setMeta(trashElapsedKey, at + 31 * Duration.millisecondsPerDay),
+        counts: false,
+      );
       store.close();
 
       final again = reopen();
