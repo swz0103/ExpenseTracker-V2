@@ -59,6 +59,7 @@ import 'saved_choices.dart';
 import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
 import '../core/time/app_clock.dart';
+import '../core/platform/uptime.dart';
 
 /// Follows [startup] through the one lock gate ([LockGate]): the lock
 /// screen until a ledger is open, then the app on that ledger. Every
@@ -514,10 +515,12 @@ class _OpenedLedgerState extends State<OpenedLedger>
   /// Back with the ledger still open (the gate decided first): once the
   /// book is open, and only while it stays open, applies what was
   /// confirmed on a notification, books what fell due meanwhile and looks
-  /// for prices and versions again.
+  /// for prices and versions again; the phone's uptime read first, as it
+  /// may have slept (the trash's days, review 134 #1).
   @override
   void returned() {
     _ledger.then((ledger) async {
+      await AppUptime.read();
       if (!_writable) return;
       ledger.checkDay();
       _watchMidnight(ledger);

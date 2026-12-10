@@ -325,7 +325,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     // kept, and the person has not chosen to go on without it.
     if (await bringUp() case final no?) throw UpgradeHeld(no);
     final today = _today();
-    final trashClock = keptTrashClock(_store, _whenQuiet, _clock);
+    final trashClock = await keptTrashClock(_store, _whenQuiet, _clock);
     final trashFrom = trashClock.from(today);
     final Future<ReplayReport?>? posting;
     final DecodedBook book;

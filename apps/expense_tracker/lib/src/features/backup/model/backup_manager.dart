@@ -47,6 +47,11 @@ abstract interface class BackupManager {
   /// before the first.
   DateTime? get exportedAt;
 
+  /// How many backups the app keeps on the phone, and their size in
+  /// bytes: each lineage's latest is never let go, so they grow with
+  /// each restore (review 134 #5); null where there are none to count.
+  ({int count, int bytes})? get ownBackups;
+
   /// False for a ledger that opens without a password.
   bool get hasPassword;
 

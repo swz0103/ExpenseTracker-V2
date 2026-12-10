@@ -283,6 +283,24 @@ final class EncryptedBackupManager implements BackupManager {
     return kept;
   }
 
+  @override
+  ({int count, int bytes}) get ownBackups {
+    var count = 0;
+    var bytes = 0;
+    for (final file in [
+      ..._backups(),
+      ..._startup.folder.keptBeforeRestore(),
+    ]) {
+      try {
+        bytes += file.lengthSync();
+        count++;
+      } on FileSystemException catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
+      }
+    }
+    return (count: count, bytes: bytes);
+  }
+
   /// The databases kept beside the ledger (copies set aside as damaged,
   /// a ledger set aside in the old format), each with when it was last
   /// written: still encrypted with the keys they were made under.

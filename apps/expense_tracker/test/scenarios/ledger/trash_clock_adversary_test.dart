@@ -25,6 +25,10 @@ import 'package:flutter_test/flutter_test.dart';
 ///   runs, and a clock lost for 100 days then set back after a deletion
 ///   with the clock right (review 130 #1, #2), and a clock set on a few
 ///   days at a time within minutes (#5).
+/// - Review 134 #1: the same, the app opened again (unlocked, or started
+///   again) between each setting of the clock, within minutes
+///   ([_Mode.reopens]): the pace is kept with the book, so only a start
+///   of the phone itself lets a first look be looked at.
 void main() {
   for (final mode in _Mode.values) {
     test('${mode.name}: 400 made-up years of a clock set wrong', () {
@@ -148,6 +152,83 @@ void main() {
     expect(w.keeps('Y'), isFalse);
   });
 
+  group('review 134 #1: the clock set on between openings of the app, '
+      'within minutes', () {
+    _World settled(String id, int deletedOn) {
+      final w = _World.fixed();
+      for (var d = 0; d < 40; d++) {
+        w.restart();
+        w.look(d, d, delete: d == deletedOn ? id : null);
+      }
+      return w;
+    }
+
+    test('three days at a time, ten times, unlocked between', () {
+      final w = settled('X', 30);
+      for (var k = 1; k <= 10; k++) {
+        w.restart();
+        w.look(40, 40 + 3 * k, hours: 0);
+      }
+      expect(w.keeps('X'), isTrue, reason: 'deleted 10 days ago');
+      expect(w.found, isEmpty);
+    });
+
+    test('a year on for three different days, unlocked between', () {
+      final w = settled('Y', 39);
+      for (final day in [405, 406, 407]) {
+        w.restart();
+        w.look(40, day, hours: 0);
+      }
+      expect(w.keeps('Y'), isTrue, reason: 'deleted a day ago');
+      expect(w.clock.seen, _day(39));
+    });
+
+    test('a day at a time, twelve times, unlocked between', () {
+      final w = settled('Y', 20);
+      for (var k = 1; k <= 12; k++) {
+        w.restart();
+        w.look(40, 40 + k, hours: 0);
+      }
+      expect(w.keeps('Y'), isTrue, reason: 'deleted 20 days ago');
+      expect(w.clock.seen!.isAfter(_day(40 + TrashClock.step.inDays)), isFalse);
+    });
+
+    test('restored, a year on for three different days, unlocked between', () {
+      final w = _World.fixed()
+        ..delete('R', real: 38, on: _day(38))
+        ..restart(fresh: true);
+      for (final day in [405, 406, 407]) {
+        w.restart();
+        w.look(40, day, hours: 0);
+      }
+      expect(w.keeps('R'), isTrue);
+      expect(w.clock.seen, isNull);
+    });
+
+    test('the phone started again: the first look is looked at, and a '
+        'year on still waits for three different days', () {
+      final w = settled('Y', 39);
+      for (final day in [405, 406, 407]) {
+        w.reboot();
+        w.look(40, day, hours: 0);
+      }
+      // Three starts of the phone within minutes, each a year on: as a
+      // clock right for three days would be. What needs no start of the
+      // phone is above.
+      expect(w.clock.seen, _day(405));
+    });
+
+    test('the day turning with the app closed between is looked at', () {
+      final w = settled('Y', 9);
+      for (var d = 40; d < 45; d++) {
+        w.restart();
+        w.look(d, d, hours: 0);
+        expect(w.clock.seen, _day(d));
+      }
+      expect(w.keeps('Y'), isFalse, reason: 'deleted 35 days ago');
+    });
+  });
+
   test('review 130 #5: restored, the first look a year on lets nothing '
       'go; three days so are believed, as a right clock would be', () {
     final w = _World.fixed()
@@ -166,7 +247,7 @@ void main() {
 DateTime _day(int n) => DateTime.utc(2026).add(Duration(days: n));
 int _n(DateTime day) => day.difference(DateTime.utc(2026)).inDays;
 
-enum _Mode { behind, spikes, any }
+enum _Mode { behind, spikes, reopens, any }
 
 final class _Gone {
   _Gone(this.id, this.real, this.lag, {this.ahead = 0, this.believed = 0});
@@ -196,8 +277,13 @@ final class _World {
   List<DateTime> _saw = const [];
   DateTime? _liftFrom;
   DateTime? _liftTo;
+  PaceMark? _mark;
   late TrashClock clock = _open();
-  var _running = Duration.zero;
+
+  /// Real time so far, and when the phone last started ([reboot]).
+  var _real = Duration.zero;
+  var _bootAt = Duration.zero;
+  var _boot = 0;
   final _deleted = <String, _Gone>{};
   final found = <String>[];
   var _ids = 0;
@@ -207,27 +293,36 @@ final class _World {
     saw: _saw,
     liftFrom: _liftFrom,
     liftTo: _liftTo,
-    running: () => _running,
-    keep: (seen, saw, liftFrom, liftTo) {
-      _seen = seen;
-      _saw = saw;
-      _liftFrom = liftFrom;
-      _liftTo = liftTo;
+    mark: _mark,
+    running: () => (boot: _boot, up: _real - _bootAt),
+    keep: (c) {
+      _seen = c.seen;
+      _saw = c.saw;
+      _liftFrom = c.liftFrom;
+      _liftTo = c.liftTo;
+      _mark = c.mark;
     },
   );
 
-  /// The app starts again: a new run of the clock, as kept; [fresh], a
-  /// book restored, which keeps none.
+  /// The book opened again (unlocked, or the app started again): a new
+  /// clock, as kept; [fresh], a book restored, which keeps none.
   void restart({bool fresh = false}) {
     if (fresh) {
       _seen = null;
       _saw = const [];
       _liftFrom = null;
       _liftTo = null;
+      _mark = null;
     }
-    _running = Duration.zero;
     _opened = false;
     clock = _open();
+  }
+
+  /// The phone starts again: its uptime from nothing, under a new name.
+  void reboot() {
+    _boot++;
+    _bootAt = _real;
+    restart();
   }
 
   var _opened = false;
@@ -248,7 +343,7 @@ final class _World {
       // [_Mode.any] only P3 is asked).
       final slack = switch (mode) {
         _Mode.behind => 0,
-        _Mode.spikes => TrashClock.step.inDays,
+        _Mode.spikes || _Mode.reopens => TrashClock.step.inDays,
         _Mode.any => trashRetentionDays,
       };
       if (real - d.real < trashRetentionDays - d.lag - slack) {
@@ -262,16 +357,21 @@ final class _World {
 
   /// The trash looks at [phone], the real day being [real]: the book
   /// opened, the first look of a run, or the day turning with it open,
-  /// [hours] of running since the last look; [delete] then deleted.
+  /// [hours] since the last look (within the real day); [delete] then
+  /// deleted.
   void look(int real, int phone, {String? delete, int hours = 8}) {
     final today = _day(phone);
+    final dayStart = Duration(hours: 24 * real);
+    final dayEnd = Duration(hours: 24 * real + 23);
+    _real += Duration(hours: _opened ? hours : 0);
+    if (_real < dayStart) _real = dayStart;
+    if (_real > dayEnd) _real = dayEnd;
     if (!_opened) {
       _opened = true;
       final from = clock.from(today);
       _letGo(from, real);
       _redate();
     } else {
-      _running += Duration(hours: hours);
       final from = clock.from(today);
       _redate();
       _letGo(from, real);
@@ -303,6 +403,36 @@ final class _World {
     account: 'bank',
   );
 
+  var _burstDay = -100;
+
+  /// Review 134 #1: the clock set on from [phone] a few days at a time,
+  /// or a year on and then a day at a time, the book unlocked between
+  /// each within minutes, an entry deleted now and then; then back to
+  /// [phone].
+  void _burst(int real, int phone) {
+    final far = _random.nextInt(4) == 0;
+    final by = 1 + _random.nextInt(TrashClock.step.inDays);
+    final times = 2 + _random.nextInt(11);
+    for (var k = 1; k <= times; k++) {
+      final day = far ? phone + 365 + k : phone + by * k;
+      restart();
+      look(real, day, hours: 0);
+      if (_random.nextInt(4) == 0) {
+        final id = 'e${_ids++}';
+        delete(id, real: real, on: clock.deletedOn(_day(day)));
+        _deleted[id] = _Gone(
+          id,
+          real,
+          max(0, real - day),
+          ahead: max(0, day - real),
+          believed: clock.seen == null ? 0 : _n(clock.seen!),
+        );
+      }
+    }
+    restart();
+    look(real, phone, hours: 0);
+  }
+
   /// Review 130's fuzzer: a year or so of a clock set back (a few days,
   /// or a year), on (in [_Mode.spikes] on at most two looks; never in
   /// [_Mode.behind]) and right; the book opened every day or every few,
@@ -324,7 +454,7 @@ final class _World {
       } else if (roll < 0.03) {
         offset = -(1 + _random.nextInt(_random.nextBool() ? 5 : 400));
         rightFrom = 1 << 30;
-      } else if (roll < 0.05 && mode != _Mode.behind) {
+      } else if (roll < 0.05 && mode != _Mode.behind && mode != _Mode.reopens) {
         offset = 1 + _random.nextInt(_random.nextBool() ? 4 : 400);
         rightFrom = 1 << 30;
       } else if (roll < 0.15 && offset != 0) {
@@ -333,6 +463,8 @@ final class _World {
       }
       if (real < next) continue;
       next = real + 1 + _random.nextInt(gap);
+      // The phone started again now and then, never within minutes.
+      if (_random.nextInt(20) == 0) reboot();
       final looks = 1 + _random.nextInt(3);
       for (var o = 0; o < looks; o++) {
         var off = offset;
@@ -357,6 +489,15 @@ final class _World {
             ahead: max(0, off),
             believed: clock.seen == null ? 0 : _n(clock.seen!),
           );
+        }
+        // Days apart, so the day believed is back to the real one by the
+        // next: a clock believed on a step an hour, hour after hour, is
+        // the pace itself (P2's slack is one step).
+        if (mode == _Mode.reopens &&
+            real > _burstDay + TrashClock.step.inDays + 1 &&
+            _random.nextInt(6) == 0) {
+          _burstDay = real;
+          _burst(real, real + off);
         }
       }
     }
