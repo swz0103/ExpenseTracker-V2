@@ -166,6 +166,9 @@ abstract final class Keys {
   /// The account form's own broker discount (D7).
   static const accountDiscount = ValueKey('account:broker-discount');
 
+  /// The account form's 證券交割戶？, which shows the broker discount.
+  static const accountBroker = ValueKey('account:broker');
+
   /// The button of a page with nothing on it (EmptyState), by page.
   static Key emptyAction(String page) => ValueKey('empty:$page');
 

@@ -37,6 +37,15 @@ class AccountEditorState extends State<AccountEditor> {
   late final accountForm = AccountForm(widget.ledger, old: oldAccount)
     ..kind = oldAccount?.kind ?? widget.kind ?? AccountKind.bank;
 
+  /// Whether 券商手續費折扣 shows (UX-10): on an account with a discount
+  /// of its own or trades on it, else once asked for.
+  late bool brokerShown =
+      accountForm.discount.trim().isNotEmpty ||
+      (oldAccount != null &&
+          widget.ledger.entries.all.any(
+            (e) => e.isInvestment && e.account == oldAccount!.id,
+          ));
+
   /// The fields as the form opened, to ask before leaving changes (D83).
   late final List<Object?> _opened;
 
@@ -545,7 +554,7 @@ class AccountEditorState extends State<AccountEditor> {
             error: accountForm.limitProblem,
           ),
         ),
-      if (accountForm.trades) discountGroup(),
+      if (accountForm.trades) brokerShown ? discountGroup() : brokerAsk(),
       countedRow,
       buttons(old),
       if (old != null)
