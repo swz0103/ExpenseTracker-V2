@@ -13,9 +13,9 @@ List<Violation> run(Rule rule, Map<String, String> sources) =>
     rule.check(Project(sources));
 
 void main() {
-  test('the registry has the fourteen rules with unique ids', () {
+  test('the registry has the fifteen rules with unique ids', () {
     final ids = [for (final r in allRules) r.id];
-    expect(ids.toSet(), hasLength(14));
+    expect(ids.toSet(), hasLength(15));
     expect(
       ids,
       containsAll([
@@ -30,6 +30,7 @@ void main() {
         'B9-text-literals',
         'B10-group-digits',
         'D2-no-part',
+        'D3-function-length',
         'E1-catch-handled',
         'E2-error-records',
         'C1-tests-exist',
@@ -623,6 +624,60 @@ void f(int n) {
     });
     test('passes a plain library', () {
       expect(run(rule, {'$_app/src/a.dart': "import 'b.dart';\n"}), isEmpty);
+    });
+  });
+
+  group('D3-function-length', () {
+    const rule = FunctionLength();
+    String body(int lines) => List.filled(lines - 2, '  f();').join('\n');
+    test('counts a function, method or constructor over the guide', () {
+      final v = run(rule, {
+        '$_app/src/a.dart':
+            'void top() {\n${body(81)}\n}\n'
+            'class A {\n'
+            '  /// Doc.\n'
+            '  @override\n'
+            '  void m() {\n${body(81)}\n  }\n'
+            '  A() {\n${body(81)}\n  }\n'
+            '}\n',
+        'modules/x/lib/calc/b.dart': 'int g() {\n${body(90)}\n}\n',
+      });
+      expect(v.map((e) => e.message), [
+        startsWith('top is 81 lines'),
+        startsWith('m is 81 lines'),
+        startsWith('the constructor is 81 lines'),
+        startsWith('g is 90 lines'),
+      ]);
+      // The signature's line, below the doc comment and annotations.
+      expect(v[1].line, 85);
+    });
+    test('passes the guide itself, excused ones and tests', () {
+      expect(
+        run(rule, {
+          '$_app/src/a.dart':
+              'void top() {\n${body(80)}\n}\n'
+              '// Exception to function length: a table.\n'
+              'void table() {\n${body(200)}\n}\n'
+              'class A {\n'
+              '  /// Doc.\n'
+              '  // Exception to function length: one case per glyph,\n'
+              '  // drawn by the tool.\n'
+              '  @override\n'
+              '  void m() {\n${body(120)}\n  }\n'
+              '}\n',
+          'apps/expense_tracker/test/a_test.dart':
+              'void main() {\n${body(300)}\n}\n',
+        }),
+        isEmpty,
+      );
+    });
+    test('counts a local function inside the one holding it', () {
+      final v = run(rule, {
+        '$_app/src/a.dart':
+            'void outer() {\n  void inner() {\n${body(50)}\n  }\n'
+            '${body(40)}\n}\n',
+      });
+      expect(v.single.message, startsWith('outer is'));
     });
   });
 

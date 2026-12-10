@@ -97,6 +97,10 @@ const dataFolders = [
   '$appLib/src/core/ledger/persistence/',
 ];
 
+/// The most lines a function, method or constructor of the code has
+/// without an excuse beside it (rule D3, ARC-04).
+const functionGuide = 80;
+
 /// Imports forbidden in the pure packages (rule A4).
 const impurePrefixes = ['package:flutter/', 'dart:io', 'dart:ui', 'dart:ffi'];
 
