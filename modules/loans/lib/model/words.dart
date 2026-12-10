@@ -2,6 +2,7 @@
 /// module), with the words of where an advance stands (rule B7).
 library;
 
+import 'package:design/words/words.dart' show Words;
 import 'package:ledger_accounts/model/loan_terms.dart'
     show LoanPrepay, LoanRepay;
 
@@ -31,7 +32,7 @@ abstract final class LoansWords {
   static const lentToday = '今天借出';
 
   /// A sum's age, lent today: not 0 天.
-  static const today = '今天';
+  static const today = Words.today;
   static String personSaid(String name, String amount, String age) =>
       '$name，欠你 $amount，$age';
   static String youOweThem(String name) => '你欠$name';
