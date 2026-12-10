@@ -193,6 +193,10 @@ void main() {
     expect(kept.length, lessThanOrEqualTo(7 + 4 + 6 + 1));
     expect(kept, contains(written[12]));
     expect(kept, isNot(contains(written[22])));
+    // Review 134 #5: the settings say how many, and how big.
+    final own = manager.ownBackups;
+    expect(own.count, kept.length);
+    expect(own.bytes, kept.fold<int>(0, (n, p) => n + File(p).lengthSync()));
     vaultOf(startup).close();
   });
 

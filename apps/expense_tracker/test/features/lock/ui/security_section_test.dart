@@ -58,6 +58,9 @@ final class _StubBackupManager implements BackupManager {
   DateTime? get exportedAt => null;
 
   @override
+  ({int count, int bytes})? get ownBackups => null;
+
+  @override
   bool get hasPassword => password.isNotEmpty;
 
   @override

@@ -198,8 +198,9 @@ final class Ledger extends ChangeNotifier {
   /// The day the screens last showed.
   DateTime _day;
 
-  /// The day the trash goes by as it lets go of what it keeps.
-  final TrashClock _trashClock;
+  /// The day the trash goes by as it lets go of what it keeps: the one
+  /// read with the book last ([_adopt]).
+  TrashClock _trashClock;
 
   /// Tells the screens when the day has changed since they last looked,
   /// as when the app comes back the next morning.
@@ -535,6 +536,10 @@ final class Ledger extends ChangeNotifier {
     _budgets.replaceWith(fresh._budgets.all);
     _recurring.replaceWith(fresh._recurring.all);
     _trash.replaceWith(fresh._trash.all);
+    // One clock keeps the trash's days with the book: the one just read,
+    // the one before keeping nothing more (review 134 #4).
+    if (!identical(_trashClock, fresh._trashClock)) _trashClock.retire();
+    _trashClock = fresh._trashClock;
     _receipts.replaceWith(fresh._receipts);
     _drafts.replaceWith(fresh._drafts);
     _settings.replaceWith(fresh._settings);
