@@ -26,7 +26,7 @@ final class _SavingBackupManager implements BackupManager {
   }
 
   @override
-  ({int count, int bytes})? get ownBackups => null;
+  Future<({int count, int bytes})?> ownBackups() async => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
