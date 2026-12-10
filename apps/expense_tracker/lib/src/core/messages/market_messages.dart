@@ -22,10 +22,13 @@ String? marketProblem({
 /// 當日漲 1.2%, 當日跌 0.8%: the day's [change] as a share of the value
 /// [before] it, its direction in words beside the arrow of the figure
 /// over it (D165, UX-09). The word says the direction, so the share has
-/// no sign: a fall once read 當日跌 +0.8% (R136-1).
-String marketDayMove(int change, int before) {
+/// no sign: a fall once read 當日跌 +0.8% (R136-1). With amounts
+/// [hidden], the share alone, 當日 0.8%: the dots over it hide which way
+/// the book moved, so the line does not say it either (R136-4).
+String marketDayMove(int change, int before, {bool hidden = false}) {
   final share = percentSize(change, before);
   return switch (change) {
+    _ when hidden => '當日 $share',
     > 0 => '當日${Words.rise} $share',
     < 0 => '當日${Words.fall} $share',
     _ => '當日 $share',

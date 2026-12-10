@@ -64,6 +64,7 @@ class _MarketSectionState extends State<MarketSection> {
     final code = _holding;
     final picked = code == null ? null : ledger.holding(code);
     final tone = AppColors.ofMarket(change);
+    final hidden = ledger.amounts.hidden;
     return [
       SectionTitle(
         '投資行情',
@@ -91,8 +92,10 @@ class _MarketSectionState extends State<MarketSection> {
             // 漲／跌 say it is the market's rise (D165, UX-09).
             value: ledger.orDots(marketMove(change)),
             spokenValue: ledger.spoken(change, sense: AmountSense.market),
-            valueColor: tone,
-            sub: marketDayMove(change, before),
+            // The dots hide which way the book moved: neither the colour
+            // nor the line under them tells it (R136-4).
+            valueColor: hidden ? AppColors.ink : tone,
+            sub: marketDayMove(change, before, hidden: hidden),
           ),
         FigureCard(
           icon: Glyph.briefcase,
@@ -198,6 +201,9 @@ class _MarketSectionState extends State<MarketSection> {
                   fontWeight: FontWeight.w600,
                   color: !quoted
                       ? AppColors.muted
+                      // Dots in the move's colour would tell it (R136-4).
+                      : widget.ledger.amounts.hidden
+                      ? AppColors.ink
                       : AppColors.ofMarket(h.change),
                 ),
               ),
