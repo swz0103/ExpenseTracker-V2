@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/places.dart';
 import '../../../support/seeded_book.dart' show emptyBook;
 
-/// 收支紀錄's search: what is typed is looked for after a pause in typing,
+/// 紀錄's search: what is typed is looked for after a pause in typing,
 /// the balance above says what is searched for, and the search's ✕ takes
 /// it away. (The time a search takes on a large book is the timing gate's,
 /// test/perf/records_page_gate_test.dart.)

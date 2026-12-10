@@ -370,7 +370,7 @@ final class Ledger extends ChangeNotifier {
   // first use, all on the same repositories and cache.
 
   /// How a card bills: the one policy the statements, a card's page and
-  /// 我的帳戶 read; the card's own schedule unless a test gives another.
+  /// 帳戶 read; the card's own schedule unless a test gives another.
   final BillingPolicy billing;
 
   late final balanceService = BalanceService(

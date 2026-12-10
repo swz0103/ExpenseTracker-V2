@@ -27,7 +27,7 @@ abstract final class LoansPages {
   static const account = PageKey('loans.account');
 }
 
-/// 代墊與借貸: money paid for people and loans, kept apart from 我的帳戶
+/// 代墊與借貸: money paid for people and loans, kept apart from 帳戶
 /// as investments are. On top, both ways apart (別人欠你 | 你還欠: a small
 /// sum lent and a mortgage do not add up to anything); then a square for
 /// each person, and a card for each loan with how much is paid as a ring.
