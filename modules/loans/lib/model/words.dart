@@ -26,13 +26,20 @@ abstract final class LoansWords {
   // A person.
   static const nothingOwed = '沒有欠款';
   static String oldest(String days) => '最久 $days';
+
+  /// In place of 最久 0 天, for what was lent today (UX-06).
+  static const lentToday = '今天借出';
+
+  /// A sum's age, lent today: not 0 天.
+  static const today = '今天';
   static String personSaid(String name, String amount, String age) =>
       '$name，欠你 $amount，$age';
   static String youOweThem(String name) => '你欠$name';
   static const owesYou = '還欠你';
   static const nothingToCollect = '沒有待收回的';
   static String notCollected(String count, String days) =>
-      '$count還沒收回 · 最久 $days';
+      '$count還沒收回 · ${oldest(days)}';
+  static String notCollectedToday(String count) => '$count還沒收回 · $lentToday';
   static const rename = '改名';
   static String deleteAsk(String name) => '刪除「$name」？';
   static const stillOwed = '還沒收回';
