@@ -88,6 +88,9 @@ final class DemoBackupManager implements KeepsNoFiles {
   DateTime? get exportedAt => null;
 
   @override
+  ({int count, int bytes})? get ownBackups => null;
+
+  @override
   bool get passwordBelowRule => false;
 
   /// The preview keeps no keys, so holds no password to any rule.

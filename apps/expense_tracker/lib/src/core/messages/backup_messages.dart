@@ -93,6 +93,12 @@ abstract final class BackupWords {
   /// The heading over the two backups made by hand.
   static const byHand = '手動';
 
+  /// Under them: the backups the app keeps on the phone, which grow with
+  /// each restore and go only with the app (review 134 #5).
+  static String ownBackups(int count, String size) =>
+      'App 自己在手機上留了 $count 份備份，共 $size；每還原一次多一段歷史，'
+      '每段最新的一份一直留著，解除安裝 App 時才會刪掉';
+
   /// Google Drive: the card, linking it, the photos, and stopping.
   static const drive = 'Google 雲端硬碟';
   static const driveLinked = '已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次';
