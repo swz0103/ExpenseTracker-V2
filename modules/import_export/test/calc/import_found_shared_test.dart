@@ -81,7 +81,8 @@ void main() {
         shared: q.shared,
       ),
       '檔案裡的「現金」（1 行）先前匯入的幾行記在帳本的「現金」'
-      '（檔案裡另一個帳戶也對到它），要記到它嗎？',
+      '（檔案裡另一個帳戶也對到它），要記到哪一個？（它列第一）'
+      '那個帳戶的行可能都已在帳本裡，所以不一定另有一題。',
     );
     expect(found.accounts, isEmpty);
     expect(_accountOf(_import(book, whole, {q.key: 'w1'})), {
@@ -332,9 +333,11 @@ void main() {
         q.lines,
         q.among.length,
         lost: q.lost,
+        currency: q.key.currency,
       ),
       '檔案裡的「國泰」（1 行）先前匯入過，'
-      '帳本裡卻沒有同名、同幣別的帳戶（可能改了名稱），要記到哪一個？',
+      '帳本裡卻沒有同名的美元帳戶（可能改了名稱，或舊版把那幾行記到了'
+      '其他幣別的帳戶），要記到哪一個，還是新增一個？',
     );
     expect(found.accounts, isEmpty);
     expect(_accountOf(_import(book, text, {q.key: 'n0'})), {'f2': 'n0'});

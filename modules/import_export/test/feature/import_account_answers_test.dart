@@ -95,7 +95,7 @@ void main() {
       expect(
         question,
         '檔案裡的「現金」（1 行，例如 2026-10-01 300 飲食日常）'
-        '的帳戶編號對到帳本的「現金」（已封存），要記到它嗎？',
+        '的帳戶編號對到帳本的「現金」（已封存），要記到哪一個？（它列第一）',
       );
       expect(find.text(question), findsOneWidget);
       await tap(_offered('現金', archived: true));
@@ -119,7 +119,7 @@ void main() {
       expect(
         question,
         '檔案裡的「現金」（1 行，例如 2026-10-01 300 飲食日常）'
-        '的帳戶編號對到帳本的「老公現金」（已封存、名稱不同），要記到它嗎？',
+        '的帳戶編號對到帳本的「老公現金」（已封存、名稱不同），要記到哪一個？（它列第一）',
       );
       expect(find.text(question), findsOneWidget);
       expect(find.textContaining('同一個帳戶'), findsNothing);
