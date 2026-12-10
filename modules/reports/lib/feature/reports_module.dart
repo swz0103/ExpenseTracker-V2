@@ -62,8 +62,9 @@ abstract final class ReportsModule {
                 glyph: Glyph.reports,
                 color: ToolColors.reports,
                 label: ReportWords.title,
+                // No income, no rate: not 結餘率 0% (UX-04).
                 detail: ReportWords.savingsRate(
-                  wholePercent(income - expense, income),
+                  income > 0 ? wholePercent(income - expense, income) : '—',
                 ),
                 onTap: () => more.open(ReportsPages.reports),
               );

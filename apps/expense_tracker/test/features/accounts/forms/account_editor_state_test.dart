@@ -81,6 +81,33 @@ void main() {
     expect(ledger.account(bank.id).brokerDiscount, 2800);
   });
 
+  testWidgets('UX-10: a new cash or bank account asks no broker discount '
+      'until it is said to be a broker\'s account', (tester) async {
+    await open(tester);
+    // A new account opens as 銀行: no field about stocks on it.
+    expect(find.byKey(Keys.accountDiscount), findsNothing);
+    expect(find.text('券商手續費折扣'), findsNothing);
+    await go(tester, ['現金']);
+    expect(find.byKey(Keys.accountDiscount), findsNothing);
+    await tester.tap(find.byKey(Keys.accountBroker));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.accountDiscount), findsOneWidget);
+  });
+
+  testWidgets('UX-10: an account that has traded shows its discount', (
+    tester,
+  ) async {
+    final traded = {
+      for (final e in ledger.entries.all)
+        if (e.isInvestment) e.account,
+    };
+    final broker = ledger.accounts.all.firstWhere(
+      (a) => traded.contains(a.id) && !a.foreign,
+    );
+    await open(tester, account: broker);
+    expect(find.byKey(Keys.accountDiscount), findsOneWidget);
+  });
+
   testWidgets('a card has no broker discount to set', (tester) async {
     final card = ledger.accounts.all.firstWhere(
       (a) => a.kind == AccountKind.card,

@@ -23,6 +23,83 @@ import '../model/words.dart';
 
 // 習慣: where the money goes most, on which days, and under which tags.
 
+/// 年度總結: the year in a few lines, atop 習慣 for a year.
+List<Widget> yearSummarySection(ReportBook book, Report report) {
+  final income = report.income;
+  final kept = income - report.expense;
+  final biggest = report.biggestSpend;
+  final busiest = report.peak == null ? null : report.buckets[report.peak!];
+  final merchant = report.merchants.isEmpty ? null : report.merchants.first;
+  final lines = <(String, String)>[
+    (
+      ReportWords.kept,
+      income <= 0
+          ? book.moneySigned(kept)
+          : ReportWords.keptOfIncome(
+              book.moneySigned(kept),
+              wholePercent(kept, income),
+            ),
+    ),
+    (
+      ReportWords.recorded,
+      ReportWords.daysAndEntries(
+        countOf(report.days, CountUnit.days),
+        countOf(report.count, CountUnit.entries),
+      ),
+    ),
+    if (busiest != null)
+      (
+        ReportWords.busiestMonth,
+        ReportWords.monthSpent(busiest.label, book.money(busiest.expense)),
+      ),
+    if (biggest != null)
+      (
+        ReportWords.biggestSpend,
+        '${formatMd(biggest.date)} ${biggest.title} '
+            '${book.money(biggest.spending)}',
+      ),
+    if (merchant != null)
+      (
+        ReportWords.mostVisited,
+        ReportWords.merchantVisits(
+          merchant.$1,
+          countOf(merchant.$2, CountUnit.times),
+        ),
+      ),
+  ];
+  return [
+    const TitleRow(ReportWords.yearSummary),
+    GroupBox(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s4,
+        vertical: Space.s1,
+      ),
+      child: Column(
+        children: [
+          for (final (i, (label, value)) in lines.indexed)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: Space.s2),
+              decoration: i == 0 ? null : ruleAbove,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 96, child: OneLine(label, style: mutedSmall)),
+                  Expanded(
+                    child: OneLine(
+                      value,
+                      alignment: AlignmentDirectional.centerEnd,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  ];
+}
+
 /// 習慣's two highlights: the day of the week spent most on, and the
 /// merchant gone to most.
 List<Widget> highlightsSection(ReportBook book, Report report) {

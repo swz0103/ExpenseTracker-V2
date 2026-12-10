@@ -98,8 +98,9 @@ class _AccountsPageState extends State<AccountsPage> {
         final index = at < 0 ? accounts.length - 1 : at;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
+          // Named as its tab is (UX-08).
           header: PageHeader(
-            '我的帳戶',
+            Words.account,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
