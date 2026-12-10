@@ -184,6 +184,26 @@ void main() {
       expect(b.store.intentCount, 0);
       expect(b.store.postingCount, 0);
     });
+
+    test('putAll: intents at one place post in the order of their ids, '
+        'whatever order the batch lists them in (TST-11)', () {
+      // Both refused; the one named is the first posted: 'a', either way.
+      for (final names in [
+        ['a', 'b'],
+        ['b', 'a'],
+      ]) {
+        final b = book();
+        final r = b.journal.putAll([
+          for (final n in names)
+            Move(n, day(3, 1), 1, from: bank, to: food, amount: -5),
+        ]);
+        expect(
+          (r as RuleRejected).intent,
+          const IntentId('a'),
+          reason: '$names',
+        );
+      }
+    });
   });
 
   test('an amender restates a line in another currency', () {
