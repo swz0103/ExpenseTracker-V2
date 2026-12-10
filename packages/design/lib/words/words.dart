@@ -52,6 +52,9 @@ abstract final class Words {
   // What a book holds.
   static const account = '帳戶';
 
+  /// The entries' tab and its page's title, one name for both (UX-08).
+  static const records = '紀錄';
+
   /// An account's kind, as its form names the choice, and the two kinds
   /// its pills name short.
   static const accountKind = '類型';

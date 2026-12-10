@@ -465,7 +465,7 @@ class _BottomBar extends StatelessWidget {
 
   static const _items = [
     (_Tab.overview, Glyph.overview, '總覽'),
-    (_Tab.ledger, Glyph.records, '紀錄'),
+    (_Tab.ledger, Glyph.records, Words.records),
     (_Tab.accounts, Glyph.wallet, Words.account),
     (_Tab.more, Glyph.other, '更多'),
   ];
