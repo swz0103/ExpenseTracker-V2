@@ -65,6 +65,66 @@ const moduleMayList = {
 /// The app: the one file that names a module's feature.
 const compositionRoot = 'lib/src/app/modules.dart';
 
+/// The libraries of each module the app's `lib/` may import: the module's
+/// surface to the app, as it stands (ARC-05). A module's `lib/` is all
+/// importable, so without this list any of its files could become part
+/// of what the app leans on, and renaming it a change to the app. A
+/// library added here is a decision about the module's surface; one the
+/// app no longer imports is taken off (the list only shrinks).
+const moduleSurface = {
+  'ledger_budgets': {
+    'calc/budget_service.dart',
+    'calc/budget_status.dart',
+    'feature/budgets_book.dart',
+    'feature/budgets_module.dart',
+    'model/budget_book.dart',
+    'model/words.dart',
+  },
+  'ledger_cards': {
+    'feature/cards_looks.dart',
+    'feature/cards_module.dart',
+    'model/card_book.dart',
+  },
+  'ledger_import_export': {
+    'calc/export_file.dart',
+    'calc/import_file.dart',
+    'calc/invoice_qr.dart',
+    'calc/invoices.dart',
+    'feature/import_export_module.dart',
+    'feature/import_looks.dart',
+    'model/import_book.dart',
+    'model/import_reads.dart',
+    'model/words.dart',
+  },
+  'ledger_investments': {
+    'calc/returns.dart',
+    'feature/investments_module.dart',
+    'model/investments_book.dart',
+    'model/trade_reads.dart',
+  },
+  'ledger_loans': {
+    'calc/loan_plan.dart',
+    'calc/loan_progress.dart',
+    'feature/loans_module.dart',
+    'model/debts_reads.dart',
+    'model/rate.dart',
+    'model/words.dart',
+  },
+  'ledger_recurring': {
+    'calc/recurring_schedule.dart',
+    'feature/recurring_looks.dart',
+    'feature/recurring_module.dart',
+    'model/recurring_reads.dart',
+    'model/words.dart',
+  },
+  'ledger_reports': {
+    'calc/period_tally.dart',
+    'feature/report_book.dart',
+    'feature/reports_module.dart',
+    'model/report_reads.dart',
+  },
+};
+
 final root = p.normalize(p.join(Directory.current.path, '..', '..'));
 
 String _rel(String path) => p.relative(path, from: root).replaceAll(r'\', '/');
@@ -188,6 +248,45 @@ void main() {
         for (final dir in ['lib/calc', 'lib/feature', 'test'])
           if (!Directory(p.join(root, module, dir)).existsSync())
             '$module/$dir',
+    ];
+    expect(missing, isEmpty);
+  });
+
+  test("the app imports only a module's surface, which only shrinks", () {
+    final names = {for (final m in modules) pubspecOf(m).$1};
+    expect(moduleSurface.keys.toSet(), names, reason: 'one entry a module');
+    final app = p.join(root, 'apps', 'expense_tracker', 'lib');
+    final used = <String, Set<String>>{for (final n in names) n: {}};
+    final offenders = <String>[];
+    final uri = RegExp('[\'"]package:(${names.join('|')})/([^\'"]+)[\'"]');
+    for (final f in Directory(app).listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      final path = p.relative(f.path, from: app).replaceAll(r'\', '/');
+      for (final m in uri.allMatches(f.readAsStringSync())) {
+        final (name, library) = (m[1]!, m[2]!);
+        used[name]!.add(library);
+        if (!moduleSurface[name]!.contains(library)) {
+          offenders.add('lib/$path imports $name/$library');
+        }
+      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason: "import what the module's surface has, or decide to widen it",
+    );
+    final unused = [
+      for (final MapEntry(key: name, value: libraries) in moduleSurface.entries)
+        for (final library in libraries)
+          if (!used[name]!.contains(library)) '$name/$library',
+    ];
+    expect(unused, isEmpty, reason: 'no longer imported: take it off');
+    // Every library named is there.
+    final missing = [
+      for (final module in modules)
+        for (final library in moduleSurface[pubspecOf(module).$1]!)
+          if (!File(p.join(root, module, 'lib', library)).existsSync())
+            '$module/lib/$library',
     ];
     expect(missing, isEmpty);
   });
