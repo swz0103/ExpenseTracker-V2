@@ -488,7 +488,7 @@ final class DriveBackup {
       for (final old in BackupKeeping.beyond([
         for (final f in kept)
           (item: f, revision: 0, at: f.modified, lineage: f.lineage),
-      ], current: lineage)) {
+      ])) {
         await trash(old.id, interactive: interactive);
       }
     } on DriveException catch (error, stack) {

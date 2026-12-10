@@ -195,7 +195,7 @@ internal class DriveUploader(
                 }
                 else -> {
                     sessions.clear()
-                    prune(parent, ledger, lineage)
+                    prune(parent, ledger)
                     return
                 }
             }
@@ -223,7 +223,7 @@ internal class DriveUploader(
         }
         sessions.clear()
         try {
-            prune(parent, ledger, lineage)
+            prune(parent, ledger)
         } catch (e: IOException) {
             // Tried again after the next upload.
         }
@@ -254,7 +254,7 @@ internal class DriveUploader(
         return location
     }
 
-    private fun prune(parent: String, ledger: String, lineage: String?) {
+    private fun prune(parent: String, ledger: String) {
         val query = "'${quote(parent)}' in parents and trashed=false and " +
             "appProperties has { key='ledger' and value='${quote(ledger)}' }"
         // Every page, as the app reads them (review 119).
@@ -282,7 +282,7 @@ internal class DriveUploader(
                     it.optJSONObject("appProperties")?.optString(LINEAGE)?.ifEmpty { null },
                 )
             }
-        for (old in BackupPlan.beyond(ours, plan, lineage)) {
+        for (old in BackupPlan.beyond(ours, plan)) {
             try {
                 send(
                     "PATCH",

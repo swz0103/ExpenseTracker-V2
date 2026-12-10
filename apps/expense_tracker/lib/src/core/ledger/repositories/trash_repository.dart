@@ -69,17 +69,12 @@ final class TrashRepository implements TrashReader {
     return changed;
   }
 
-  /// Keeps each entry deleted after [day] as deleted on [day], in its
-  /// place; those changed. With [from], those deleted on [from] or later,
-  /// before [day], instead.
-  List<Trashed> redate(DateTime day, {DateTime? from}) {
+  /// Keeps each entry deleted on [from] or later, before [day], as
+  /// deleted on [day], in its place; those changed. Never one back.
+  List<Trashed> redate(DateTime day, {required DateTime from}) {
     final changed = <Trashed>[];
     for (final (i, t) in _items.indexed) {
-      if (from == null
-          ? !t.on.isAfter(day)
-          : t.on.isBefore(from) || !t.on.isBefore(day)) {
-        continue;
-      }
+      if (t.on.isBefore(from) || !t.on.isBefore(day)) continue;
       changed.add(
         _items[i] = Trashed(
           t.entry,

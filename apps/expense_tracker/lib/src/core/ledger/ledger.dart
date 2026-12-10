@@ -31,6 +31,7 @@ import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
 import 'repositories/entry_repository.dart';
 import 'trash_clock.dart';
+import 'trash_redating.dart';
 import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
@@ -134,7 +135,7 @@ final class Ledger extends ChangeNotifier {
        _drafts = DraftRepository(drafts),
        _settings = BookSettingsRepository(broker: broker, autoFixes: autoFixes),
        _day = today,
-       _trashClock = trashClock ?? (TrashClock()..from(today)),
+       _trashClock = trashClock ?? TrashClock(seen: today, saw: [today]),
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(
          rates: rates,
@@ -178,25 +179,10 @@ final class Ledger extends ChangeNotifier {
     _redateTrash();
   }
 
-  /// Keeps each entry deleted on a day after any the clock said lately,
-  /// by a clock that ran ahead and was put right since, as deleted on the
-  /// latest of them ([TrashClock.latest]): it then goes 30 days after it,
-  /// not 30 days after the day the clock said (review 119). Never on a day
-  /// back of one the clock said lately: a clock set back, if not behind the
-  /// day believed, moves nothing back (review 122 #2). Those deleted by a
-  /// clock the trash did not believe, behind it or set back before it
-  /// first looked, are first kept as deleted on the day believed since
-  /// ([TrashClock.lift]).
-  void _redateTrash() {
-    final lift = _trashClock.lift;
-    final latest = _trashClock.latest;
-    final moved = [
-      if (lift != null) ..._trash.redate(lift.to, from: lift.from),
-      if (latest != null) ..._trash.redate(latest),
-    ];
-    if (moved.isNotEmpty) _keep(WriteBatch(trash: moved));
-    if (lift != null) _trashClock.lifted();
-  }
+  /// Keeps the trash's entries as deleted on the days its clock says
+  /// ([redateTrash]).
+  void _redateTrash() =>
+      redateTrash(_trashClock, _trash, keep: _keep, whenKept: _whenKept);
 
   @override
   void dispose() {
@@ -375,6 +361,10 @@ final class Ledger extends ChangeNotifier {
   /// now, so an account is never written without them (D142).
   void _keep(WriteBatch batch) =>
       _writes?.enqueue(batch.withLoans(_accounts.loanOf));
+
+  /// Runs [done] once every change queued so far is kept ([WriteQueue]).
+  void _whenKept(void Function() done) =>
+      _writes == null ? done() : _writes!.whenKept(done);
 
   // What is worked out from the records, and what writes them: built on
   // first use, all on the same repositories and cache.

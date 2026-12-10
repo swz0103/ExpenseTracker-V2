@@ -4,13 +4,13 @@ import 'dart:math';
 import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// WP4-B3: what the keeping rules promise, checked after every prune of
-/// thousands of made-up histories of one folder: backups written, the
-/// book changed, restored to any backup there (once, twice, many times),
-/// the clock set on and back, several backups a day, files that cannot be
-/// read, a book from before backups carried their history, and two
-/// phones writing the same book's backups into one folder (reviews 119
-/// and 122).
+/// WP4-B3, WP4-B4: what the keeping rules promise, checked after every
+/// prune of thousands of made-up histories of one folder: backups
+/// written, the book changed, restored to any backup there (once, twice,
+/// many times), the clock set on and back, several backups a day, files
+/// that cannot be read, a book from before backups carried their history,
+/// and two phones writing the same book's backups into one folder
+/// (reviews 119, 122 and 130).
 void main() {
   test('thousands of histories: every prune keeps what it promises', () {
     var prunes = 0;
@@ -80,24 +80,104 @@ void main() {
     final ofB = h.folder.where((f) => f.lineage == b.lineage).length;
     expect(ofB, greaterThanOrEqualTo(7), reason: 'B\'s last week at least');
   });
+
+  group('review 130', () {
+    final folders = _review130();
+    Set<String> left(List<KeptBackup<String>> all, String line) {
+      final gone = BackupKeeping.beyond(all, kept: (s) => s == 'LA@600');
+      return {
+        for (final x in all)
+          if (x.lineage == line && !gone.contains(x.item)) x.item,
+      };
+    }
+
+    test('#3: A pruning keeps B\'s days, weeks and months whatever B\'s '
+        'clock says', () {
+      final b1 = folders['b1']!;
+      expect(left(b1, 'LB'), contains('LB@300'));
+      expect(left(b1, 'LB'), hasLength(greaterThanOrEqualTo(7)));
+      expect(
+        left(b1, 'LB'),
+        left([...b1.where((x) => x.lineage == 'LB')], 'LB'),
+      );
+    });
+
+    test('#3: six more lineages of restores make none of B\'s go', () {
+      final b1b = folders['b1b']!;
+      expect(left(b1b, 'LB'), left(folders['b1']!, 'LB'));
+      for (var k = 0; k < 6; k++) {
+        expect(left(b1b, 'O$k'), {'O$k@${100 + k}'});
+      }
+    });
+
+    test('#4: every header but the one written unread: none let go', () {
+      expect(
+        BackupKeeping.beyond(folders['b2']!, kept: (s) => s == 'LA@600'),
+        isEmpty,
+      );
+    });
+
+    test('#6: those from before backups carried a lineage stay, the '
+        'newest of the history before the upgrade with them', () {
+      final gone = BackupKeeping.beyond(
+        folders['legacy']!,
+        kept: (s) => s == 'LA@600',
+      );
+      expect(gone, isNotEmpty);
+      expect(gone, everyElement(startsWith('LA@')));
+    });
+  });
+}
+
+/// The folders of review 130's findings, the backup `LA@600` just
+/// written in each: phone A restored once (LA0 before, LA now) and
+/// phone B writing into the same folder, its clock a year behind (`b1`);
+/// six lineages of restores more (`b1b`); every header but the one
+/// written unread (`b2`); a year of backups from before they carried a
+/// lineage (`legacy`).
+Map<String, List<KeptBackup<String>>> _review130() {
+  final base = DateTime.utc(2026, 12, 9, 12);
+  DateTime at(int day) => base.add(Duration(days: day));
+  KeptBackup<String> b(String line, int revision, int day) =>
+      (item: '$line@$revision', revision: revision, at: at(day), lineage: line);
+  final la = [for (var d = -10; d <= 0; d++) b('LA', 600 + d, d)];
+  final b1 = [
+    for (var d = -40; d <= -11; d++) b('LA0', 500 + d, d),
+    ...la,
+    for (var d = -40; d <= 0; d++) b('LB', 300 + d, d - 365),
+  ];
+  return {
+    'b1': b1,
+    'b1b': [...b1, for (var k = 0; k < 6; k++) b('O$k', 100 + k, -60 - k)],
+    'b2': [
+      for (var d = -40; d <= -1; d++)
+        (item: 'x$d', revision: null, at: at(d), lineage: null),
+      b('LA', 600, 0),
+    ],
+    'legacy': [
+      for (var d = -400; d <= -11; d++)
+        (item: 'old$d', revision: 400 + d, at: at(d), lineage: null),
+      ...la,
+    ],
+  };
 }
 
 /// Prunes of the made-up histories, for BackupPlanTest.kt to keep alike:
-/// each case the lineage named and the index of the one just written,
+/// each case the index of the one just written,
 /// then each backup as handed (`b revision minutes lineage`, `-` for
 /// none; minutes since 1970 UTC, all between 11:00 and 13:00 UTC, so the
 /// same day in any zone within 11 hours), then the indexes let go, in the
 /// order let go.
 String _cases() {
   final out = StringBuffer(
-    '# WP4-B3: backup_keeping_property_test.dart writes these; '
+    '# WP4-B4: backup_keeping_property_test.dart writes these; '
     'BackupPlanTest.kt keeps them alike.\n',
   );
   var count = 0;
   for (var seed = 0; count < 160; seed++) {
     final history = _History(seed);
     var seen = 0;
-    history.onPrune = (before, current, written, gone) {
+    history.onPrune = (before, written, gone) {
       final lines = {
         for (final f in before)
           if (f.read) f.lineage else 'unread',
@@ -106,8 +186,7 @@ String _cases() {
       if (seen++ % 5 != 0) return;
       count++;
       out.writeln(
-        'case s${seed}p${history._prunes} ${current ?? '-'} '
-        '${before.indexOf(written)}',
+        'case s${seed}p${history._prunes} ${before.indexOf(written)}',
       );
       for (final f in before) {
         out.writeln(
@@ -120,23 +199,25 @@ String _cases() {
     };
     history.run();
   }
+  for (final MapEntry(key: name, value: folder) in _review130().entries) {
+    final items = [for (final x in folder) x.item];
+    out.writeln('case review130$name ${items.indexOf('LA@600')}');
+    for (final x in folder) {
+      out.writeln(
+        'b ${x.revision ?? '-'} '
+        '${x.at.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute} '
+        '${x.lineage ?? '-'}',
+      );
+    }
+    final gone = BackupKeeping.beyond(folder, kept: (s) => s == 'LA@600');
+    out.writeln(['gone', for (final g in gone) items.indexOf(g)].join(' '));
+  }
   return out.toString();
 }
 
-/// How many lineages keep at least their newest backup; those after them
-/// in order of their newest backup's time may all be let go.
-const _mostLines = 8;
-
-/// How many lineages keep days, weeks and months of their own: the book
-/// as it is now and the one before it (or another phone's).
-const _fullLines = 2;
-
-/// The most backups a folder holds after a prune: those kept for the book
-/// as it is now (with those from before backups carried their history)
-/// and for one more lineage, by days, weeks and months, the newest of
-/// six more, those unread by days, weeks and months, and the one just
-/// written.
-const _most = 17 + 1 + 17 + (_mostLines - _fullLines) + 17 + 1;
+/// The most backups a lineage keeps: the newest, then 7 days, 4 weeks
+/// and 6 months (one backup may stand for several).
+const _perLineage = 1 + 7 + 4 + 6;
 
 /// A backup in the made-up folder: its [lineage] null when written before
 /// backups carried one, and both it and [revision] unread when the file
@@ -183,15 +264,9 @@ final class _History {
   var _minute = 0;
   var _prunes = 0;
 
-  /// Told of each prune: the backups handed, the lineage named, the one
-  /// just written and those let go, in the order let go.
-  void Function(
-    List<_File> before,
-    String? current,
-    _File written,
-    List<_File> gone,
-  )?
-  onPrune;
+  /// Told of each prune: the backups handed, the one just written and
+  /// those let go, in the order let go.
+  void Function(List<_File> before, _File written, List<_File> gone)? onPrune;
 
   String _newLineage() => 'L${_lineages++}';
 
@@ -268,97 +343,63 @@ final class _History {
     final file = _File(_ids++, phone.lineage, phone.revision, at, read: read);
     folder.add(file);
     final before = [...folder];
-    final let = _prune(before, phone, file);
+    final let = _prune(before, file);
     final gone = let.toSet();
     folder.removeWhere(gone.contains);
     _prunes++;
-    onPrune?.call(before, phone.lineage, file, let);
-    _check(before, folder, phone, file);
+    onPrune?.call(before, file, let);
+    _check(before, folder, file);
   }
 
   /// The rules under test, as the app's folders use them.
-  static List<_File> _prune(List<_File> files, _Phone phone, _File written) =>
-      BackupKeeping.beyond(
-        [
-          for (final f in files)
-            (
-              item: f,
-              revision: f.read ? f.revision : null,
-              at: f.at,
-              lineage: f.read ? f.lineage : null,
-            ),
-        ],
-        current: phone.lineage,
-        kept: (f) => f == written,
-      );
+  static List<_File> _prune(List<_File> files, _File written) =>
+      BackupKeeping.beyond([
+        for (final f in files)
+          (
+            item: f,
+            revision: f.read ? f.revision : null,
+            at: f.at,
+            lineage: f.read ? f.lineage : null,
+          ),
+      ], kept: (f) => f == written);
 
-  void _check(
-    List<_File> before,
-    List<_File> after,
-    _Phone phone,
-    _File written,
-  ) {
+  void _check(List<_File> before, List<_File> after, _File written) {
     String where() =>
         'seed $seed, prune $_prunes, written $written\n'
         'before:\n  ${before.join('\n  ')}\nafter:\n  ${after.join('\n  ')}';
     final kept = after.toSet();
     // 1. The one just written stays.
     if (!kept.contains(written)) fail('written let go: ${where()}');
-    // 4. However long the history, the folder holds a bounded number.
-    if (after.length > _most) fail('${after.length} kept: ${where()}');
-    // 2, 3. Each lineage's newest (the state its book last stood at, one
-    // a restore may have left behind) stays: the lineages in order, the
-    // book's own first, then by the time of their newest backup.
+    // 2. Those that cannot be told apart by lineage all stay: unread this
+    // time (review 130 #4), or written before backups carried one
+    // (review 130 #6).
+    for (final f in before) {
+      if ((!f.read || f.lineage == null) && !kept.contains(f)) {
+        fail('$f let go: ${where()}');
+      }
+    }
+    // 3. Each lineage keeps exactly what its days, weeks and months keep
+    // of it alone, its newest among them, whichever phone prunes, however
+    // many lineages and whatever the other phones' clocks say (review 130
+    // #3): no lineage's backups ever make another's go.
     final lineages = <String, List<_File>>{};
     for (final f in before) {
       if (f.read && f.lineage != null) {
         (lineages[f.lineage!] ??= []).add(f);
       }
     }
-    DateTime newestAt(List<_File> files) =>
-        files.map((f) => f.at).reduce((a, b) => a.isAfter(b) ? a : b);
-    final ranked = lineages.keys.toList()
-      ..sort((a, b) {
-        if (a == phone.lineage) return -1;
-        if (b == phone.lineage) return 1;
-        final byTime = newestAt(lineages[b]!).compareTo(newestAt(lineages[a]!));
-        return byTime != 0 ? byTime : a.compareTo(b);
-      });
-    for (final (rank, lineage) in ranked.indexed) {
-      if (rank >= _mostLines) break;
-      final files = lineages[lineage]!;
-      final top = files.map((f) => f.revision).reduce(max);
-      if (!after.any(
-        (f) => f.lineage == lineage && f.revision == top && f.read,
-      )) {
-        fail('newest of $lineage (rank $rank) let go: ${where()}');
+    for (final MapEntry(key: lineage, value: files) in lineages.entries) {
+      final want = {..._classic(files), if (files.contains(written)) written};
+      final have = {
+        for (final f in after)
+          if (f.read && f.lineage == lineage) f,
+      };
+      if (want.length != have.length || !have.containsAll(want)) {
+        fail('$lineage kept $have, not $want: ${where()}');
       }
-      // 5. The book's own and the one before it (or the other phone's)
-      // keep every backup the days, weeks and months keep of it alone.
-      if (rank < _fullLines) {
-        for (final f in _classic(files)) {
-          if (!kept.contains(f)) {
-            fail('$f of $lineage (rank $rank) let go: ${where()}');
-          }
-        }
-      }
-    }
-    // Those from before backups carried a lineage, and those unread, keep
-    // their newest by time.
-    for (final group in [
-      [
-        for (final f in before)
-          if (f.read && f.lineage == null) f,
-      ],
-      [
-        for (final f in before)
-          if (!f.read) f,
-      ],
-    ]) {
-      if (group.isEmpty) continue;
-      final newest = newestAt(group);
-      if (!after.any((f) => group.contains(f) && f.at == newest)) {
-        fail('newest of a group by time let go: ${where()}');
+      // 4. However long its history, a lineage holds a bounded number.
+      if (have.length > _perLineage + 1) {
+        fail('${have.length} of $lineage kept: ${where()}');
       }
     }
   }

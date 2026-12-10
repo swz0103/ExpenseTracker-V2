@@ -120,6 +120,36 @@ void main() {
     expect(find.textContaining('還剩 0 天'), findsOneWidget);
   });
 
+  testWidgets('review 130 #2: one deleted on a day the clock said ahead '
+      'shows all the days it is still kept', (tester) async {
+    final today = DateTime.utc(2026, 11, 19);
+    final ledger = Ledger(
+      today: today,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      trash: [
+        Trashed(
+          Entry(
+            id: 'ahead',
+            date: DateTime.utc(2026, 11, 1),
+            type: EntryType.expense,
+            amount: 120,
+            account: 'bank',
+            category: '',
+            note: '時鐘快時刪的',
+          ),
+          today.add(const Duration(days: 10)),
+        ),
+      ],
+    );
+    await show(tester, ledger);
+    expect(find.textContaining('還剩 40 天'), findsOneWidget);
+  });
+
   testWidgets('a deleted US\$ entry reads as US\$, never as NT\$ cents '
       '(review 41 #2)', (tester) async {
     final ledger = demoLedger();

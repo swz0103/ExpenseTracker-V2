@@ -17,12 +17,16 @@ void main() {
 
   group('TrashClock', () {
     test('a day or a few on is believed at once; a day back is not, and '
-        'what is deleted then waits for the next day believed', () {
-      final kept = <(DateTime, String, DateTime?)>[];
+        'what is deleted then is kept as deleted on the day believed', () {
+      final kept = <(DateTime?, String, DateTime?, DateTime?)>[];
       final clock = TrashClock(
-        keep: (seen, saw, liftFrom) => kept.add((seen, '$saw', liftFrom)),
+        seen: oct20,
+        saw: [oct20],
+        keep: (seen, saw, liftFrom, liftTo) =>
+            kept.add((seen, '$saw', liftFrom, liftTo)),
       );
       expect(clock.from(oct20), oct20.subtract(trashRetention));
+      expect(kept, isEmpty, reason: 'nothing changed');
       expect(clock.from(later(1)), later(1).subtract(trashRetention));
       expect(clock.from(later(4)), later(4).subtract(trashRetention));
       // The same day again: nothing to keep.
@@ -31,25 +35,33 @@ void main() {
       expect(clock.from(later(2)), later(4).subtract(trashRetention));
       expect(clock.seen, later(4));
       expect(clock.deletedOn(later(2)), later(4));
-      expect(clock.lift, isNull, reason: 'no day believed since');
+      expect(clock.lift, isNull, reason: 'no jump since');
       expect(kept, [
-        (oct20, '${[oct20]}', null),
-        (later(1), '${[oct20, later(1)]}', null),
-        (later(4), '${[oct20, later(1), later(4)]}', null),
-        (later(4), '${[oct20, later(1), later(4), later(2)]}', later(4)),
+        (later(1), '${[oct20, later(1)]}', null, null),
+        (later(4), '${[oct20, later(1), later(4)]}', null, null),
+        (later(4), '${[oct20, later(1), later(4), later(2)]}', later(4), null),
       ]);
-      // The next day believed: those deleted on the day believed while
-      // the clock was behind are kept as deleted on it.
+      // The next day believed: those deleted while the clock was behind
+      // stay kept as deleted on the day believed then.
       expect(clock.from(later(5)), later(5).subtract(trashRetention));
-      expect(clock.lift, (from: later(4), to: later(5)));
-      clock.lifted();
       expect(clock.lift, isNull);
-      expect(clock.liftFrom, isNull);
-      expect(kept.last, (later(5), '${clock.saw}', null));
+      expect(clock.liftFrom, later(4));
     });
 
-    test('a year on is believed on the third of the last five days the '
-        'trash looked that comes up to it, not before', () {
+    test('before any day is believed nothing is let go; then the '
+        'earliest of three different days is', () {
+      final clock = TrashClock();
+      expect(clock.from(oct20), TrashClock.beforeAll);
+      expect(clock.from(later(1)), TrashClock.beforeAll);
+      expect(clock.seen, isNull);
+      expect(clock.deletedOn(later(1)), later(1));
+      expect(clock.from(later(2)), oct20.subtract(trashRetention));
+      expect(clock.seen, oct20);
+      expect(clock.lift, isNull, reason: 'no day believed before');
+    });
+
+    test('a year on is believed on the third different day the clock says '
+        'up to it, not before', () {
       final clock = TrashClock(seen: oct20, saw: [oct20]);
       final ahead = DateTime.utc(2027, 10, 20);
       DateTime on(int days) => ahead.add(Duration(days: days));
@@ -60,16 +72,44 @@ void main() {
       // enough.
       expect(clock.from(on(1)), held);
       expect(clock.seen, oct20);
-      expect(clock.latest, on(1));
-      // The third day so far on: believed, the clock as like right as not;
-      // what was deleted on a day between, by a clock not believed, waits
-      // to be kept as deleted on it.
+      // The third different day so far on: believed, the clock as like
+      // right as not; what was deleted on a day after the one believed
+      // before waits to be kept as deleted on it.
       expect(clock.from(on(2)), later(1));
       expect(clock.seen, ahead);
-      expect(clock.lift, (from: later(1), to: ahead));
-      clock.lifted();
+      final lift = clock.lift!;
+      expect(lift, (from: later(1), to: ahead));
+      clock.lifted(lift);
+      expect(clock.lift, isNull);
       // Looked again the same day: a step on from the day believed.
       expect(clock.from(on(2)), on(2).subtract(trashRetention));
+    });
+
+    test('review 130 #1: a clock flipping each day between a year on and '
+        'the right day is never believed a year on', () {
+      final clock = TrashClock(seen: oct20, saw: [oct20]);
+      final ahead = DateTime.utc(2027, 10, 20);
+      for (var day = 1; day <= 10; day++) {
+        clock
+          ..from(ahead)
+          ..from(ahead.add(Duration(days: day)));
+        expect(clock.from(later(day)), later(day).subtract(trashRetention));
+      }
+      expect(clock.seen, later(10));
+      expect(clock.lift, isNull);
+    });
+
+    test('a lift is noted done only once kept, and only the one made', () {
+      final clock = TrashClock(seen: oct20, saw: [oct20]);
+      final ahead = DateTime.utc(2027, 10, 20);
+      for (var day = 0; day < 3; day++) {
+        clock.from(ahead.add(Duration(days: day)));
+      }
+      final lift = clock.lift!;
+      clock.lifted((from: lift.from, to: later(2)));
+      expect(clock.lift, lift, reason: 'not the one pending');
+      clock.lifted(lift);
+      expect(clock.lift, isNull);
     });
 
     test('a year on, put right before a third day: never believed', () {
@@ -90,11 +130,10 @@ void main() {
 
     test('review 122 #3: opened once a week, the trash goes by the day '
         'two weeks back', () {
-      final clock = TrashClock();
-      for (var week = 0; week <= 5; week++) {
-        clock
-          ..from(later(7 * week))
-          ..lifted();
+      final clock = TrashClock(seen: oct20, saw: [oct20]);
+      for (var week = 1; week <= 6; week++) {
+        clock.from(later(7 * week));
+        if (clock.lift case final lift?) clock.lifted(lift);
       }
       expect(clock.from(later(42)), later(28).subtract(trashRetention));
       expect(clock.seen, later(28));
@@ -107,6 +146,43 @@ void main() {
       expect(clock.deletedOn(back), oct20);
       expect(clock.deletedOn(later(1)), later(1));
       expect(clock.liftFrom, oct20);
+    });
+
+    test('review 130 #5: behind on three different days, the day believed '
+        'moves back to the latest of them, letting go of nothing sooner', () {
+      final clock = TrashClock(seen: later(40), saw: [later(40)]);
+      final held = later(40).subtract(trashRetention);
+      expect(clock.from(later(1)), held);
+      expect(clock.from(later(2)), held);
+      expect(clock.seen, later(40));
+      expect(clock.from(later(3)), later(3).subtract(trashRetention));
+      expect(clock.seen, later(3));
+      expect(clock.deletedOn(later(3)), later(3));
+      expect(clock.liftFrom, later(3));
+    });
+
+    test('review 130 #1, #5: in one run, a day is looked at only a step on '
+        'for each hour the app has run', () {
+      var running = Duration.zero;
+      final clock = TrashClock(
+        seen: oct20,
+        saw: [oct20],
+        running: () => running,
+      );
+      final held = oct20.subtract(trashRetention);
+      expect(clock.from(oct20), held, reason: 'the first look is looked at');
+      running = const Duration(minutes: 1);
+      expect(clock.from(later(3)), held);
+      expect(clock.saw, [oct20], reason: 'not looked at');
+      running = const Duration(hours: 1);
+      expect(clock.from(later(3)), later(3).subtract(trashRetention));
+      running = const Duration(hours: 1, minutes: 1);
+      final ahead = DateTime.utc(2027, 10, 20);
+      expect(clock.from(ahead), later(3).subtract(trashRetention));
+      expect(clock.saw, [oct20, later(3)]);
+      // Started again: the first look of a run is looked at.
+      final again = TrashClock(seen: clock.seen, saw: clock.saw)..from(ahead);
+      expect(again.saw, [oct20, later(3), ahead]);
     });
   });
 
@@ -170,9 +246,8 @@ void main() {
     expect(ledger.trash.all, hasLength(1));
   });
 
-  test('an entry deleted while the clock ran a year ahead, once the clock '
-      'is put right, counts as deleted that day: let go 30 days after it, '
-      'not a year on (review 119)', () {
+  test('review 130 #2: an entry deleted while the clock said a year on '
+      'keeps that day, never moved back however the clock goes', () {
     var now = oct20;
     final ledger = Ledger(
       today: now,
@@ -185,15 +260,11 @@ void main() {
       recurring: const [],
       trash: [Trashed(spend('ahead'), DateTime.utc(2027, 10, 20))],
     );
-    expect(ledger.trash.all.single.on, oct20);
-    for (var day = 1; day <= 30; day++) {
+    for (var day = 1; day <= 60; day++) {
       now = later(day);
       ledger.checkDay();
     }
-    expect(ledger.trash.all, hasLength(1));
-    now = later(31);
-    ledger.checkDay();
-    expect(ledger.trash.all, isEmpty);
+    expect(ledger.trash.all.single.on, DateTime.utc(2027, 10, 20));
   });
 
   test('one deleted on a day far on not yet believed keeps its day: '
@@ -210,7 +281,7 @@ void main() {
       budgets: const [],
       recurring: const [],
       trash: [Trashed(spend('far'), ahead)],
-      trashClock: TrashClock(seen: oct20)..from(ahead),
+      trashClock: TrashClock(seen: oct20, saw: [oct20])..from(ahead),
     );
     expect(ledger.trash.all.single.on, ahead);
     for (var day = 1; day <= 30; day++) {
@@ -256,6 +327,9 @@ void main() {
     test('opened once with the clock a year on, then put right: the '
         'trash is kept, and goes 30 days after the deletion', () async {
       var ledger = await reopen();
+      int days(DateTime day) => day.difference(DateTime.utc(1970)).inDays;
+      // A book just made believes the day it is made.
+      expect(store!.meta(trashSeenKey), days(oct20));
       final cash = ledger.accounts.all.first;
       final entry = Entry(
         id: ledger.newId(),
@@ -278,7 +352,6 @@ void main() {
       now = DateTime.utc(2027, 10, 21);
       ledger = await reopen(ledger);
       expect(ledger.trash.all, hasLength(1));
-      int days(DateTime day) => day.difference(DateTime.utc(1970)).inDays;
       expect(store!.meta(trashSeenKey), days(oct20));
       expect(store!.meta(trashSawKey), 3);
       expect(store!.meta(trashSawDayKey(2)), days(DateTime.utc(2027, 10, 21)));

@@ -307,12 +307,12 @@ final class _Month {
     for (final d in _live.values) {
       if (!left.contains(d.id)) continue;
       final age = real - d.real;
-      // Kept as deleted on a day the clock was on, not believed: kept
-      // longer, opened once a week (never the day believed, review 119).
-      final on = _dayOf(d.real).isBefore(d.on) && !daily
+      // Kept as deleted on a day the clock was on: kept that much longer,
+      // never moved back to an earlier day (review 130 #2).
+      final on = _dayOf(d.real).isBefore(d.on)
           ? d.on.difference(_dayOf(d.real)).inDays
           : 0;
-      if (age > (daily ? 31 + 3 + 2 : 60 + on)) {
+      if (age > (daily ? 31 + 3 + 2 + on : 60 + on)) {
         fail(
           '${d.id} still in the trash $age days after it was deleted: '
           '${_where()}',
