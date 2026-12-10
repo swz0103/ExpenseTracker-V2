@@ -181,6 +181,14 @@ final class FakeBook implements ImportBook {
       if (to?.kind == AccountKind.card && entry.fee > 0) {
         return const CardPaymentFee();
       }
+      // Into an account of another currency, an account added by this
+      // import among them ([opening]), without what it received (review
+      // 131, R131-5).
+      if (to != null &&
+          to.currency != (from?.currency ?? homeCode) &&
+          entry.received == null) {
+        return const MissingReceivedAmount();
+      }
     }
     final issues = entryShapeIssues(entry);
     return issues.isEmpty ? null : issues.first;
