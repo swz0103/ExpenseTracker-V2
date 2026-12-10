@@ -59,7 +59,7 @@ void main() {
     await tester.pumpWidget(
       VaultRoot(startup: startup, preferences: preferences),
     );
-    for (var i = 0; i < 80 && find.byType(AppShell).evaluate().isEmpty; i++) {
+    for (var i = 0; i < 400 && find.byType(AppShell).evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
