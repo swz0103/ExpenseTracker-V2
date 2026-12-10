@@ -31,7 +31,6 @@ import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
 import 'repositories/entry_repository.dart';
 import 'trash_clock.dart';
-import 'trash_redating.dart';
 import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
@@ -135,7 +134,7 @@ final class Ledger extends ChangeNotifier {
        _drafts = DraftRepository(drafts),
        _settings = BookSettingsRepository(broker: broker, autoFixes: autoFixes),
        _day = today,
-       _trashClock = trashClock ?? TrashClock(seen: today, saw: [today]),
+       _trashClock = trashClock ?? TrashClock.byDay(clock ?? () => today),
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(
          rates: rates,
@@ -176,13 +175,7 @@ final class Ledger extends ChangeNotifier {
     if (source != null) {
       _writes = WriteQueue(source, problem: problem, onReloaded: _adopt);
     }
-    _redateTrash();
   }
-
-  /// Keeps the trash's entries as deleted on the days its clock says
-  /// ([redateTrash]).
-  void _redateTrash() =>
-      redateTrash(_trashClock, _trash, keep: _keep, whenKept: _whenKept);
 
   @override
   void dispose() {
@@ -198,24 +191,25 @@ final class Ledger extends ChangeNotifier {
   /// The day the screens last showed.
   DateTime _day;
 
-  /// The day the trash goes by as it lets go of what it keeps: the one
-  /// read with the book last ([_adopt]).
+  /// The trash's count of time, kept with the book: one for as long as
+  /// the book is open, read again or not (review 134 #4).
   TrashClock _trashClock;
 
+  /// How many days more the trash keeps [trashed] (`TrashClock.daysLeft`).
+  int trashDaysLeft(Trashed trashed) => _trashClock.daysLeft(trashed.since);
+
   /// Tells the screens when the day has changed since they last looked,
-  /// as when the app comes back the next morning.
+  /// as when the app comes back the next morning; first, the trash looks
+  /// at the time and lets go of what it no longer keeps (D77, COR-03).
   void checkDay() {
     final now = today;
+    _trashClock.observe();
+    entryCommands.expireTrash();
     if (now == _day) return;
     _day = now;
     // A trade an old book dated later joins the holdings on its day: the
     // stocks of those dated into the new day replayed (review 111, R111-2).
     _holdings.turnDay(_entries, today: now);
-    // What the trash keeps no longer goes, as on opening (D77), by the
-    // day it believes: not a clock set a year on for a moment (COR-03).
-    final from = _trashClock.from(now);
-    _redateTrash();
-    entryCommands.expireTrash(from: from);
     // What was worked out for yesterday, such as the last statement,
     // is worked out again.
     notifyListeners();
@@ -362,10 +356,6 @@ final class Ledger extends ChangeNotifier {
   /// now, so an account is never written without them (D142).
   void _keep(WriteBatch batch) =>
       _writes?.enqueue(batch.withLoans(_accounts.loanOf));
-
-  /// Runs [done] once every change queued so far is kept ([WriteQueue]).
-  void _whenKept(void Function() done) =>
-      _writes == null ? done() : _writes!.whenKept(done);
 
   // What is worked out from the records, and what writes them: built on
   // first use, all on the same repositories and cache.
@@ -536,9 +526,8 @@ final class Ledger extends ChangeNotifier {
     _budgets.replaceWith(fresh._budgets.all);
     _recurring.replaceWith(fresh._recurring.all);
     _trash.replaceWith(fresh._trash.all);
-    // One clock keeps the trash's days with the book: the one just read,
-    // the one before keeping nothing more (review 134 #4).
-    if (!identical(_trashClock, fresh._trashClock)) _trashClock.retire();
+    // The book read again counts on with the same clock
+    // (`keptTrashClock`), or one of its own where its count is another.
     _trashClock = fresh._trashClock;
     _receipts.replaceWith(fresh._receipts);
     _drafts.replaceWith(fresh._drafts);
@@ -561,7 +550,10 @@ final class _LedgerContext implements CommandContext {
   DateTime get today => _ledger.today;
 
   @override
-  DateTime get deletedOn => _ledger._trashClock.deletedOn(_ledger.today);
+  TrashStamp stampTrash() => _ledger._trashClock.stamp();
+
+  @override
+  bool trashLetsGo(TrashStamp? since) => _ledger._trashClock.letsGo(since);
 
   @override
   ValueNotifier<LedgerProblem?> get problem => _ledger.problem;

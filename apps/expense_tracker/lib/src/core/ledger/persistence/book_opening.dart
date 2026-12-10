@@ -14,6 +14,7 @@ import 'record_version.dart';
 import '../repositories/holding_repository.dart'
     show ReadHoldings, readHoldings;
 import 'write_batch.dart' show Collection;
+import '../trash_clock.dart' show TrashClock, TrashCut;
 import 'codec/book_settings_json.dart' show settingShelf;
 
 /// The shelf noting when each record was deleted, by `collection/id`.
@@ -123,17 +124,23 @@ Map<String, List<StoredRow>> shelvesOf(Iterable<StoredRow> rows) {
   return shelves;
 }
 
+/// What has expired as a book opens ([decodeBook]): the entries of the
+/// trash `cut` lets go of, and the notes of deletions kept before
+/// `goneBefore`.
+typedef TrashExpiry = ({TrashCut cut, DateTime goneBefore});
+
 /// Reads the book from its rows by shelf, as this version reads it: each
 /// record decoded, brought up to this version and read; a row that is not
 /// a JSON object, that a later version wrote, or that cannot be read is
 /// set aside instead ([DecodedBook.aside]), and the rest of the book
-/// opens. [trashFrom] is the oldest day the trash keeps an entry put
-/// there; none drops nothing. [entryTail], the last of the entry rows
+/// opens. [expiry] tells what has expired: the entries of the trash
+/// its count of time lets go of ([TrashClock.goneAt]) and the notes of
+/// deletions from before its day; none drops nothing. [entryTail], the last of the entry rows
 /// already decoded elsewhere ([decodeRows], on a second worker as a large
 /// book opens), is taken as it is.
 DecodedBook decodeBook(
   Map<String, List<StoredRow>> shelves, {
-  DateTime? trashFrom,
+  TrashExpiry? expiry,
   DateTime? today,
   DecodedRecords? entryTail,
   Iterable<StoredRow>? entryRows,
@@ -242,15 +249,16 @@ DecodedBook decodeBook(
         order: trashPlaces[t.entry.id],
         letGo: t.letGo,
         spentOn: t.spentOn,
+        since: t.since,
       ),
   ];
-  final expiredIds = [
-    if (trashFrom != null)
+  final expiredIds = {
+    if (expiry != null)
       for (final t in trash)
-        if (t.on.isBefore(trashFrom)) t.entry.id,
-  ];
+        if (TrashClock.goneAt(expiry.cut, t.since)) t.entry.id,
+  };
   final gone = shelves[goneShelf] ?? const <StoredRow>[];
-  final cutoff = trashFrom?.millisecondsSinceEpoch;
+  final cutoff = expiry?.goneBefore.millisecondsSinceEpoch;
   final notes = cutoff == null
       ? const <Object?>[]
       : decodeBodies([for (final row in gone) row.body]).values;
@@ -319,7 +327,7 @@ DecodedBook decodeBook(
     recurring: read(Collection.recurring, (j) => recurringFromJson(j, refs)),
     trash: [
       for (final t in trash.reversed)
-        if (trashFrom == null || !t.on.isBefore(trashFrom)) t,
+        if (!expiredIds.contains(t.entry.id)) t,
     ],
     market: market,
     receipts: {

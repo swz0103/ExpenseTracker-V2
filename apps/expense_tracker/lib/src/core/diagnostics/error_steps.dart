@@ -104,8 +104,9 @@ abstract final class ErrorSteps {
   /// figures, never an amount. Nothing the person sees reads it yet.
   static const journalParity = '分錄比對';
 
-  /// The day the trash goes by (TrashClock, COR-03) could not be kept
-  /// beside the book: it goes by the day kept before, letting go of less.
+  /// The trash's count of time (TrashClock, COR-03) could not be kept
+  /// beside the book: it goes on from the count kept before, letting go
+  /// of less; or the phone's uptime could not be read.
   static const trashExpiry = '最近刪除的保留日';
 
   /// The app's own folder could not be found as it started: nothing can
