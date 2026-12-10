@@ -1,5 +1,5 @@
 import 'package:design/findable.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

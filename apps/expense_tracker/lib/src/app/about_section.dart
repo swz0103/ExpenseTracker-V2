@@ -38,7 +38,7 @@ import '../features/settings/model/update_settings.dart';
 
 import 'package:design/findable.dart';
 
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:design/words/progress_words.dart';
 
 /// 關於: the main card says the version and how it stands against the

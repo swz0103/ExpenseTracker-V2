@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 void main() {
   test('a topic is found by its name or a word, as typed on a phone', () {
