@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// Opening a book of 100,000 entries is done on its worker (D51): the
 /// screen's isolate only spawns it, takes the book back and makes the
@@ -107,32 +108,35 @@ void main() {
     // worker's part of it, as the data source timed it; each figure the
     // median of the clean openings.
     final openings = <_Opening>[];
-    final result = await mediansOf(
-      run: () async {
-        final held = await timeHeld(() async {
-          final ledger = await source.load();
-          expect(ledger.entries.length, count);
-          if (openings.isEmpty) _expectShared(ledger.entries.all);
-        });
-        final (:us, :workerUs, :split) = source.lastOpening!;
-        expect(split, splits, reason: 'half the entries on a second worker');
-        final o = _Opening(us, workerUs!, held.heldUs);
-        openings.add(o);
-        return Held(
-          {
-            'held share': o.held,
-            'outside share': o.outside,
-            'worker ms': o.workerUs / 1000,
-          },
-          held.heldUs,
-          held.load,
-        );
-      },
-      limits: {
-        'held share': heldLimit,
-        'outside share': outsideLimit,
-        'worker ms': workerLimitUs / 1000,
-      },
+    await timingGate(
+      'open_100k',
+      () => mediansOf(
+        run: () async {
+          final held = await timeHeld(() async {
+            final ledger = await source.load();
+            expect(ledger.entries.length, count);
+            if (openings.isEmpty) _expectShared(ledger.entries.all);
+          });
+          final (:us, :workerUs, :split) = source.lastOpening!;
+          expect(split, splits, reason: 'half the entries on a second worker');
+          final o = _Opening(us, workerUs!, held.heldUs);
+          openings.add(o);
+          return Held(
+            {
+              'held share': o.held,
+              'outside share': o.outside,
+              'worker ms': o.workerUs / 1000,
+            },
+            held.heldUs,
+            held.load,
+          );
+        },
+        limits: {
+          'held share': heldLimit,
+          'outside share': outsideLimit,
+          'worker ms': workerLimitUs / 1000,
+        },
+      ),
     );
 
     // As the app opens it: the journal kept, the book sent here as soon
@@ -159,7 +163,6 @@ void main() {
       'with the journal ${keptOpening.us ~/ 1000} ms, worker '
       '${keptOpening.workerUs! ~/ 1000} ms',
     );
-    expectShare(result, 'open_100k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
 

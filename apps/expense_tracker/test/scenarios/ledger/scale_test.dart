@@ -6,6 +6,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/timing_gate.dart';
+
 /// Keeps nothing: the ledger's own work is what is timed.
 final class _Nowhere implements LedgerDataSource {
   @override
@@ -131,89 +133,90 @@ void main() {
   test('ten thousand entries stay quick on every screen', () async {
     final list = entries();
     expect(list, hasLength(count));
-    final timings = <String, int>{};
-    T timed<T>(String name, T Function() work, {required int under}) {
-      final watch = Stopwatch()..start();
-      final result = work();
-      watch.stop();
-      timings[name] = watch.elapsedMilliseconds;
-      expect(
-        watch.elapsedMilliseconds,
-        lessThan(under),
-        reason: '$name took ${watch.elapsedMilliseconds} ms',
-      );
-      return result;
-    }
-
     final months = [
       for (var k = 0; k < 36; k++) DateTime.utc(today.year, today.month - k),
     ];
-
-    // Opening: every trade replayed, every balance ready to ask for.
-    final ledger = timed('open', () => book(list), under: 3000);
-    timed('balances', () {
-      for (final a in ledger.accounts.all) {
-        ledger.balanceService.balance(a.id);
+    // Each step's time against its limit, judged together; over one, the
+    // steps are timed once more on a book opened afresh (R136-3).
+    await timingGate('scale', () async {
+      final timings = <String, Bound>{};
+      T timed<T>(String name, T Function() work, {required int under}) {
+        final watch = Stopwatch()..start();
+        final result = work();
+        watch.stop();
+        timings['$name, ms'] = Bound.under(watch.elapsedMilliseconds, under);
+        return result;
       }
-      return ledger.balanceService.assets;
-    }, under: 2000);
 
-    // 總覽 and 紀錄 for each month, as switching months back three years.
-    timed('switch 36 months', () {
-      for (final m in months) {
-        ledger.entries.inMonth(m.year, m.month);
-        ledger.reportService.expense(m.year, m.month);
-        ledger.reportService.income(m.year, m.month);
-      }
-    }, under: 2000);
+      // Opening: every trade replayed, every balance ready to ask for.
+      final ledger = timed('open', () => book(list), under: 3000);
+      timed('balances', () {
+        for (final a in ledger.accounts.all) {
+          ledger.balanceService.balance(a.id);
+        }
+        return ledger.balanceService.assets;
+      }, under: 2000);
 
-    // 財務報表: a year's categories, merchants and tags, and the net worth
-    // at the end of each month.
-    timed('reports', () {
-      final from = DateTime.utc(today.year - 1, today.month);
-      ledger
-        ..reportService.spendingBetween(from, today)
-        ..reportService.merchantsBetween(from, today)
-        ..reportService.tagsBetween(from, today);
-      for (final m in months.take(12)) {
-        ledger.balanceService.netWorthAt(DateTime.utc(m.year, m.month + 1, 0));
-      }
-    }, under: 4000);
+      // 總覽 and 紀錄 for each month, as switching months back three years.
+      timed('switch 36 months', () {
+        for (final m in months) {
+          ledger.entries.inMonth(m.year, m.month);
+          ledger.reportService.expense(m.year, m.month);
+          ledger.reportService.income(m.year, m.month);
+        }
+      }, under: 2000);
 
-    // The card's statement and what is still unbilled.
-    final card = ledger.account('card');
-    timed('card', () {
-      ledger
-        ..statementService.statementDue(card)
-        ..statementService.unbilled(card)
-        ..statementService.instalmentsOn(card);
-    }, under: 2000);
+      // 財務報表: a year's categories, merchants and tags, and the net worth
+      // at the end of each month.
+      timed('reports', () {
+        final from = DateTime.utc(today.year - 1, today.month);
+        ledger
+          ..reportService.spendingBetween(from, today)
+          ..reportService.merchantsBetween(from, today)
+          ..reportService.tagsBetween(from, today);
+        for (final m in months.take(12)) {
+          ledger.balanceService.netWorthAt(
+            DateTime.utc(m.year, m.month + 1, 0),
+          );
+        }
+      }, under: 4000);
 
-    timed('search', () => ledger.entryQueryService.search('午餐'), under: 2000);
+      // The card's statement and what is still unbilled.
+      final card = ledger.account('card');
+      timed('card', () {
+        ledger
+          ..statementService.statementDue(card)
+          ..statementService.unbilled(card)
+          ..statementService.instalmentsOn(card);
+      }, under: 2000);
 
-    // One entry saved, then the month it is in, the balances and the
-    // card shown again: the work redone for one change.
-    timed('save one and show it', () {
-      ledger.entryCommands.add(
-        Entry(
-          id: 'new',
-          date: today,
-          type: EntryType.expense,
-          amount: 120,
-          account: 'card',
-          category: '飲食',
-        ),
+      timed('search', () => ledger.entryQueryService.search('午餐'), under: 2000);
+
+      // One entry saved, then the month it is in, the balances and the
+      // card shown again: the work redone for one change.
+      timed('save one and show it', () {
+        ledger.entryCommands.add(
+          Entry(
+            id: 'new',
+            date: today,
+            type: EntryType.expense,
+            amount: 120,
+            account: 'card',
+            category: '飲食',
+          ),
+        );
+        ledger
+          ..entries.inMonth(today.year, today.month)
+          ..reportService.expense(today.year, today.month)
+          ..balanceService.balance('card')
+          ..statementService.statementDue(card);
+      }, under: 2000);
+      await ledger.settled;
+
+      debugPrint(
+        '一萬筆：${[for (final MapEntry(:key, :value) in timings.entries) '$key ${value.value}'].join('、')}',
       );
-      ledger
-        ..entries.inMonth(today.year, today.month)
-        ..reportService.expense(today.year, today.month)
-        ..balanceService.balance('card')
-        ..statementService.statementDue(card);
-    }, under: 2000);
-    await ledger.settled;
-
-    debugPrint(
-      '一萬筆：${[for (final MapEntry(:key, :value) in timings.entries) '$key $value ms'].join('、')}',
-    );
+      return Bounded(timings);
+    });
   });
 }

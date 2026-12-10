@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/core/ledger/repositories/book_settings_repos
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart' show gateTries;
+import '../support/timing_gate.dart';
 
 /// 看過了 on the auto-fixed heading of 待檢查紀錄 marks every fix of the
 /// last 30 days not seen yet, which just after the upgrade is every fix
@@ -17,7 +18,7 @@ import '../support/held.dart' show gateTries;
 /// gated, the least of [gateTries] runs, well under a second.
 void main() {
   test('20,000 fixes are marked seen, and written so, in well under a '
-      'second each', () {
+      'second each', () async {
     final kept = [
       for (var i = 0; i < 20000; i++)
         AutoFix(
@@ -29,20 +30,24 @@ void main() {
         ),
     ];
     final body = autoFixesBody(kept);
-    var marking = const Duration(days: 1);
-    var writing = const Duration(days: 1);
-    for (var t = 0; t < gateTries; t++) {
-      final settings = BookSettingsRepository(autoFixes: kept);
-      final watch = Stopwatch()..start();
-      final marked = settings.markSeen(kept);
-      if (watch.elapsed < marking) marking = watch.elapsed;
-      expect(marked, hasLength(kept.length));
-      watch.reset();
-      final written = autoFixesSeenBody(body, marked);
-      if (watch.elapsed < writing) writing = watch.elapsed;
-      expect(autoFixesKept(written).every((f) => f.seen), isTrue);
-    }
-    expect(marking, lessThan(const Duration(milliseconds: 500)));
-    expect(writing, lessThan(const Duration(milliseconds: 500)));
+    await timingGate('seen_fixes', () async {
+      var marking = const Duration(days: 1);
+      var writing = const Duration(days: 1);
+      for (var t = 0; t < gateTries; t++) {
+        final settings = BookSettingsRepository(autoFixes: kept);
+        final watch = Stopwatch()..start();
+        final marked = settings.markSeen(kept);
+        if (watch.elapsed < marking) marking = watch.elapsed;
+        expect(marked, hasLength(kept.length));
+        watch.reset();
+        final written = autoFixesSeenBody(body, marked);
+        if (watch.elapsed < writing) writing = watch.elapsed;
+        expect(autoFixesKept(written).every((f) => f.seen), isTrue);
+      }
+      return Bounded({
+        'marking, ms': Bound.under(marking.inMicroseconds / 1000, 500),
+        'writing, ms': Bound.under(writing.inMicroseconds / 1000, 500),
+      });
+    });
   });
 }

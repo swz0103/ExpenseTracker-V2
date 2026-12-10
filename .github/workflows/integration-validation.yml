@@ -217,7 +217,7 @@ jobs:
       - name: Keep the timing gates' figures
         # What each timing gate measured (tooling/run-host-checks.ps1),
         # kept whether they passed or not: a gate over its limit twice in
-        # a row fails the run, one over it once is listed as flaky, and
+        # a row fails the run, one over it once says OVER ITS LIMIT ONCE, and
         # the figures tell a slowdown from a busy runner (audit TST-01).
         # v7.0.2.
         if: always()

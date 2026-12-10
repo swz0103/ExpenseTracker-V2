@@ -18,6 +18,7 @@ import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/trade_book.dart';
 
 /// What a save costs the screens that read right after it, and what a
@@ -295,61 +296,6 @@ void main() {
     leastTurn();
     expect(ReviewList.of(flaggedLarge).count, _flaggedRecords);
     leastFlagged();
-    final result = await mediansOf(
-      run: () async {
-        final held = await timeHeld(() async {
-          final big = least(large);
-          final few = least(small);
-          final turned = leastTurn();
-          final flagged = leastFlagged();
-          if (bench) {
-            // ignore: avoid_print
-            print('review, 10k listed: 100k $flagged (µs)');
-            // ignore: avoid_print
-            print(
-              'day turn: ${turned.turn}, whole replay ${turned.whole} (µs)',
-            );
-            // ignore: avoid_print
-            print('100k $big; 3.6k $few (µs)');
-            // ignore: avoid_print
-            print(
-              'rate: 100k ${leastRate(fewLarge)}, '
-              '3.6k ${leastRate(fewSmall)} (µs)',
-            );
-          }
-          return {
-            for (final key in [
-              'balance',
-              'netWorth',
-              'usual',
-              'recurring',
-              'review',
-              'plan',
-            ])
-              key: big[key]! / max(1, few[key]!),
-            'trade': big['trade']! / max(1, big['whole']!),
-            'compare': big['compare']! / max(1, big['raw']!),
-            'rate': leastRate(fewLarge) / max(1, leastRate(fewSmall)),
-            'dayTurn': turned.turn / max(1, turned.whole),
-            'flagged': flagged / max(1, few['review']!),
-          };
-        });
-        return Held(held.result, held.heldUs, held.load);
-      },
-      limits: const {
-        'balance': _balanceMost,
-        'netWorth': _worthMost,
-        'trade': _tradeMost,
-        'usual': _usualMost,
-        'compare': _compareMost,
-        'rate': _rateMost,
-        'recurring': _recurringMost,
-        'dayTurn': _dayTurnMost,
-        'review': _reviewMost,
-        'flagged': _flaggedMost,
-        'plan': _planMost,
-      },
-    );
     // Over a limit: a save rebuilt the account's running balance, a
     // trade replayed every stock, `usual()` grew with the book, the
     // rate read every entry, 比較 summed every entry of its spans, the
@@ -357,7 +303,64 @@ void main() {
     // day's turn replayed every holding, what falls due grew with the
     // book, 更多's count mapped every entry again, or built the list of
     // records listed again for a save of another.
-    expectShare(result, 'after a save, 100k against 3.6k');
+    await timingGate(
+      'after a save, 100k against 3.6k',
+      () => mediansOf(
+        run: () async {
+          final held = await timeHeld(() async {
+            final big = least(large);
+            final few = least(small);
+            final turned = leastTurn();
+            final flagged = leastFlagged();
+            if (bench) {
+              // ignore: avoid_print
+              print('review, 10k listed: 100k $flagged (µs)');
+              // ignore: avoid_print
+              print(
+                'day turn: ${turned.turn}, whole replay ${turned.whole} (µs)',
+              );
+              // ignore: avoid_print
+              print('100k $big; 3.6k $few (µs)');
+              // ignore: avoid_print
+              print(
+                'rate: 100k ${leastRate(fewLarge)}, '
+                '3.6k ${leastRate(fewSmall)} (µs)',
+              );
+            }
+            return {
+              for (final key in [
+                'balance',
+                'netWorth',
+                'usual',
+                'recurring',
+                'review',
+                'plan',
+              ])
+                key: big[key]! / max(1, few[key]!),
+              'trade': big['trade']! / max(1, big['whole']!),
+              'compare': big['compare']! / max(1, big['raw']!),
+              'rate': leastRate(fewLarge) / max(1, leastRate(fewSmall)),
+              'dayTurn': turned.turn / max(1, turned.whole),
+              'flagged': flagged / max(1, few['review']!),
+            };
+          });
+          return Held(held.result, held.heldUs, held.load);
+        },
+        limits: const {
+          'balance': _balanceMost,
+          'netWorth': _worthMost,
+          'trade': _tradeMost,
+          'usual': _usualMost,
+          'compare': _compareMost,
+          'rate': _rateMost,
+          'recurring': _recurringMost,
+          'dayTurn': _dayTurnMost,
+          'review': _reviewMost,
+          'flagged': _flaggedMost,
+          'plan': _planMost,
+        },
+      ),
+    );
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
 

@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../baseline/baseline_ledger.dart';
 import '../core/ledger/journal/posted_book.dart';
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 void main() {
   final today = day(2026, 10, 4);
@@ -82,19 +83,21 @@ void main() {
     // run on CI held 113 ms, the next four 68–75).
     await run(sliced: true);
     await run(sliced: false);
-    pausesTaken = 0;
-    final result = await shareOf(
-      apart: () => run(sliced: true),
-      whole: () => run(sliced: false),
-      limit: limit,
-      apartMostUs: heldMs * 1000,
-    );
-    // ignore: avoid_print
-    print(
-      'parity_held: $pausesTaken pauses taken in ${result.pairs.length} '
-      'sliced checks',
-    );
-    expect(pausesTaken, greaterThan(result.pairs.length));
-    expectShare(result, 'parity_held');
+    await timingGate('parity_held', () async {
+      pausesTaken = 0;
+      final result = await shareOf(
+        apart: () => run(sliced: true),
+        whole: () => run(sliced: false),
+        limit: limit,
+        apartMostUs: heldMs * 1000,
+      );
+      // ignore: avoid_print
+      print(
+        'parity_held: $pausesTaken pauses taken in ${result.pairs.length} '
+        'sliced checks',
+      );
+      expect(pausesTaken, greaterThan(result.pairs.length));
+      return result;
+    });
   }, timeout: const Timeout(Duration(minutes: 15)));
 }
