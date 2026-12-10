@@ -23,6 +23,13 @@ import '../../../core/widgets/shown_amounts.dart';
 /// with its name and amount on it; a tap opens that part's amount. With
 /// large text a part to a row, as wide as the bar: a narrow share has no
 /// room for a figure at that size, and a figure is never cut (review 128).
+///
+/// Unlike [OneLine], it measures at the standard sizes too: to choose
+/// between the bar and a row each, each part's figure is laid out once
+/// ([wordsWidth]) on every build, as a [FigureFit] of cards does. It
+/// stands only in 記一筆's split, of two to five parts, which a save on
+/// 紀錄 does not build (test/perf/save_frame_gate_test.dart), so the cost
+/// is a handful of short words a build; not cached (review 132, LOW-2).
 class AllocationBar extends StatelessWidget {
   const AllocationBar({super.key, required this.parts, required this.onTap});
 
