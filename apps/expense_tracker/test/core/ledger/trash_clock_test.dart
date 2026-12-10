@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/trash_clock_kept.dart';
 import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
+import 'package:expense_tracker/src/core/time/uptime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
@@ -22,8 +23,7 @@ void main() {
       final clock = TrashClock(
         seen: oct20,
         saw: [oct20],
-        keep: (seen, saw, liftFrom, liftTo) =>
-            kept.add((seen, '$saw', liftFrom, liftTo)),
+        keep: (c) => kept.add((c.seen, '${c.saw}', c.liftFrom, c.liftTo)),
       );
       expect(clock.from(oct20), oct20.subtract(trashRetention));
       expect(kept, isEmpty, reason: 'nothing changed');
@@ -46,6 +46,73 @@ void main() {
       expect(clock.from(later(5)), later(5).subtract(trashRetention));
       expect(clock.lift, isNull);
       expect(clock.liftFrom, later(4));
+    });
+
+    test('review 134 #2: the day believed moved back, then on a step at a '
+        'time: what was deleted meanwhile is lifted with it, not let go '
+        'by the day it was kept as deleted on', () {
+      var running = Duration.zero;
+      final clock = TrashClock(
+        seen: later(100),
+        saw: [later(100)],
+        running: () => (boot: 1, up: running),
+      );
+      // Behind on three different days: the day believed moves back.
+      for (final day in [0, 1, 2]) {
+        running += const Duration(days: 1);
+        clock.from(later(day));
+      }
+      expect(clock.seen, later(2));
+      var on = clock.deletedOn(later(2));
+      expect(on, later(2));
+      // Then on three days at a time, back up to the day it was: the
+      // entry is let go by none of them (as `redateTrash` moves it).
+      for (var day = 5; day <= 101; day += 3) {
+        running += TrashClock.pace;
+        expect(on.isBefore(clock.from(later(day))), isFalse, reason: '$day');
+        if (clock.lift case final lift?) {
+          if (!on.isBefore(lift.from) && on.isBefore(lift.to)) on = lift.to;
+          clock.lifted(lift);
+        }
+      }
+      expect(clock.seen, later(101));
+      expect(on, later(101));
+      // The days then go on as time passes: what was deleted goes no
+      // sooner than 30 days after (and once the clock moved back 30 days
+      // ago, nothing more is lifted).
+      int? gone;
+      for (var day = 102; gone == null && day < 200; day++) {
+        running += const Duration(days: 1);
+        if (on.isBefore(clock.from(later(day)))) gone = day;
+        if (clock.lift case final lift?) {
+          if (!on.isBefore(lift.from) && on.isBefore(lift.to)) on = lift.to;
+          clock.lifted(lift);
+        }
+      }
+      expect(gone, inInclusiveRange(132, 170));
+      expect(clock.carry, isNull);
+    });
+
+    test('review 134 #2: the day turning as time passes, after the day '
+        'believed moved back, lifts nothing', () {
+      var running = Duration.zero;
+      final clock = TrashClock(
+        seen: later(10),
+        saw: [later(10)],
+        running: () => (boot: 1, up: running),
+      );
+      for (final day in [0, 1, 2]) {
+        running += const Duration(hours: 1);
+        clock.from(later(day));
+      }
+      expect(clock.seen, later(2));
+      expect(clock.carry, isNotNull);
+      for (var day = 3; day < 40; day++) {
+        running += const Duration(days: 1);
+        clock.from(later(day));
+        expect(clock.lift, isNull, reason: '$day');
+      }
+      expect(clock.carry, isNull, reason: '30 days after');
     });
 
     test('before any day is believed nothing is let go; then the '
@@ -161,16 +228,23 @@ void main() {
       expect(clock.liftFrom, later(3));
     });
 
-    test('review 130 #1, #5: in one run, a day is looked at only a step on '
-        'for each hour the app has run', () {
+    test('review 130 #1, #5, review 134 #1: a day is looked at only a step '
+        'on for each hour passed, over openings, until the phone starts '
+        'again', () {
       var running = Duration.zero;
-      final clock = TrashClock(
-        seen: oct20,
-        saw: [oct20],
-        running: () => running,
+      var boot = 1;
+      PaceMark? kept;
+      TrashClock open(DateTime? seen, List<DateTime> saw) => TrashClock(
+        seen: seen,
+        saw: saw,
+        mark: kept,
+        running: () => (boot: boot, up: running),
+        keep: (c) => kept = c.mark,
       );
+      final clock = open(oct20, [oct20]);
       final held = oct20.subtract(trashRetention);
       expect(clock.from(oct20), held, reason: 'the first look is looked at');
+      expect(kept, (day: oct20, boot: 1, at: Duration.zero));
       running = const Duration(minutes: 1);
       expect(clock.from(later(3)), held);
       expect(clock.saw, [oct20], reason: 'not looked at');
@@ -180,9 +254,30 @@ void main() {
       final ahead = DateTime.utc(2027, 10, 20);
       expect(clock.from(ahead), later(3).subtract(trashRetention));
       expect(clock.saw, [oct20, later(3)]);
-      // Started again: the first look of a run is looked at.
-      final again = TrashClock(seen: clock.seen, saw: clock.saw)..from(ahead);
-      expect(again.saw, [oct20, later(3), ahead]);
+      // Opened again (unlocked, or the app started again): the mark kept
+      // holds.
+      var again = open(clock.seen, clock.saw)..from(ahead);
+      expect(again.saw, [oct20, later(3)]);
+      // The same day looked at again keeps when it was first: the day
+      // turning an hour after that is looked at.
+      running = const Duration(hours: 1, minutes: 59);
+      again.from(later(3));
+      running = const Duration(hours: 2);
+      again.from(later(4));
+      expect(again.saw, [oct20, later(3), later(4)]);
+      // The phone started again: no time can be told, the first look is
+      // looked at, and a year on still waits for three different days.
+      boot = 2;
+      running = const Duration(minutes: 5);
+      again = open(again.seen, again.saw)..from(ahead);
+      expect(again.saw, [oct20, later(3), later(4), ahead]);
+      expect(again.seen, later(4));
+      // An uptime less than the mark's is a start of the phone too.
+      running = const Duration(minutes: 1);
+      final next = ahead.add(const Duration(days: 1));
+      again = open(again.seen, again.saw)..from(next);
+      expect(again.saw.last, next);
+      expect(again.seen, later(4));
     });
   });
 
@@ -295,6 +390,7 @@ void main() {
   });
 
   group('kept with the book', () {
+    int days(DateTime day) => day.difference(DateTime.utc(1970)).inDays;
     late Directory directory;
     late File file;
     final key = StorageKey.random();
@@ -324,10 +420,47 @@ void main() {
       directory.deleteSync(recursive: true);
     });
 
+    test('review 134 #1: the pace is kept with the book, so unlocking '
+        'again a year on, three times within minutes, lets nothing go; '
+        'only a start of the phone lets a first look be looked at', () async {
+      final opened = EncryptedDatabase.open(file, key);
+      store = opened;
+      opened.write((w) => markTrashStarted(w, oct20), counts: false);
+      var up = const Duration(hours: 100);
+      var boot = 'boot-7';
+      AppUptime.use(() async => (boot: boot, up: up));
+      addTearDown(AppUptime.reset);
+      Future<TrashClock> unlock() => keptTrashClock(opened, (then) async {
+        await then();
+      });
+      var clock = await unlock();
+      clock.from(oct20);
+      await pumpEventQueue();
+      expect(opened.meta(trashMarkKey), days(oct20));
+      expect(opened.meta(trashMarkBootKey), bootNumber('boot-7'));
+      // The uptime read, and the stopwatch since.
+      final at = up.inMilliseconds;
+      expect(opened.meta(trashMarkAtKey), inInclusiveRange(at, at + 5000));
+      for (final on in [365, 366, 367]) {
+        up += const Duration(minutes: 2);
+        clock = await unlock();
+        expect(clock.from(later(on)), oct20.subtract(trashRetention));
+        await pumpEventQueue();
+      }
+      expect((await unlock()).saw, [oct20]);
+      // The phone started again: the first look is looked at, a year on
+      // still not believed on one day.
+      boot = 'boot-8';
+      up = const Duration(minutes: 3);
+      clock = await unlock();
+      expect(clock.from(later(365)), oct20.subtract(trashRetention));
+      await pumpEventQueue();
+      expect((await unlock()).saw, [oct20, later(365)]);
+    });
+
     test('opened once with the clock a year on, then put right: the '
         'trash is kept, and goes 30 days after the deletion', () async {
       var ledger = await reopen();
-      int days(DateTime day) => day.difference(DateTime.utc(1970)).inDays;
       // A book just made believes the day it is made.
       expect(store!.meta(trashSeenKey), days(oct20));
       final cash = ledger.accounts.all.first;
