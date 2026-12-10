@@ -28,6 +28,7 @@ import 'package:design/haptics.dart';
 import 'package:design/recovery_code.dart';
 
 import 'src/core/platform/sensitive_clipboard.dart';
+import 'src/core/time/uptime.dart';
 
 /// The production entry: the encrypted ledger only. The web preview starts
 /// from `main_preview.dart`. Every wait before the first screen is
@@ -52,6 +53,9 @@ Future<void> main() async {
   copyRecoveryCode = SensitiveClipboard.copy;
   if (Platform.isAndroid) {
     SensitiveClipboard.platformCopy = androidCopySensitive;
+    // The trash's days are paced by the phone's uptime, which closing the
+    // app does not reset (review 134 #1).
+    AppUptime.use(androidUptime);
   }
   await _start();
 }

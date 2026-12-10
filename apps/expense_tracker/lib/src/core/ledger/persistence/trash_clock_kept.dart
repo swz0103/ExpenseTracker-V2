@@ -1,10 +1,11 @@
-import 'dart:async' show FutureOr;
+import 'dart:async' show FutureOr, unawaited;
 
 import 'package:core/time/clock.dart';
 import 'package:storage/storage.dart' show EncryptedDatabase, RowWriter;
 
 import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
+import '../../time/uptime.dart';
 import '../trash_clock.dart';
 
 /// Where the book keeps its [TrashClock] beside the records: the latest
@@ -25,6 +26,18 @@ const trashLiftKey = 'trashLift';
 /// The day of [TrashClock.liftTo], or -1 when there is none.
 const trashLiftToKey = 'trashLiftTo';
 
+/// The [TrashClock.mark] (review 134 #1): its day (-1 when there is
+/// none), the start of the phone it was made in ([bootNumber]) and the
+/// uptime then, in milliseconds.
+const trashMarkKey = 'trashMark';
+const trashMarkBootKey = 'trashMarkBoot';
+const trashMarkAtKey = 'trashMarkAt';
+
+/// The [TrashClock.carry] (review 134 #2), as the mark is kept.
+const trashCarryKey = 'trashCarry';
+const trashCarryBootKey = 'trashCarryBoot';
+const trashCarryAtKey = 'trashCarryAt';
+
 /// The key of the [i]th day of [TrashClock.saw].
 String trashSawDayKey(int i) => 'trashSaw$i';
 
@@ -34,6 +47,12 @@ final trashClockKeys = [
   trashSawKey,
   trashLiftKey,
   trashLiftToKey,
+  trashMarkKey,
+  trashMarkBootKey,
+  trashMarkAtKey,
+  trashCarryKey,
+  trashCarryBootKey,
+  trashCarryAtKey,
   for (var i = 0; i < TrashClock.window; i++) trashSawDayKey(i),
 ];
 
@@ -49,20 +68,32 @@ void markTrashStarted(RowWriter writer, DateTime today) {
     ..setMeta(trashSawDayKey(0), day);
 }
 
+/// A number for the name of a start of the phone, as the book keeps it:
+/// the same each time for the same name, below 2^30.
+int bootNumber(String boot) {
+  var n = 0;
+  for (final unit in boot.codeUnits) {
+    n = (n * 31 + unit) % 1000000007;
+  }
+  return n;
+}
+
 /// The [TrashClock] [store] keeps, which keeps itself there as it moves
-/// on, through [whenQuiet] (no write meanwhile on a worker), its run of
-/// the app timed from now: by a stopwatch, which no setting of the
-/// phone's clock moves, when [clock] is the phone's; by [clock] itself
-/// when it is one standing in for it (a test's, moved only when told). Kept best effort: one not kept leaves the
-/// trash going by the day kept before, or lifting again what it lifted
-/// (`Ledger` notes a lift made only once its entries are kept, and keeps
-/// entries moved back only once the day they wait from is kept): it lets
-/// go of less, never more (review 130 #8).
-TrashClock keptTrashClock(
+/// on, through [whenQuiet] (no write meanwhile on a worker). The time no
+/// setting moves it goes by is the phone's uptime ([AppUptime], read
+/// again now) when [clock] is the phone's; [clock] itself when it is one
+/// standing in for it (a test's, moved only when told; set back, it
+/// counts as the phone started again). Kept best effort: one not kept
+/// leaves the trash going by the day kept before, or lifting again what
+/// it lifted (`Ledger` notes a lift made only once its entries are kept,
+/// and keeps entries moved back only once the day they wait from is
+/// kept): it lets go of less, never more (review 130 #8). A mark not kept
+/// leaves the one before, from which less time looks to have passed.
+Future<TrashClock> keptTrashClock(
   EncryptedDatabase store,
   Future<void> Function(FutureOr<void> Function() then) whenQuiet, [
   Clock clock = const SystemClock(),
-]) {
+]) async {
   DateTime? day(String key) => switch (store.meta(key)) {
     final days? when days >= 0 => DateTime.utc(1970).add(Duration(days: days)),
     _ => null,
@@ -70,18 +101,55 @@ TrashClock keptTrashClock(
   int days(DateTime day) => day.difference(DateTime.utc(1970)).inDays;
   int orNone(DateTime? day) => day == null ? -1 : days(day);
   final count = (store.meta(trashSawKey) ?? 0).clamp(0, TrashClock.window);
-  final watch = Stopwatch()..start();
-  final start = clock.now().value;
-  final running = clock is SystemClock
-      ? () => watch.elapsed
-      : () => clock.now().value.difference(start);
+  final RunTime Function() running;
+  if (clock is SystemClock) {
+    await AppUptime.read();
+    running = () {
+      final now = AppUptime.now();
+      return (boot: bootNumber(now.boot), up: now.up);
+    };
+  } else {
+    final epoch = DateTime.utc(1970);
+    running = () => (boot: 0, up: clock.now().value.difference(epoch));
+  }
+  PaceMark? kept(String dayKey, String bootKey, String atKey) =>
+      switch ((day(dayKey), store.meta(bootKey), store.meta(atKey))) {
+        // Exception to the motion scale: a kept reading of the phone's clock,
+        // not a movement.
+        (final d?, final b?, final at?) => (
+          day: d,
+          boot: b,
+          at: Duration(milliseconds: at),
+        ),
+        _ => null,
+      };
+  void keepMark(RowWriter w, PaceMark? mark, List<String> keys) {
+    w
+      ..setMeta(keys[0], orNone(mark?.day))
+      ..setMeta(keys[1], mark?.boot ?? -1)
+      ..setMeta(keys[2], mark?.at.inMilliseconds ?? -1);
+  }
+
+  const markKeys = [trashMarkKey, trashMarkBootKey, trashMarkAtKey];
+  const carryKeys = [trashCarryKey, trashCarryBootKey, trashCarryAtKey];
   return TrashClock(
     seen: day(trashSeenKey),
     saw: [for (var i = 0; i < count; i++) ?day(trashSawDayKey(i))],
     liftFrom: day(trashLiftKey),
     liftTo: day(trashLiftToKey),
     running: running,
-    keep: (seen, saw, liftFrom, liftTo) =>
+    mark: kept(markKeys[0], markKeys[1], markKeys[2]),
+    carry: kept(carryKeys[0], carryKeys[1], carryKeys[2]),
+    keep: (clock) {
+      final (seen, saw, liftFrom, liftTo, mark, carry) = (
+        clock.seen,
+        clock.saw,
+        clock.liftFrom,
+        clock.liftTo,
+        clock.mark,
+        clock.carry,
+      );
+      unawaited(
         whenQuiet(
           () => store.write((w) {
             w.setMeta(trashSeenKey, orNone(seen));
@@ -91,9 +159,13 @@ TrashClock keptTrashClock(
             for (final (i, d) in saw.indexed) {
               w.setMeta(trashSawDayKey(i), days(d));
             }
+            keepMark(w, mark, markKeys);
+            keepMark(w, carry, carryKeys);
           }, counts: false),
         ).catchError((Object error, StackTrace stack) {
           ErrorLog.instance.record(ErrorSteps.trashExpiry, error, stack);
         }),
+      );
+    },
   );
 }
