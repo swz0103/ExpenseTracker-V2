@@ -88,6 +88,13 @@ void main() {
       expect(percentOf(0, 8), '0.0%');
       expect(percentOf(5, 0), '0%');
     });
+    test('its size alone, for words that say the direction (R136-1)', () {
+      expect(percentSize(-800, 100000), '0.8%');
+      expect(percentSize(800, 100000), '0.8%');
+      expect(percentSize(-1, 8), '12.5%');
+      expect(percentSize(0, 8), '0.0%');
+      expect(percentSize(-5, 0), '0%');
+    });
     test('a ratio held as a double', () {
       expect(ratioPercent(0.125), '+12.5%');
       expect(ratioPercent(-0.04), '-4.0%');

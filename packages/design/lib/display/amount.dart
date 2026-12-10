@@ -184,6 +184,12 @@ String tenthsPercent(int tenths, {bool sign = false}) =>
 String percentOf(int part, int whole) =>
     whole == 0 ? '0%' : tenthsPercent(percentTenths(part, whole), sign: true);
 
+/// [part] of [whole] as a percentage with one decimal and no sign, its
+/// size alone: `0.8%` for a fall of 800 in 100,000 as for a rise, for a
+/// line whose words say the direction (R136-1); `0%` when [whole] is 0.
+String percentSize(int part, int whole) =>
+    whole == 0 ? '0%' : tenthsPercent(percentTenths(part.abs(), whole).abs());
+
 /// A ratio held as a double (0.125 for 12.5%) as a signed percentage
 /// with one decimal: `+12.5%`.
 String ratioPercent(double ratio) =>

@@ -1,4 +1,7 @@
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/market_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +42,35 @@ void main() {
     semantics.dispose();
   });
 
+  // R136-1: a fall once read 當日跌 +0.8%, the sign against the word. One
+  // holding of 1,000 shares at 1,000 moved 8 a share: 8,000 of the
+  // 1,008,000 (a fall) or 992,000 (a rise) it was worth, 0.8% either way.
+  for (final (move, words) in [
+    (-8.0, '當日跌 0.8%'),
+    (8.0, '當日漲 0.8%'),
+    (0.0, '當日 0.0%'),
+  ]) {
+    testWidgets('R136-1: a move of $move a share reads 「$words」, on screen '
+        'and to a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _showMarket(tester, _oneHolding(move));
+      expect(find.text(words), findsOneWidget);
+      expect(find.textContaining('%'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'當日\S* [+−-]')), findsNothing);
+      // The card is read as one: its line says the same words.
+      final said = [
+        for (final node
+            in find.semantics
+                .byPredicate((n) => n.label.contains('當日損益'))
+                .evaluate())
+          node.label,
+      ];
+      expect(said, hasLength(1));
+      expect(said.single.split('\n'), contains(words), reason: said.single);
+      semantics.dispose();
+    });
+  }
+
   testWidgets('UX-09: with amounts hidden the move is dots alone', (
     tester,
   ) async {
@@ -47,4 +79,42 @@ void main() {
     expect(find.textContaining(RegExp(r'^[▲▼] ')), findsNothing);
     expect(find.byType(Scaffold), findsWidgets);
   });
+}
+
+/// A book holding 1,000 shares of 2330 at 1,000, its last close [move]
+/// a share from the one before.
+Ledger _oneHolding(double move) => Ledger(
+  today: DateTime.utc(2026, 10, 20),
+  accounts: const [],
+  categories: [],
+  entries: const [],
+  holdings: const [
+    Holding('2330', '台積電', shares: 1000, price: 1000, cost: 900000, change: 0),
+  ],
+  budgets: const [],
+  recurring: const [],
+  moves: {'2330': move},
+  quotedOn: DateTime.utc(2026, 10, 17),
+);
+
+Future<void> _showMarket(WidgetTester tester, Ledger ledger) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: appTheme(),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: MarketSection(
+            ledger: ledger,
+            nav: Nav(
+              open: (_) {},
+              back: () {},
+              compose: ({type = EntryType.expense, entry, draft}) async {},
+              showEntry: (_) {},
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }

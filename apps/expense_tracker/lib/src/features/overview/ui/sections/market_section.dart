@@ -92,7 +92,7 @@ class _MarketSectionState extends State<MarketSection> {
             value: ledger.orDots(marketMove(change)),
             spokenValue: ledger.spoken(change, sense: AmountSense.market),
             valueColor: tone,
-            sub: marketDayMove(change, percentOf(change.abs(), before)),
+            sub: marketDayMove(change, before),
           ),
         FigureCard(
           icon: Glyph.briefcase,
