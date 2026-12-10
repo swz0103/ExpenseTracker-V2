@@ -114,11 +114,11 @@ Future<TrashClock> keptTrashClock(
   }
   PaceMark? kept(String dayKey, String bootKey, String atKey) =>
       switch ((day(dayKey), store.meta(bootKey), store.meta(atKey))) {
-        // Exception to the motion scale: a kept reading of the phone's clock,
-        // not a movement.
         (final d?, final b?, final at?) => (
           day: d,
           boot: b,
+          // Exception to the motion scale: a kept reading of the phone's
+          // clock, not a movement.
           at: Duration(milliseconds: at),
         ),
         _ => null,
