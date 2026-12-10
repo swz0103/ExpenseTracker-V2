@@ -46,7 +46,30 @@ final class LedgerVault {
     this.now = DateTime.now,
     this.noteFailed,
     this.stagingPageLimit,
+    this.bookMeta = const [],
   });
+
+  /// The keys of what the app keeps beside the records (its meta) that
+  /// go on with the book when it is made again from its records
+  /// ([salvage]) or sealed with new keys ([resetKeys]), as its history
+  /// ([BookLineage]) does: the trash's clock (review 130 #7). Not carried
+  /// by a backup.
+  final List<String> bookMeta;
+
+  /// [BookLineage] and [bookMeta] as [store] keeps them, those it has.
+  Map<String, int> _goingOn(EncryptedDatabase store) => {
+    for (final key in [BookLineage.key, ...bookMeta]) key: ?store.meta(key),
+  };
+
+  /// Keeps [meta] ([_goingOn]) in [staging].
+  static void _keepGoingOn(EncryptedDatabase staging, Map<String, int> meta) {
+    if (meta.isEmpty) return;
+    staging.write((w) {
+      for (final MapEntry(:key, :value) in meta.entries) {
+        w.setMeta(key, value);
+      }
+    }, counts: false);
+  }
 
   final Directory directory;
   final KeyringCodec codec;
@@ -396,13 +419,9 @@ final class LedgerVault {
           counts: false,
         );
       }
-      // The same book going on: the same history ([BookLineage]).
-      if (open.store.meta(BookLineage.key) case final lineage?) {
-        staging.write(
-          (w) => w.setMeta(BookLineage.key, lineage),
-          counts: false,
-        );
-      }
+      // The same book going on: the same history ([BookLineage]), and
+      // the same trash clock ([bookMeta]).
+      _keepGoingOn(staging, _goingOn(open.store));
       // The revision goes on from the ledger's, one further: the book is
       // the same, but under new keys, so every backup and delivery of it
       // as it stood (sealed with the old keys) is behind it and a new one
@@ -612,9 +631,17 @@ final class LedgerVault {
     var placing = false;
     try {
       final (List<RowChange>, int?, int) kept;
+      var goingOn = const <String, int>{};
       try {
         final old = _openStore(databaseFile, keys);
         try {
+          // Best effort: meta that cannot be read starts afresh, as a
+          // book restored does (review 130 #7).
+          try {
+            goingOn = _goingOn(old);
+          } on Object {
+            goingOn = const {};
+          }
           kept = await old.readApart(_keptOf);
         } finally {
           old.close();
@@ -636,6 +663,8 @@ final class LedgerVault {
               counts: false,
             );
           }
+          // The same book: the same history, the same trash clock.
+          _keepGoingOn(staging, goingOn);
           // The same book under the same keys: it stands at the revision it
           // had, so its backups and deliveries still match it (review 26).
           staging.write((w) => w.continueRevision(revision), counts: false);

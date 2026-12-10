@@ -117,11 +117,6 @@ void main() {
     final privacy = File('../../docs/privacy.md').readAsStringSync();
 
     const perLine = days + weeks + months;
-    const fullLines = BackupKeeping.fullLines;
-    const mostLines = BackupKeeping.mostLines;
-    // Each lineage that keeps days, weeks and months, and the unread kept
-    // the same way on their own, then the newest of each other lineage.
-    const most = (fullLines + 1) * perLine + mostLines;
 
     test('docs/privacy.md says what BackupKeeping keeps', () {
       expect(
@@ -129,23 +124,25 @@ void main() {
         contains('**有備份的**最近 $days 天、最近 $weeks 週、最近 $months 個月各最新一份'),
       );
       expect(privacy, contains('每段歷史最多約 $perLine 份'));
-      // WP4-B3: kept by the book's lineage.
-      expect(fullLines, 2, reason: 'the policy says the current and one other');
-      expect(privacy, contains('目前的歷史與另外最近的一段各自照上面保留'));
-      expect(privacy, contains('到第 $mostLines 段為止各留最新一份'));
-      expect(privacy, contains('沒有記歷史的備份至少留最新一份'));
-      expect(privacy, contains('平常約 $perLine 份，最多約 $most 份'));
+      // WP4-B4 (review 130 #3, #4, #6, #10): each lineage on its own;
+      // those without one, and those unread, never let go.
+      expect(privacy, contains('每段歷史各自照上面保留'));
+      expect(privacy, contains('最新的一份一定留下'));
+      expect(privacy, contains('沒有記歷史的備份，與這次讀不出內容的備份，App 都不刪'));
+      expect(privacy, contains('每還原一次多一段歷史，約多 $perLine 份'));
+      expect(privacy, isNot(contains('到第 8 段為止')));
     });
 
-    test('WP4-B3: the most the policy names is the most BackupKeeping '
-        'keeps, however many restores and phones', () {
+    test('WP4-B4: what the policy names is what BackupKeeping keeps, '
+        'however many restores and phones', () {
       final now = DateTime(2026, 12, 9, 12);
       final backups = <KeptBackup<int>>[];
       var revision = 0;
       // Twelve lineages, an older-version line and an unread line, each
       // with two years of daily backups.
+      const lineages = 12;
       for (final lineage in [
-        for (var l = 0; l < mostLines + 4; l++) 'L$l',
+        for (var l = 0; l < lineages; l++) 'L$l',
         null,
         'unread',
       ]) {
@@ -158,14 +155,15 @@ void main() {
           ));
         }
       }
-      final gone = BackupKeeping.beyond(backups, current: 'L0').toSet();
+      final gone = BackupKeeping.beyond(backups).toSet();
       final kept = backups.length - gone.length;
-      expect(kept, lessThanOrEqualTo(most));
-      expect(kept, greaterThan(perLine));
+      // The two without a lineage all stay; each lineage at most its 17.
+      expect(kept, lessThanOrEqualTo(lineages * perLine + 2 * 730));
+      expect(kept, greaterThan(lineages * 7 + 2 * 730));
       // A book with one history keeps no more than one line's worth.
       final one = backups.where((b) => b.lineage == 'L0').toList();
       expect(
-        one.length - BackupKeeping.beyond(one, current: 'L0').length,
+        one.length - BackupKeeping.beyond(one).length,
         lessThanOrEqualTo(perLine),
       );
     });
@@ -185,7 +183,7 @@ void main() {
             lineage: 'L',
           ),
       ];
-      final gone = BackupKeeping.beyond(backups, current: 'L').toSet();
+      final gone = BackupKeeping.beyond(backups).toSet();
       final oldestKept = backups.lastWhere((b) => !gone.contains(b.item)).at;
       expect(
         now.difference(oldestKept).inDays,

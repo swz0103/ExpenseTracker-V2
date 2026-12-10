@@ -15,8 +15,7 @@ internal object BackupPlan {
      * The rules handed over with a backup (`plan` in the outbox's
      * ready.json, `BackupRules.handover`): which backups stay (the newest
      * of the last [keepDays] days, [keepWeeks] weeks and [keepMonths]
-     * months, COR-06, in each of the [fullLines] latest lineages, and the
-     * newest of each of the [mostLines] latest, WP4-B3), the
+     * months, COR-06, in each lineage, WP4-B3), the
      * phone folder's two rhythms and Drive's (milliseconds), the name this
      * backup takes in the phone's folder and how this ledger's names start
      * and end there, and the Drive folder's name.
@@ -25,8 +24,6 @@ internal object BackupPlan {
         val keepDays: Int,
         val keepWeeks: Int,
         val keepMonths: Int,
-        val fullLines: Int,
-        val mostLines: Int,
         val daily: Long,
         val weekly: Long,
         val drive: Long,
@@ -127,53 +124,29 @@ internal object BackupPlan {
 
     /**
      * Of [backups], those to let go, as the app's `BackupKeeping.beyond`
-     * tells them (WP4-B3): kept by the lineage of the book each holds, in
-     * which the higher revision is the newer whatever the clock said
-     * (COR-02). Each of the [Handed.mostLines] latest lineages ([current]
-     * first, then by their newest backup's time) keeps its newest; the
-     * [Handed.fullLines] latest also the newest of each of the last
-     * [Handed.keepDays] days, [Handed.keepWeeks] weeks (Monday to Sunday)
-     * and [Handed.keepMonths] months, on their own. Those written before
-     * backups carried a lineage keep their newest, by time, and the days,
-     * weeks and months [current] leaves free; those unread keep their
-     * newest and days, weeks and months of their own. Never one [kept]
-     * says is to stay (the one just written). Without [current], the
-     * lineage of the one [kept] keeps.
+     * tells them (WP4-B3, review 130): each lineage on its own, whichever
+     * phone prunes, in which the higher revision is the newer whatever
+     * the clock said (COR-02): its newest, and the newest of each of its
+     * last [Handed.keepDays] days, [Handed.keepWeeks] weeks (Monday to
+     * Sunday) and [Handed.keepMonths] months. No lineage is let go whole;
+     * those written before backups carried a lineage, and those unread,
+     * are never let go here. Never one [kept] says is to stay (the one
+     * just written).
      */
     fun <T> beyond(
         backups: List<Kept<T>>,
         plan: Handed,
-        current: String? = null,
         kept: (T) -> Boolean = { false },
     ): List<T> {
-        val lines = LinkedHashMap<String, MutableList<Placed<T>>>()
-        val before = mutableListOf<Placed<T>>()
-        val unread = mutableListOf<Placed<T>>()
+        val lines = HashMap<String, MutableList<Placed<T>>>()
         backups.forEachIndexed { i, b ->
-            val placed = Placed(i, b)
             val lineage = b.lineage
-            when {
-                b.revision == null -> unread.add(placed)
-                lineage != null -> lines.getOrPut(lineage) { mutableListOf() }.add(placed)
-                else -> before.add(placed)
-            }
+            if (b.revision != null && lineage != null) lines.getOrPut(lineage) { mutableListOf() }.add(Placed(i, b))
         }
-        val now = current
-            ?: backups.firstOrNull { it.revision != null && it.lineage != null && kept(it.item) }?.lineage
         val gone = mutableListOf<T>()
-        val shared = Buckets()
-        rankOf(lines, now).forEachIndexed { rank, lineage ->
-            val line = lines.getValue(lineage).sortedWith(byRevision())
-            if (rank < plan.fullLines) {
-                keep(line, if (lineage == now) shared else Buckets(), plan, kept, gone)
-            } else {
-                line.forEachIndexed { j, b ->
-                    if (!(kept(b.backup.item) || (j == 0 && rank < plan.mostLines))) gone.add(b.backup.item)
-                }
-            }
+        for (lineage in lines.keys.sorted()) {
+            keep(lines.getValue(lineage).sortedWith(byRevision()), Buckets(), plan, kept, gone)
         }
-        keep(before.sortedWith(byTime()), if (now != null && now in lines) shared else Buckets(), plan, kept, gone)
-        keep(unread.sortedWith(byTime()), Buckets(), plan, kept, gone)
         return gone
     }
 
@@ -185,22 +158,6 @@ internal object BackupPlan {
         val days = HashSet<Long>()
         val weeks = HashSet<Long>()
         val months = HashSet<Int>()
-    }
-
-    /**
-     * The lineages of [lines] in the order they are kept in: [current]
-     * first, then by the time of their newest backup, the latest first
-     * (by name when two have the same).
-     */
-    private fun <T> rankOf(lines: Map<String, List<Placed<T>>>, current: String?): List<String> {
-        fun newest(lineage: String): Long = lines.getValue(lineage).maxOf { it.backup.at }
-        return lines.keys.sortedWith { a, b ->
-            when {
-                a == current -> if (b == current) 0 else -1
-                b == current -> 1
-                else -> newest(b).compareTo(newest(a)).takeIf { it != 0 } ?: a.compareTo(b)
-            }
-        }
     }
 
     /**
@@ -228,11 +185,9 @@ internal object BackupPlan {
 
     /** Newest first by revision, then by time, then as handed. */
     private fun <T> byRevision(): Comparator<Placed<T>> =
-        compareByDescending<Placed<T>> { it.backup.revision ?: 0 }.then(byTime())
-
-    /** Newest first by time, then as handed. */
-    private fun <T> byTime(): Comparator<Placed<T>> =
-        compareByDescending<Placed<T>> { it.backup.at }.thenBy { it.index }
+        compareByDescending<Placed<T>> { it.backup.revision ?: 0 }
+            .thenByDescending { it.backup.at }
+            .thenBy { it.index }
 
     private fun <K> take(seen: MutableSet<K>, bucket: K, most: Int): Boolean =
         seen.size < most && seen.add(bucket)
@@ -250,19 +205,6 @@ internal object BackupPlan {
         calendar.timeInMillis = at
         return calendar.get(Calendar.YEAR) * 12 + calendar.get(Calendar.MONTH)
     }
-
-    /**
-     * How many lineages keep days, weeks and months of their own, and how
-     * many their newest, as handed over ([Handed.fullLines],
-     * [Handed.mostLines]); from a ready.json before v4, which handed
-     * none, the app's own 2 and 8 (`BackupKeeping`, WP4-B3).
-     */
-    fun lines(fullLines: Int?, mostLines: Int?): Pair<Int, Int> =
-        (fullLines ?: V3_FULL_LINES) to (mostLines ?: V3_MOST_LINES)
-
-    // What a plan before v4 is kept as: the app's numbers when v4 came.
-    private const val V3_FULL_LINES = 2
-    private const val V3_MOST_LINES = 8
 
     // A calendar day of the clock, not a period handed over (BackupRules).
     private val DAY = TimeUnit.DAYS.toMillis(1)
@@ -287,15 +229,14 @@ internal object BackupPlan {
     /**
      * Of the files in the phone's folder, the ids of this ledger's
      * ([isOurs]) beyond those kept ([beyond]); never [written], the one
-     * just written, of the book's lineage [lineage]. Other files, and
-     * other ledgers' backups, are never among them.
+     * just written. Other files, and other ledgers' backups, are never
+     * among them.
      */
-    fun beyondKept(files: List<FolderBackup>, plan: Handed, lineage: String?, written: String): List<String> =
+    fun beyondKept(files: List<FolderBackup>, plan: Handed, written: String): List<String> =
         beyond(
             files.filter { isOurs(it.name, plan) }
                 .map { Kept(it.id, it.revision, takenAt(it.name, plan) ?: it.modified, it.lineage) },
             plan,
-            lineage,
         ) { it == written }
 
     /** When a backup named [name] in the phone's folder was taken, by its name (yyyyMMdd-HHmm, the phone's clock); null without one. */
@@ -339,11 +280,27 @@ internal object BackupPlan {
         return if (length in 1..MOST_HEADER.toLong()) length.toInt() else null
     }
 
-    /** The revision a backup's first bytes, [leading], name in its header; null when they do not. */
-    fun revisionIn(leading: ByteArray): Int? {
+    /**
+     * The revision and lineage ([lineageIn]) a backup's first bytes,
+     * [leading], name in its header; null when they are not the header of
+     * a backup the app reads: of its format, of a version it reads
+     * (`LedgerBackup.readable`), as `BackupHeader.parse` asks (review 130
+     * #9), so both sides read alike the backups of a later version.
+     */
+    fun markIn(leading: ByteArray): Pair<Int, String?>? {
         val header = headerIn(leading) ?: return null
-        return Regex("\"revision\":(\\d+)").find(header)?.groupValues?.get(1)?.toIntOrNull()
+        if (Regex("\"format\":\"([^\"]*)\"").find(header)?.groupValues?.get(1) != FORMAT) return null
+        val version = Regex("\"version\":(\\d+)").find(header)?.groupValues?.get(1)?.toIntOrNull()
+        if (version !in READABLE) return null
+        val revision = Regex("\"revision\":(\\d+)").find(header)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+        return revision to lineageIn(leading)
     }
+
+    /** What a backup's header names as its format (`LedgerBackup.format`). */
+    private const val FORMAT = "ExpenseTracker-backup"
+
+    /** The header versions the app reads (`LedgerBackup.readable`). */
+    private val READABLE = setOf(3, 4, 5)
 
     /**
      * The lineage a backup's first bytes, [leading], name at the end of its
@@ -377,14 +334,15 @@ internal object BackupPlan {
     class CopyUnread : IllegalStateException("CopyUnread")
 
     /**
-     * Keeps the copy just [written] only when it reads back, by
-     * [revisionOf], as the backup of [revision] (PRF-07); one that does
+     * Keeps the copy just [written] only when it reads back, by [markOf],
+     * as the backup of [mark], its revision and lineage (PRF-07, as the
+     * app's `PhoneBackup` reads it back, review 130 #9); one that does
      * not is taken away with [delete] and [CopyUnread] thrown: tried
      * again and again, it never leaves copy after copy (review 119). A
      * copy that cannot be taken away is still said unread.
      */
-    fun <I> readBack(written: I, revision: Int, revisionOf: (I) -> Int?, delete: (I) -> Unit) {
-        if (revisionOf(written) == revision) return
+    fun <I> readBack(written: I, mark: Pair<Int, String?>, markOf: (I) -> Pair<Int, String?>?, delete: (I) -> Unit) {
+        if (markOf(written) == mark) return
         val unread = CopyUnread()
         try {
             delete(written)
