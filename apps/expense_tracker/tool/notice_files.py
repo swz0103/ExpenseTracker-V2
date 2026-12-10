@@ -135,24 +135,44 @@ def _get(url, urlopen=None, sleep=None, now=None):
     raise Unreachable(f'{url}: {why} after {attempt + 1} tries and {waited:.0f} s of waiting')
 
 
-def fetch(coordinate):
+def packaging(pom):
+    """What a POM says its artifact is packaged as: `jar` when it does not
+    say (Maven's default); `pom` for a bill of materials or a Kotlin
+    Multiplatform root."""
+    text = pom.decode('utf-8', 'replace')
+    start = text.find('<packaging>')
+    if start < 0:
+        return 'jar'
+    end = text.find('</packaging>', start)
+    return text[start + len('<packaging>'):end].strip() or 'jar'
+
+
+def fetch(coordinate, get=None):
     """The library's aar or jar; None for one that has none (a Kotlin
     Multiplatform root, whose platform library is locked on its own, or a
-    bill of materials)."""
+    bill of materials). The POM is read first and only the archive it
+    names is asked for: asking for files that are not there is what Maven
+    Central answers with 429 (CI locks job, 2026-12-10)."""
+    get = get or _get
     cached = _cached(coordinate)
     if cached is not None:
         return cached
     group, artifact, version = coordinate.split(':')
     path = f"{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}"
     for repository in REPOSITORIES:
-        for kind in ('aar', 'jar'):
-            archive = _get(f'{repository}/{path}.{kind}')
+        pom = get(f'{repository}/{path}.pom')
+        if pom is None:
+            continue
+        kind = packaging(pom)
+        if kind == 'pom':
+            return None
+        kinds = ('aar', 'jar') if kind == 'aar' else ('jar', 'aar')
+        for k in kinds:
+            archive = get(f'{repository}/{path}.{k}')
             if archive is not None:
                 return archive
-    for repository in REPOSITORIES:
-        if _get(f'{repository}/{path}.pom') is not None:
-            return None
-    sys.exit(f'{coordinate}: no aar, jar or pom on {REPOSITORIES}')
+        return None
+    sys.exit(f'{coordinate}: no pom on {REPOSITORIES}')
 
 
 def is_notice(name):
