@@ -74,6 +74,7 @@ TrashClock trashClockOf(
         ? (
             wall: DateTime.fromMillisecondsSinceEpoch(wall, isUtc: true),
             boot: boot,
+            // Exception to the motion scale: a kept uptime, not a movement.
             up: Duration(milliseconds: up),
           )
         : null,

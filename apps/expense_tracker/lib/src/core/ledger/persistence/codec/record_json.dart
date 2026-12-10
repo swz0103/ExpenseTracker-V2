@@ -474,10 +474,10 @@ Trashed trashedFromJson(
       _ => null,
     },
     since: switch ((json['clock'], json['at'])) {
-      // Exception to the motion scale: a kept count of time, not a
-      // movement.
       (final int clock, final int at) => (
         clock: clock,
+        // Exception to the motion scale: a kept count of time, not a
+        // movement.
         at: Duration(milliseconds: at),
       ),
       _ => null,
