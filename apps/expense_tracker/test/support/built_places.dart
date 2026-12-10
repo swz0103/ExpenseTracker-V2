@@ -415,8 +415,11 @@ final AccountQuestion _question = (
   ],
   several: true,
   latest: const {'w1': (day: '2026-09-30', amount: '12,500', what: '飲食日常')},
-  adding: const {},
+  adding: const <String>{},
   renamed: null,
   archived: false,
+  learned: false,
+  shared: false,
+  lost: false,
   joins: false,
 );
