@@ -330,5 +330,7 @@ final class DeliveryFailed implements AppFault {
   String get step => '${ErrorSteps.backgroundBackup} ${place.label}';
 
   @override
+  // Exception to error data: the code is held to [_code], a type's name
+  // or the job's own words.
   String toString() => 'DeliveryFailed(${place.name} $code)';
 }
