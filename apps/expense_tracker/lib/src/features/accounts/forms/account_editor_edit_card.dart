@@ -254,6 +254,17 @@ extension AccountBlocks on AccountEditorState {
     color: accountForm.color,
   );
 
+  /// 這是證券交割戶？, in place of the discount until pressed (UX-10).
+  Widget brokerAsk() => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton(
+      key: Keys.accountBroker,
+      onPressed: () => setFields(() => brokerShown = true),
+      style: wordButton(AppColors.accent),
+      child: const Text(BrokerDiscountText.showOnAccount),
+    ),
+  );
+
   /// 券商手續費折扣 of an account that trades: its own, or empty for the
   /// phone-wide one (D7).
   Widget discountGroup() => FormGroup(
