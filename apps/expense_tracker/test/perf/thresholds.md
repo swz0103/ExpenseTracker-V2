@@ -103,7 +103,12 @@ before and after: 775 widgets built, no words measured again, one render
 object more laid out (A11Y-02's block around the balance card). That
 count is now gated on every change (`save_frame_gate_test.dart`), so a
 change that makes the save frame do more fails on the host, whatever the
-emulator gives.
+emulator gives. The gate counts the same frame on the demo book
+(`demoLedger()`, not the bench's 3,600 entries), whose 紀錄 shows other
+rows: 783 widgets built there, against the 775 here. Two books, not a
+drift. It gates the render objects painted (91) and the frame's timeline
+blocks (115, the paints with the frame's phases) apart, and reports
+every count that moved at once (review 132).
 
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory
