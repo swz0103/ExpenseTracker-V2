@@ -28,9 +28,9 @@ import io
 import json
 import pathlib
 import sys
-import urllib.error
-import urllib.request
 import zipfile
+
+import notice_files  # its _get: the same retries on a busy repository
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 LOCKFILE = HERE / 'android' / 'app' / 'gradle.lockfile'
@@ -70,12 +70,10 @@ def fetch(coordinate):
     group, artifact, version = coordinate.split(':')
     base = f"{MAVEN}/{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}"
     for kind in ('aar', 'jar'):
-        try:
-            with urllib.request.urlopen(f'{base}.{kind}', timeout=60) as r:
-                return r.read()
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
+        # Asked again when the repository is busy, as notice_files.py does.
+        archive = notice_files._get(f'{base}.{kind}')
+        if archive is not None:
+            return archive
     sys.exit(f'{coordinate}: neither an aar nor a jar on {MAVEN}')
 
 
@@ -124,4 +122,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except notice_files.Unreachable as e:
+        sys.exit(f'google_notices.py: {e}; google-third-party.json is not written')

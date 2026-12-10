@@ -25,6 +25,7 @@ lockfiles it writes.
 Standard library only.
 """
 
+import email.utils
 import io
 import json
 import pathlib
@@ -68,20 +69,70 @@ def _cached(coordinate):
     return None
 
 
-def _get(url):
-    """The file at [url]; None for none there (404). Asked again a few
-    times, slower each, when the repository is busy (429, 5xx)."""
-    for attempt in range(6):
+# How a busy repository is asked again (Maven Central answers 429 when
+# one runner asks too often): at most [ATTEMPTS] tries, waiting what its
+# Retry-After asks or else twice as long each time, never more than
+# [LONGEST_WAIT] at once nor [MOST_WAITED] in all for one file. Past that
+# the run fails, naming the file: a notice is never left out unread.
+ATTEMPTS = 8
+LONGEST_WAIT = 120
+MOST_WAITED = 600
+
+
+class Unreachable(Exception):
+    """A file the repository would not give within the bounds above."""
+
+
+def retry_after(error, now):
+    """The seconds an HTTP error's Retry-After asks to wait (a number of
+    seconds or an HTTP date), or None when it asks nothing readable."""
+    value = error.headers.get('Retry-After') if error.headers else None
+    if value is None:
+        return None
+    value = value.strip()
+    if value.isdigit():
+        return int(value)
+    try:
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if when is None:
+        return None
+    return max(0, when.timestamp() - now())
+
+
+def _get(url, urlopen=None, sleep=None, now=None):
+    """The file at [url]; None for none there (404). Asked again, within
+    the bounds above, when the repository is busy (429, 5xx) or the
+    connection fails; [Unreachable] past them. Any other answer (403, ...)
+    fails at once. A test gives [urlopen], [sleep] and [now]."""
+    urlopen = urlopen or urllib.request.urlopen
+    sleep = sleep or time.sleep
+    now = now or time.time
+    waited = 0
+    for attempt in range(ATTEMPTS):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
+            with urlopen(url, timeout=60) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
-            if (e.code != 429 and e.code < 500) or attempt == 5:
+            if e.code != 429 and e.code < 500:
                 raise
-        time.sleep(2 ** attempt)
-    return None
+            why = f'HTTP {e.code}'
+            asked = retry_after(e, now)
+        except (urllib.error.URLError, OSError) as e:
+            why = f'{type(e).__name__}: {e}'
+            asked = None
+        if attempt == ATTEMPTS - 1:
+            break
+        wait = min(LONGEST_WAIT, max(asked or 0, 2 ** (attempt + 1)))
+        if waited + wait > MOST_WAITED:
+            break
+        print(f'{url}: {why}; asking again in {wait:.0f} s', file=sys.stderr, flush=True)
+        sleep(wait)
+        waited += wait
+    raise Unreachable(f'{url}: {why} after {attempt + 1} tries and {waited:.0f} s of waiting')
 
 
 def fetch(coordinate):
@@ -156,4 +207,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Unreachable as e:
+        sys.exit(f'notice_files.py: {e}; notice-files.json is not written')
