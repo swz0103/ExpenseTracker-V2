@@ -42,6 +42,8 @@ class AccountEditorState extends State<AccountEditor> {
   late bool brokerShown =
       accountForm.discount.trim().isNotEmpty ||
       (oldAccount != null &&
+          // Exception to as-of-today: a planned trade too shows the
+          // account trades.
           widget.ledger.entries.all.any(
             (e) => e.isInvestment && e.account == oldAccount!.id,
           ));
