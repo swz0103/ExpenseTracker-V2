@@ -71,6 +71,35 @@ void main() {
     });
   }
 
+  // R136-4: the dots hide which way the book moved; the line under them
+  // once said 當日漲 or 當日跌 and the dots were red or green. The share
+  // stays, as every share does with amounts hidden (hidden_amounts_test).
+  for (final move in [-8.0, 8.0]) {
+    testWidgets('R136-4: with amounts hidden a move of $move gives no '
+        'direction, in words, colour or to a screen reader', (tester) async {
+      final ledger = _oneHolding(move)..amounts.toggle();
+      final semantics = tester.ensureSemantics();
+      await _showMarket(tester, ledger);
+      expect(find.text('當日 0.8%'), findsOneWidget);
+      expect(find.textContaining(RegExp('[漲跌▲▼]')), findsNothing);
+      for (final text in tester.widgetList<Text>(find.byType(Text))) {
+        if (text.data?.contains('•') ?? false) {
+          expect(text.style?.color, isNot(AppColors.rise), reason: text.data);
+          expect(text.style?.color, isNot(AppColors.fall), reason: text.data);
+        }
+      }
+      final labels = [
+        for (final node
+            in find.semantics.byPredicate((n) => n.label.isNotEmpty).evaluate())
+          node.label,
+      ];
+      for (final label in labels) {
+        expect(label, isNot(contains(RegExp('[漲跌]'))), reason: label);
+      }
+      semantics.dispose();
+    });
+  }
+
   testWidgets('UX-09: with amounts hidden the move is dots alone', (
     tester,
   ) async {

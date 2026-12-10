@@ -25,6 +25,10 @@ import '../support/review_book.dart';
 /// - the forms where an amount is typed or changed ([_forms]), which show
 ///   the figure being changed, as 記一筆 does;
 /// - the made-up figures of a sample ([_samples]).
+///
+/// A share stays, but not which way the book's own money moved: the
+/// dots of 當日損益 are not red or green and the line under them says
+/// 當日 0.8%, not 當日漲 or 當日跌 (R136-4, market_section_test).
 void main() {
   setUpAll(loadFonts);
 
