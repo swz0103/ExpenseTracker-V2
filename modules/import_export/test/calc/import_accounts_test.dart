@@ -173,7 +173,7 @@ void main() {
         q.among.length,
         renamed: q.renamed,
       ),
-      '檔案裡的「郵局」（1 行）的帳戶編號對到帳本的「現金」（名稱不同），要記到它嗎？',
+      '檔案裡的「郵局」（1 行）的帳戶編號對到帳本的「現金」（名稱不同），要記到哪一個？（它列第一）',
     );
     final found = _import(book, text, chosen: {q.key: 'x'});
     expect(_booked(found).values.single, ('x', 120));

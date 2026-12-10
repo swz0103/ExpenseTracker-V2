@@ -17,7 +17,9 @@ import 'fake_book.dart';
 ///   the person chose it for that account of the file;
 /// - an account of the file one account; two in one only when each chose
 ///   it, but for one of them whose own it is (its id, or where the book
-///   holds its lines);
+///   holds its lines); and across imports, never put unasked in an
+///   account the file tells holds another of its accounts' lines (review
+///   131, R131-3);
 /// - an answer to add one adds one, to put the lines in one added puts
 ///   them there, and any answer not said to be dropped ([Import.stale])
 ///   is what is done.
@@ -309,6 +311,41 @@ Map<String, String> checkImport(
         'accounts of the file merged unasked',
         '$tag $id <- $unasked $said2',
       );
+    }
+  }
+  // Across imports (review 131, R131-3): an account of the file is never
+  // put unasked in an account the file itself tells holds the lines of
+  // another of its accounts (a line of it the book holds), unless that
+  // account is its own as well (its id, or where the book holds its
+  // lines). The check above sees only the lines of this import; a month's
+  // export, telling nothing of where earlier lines are, is a limitation
+  // said so.
+  final bookById = {for (final e in book.entries) e.id: e};
+  final told = <String, Set<String>>{};
+  for (final line in rows) {
+    final cells = line.split(',');
+    if (cells.length <= 20) continue;
+    final s = source[cells[19]];
+    final e = bookById[cells[19]];
+    if (s == null || e == null) continue;
+    (told[e.account] ??= {}).add(byInner[s.account]!.tag);
+    if ((s.to, e.to) case (final to?, final at?)) {
+      (told[at] ??= {}).add(byInner[to]!.tag);
+    }
+  }
+  for (final MapEntry(key: who, value: ids) in into.entries) {
+    final s = sources[who];
+    if (s == null) continue;
+    for (final id in ids) {
+      if (s.fileId == id || (own[who]?.contains(id) ?? false)) continue;
+      if (chose(id, (k) => isOf(k, s))) continue;
+      final others = {...?told[id]}..remove(who);
+      if (others.isNotEmpty) {
+        broken.add(
+          'accounts of the file merged across imports unasked',
+          '$tag $who -> $id, where the book holds $others $said2',
+        );
+      }
     }
   }
   // Each answer kept is what was done.

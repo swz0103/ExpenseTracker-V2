@@ -41,6 +41,18 @@ updates:
     groups:
       dart:
         patterns: ['*']
+    # sqlite3 stays at the version infrastructure/storage and vault pin
+    # (SQLCipher is built through its build hook's `source: sqlcipher`,
+    # checked against this version): moving it is a change of its own,
+    # with the encrypted store's tests and a device run, not a weekly
+    # update that can never pass. Its fixes since 3.8.0 (3.9.x: workers
+    # sending 64-bit integers, SQL holding a NUL) are weighed when it is
+    # moved; look again by 2027-03-31 (docs/development.md, 套件升級).
+    # The range starts at the pinned version (dependabot_test.dart), so
+    # a pin moved by hand moves this with it.
+    ignore:
+      - dependency-name: sqlite3
+        versions: ['> 3.8.0']
     open-pull-requests-limit: 2
   # The Android side: androidx, Play services, Tink, WorkManager (declared
   # in android/app/build.gradle.kts) and the Gradle plugins. One pull

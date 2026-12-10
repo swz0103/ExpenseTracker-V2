@@ -1,0 +1,41 @@
+name: Docs
+
+# The repository's Markdown, without the network and in seconds
+# (tooling/docs/check_docs.py, TST-09): every relative link and heading
+# anchor leads somewhere, every document under docs/ opens with its
+# summary, every ADR is in docs/README.md's table. On every pull request,
+# whatever it changes (a code change can move a file a document links to,
+# and a check that runs only on some pull requests cannot be required):
+# `links` is a required check beside `dart` and `flutter-host`, and the
+# one a pull request that changes only documents gets
+# (integration-validation.yml runs only on code; docs/android.md, 分支保護).
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.md'
+      - 'tooling/docs/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: The checker's own tests
+        run: python3 tooling/docs/test_check_docs.py
+      - name: Links, anchors and summaries
+        run: python3 tooling/docs/check_docs.py
