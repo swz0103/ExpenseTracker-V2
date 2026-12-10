@@ -349,14 +349,7 @@ class _BackupSectionState extends State<BackupSection> {
                 ),
               ],
             ),
-            if (widget.backupManager.ownBackups
-                case (:final count, :final bytes) when count > 0) ...[
-              const SizedBox(height: Space.s2),
-              Text(
-                BackupWords.ownBackups(count, megabytes(bytes)),
-                style: mutedSmall,
-              ),
-            ],
+            OwnBackupsNote(widget.backupManager),
           ],
         );
       },
