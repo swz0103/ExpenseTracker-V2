@@ -464,6 +464,18 @@ bool f(DateTime other, int y, int m) {
         contains('month_arithmetic.dart'),
       ]);
     });
+    test("the repository's address has one owner (ARC-07)", () {
+      const repo = 'https://github.com/swz0103/ExpenseTracker-V2';
+      final v = run(rule, {
+        '$_feat/settings/model/app_update.dart': "const r = '$repo';\n",
+        '$_app/src/core/messages/legal_messages.dart': "const r = '$repo';\n",
+        // Built on the owner's constant: not the value written again.
+        '$_feat/b/x.dart': "const r = '\${LicenseWords.repository}/x';\n",
+      });
+      expect(v, hasLength(1));
+      expect(v.single.file, endsWith('app_update.dart'));
+      expect(v.single.message, contains('legal_messages.dart'));
+    });
     test('passes the owners, tests and other values', () {
       expect(
         run(rule, {

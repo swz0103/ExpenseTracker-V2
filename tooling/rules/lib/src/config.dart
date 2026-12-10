@@ -193,6 +193,11 @@ const ownedValues = <Object, List<String>>{
   // The home currency's code: `Currency.ntd` (review 52 #7, review 86
   // R86-5).
   'TWD': ['packages/core/lib/money/money.dart'],
+  // Where the source and the releases are: `LicenseWords.repository`;
+  // the update's addresses are built on it (ARC-07).
+  'https://github.com/swz0103/ExpenseTracker-V2': [
+    '$appLib/src/core/messages/legal_messages.dart',
+  ],
 };
 
 /// Where the registry of single sources lives.
