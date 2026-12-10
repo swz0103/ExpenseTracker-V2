@@ -219,6 +219,15 @@ enum AmountSense {
   /// A rise or a fall, written `+200` or `−200`: read 正 or 負.
   signed,
 
+  /// A market's move, written `▲ 漲 200` or `▼ 跌 200`: read 漲 or 跌.
+  /// Red for a rise as on Taiwan's exchanges, so the arrow and the word
+  /// tell it from spending's red (D165, UX-09).
+  market,
+
+  /// A gain or a loss on stocks, written `+200` or `−200`: read 賺 or 賠
+  /// (UX-06).
+  gain,
+
   /// An amount with no direction, such as a balance or a transfer: read
   /// as it is, 負 only when below zero.
   plain,
@@ -233,7 +242,8 @@ const hiddenSpoken = '金額已隱藏';
 /// the size with its currency, never a sign character. `支出 1,844 元`,
 /// `收入 25,000 元`, `退款 300 元`, `美元 12.50`, `負 300 元`; `支出 金額已隱藏`
 /// while amounts are hidden, and only [hiddenSpoken] for an amount whose
-/// direction is its sign ([AmountSense.signed], [AmountSense.plain]): the
+/// direction is its sign ([AmountSense.signed], [AmountSense.plain],
+/// [AmountSense.market], [AmountSense.gain]): the
 /// dots shown hide whether a gain is one, so the words do too. [minor]
 /// keeps its sign; for [AmountSense.spending], [AmountSense.income] and
 /// [AmountSense.refund] only its size counts.
@@ -247,7 +257,15 @@ String spokenAmount(
     AmountSense.spending => Words.expense,
     AmountSense.income => Words.income,
     AmountSense.refund => Words.refund,
-    AmountSense.signed || AmountSense.plain when hidden => '',
+    AmountSense.signed ||
+    AmountSense.plain ||
+    AmountSense.market ||
+    AmountSense.gain when hidden => '',
+    AmountSense.market when minor > 0 => Words.rise,
+    AmountSense.market when minor < 0 => Words.fall,
+    AmountSense.gain when minor > 0 => Words.earned,
+    AmountSense.gain when minor < 0 => Words.lost,
+    AmountSense.market || AmountSense.gain => '',
     AmountSense.signed when minor > 0 => '正',
     AmountSense.signed || AmountSense.plain when minor < 0 => '負',
     _ => '',
@@ -277,10 +295,35 @@ String readOut(
     sense: sense,
     hidden: hidden,
   );
-  return shown.replaceFirst(
-    written,
-    spokenAmount(minor, currency: currency, sense: sense, hidden: hidden),
+  final spoken = spokenAmount(
+    minor,
+    currency: currency,
+    sense: sense,
+    hidden: hidden,
   );
+  // A market's move written with its sign alone (`今天 +800`) is read
+  // 漲 or 跌 all the same.
+  if (sense == AmountSense.market && !shown.contains(written)) {
+    final signedForm = shownAmount(
+      minor,
+      currency: currency,
+      sense: AmountSense.signed,
+      hidden: hidden,
+    );
+    return shown.replaceFirst(signedForm, spoken);
+  }
+  return shown.replaceFirst(written, spoken);
+}
+
+/// A market's move where there is no room for its word: `▲ 800`,
+/// `▼ 130`, `0`; read it as [AmountSense.market] (D165, UX-09).
+String marketMove(int minor, {String currency = _home}) {
+  final size = amountIn(minor.abs(), currency);
+  return minor > 0
+      ? '▲ $size'
+      : minor < 0
+      ? '▼ $size'
+      : size;
 }
 
 /// An amount as it is written beside [spokenAmount]: `−1,844`, `+25,000`,
@@ -296,8 +339,10 @@ String shownAmount(
   return switch (sense) {
     AmountSense.spending => '−$size',
     AmountSense.income || AmountSense.refund => '+$size',
-    AmountSense.signed when minor > 0 => '+$size',
-    AmountSense.signed when minor < 0 => '−$size',
+    AmountSense.signed || AmountSense.gain when minor > 0 => '+$size',
+    AmountSense.signed || AmountSense.gain when minor < 0 => '−$size',
+    AmountSense.market when minor > 0 => '▲ ${Words.rise} $size',
+    AmountSense.market when minor < 0 => '▼ ${Words.fall} $size',
     AmountSense.plain when minor < 0 => amountIn(minor, currency),
     _ => size,
   };

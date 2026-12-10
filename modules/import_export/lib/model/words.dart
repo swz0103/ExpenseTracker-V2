@@ -12,7 +12,7 @@ import 'package:domain/data_exchange.dart'
         earliestImportYear,
         homeAmountColumn;
 import 'package:ledger_entries/model.dart'
-    show AccountKind, Entry, maxDaysAhead;
+    show AccountKind, Entry, homeCode, maxDaysAhead;
 import 'package:shell/setting_topic.dart';
 
 import '../calc/import.dart' show LineExample, joinAddedAnswer;
@@ -284,7 +284,9 @@ String importFileTooLargeWords(int maxBytes) =>
     '這個檔案超過 ${maxBytes ~/ (1024 * 1024)} MB，太大了，不能匯入';
 
 /// What 匯入 says it reads, under its example: e-invoices.
-const importInvoicesHint = '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複';
+const importInvoicesHint =
+    '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複。'
+    '紙本發票的 QR Code 請在「記一筆」按「掃發票」';
 
 /// What 匯入 says it reads, under its example: a CSV.
 const importCsvHint = '本 App 匯出的 CSV 可以完整匯回；沒有的帳戶與分類會自動新增';
@@ -400,10 +402,14 @@ String importLineExampleWords(LineExample line) =>
 /// R123-1, R123-4): what was found said, never that it is the same
 /// account, which an id alike does not make it (review 125, R125-7);
 /// that it was found for another account of the file too when [shared]
-/// (review 129, R129-1, R129-2); found by those lines, of none of these,
-/// that they are in more than one account. Read before, the lines the
-/// book holds of it in no account of its name and currency when [lost]
-/// (R129-5).
+/// (review 129, R129-1, R129-2), which may have no question of its own
+/// (review 131, R131-4); found by those lines, of none of these, that
+/// they are in more than one account. Each asks which one, the one found
+/// first (R131-4: never a yes or no over several answers). Read before,
+/// the lines the book holds of it in no account of its name and
+/// [currency] (null: NT\$) when [lost] (R129-5), its currency said and
+/// both causes: renamed, or booked by an earlier version in another
+/// currency (R131-4).
 String importAccountQuestionWords(
   String name,
   int lines,
@@ -415,13 +421,16 @@ String importAccountQuestionWords(
   bool learned = false,
   bool shared = false,
   bool lost = false,
+  String? currency,
 }) {
   final like = examples.isEmpty
       ? ''
       : '，例如 ${examples.map(importLineExampleWords).join('；')}';
   if (lost) {
+    final kept = currencyName(currency ?? homeCode);
     return '檔案裡的「$name」（$lines 行$like）先前匯入過，'
-        '帳本裡卻沒有同名、同幣別的帳戶（可能改了名稱），要記到哪一個？';
+        '帳本裡卻沒有同名的$kept帳戶（可能改了名稱，或舊版把那幾行記到了'
+        '其他幣別的帳戶），要記到哪一個，還是新增一個？';
   }
   if (learned && renamed == null && !archived && !shared) {
     return '檔案裡的「$name」（$lines 行$like）先前匯入的幾行記在帳本的'
@@ -434,8 +443,12 @@ String importAccountQuestionWords(
       if (renamed != null) '名稱不同',
       if (shared) '檔案裡另一個帳戶也對到它',
     ];
-    return '檔案裡的「$name」（$lines 行$like）$found帳本的'
-        '「${renamed ?? name}」（${what.join('、')}），要記到它嗎？';
+    final asked =
+        '檔案裡的「$name」（$lines 行$like）$found帳本的'
+        '「${renamed ?? name}」（${what.join('、')}），要記到哪一個？'
+        '（它列第一）';
+    // Exception to sentence ends: the second sentence after [asked].
+    return shared ? '$asked那個帳戶的行可能都已在帳本裡，所以不一定另有一題。' : asked;
   }
   if (several) return '檔案裡有不只一個「$name」帳戶。其中一個（$lines 行$like）要記到哪一個？';
   return among == 1
@@ -512,7 +525,7 @@ abstract final class ExportWords {
   static const csvFile = 'CSV 檔案';
   static const csvFileDetail = '別的 App 匯出的';
   static const invoices = '電子發票';
-  static const invoicesDetail = '掃載具或 QR';
+  static const invoicesDetail = '貼上載具或財政部 CSV';
 
   /// The name of an export's file, by what it holds: 「記帳本-2026-11.csv」.
   static String fileName(String what) => '${Words.fileNameStart}$what.csv';

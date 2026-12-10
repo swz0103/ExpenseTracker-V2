@@ -162,6 +162,10 @@ class PersonPage extends StatelessWidget {
                 lines: [
                   if (oldest == null)
                     LoansWords.nothingToCollect
+                  else if (daysSince(_book.today, oldest) == 0)
+                    LoansWords.notCollectedToday(
+                      countOf(owed.length, CountUnit.entries),
+                    )
                   else
                     LoansWords.notCollected(
                       countOf(owed.length, CountUnit.entries),
@@ -325,7 +329,7 @@ class _DaysTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.small),
       ),
       child: Text(
-        countOf(days, CountUnit.days),
+        days == 0 ? LoansWords.today : countOf(days, CountUnit.days),
         textScaler: TextScaler.noScaling,
         style: TextStyle(
           fontSize: TextSize.caption,

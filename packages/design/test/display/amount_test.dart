@@ -133,6 +133,28 @@ void main() {
       expect(spokenAmount(-300), '負 300 元');
       expect(spokenAmount(300), '300 元');
     });
+    test('UX-06, UX-09: a market move is ▲ 漲 or ▼ 跌, a gain 賺 or 賠', () {
+      expect(spokenAmount(800, sense: AmountSense.market), '漲 800 元');
+      expect(spokenAmount(-130, sense: AmountSense.market), '跌 130 元');
+      expect(spokenAmount(0, sense: AmountSense.market), '0 元');
+      expect(shownAmount(800, sense: AmountSense.market), '▲ 漲 800');
+      expect(shownAmount(-130, sense: AmountSense.market), '▼ 跌 130');
+      expect(shownAmount(0, sense: AmountSense.market), '0');
+      expect(spokenAmount(1200, sense: AmountSense.gain), '賺 1,200 元');
+      expect(spokenAmount(-80, sense: AmountSense.gain), '賠 80 元');
+      expect(shownAmount(-80, sense: AmountSense.gain), '−80');
+      // The dots hide whether it rose: no arrow, no word.
+      expect(shownAmount(800, sense: AmountSense.market, hidden: true), '••••');
+      expect(
+        spokenAmount(-800, sense: AmountSense.market, hidden: true),
+        '金額已隱藏',
+      );
+      expect(spokenAmount(800, sense: AmountSense.gain, hidden: true), '金額已隱藏');
+      expect(
+        readOut('已實現 +1,200', 1200, sense: AmountSense.gain),
+        '已實現 賺 1,200 元',
+      );
+    });
     test('hidden amounts are not read out', () {
       expect(
         spokenAmount(1844, sense: AmountSense.spending, hidden: true),

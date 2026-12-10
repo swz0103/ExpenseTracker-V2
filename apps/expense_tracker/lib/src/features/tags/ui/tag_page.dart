@@ -200,8 +200,8 @@ class TagPage extends StatelessWidget {
                 ),
                 child: Text(
                   merchant
-                      ? '紀錄'
-                      : '紀錄 · ${countOf(entries.length, CountUnit.entries)}',
+                      ? Words.records
+                      : '${Words.records} · ${countOf(entries.length, CountUnit.entries)}',
                   style: const TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w800,

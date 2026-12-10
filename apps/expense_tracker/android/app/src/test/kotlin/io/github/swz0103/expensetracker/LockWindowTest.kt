@@ -49,6 +49,24 @@ class LockWindowTest {
     }
 
     @Test
+    fun leavingIsToldEarlyAndTwiceThenBackLiftsIt() {
+        // Review 133 LOW-4: onUserLeaveHint, then onPause, then onResume.
+        val guard = WindowGuard(sdk = 30)
+        guard.asked = false
+        assertEquals(true, guard.leaving())
+        assertEquals(true, guard.leaving())
+        assertEquals(false, guard.back())
+        // From Android 13 the list takes no picture: nothing changes.
+        val later = WindowGuard(sdk = 33)
+        later.asked = false
+        assertEquals(false, later.leaving())
+        assertEquals(false, later.back())
+        // What the app asked for stays.
+        later.asked = true
+        assertEquals(true, later.back())
+    }
+
+    @Test
     fun uptimeNamesThisStartOfThePhone() {
         assertEquals(
             mapOf("boot" to "boot-12", "upMs" to 90_000L),

@@ -18,6 +18,11 @@ final class OneAtATime {
   Future<void> get done =>
       (_running ?? Future<void>.value()).then((_) {}, onError: (Object _) {});
 
+  /// [done], waited for at most [most]: true when the runs ended within
+  /// it, false when the wait gave up on them (they go on all the same).
+  Future<bool> doneWithin(Duration most) =>
+      done.then((_) => true).timeout(most, onTimeout: () => false);
+
   /// Runs the work, or, while it runs, asks for one more run after it.
   /// Done when the last run asked for so far is.
   Future<void> run() {

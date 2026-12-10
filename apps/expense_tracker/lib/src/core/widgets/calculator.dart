@@ -258,7 +258,16 @@ class _CalculatorState extends State<_Calculator> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(working ? _keys.expression : widget.unit, style: mutedBody),
+          // A currency by the name 記一筆 shows (NT\$, USD), never TWD
+          // (UX-07); a unit that is no currency (股, 元／股) as it is.
+          Text(
+            working
+                ? _keys.expression
+                : Currency.supported.contains(widget.unit)
+                ? currencyLabel(widget.unit)
+                : widget.unit,
+            style: mutedBody,
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

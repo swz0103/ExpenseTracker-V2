@@ -72,4 +72,107 @@ print(json.dumps({
       'NOTICES/LICENSE': false,
     });
   });
+
+  test('a busy repository is asked again as its Retry-After says, within '
+      'bounds; past them, or on any other refusal, the run fails and '
+      'writes nothing', () async {
+    const script = r"""
+import email.utils, io, json, os, pathlib, sys, tempfile, urllib.error
+sys.path.insert(0, 'tool')
+import notice_files as nf
+
+def refusal(code, retry=None):
+    headers = {} if retry is None else {'Retry-After': retry}
+    return urllib.error.HTTPError('u', code, 'no', headers, io.BytesIO())
+
+class Body(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+def run(answers, now=1000.0):
+    answers = list(answers)
+    waits = []
+    def urlopen(url, timeout):
+        a = answers.pop(0)
+        if isinstance(a, Exception): raise a
+        return Body(a)
+    try:
+        got = nf._get('u', urlopen=urlopen, sleep=waits.append, now=lambda: now)
+        out = 'none' if got is None else got.decode()
+    except nf.Unreachable as e:
+        out = 'unreachable'
+    except urllib.error.HTTPError as e:
+        out = f'http {e.code}'
+    return {'out': out, 'waits': waits, 'tries_left': len(answers)}
+
+date = email.utils.formatdate(1000 + 45, usegmt=True)
+result = {
+    'retry_after': run([refusal(429, '30'), b'ok']),
+    'retry_date': run([refusal(429, date), b'ok']),
+    'backoff': run([refusal(429), refusal(503), urllib.error.URLError('reset'), b'ok']),
+    'capped': run([refusal(429, '3600'), b'ok']),
+    'gone': run([refusal(404)]),
+    'forbidden': run([refusal(403), b'never']),
+    'always_busy': run([refusal(429)] * 20),
+    'always_long': run([refusal(429, '120')] * 20),
+}
+
+# main(): a library the repository never gives fails the run and leaves
+# the notices file as it was.
+folder = pathlib.Path(tempfile.mkdtemp())
+nf.LOCKFILE = folder / 'gradle.lockfile'
+nf.LOCKFILE.write_text('a.b:c:1=sideloadReleaseRuntimeClasspath\n')
+nf.OUT = folder / 'notice-files.json'
+nf.OUT.write_text('before')
+nf.CACHE = folder / 'cache'
+def busy(url, timeout): raise refusal(429, '1')
+nf.urllib.request.urlopen = busy
+nf.time.sleep = lambda s: None
+try:
+    nf.main()
+    result['main'] = 'passed'
+except nf.Unreachable as e:
+    result['main'] = 'unreachable'
+result['kept'] = nf.OUT.read_text()
+print(json.dumps(result))
+""";
+    final result = await Process.run('python3', ['-c', script]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    final out = jsonDecode('${result.stdout}') as Map<String, Object?>;
+    Map<String, Object?> of(String key) => out[key]! as Map<String, Object?>;
+    // Retry-After in seconds or as a date, waited as asked.
+    expect(of('retry_after'), {
+      'out': 'ok',
+      'waits': [30],
+      'tries_left': 0,
+    });
+    expect(of('retry_date')['out'], 'ok');
+    expect(of('retry_date')['waits'], [45]);
+    // Without one, twice as long each time; a dropped connection too.
+    expect(of('backoff'), {
+      'out': 'ok',
+      'waits': [2, 4, 8],
+      'tries_left': 0,
+    });
+    // Never longer than two minutes at once.
+    expect(of('capped')['waits'], [120]);
+    expect(of('gone'), {'out': 'none', 'waits': <Object?>[], 'tries_left': 0});
+    // A refusal that waiting does not mend fails at once.
+    expect(of('forbidden'), {
+      'out': 'http 403',
+      'waits': <Object?>[],
+      'tries_left': 1,
+    });
+    // Bounded: a fixed number of tries, ten minutes of waiting in all,
+    // then a failure, never a quiet pass.
+    final busy = of('always_busy');
+    expect(busy['out'], 'unreachable');
+    expect(busy['waits'], [2, 4, 8, 16, 32, 64, 120]);
+    expect(busy['tries_left'], 12);
+    final long = of('always_long');
+    expect(long['out'], 'unreachable');
+    expect(long['waits'], [120, 120, 120, 120, 120]);
+    expect(out['main'], 'unreachable');
+    expect(out['kept'], 'before');
+  });
 }

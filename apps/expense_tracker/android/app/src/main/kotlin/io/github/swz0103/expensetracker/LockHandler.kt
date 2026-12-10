@@ -57,6 +57,22 @@ internal class WindowGuard(private val sdk: Int = Build.VERSION.SDK_INT) {
 
     /** Whether the window is kept out of screenshots now. */
     val secure: Boolean get() = LockWindow.secure(asked, away, sdk)
+
+    /**
+     * The activity is leaving: told as early as Android says so (the
+     * person pressed home or recents, `onUserLeaveHint`), and again at
+     * `onPause`. Whether the window is then kept out of screenshots.
+     */
+    fun leaving(): Boolean {
+        away = true
+        return secure
+    }
+
+    /** The activity is back on the screen (`onResume`). */
+    fun back(): Boolean {
+        away = false
+        return secure
+    }
 }
 
 /** What [LockHandler] works out, kept apart from Android to be tested. */

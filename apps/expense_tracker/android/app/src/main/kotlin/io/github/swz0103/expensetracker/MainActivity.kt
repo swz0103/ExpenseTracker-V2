@@ -97,16 +97,26 @@ class MainActivity : FlutterFragmentActivity() {
      * when 禁止截圖 is off and the app's own cover is not drawn yet (SEC-07).
      */
     override fun onPause() {
-        guard.away = true
-        LockWindow.secure(window, guard.secure)
+        LockWindow.secure(window, guard.leaving())
         super.onPause()
+    }
+
+    /**
+     * The person pressed home or recents: told before [onPause], so the
+     * window is secured a step earlier, ahead of the transition in which
+     * some phones take that picture (review 133 LOW-4). Not on losing
+     * focus: a dialog or the notification shade over the app is not
+     * leaving it, and would flip the flag back and forth.
+     */
+    override fun onUserLeaveHint() {
+        LockWindow.secure(window, guard.leaving())
+        super.onUserLeaveHint()
     }
 
     /** Back on the screen: screenshots are as the app asked again. */
     override fun onResume() {
         super.onResume()
-        guard.away = false
-        LockWindow.secure(window, guard.secure)
+        LockWindow.secure(window, guard.back())
     }
 
     /**

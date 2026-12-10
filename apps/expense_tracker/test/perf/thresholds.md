@@ -338,7 +338,13 @@ CI and `tooling/run-host-checks.ps1` run the rest of the app's suite at
 the default concurrency with coverage, then
 `flutter test --tags timing --concurrency=1` without coverage (coverage
 slows the code measured and distorts the ratios). A plain `flutter test`
-still runs them all. So that the coverage CI reads (by declaration and
+still runs them all. A gate over its limit is run once more
+(`retry: 1` on the tag) and fails only when over it twice in a row
+(audit TST-01): a shared runner's one slow moment no longer fails a pull
+request, the limits stay as they are, and a gate passed on its second
+run is listed as flaky. The host checks write what the gates printed to
+`build/timing.txt`, which CI keeps as the `timing` artifact, passed or
+not. So that the coverage CI reads (by declaration and
 the app's line floor) misses nothing, what only these files reached has
 a test of its own in the ordinary suite (review 27): the journal posted
 here a chunk at a time (`journal_keeper_test`), a large book opened on

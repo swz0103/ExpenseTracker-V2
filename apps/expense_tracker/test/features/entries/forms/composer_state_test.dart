@@ -303,7 +303,7 @@ void main() {
         to: 'cash',
       ),
     );
-    expect(find.text('確認轉帳'), findsOneWidget);
+    expect(find.text('記下轉帳'), findsOneWidget);
     await save(tester);
     final made = added(count).single;
     expect(

@@ -21,13 +21,14 @@
 
 - 依賴只能往下：`app/` → `features/` → `core/` → 套件（`packages/`、`infrastructure/`）。
 - 功能可以用別的功能的 `model/` 與 `forms/`（例如開它的表單），不能用它的 `ui/`；功能之間不能互相需要。需要同一個東西的兩個功能，把它搬到 `core/`。
-- `core/` 分十部分，各自只能用表上允許的部分（[architecture.md](architecture.md#core-的十個部分)）。資料夾名稱集中在 `test/support/layout.dart`，改名只改那裡。
+- `core/` 分十部分，各自只能用表上允許的部分（[architecture.md](architecture.md#app-內部分層)）。資料夾名稱集中在 `test/support/layout.dart`，改名只改那裡。
 - 搬檔案用 `python3 tool/move.py 舊路徑=新路徑`（在 `apps/expense_tracker` 下執行），它會改好所有 import。
 
 ### 錯誤
 
 - 每個 `catch` 做三件事之一：用 `ErrorLog.instance.record('做什麼', error)` 記下、重新拋出，或在區塊第一行用註解說明為何什麼都不用做（`error_rules_test`）。
 - 不把例外原樣放進給人看的訊息；要附上原因時用 `ErrorLog.describe(error)`，它去掉路徑、引號內的字和數字。
+- 錯誤的文字不夾帶帳本資料（SEC-04，`error_rules_test`）：診斷紀錄會保留原文的型別（`ErrorLog.describe` 保留的那些，以及所有 `AppFault`、`Error` 的子類別，不論名稱）建構時，字串裡的 `$x`、字串相加、SDK Error 以變數傳入的文字、`throw 變數;`，和這些型別 `toString` 裡的欄位，都要是數量、型別、列舉名稱或數字欄位；其餘在旁註明 `// Exception to error data: <原因>`。
 - `record` 第三個參數是堆疊（`catch (error, stack)`）；沒給時用 `Error` 自己的堆疊，再沒有就記下呼叫 `record` 的位置。堆疊只留程式的函式名與原始檔行號，上限是 `ErrorLog.maxFrames`、`ErrorLog.maxStackChars`。
 - `record` 不做檔案工作：先留在記憶體，最多 `ErrorLog.flushDelay` 後一批寫入（離開 App、發生未處理錯誤時立刻寫）。同一個錯誤連續發生只記一筆加次數。
 - 預期中的失敗不用例外：回傳 sealed 的結果型別（例如 `ScanOutcome`、`UpdateStatus`），由 `core/messages` 轉成給人看的話。
@@ -42,7 +43,7 @@
 
 ### 規則的例外
 
-- 規則測試不列檔名。破例寫在程式旁：在那一行或它上方的註解寫 `// Exception to <規則>: <原因>`；整個檔案的例外寫在檔案最上方的註解。規則名稱：`error words`、`the radius scale`、`ledger words`、`motion`、`the motion scale`、`file length`、`function length`、`library length`。
+- 規則測試不列檔名。破例寫在程式旁：在那一行或它上方的註解寫 `// Exception to <規則>: <原因>`；整個檔案的例外寫在檔案最上方的註解。規則名稱：`error words`、`error data`、`the radius scale`、`ledger words`、`motion`、`the motion scale`、`file length`、`function length`、`library length`。
 - 動畫時間用 `Motion` 的標準值（Material 3：`short2` 100 ms 到 `extraLong1` 700 ms），一律經 `Motion.of(context, …)`，伸縮用 `MotionSize`；減少動態效果開啟時不動。停留時間（例如提示訊息多久消失）不是動畫，要標註例外，不可歸零。
 - 定義所在的檔案（例如日期格式在 `dates.dart`、時間在 `core/time/`）本來就是規則的一部分，不算例外。
 
@@ -100,7 +101,7 @@
 
 - 開頭一行 `>` 摘要：這份文件回答什麼問題。
 - 文件開頭一行摘要（`> `）；長度不設上限，寫清楚比壓短重要。
-- 摘要、長度與每個連結都由 `tooling/architecture_checks/test/docs_test.dart` 檢查（ADR 除外）。
+- 摘要與每個相對連結（含 `#` 標題）由 `tooling/docs/check_docs.py` 檢查（摘要不查 ADR）；只改文件的 PR 也會跑（`.github/workflows/docs.yml`）。
 - 能用表格就用表格，能用條列就不寫長段落；一段不超過三句。
 - 寫現在的狀態，不寫歷史；歷史在 CHANGELOG、ADR 與 git。
 - 同一件事只寫在一個地方，其他地方連結過去。

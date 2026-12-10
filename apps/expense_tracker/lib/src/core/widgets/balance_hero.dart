@@ -54,7 +54,7 @@ class BalanceHero extends StatelessWidget {
   /// A few words at the right of the label, such as 轉帳 2 筆.
   final String? note;
 
-  /// Whether 結餘率 shows at the right of the label.
+  /// Whether 結餘率 shows at the right of the label, when there is income.
   final bool rate;
 
   /// The figure's size; [TextSize.big] when null.
@@ -124,7 +124,8 @@ class BalanceHero extends StatelessWidget {
             ),
           ),
         ),
-        if (rate) Pill('結餘率 $kept%'),
+        // No income, no rate: not 結餘率 0% (UX-04).
+        if (rate && income > 0) Pill('結餘率 $kept%'),
       ],
     );
   }

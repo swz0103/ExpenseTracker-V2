@@ -279,6 +279,43 @@ void main() {
       expect(timers.single.after, AutoLock.errand);
     });
 
+    test('a ledger opened while away (a restore done or given up in the '
+        'background) is let go of by a timer too (review 133 LOW-2)', () async {
+      choice = AutoLock.immediately;
+      startup.lockToRestore();
+      final g = gate();
+      g.left();
+      // The keys held for the restore are let go of at once.
+      timers.single.ring();
+      await pumpEventQueue();
+      expect(startup.canResume, isFalse);
+      timers.clear();
+      await startup.unlockWithPassword(_password);
+      expect(timers.single.after, Duration.zero);
+      expect(g.covered, isTrue);
+      timers.single.ring();
+      await pumpEventQueue();
+      expect(startup.state, isA<Locked>());
+      // Opened again after the person is back: no timer.
+      expect(g.returned(), isFalse);
+      timers.clear();
+      await startup.unlockWithPassword(_password);
+      expect(timers, isEmpty);
+    });
+
+    test('a way to lock attached by a session that ended is not used for '
+        'the next one', () async {
+      choice = AutoLock.immediately;
+      final g = gate();
+      var asked = 0;
+      g.attach(() async => asked++);
+      startup.lock();
+      await startup.unlockWithPassword(_password);
+      await g.lock();
+      expect(asked, 0);
+      expect(startup.state, isA<Locked>());
+    });
+
     test('no timer for 不自動上鎖', () async {
       choice = AutoLock.never;
       gate().left();

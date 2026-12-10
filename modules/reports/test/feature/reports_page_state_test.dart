@@ -73,6 +73,15 @@ void main() {
     expect(nav.asked, isNotEmpty);
   });
 
+  testWidgets('收支 of a book with no records says so, and names no month '
+      'as 支出最高 (UX-04)', (tester) async {
+    await show(tester, FakeReads(const [], today: d(10, 31)));
+    expect(find.text('這段時間沒有紀錄'), findsOneWidget);
+    expect(find.text('支出最高'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('1 月'), findsNothing);
+  });
+
   testWidgets('分類: the smallest together do not open; a category does, '
       'and its entries open', (tester) async {
     final nav = await show(tester, year(holdings: false));

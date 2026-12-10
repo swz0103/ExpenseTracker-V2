@@ -101,10 +101,7 @@ final class UnhandledErrors {
     };
     log.record(
       ErrorSteps.isolateError,
-      // Exception to error data: the runtime's text of what an isolate
-      // threw, which the app's errors give fixed words (SEC-04); the log
-      // cleans it as any Error's.
-      IsolateFault('$error'),
+      IsolateFault.of(error),
       stack == null ? StackTrace.empty : StackTrace.fromString('$stack'),
     );
     _after(() => debugPrint('${ErrorSteps.isolateError}: $error'));
@@ -147,9 +144,38 @@ final class UnhandledErrors {
   }
 }
 
-/// What the runtime said of a fault of the isolate, as text.
+/// What the runtime said of a fault of the isolate: its type alone.
 final class IsolateFault implements AppFault {
-  const IsolateFault(this.said);
+  const IsolateFault._(this.said);
+
+  /// Of the runtime's text of [error] (any uncaught one's `toString`, a
+  /// library's exception too), what names its kind: the type before the
+  /// first `:`, or the SDK's own opening of an Error (`Bad state`); never
+  /// the words after it, which can quote data (review 133 LOW-5).
+  factory IsolateFault.of(Object? error) {
+    final text = '$error';
+    final colon = text.indexOf(':');
+    final head = colon < 0 ? text : text.substring(0, colon);
+    if (RegExp(r"^Instance of '(\w+)'$").firstMatch(head) case final m?) {
+      return IsolateFault._(m[1]!);
+    }
+    final kind =
+        RegExp(r'^[A-Z]\w*$').hasMatch(head) || _sdkOpenings.contains(head);
+    return IsolateFault._(kind ? head : 'Unknown');
+  }
+
+  /// How the SDK's Errors begin their words.
+  static const _sdkOpenings = {
+    'Bad state',
+    'Invalid argument(s)',
+    'Invalid argument',
+    'Unsupported operation',
+    'Concurrent modification during iteration',
+    'Null check operator used on a null value',
+    'Stack Overflow',
+    'Out of Memory',
+    'Assertion failed',
+  };
 
   final String said;
 
