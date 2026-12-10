@@ -227,6 +227,8 @@ final class ReportService {
         if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),
       if (openingLeft > 0)
         (
+          // Dated for its order only, the oldest: no day is known for it,
+          // and TransferDrafts.lentOn gives none (R136-2).
           TransferDrafts.openingOwed(
             person,
             date: moves.isEmpty ? _today() : moves.first.date,

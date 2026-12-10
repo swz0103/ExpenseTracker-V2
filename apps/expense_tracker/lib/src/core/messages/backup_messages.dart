@@ -9,7 +9,7 @@ abstract final class BackupWords {
   /// Neither way of backing up is on.
   static const noAutoBackup = '沒有自動備份';
 
-  /// The two ways of backing up, short: on 設定與資料's backup card, and
+  /// The two ways of backing up, short: on 設定's backup card, and
   /// the folder card's row.
   static const driveShort = '雲端硬碟';
   static const folderShort = '資料夾';

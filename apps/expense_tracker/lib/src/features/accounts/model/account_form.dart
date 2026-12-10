@@ -467,7 +467,7 @@ final class AccountForm {
   int? get typedPrincipal => loan ? _amountOf(principal, homeCode) : null;
 
   /// The place after every placed account, so a new one comes last on
-  /// 我的帳戶; null while none has been placed.
+  /// 帳戶; null while none has been placed.
   int? get _nextPlace {
     int? last;
     for (final a in ledger.accounts.all) {

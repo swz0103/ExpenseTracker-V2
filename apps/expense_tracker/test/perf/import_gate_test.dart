@@ -14,6 +14,7 @@ import 'package:ledger_import_export/calc/import_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 void main() {
   const limit = 0.045;
@@ -42,25 +43,27 @@ void main() {
       'import at once', () async {
     // The book is made before the clock runs: only the import is timed.
     // Interleaved pairs, the one apart first in each (held.dart).
-    final result = await shareOf(
-      apart: () {
-        final book = importBookOf(demoLedger());
-        return timeHeld(
-          () => importCsvApart(
-            book,
-            csv,
-            fallback: 'cash',
-            apart: readApart,
-            due: sliceDue(),
-          ),
-        );
-      },
-      whole: () {
-        final book = importBookOf(demoLedger());
-        return timeHeld(() async => importCsv(book, csv, fallback: 'cash'));
-      },
-      limit: limit,
+    await timingGate(
+      'import_block',
+      () => shareOf(
+        apart: () {
+          final book = importBookOf(demoLedger());
+          return timeHeld(
+            () => importCsvApart(
+              book,
+              csv,
+              fallback: 'cash',
+              apart: readApart,
+              due: sliceDue(),
+            ),
+          );
+        },
+        whole: () {
+          final book = importBookOf(demoLedger());
+          return timeHeld(() async => importCsv(book, csv, fallback: 'cash'));
+        },
+        limit: limit,
+      ),
     );
-    expectShare(result, 'import_block');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

@@ -64,6 +64,9 @@ final class _StubBackupManager implements BackupManager {
   bool get hasPassword => password.isNotEmpty;
 
   @override
+  final keysChanged = KeysChanged();
+
+  @override
   String get passwordRule => passwordRuleWords;
 
   @override

@@ -91,6 +91,80 @@ void main() {
     expect(find.text(FlowWords.startBalances), findsNothing);
   });
 
+  // R136-5: the balances step went with the first entry, whether or not
+  // a balance was set; it goes once one is.
+  testWidgets('the balances step stays past the first entry, until a '
+      'balance is set', (tester) async {
+    final ledger = fresh();
+    await show(tester, ledger);
+    ledger.entryCommands.add(
+      Entry(
+        id: 'e1',
+        date: ledger.today,
+        type: EntryType.expense,
+        amount: 120,
+        account: 'cash',
+        category: '飲食',
+      ),
+    );
+    await tester.pump();
+    expect(StartSteps.balancesDue(ledger), isTrue);
+    expect(find.text(FlowWords.startBalances), findsOneWidget);
+    ledger.accountCommands.updateAccount(
+      ledger.account('bank').copyWith(opening: 52000),
+    );
+    await tester.pump();
+    expect(StartSteps.balancesDue(ledger), isFalse);
+    expect(find.text(FlowWords.startBalances), findsNothing);
+  });
+
+  testWidgets('a card or a person at 0 does not keep the balances step', (
+    tester,
+  ) async {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [
+        Account('cash', '現金', AccountKind.cash, 3000),
+        Account('card', '卡', AccountKind.card, 0),
+        Account('amy', 'Amy', AccountKind.receivable, 0),
+      ],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    expect(StartSteps.balancesDue(ledger), isFalse);
+  });
+
+  // R136-5: a password set on 安全 left the step until 總覽 was built again.
+  testWidgets('the password step goes as soon as a password is set', (
+    tester,
+  ) async {
+    final changes = ValueNotifier(0);
+    addTearDown(changes.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: StartSteps(
+            ledger: fresh(),
+            overview: overview,
+            onBalances: () {},
+            passwordSet: () => password,
+            passwordChanges: changes,
+            onPassword: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text(FlowWords.startPassword), findsOneWidget);
+    password = true;
+    changes.value++;
+    await tester.pump();
+    expect(find.text(FlowWords.startPassword), findsNothing);
+  });
+
   testWidgets('a book in use has no first steps', (tester) async {
     final demo = demoLedger();
     expect(StartSteps.isNew(demo), isFalse);

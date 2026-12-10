@@ -13,21 +13,71 @@ void main() {
   String read(String path) =>
       File(p.joinAll([root, ...path.split('/')])).readAsStringSync();
 
-  test('a timing gate is run once more, and only a timing gate', () {
-    final config =
-        loadYaml(read('apps/expense_tracker/dart_test.yaml')) as YamlMap;
-    // Once, not more: a gate over its limit twice in a row is a slowdown.
-    expect((config['tags'] as YamlMap)['timing'], {'retry': 1});
-    // Anything else retried would hide a flaky test.
-    expect(config.containsKey('retry'), isFalse);
-    for (final MapEntry(:key, :value) in (config['tags'] as YamlMap).entries) {
-      if (key == 'timing') continue;
-      expect(
-        value is YamlMap && value.containsKey('retry'),
-        isFalse,
-        reason: 'tag $key',
-      );
-    }
+  // R136-3: `retry: 1` on the timing tag ran the whole test again, so a
+  // gate's parity or integrity check that failed once passed the second
+  // time. Only the measurement is taken again now (timing_gate.dart).
+  test('no test is run again: only a timing gate\'s measurement', () {
+    final app = p.join(root, 'apps', 'expense_tracker');
+    final faults = retried(read('apps/expense_tracker/dart_test.yaml'), {
+      for (final f
+          in Directory(p.join(app, 'test'))
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.dart')))
+        p.relative(f.path, from: app): f.readAsStringSync(),
+    });
+    expect(faults, isEmpty);
+  });
+
+  test('the check finds a test run again whole, by its tag or its own '
+      'retry, and a gate judged outside timingGate', () {
+    const gate = '''
+@Tags(['timing'])
+library;
+void main() {
+  test('gate', () async {
+    expect(book.parity, isA<InParity>());
+    await timingGate('gate', () => shareOf(apart: a, whole: w, limit: 1));
+  });
+}
+''';
+    expect(retried('tags:\n  timing:\n  io:\n', {'test/perf/g.dart': gate}), [
+      'test/support/timing_gate.dart: missing',
+    ]);
+    const support = {
+      'test/support/timing_gate.dart': 'Future<void> timingGate() async {}\n',
+    };
+    expect(
+      retried('tags:\n  timing:\n', {'test/perf/g.dart': gate, ...support}),
+      isEmpty,
+    );
+    expect(retried('tags:\n  timing:\n    retry: 1\n', support), [
+      'dart_test.yaml: tag timing has retry',
+    ]);
+    expect(retried('retry: 2\n', support), ['dart_test.yaml: retry']);
+    expect(
+      retried('tags:\n  timing:\n', {
+        'test/a_test.dart': "test('x', () {}, retry: 1);",
+        ...support,
+      }),
+      ['test/a_test.dart: retry'],
+    );
+    expect(
+      retried('tags:\n  timing:\n', {
+        'test/perf/g.dart': gate.replaceAll('timingGate', 'expectShare'),
+        ...support,
+      }),
+      [
+        'test/perf/g.dart: a timing file judged outside timingGate',
+        'test/perf/g.dart: calls expectShare, not timingGate',
+      ],
+    );
+    expect(
+      retried('tags:\n  timing:\n', {
+        'test/support/timing_gate.dart': 'Future<void> timingGate() async {\n  try {} on Object catch (_) {}\n}\n',
+      }),
+      ['test/support/timing_gate.dart: catches a failure'],
+    );
   });
 
   test('the host checks keep the timing output before judging it', () {
@@ -58,4 +108,48 @@ void main() {
     expect(keep.single['if'], 'always()');
     expect('${keep.single['uses']}', startsWith('actions/upload-artifact@'));
   });
+}
+
+/// What would run a test of the app again whole, a check that it is
+/// right with it (R136-3), from its test [config] (dart_test.yaml) and
+/// its test [files] by path: a `retry` at the top or on a tag, a test's
+/// own `retry:`; a timing file (tagged `timing`) that judges its timing
+/// other than through `timingGate`, the one place that measures again,
+/// and only the measurement; and a `timingGate` that catches a failure,
+/// which would let a failed check be measured past.
+List<String> retried(String config, Map<String, String> files) {
+  final faults = <String>[];
+  final yaml = loadYaml(config);
+  if (yaml is YamlMap) {
+    if (yaml.containsKey('retry')) faults.add('dart_test.yaml: retry');
+    if (yaml['tags'] case final YamlMap tags) {
+      for (final MapEntry(:key, :value) in tags.entries) {
+        if (value is YamlMap && value.containsKey('retry')) {
+          faults.add('dart_test.yaml: tag $key has retry');
+        }
+      }
+    }
+  }
+  const gatePath = 'test/support/timing_gate.dart';
+  switch (files[gatePath]) {
+    case null:
+      faults.add('$gatePath: missing');
+    case final gate when RegExp(r'\bcatch\b|\bon \w+ *\{').hasMatch(gate):
+      faults.add('$gatePath: catches a failure');
+  }
+  final timingTag = RegExp(
+    r"""@Tags\(\[[^\]]*'timing'|tags: *(\[[^\]]*)?'timing'""",
+  );
+  for (final path in files.keys.toList()..sort()) {
+    final text = files[path]!;
+    if (RegExp(r'\bretry *: *\d').hasMatch(text)) faults.add('$path: retry');
+    if (!timingTag.hasMatch(text)) continue;
+    if (!text.contains('timingGate(')) {
+      faults.add('$path: a timing file judged outside timingGate');
+    }
+    if (text.contains('expectShare(')) {
+      faults.add('$path: calls expectShare, not timingGate');
+    }
+  }
+  return faults;
 }

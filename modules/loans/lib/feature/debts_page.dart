@@ -9,9 +9,9 @@ import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:shell/book.dart';
 
-import '../calc/advance.dart';
 import '../model/debts_reads.dart';
 import '../model/words.dart';
+import 'advance_look.dart' show oldestAge;
 import 'debts_loan_card.dart';
 
 /// The first letter of a name, for its circle.
@@ -27,7 +27,7 @@ abstract final class LoansPages {
   static const account = PageKey('loans.account');
 }
 
-/// 代墊與借貸: money paid for people and loans, kept apart from 我的帳戶
+/// 代墊與借貸: money paid for people and loans, kept apart from 帳戶
 /// as investments are. On top, both ways apart (別人欠你 | 你還欠: a small
 /// sum lent and a mortgage do not add up to anything); then a square for
 /// each person, and a card for each loan with how much is paid as a ring.
@@ -234,18 +234,14 @@ class _PersonSquare extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final owed = debts.owedBy(person.id);
-    final oldest = owed.isEmpty ? null : owed.last.$1.date;
     final color = nameColor(person.name);
     final ink = deepOf(color);
     // In the person's own currency (review 41): US\$125 is not 12,500.
     final amount = Shown(book.amountsHidden)
         .moneyIn(debts.owedFrom(person.id), person.currency);
-    final days = oldest == null ? null : daysSince(book.today, oldest);
-    final age = switch (days) {
-      null => LoansWords.nothingOwed,
-      0 => LoansWords.lentToday,
-      final d => LoansWords.oldest(countOf(d, CountUnit.days)),
-    };
+    final age = owed.isEmpty
+        ? LoansWords.nothingOwed
+        : oldestAge(book.today, owed.last.$1) ?? LoansWords.stillOwed;
     return ColorCard(
       color: color,
       radius: Radii.largeIncreased,

@@ -54,7 +54,8 @@ final class TransferDrafts {
   /// What [person] owed from the start and has not paid back, [amount]
   /// of it, as a row of what they owe (review 58, 1): no account it came
   /// from, dated [date], the day the book's first record of them was
-  /// written, or today without one.
+  /// written, or today without one. That date only puts it in order, the
+  /// oldest sum: no day is known for it, and [lentOn] gives none (R136-2).
   static Entry openingOwed(
     String person, {
     required DateTime date,
@@ -74,6 +75,11 @@ final class TransferDrafts {
       entry.account.isEmpty && entry.id.startsWith(_openingPrefix);
 
   static const _openingPrefix = 'opening:';
+
+  /// The day the sum [owed] was lent: its date, or null for what was owed
+  /// from the start ([openingOwed]), whose day is not known. A person's
+  /// account opened months ago once said 今天借出 (R136-2).
+  static DateTime? lentOn(Entry owed) => isOpeningOwed(owed) ? null : owed.date;
 
   /// The id of [person]'s [openingOwed] row: made up, never kept.
   static String openingOwedId(String person) => '$_openingPrefix$person';

@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// The integrity check the book runs as it opens, on the screen's
 /// isolate, makes nothing for an entry that names nothing missing (review
@@ -68,17 +69,20 @@ void main() {
       run();
       return watch.elapsedMicroseconds;
     });
-    final before = await timed(old.problems);
-    final now = await timed(check.problems);
-    if (bench) {
-      // ignore: avoid_print
-      print('old $before µs; now $now µs');
-    }
-    expect(
-      now / before,
-      lessThanOrEqualTo(_most),
-      reason: 'the check took $now µs, the old one $before µs',
-    );
+    await timingGate('integrity', () async {
+      final before = await timed(old.problems);
+      final now = await timed(check.problems);
+      if (bench) {
+        // ignore: avoid_print
+        print('old $before µs; now $now µs');
+      }
+      return Bounded({
+        'the check ($now µs) of the old one ($before µs)': Bound.atMost(
+          now / before,
+          _most,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 

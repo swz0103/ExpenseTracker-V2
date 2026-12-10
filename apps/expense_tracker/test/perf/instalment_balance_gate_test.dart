@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// A card's balance read cold on a book heavy in instalments (review 106
 /// #2): billedPeriods walked every statement of a plan on each read,
@@ -69,17 +70,18 @@ void main() {
             ledger.balanceService.balance('card');
             return watch.elapsedMicroseconds;
           });
-      final withPlans = await cold(instalments: true);
-      final without = await cold(instalments: false);
-      if (bench) {
-        // ignore: avoid_print
-        print('with instalments $withPlans µs; without $without µs');
-      }
-      expect(
-        withPlans / without,
-        lessThanOrEqualTo(_most),
-        reason: 'with instalments $withPlans µs, without $without µs',
-      );
+      await timingGate('instalment_balance', () async {
+        final withPlans = await cold(instalments: true);
+        final without = await cold(instalments: false);
+        if (bench) {
+          // ignore: avoid_print
+          print('with instalments $withPlans µs; without $without µs');
+        }
+        return Bounded({
+          'with instalments ($withPlans µs) of without ($without µs)':
+              Bound.atMost(withPlans / without, _most),
+        });
+      });
     },
     timeout: const Timeout(Duration(minutes: 5)),
   );

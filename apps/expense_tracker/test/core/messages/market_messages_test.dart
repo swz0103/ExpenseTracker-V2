@@ -31,4 +31,20 @@ void main() {
       '9999 抓不到收盤價；2330 的行情與前次相差太大，先沿用前次的數字',
     );
   });
+
+  // R136-1: the word says the direction, so the share carries no sign; a
+  // fall once read 當日跌 +0.8%.
+  test("the day's move: its direction in a word, the share unsigned", () {
+    expect(marketDayMove(800, 100000), '當日漲 0.8%');
+    expect(marketDayMove(-800, 100000), '當日跌 0.8%');
+    expect(marketDayMove(0, 100000), '當日 0.0%');
+    expect(marketDayMove(-800, 0), '當日跌 0%');
+  });
+
+  // R136-4: with amounts hidden the line gives no direction.
+  test("the day's move with amounts hidden: the share alone", () {
+    expect(marketDayMove(800, 100000, hidden: true), '當日 0.8%');
+    expect(marketDayMove(-800, 100000, hidden: true), '當日 0.8%');
+    expect(marketDayMove(0, 100000, hidden: true), '當日 0.0%');
+  });
 }

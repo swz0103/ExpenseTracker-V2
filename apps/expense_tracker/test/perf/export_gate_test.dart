@@ -19,6 +19,7 @@ import 'package:ledger_import_export/calc/export_file.dart';
 import 'package:ledger_import_export/calc/import_file.dart' show toCsv;
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 void main() {
   const limit = 0.045;
@@ -68,20 +69,22 @@ void main() {
     ]);
     final book = importBookOf(ledger);
     expect(book.entries.length, greaterThan(100000));
-    final result = await shareOf(
-      apart: () => timeHeld(() {
-        final entries = exportEntries(
-          book,
-          ExportSpan.all,
-          today: today,
-          from: today,
-          to: today,
-        );
-        return writeApart(exportOf(book, entries));
-      }),
-      whole: () => timeHeld(() async => toCsv(book.account, book.entries)),
-      limit: limit,
+    await timingGate(
+      'export_block',
+      () => shareOf(
+        apart: () => timeHeld(() {
+          final entries = exportEntries(
+            book,
+            ExportSpan.all,
+            today: today,
+            from: today,
+            to: today,
+          );
+          return writeApart(exportOf(book, entries));
+        }),
+        whole: () => timeHeld(() async => toCsv(book.account, book.entries)),
+        limit: limit,
+      ),
     );
-    expectShare(result, 'export_block');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
