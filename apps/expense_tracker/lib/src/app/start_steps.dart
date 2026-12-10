@@ -39,6 +39,7 @@ Widget? overviewNotices(
         overview: overview,
         onBalances: onAccounts,
         passwordSet: keys == null ? null : () => keys.hasPassword,
+        passwordChanges: keys?.keysChanged,
         onPassword: onSecurity,
       ),
       ?backup,
@@ -58,6 +59,7 @@ class StartSteps extends StatelessWidget {
     required this.overview,
     required this.onBalances,
     this.passwordSet,
+    this.passwordChanges,
     this.onPassword,
   });
 
@@ -72,6 +74,10 @@ class StartSteps extends StatelessWidget {
   /// Whether the book has a password; null where the app keeps none (the
   /// preview), and the step is not offered.
   final bool Function()? passwordSet;
+
+  /// Told when the keys change, a password set among them: the step goes
+  /// at once, not when 總覽 is next built (R136-5).
+  final Listenable? passwordChanges;
   final VoidCallback? onPassword;
 
   /// How long a book counts as new.
@@ -83,19 +89,19 @@ class StartSteps extends StatelessWidget {
     return first == null || ledger.today.difference(first) < newFor;
   }
 
-  /// Every account of money held is at 0 and nothing is recorded: the
-  /// balances were never set.
-  static bool balancesDue(Ledger ledger) =>
-      ledger.entries.isEmpty &&
-      ledger.accounts.open
-          .where((a) => !a.kind.isDebt && a.kind != AccountKind.receivable)
-          .every((a) => ledger.balanceService.balance(a.id) == 0);
+  /// Every account of money held still starts at 0: no balance was set
+  /// (帳戶 sets what an account starts at). Entries recorded do not set
+  /// one; the step once went with the first of them (R136-5).
+  static bool balancesDue(Ledger ledger) => ledger.accounts.open
+      .where((a) => !a.kind.isDebt && a.kind != AccountKind.receivable)
+      .every((a) => a.opening == 0);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       overview.watch(const {OverviewTopic.startSteps}),
       ledger.watch(const {Topic.entries, Topic.accounts}),
+      passwordChanges,
     ]),
     builder: (context, _) {
       if (overview.startStepsClosed || !isNew(ledger)) {
