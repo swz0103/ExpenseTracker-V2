@@ -630,7 +630,7 @@ void main() {
 
       await tester.runAsync(() => startup.unlockWithPassword(_password));
       await until(tester, () => shown(find.text('存好了')));
-      await tester.tap(find.text('存好了'));
+      await go(tester, ['存好了']);
       await until(tester, () => !unseen().existsSync());
       expect(unseen().existsSync(), isFalse);
 
@@ -639,6 +639,27 @@ void main() {
       await unlock(tester);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('存好了'), findsNothing);
+    });
+
+    testWidgets('keys reset, then locked before the code was shown: the '
+        'next unlock shows it as a reset and looks for old-key backups', (
+      tester,
+    ) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      await tester.runAsync(() async {
+        await startup.resetKeys(password: _password);
+        startup.lock();
+      });
+      await until(tester, () => shown(find.byType(LockScreen)));
+      expect(unseen().existsSync(), isTrue);
+      await tester.runAsync(() => startup.unlockWithPassword(_password));
+      await until(tester, () => shown(find.text(KeyWords.resetDone)));
+      expect(find.text(KeyWords.resetDone), findsOneWidget);
+      await go(tester, ['存好了']);
+      await until(tester, () => !unseen().existsSync());
+      expect(unseen().existsSync(), isFalse);
     });
 
     testWidgets('a reset of the keys the ledger locked during that failed is '
