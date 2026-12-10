@@ -106,6 +106,24 @@ class SortAccountsPageState extends State<SortAccountsPage> {
     final ledger = widget.ledger;
     final a = _order[i];
     final color = accountColor(a);
+    final name = WholeText(
+      a.name,
+      style: const TextStyle(
+        fontSize: TextSize.body,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    final figure = a.kind.isDebt
+        ? ledger.money(-ledger.balanceService.balance(a.id))
+        : ledger.moneyIn(ledger.balanceService.balance(a.id), a.currency);
+    const figureStyle = TextStyle(
+      fontSize: TextSize.body,
+      fontWeight: FontWeight.w700,
+      color: AppColors.muted,
+    );
+    // With large text the balance goes under the name: beside it and the
+    // grip, a large book's nine digits ran past the row (review 132).
+    final large = largeText(context);
     return ReorderableDelayedDragStartListener(
       key: ValueKey(a.id),
       index: i,
@@ -124,27 +142,20 @@ class SortAccountsPageState extends State<SortAccountsPage> {
               SquareIcon(accountIcon(a), color, size: IconTile.small),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: WholeText(
-                  a.name,
-                  style: const TextStyle(
-                    fontSize: TextSize.body,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: large
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: Space.s2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            name,
+                            OneLine(figure, style: figureStyle),
+                          ],
+                        ),
+                      )
+                    : name,
               ),
-              Text(
-                a.kind.isDebt
-                    ? ledger.money(-ledger.balanceService.balance(a.id))
-                    : ledger.moneyIn(
-                        ledger.balanceService.balance(a.id),
-                        a.currency,
-                      ),
-                style: const TextStyle(
-                  fontSize: TextSize.body,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.muted,
-                ),
-              ),
+              if (!large) Text(figure, style: figureStyle),
               // The whole square takes the finger, not only
               // the lines drawn in it.
               ReorderableDragStartListener(

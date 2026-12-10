@@ -351,21 +351,29 @@ class _MovedChip extends StatelessWidget {
         color: tintOf(color, 0.22),
         borderRadius: BorderRadius.circular(Radii.large),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      // The change goes under the name when both do not fit on a line,
+      // as a large book's nine digits with large text: beside it the name
+      // was broken onto two lines (review 132).
+      child: Wrap(
+        spacing: Space.s2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          SquareIcon(book.glyphOf(category), color, size: IconTile.inline),
-          const SizedBox(width: Space.s2),
-          Flexible(
-            child: Text(
-              category.name,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: deepOf(color),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SquareIcon(book.glyphOf(category), color, size: IconTile.inline),
+              const SizedBox(width: Space.s2),
+              Flexible(
+                child: Text(
+                  category.name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: deepOf(color),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: Space.s2),
           Text(
             book.orDots(signed(change)),
             semanticsLabel: book.spoken(change),

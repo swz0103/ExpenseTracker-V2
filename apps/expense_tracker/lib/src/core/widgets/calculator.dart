@@ -70,7 +70,9 @@ Future<double?> showPriceCalculator(
 
 /// An amount to change with the calculator: all of it opens it, the
 /// figure in [child] and the calculator mark beside it, which only says
-/// so. At least 48 dp high, read out as [label].
+/// so. At least 48 dp high, read out as [label]. [child] fits itself to
+/// the width left beside the mark, as [AmountFigure] does: shrunk down
+/// to a point, then laid out otherwise (review 132).
 class AmountTap extends StatelessWidget {
   const AmountTap({
     super.key,
@@ -100,12 +102,7 @@ class AmountTap extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: Space.target),
             child: Row(
               children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: child),
-                  ),
-                ),
+                Expanded(child: child),
                 if (onTap != null)
                   const Padding(
                     padding: EdgeInsets.all(Space.s3),
