@@ -170,7 +170,9 @@ class TrashSection extends StatelessWidget {
       detail: [
         if (e.category.isNotEmpty) e.category,
         account,
-        '還剩 ${countOf(left.clamp(0, trashRetentionDays), CountUnit.days)}',
+        // One kept as deleted on a day the clock said ahead keeps that
+        // day (review 130 #2): more than 30 days may be left, and shown.
+        '還剩 ${countOf(left < 0 ? 0 : left, CountUnit.days)}',
       ].join(' · '),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

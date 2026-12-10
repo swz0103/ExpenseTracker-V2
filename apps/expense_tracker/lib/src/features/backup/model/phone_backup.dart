@@ -391,11 +391,7 @@ final class PhoneBackup extends ChangeNotifier {
         lineage: read?.lineage,
       ));
     }
-    final gone = BackupKeeping.beyond(
-      seen,
-      current: mark.lineage,
-      kept: (file) => file.id == written,
-    );
+    final gone = BackupKeeping.beyond(seen, kept: (file) => file.id == written);
     for (final old in gone) {
       await _folder.delete(uri, old.id);
     }
