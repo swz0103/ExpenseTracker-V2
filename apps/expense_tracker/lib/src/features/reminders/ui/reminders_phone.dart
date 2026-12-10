@@ -139,9 +139,32 @@ class ReminderChip extends StatelessWidget {
   final String top;
   final String bottom;
 
+  static const _padding = EdgeInsets.fromLTRB(
+    Space.s4,
+    Space.s2,
+    Space.s3,
+    Space.s3,
+  );
+
+  static const _bottomSize = TextSize.body;
+
+  /// The [FigureFit] of a [CardGrid] of chips whose bold lines are
+  /// [bottoms]: one to a row when a figure among them, such as a large
+  /// book's 355,859,542, does not fit half the width, rather than shrunk
+  /// below six tenths of its size (review 132). The words around a
+  /// figure may wrap; the figure may not ([Unbroken]).
+  static FigureFit fitOf(List<String> bottoms) => FigureFit(
+    [
+      for (final words in bottoms)
+        for (final run in Unbroken.runs(words)) run.textInside(words),
+    ],
+    const TextStyle(fontSize: _bottomSize, fontWeight: FontWeight.w800),
+    across: _padding.horizontal,
+  );
+
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s3, Space.s3),
+    padding: _padding,
     decoration: BoxDecoration(
       color: tintOf(color, 0.16),
       borderRadius: BorderRadius.circular(Radii.large),
@@ -160,7 +183,7 @@ class ReminderChip extends StatelessWidget {
         OneLine(
           bottom,
           style: TextStyle(
-            fontSize: TextSize.body,
+            fontSize: _bottomSize,
             fontWeight: FontWeight.w800,
             color: deepOf(color),
           ),

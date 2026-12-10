@@ -170,7 +170,9 @@ class ReportHero extends StatelessWidget {
     spacing: 12,
     runSpacing: 2,
     children: [
-      Text(
+      // Never broken across lines: a nine-digit 結餘 shrinks to fit the
+      // card's width instead (review 132).
+      OneLine(
         book.money(kept),
         style: TextStyle(
           fontSize: TextSize.big,
@@ -306,17 +308,32 @@ class ReportBlock extends StatelessWidget {
   final String value;
   final String sub;
 
+  /// What [value] is set in.
+  static const _valueStyle = TextStyle(
+    fontSize: TextSize.large,
+    fontWeight: FontWeight.w800,
+  );
+
+  static const _padding = EdgeInsets.fromLTRB(
+    Space.s4,
+    Space.s4,
+    Space.s3,
+    Space.s4,
+  );
+
+  /// The [FigureFit] of a [CardGrid] of blocks whose values are
+  /// [values]: one to a row when a value does not fit half the width, as
+  /// a large book's nine digits on a small phone with large text, rather
+  /// than shrunk below six tenths of its size (review 132).
+  static FigureFit fitOf(List<String> values) =>
+      FigureFit(values, _valueStyle, across: _padding.horizontal);
+
   @override
   Widget build(BuildContext context) {
     final ink = deepOf(color);
     return ColorCard(
       color: color,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s3,
-        Space.s4,
-      ),
+      padding: _padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -337,13 +354,7 @@ class ReportBlock extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s2),
-          OneLine(
-            value,
-            style: const TextStyle(
-              fontSize: TextSize.large,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          OneLine(value, style: _valueStyle),
           if (sub.isNotEmpty)
             OneLine(
               sub,
