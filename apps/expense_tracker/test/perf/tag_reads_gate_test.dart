@@ -9,6 +9,7 @@ import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/whole_book_reads.dart';
 
 /// Review 86, R86-3: 標籤與商家 read the tag of the latest entry, that
@@ -76,39 +77,41 @@ void main() {
         });
 
     final before = WholeBookReads(ledger);
-    final old = await timed(() {
-      final latest = before.latestTag();
-      if (latest != null) before.tagSummary(latest);
-      before.tagsByYear();
-    });
     for (var i = 0; i < _warmUps; i++) {
       save();
       build();
     }
-    final saved1 = await timed(build, saving: true);
-    final kept = await timed(build);
-    // A build with nothing changed gives the very lists the last one did.
-    expect(identical(reports.tagsByYear, reports.tagsByYear), isTrue);
-    expect(reports.latestTag, before.latestTag());
-    if (bench) {
-      // ignore: avoid_print
-      print(
-        '標籤與商家 old $old µs a build; after a save $saved1 µs, '
-        'nothing changed $kept µs',
-      );
-    }
-    expect(
-      saved1 / old,
-      lessThanOrEqualTo(_savedMost),
-      reason:
-          'the tag reads after a save took $saved1 µs, a pass over every '
-          'entry each $old µs',
-    );
-    expect(
-      kept / old,
-      lessThanOrEqualTo(_keptMost),
-      reason: 'a build with nothing changed took $kept µs, the old $old µs',
-    );
+    await timingGate('tag_reads', () async {
+      final old = await timed(() {
+        final latest = before.latestTag();
+        if (latest != null) before.tagSummary(latest);
+        before.tagsByYear();
+      });
+      final saved1 = await timed(build, saving: true);
+      final kept = await timed(build);
+      // A build with nothing changed gives the very lists the last one
+      // did.
+      expect(identical(reports.tagsByYear, reports.tagsByYear), isTrue);
+      expect(reports.latestTag, before.latestTag());
+      if (bench) {
+        // ignore: avoid_print
+        print(
+          '標籤與商家 old $old µs a build; after a save $saved1 µs, '
+          'nothing changed $kept µs',
+        );
+      }
+      return Bounded({
+        'the tag reads after a save ($saved1 µs) of a pass over every '
+            'entry ($old µs)': Bound.atMost(
+          saved1 / old,
+          _savedMost,
+        ),
+        'a build with nothing changed ($kept µs) of the old': Bound.atMost(
+          kept / old,
+          _keptMost,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 

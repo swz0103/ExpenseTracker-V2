@@ -25,6 +25,7 @@ import 'package:storage/storage.dart';
 
 import '../core/ledger/journal/posted_book.dart' show figuresOf;
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 void main() {
   final today = DateTime.utc(2026, 10, 4);
@@ -136,16 +137,20 @@ void main() {
     // The first save and check work out once what the screens read anyway.
     await saveChecked(ledger, journal);
     await wholeCheck(ledger, journal);
-    final result = await mediansOf(
-      run: () => timeHeld(() async {
-        final saved = await saveChecked(ledger, journal);
-        final whole = await wholeCheck(ledger, journal);
-        // ignore: avoid_print
-        print('save_check: a save and its check $saved µs, whole $whole µs');
-        return {'save_check': saved / whole};
-      }),
-      limits: {'save_check': limit},
+    // Each save's parity is checked as it is measured, and a break fails
+    // at once: only the timing is measured again (R136-3).
+    await timingGate(
+      'save_check',
+      () => mediansOf(
+        run: () => timeHeld(() async {
+          final saved = await saveChecked(ledger, journal);
+          final whole = await wholeCheck(ledger, journal);
+          // ignore: avoid_print
+          print('save_check: a save and its check $saved µs, whole $whole µs');
+          return {'save_check': saved / whole};
+        }),
+        limits: {'save_check': limit},
+      ),
     );
-    expectShare(result, 'save_check');
   }, timeout: const Timeout(Duration(minutes: 15)));
 }

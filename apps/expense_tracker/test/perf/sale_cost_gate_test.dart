@@ -9,6 +9,7 @@ import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// The sale form's 已實現損益 costs the sold stock's trades, once per
 /// change of what it rests on (review 19 4.1). Before, every keystroke in
@@ -104,39 +105,44 @@ void main() {
         if (e.id != sale.id && !e.date.isAfter(sale.date)) e,
     ];
     var shares = 400;
-    final result = await mediansOf(
-      run: () async {
-        final held = await timeHeld(() async {
-          final whole = await leastOf(gateTries, () async {
-            final watch = Stopwatch()..start();
-            ledger.holdings.saleCostWith(before, sale.holding!, 500);
-            return watch.elapsedMicroseconds;
-          });
-          final changed = await leastOf(gateTries, () async {
-            form.setShares(shares += 10);
-            final watch = Stopwatch()..start();
-            form.saleCost;
-            return watch.elapsedMicroseconds;
-          });
-          expect(form.saleCost, isNotNull);
-          final kept = await leastOf(gateTries, () async {
-            final watch = Stopwatch()..start();
-            form.saleCost;
-            return watch.elapsedMicroseconds;
-          });
-          if (bench) {
-            // ignore: avoid_print
-            print('whole $whole µs; changed $changed µs; kept $kept µs');
-          }
-          return {'changed share': changed / whole, 'kept share': kept / whole};
-        });
-        return Held(held.result, held.heldUs, held.load);
-      },
-      limits: const {'changed share': _changedMost, 'kept share': _keptMost},
-    );
     // Over a limit: a change of the shares replayed every stock, or a
     // read with nothing changed did not keep the cost.
-    expectShare(result, 'sale cost');
+    await timingGate(
+      'sale cost',
+      () => mediansOf(
+        run: () async {
+          final held = await timeHeld(() async {
+            final whole = await leastOf(gateTries, () async {
+              final watch = Stopwatch()..start();
+              ledger.holdings.saleCostWith(before, sale.holding!, 500);
+              return watch.elapsedMicroseconds;
+            });
+            final changed = await leastOf(gateTries, () async {
+              form.setShares(shares += 10);
+              final watch = Stopwatch()..start();
+              form.saleCost;
+              return watch.elapsedMicroseconds;
+            });
+            expect(form.saleCost, isNotNull);
+            final kept = await leastOf(gateTries, () async {
+              final watch = Stopwatch()..start();
+              form.saleCost;
+              return watch.elapsedMicroseconds;
+            });
+            if (bench) {
+              // ignore: avoid_print
+              print('whole $whole µs; changed $changed µs; kept $kept µs');
+            }
+            return {
+              'changed share': changed / whole,
+              'kept share': kept / whole,
+            };
+          });
+          return Held(held.result, held.heldUs, held.load);
+        },
+        limits: const {'changed share': _changedMost, 'kept share': _keptMost},
+      ),
+    );
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
 

@@ -8,6 +8,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/trade_book.dart';
 
 /// An import checks each sale it reads against its own stock's trades
@@ -76,19 +77,21 @@ void main() {
       run();
       return watch.elapsedMicroseconds;
     });
-    final old = await timed(before);
-    final checked = await timed(now);
-    if (bench) {
-      // ignore: avoid_print
-      print('$_sales read: old $old µs; now $checked µs');
-    }
-    expect(
-      checked / old,
-      lessThanOrEqualTo(_most),
-      reason:
-          'checking $_sales trades took $checked µs, the whole replay per '
-          'sale $old µs',
-    );
+    await timingGate('trade_run', () async {
+      final old = await timed(before);
+      final checked = await timed(now);
+      if (bench) {
+        // ignore: avoid_print
+        print('$_sales read: old $old µs; now $checked µs');
+      }
+      return Bounded({
+        'checking $_sales trades ($checked µs) of the whole replay per '
+            'sale ($old µs)': Bound.atMost(
+          checked / old,
+          _most,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
 

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/places.dart';
 
 /// 收支紀錄 costs what is on screen, not what the month holds: on a book
@@ -138,50 +139,48 @@ void main() {
     // Warm up the code paths first, so the small book is not charged for
     // compiling them.
     await measure(tester, 0);
-    final small = await measure(tester, 0);
-    final large = await measure(tester, 100000);
-    if (bench) {
-      // ignore: avoid_print
-      print('demo book: $small; 100,000 more: $large');
-    }
-    for (final what in ['toggle', 'save']) {
-      expect(
-        large[what]! / small[what]!,
-        lessThanOrEqualTo(1.5),
-        reason:
-            'after $what, ${small[what]} widgets built on the demo book, '
-            '${large[what]} with 100,000 entries: the page builds what '
-            'the month holds',
-      );
-    }
-    // A floor of 5 ms keeps a tiny figure from deciding.
-    expect(
-      large['search']! / max(small['search']!, 5000),
-      lessThanOrEqualTo(2),
-      reason:
-          'the first letter after a save took ${small['search']} µs on '
-          'the demo book, ${large['search']} µs with 100,000 entries: '
-          'the search works out what it kept again',
-    );
-    // The first letter on a book just opened, its words keyed ahead
-    // (PRF-03): as long as one after a save. Keyed at the letter, 100,000
-    // entries' words held it 0.5–0.9 s here (review 67 #4: some 2.5 s
-    // before the one-pass key).
-    expect(
-      large['cold']!,
-      lessThan(_coldUs),
-      reason:
-          'the first letter searched on a book of 100,000 entries took '
-          '${large['cold']} µs',
-    );
-    // Keyed ahead a slice at a time: no slice holds the screen long.
-    expect(
-      large['prepared']!,
-      lessThan(_preparedUs),
-      reason:
-          'keying the words of 100,000 entries ahead held the screen '
-          '${large['prepared']} µs at once',
-    );
+    await timingGate('records_page', () async {
+      final small = await measure(tester, 0);
+      final large = await measure(tester, 100000);
+      if (bench) {
+        // ignore: avoid_print
+        print('demo book: $small; 100,000 more: $large');
+      }
+      // Widgets built are counted, not timed: checked as they are.
+      for (final what in ['toggle', 'save']) {
+        expect(
+          large[what]! / small[what]!,
+          lessThanOrEqualTo(1.5),
+          reason:
+              'after $what, ${small[what]} widgets built on the demo book, '
+              '${large[what]} with 100,000 entries: the page builds what '
+              'the month holds',
+        );
+      }
+      return Bounded({
+        // Over it: the search works out what it kept again. A floor of
+        // 5 ms keeps a tiny figure from deciding.
+        'the first letter after a save, 100,000 entries '
+            '(${large['search']} µs) of the demo book '
+            '(${small['search']} µs)': Bound.atMost(
+          large['search']! / max(small['search']!, 5000),
+          2,
+        ),
+        // The first letter on a book just opened, its words keyed ahead
+        // (PRF-03): as long as one after a save. Keyed at the letter,
+        // 100,000 entries' words held it 0.5–0.9 s here (review 67 #4:
+        // some 2.5 s before the one-pass key).
+        'the first letter on a book just opened, µs': Bound.under(
+          large['cold']!,
+          _coldUs,
+        ),
+        // Keyed ahead a slice at a time: no slice holds the screen long.
+        'the longest slice keying the words ahead, µs': Bound.under(
+          large['prepared']!,
+          _preparedUs,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
