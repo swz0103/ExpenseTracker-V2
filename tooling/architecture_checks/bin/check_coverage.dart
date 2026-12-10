@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:architecture_checks/coverage_floors.dart';
+import 'package:architecture_checks/unloaded_files.dart';
 import 'package:path/path.dart' as p;
 
 /// Holds each package's line coverage to its floor in
@@ -13,6 +14,10 @@ import 'package:path/path.dart' as p;
 ///
 /// With no package named, every package of the floors file is checked. Run
 /// from anywhere; paths are relative to the repository root.
+///
+/// A file of the package's `lib/` that no test loaded is not in the report
+/// at all; it counts here as uncovered, with the lines it would run
+/// ([executableLines]), and is named (TST-04).
 void main(List<String> args) {
   final root = p.normalize(
     p.join(p.dirname(Platform.script.toFilePath()), '..', '..', '..'),
@@ -32,13 +37,18 @@ void main(List<String> args) {
   final selected = args.isEmpty
       ? floors
       : {for (final a in args) a: floors[a]!};
+  final unloaded = <String, Map<String, int>>{};
   final measured = <String, double?>{
     for (final package in selected.keys)
-      package: _percent(File(p.join(root, package, 'coverage', 'lcov.info'))),
+      package: _percent(root, package, unloaded),
   };
   final results = checkFloors(selected, measured);
   for (final result in results) {
     stdout.writeln('${result.failed ? 'FAIL' : 'ok  '} $result');
+    for (final MapEntry(key: path, value: lines)
+        in (unloaded[result.package] ?? const {}).entries) {
+      stdout.writeln('       $path: no test loads it ($lines lines)');
+    }
     if (result.failed) {
       _unrun(File(p.join(root, result.package, 'coverage', 'lcov.info')));
     }
@@ -46,8 +56,33 @@ void main(List<String> args) {
   if (results.any((r) => r.failed)) exit(1);
 }
 
-double? _percent(File lcov) =>
-    lcov.existsSync() ? parseLcov(lcov.readAsStringSync()).percent : null;
+/// The package's coverage from its report, each file of its `lib/` the
+/// report leaves out counted as uncovered (and kept in [unloaded]).
+double? _percent(
+  String root,
+  String package,
+  Map<String, Map<String, int>> unloaded,
+) {
+  final dir = p.join(root, package);
+  final lcov = File(p.join(dir, 'coverage', 'lcov.info'));
+  if (!lcov.existsSync()) return null;
+  final text = lcov.readAsStringSync();
+  final reported = {
+    for (final line in const LineSplitter().convert(text))
+      if (line.startsWith('SF:')) lcovPath(line.substring(3), dir),
+  };
+  final lib = Directory(p.join(dir, 'lib'));
+  final library = <String, String>{
+    if (lib.existsSync())
+      for (final f in lib.listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart'))
+          p.posix.joinAll(p.split(p.relative(f.path, from: dir))): f
+              .readAsStringSync(),
+  };
+  final missing = unloaded[package] = unloadedFiles(library, reported);
+  final lines = missing.values.fold(0, (a, b) => a + b);
+  return parseLcov(text).withUnloaded(lines).percent;
+}
 
 /// The lines of each file [lcov] counts and no test ran, so a floor a CI
 /// run misses can be read from its log.

@@ -245,5 +245,7 @@ flowchart LR
 | 舊名稱不回來 | `test/rules/naming_test.dart` |
 | 檔案、函式長度（參考值，超過要標明） | `layers_test`、`code_size_test` |
 | 從未被測試執行的類別與函式只准變少 | `bin/declaration_coverage.dart`（CI） |
+| 每個套件的行覆蓋率不低於 `tooling/coverage_floors.json`；沒有任何測試載入的 `lib/` 檔案以 0 計入並列出 | `bin/check_coverage.dart`（CI） |
 | 被排除在分析之外的路徑都有 PR 檢查 | `exclusions_test` |
-| 套件不碰平台、lockfile 一致、文件連結與路徑有效 | `tooling/architecture_checks` |
+| 套件不碰平台、lockfile 一致 | `tooling/architecture_checks` |
+| 文件的相對連結、`#` 標題錨點與摘要行有效 | `tooling/docs/check_docs.py`（`docs.yml`） |
