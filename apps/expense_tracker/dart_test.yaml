@@ -6,7 +6,14 @@ tags:
   # The rest of the suite runs without them, at the default concurrency:
   #   flutter test --exclude-tags timing
   # A plain `flutter test` still runs both.
+  #
+  # A gate over its limit is run once more, and fails only when over it
+  # twice in a row (audit TST-01): a shared runner's one slow moment no
+  # longer fails a pull request, a real slowdown still does, and its
+  # limits are the same. A gate passed the second time is listed as
+  # flaky, its figures kept with the run (timing.txt, by the host checks).
   timing:
+    retry: 1
   # Tests on real encrypted files and key derivation (bootstrap_test.dart):
   # a quick loop may leave them out with `--exclude-tags timing,io`; CI
   # and a plain `--exclude-tags timing` run them.
