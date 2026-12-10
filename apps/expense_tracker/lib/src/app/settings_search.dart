@@ -9,7 +9,7 @@ import 'package:design/theme.dart';
 import 'package:kernel/kernel.dart' show Contributions;
 import 'package:shell/points.dart'
     show SettingsItem, SettingsPageKey, ShellPoints;
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import '../core/messages/settings_messages.dart';
 import '../core/navigation/nav.dart';

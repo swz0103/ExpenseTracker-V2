@@ -14,12 +14,16 @@ const corePackages = {
   'packages/core': <String>{},
   'packages/domain': {'packages/core'},
   'packages/kernel': {'packages/core'},
+  // The screens' contribution points, on the design system (its
+  // SettingTopic, ARC-02).
   'packages/shell': {
     'packages/core',
+    'packages/design',
     'packages/kernel',
     'packages/ledger/entries',
   },
-  'packages/design': {'packages/core', 'packages/shell'},
+  // The design system knows no ledger (ARC-02): only core.
+  'packages/design': {'packages/core'},
   'packages/ledger/trade_costs': {'packages/core'},
   'packages/ledger/entries': {'packages/core', 'packages/ledger/trade_costs'},
   // What an account is (D142): beside entries, with the card schedules of
@@ -123,6 +127,24 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  test('the design system reaches no ledger, however far down', () {
+    // Each path dependency, and each of theirs: what a change to the
+    // ledger's records rebuilds and what the design system's tests need
+    // (ARC-02: it once listed the shell for one type, and with it the
+    // kernel and the ledger's entries).
+    final reached = <String>{};
+    final open = ['packages/design'];
+    while (open.isNotEmpty) {
+      for (final dep in pubspecOf(open.removeLast()).$2) {
+        if (reached.add(dep)) open.add(dep);
+      }
+    }
+    expect(reached, isNot(contains('packages/shell')));
+    expect(reached, isNot(contains('packages/kernel')));
+    expect(reached.where((d) => d.startsWith('packages/ledger/')), isEmpty);
+    expect(reached, {'packages/core'});
   });
 
   test('a module lists only the core, the shell and the design system, '

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
 import 'package:design/findable.dart';
 
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/design_system.dart';

@@ -1,4 +1,4 @@
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import 'package:design/words/words.dart';
 

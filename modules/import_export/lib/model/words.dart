@@ -13,7 +13,7 @@ import 'package:domain/data_exchange.dart'
         homeAmountColumn;
 import 'package:ledger_entries/model.dart'
     show AccountKind, Entry, maxDaysAhead;
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import '../calc/import.dart' show LineExample, joinAddedAnswer;
 import '../calc/import_lines.dart' show UntypedReading;
