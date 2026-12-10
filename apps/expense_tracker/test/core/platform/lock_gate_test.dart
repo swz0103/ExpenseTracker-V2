@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:expense_tracker/src/core/navigation/nav.dart';
@@ -28,6 +29,9 @@ void main() {
   /// Whether the app itself sent the person away.
   late bool errand;
 
+  /// The timers the gate started, which the test runs ([_Timer.ring]).
+  late List<_Timer> timers;
+
   setUp(() async {
     directory = Directory.systemTemp.createTempSync('lock-gate-');
     startup = Startup(
@@ -39,6 +43,7 @@ void main() {
     choice = AutoLock.standard;
     running = Duration.zero;
     errand = false;
+    timers = [];
   });
 
   tearDown(() {
@@ -51,6 +56,7 @@ void main() {
     autoLock: () => choice,
     clock: AwayClock(running: () => running),
     onErrand: () => errand,
+    timer: (after, then) => _Timer(after, then)..addTo(timers),
   );
 
   /// Away for [time], then back; whether the gate locked.
@@ -218,6 +224,95 @@ void main() {
       expect(g.returned(), isFalse, reason: 'already back');
       await pumpEventQueue();
     });
+
+    test(
+      '立即 locks as the app leaves, not only when it is back (SEC-08)',
+      () async {
+        choice = AutoLock.immediately;
+        final g = gate();
+        g.left();
+        expect(timers.single.after, Duration.zero);
+        expect(startup.state, isA<Ready>(), reason: 'never within left()');
+        timers.single.ring();
+        await pumpEventQueue();
+        expect(startup.state, isA<Locked>(), reason: 'the key is let go of');
+        // Back later: the lock screen, no second lock.
+        expect(g.returned(), isFalse);
+        expect(startup.state, isA<Locked>());
+      },
+    );
+
+    test('each choice locks while still away once it runs out', () async {
+      for (final picked in [
+        AutoLock.oneMinute,
+        AutoLock.fiveMinutes,
+        AutoLock.fifteenMinutes,
+      ]) {
+        choice = picked;
+        timers.clear();
+        final g = gate()..left();
+        expect(timers.single.after, picked.after, reason: picked.name);
+        timers.single.ring();
+        await pumpEventQueue();
+        expect(startup.state, isA<Locked>(), reason: picked.name);
+        g.dispose();
+        await startup.unlockWithPassword(_password);
+      }
+    });
+
+    test('back before the time runs out, the timer is called off', () async {
+      choice = AutoLock.oneMinute;
+      final g = gate()..left();
+      running += const Duration(seconds: 30);
+      expect(g.returned(), isFalse);
+      expect(timers.single.cancelled, isTrue);
+      // Should it ring all the same, it does nothing now.
+      timers.single.ring();
+      await pumpEventQueue();
+      expect(startup.state, isA<Ready>());
+    });
+
+    test('away on the app\'s own errand, 立即 waits the five minutes', () {
+      choice = AutoLock.immediately;
+      errand = true;
+      gate().left();
+      expect(timers.single.after, AutoLock.errand);
+    });
+
+    test('no timer for 不自動上鎖', () async {
+      choice = AutoLock.never;
+      gate().left();
+      expect(timers, isEmpty);
+    });
+
+    test('a gate let go calls its timer off', () {
+      choice = AutoLock.oneMinute;
+      gate()
+        ..left()
+        ..dispose();
+      expect(timers.single.cancelled, isTrue);
+    });
+
+    test(
+      'the lock while away waits for the session\'s own way to lock',
+      () async {
+        choice = AutoLock.immediately;
+        final g = gate();
+        final kept = Completer<void>();
+        g.attach(() async {
+          await kept.future;
+          startup.lock();
+        });
+        g.left();
+        timers.single.ring();
+        await pumpEventQueue();
+        expect(g.covered, isTrue);
+        expect(startup.state, isA<Ready>(), reason: 'what is kept comes first');
+        kept.complete();
+        await pumpEventQueue();
+        expect(startup.state, isA<Locked>());
+      },
+    );
 
     test('coming back without having left decides nothing', () {
       final g = gate();
@@ -463,4 +558,29 @@ void main() {
       expect(startup.canResume, isTrue);
     });
   });
+}
+
+/// A timer the test rings by hand.
+final class _Timer implements Timer {
+  _Timer(this.after, this._then);
+
+  final Duration after;
+  final void Function() _then;
+
+  bool cancelled = false;
+
+  void addTo(List<_Timer> timers) => timers.add(this);
+
+  /// Its time is up: what it was set for runs, even when called off too
+  /// late, as a timer already due may.
+  void ring() => _then();
+
+  @override
+  void cancel() => cancelled = true;
+
+  @override
+  bool get isActive => !cancelled;
+
+  @override
+  int get tick => 0;
 }

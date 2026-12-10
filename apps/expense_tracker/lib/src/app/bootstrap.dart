@@ -425,9 +425,12 @@ class _OpenedLedgerState extends State<OpenedLedger>
 
   Future<void> _notice(String title, String text) => tell(context, title, text);
 
-  /// How the gate locks this opening: what is being written is kept
-  /// first.
-  late final Future<void> Function() _lock = _services.backupManager.lock;
+  /// How the gate locks this opening: the backups kept on leaving, then
+  /// what is being written, are kept first.
+  Future<void> _lock() async {
+    await _services.leaving;
+    await _services.backupManager.lock();
+  }
 
   @override
   void initState() {

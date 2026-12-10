@@ -34,4 +34,23 @@ object CappedCopy {
             output.write(buffer, 0, read)
         }
     }
+
+    /**
+     * All of a server's answer [input], or [AnswerTooLarge] once it is past
+     * [maxBytes] (SEC-05): read a piece at a time, so an error page or a
+     * proxy's answer of any size is never held whole by a background job.
+     */
+    fun answer(input: InputStream, maxBytes: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) return out.toByteArray()
+            if (out.size() + read > maxBytes) throw AnswerTooLarge(maxBytes)
+            out.write(buffer, 0, read)
+        }
+    }
 }
+
+/** A server answered with more than a background job reads ([CappedCopy.answer]). */
+class AnswerTooLarge(val maxBytes: Int) : java.io.IOException("The answer is over $maxBytes bytes.")

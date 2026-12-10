@@ -12,6 +12,9 @@ enum OverviewTopic {
 
   /// The reminder that no backup is on was closed.
   backupNudge,
+
+  /// 隱藏金額 is on.
+  amountsHidden,
 }
 
 /// What 總覽 and the home-screen widget keep of the person's choices, in
@@ -25,7 +28,13 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   /// Its keys, as the one settings file of 0.22 had them.
   static const savedAs = StatePart(
     'overview',
-    keys: ['overview', 'widgetFigures', 'widgetShown', 'backupNudgeClosed'],
+    keys: [
+      'overview',
+      'widgetFigures',
+      'widgetShown',
+      'backupNudgeClosed',
+      'amountsHidden',
+    ],
   );
 
   @override
@@ -40,6 +49,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     );
     _widgetShown = json.flag('widgetShown') ?? false;
     _backupNudgeClosed = json.flag('backupNudgeClosed') ?? false;
+    _amountsHidden = json.flag('amountsHidden') ?? false;
   }
 
   @override
@@ -48,6 +58,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     'widgetFigures': _widgetFigures.name,
     'widgetShown': _widgetShown,
     'backupNudgeClosed': _backupNudgeClosed,
+    'amountsHidden': _amountsHidden,
   };
 
   @override
@@ -55,6 +66,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     OverviewTopic.overview => [_overview == null, ...?_overview],
     OverviewTopic.homeWidget => [_widgetFigures, _widgetShown],
     OverviewTopic.backupNudge => [_backupNudgeClosed],
+    OverviewTopic.amountsHidden => [_amountsHidden],
   };
 
   /// 總覽's blocks in the order chosen, a hidden one written `!name`;
@@ -80,13 +92,20 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   bool get backupNudgeClosed => _backupNudgeClosed;
   var _backupNudgeClosed = false;
 
+  /// 隱藏金額 was on when last changed (SEC-03): the next start opens with
+  /// amounts as dots, and writes none to the notifications or the widget.
+  bool get amountsHidden => _amountsHidden;
+  var _amountsHidden = false;
+
   void update({
     WidgetFigures? widgetFigures,
     bool? widgetShown,
     bool? backupNudgeClosed,
+    bool? amountsHidden,
   }) => change(() {
     _widgetFigures = widgetFigures ?? _widgetFigures;
     _widgetShown = widgetShown ?? _widgetShown;
     _backupNudgeClosed = backupNudgeClosed ?? _backupNudgeClosed;
+    _amountsHidden = amountsHidden ?? _amountsHidden;
   });
 }
