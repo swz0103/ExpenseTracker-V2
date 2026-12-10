@@ -39,7 +39,7 @@ final class Account {
   /// null when not given.
   final int? principal;
 
-  /// Where the account stands on 我的帳戶, in the order set there; null
+  /// Where the account stands on 帳戶, in the order set there; null
   /// for one never placed, which follows the placed ones by kind.
   final int? place;
 

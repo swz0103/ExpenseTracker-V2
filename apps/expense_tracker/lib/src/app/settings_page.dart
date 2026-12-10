@@ -43,7 +43,7 @@ import '../features/backup/model/backup_settings.dart';
 import '../features/overview/model/overview_settings.dart';
 import '../features/reminders/model/reminder_settings.dart';
 
-/// 設定與資料: a search box for any setting by name, the main card saying
+/// 設定: a search box for any setting by name, the main card saying
 /// when the ledger was last backed up and which ways are on (gold after
 /// three days without one), then six cards two to a row, each saying how
 /// its page stands. With [part], one of

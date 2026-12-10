@@ -13,7 +13,7 @@
 總覽一眼看到本月結餘、預算剩多少、哪天要扣款。財務報表分成收支、分類、比較、習慣四種看法，可以按月、季、年或自訂期間看。
 
 <p align="center">
-  <img src="docs/images/daily.png" alt="收支紀錄、報表分類、報表習慣" width="80%">
+  <img src="docs/images/daily.png" alt="紀錄、報表分類、報表習慣" width="80%">
 </p>
 
 ## 帳戶、信用卡與代墊
@@ -21,7 +21,7 @@
 現金、電子支付、銀行、信用卡分組排好，淨資產一目了然。信用卡依結帳日與繳款日算帳單，分期、回饋、年費、額度使用率都對得上銀行帳單。幫朋友付的錢、借出去或貸款，都有自己的頁面追蹤。
 
 <p align="center">
-  <img src="docs/images/accounts.png" alt="我的帳戶、信用卡、代墊與借貸" width="80%">
+  <img src="docs/images/accounts.png" alt="帳戶、信用卡、代墊與借貸" width="80%">
 </p>
 
 ## 台股與股息

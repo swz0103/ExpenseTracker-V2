@@ -13,7 +13,7 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 import '../support/places.dart';
 
-/// 收支紀錄 costs what is on screen, not what the month holds: on a book
+/// 紀錄 costs what is on screen, not what the month holds: on a book
 /// of 100,000 entries more than the demo book, spread over three years
 /// (about 2,800 a month), 隱藏金額 and a save build again about as many
 /// widgets as on the demo book alone (counted, so the same on every
