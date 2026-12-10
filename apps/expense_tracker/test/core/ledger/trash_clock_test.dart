@@ -7,7 +7,6 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/trash_clock_kept.dart';
 import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
-import 'package:expense_tracker/src/core/time/uptime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
@@ -428,8 +427,21 @@ void main() {
       opened.write((w) => markTrashStarted(w, oct20), counts: false);
       var up = const Duration(hours: 100);
       var boot = 'boot-7';
-      AppUptime.use(() async => (boot: boot, up: up));
-      addTearDown(AppUptime.reset);
+      final (refresh, now) = (TrashUptime.refresh, TrashUptime.now);
+      addTearDown(() {
+        TrashUptime.refresh = refresh;
+        TrashUptime.now = now;
+      });
+      // As the phone's: read as the book opens, a stopwatch since.
+      var read = (boot: boot, up: up);
+      final watch = Stopwatch();
+      TrashUptime.refresh = () async {
+        read = (boot: boot, up: up);
+        watch
+          ..reset()
+          ..start();
+      };
+      TrashUptime.now = () => (boot: read.boot, up: read.up + watch.elapsed);
       Future<TrashClock> unlock() => keptTrashClock(opened, (then) async {
         await then();
       });

@@ -59,7 +59,7 @@ import 'saved_choices.dart';
 import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
 import '../core/time/app_clock.dart';
-import '../core/time/uptime.dart';
+import '../core/platform/uptime.dart';
 
 /// Follows [startup] through the one lock gate ([LockGate]): the lock
 /// screen until a ledger is open, then the app on that ledger. Every

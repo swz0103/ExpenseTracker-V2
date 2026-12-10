@@ -7,9 +7,9 @@ import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
 import '../formatting/json_fields.dart';
 import '../time/app_clock.dart';
-import '../time/uptime.dart';
+import 'uptime.dart';
 
-export '../time/uptime.dart' show Uptime, UptimeSource;
+export 'uptime.dart' show Uptime, UptimeSource;
 
 /// The wrong passwords and recovery codes typed in a row on the lock
 /// screen, kept in a file beside the keyring (not in the encrypted book,
