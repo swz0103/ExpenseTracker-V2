@@ -17,18 +17,8 @@ import '../../../../core/widgets/shown_amounts.dart';
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
-import 'package:design/words/words.dart';
 
-/// 當日漲 1.2%, 當日跌 0.8%: the day's move as a share, its direction in
-/// words beside the arrow of the figure over it (D165, UX-09).
-String _daySub(int change, int before) {
-  final share = percentOf(change.abs(), before);
-  return switch (change) {
-    > 0 => '當日${Words.rise} $share',
-    < 0 => '當日${Words.fall} $share',
-    _ => '當日 $share',
-  };
-}
+import '../../../../core/messages/market_messages.dart' show marketDayMove;
 
 /// 投資行情: today's profit and the market value, then each holding's move
 /// as a bar; a tap on one shows its value and gain so far.
@@ -102,7 +92,7 @@ class _MarketSectionState extends State<MarketSection> {
             value: ledger.orDots(marketMove(change)),
             spokenValue: ledger.spoken(change, sense: AmountSense.market),
             valueColor: tone,
-            sub: _daySub(change, before),
+            sub: marketDayMove(change, percentOf(change.abs(), before)),
           ),
         FigureCard(
           icon: Glyph.briefcase,
