@@ -167,9 +167,14 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
     _session = session;
     _generation++;
     _closing = false;
+    // The way to lock is the session's own: the next one attaches its own.
+    _lock = null;
     if (_open) {
       // Only a ledger reopened as it was goes back to where it was left.
       if (!startup.takeResumed()) _returnTo = null;
+      // Opened while away (a restore, or one given up, done in the
+      // background): the timer lets go of it too (review 133 LOW-2).
+      if (_away && _awayTimer == null) _startAwayTimer();
     } else {
       // An action not acted on yet waits for the next opening.
       _pending ??= quick.value;
@@ -195,6 +200,11 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
     // away for ([AutoLock.limit]). A timer, never in this call: the
     // session's leaving work starts after the gate's, and the lock
     // waits for it.
+    _startAwayTimer();
+  }
+
+  void _startAwayTimer() {
+    if (!_mayLock) return;
     final limit = _autoLock().limit(onErrand: _errand);
     if (limit != null) _awayTimer = _timer(limit, _awayRanOut);
   }

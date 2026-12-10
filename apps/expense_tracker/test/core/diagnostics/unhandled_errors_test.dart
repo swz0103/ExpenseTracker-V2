@@ -141,21 +141,33 @@ void main() {
       ]);
     });
 
-    test('a fault of the isolate is kept from the text the runtime gives', () {
+    test('a fault of the isolate is kept from the text the runtime gives: '
+        'its type alone (review 133 LOW-5)', () {
       errors(surface: false)
-          .onIsolateError(['Bad state: paid 500 to 全聯', stack]);
-      expect(
-        log.entries.single.$2,
-        '背景執行錯誤：IsolateFault: Bad state: paid # to …',
-      );
+          .onIsolateError(['Bad state: paid 500 to Alice', stack]);
+      expect(log.entries.single.$2, '背景執行錯誤：IsolateFault: Bad state');
       expect(
         log.text.split('\n').last,
         '    #0 Overview.build (package:expense_tracker/src/overview.dart:7:3)',
       );
       expect(told.length, 1);
-      // Something else than the pair the runtime sends is kept as it is.
-      errors(surface: false).onIsolateError('gone');
-      expect(log.entries.first.$2, '背景執行錯誤：IsolateFault: gone');
+      // Something else than the pair the runtime sends is read the same.
+      errors(surface: false).onIsolateError('FormatException: row of Alice');
+      expect(log.entries.first.$2, '背景執行錯誤：IsolateFault: FormatException');
+    });
+
+    test('of what the runtime says, a type or the SDK\'s own opening is '
+        'kept; words of anything else are not (review 133 LOW-5)', () {
+      for (final (said, kept) in [
+        ('Invalid argument(s): Alice', 'Invalid argument(s)'),
+        ("Instance of 'Held'", 'Held'),
+        ('Null check operator used on a null value', null),
+        ('paid to Alice', 'Unknown'),
+        ('Paid to Alice', 'Unknown'),
+        ('PathNotFoundException: /data/user/0/x', 'PathNotFoundException'),
+      ]) {
+        expect('${IsolateFault.of(said)}', kept ?? said, reason: said);
+      }
     });
 
     testWidgets('a fault while a screen is built is said after the frame, '
