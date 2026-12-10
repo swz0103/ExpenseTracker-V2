@@ -24,6 +24,7 @@ import 'package:kernel/kernel.dart';
 import 'package:storage/storage.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 void main() {
   /// The longest the isolate may be held, as a share of the book posted
@@ -154,7 +155,9 @@ void main() {
     // never has before its rebuild. Whole collections of the workers'
     // garbage stop this isolate too, at their own times: the median of
     // the clean pairs' ratios is judged, not one sample.
-    final result = await shareOf(apart: apart, whole: atOnce, limit: limit);
-    expectShare(result, 'journal_rebuild_block');
+    await timingGate(
+      'journal_rebuild_block',
+      () => shareOf(apart: apart, whole: atOnce, limit: limit),
+    );
   }, timeout: const Timeout(Duration(minutes: 15)));
 }

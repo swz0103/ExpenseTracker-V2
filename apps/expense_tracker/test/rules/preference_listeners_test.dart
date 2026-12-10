@@ -83,6 +83,14 @@ const _following = <String, (Set<String>, String)>{
     'The colours and the taps felt, applied to the whole app.',
   ),
   'lib/src/app/about_section.dart': ({'updates'}, '自動檢查新版本.'),
+  'lib/src/app/backup_nudge.dart': (
+    {'backupNudge', 'phoneBackup', 'driveBackup'},
+    '總覽\'s reminder: closed, or gone once a way of backing up is on.',
+  ),
+  'lib/src/app/start_steps.dart': (
+    {'startSteps'},
+    '總覽\'s first steps on a new book: closed for good.',
+  ),
   'lib/src/app/saved_choices.dart': (
     {'phoneBackup', 'driveBackup', 'updates'},
     'What the background jobs are handed: Drive, the folder, the look '

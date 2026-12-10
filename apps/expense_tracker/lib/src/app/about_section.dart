@@ -24,7 +24,9 @@ import '../core/platform/update_status.dart';
 import '../core/platform/distribution.dart';
 import '../features/settings/model/app_update.dart';
 import '../features/settings/ui/update_panel.dart';
+import 'about_legal.dart';
 import 'platform_services.dart';
+import '../core/messages/legal_messages.dart';
 
 import 'package:design/settings_colors.dart';
 import 'package:design/app_mark.dart';
@@ -36,13 +38,14 @@ import '../features/settings/model/update_settings.dart';
 
 import 'package:design/findable.dart';
 
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:design/words/progress_words.dart';
 
 /// 關於: the main card says the version and how it stands against the
-/// newest (已是最新, 有新版 with 更新, or the download with its bar); two
-/// rows: 自動檢查新版本 and 診斷, whose panel has the load, frame and fault
-/// figures, the build's details, and 複製 or 下載. In the preview, starting
+/// newest (已是最新, 有新版 with 更新, or the download with its bar); then
+/// rows: 自動檢查新版本; 診斷, whose panel has the load, frame and fault
+/// figures, the build's details, and 複製 or 下載; 資料與隱私 and 開源授權
+/// (about_legal.dart). In the preview, starting
 /// the made-up book over.
 class AboutSection extends StatelessWidget {
   const AboutSection({super.key, required this.ledger, required this.services});
@@ -55,6 +58,8 @@ class AboutSection extends StatelessWidget {
     AboutTopics.version,
     AboutTopics.updates,
     AboutTopics.diagnostics,
+    AboutTopics.privacy,
+    AboutTopics.licenses,
     AboutTopics.sampleReset,
   ];
 
@@ -66,6 +71,8 @@ class AboutSection extends StatelessWidget {
     if (services.preferences != null && (services.update?.possible ?? false))
       AboutTopics.updates,
     AboutTopics.diagnostics,
+    AboutTopics.privacy,
+    AboutTopics.licenses,
     if (services.sample != null) AboutTopics.sampleReset,
   ];
 
@@ -227,6 +234,22 @@ class AboutSection extends StatelessWidget {
                 color: SettingsColors.about,
                 title: AboutWords.diagnostics,
                 onTap: () => _diagnostics(context),
+              ),
+              _ActionRow(
+                topic: AboutTopics.privacy,
+                glyph: Glyph.lock,
+                color: SettingsColors.about,
+                title: PrivacyWords.title,
+                detail: PrivacyWords.detail,
+                onTap: () => showPrivacy(context),
+              ),
+              _ActionRow(
+                topic: AboutTopics.licenses,
+                glyph: Glyph.note,
+                color: SettingsColors.about,
+                title: LicenseWords.title,
+                detail: LicenseWords.detail,
+                onTap: () => showLicenses(context, version: buildLabel),
               ),
             ],
             columns: 1,

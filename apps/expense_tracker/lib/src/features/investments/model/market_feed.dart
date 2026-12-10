@@ -16,17 +16,24 @@ import 'package:core/time/utc_days.dart';
 
 /// Closing prices and exchange rates for a ledger, fetched at most every
 /// [MarketDataGateway.refreshGap]: when the ledger opens, when the app comes back, and at
-/// once when a stock without a close is bought. A stock the exchanges do
-/// not quote is named rather than left to look like it has a value.
+/// once when a stock without a close is bought, or the first account in
+/// another currency is kept. A stock the exchanges do not quote is named
+/// rather than left to look like it has a value. Only what the ledger
+/// needs is asked: no stock list without shares held, and 臺灣銀行's rates
+/// only while an account is kept in another currency ([_ratesWanted]),
+/// as docs/privacy.md says (review 120, HIGH-1).
 final class MarketFeed extends SyncJob implements PriceHistory {
   /// Fetches for the ledger whose [_holdings] it reads and sets with
-  /// [_commands], and whose [_changes] tell it a new stock was bought.
+  /// [_commands], and whose [_changes] tell it a new stock was bought;
+  /// [_ratesWanted] says, each time, whether it keeps an account in
+  /// another currency.
   MarketFeed(
     this._journal, {
     required this._changes,
     required this._holdings,
     required this._commands,
     required this._today,
+    required this._ratesWanted,
     super.clock,
     this.kept,
   }) : super('收盤價與匯率', gap: MarketDataGateway.refreshGap) {
@@ -37,6 +44,14 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   final Listenable _changes;
   final HoldingReader _holdings;
   final HoldingCommands _commands;
+
+  /// Whether the ledger keeps an account in another currency: the bank's
+  /// rates are fetched only then.
+  final bool Function() _ratesWanted;
+
+  /// Whether the last fetch asked for the rates, so the first account in
+  /// another currency has them at once.
+  var _ratesAsked = false;
 
   /// The ledger's today, read each time.
   final DateTime Function() _today;
@@ -82,28 +97,58 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       if (h.shares > 0) h.code,
   };
 
+  /// A change came while a fetch was under way: looked at again once it
+  /// ends, since that fetch read the ledger before it (review 124 LOW-3).
+  var _pending = false;
+
+  var _disposed = false;
+
   void _changed() {
+    if (_disposed) return;
     final held = _held;
     final fresh = held.difference(_asked).where((c) => !_holdings.hasQuote(c));
-    if (fresh.isNotEmpty && !busy) refresh(force: true).ignore();
+    final rates = !_ratesAsked && _ratesWanted();
+    if (fresh.isEmpty && !rates) return;
+    if (busy) {
+      _pending = true;
+    } else {
+      refresh(force: true).ignore();
+    }
   }
 
   @override
-  Future<void> refresh({bool force = false}) => attempt(force: force, () async {
+  Future<void> refresh({bool force = false}) async {
+    await attempt(force: force, _fetch);
+    if (_pending && !busy) {
+      _pending = false;
+      _changed();
+    }
+  }
+
+  Future<String?> _fetch() async {
     final codes = _held;
     _asked = codes;
-    // Closes and rates come from different places: asked side by side.
+    final wantsRates = _ratesAsked = _ratesWanted();
+    // Closes and rates come from different places: asked side by side;
+    // none of the closes without shares held (no list is fetched for no
+    // code), none of the rates without an account in another currency.
     final (quotes, rates) = await (
       _journal.refreshQuotes(codes, reshapedBy: _holdings.reshapedBy),
-      _journal.refreshRates(),
+      wantsRates ? _journal.refreshRates() : Future.value(false),
     ).wait;
     if (quotes || rates) _publish();
     return marketProblem(
       missed: _journal.unquoted,
       offline: _journal.exchangesUnreachable,
-      doubted: [..._journal.doubtfulCloses, ..._journal.doubtfulRates],
+      // A rate doubted by a fetch before the last account in another
+      // currency went is no longer this ledger's problem (review 124
+      // LOW-3).
+      doubted: [
+        ..._journal.doubtfulCloses,
+        if (wantsRates) ..._journal.doubtfulRates,
+      ],
     );
-  });
+  }
 
   /// What the journal keeps of the market, given to the ledger.
   void _publish() {
@@ -245,6 +290,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
         // failing is seen rather than quietly costing a request a month.
         ErrorLog.instance.record(
           ErrorSteps.priceHistory,
+          // Exception to error data: a MarketState's name.
           StateError('A TWSE year report could not be read: ${result.state}'),
           StackTrace.current,
         );
@@ -347,6 +393,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
 
   @override
   void dispose() {
+    _disposed = true;
     _changes.removeListener(_changed);
     super.dispose();
   }

@@ -3,16 +3,19 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/backup_messages.dart';
 import 'backup_settings.dart';
 import 'drive_backup.dart';
+import 'phone_backup.dart' show BackupFacts, markOfFile;
 import '../../../core/time/app_clock.dart';
 import 'backup_rules.dart';
 
 /// Backups on the person's Google Drive: linked once with Google's
 /// sign-in, then sent by hand from the settings and daily by themselves
 /// when the ledger changed. Each carries the ledger, and the receipt
-/// photos only when asked ([photos]); the newest five are kept.
+/// photos only when asked ([photos]); the newest of the last days, weeks
+/// and months are kept (`BackupKeeping`).
 final class DriveSync extends ChangeNotifier {
   DriveSync(
     this._drive,
@@ -22,6 +25,7 @@ final class DriveSync extends ChangeNotifier {
     required this._ledger,
     this._epoch,
     this._unmetered,
+    this._facts,
     DateTime Function()? clock,
   }) : _clock = clock ?? AppClock.now;
 
@@ -41,6 +45,11 @@ final class DriveSync extends ChangeNotifier {
   /// The backup key epoch the backups are sealed with now, marking each
   /// on Drive so those of keys since replaced can be found (D15).
   final int Function()? _epoch;
+
+  /// How a backup tells the lineage of the book it holds, marked on
+  /// Drive with it so each lineage's newest is kept there (WP4-B3). None
+  /// (as in tests of other things): marked with none.
+  final BackupFacts? _facts;
 
   /// Whether the phone is on Wi-Fi: a backup with the photos carries
   /// every one, so it waits for one rather than spend mobile data.
@@ -108,17 +117,19 @@ final class DriveSync extends ChangeNotifier {
   /// Sends a backup now, asking Google's screens when needed.
   Future<void> backUpNow() => _send(interactive: true);
 
-  /// Sends a backup when linked, the last one is older than [every] and
-  /// the ledger changed since, on Wi-Fi when it carries the photos; never
+  /// Sends a backup when linked and one is due ([BackupRules.due]: the
+  /// last one older than [every] and the ledger changed since, or noted
+  /// by a clock set wrong), on Wi-Fi when it carries the photos; never
   /// shows Google's screens. True when one was sent.
   Future<bool> backUpIfDue({Duration every = BackupRules.drive}) async {
     if (!linked || _busy) return false;
-    final last = backedUp;
-    if (last != null &&
-        (_clock().difference(last) < every ||
-            _preferences.driveRevision == _revision())) {
-      return false;
-    }
+    final due = BackupRules.due(
+      backedUp,
+      _clock(),
+      every: every,
+      changed: _preferences.driveRevision != _revision(),
+    );
+    if (!due) return false;
     final unmetered = _unmetered;
     if (photos &&
         _preferences.photosOnWifi &&
@@ -152,13 +163,19 @@ final class DriveSync extends ChangeNotifier {
     notifyListeners();
     try {
       final revision = _revision();
-      await _withBackup((file) {
+      await _withBackup((file) async {
         _stage = DriveStage.uploading;
         notifyListeners();
+        final mark = await markOfFile(
+          _facts,
+          file,
+          step: ErrorSteps.driveBackup,
+        );
         return _drive.upload(
           file,
           ledger: _ledger,
           epoch: _epoch?.call(),
+          lineage: mark?.lineage,
           interactive: interactive,
         );
       }, withPhotos: photos);

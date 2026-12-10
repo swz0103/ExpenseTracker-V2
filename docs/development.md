@@ -16,7 +16,7 @@
 | --- | --- |
 | 全部測試 | `flutter test`（計時關卡也一起跑；電腦忙時它們會標成略過並印出「INCONCLUSIVE」，不會算通過） |
 | 計時以外的測試（CI 的跑法） | `flutter test --exclude-tags timing` |
-| 只跑計時關卡（CI 的跑法：一次一個檔案、不收集覆蓋率） | `flutter test --tags timing --concurrency=1` |
+| 只跑計時關卡（CI 的跑法：一次一個檔案、不收集覆蓋率；超過門檻只重新量測一次（不重跑整個測試，正確性檢查失敗就直接失敗），連續兩次超標才失敗，量測輸出存在 `build/timing.txt`，CI 留成 `timing` artifact） | `flutter test --tags timing --concurrency=1` |
 | 只看規則 | `flutter test test/rules`，以及 `tooling/architecture_checks` 裡的 `dart test` |
 | 只看版面 | `flutter test test/rules/layout_common_test.dart` |
 | 分析與排版 | `flutter analyze`、`dart format lib test` |
@@ -37,6 +37,7 @@
 2. 每個模組的 analyze 與測試、App 的全部檢查與截圖比對都通過才留下。
 3. `pub outdated` 裡仍升不上去的，寫下原因；主版本的升級（例如 `flutter_lints` 7）各自一個 PR，看過變更紀錄再做。
 4. 升不上去的套件數只准變少；變多要寫原因。
+5. 刻意固定的套件在 `.github/dependabot.yml` 加 `ignore`（寫原因與重新評估日期），不讓每週的更新 PR 一直開著。目前只有 `sqlite3`：固定 3.8.0，忽略更高版本；3.9.x 的修正（worker 傳 64 位元整數、SQL 含 NUL 字元）要在換版時與 SQLCipher 的建置一起評估，最晚 2027-03-31 重新評估。`dependabot_test.dart` 檢查忽略範圍從各模組固定的版本開始。
 
 | 日期 | 版本 | 升了什麼 | 升不上去的與原因 |
 | --- | --- | --- | --- |
@@ -62,20 +63,21 @@
 | `V2 web preview` | PR 與 main | 建網頁預覽 |
 | `Emulator timings` | main | 模擬器量測載入、捲動、存檔時間 |
 | `Supply chain` | 每週 | OSV 弱點與授權掃描 |
+| `Docs` | 每個 PR、改到 Markdown 的 main | `links`：`tooling/docs/check_docs.py` 不連網檢查每個相對連結與 `#` 標題錨點、`docs/` 每份的摘要行、ADR 都在 `docs/README.md` 的表上 |
 | `Flutter tools` | `tools/*` 分支 | 代為更新 lockfile 與排版 |
 
-只改文件的 PR 不跑 CI；分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
+只改文件的 PR 只跑 `Docs`；分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
 
 ## 發版
 
 1. 要發布時才改 `apps/expense_tracker/pubspec.yaml` 的版號（規則見 [ADR-0011](adr/0011-version-numbers.md)）；沒改版號的 PR 合併後不發布，等下一個升版的 PR 一起發。
 2. 改 `apps/expense_tracker/whats_new.txt`：三行以內、給使用者看，會出現在 App 的更新浮窗。
 3. 在 [CHANGELOG.md](CHANGELOG.md) 加一節；手機上值得留意的新行為寫進 [acceptance.md](acceptance.md)。
-4. PR 合併到 main：驗證通過後自動建置、簽章（簽章金鑰在 GitHub Environment `release-signing`，需審核）；版號是新的才發布，舊版本與標籤都保留，手機在 App 內就能更新。
+4. PR 合併到 main：驗證通過後自動建置、簽章（簽章金鑰在 GitHub Environment `release-signing`，需審核）；版號是新的才發布；GitHub 上保留最近 5 個 release（含 APK）可退回，更早的 release 刪掉、標籤保留；手機在 App 內就能更新。
 
 手機接上電腦時（USB 偵錯，Claude 桌面版的遠端控制分享專案資料夾），可以在真機上跑模擬器的同一套 Android 測試：`cd apps/expense_tracker/android && ./gradlew :app:connectedSideloadDebugAndroidTest`。
 
-版本號（versionCode）用工作流程的執行次數，新版一定蓋得過舊版；`APP_VERSION`、`APP_BUILD`、`APP_COMMIT` 會顯示在「設定 › 關於」。
+版本號（versionCode）是 `BUILD_BASE`（`android.yml`，目前 10000）加工作流程的執行次數；工作流程改名或重建會讓執行次數歸零，所以 main 的建置會先確認新版本號大於最新 release 的，否則失敗（見 [android.md](android.md#下載安裝檔)）；`APP_VERSION`、`APP_BUILD`、`APP_COMMIT` 會顯示在「設定 › 關於」。
 
 ## 除錯
 

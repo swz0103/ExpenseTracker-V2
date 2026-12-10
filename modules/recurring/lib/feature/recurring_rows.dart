@@ -51,6 +51,10 @@ class RecurringRow extends StatelessWidget {
     final sub =
         lines?.join(' · ') ??
         '${rhythmOf(item)} · ${scope.book.accountOf(item.account).name}';
+    // With large text the amount goes under the words: beside them, with
+    // a switch at the end, it leaves a day such as 3/15 no room on a small
+    // phone (review 128).
+    final whole = largeText(context);
     return ColorCard(
       color: color,
       amount: 0.16,
@@ -76,27 +80,26 @@ class RecurringRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                WholeText(
                   item.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w800,
                     color: deepOf(color),
                   ),
                 ),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: mutedCaption,
-                ),
+                WholeText(sub, style: mutedCaption),
+                if (whole) ...[
+                  const SizedBox(height: Space.half),
+                  _amountAndNext(color, next, start: true),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: Space.s2),
-          _amountAndNext(color, next),
+          if (!whole) ...[
+            const SizedBox(width: Space.s2),
+            _amountAndNext(color, next),
+          ],
           if (trailing case final t?) ...[const SizedBox(width: Space.s2), t],
         ],
       ),
@@ -118,25 +121,28 @@ class RecurringRow extends StatelessWidget {
       : SquareIcon(glyph, color, size: IconTile.row);
 
   /// The amount, over a tag in [color] with the [next] date when there is
-  /// one.
-  Widget _amountAndNext(Color color, String next) => Column(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Text(
-        '${item.income ? '+' : ''}${scope.amountOf(item)}',
-        semanticsLabel: scope.spokenOf(item),
-        style: TextStyle(
-          fontSize: TextSize.title,
-          fontWeight: FontWeight.w800,
-          color: item.income && !grey ? AppColors.positive : AppColors.ink,
-        ),
-      ),
-      if (next.isNotEmpty) ...[
-        const SizedBox(height: Space.half),
-        RecurringTag(RecurringWords.next(next), color: color),
-      ],
-    ],
-  );
+  /// one; at the [start] of its room under the words, else at its end.
+  Widget _amountAndNext(Color color, String next, {bool start = false}) =>
+      Column(
+        crossAxisAlignment: start
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
+        children: [
+          Text(
+            '${item.income ? '+' : ''}${scope.amountOf(item)}',
+            semanticsLabel: scope.spokenOf(item),
+            style: TextStyle(
+              fontSize: TextSize.title,
+              fontWeight: FontWeight.w800,
+              color: item.income && !grey ? AppColors.positive : AppColors.ink,
+            ),
+          ),
+          if (next.isNotEmpty) ...[
+            const SizedBox(height: Space.half),
+            RecurringTag(RecurringWords.next(next), color: color),
+          ],
+        ],
+      );
 }
 
 /// A small rounded tag in [color]'s tint: the next date.
@@ -180,6 +186,15 @@ class RecurringFigureCell extends StatelessWidget {
   final String value;
   final VoidCallback? onTap;
 
+  /// What the figure is set in.
+  static const figureStyle = TextStyle(
+    fontSize: TextSize.body,
+    fontWeight: FontWeight.w800,
+  );
+
+  /// What the cell takes across besides its figure: its padding.
+  static const across = Space.s3 + Space.s2;
+
   @override
   Widget build(BuildContext context) {
     return ColorCard(
@@ -205,13 +220,7 @@ class RecurringFigureCell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.half),
-          OneLine(
-            value,
-            style: const TextStyle(
-              fontSize: TextSize.body,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          OneLine(value, style: figureStyle),
         ],
       ),
     );

@@ -31,7 +31,9 @@ import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
 import 'settings_page.dart';
 import '../core/widgets/shown_amounts.dart';
+import 'start_steps.dart';
 import 'between_frames.dart';
+import '../core/messages/tour_messages.dart';
 import 'ledger_book.dart';
 import 'module_pages.dart';
 
@@ -87,23 +89,23 @@ class _AppShellState extends State<AppShell> {
         round: true,
         pad: 10,
         glyph: Glyph.add,
-        title: '記一筆從這裡開始',
-        detail: '支出、收入、轉帳都從這顆記',
+        title: TourWords.recordTitle,
+        detail: TourWords.recordDetail,
       ),
       TourStop(
         target: _summaryKey,
         pad: 6,
         glyph: Glyph.eye,
-        title: '這個月的收支都在這',
-        detail: '點眼睛可以先把金額藏起來',
+        title: TourWords.summaryTitle,
+        detail: TourWords.summaryDetail,
       ),
       TourStop(
         target: _moreKey,
         round: true,
         pad: 8,
         glyph: Glyph.safe,
-        title: '帳本每天自動備份',
-        detail: '照片要另外開雲端硬碟備份',
+        title: TourWords.backupTitle,
+        detail: TourWords.backupDetail,
       ),
     ],
   );
@@ -129,14 +131,21 @@ class _AppShellState extends State<AppShell> {
     widget.services.quick?.addListener(_quickAction);
     // An action the app was opened with waits for the first frame; so
     // does answering every stock's holdings, a step between frames, which
-    // the first sale save would otherwise pay for (PERF-3).
+    // the first sale save would otherwise pay for (PERF-3), then the
+    // search text, which the first letter typed would (PRF-03).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _quickAction();
-      unawaited(widget.ledger.entryValidator.prepare(_betweenFrames.next));
+      unawaited(_prepare());
     });
   }
 
   final _betweenFrames = BetweenFrames();
+
+  Future<void> _prepare() async {
+    final ledger = widget.ledger;
+    await ledger.entryValidator.prepare(_betweenFrames.next);
+    await ledger.entryQueryService.prepareSearch(_betweenFrames.next);
+  }
 
   /// Keeps the book's broker terms and the phone's copy in step (D146).
   late final _phoneBroker = PhoneBroker(
@@ -247,7 +256,9 @@ class _AppShellState extends State<AppShell> {
     showNote(
       context,
       note,
-      spoken: made == null ? null : ledger.readAloud(note, made),
+      spoken: made == null
+          ? null
+          : ledger.readAloud(note, made, sense: AmountSense.gain),
       action: again ? '再記一筆' : '查看',
       onAction: again
           ? () => _compose(type: saved.type, draft: _again(saved))
@@ -300,6 +311,15 @@ class _AppShellState extends State<AppShell> {
         nav: _nav,
         preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
+        notice: overviewNotices(
+          widget.services,
+          widget.ledger,
+          onAccounts: () => setState(() => _tab = _Tab.accounts),
+          onSecurity: () =>
+              _open(AppRoutes.settingsPart(SettingsDestination.security)),
+          onBackup: () =>
+              _open(AppRoutes.settingsPart(SettingsDestination.backup)),
+        ),
       ),
       _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
       _Tab.accounts => AccountsPage(ledger: widget.ledger, nav: _nav),
@@ -449,7 +469,7 @@ class _BottomBar extends StatelessWidget {
 
   static const _items = [
     (_Tab.overview, Glyph.overview, '總覽'),
-    (_Tab.ledger, Glyph.records, '紀錄'),
+    (_Tab.ledger, Glyph.records, Words.records),
     (_Tab.accounts, Glyph.wallet, Words.account),
     (_Tab.more, Glyph.other, '更多'),
   ];

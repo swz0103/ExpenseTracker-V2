@@ -160,11 +160,9 @@ class _TagsPageState extends State<TagsPage> {
                 vertical: Space.s4,
                 horizontal: Space.s2,
               ),
-              child: Text(
+              child: WholeText(
                 '#$name',
                 textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: TextSize.body,
                   fontWeight: FontWeight.w800,
@@ -242,8 +240,12 @@ class _TagsPageState extends State<TagsPage> {
     ];
     return [
       if (top.isNotEmpty)
+        // Taller with large text, where a name takes two lines; as
+        // before at 130% (review 128).
         SizedBox(
-          height: 220,
+          height: largeText(context)
+              ? 220 + 100 * (textGrowth(context) - 1).clamp(0.0, 1.0)
+              : 220,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -375,10 +377,8 @@ class _Step extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Text(
+            WholeText(
               name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: first ? TextSize.title : TextSize.body,
                 fontWeight: FontWeight.w800,

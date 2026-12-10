@@ -215,6 +215,13 @@ void main() {
     });
   });
 
+  testWidgets('匯入電子發票 says a paper invoice is scanned in 記一筆 '
+      '(UX-05)', (tester) async {
+    await tester.pumpWidget(opener(made(), invoices: true));
+    await tap(tester, 'open');
+    expect(find.textContaining('紙本發票的 QR Code 請在「記一筆」按「掃發票」'), findsOneWidget);
+  });
+
   group('invoices are paid from', () {
     Future<void> payer(WidgetTester tester, String name) async {
       await tester.pumpWidget(opener(made(), invoices: true));

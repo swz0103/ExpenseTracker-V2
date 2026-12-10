@@ -26,6 +26,9 @@ final class _SavingBackupManager implements BackupManager {
   }
 
   @override
+  Future<({int count, int bytes})?> ownBackups() async => null;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');
 }
@@ -177,5 +180,28 @@ void main() {
     await tester.pumpWidget(page());
     expect(find.text('CSV 檔案'), findsOneWidget);
     expect(find.text('電子發票'), findsOneWidget);
+  });
+
+  testWidgets('UX-06: a way of backing up not set says so in words, not '
+      'with a bare !', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsPage(
+            ledger: ledger,
+            nav: Nav(
+              open: (_) {},
+              back: () {},
+              compose: ({type = EntryType.expense, entry, draft}) async {},
+              showEntry: (_) {},
+            ),
+            services: PlatformServices(backupManager: DemoBackupManager()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('資料夾未設定'), findsOneWidget);
+    expect(find.textContaining('!'), findsNothing);
   });
 }

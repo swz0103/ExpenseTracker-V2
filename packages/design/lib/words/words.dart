@@ -21,6 +21,14 @@ abstract final class Words {
 
   /// Spending given back: an income entry that refunds an expense.
   static const refund = '退款';
+
+  /// A market's move, after ▲ or ▼, as Taiwan's brokers say it (UX-09).
+  static const rise = '漲';
+  static const fall = '跌';
+
+  /// A gain or a loss on stocks, as a screen reader says it (UX-06).
+  static const earned = '賺';
+  static const lost = '賠';
   static const transfer = '轉帳';
   static const dividend = '股息';
   static const investment = '投資';
@@ -43,6 +51,9 @@ abstract final class Words {
 
   // What a book holds.
   static const account = '帳戶';
+
+  /// The entries' tab and its page's title, one name for both (UX-08).
+  static const records = '紀錄';
 
   /// An account's kind, as its form names the choice, and the two kinds
   /// its pills name short.
@@ -116,6 +127,10 @@ abstract final class Words {
   /// person, or on a card or loan (its 期初餘額 title, D134).
   static const owedFromStart = '期初欠款';
 
+  /// When such a sum was lent: no day is known for it, so no day and no
+  /// age, rather than today's (R136-2).
+  static const owedSinceStart = '期初就欠';
+
   /// Kept as it is, not archived (review 35).
   static const keep = '保留';
 
@@ -128,4 +143,8 @@ abstract final class Words {
   static const today = '今天';
   static const previousMonth = '上個月';
   static const nextMonth = '下個月';
+
+  /// What a screen reader says as a page opens on the setting [name]
+  /// that search found (`SettingTopic.foundSaid`).
+  static String found(String name) => '已找到「$name」';
 }

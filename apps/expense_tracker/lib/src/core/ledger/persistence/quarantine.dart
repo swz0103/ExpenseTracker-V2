@@ -93,6 +93,7 @@ final class RowSetAside implements AppFault {
   final String shelf;
 
   @override
+  // Exception to error data: a shelf is a table's name the app gives.
   String toString() => 'RowSetAside($shelf)';
 }
 

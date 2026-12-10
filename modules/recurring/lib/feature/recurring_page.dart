@@ -166,24 +166,37 @@ class _RecurringPageState extends State<RecurringPage> {
     final toCome = totals.toCome(plan);
     final yearly = totals.yearly;
     final unrated = totals.unrated.length;
-    final grid = CardGrid(columns: 3, gap: 8, [
-      RecurringFigureCell(
-        label: current
-            ? RecurringWords.notYetTaken
-            : RecurringWords.takenIn(month, year: _yearShown(year)),
-        value: scope.shown.money(toCome),
+    final toComeWords = scope.shown.money(toCome);
+    final yearlyWords = scope.shown.money(yearly);
+    // One to a row when a figure would not fit its third, as with large
+    // text on a small phone, rather than broken over two lines.
+    final grid = CardGrid(
+      columns: 3,
+      gap: 8,
+      fit: FigureFit(
+        [toComeWords, yearlyWords],
+        RecurringFigureCell.figureStyle,
+        across: RecurringFigureCell.across,
       ),
-      RecurringFigureCell(
-        label: RecurringWords.yearlyCell,
-        value: scope.shown.money(yearly),
-        onTap: () => _view(RecurringPages.subscriptions),
-      ),
-      RecurringFigureCell(
-        label: RecurringWords.opens(StatusWords.paused),
-        value: countOf(paused.length, CountUnit.items),
-        onTap: () => _view(RecurringPages.paused),
-      ),
-    ]);
+      [
+        RecurringFigureCell(
+          label: current
+              ? RecurringWords.notYetTaken
+              : RecurringWords.takenIn(month, year: _yearShown(year)),
+          value: toComeWords,
+        ),
+        RecurringFigureCell(
+          label: RecurringWords.yearlyCell,
+          value: yearlyWords,
+          onTap: () => _view(RecurringPages.subscriptions),
+        ),
+        RecurringFigureCell(
+          label: RecurringWords.opens(StatusWords.paused),
+          value: countOf(paused.length, CountUnit.items),
+          onTap: () => _view(RecurringPages.paused),
+        ),
+      ],
+    );
     if (unrated == 0) return grid;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

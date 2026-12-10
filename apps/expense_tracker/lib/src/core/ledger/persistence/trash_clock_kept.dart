@@ -1,0 +1,217 @@
+import 'dart:async' show FutureOr, unawaited;
+import 'dart:math' show Random;
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import 'package:core/constants/retention.dart';
+import 'package:core/time/clock.dart';
+import 'package:storage/storage.dart' show EncryptedDatabase, RowWriter;
+
+import '../../diagnostics/error_log.dart';
+import '../../diagnostics/error_steps.dart';
+import '../trash_clock.dart';
+import 'book_opening.dart' show TrashExpiry;
+import 'write_batch.dart' show WriteBatch;
+
+/// Where the book keeps its [TrashClock] beside the records: its name
+/// ([TrashClock.id]), the time it counted, in milliseconds, and its last
+/// look (the phone's clock in milliseconds since 1970, the start of the
+/// phone as [bootNumber] names it, the uptime in milliseconds). Not
+/// carried by a backup: a book restored starts a count of its own, from
+/// which what its trash holds is kept its whole time again. A book made
+/// again from its records (`LedgerVault.salvage`) or sealed with new keys
+/// keeps them ([trashClockKeys]). The keys a version before kept (the day
+/// believed, the days said, a lift, a pace mark and a carry) are no
+/// longer read.
+const trashClockKey = 'trashClock';
+const trashElapsedKey = 'trashElapsed';
+const trashLookWallKey = 'trashLookWall';
+const trashLookBootKey = 'trashLookBoot';
+const trashLookUpKey = 'trashLookUp';
+
+/// Every key the [TrashClock] is kept under.
+const trashClockKeys = [
+  trashClockKey,
+  trashElapsedKey,
+  trashLookWallKey,
+  trashLookBootKey,
+  trashLookUpKey,
+];
+
+/// [clock] as the book keeps it, by key ([trashClockKeys]).
+Map<String, int> trashClockMeta(TrashClock clock) {
+  final last = clock.last;
+  return {
+    trashClockKey: clock.id,
+    trashElapsedKey: clock.elapsed.inMilliseconds,
+    trashLookWallKey: last?.wall.millisecondsSinceEpoch ?? -1,
+    trashLookBootKey: last?.boot ?? -1,
+    trashLookUpKey: last?.up.inMilliseconds ?? -1,
+  };
+}
+
+/// The [TrashClock] [meta] keeps ([trashClockMeta]), looking at the time
+/// through [look]; a new count when it keeps none.
+TrashClock trashClockOf(
+  int? Function(String key) meta, {
+  required TrashLook Function() look,
+  void Function(TrashClock clock)? keep,
+}) {
+  final id = meta(trashClockKey);
+  if (id == null || id <= 0) return TrashClock.started(look: look, keep: keep);
+  final (counted, wall, boot, up) = (
+    meta(trashElapsedKey) ?? 0,
+    meta(trashLookWallKey),
+    meta(trashLookBootKey),
+    meta(trashLookUpKey),
+  );
+  return TrashClock(
+    id: id,
+    // Exception to the motion scale: kept readings of clocks, not
+    // movements.
+    elapsed: Duration(milliseconds: counted < 0 ? 0 : counted),
+    last: wall != null && boot != null && up != null && wall >= 0 && up >= 0
+        ? (
+            wall: DateTime.fromMillisecondsSinceEpoch(wall, isUtc: true),
+            boot: boot,
+            // Exception to the motion scale: a kept uptime, not a movement.
+            up: Duration(milliseconds: up),
+          )
+        : null,
+    look: look,
+    keep: keep,
+  );
+}
+
+/// Writes [clock] as it stands now through [writer].
+void writeTrashClock(RowWriter writer, TrashClock clock) {
+  for (final MapEntry(:key, :value) in trashClockMeta(clock).entries) {
+    writer.setMeta(key, value);
+  }
+}
+
+/// A number for the name of a start of the phone, as the book keeps it:
+/// the same each time for the same name, below 2^30.
+int bootNumber(String boot) {
+  var n = 0;
+  for (final unit in boot.codeUnits) {
+    n = (n * 31 + unit) % 1000000007;
+  }
+  return n;
+}
+
+/// Where [keptTrashClock] reads the phone's uptime (review 134 #1): how
+/// long since the start of the phone named `boot`, sleep included. The
+/// composition root gives the phone's (`AppUptime`), [refresh]ed as a
+/// book opens; until then this run of the app stands in, each start of
+/// it counted as a start of the phone.
+abstract final class TrashUptime {
+  /// Reads the phone's uptime again, for [now] to go from.
+  static Future<void> Function()? refresh;
+
+  /// The uptime now.
+  static ({String boot, Duration up}) Function() now = _ownRun;
+
+  /// A test's phone: how a book's count looks at the time, over its
+  /// clock's ([trashLookOf]); null for the clock's.
+  @visibleForTesting
+  static TrashLook Function()? phone;
+
+  static final _run = 'run-${Random().nextInt(1 << 30)}';
+  static final _runWatch = Stopwatch()..start();
+  static ({String boot, Duration up}) _ownRun() =>
+      (boot: _run, up: _runWatch.elapsed);
+}
+
+/// How [keptTrashClock] looks at the time by [clock]: the phone's uptime
+/// ([TrashUptime]) when [clock] is the phone's; when it is one standing
+/// in for it (a test's, moved only when told), its own time as the
+/// uptime too, one start of the phone throughout.
+TrashLook Function() trashLookOf(Clock clock) {
+  if (clock is SystemClock) {
+    return () {
+      final now = TrashUptime.now();
+      return (
+        wall: clock.now().value.toUtc(),
+        boot: bootNumber(now.boot),
+        up: now.up,
+      );
+    };
+  }
+  final epoch = DateTime.utc(1970);
+  return () {
+    final wall = clock.now().value.toUtc();
+    return (wall: wall, boot: 0, up: wall.difference(epoch));
+  };
+}
+
+/// The [TrashClock] [store] keeps, looking at the time through [look],
+/// looked at now, which keeps itself there as it moves on, through
+/// [whenQuiet] (no write meanwhile on a worker), as it stands when
+/// written: never one it stood at before. The phone's uptime is read
+/// again first ([TrashUptime.refresh]).
+///
+/// [going], the count already going for this book, goes on when it is
+/// the one [store] keeps: read again after a change was refused, the book
+/// counts on, never from what was kept before. Kept best effort: a count
+/// not kept leaves the one before, from which less has passed. An entry
+/// goes to the trash only with the count it was stamped by kept with it,
+/// or later (`SqlLedgerDataSource.keep`).
+Future<TrashClock> keptTrashClock(
+  EncryptedDatabase store,
+  Future<void> Function(FutureOr<void> Function() then) whenQuiet, {
+  required TrashLook Function() look,
+  TrashClock? going,
+}) async {
+  await TrashUptime.refresh?.call();
+  void keep(TrashClock c) => unawaited(
+    whenQuiet(() => store.write((w) => writeTrashClock(w, c), counts: false))
+        .catchError((Object error, StackTrace stack) {
+          ErrorLog.instance.record(ErrorSteps.trashExpiry, error, stack);
+        }),
+  );
+  final kept = going != null && going.id == store.meta(trashClockKey)
+      ? going
+      : trashClockOf(store.meta, look: look, keep: keep);
+  kept.observe();
+  return kept;
+}
+
+/// The trash's count of one book as its data source keeps it: read as
+/// the book opens ([read]), the same one again for as long as it is open
+/// (review 134 #4), and kept with any entry it stamped ([keepWith]).
+final class BookTrashCount {
+  BookTrashCount(this._store, this._whenQuiet, this._time);
+
+  final EncryptedDatabase _store;
+  final Future<void> Function(FutureOr<void> Function() then) _whenQuiet;
+  final Clock _time;
+
+  /// The count, once [read].
+  TrashClock get clock => _clock!;
+  TrashClock? _clock;
+
+  /// Reads the count ([keptTrashClock]), looked at now; what has expired
+  /// as of it, and of the clock's time for the notes of deletions.
+  Future<TrashExpiry> read() async {
+    final count = _clock = await keptTrashClock(
+      _store,
+      _whenQuiet,
+      look: TrashUptime.phone ?? trashLookOf(_time),
+      going: _clock,
+    );
+    return (
+      cut: count.cut,
+      goneBefore: _time.now().value.subtract(trashRetention),
+    );
+  }
+
+  /// Writes the count as it stands through [w] with [batch], when it puts
+  /// entries in the trash: in the same write, or the one before, so a
+  /// stamp is never kept ahead of the count kept (COR-03).
+  void keepWith(WriteBatch batch, RowWriter w) {
+    if (_clock case final count? when batch.trash.isNotEmpty) {
+      writeTrashClock(w, count);
+    }
+  }
+}

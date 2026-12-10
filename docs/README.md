@@ -10,6 +10,7 @@
 | 怎麼加功能、命名、寫測試、寫文件、發版 | [conventions.md](conventions.md) |
 | 本機開發、指令、工具、CI | [development.md](development.md) |
 | Android 端、權限、Google 設定、簽章 | [android.md](android.md) |
+| 資料存在哪、哪些功能連網送出什麼、怎麼刪（隱私權政策） | [privacy.md](privacy.md) |
 | 手機上值得留意的事（不是發版門檻） | [acceptance.md](acceptance.md) |
 | 現況數字、待辦、已知限制 | [roadmap.md](roadmap.md) |
 | 每版改了什麼 | [CHANGELOG.md](CHANGELOG.md) |
@@ -18,7 +19,7 @@
 
 ## 決策紀錄（ADR）
 
-ADR 寫決定與理由。每次大審查都重新檢討一次：過時的部分改寫（狀態行寫日期與改了什麼），整篇被取代、或只是某次改版紀錄的刪掉（細節留在 CHANGELOG 與 git 歷史）。`docs_test` 檢查每份都在這張表上。
+ADR 寫決定與理由。每次大審查都重新檢討一次：過時的部分改寫（狀態行寫日期與改了什麼），整篇被取代、或只是某次改版紀錄的刪掉（細節留在 CHANGELOG 與 git 歷史）。`tooling/docs/check_docs.py` 與 `tooling/architecture_checks/test/docs_test.dart` 檢查每份都在這張表上、狀態行都在，文件之間的連結都找得到檔。
 
 | ADR | 決定 | 現況 |
 | --- | --- | --- |
@@ -31,3 +32,4 @@ ADR 寫決定與理由。每次大審查都重新檢討一次：過時的部分�
 | [0011](adr/0011-version-numbers.md) | 版號只在發布時升，三碼各在什麼時候變 | 有效（2026-11-21 改寫：PR 可不升版） |
 | [0012](adr/0012-ledger-stays-in-the-app.md) | 帳本暫不移出成純 Dart 套件 | 有效 |
 | [0013](adr/0013-models-take-what-they-use.md) | 頁面拿帳本，模型只拿用到的部分 | 完成（2026-11-21：只量功能層） |
+| [0014](adr/0014-journal-beside-records.md) | 分錄是紀錄算出的索引；畫面改讀它的條件與期限 | 採用（2026-12-10，期限 0.25.0 或 2027-03-31，D169） |

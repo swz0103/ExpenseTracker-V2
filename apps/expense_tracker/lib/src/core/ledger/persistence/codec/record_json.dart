@@ -451,6 +451,10 @@ Map<String, Object?> trashedToJson(Trashed t, [CategoryRefs? refs]) => {
   'entry': entryToJson(t.entry, refs),
   if (t.letGo case final day?) 'letGo': _day(day),
   if (t.spentOn case final day?) 'spentOn': _day(day),
+  if (t.since case final since?) ...{
+    'clock': since.clock,
+    'at': since.at.inMilliseconds,
+  },
 };
 
 Trashed trashedFromJson(
@@ -467,6 +471,15 @@ Trashed trashedFromJson(
     },
     spentOn: switch (json['spentOn']) {
       final String day => _date(day),
+      _ => null,
+    },
+    since: switch ((json['clock'], json['at'])) {
+      (final int clock, final int at) => (
+        clock: clock,
+        // Exception to the motion scale: a kept count of time, not a
+        // movement.
+        at: Duration(milliseconds: at),
+      ),
       _ => null,
     },
   ),

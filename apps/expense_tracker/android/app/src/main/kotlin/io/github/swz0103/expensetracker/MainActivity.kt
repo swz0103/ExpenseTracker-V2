@@ -22,10 +22,13 @@ import io.flutter.plugin.common.MethodChannel
  * app's lock gate decides when the composer may open.
  */
 class MainActivity : FlutterFragmentActivity() {
+    /** What keeps the window out of screenshots: the app's word, and being away. */
+    private val guard = WindowGuard()
+
     // Made with the activity: each registers its activity results now.
     private val handlers: List<ChannelHandler> = listOf(
         KeystoreHandler(this),
-        LockHandler(this),
+        LockHandler(this, guard),
         PhotosHandler(this),
         FilesHandler(this),
         CalendarHandler(this),
@@ -76,7 +79,7 @@ class MainActivity : FlutterFragmentActivity() {
         // opens on its lock screen, and says so itself once it runs
         // (`secureScreen`, LockHandler), lifting it over an open ledger
         // unless 禁止截圖 is on.
-        LockWindow.secure(window, LockWindow.wanted(null))
+        LockWindow.secure(window, guard.secure)
         // Sideload build: looks for a newer version once a day while
         // 自動檢查新版本 is on. Play build: nothing.
         SelfUpdate.start(applicationContext)
@@ -86,6 +89,34 @@ class MainActivity : FlutterFragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(false)
         }
+    }
+
+    /**
+     * Below Android 13 the recent apps list takes its picture of the app as
+     * it leaves: the window is secured first, so the picture is blank even
+     * when 禁止截圖 is off and the app's own cover is not drawn yet (SEC-07).
+     */
+    override fun onPause() {
+        LockWindow.secure(window, guard.leaving())
+        super.onPause()
+    }
+
+    /**
+     * The person pressed home or recents: told before [onPause], so the
+     * window is secured a step earlier, ahead of the transition in which
+     * some phones take that picture (review 133 LOW-4). Not on losing
+     * focus: a dialog or the notification shade over the app is not
+     * leaving it, and would flip the flag back and forth.
+     */
+    override fun onUserLeaveHint() {
+        LockWindow.secure(window, guard.leaving())
+        super.onUserLeaveHint()
+    }
+
+    /** Back on the screen: screenshots are as the app asked again. */
+    override fun onResume() {
+        super.onResume()
+        LockWindow.secure(window, guard.back())
     }
 
     /**

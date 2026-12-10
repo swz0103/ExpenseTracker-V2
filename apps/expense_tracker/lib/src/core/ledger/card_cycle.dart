@@ -12,7 +12,7 @@ List<int> installmentAmounts(int total, int count) =>
 
 /// How the app bills a card ([BillingPolicy]), by the card's own
 /// schedule ([CardBilling]): the one policy the statements, a card's page
-/// and 我的帳戶 read.
+/// and 帳戶 read.
 final class ScheduleBilling implements BillingPolicy {
   const ScheduleBilling();
 

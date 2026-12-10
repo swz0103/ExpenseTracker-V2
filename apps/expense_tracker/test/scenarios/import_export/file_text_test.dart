@@ -4,6 +4,7 @@ import 'package:expense_tracker/src/app/android/file_adapter.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/platform/picked_file.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
+import 'package:flutter/foundation.dart' show Listenable;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart';
@@ -39,7 +40,12 @@ final class _Choosing implements BackupManager {
   @override
   DateTime? get exportedAt => _rest.exportedAt;
   @override
+  Future<({int count, int bytes})?> ownBackups() => _rest.ownBackups();
+  @override
   bool get hasPassword => _rest.hasPassword;
+
+  @override
+  Listenable get keysChanged => _rest.keysChanged;
   @override
   bool get passwordBelowRule => _rest.passwordBelowRule;
   @override

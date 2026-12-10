@@ -405,18 +405,20 @@ final class EntryBookkeeping {
     return errors.isEmpty ? null : errors;
   }
 
-  /// [e], just deleted on [today], as the trash keeps it: in its place
+  /// [e], just deleted today, stamped [since] by the trash's count
+  /// ([CommandContext.stampTrash]), as the trash keeps it: in its place
   /// written, with the day it let go, and for a refund its spending's day
   /// ([Trashed.spentOn], review 68 #1), the spending found in the book or
   /// [among] those deleted with it.
   Trashed trashed(
     Entry e,
-    DateTime today,
+    TrashStamp since,
     DateTime? letGo, [
     Iterable<Entry> among = const [],
   ]) => Trashed(
     e,
-    today,
+    _context.today,
+    since: since,
     order: _entries.orderOf(e.id),
     letGo: letGo,
     spentOn: switch (e.refundOf) {

@@ -17,6 +17,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 void main() {
   /// The longest the isolate may be held during the backup (the median
@@ -77,14 +78,12 @@ void main() {
       // What is left held is the isolate group's garbage collection,
       // which the worker's allocations set off now and then: the median
       // of interleaved pairs, the backup first in each.
-      final result = await shareOf(
-        apart: backUp,
-        whole: readHere,
-        limit: limit,
+      await timingGate(
+        'backup_read_block',
+        () => shareOf(apart: backUp, whole: readHere, limit: limit),
       );
       final header = await LedgerBackup.readHeader(File('${dir.path}/b1.etbk'));
       expect(header.rows, 100000);
-      expectShare(result, 'backup_read_block');
     } finally {
       store.close();
       dir.deleteSync(recursive: true);

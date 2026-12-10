@@ -59,6 +59,7 @@ import 'saved_choices.dart';
 import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
 import '../core/time/app_clock.dart';
+import '../core/platform/uptime.dart';
 
 /// Follows [startup] through the one lock gate ([LockGate]): the lock
 /// screen until a ledger is open, then the app on that ledger. Every
@@ -425,9 +426,12 @@ class _OpenedLedgerState extends State<OpenedLedger>
 
   Future<void> _notice(String title, String text) => tell(context, title, text);
 
-  /// How the gate locks this opening: what is being written is kept
-  /// first.
-  late final Future<void> Function() _lock = _services.backupManager.lock;
+  /// How the gate locks this opening: the backups kept on leaving, then
+  /// what is being written, are kept first.
+  Future<void> _lock() async {
+    await _services.leaving;
+    await _services.backupManager.lock();
+  }
 
   @override
   void initState() {
@@ -445,11 +449,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
           reset
               ? _afterReset(code)
               : widget.startup.passwordless
-              ? showRecoveryCode(
-                  context,
-                  code,
-                  why: '帳本每天自動備份到 Google，換手機還原時要輸入它',
-                )
+              ? showRecoveryCode(context, code, why: '從備份還原或換手機時要輸入它')
               : showRecoveryCode(context, code),
         );
       }
@@ -515,10 +515,12 @@ class _OpenedLedgerState extends State<OpenedLedger>
   /// Back with the ledger still open (the gate decided first): once the
   /// book is open, and only while it stays open, applies what was
   /// confirmed on a notification, books what fell due meanwhile and looks
-  /// for prices and versions again.
+  /// for prices and versions again; the phone's uptime read first, as it
+  /// may have slept (the trash's days, review 134 #1).
   @override
   void returned() {
     _ledger.then((ledger) async {
+      await AppUptime.read();
       if (!_writable) return;
       ledger.checkDay();
       _watchMidnight(ledger);

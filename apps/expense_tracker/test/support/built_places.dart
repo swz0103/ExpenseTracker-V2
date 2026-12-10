@@ -6,7 +6,9 @@ import 'package:expense_tracker/src/app/load_failed_page.dart';
 import 'package:expense_tracker/src/app/quarantine_notices.dart';
 import 'package:expense_tracker/src/app/upgrade_held_page.dart';
 import 'package:design/keys.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/quarantine.dart';
+import 'package:expense_tracker/src/features/entries/forms/compose_cards.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/upgrade_backup.dart';
 import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
@@ -24,6 +26,8 @@ import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart
 import 'package:core/foundation_values.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_import_export/calc/import.dart' show AccountQuestion;
+import 'package:ledger_import_export/feature/import_account_choices.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
@@ -206,6 +210,59 @@ final builtPlaces = <Place>[
     await tester.pumpAndSettle();
   }),
 
+  // A split's bar, three parts of very different shares: the narrowest
+  // has room for little, and its figure is shrunk or cut, never clipped
+  // to 12,5 (review 128, MED-1).
+  Place(
+    'split bar',
+    (tester, look) => showScene(
+      tester,
+      look,
+      Scaffold(
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            AllocationBar(
+              parts: [
+                (Category('飲食日常', 'food', 0xFFE8A33D), 12500),
+                (Category('家庭醫療保健', 'other', 0xFF5B8DB8), 1250),
+                (Category('交通', 'car', 0xFF6BA368), 300),
+              ],
+              onTap: (_) {},
+            ),
+          ],
+        ),
+      ),
+      height: 800,
+    ),
+  ),
+
+  // The import's question of a name of two accounts, asked and answered
+  // (COR-01): shown only once a file is read, so built here (review 128,
+  // LOW-4).
+  for (final answered in [false, true])
+    Place(
+      answered ? 'import account answered' : 'import account question',
+      (tester, look) => showScene(
+        tester,
+        look,
+        Scaffold(
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              ImportAccountChoices(
+                asking: [_question],
+                chosen: answered ? {_question.key: 'w2'} : const {},
+                accounts: _accounts,
+                onChoose: (_, _) {},
+              ),
+            ],
+          ),
+        ),
+        height: 800,
+      ),
+    ),
+
   // 通知與提醒: the phone allowing everything, short of the battery
   // setting, short of notifications; with a calendar to link.
   for (final (name, status) in <(String, ReminderStatus)>[
@@ -338,4 +395,31 @@ Widget _opener(Future<void> Function(BuildContext context) open) => Scaffold(
       ),
     ),
   ),
+);
+
+/// Two accounts of one name, and one archived, for the import's question.
+final _accounts = [
+  Account('w1', '日常銀行', AccountKind.bank, 0),
+  Account('w2', '日常銀行', AccountKind.bank, 0, currency: 'USD'),
+  Account('w3', '日常銀行', AccountKind.bank, 0, archived: true),
+];
+
+/// What the import asks of 日常銀行, named in two lines of the file.
+final AccountQuestion _question = (
+  key: (name: '日常銀行', currency: null, fileId: null),
+  among: _accounts,
+  lines: 2,
+  examples: const [
+    (day: '2026-10-01', amount: '1,250,000', what: '家庭醫療保健與保險費用'),
+    (day: '2026-10-02', amount: '500', what: '飲食日常'),
+  ],
+  several: true,
+  latest: const {'w1': (day: '2026-09-30', amount: '12,500', what: '飲食日常')},
+  adding: const <String>{},
+  renamed: null,
+  archived: false,
+  learned: false,
+  shared: false,
+  lost: false,
+  joins: false,
 );

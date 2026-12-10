@@ -185,7 +185,8 @@ final class Report {
   final int lastExpense;
   final List<StretchSum> buckets;
 
-  /// The stretch that spent the most, of those begun.
+  /// The stretch that spent the most, of those begun; null when none
+  /// spent anything.
   final int? peak;
 
   /// For a month, spending per seven days over the days counted: every
@@ -297,13 +298,15 @@ final class Report {
   }
 
   /// The index of the stretch of [buckets] that spent the most, of those
-  /// [passed]; null when none has begun.
-  static int? _peakOf(List<StretchSum> buckets, List<int> passed) =>
-      passed.isEmpty
-      ? null
-      : passed.reduce(
-          (a, b) => buckets[b].expense > buckets[a].expense ? b : a,
-        );
+  /// [passed]; null when none has begun, or none spent anything: a
+  /// stretch at 0 is no 支出最高 (UX-04).
+  static int? _peakOf(List<StretchSum> buckets, List<int> passed) {
+    if (passed.isEmpty) return null;
+    final most = passed.reduce(
+      (a, b) => buckets[b].expense > buckets[a].expense ? b : a,
+    );
+    return buckets[most].expense > 0 ? most : null;
+  }
 }
 
 /// One block of the report's categories ([Report.blocks]).

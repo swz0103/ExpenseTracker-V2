@@ -29,7 +29,7 @@ import '../../../core/messages/flow_messages.dart';
 import 'package:core/time/utc_days.dart';
 import 'package:core/time/month_arithmetic.dart';
 
-/// 收支紀錄: the month's income against spending, then every entry by
+/// 紀錄: the month's income against spending, then every entry by
 /// day, with search and filters; 設定 exports it.
 class EntriesPage extends StatefulWidget {
   const EntriesPage({super.key, required this.ledger, required this.nav});
@@ -282,6 +282,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// button once something is typed.
   InputDecoration _searchDecoration() => InputDecoration(
     hintText: '搜尋備註、商家、標籤、金額',
+    hintMaxLines: hintLines(context),
     isDense: true,
     filled: true,
     fillColor: AppColors.white,
@@ -317,8 +318,9 @@ class _EntriesPageState extends State<EntriesPage> {
     final searching = words.isNotEmpty;
     final account = filter.account;
     return [
+      // Named as its tab is (UX-08).
       PageHeader(
-        '收支紀錄',
+        Words.records,
         trailing: MonthSwitch(
           month: _month,
           latest: (ledger.today.year, ledger.today.month),

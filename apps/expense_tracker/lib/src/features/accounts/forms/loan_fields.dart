@@ -361,6 +361,7 @@ class _NumberPanelState extends State<_NumberPanel> {
           ),
           decoration: InputDecoration(
             hintText: '其他',
+            hintMaxLines: hintLines(context),
             suffixText: widget.suffix,
             filled: true,
             fillColor: AppColors.white,

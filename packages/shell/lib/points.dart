@@ -19,12 +19,12 @@
 /// `orderOf` and is read with `Contributions.sorted`.
 library;
 
+import 'package:design/setting_topic.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 
 import 'book.dart';
-import 'setting_topic.dart';
 
 export 'book.dart';
 
@@ -120,7 +120,7 @@ final class MoreEntry {
 }
 
 /// The accounts of [kind] whose page is a module's [page], wherever an
-/// account is opened from (我的帳戶, a search, an entry); each kind's
+/// account is opened from (帳戶, a search, an entry); each kind's
 /// page is one module's.
 final class AccountPages {
   const AccountPages({required this.kind, required this.page});

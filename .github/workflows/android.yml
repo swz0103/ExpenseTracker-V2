@@ -28,6 +28,7 @@ on:
     paths:
       - '.github/workflows/android.yml'
       - '.github/actions/sqlite3-prebuilt/**'
+      - '.github/scripts/**'
       - 'tooling/sqlite3_prebuilt/**'
       - 'apps/**'
       - 'infrastructure/**'
@@ -36,6 +37,19 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # The versionCode (Android's build number, update.json's `build`) is
+  # BUILD_BASE + this workflow's run number (SEC-06, TST-08). The run
+  # number counts runs of this one workflow file only: renaming or
+  # recreating the workflow, or moving the repository, starts it at 1
+  # again. The base keeps every build above 0.22.0's, the last published
+  # with the bare run number (build 478), and `build` refuses a build not
+  # above the latest release's, so a restarted count fails here instead
+  # of publishing an APK phones would refuse as not newer (UpdateGate.kt).
+  # When that happens, raise the base by 10000. Android accepts up to
+  # 2100000000.
+  BUILD_BASE: 10000
 
 # No workflow-level concurrency: every validation that completes starts a
 # run here, even a failed or skipped one, and a workflow-wide group would
@@ -104,6 +118,25 @@ jobs:
           else
             echo '::notice::No Gradle lockfiles are committed yet: the Android dependencies are not checked. Run the Gradle locks workflow (gradle-locks.yml) and commit its artifact.'
           fi
+      - name: The build number is above the latest release's
+        # A build number not above the published one would be refused by
+        # every phone (UpdateGate.kt: NOT_NEWER), silently. Main fails
+        # here; a pull request or a manual run only warns. With no release
+        # yet (GitHub's 404) any number goes. Otherwise the number is
+        # compared with the highest build of the latest release and every
+        # other version release kept (a phone may have any of them, a
+        # rollback included); when none names a build, main fails, as in
+        # `publish` (.github/scripts/build-number-check.sh and
+        # latest-build.sh, tested by
+        # tooling/architecture_checks/test/release_workflow_test.dart).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: ${{ github.event_name == 'workflow_run' }}
+        run: |
+          set -euo pipefail
+          build=$((BUILD_BASE + GITHUB_RUN_NUMBER))
+          echo "BUILD=$build" >> "$GITHUB_ENV"
+          bash .github/scripts/build-number-check.sh "$build"
       - name: Build the APK
         working-directory: apps/expense_tracker
         run: |
@@ -119,9 +152,9 @@ jobs:
           # debug-signed on purpose, and `sign` re-signs it.
           flutter build apk --release --flavor sideload \
             -PallowDebugSignedRelease=true \
-            --build-number=${{ github.run_number }} \
+            --build-number="$BUILD" \
             --dart-define=APP_VERSION="$version" \
-            --dart-define=APP_BUILD=${{ github.run_number }} \
+            --dart-define=APP_BUILD="$BUILD" \
             --dart-define=APP_COMMIT="${SOURCE_SHA:0:7}" \
             --target-platform android-arm64 \
             --split-debug-info="$RUNNER_TEMP/symbols"
@@ -136,7 +169,22 @@ jobs:
             echo '::error::The sideload APK lost REQUEST_INSTALL_PACKAGES: it could not update itself.'
             exit 1
           fi
+          # 設定 › 關於 › 開源授權 reads these (bundled_licenses.dart): the
+          # licenses of what Flutter's own list does not know, such as
+          # SQLCipher, OpenSSL and the fonts.
+          listed=$(unzip -l "$RUNNER_TEMP/ExpenseTracker.apk")
+          for notice in assets/licenses/SQLCipher.txt assets/licenses/Apache-2.0.txt \
+              assets/licenses/GPL-3.0.txt assets/licenses/google-third-party.json \
+              assets/licenses/notice-files.json \
+              fonts/OFL-NotoSansTC.txt fonts/OFL-Nunito.txt; do
+            if ! grep -q "assets/flutter_assets/$notice\$" <<< "$listed"; then
+              echo "::error::The APK lacks $notice: 關於 › 開源授權 would miss a license."
+              exit 1
+            fi
+          done
           echo "$version" > "$RUNNER_TEMP/version.txt"
+          # The build number, for update.json (`sign`).
+          echo "$BUILD" > "$RUNNER_TEMP/build.txt"
           # What this version changes, shown before updating (whats_new.txt).
           cp whats_new.txt "$RUNNER_TEMP/whats_new.txt"
       - name: Make the test backup
@@ -222,6 +270,7 @@ jobs:
           path: |
             ${{ runner.temp }}/ExpenseTracker.apk
             ${{ runner.temp }}/version.txt
+            ${{ runner.temp }}/build.txt
             ${{ runner.temp }}/whats_new.txt
             ${{ runner.temp }}/test-ledger.etbk
           if-no-files-found: error
@@ -275,7 +324,7 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter build appbundle --release --flavor play \
             -PallowDebugSignedRelease=true \
-            --build-number=${{ github.run_number }} \
+            --build-number=$((BUILD_BASE + GITHUB_RUN_NUMBER)) \
             --target-platform android-arm64
       - name: The play flavor cannot update itself
         # No aapt2 on a bundle: the merged manifest Gradle made (text) and
@@ -370,11 +419,16 @@ jobs:
             exit 1
           fi
           "$tools/zipalign" -c -P 16 4 "$apk"
+          build="$(cat "$RUNNER_TEMP/apk/build.txt")"
+          if ! [[ "$build" =~ ^[0-9]+$ ]]; then
+            echo "::error::Not a build number: '$build'."
+            exit 1
+          fi
           # What the app reads to update itself (app_update.dart): this
           # build's number, its SHA-256 and size, and what it changes, a few
           # lines shown before updating; published beside the APK.
           jq -n \
-            --argjson build "${{ github.run_number }}" \
+            --argjson build "$build" \
             --arg version "$(cat "$RUNNER_TEMP/apk/version.txt")" \
             --arg commit "${SOURCE_SHA:0:7}" \
             --arg sha256 "$(sha256sum "$apk" | cut -d' ' -f1)" \
@@ -427,13 +481,21 @@ jobs:
         with:
           name: apk
           path: ${{ runner.temp }}/apk
+      # The release scripts only (.github/scripts), of the commit
+      # validated and built, into scripts/; nothing of it is run but them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: scripts
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: Tag the version
         # The version gets a tag of its own, v<version>, on the first build
-        # published as it: the code behind the APK. It is never moved, and
-        # no release or tag is ever deleted: every version stays on the
-        # releases page, so a bad one can be rolled back to the one before
-        # (the app reads releases/latest, which is the newest). The
-        # books and backups each version writes are kept in the repository
+        # published as it: the code behind the APK. It is never moved nor
+        # deleted. The newest five releases stay with their APKs, so a bad
+        # version can be rolled back (the last step; the app reads
+        # releases/latest, which is the newest). The books and backups
+        # each version writes are kept in the repository
         # (test/fixtures/books, docs/adr/0010-data-that-lasts.md).
         env:
           GH_TOKEN: ${{ github.token }}
@@ -460,7 +522,9 @@ jobs:
         # release's: the app reads update.json from
         # releases/latest and downloads the APK the version names. Every
         # PR that ships raises the version (ADR-0011), so a version already
-        # released is a re-run and is left as it is.
+        # released (not a draft, with its APK) is a re-run and is left as
+        # it is; a draft a failed run left is finished (review 127 MED-2,
+        # .github/scripts/already-released.sh).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -468,8 +532,7 @@ jobs:
           repo="$GITHUB_REPOSITORY"
           tag="v$VERSION"
           apk="ExpenseTracker-$VERSION.apk"
-          if gh release view "$tag" --repo "$repo" --json assets \
-              --jq '.assets[].name' 2> /dev/null | grep -qx "$apk"; then
+          if bash scripts/.github/scripts/already-released.sh "$tag" "$apk"; then
             echo "$tag is already released with $apk; it stays as it is."
             exit 0
           fi
@@ -490,47 +553,26 @@ jobs:
             "$RUNNER_TEMP/$apk" \
             "$RUNNER_TEMP/apk/update.json" \
             "$RUNNER_TEMP/apk/test-ledger.etbk"
-          # The latest only when this build is newer than the latest
-          # release's (review 56): two sign approvals can come in either
-          # order, and an older version marked the latest would roll the
-          # update feed back. With no release yet (GitHub's 404), this one is
-          # the latest; a latest release with no update.json, or one that
-          # names no build, is warned of and counts as build 0. Any other
-          # failure to read it fails the step, which can be re-run, rather
-          # than mark this build the latest unchecked (review 60).
+          # The latest only when this build is newer than the highest build
+          # of the latest release and every other version release kept
+          # (review 56, review 127 MED-1, .github/scripts/release-mark.sh):
+          # with no release yet this one is; with none naming a build, as
+          # in `build`'s check, or a failure to read one, the step fails,
+          # rather than mark this build the latest unchecked (review 60).
+          # The draft stays, with its files: a re-run finishes it.
           build="$(jq -r .build "$RUNNER_TEMP/apk/update.json")"
-          if ! [[ "$build" =~ ^[0-9]+$ ]]; then
-            echo "::error::Not a build number: '$build'."
-            exit 1
-          fi
-          mkdir -p "$RUNNER_TEMP/latest"
-          latest=0
-          if release="$(gh api "repos/$repo/releases/latest" 2> "$RUNNER_TEMP/latest/error")"; then
-            latest_tag="$(jq -r .tag_name <<< "$release")"
-            if jq -e '.assets | any(.name == "update.json")' <<< "$release" > /dev/null; then
-              gh release download "$latest_tag" --repo "$repo" --pattern update.json \
-                --dir "$RUNNER_TEMP/latest" --clobber
-              found="$(jq -r '.build // empty' "$RUNNER_TEMP/latest/update.json" 2> /dev/null || true)"
-              if [[ "$found" =~ ^[0-9]+$ ]]; then
-                latest="$found"
-              else
-                echo "::warning::The latest release $latest_tag's update.json names no build ('$found'): taken as build 0."
-              fi
-            else
-              echo "::warning::The latest release $latest_tag has no update.json: taken as build 0."
-            fi
-          elif grep -q 'HTTP 404' "$RUNNER_TEMP/latest/error"; then
-            echo "No release is the latest yet."
-          else
-            cat "$RUNNER_TEMP/latest/error" >&2
-            echo "::error::The latest release could not be read, so whether $tag is newer is not known. Re-run the job."
-            exit 1
-          fi
-          if (( build > latest )); then
-            mark=--latest
-          else
-            mark=--latest=false
-            echo "Build $build is not newer than the latest release's build $latest: $tag is published but not marked the latest."
-          fi
+          bash scripts/.github/scripts/release-mark.sh "$build" "$tag" "$RUNNER_TEMP/mark"
+          mark="$(cat "$RUNNER_TEMP/mark")"
           gh release edit "$tag" --repo "$repo" --draft=false "$mark" \
             --notes "$notes"
+      - name: Keep the newest five releases
+        # TST-06: the newest KEEP releases stay, each with its APK, so a
+        # version gone wrong can be rolled back to one before; older
+        # releases are deleted, their tags kept (the code behind each
+        # version). Newest by version number; the release marked the
+        # latest is never deleted, nor a draft (one being made)
+        # (.github/scripts/keep-releases.sh).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: 5
+        run: bash scripts/.github/scripts/keep-releases.sh

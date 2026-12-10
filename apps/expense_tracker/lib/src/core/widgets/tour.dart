@@ -199,12 +199,19 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) unawaited(_finish());
       },
-      child: FadeTransition(
-        opacity: _fade,
-        child: LayoutBuilder(
-          builder: (context, box) => AnimatedBuilder(
-            animation: Listenable.merge([_move, _ring]),
-            builder: (context, _) => _layer(box.biggest),
+      // A dialog to a screen reader (A11Y-04): what lies under the dim is
+      // neither read nor pressed, only the card is; from the moment the
+      // tour is laid over the page, before its card has come in, and
+      // outside the fade, which hides what it holds while it is clear
+      // (review 128).
+      child: BlockSemantics(
+        child: FadeTransition(
+          opacity: _fade,
+          child: LayoutBuilder(
+            builder: (context, box) => AnimatedBuilder(
+              animation: Listenable.merge([_fade, _move, _ring]),
+              builder: (context, _) => _layer(box.biggest),
+            ),
           ),
         ),
       ),
@@ -219,31 +226,25 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
     final settled = !moving || _t >= 0.5;
     final opacity = moving ? (2 * _t - 1).abs() : 1.0;
     final cardAt = settled ? _to : _from;
+    final at = settled ? _index : _index - 1;
+    // Coming up into place as it comes in, at the first stop and at each
+    // new one.
+    final rise = _still
+        ? 0.0
+        : moving
+        ? (settled ? 8 * (1 - opacity) : 0.0)
+        : 8 * (1 - _fade.value);
     return Stack(
       children: [
+        // A tap on the dim ends the tour; a screen reader has 略過 on
+        // the card for that.
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => unawaited(_finish()),
-            child: CustomPaint(painter: _Dim(light, moving ? 0 : _ring.value)),
-          ),
-        ),
-        // A way out in sight at every stop, not only a tap on the dim
-        // (D85).
-        Positioned(
-          top: 0,
-          right: 0,
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(Space.s2),
-              child: TextButton(
-                key: Keys.skipTour,
-                onPressed: () => unawaited(_finish()),
-                style: wordButton(
-                  AppColors.tourPaper,
-                  minimumSize: const Size(Controls.wordWidth, Space.target),
-                ),
-                child: const Text(FlowWords.skipTour),
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => unawaited(_finish()),
+              child: CustomPaint(
+                painter: _Dim(light, moving ? 0 : _ring.value),
               ),
             ),
           ),
@@ -252,16 +253,21 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
           _placed(
             cardAt,
             screen,
+            // One card from stop to stop, faded out and in, never left
+            // out of what a screen reader reads: the node a reader is
+            // on, such as 下一步, stays while the light moves, and the
+            // new stop's line is said as it comes (review 128).
             Opacity(
               opacity: opacity,
-              child: _Card(
-                // A new stop's card comes up into place.
-                key: ValueKey(settled ? _index : _index - 1),
-                stop: widget.stops[settled ? _index : _index - 1],
-                last:
-                    (settled ? _index : _index - 1) == widget.stops.length - 1,
-                still: _still,
-                onNext: _next,
+              alwaysIncludeSemantics: true,
+              child: Transform.translate(
+                offset: Offset(0, rise),
+                child: _Card(
+                  stop: widget.stops[at],
+                  last: at == widget.stops.length - 1,
+                  onNext: _next,
+                  onSkip: () => unawaited(_finish()),
+                ),
               ),
             ),
           ),
@@ -293,24 +299,25 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
   }
 }
 
-/// A stop's card: one slim pill on the app's paper colour, the stop's
-/// glyph on a tinted circle, its line with the small one under it, and a
-/// round button that goes on, a tick at the last stop.
+/// A stop's card on the app's paper colour: the stop's glyph on a
+/// tinted circle beside its line and the small one under it; below them
+/// 略過 and the round button that goes on, a tick at the last stop. A way
+/// out in sight at every stop, not only a tap on the dim (D85), and on
+/// the card, not over the page's own buttons at the top right (UX-03).
 class _Card extends StatelessWidget {
   const _Card({
-    super.key,
     required this.stop,
     required this.last,
-    required this.still,
     required this.onNext,
+    required this.onSkip,
   });
 
   final TourStop stop;
   final bool last;
-  final bool still;
   final VoidCallback onNext;
+  final VoidCallback onSkip;
 
-  /// The same in dark mode as in light: the pill stands on the dimmed
+  /// The same in dark mode as in light: the card stands on the dimmed
   /// screen, not on the page.
   static const _paper = AppColors.tourPaper;
   static const _tint = AppColors.tourTint;
@@ -321,10 +328,14 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = last ? '開始' : '下一步';
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Radii.largeIncreased),
+    );
     final card = DecoratedBox(
-      decoration: const ShapeDecoration(
-        shape: StadiumBorder(),
-        shadows: [
+      key: Keys.tourCard,
+      decoration: ShapeDecoration(
+        shape: shape,
+        shadows: const [
           BoxShadow(
             color: AppColors.tourShadow,
             blurRadius: 30,
@@ -334,50 +345,66 @@ class _Card extends StatelessWidget {
       ),
       child: Material(
         color: _paper,
-        shape: const StadiumBorder(),
+        shape: shape,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            Space.s2,
-            Space.s2,
+            Space.s3,
+            Space.s3,
             Space.s2,
             Space.s2,
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  color: _tint,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: GlyphIcon(stop.glyph, size: 21, color: _accent),
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      color: _tint,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: GlyphIcon(stop.glyph, size: 21, color: _accent),
+                  ),
+                  const SizedBox(width: Space.s3),
+                  Expanded(child: _words()),
+                ],
               ),
-              const SizedBox(width: Space.s3),
-              Expanded(child: _words()),
-              const SizedBox(width: Space.s3),
-              _nextButton(label),
+              const SizedBox(height: Space.s1),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    key: Keys.skipTour,
+                    onPressed: onSkip,
+                    style: wordButton(
+                      _muted,
+                      minimumSize: const Size(Controls.wordWidth, Space.target),
+                    ),
+                    child: const Text(FlowWords.skipTour),
+                  ),
+                  const SizedBox(width: Space.s2),
+                  _nextButton(label),
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
-    final framed = Semantics(liveRegion: true, child: card);
-    if (still) return framed;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      // Exception to motion: not built while motion is off ([still]).
-      duration: Motion.medium3,
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 8 * (1 - t)),
-          child: child,
-        ),
-      ),
-      child: framed,
+    // A dialog's own frame: the reader starts here, names it by the
+    // stop's line, then reads the line, the small one, 略過 and 下一步 in
+    // turn (A11Y-04); a new stop is said as it comes.
+    return Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: stop.title,
+      liveRegion: true,
+      child: card,
     );
   }
 
@@ -388,13 +415,16 @@ class _Card extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          stop.title,
-          style: const TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w700,
-            height: 1.35,
-            color: _ink,
+        // Read as the card's own name, so not again here.
+        ExcludeSemantics(
+          child: Text(
+            stop.title,
+            style: const TextStyle(
+              fontSize: TextSize.body,
+              fontWeight: FontWeight.w700,
+              height: 1.35,
+              color: _ink,
+            ),
           ),
         ),
         if (detail != null)

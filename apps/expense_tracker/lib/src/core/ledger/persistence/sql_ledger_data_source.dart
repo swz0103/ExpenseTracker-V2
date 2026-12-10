@@ -4,7 +4,8 @@
 // written to the store; what it notes of them as it reads (rows set
 // aside, unknown fields, records naming a category by name) is checked
 // on every write, and split across files those notes would have to be
-// public. The pure parts live in codec/ and book_migrations.dart.
+// public. The pure parts live in codec/ and book_migrations.dart; the
+// market's rows are fetched and kept by market_sync.dart (ARC-03).
 
 import 'dart:async' show FutureOr;
 import 'dart:convert';
@@ -12,22 +13,17 @@ import 'dart:io' show Platform;
 import 'dart:isolate';
 
 import 'package:core/app_core.dart';
-import 'package:core/constants/retention.dart';
 import 'package:core/foundation_values.dart';
-import 'package:core/money/amount_parser.dart' show parseDecimal;
 import 'package:core/time/work_slice.dart';
-import 'package:flutter/foundation.dart' show mapEquals;
-import 'package:domain/investments.dart'
-    show DoubtedFigure, doubtsStanding, takesFetched;
-import 'package:core/fx/dated_figures.dart'
-    show DatedFigures, FoundOn, MarketHistory;
+import 'package:core/fx/dated_figures.dart' show MarketHistory;
 import 'package:market/market_data.dart';
 import 'package:storage/storage.dart';
 
 import 'book_migrations.dart';
 import 'book_opening.dart';
 import 'market_rows.dart';
-import 'damage_report.dart';
+import 'market_sync.dart';
+import 'journal_faults.dart';
 import 'journal_keeper.dart';
 import '../journal/module_registry.dart';
 import 'journal_rebuild.dart';
@@ -39,9 +35,9 @@ import 'codec/market_days.dart';
 import 'codec/record_fields.dart';
 import 'codec/row_decoding.dart';
 import 'quarantine.dart';
-import 'rate_board_note.dart';
 import 'record_version.dart';
 import 'upgrade_backup.dart';
+import 'trash_clock_kept.dart';
 import 'codec/record_json.dart';
 import 'codec/book_settings_json.dart';
 import 'codec/record_shape.dart';
@@ -54,10 +50,8 @@ import '../../diagnostics/app_fault.dart';
 /// and foreign accounts are valued offline.
 const _market = marketShelf;
 
-/// When each record was deleted, by `collection/id`, so a deletion can be
-/// told from a record never kept (for a later sync); dropped when the id
-/// is kept again, and once [trashRetention] has passed. Nothing reads them
-/// but a backup's check.
+/// When each record was deleted (`collection/id`), for a later sync and a
+/// backup's check: dropped when kept again, or 30 days after.
 const _gone = goneShelf;
 
 /// Forms put aside in the composer, by tab ([WriteBatch.drafts]).
@@ -121,9 +115,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// shared with the screens; only the app's own valuer when not given.
   final ModuleRegistry? _modules;
 
-  /// Whether the journal of postings is kept beside the records and
-  /// checked against them (journal_keeper.dart): as the app opens its
-  /// book; tests that do not look at it leave it out.
+  /// Whether the journal of postings is kept beside the records, checked
+  /// against them and owed each change ([oweJournal]): as the app opens.
   final bool keepsJournal;
 
   /// The journal kept beside the records, when [keepsJournal].
@@ -136,34 +129,25 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     busy: () => _store.busyApart,
     quiet: _quiet,
     postApart: _postJournalApart,
-    fault: _journalFault,
+    fault: journalFaults.call,
+    owed: (after, upTo) => _store.journal.owed(after: after, upTo: upTo),
     modules: _modules,
   );
 
-  /// Told when a page of the journal's tables is found damaged (D102):
-  /// the connection is of no more use, and the database is to be made
-  /// again from its records. Answers whether the report was acted on;
-  /// once it was, it is not told again this session ([DamageReport]).
-  Future<bool> Function(Object error)? get onJournalDamaged =>
-      _journalDamage.tell;
-  set onJournalDamaged(Future<bool> Function(Object error)? tell) =>
-      _journalDamage.tell = tell;
-
-  final _journalDamage = DamageReport();
+  /// What a fault of the journal calls for: damage told (D102), the phone
+  /// found full told and the journal held this run (PRF-06).
+  final journalFaults = JournalFaults();
 
   /// Where each record taken away this run stood in the order kept, by
   /// `shelf/id`: put back by an undo ([WriteBatch.putBack]), it goes
   /// there again (D119), as an entry back from the trash does (D75).
   final _droppedAt = <String, int>{};
 
-  void _journalFault(Object error) {
-    if (EncryptedDatabase.damageIn(error)) _journalDamage(error);
-  }
-
   /// The whole journal posted afresh on a worker isolate (D51): from the
   /// records as kept, those set aside as the book opened left out, the
   /// mark of the records' revision kept last.
   Future<ReplayReport> _postJournalApart(List<Holding> start) async {
+    journalFaults.check();
     return _whenQuiet(
       () => _store.postApart(
         postingWork(
@@ -200,8 +184,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   final EncryptedDatabase _store;
 
-  /// The app's one clock, handed over where the app is put together.
+  /// The app's one clock, and the trash's count that goes by it (COR-03).
   final Clock _clock;
+  late final _trash = BookTrashCount(_store, _whenQuiet, _clock);
 
   /// How many rows are read at a time when the book opens.
   final int _readPage;
@@ -212,6 +197,14 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// Where closing prices and rates come from; none in tests.
   final MarketDataGateway? _gateway;
 
+  /// Fetches the closes and the board and keeps them in the market rows.
+  late final _marketSync = MarketSync(
+    _store,
+    _gateway,
+    whenQuiet: _whenQuiet,
+    clock: _clock,
+  );
+
   /// Keeps a copy of the book as it is, before a book kept by an earlier
   /// version is brought up; none in tests. A copy that cannot be kept
   /// keeps the book from being brought up (D19): [bringUp] says why, and
@@ -221,8 +214,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// Which category each id stands for, as the records are read and kept.
   final _refs = CategoryRefs();
 
-  /// The rows set aside the last time the book was opened, in the order
-  /// they are kept.
+  /// The rows set aside as the book was last opened, in the order kept.
   List<QuarantinedRow> get quarantined => _aside.rows;
   final _aside = Quarantine();
 
@@ -271,11 +263,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   MarketDataGateway? get gateway => _gateway;
 
   DateTime _today() => _clock.today().asUtcMidnight;
-
-  /// The market's day now, Taipei's (`marketDate`), as the gateway counts
-  /// it: what a close is ahead of and fetched on, wherever the phone is
-  /// (review 52 #6).
-  BusinessDate _marketDay() => marketDate(_clock.now().value);
 
   @override
   Future<Ledger> load() => PerformanceMonitor.instance.timeLoad(() async {
@@ -337,20 +324,20 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     // kept, and the person has not chosen to go on without it.
     if (await bringUp() case final no?) throw UpgradeHeld(no);
     final today = _today();
-    final trashFrom = today.subtract(trashRetention);
+    final expiry = await _trash.read();
     final Future<ReplayReport?>? posting;
     final DecodedBook book;
     OpeningWorked? worked;
     if (keepsJournal || _store.count > _decodeApart) {
-      (:book, :worked, posting: posting) = await _openApart(today, trashFrom);
+      (:book, :worked, posting: posting) = await _openApart(today, expiry);
       if (worked.helperFault case final fault?) {
-        // The book opened all the same, only later: its second worker's
-        // half was decoded on the first.
+        // Opened all the same, later: the second worker's half was decoded
+        // on the first. Exception to error data: what describe kept of it.
         ErrorLog.instance.record(ErrorSteps.openingHelper, StateError(fault));
       }
     } else {
       posting = null;
-      book = decodeBook(await _shelves(), trashFrom: trashFrom, today: today);
+      book = decodeBook(await _shelves(), expiry: expiry, today: today);
       if (book.expired.isNotEmpty) {
         await _whenQuiet(
           () => _store.write(
@@ -368,7 +355,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     // The book's market already has the months long gone as one day row
     // each (review 39), folded on its worker; the fold is kept later,
     // never waited on here (PERF-4).
-    final market = _readMarket(book.market);
+    final market = readMarketRows(book.market);
     _keepFold(book.marketFolds);
     final ledger = Ledger(
       today: today,
@@ -388,6 +375,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       quoteDays: market.days,
       history: datedOfMarket(market),
       trash: book.trash,
+      trashClock: _trash.clock,
       receipts: book.receipts,
       drafts: book.drafts,
       broker: brokerSettingsKept(book.settings[brokerSettingId]),
@@ -451,7 +439,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   Future<
     ({DecodedBook book, OpeningWorked worked, Future<ReplayReport?>? posting})
   >
-  _openApart(DateTime today, DateTime trashFrom) async {
+  _openApart(DateTime today, TrashExpiry expiry) async {
     final books = ReceivePort();
     try {
       // Taken in the turn the store is found free; the work itself runs on.
@@ -461,8 +449,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
           openingWork(
             books: books.sendPort,
             today: today,
-            trashFrom: trashFrom,
-            rules: keepsJournal ? journalRules : null,
+            expiry: expiry,
+            rules: keepsJournal && !journalFaults.held ? journalRules : null,
             // A second worker only where there is a core beside the
             // worker's: the screen's isolate only waits for the book
             // meanwhile.
@@ -478,7 +466,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         (book: final DecodedBook book, :final OpeningWorked worked) => (
           book: book,
           worked: worked,
-          posting: work.then((opened) => opened.posted),
+          // Its fault (a full phone, PRF-06) is the journal's, taken up
+          // once the store is free: never left unheard meanwhile.
+          posting: work.then((opened) => opened.posted)..ignore(),
         ),
         (
           book: final DecodedBook book,
@@ -655,6 +645,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   void _write(WriteBatch batch, {void Function(RowWriter writer)? also}) {
     final after = <void Function()>[];
     _store.write((w) {
+      if (keepsJournal && !batch.onlyDrafts) oweJournal(w, batch, _store.row);
       for (final _ in _fill(
         batch,
         put: w.put,
@@ -665,6 +656,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         claim: w,
       )) {}
       also?.call(w);
+      _trash.keepWith(batch, w);
     }, counts: !batch.onlyDrafts);
     for (final note in after) {
       note();
@@ -704,9 +696,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         : rows.moveNext()) {
       await breathe();
     }
-    await _whenQuiet(
-      () => _store.writeApart(changes, counts: !batch.onlyDrafts),
-    );
+    await _whenQuiet(() {
+      _store.write((w) => _trash.keepWith(batch, w), counts: false);
+      return _store.writeApart(changes, counts: !batch.onlyDrafts);
+    });
     for (final note in after) {
       note();
       await breathe();
@@ -992,15 +985,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     checkRecord(collection, upgradeRecord(collection, json));
   }
 
-  /// The rows of [rows] of the [_market] collection that can be read: a
-  /// close or rate kept that cannot is fetched again, and noted.
-  static Market _readMarket(List<StoredRow>? rows) => readMarket(
-    rows,
-    report: (error, stack) =>
-        ErrorLog.instance.record(ErrorSteps.marketRead, error, stack),
-  );
-
-  // Market data.
+  // Market data: fetched and kept by [MarketSync] (ARC-03).
 
   /// The closes and board last fetched, for `HoldingCommands.setMarket`.
   ({
@@ -1012,479 +997,38 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     Map<String, DateTime> days,
     MarketHistory history,
   })
-  market() {
-    final kept = _readMarket(_store.rows(shelf: _market));
-    return (
-      holdings: holdingsOf(kept),
-      moves: kept.moves,
-      rates: kept.rates,
-      sellRates: kept.sellRates,
-      quotedOn: kept.quotedOn,
-      days: kept.days,
-      history: datedOfMarket(kept),
-    );
-  }
+  market() => _marketSync.market();
 
-  /// Fetches 臺灣銀行's board: each currency's spot buying and selling
-  /// rate, a foreign balance's worth in NT$ (D59); whether any changed.
-  Future<bool> refreshRates() async {
-    final gateway = _gateway;
-    if (gateway == null) return false;
-    final board = boardOrNoted(await gateway.bankRates());
-    if (board == null) return false;
-    final quoted = <String, double>{};
-    final quotedSelling = <String, double>{};
-    for (final MapEntry(key: code, value: row) in board.rates.entries) {
-      if (row.rateFor(BoardSide.buying) case final rate?) {
-        quoted[code] = rate.numerator / rate.denominator;
-      }
-      if (row.rateFor(BoardSide.selling) case final rate?) {
-        quotedSelling[code] = rate.numerator / rate.denominator;
-      }
-    }
-    final boardDay = board.asOf.asUtcMidnight;
-    return _whenQuiet(() {
-      final kept = _readMarket(_store.rows(shelf: _market));
-      // A rate too far from the one kept is doubted (D95) unless there is
-      // reason to take it (D101: found again, or the one kept old): the
-      // one kept stays, the doubted one is kept to weigh the next fetch
-      // by, and the doubt is noted; buying and selling alike (D59).
-      final doubted = <String>{};
-      final dated = datedOfMarket(kept);
-      final days = MarketDayWrites(kept.history);
-      final onBoard = BusinessDate.of(boardDay);
-      (Map<String, double>, Map<String, DoubtedFigure>) sane(
-        MarketSeries series,
-        Map<String, double> quotes,
-        Map<String, double> before,
-        Map<String, DoubtedFigure> doubtedBefore,
-      ) {
-        final taken = <String, double>{};
-        // As for closes: a doubt of a code not on this board is kept to
-        // weigh its next fetch by (review 18), until it is too old to
-        // (review 25).
-        final held = doubtsStanding(doubtedBefore, boardDay);
-        for (final MapEntry(key: code, value: rate) in quotes.entries) {
-          final was = before[code];
-          // Weighed against the rate kept for the board's day, or the
-          // nearest day before it (D58), else the latest kept.
-          final against = _weighedAgainst(
-            series.of(dated),
-            code,
-            onBoard,
-            latest: was,
-            latestOn: kept.ratesOn,
-          );
-          if (takesFetched(
-            kept: against.figure,
-            fetched: rate,
-            keptDaysAgo: switch (against.on) {
-              final on? => boardDay.difference(on).inDays,
-              null => null,
-            },
-            doubtedBefore: held[code]?.figure,
-          )) {
-            taken[code] = rate;
-            held.remove(code);
-            // Kept for the board's day (D58); the rate it replaces is
-            // kept for its own day first.
-            days.keep(
-              series,
-              code,
-              onBoard,
-              rate,
-              kept: was,
-              keptOn: switch (kept.ratesOn) {
-                final on? => BusinessDate.of(on),
-                null => null,
-              },
-            );
-          } else {
-            doubted.add(code);
-            if (rate.isFinite && rate > 0) {
-              held[code] = (figure: rate, day: boardDay);
-            }
-            if (was != null) taken[code] = was;
-          }
-        }
-        return (taken, held);
-      }
+  /// See [MarketSync.refreshRates].
+  Future<bool> refreshRates() => _marketSync.refreshRates();
 
-      final (fetched, heldBuying) = sane(
-        MarketSeries.buying,
-        quoted,
-        kept.rates,
-        kept.doubtedRates,
-      );
-      final (selling, heldSelling) = sane(
-        MarketSeries.selling,
-        quotedSelling,
-        kept.sellRates,
-        kept.doubtedSellRates,
-      );
-      doubtfulRates = List.unmodifiable(doubted);
-      if (doubted.isNotEmpty) {
-        ErrorLog.instance.record(
-          ErrorSteps.doubtfulQuote,
-          StateError('rates of ${doubted.join(', ')} set aside'),
-        );
-      }
-      final keptDays = carryLeftOut(
-        kept,
-        quoted,
-        quotedSelling,
-        fetched,
-        selling,
-      );
-      final ratesMoved =
-          !mapEquals(fetched, kept.rates) ||
-          !mapEquals(selling, kept.sellRates);
-      final dayRows = days.rows;
-      if (fetched.isEmpty ||
-          (!ratesMoved &&
-              dayRows.isEmpty &&
-              mapEquals(heldBuying, kept.doubtedRates) &&
-              mapEquals(heldSelling, kept.doubtedSellRates))) {
-        return false;
-      }
-      // Fetched, not changed by the person: no new backup is due for it.
-      // The board's day moves only with a rate taken: the day the rates
-      // kept are of.
-      // Each day's rates beside them (D58), in the same write.
-      _store.write((w) {
-        w.put(
-          _market,
-          'rates',
-          jsonEncode({
-            'asOf': ratesMoved || kept.ratesOn == null
-                ? '${board.asOf}'
-                : '${BusinessDate.of(kept.ratesOn!)}',
-            'rates': fetched,
-            'sell': selling,
-            if (keptDays.isNotEmpty) 'days': keptDays,
-            ..._doubtsJson('doubted', heldBuying),
-            ..._doubtsJson('doubtedSell', heldSelling),
-          }),
-        );
-        dayRows.forEach((id, body) => w.put(_market, id, body));
-      }, counts: false);
-      return ratesMoved;
-    });
-  }
+  /// See [MarketSync.refreshQuotes].
+  Future<bool> refreshQuotes(
+    Iterable<String> codes, {
+    double? Function(String code, DateTime? day) reshapedBy =
+        MarketSync.neverReshaped,
+  }) => _marketSync.refreshQuotes(codes, reshapedBy: reshapedBy);
 
-  /// What a figure fetched for [day] is weighed against (D95, D101):
-  /// the one [dated] keeps for that day or the nearest day before it
-  /// (D58), with its day, else the [latest] kept, of [latestOn]; and the
-  /// day after whose splits it is a price of the shares before
-  /// (`sharesAfter`): its own day, or, fetched on a later day as
-  /// [fetched] names it, the day before that (D123).
-  static ({double? figure, DateTime? on, DateTime? sharesAfter})
-  _weighedAgainst(
-    DatedFigures dated,
-    String key,
-    BusinessDate day, {
-    required double? latest,
-    required DateTime? latestOn,
-    Map<BusinessDate, BusinessDate> fetched = const {},
-  }) => switch (dated.on(key, day)) {
-    (
-      :final figure,
-      of: final of?,
-      found: FoundOn.theDay || FoundOn.earlierDay,
-    ) =>
-      (
-        figure: figure,
-        on: of.asUtcMidnight,
-        sharesAfter: switch (fetched[of]) {
-          final later? => later.addDays(-1).asUtcMidnight,
-          null => of.asUtcMidnight,
-        },
-      ),
-    _ => (figure: latest, on: latestOn, sharesAfter: latestOn),
-  };
-
-  /// The codes the last [refreshQuotes] found no close for, with none
-  /// kept from before: quoted by neither exchange. One with a close kept
-  /// that was not traded today is not among them: the kept one stands.
-  List<String> unquoted = const [];
-
-  /// Whether the last [refreshQuotes] could not reach or read an
-  /// exchange for some code: the closes kept stand (review 52 #5).
-  bool exchangesUnreachable = false;
-
-  static double? _neverReshaped(String code, DateTime? day) => null;
-
-  /// [doubts] as kept in a market row: the figures under [field], their
-  /// days under [field]`On` (marketFrom); nothing when there are none.
-  static Map<String, Object> _doubtsJson(
-    String field,
-    Map<String, DoubtedFigure> doubts,
-  ) => {
-    if (doubts.isNotEmpty) ...{
-      field: {
-        for (final MapEntry(:key, :value) in doubts.entries) key: value.figure,
-      },
-      '${field}On': {
-        for (final MapEntry(:key, :value) in doubts.entries)
-          key: value.day.toIso8601String(),
-      },
-    },
-  };
-
-  /// The codes whose close the last [refreshQuotes] doubted (D95): more
-  /// than `doubtfulMoveFactor` times away from the one kept. The one kept
-  /// stays, with its day, so the holding shows its older close.
-  List<String> doubtfulCloses = const [];
-
-  /// The currencies whose rate the last [refreshRates] doubted (D95); the
-  /// rate kept stays.
-  List<String> doubtfulRates = const [];
-
-  /// The latest close of [code] from [gateway], TWSE first, or null when
-  /// none is found; [prices] are the closes kept from before. `failed`
-  /// when an exchange's list could not be had, rather than having
-  /// no close of it (review 52 #5).
-  Future<({StockClose? close, bool failed})> _closeOf(
-    MarketDataGateway gateway,
-    String code,
-    Map<String, double> prices,
-  ) async {
-    try {
-      var result = await gateway.stockClose(Listing(code));
-      var failed = result.unreached;
-      if (result.state == MarketState.missing) {
-        result = await gateway.stockClose(Listing(code, market: Exchange.tpex));
-        failed = result.unreached;
-      }
-      // Not traded on the day, or left out of the day's list, and no
-      // close kept from before: the last close in TWSE's month report.
-      if (result.value == null && !prices.containsKey(code)) {
-        final fallback = await gateway.listedHistoryClose(code);
-        if (fallback.value != null) result = fallback;
-      }
-      return (close: result.value, failed: result.value == null && failed);
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.closingPrice, error, stack);
-      return (close: null, failed: true);
-    }
-  }
-
-  /// Keeps the closes of [code] a month report gave ([closes], oldest or
-  /// not) for the past days the dated table lacks (N3, D58): only days
-  /// before the latest close kept, each taken by the doubt rules
-  /// (`MarketDayWrites.fillPastCloses`), as fetched today (D123). Nothing
-  /// for a code with no close kept. Whether any was kept.
+  /// See [MarketSync.keepPastCloses].
   Future<bool> keepPastCloses(
     String code,
     Iterable<(DateTime, double)> closes, {
-    double? Function(String code, DateTime? day) reshapedBy = _neverReshaped,
-  }) async {
-    final kept = await _whenQuiet(
-      () => _readMarket(_store.rows(shelf: _market)),
-    );
-    final latest = kept.days[code];
-    if (latest == null) return false;
-    final writes = MarketDayWrites(datedOfMarket(kept));
-    final count = writes.fillPastCloses(
-      code,
-      [for (final (day, close) in closes) (BusinessDate.of(day), close)],
-      before: BusinessDate.of(latest),
-      fetchedOn: _marketDay(),
-      reshapedBy: (day) => reshapedBy(code, day),
-    );
-    final rows = writes.rows;
-    if (count == 0 || rows.isEmpty) return false;
-    await _whenQuiet(
-      () => _store.write(
-        (w) => writes
-            .rowsOver((id) => _store.row(_market, id)?.body, {
-              MarketSeries.closes,
-            })
-            .forEach((id, body) => w.put(_market, id, body)),
-        counts: false,
-      ),
-    );
-    return true;
-  }
+    double? Function(String code, DateTime? day) reshapedBy =
+        MarketSync.neverReshaped,
+  }) => _marketSync.keepPastCloses(code, closes, reshapedBy: reshapedBy);
 
-  /// Fetches the latest close of each of [codes], for the holdings' value;
-  /// one not found on TWSE is tried on TPEx. Returns whether any price
-  /// changed. [reshapedBy] tells how many times the splits, stock
-  /// dividends and reductions the book holds of a stock after a day
-  /// multiplied its shares, null for none (D101).
-  Future<bool> refreshQuotes(
-    Iterable<String> codes, {
-    double? Function(String code, DateTime? day) reshapedBy = _neverReshaped,
-  }) async {
-    final gateway = _gateway;
-    if (gateway == null) return false;
-    final kept = await _whenQuiet(
-      () => _readMarket(_store.rows(shelf: _market)),
-    );
-    final prices = {...kept.prices};
-    final moves = {...kept.moves};
-    final names = {...kept.names};
-    final days = {...kept.days};
-    final dated = datedOfMarket(kept).closes;
-    final closesByDay = MarketDayWrites(kept.history);
-    final today = _today();
-    // The market's day: a close is ahead of Taipei's today, not the
-    // phone's, so one fetched abroad west of Taipei is not refused.
-    final marketToday = _marketDay().asUtcMidnight;
-    // A doubt too old to weigh a fetch by is let go of (review 25).
-    final doubtedBefore = doubtsStanding(kept.doubtedCloses, today);
-    var quotedOn = kept.quotedOn;
-    var changed = doubtedBefore.length != kept.doubtedCloses.length;
-    final missed = <String>[];
-    final doubted = <String>[];
-    var offline = false;
-    // Every code asked at once: the exchanges' day lists are fetched once
-    // and shared, and a code looked for on TPEx or in the month report
-    // does not hold up the others.
-    final asked = codes.toList();
-    final closes = await Future.wait([
-      for (final code in asked) _closeOf(gateway, code, prices),
-    ]);
-    for (final (i, code) in asked.indexed) {
-      final (:close, :failed) = closes[i];
-      final price = close == null ? null : parseDecimal(close.decimalPrice);
-      if (close == null || price == null) {
-        // The exchanges out of reach: said once for all, not per code.
-        // No trade today with a close kept: the kept one stands, nothing
-        // to say. Only a code with neither is not found (review 52 #5).
-        if (failed) {
-          offline = true;
-        } else if (!prices.containsKey(code)) {
-          missed.add(code);
-        }
-        continue;
-      }
-      final day = close.asOf.asUtcMidnight;
-      // A close dated after today is no close; one too far from the one
-      // kept is doubted (D95). Either way the one kept stays, with its
-      // day, and the day the holdings are quoted on does not move for it.
-      if (day.isAfter(marketToday)) {
-        missed.add(code);
-        continue;
-      }
-      final keptOn = days[code];
-      // Weighed against the close kept for its day, or the nearest day
-      // before it (D58), else the latest kept.
-      final against = _weighedAgainst(
-        dated,
-        code,
-        BusinessDate.of(day),
-        latest: prices[code],
-        latestOn: keptOn,
-        fetched: kept.history.closesFetched[code] ?? const {},
-      );
-      if (!takesFetched(
-        kept: against.figure,
-        fetched: price,
-        keptDaysAgo: switch (against.on) {
-          final on? => day.difference(on).inDays,
-          null => null,
-        },
-        doubtedBefore: doubtedBefore[code]?.figure,
-        reshapedBy: reshapedBy(code, against.sharesAfter),
-      )) {
-        doubted.add(code);
-        // Kept to weigh the next fetch by (D101), with its day.
-        final doubt = (figure: price, day: day);
-        if (doubtedBefore[code] != doubt && price.isFinite && price > 0) {
-          doubtedBefore[code] = doubt;
-          changed = true;
-        }
-        continue;
-      }
-      if (doubtedBefore.remove(code) != null) changed = true;
-      // Kept for its day (D58); the close it replaces is kept for its own
-      // day first.
-      closesByDay.keep(
-        MarketSeries.closes,
-        code,
-        BusinessDate.of(day),
-        price,
-        kept: prices[code],
-        keptOn: keptOn == null ? null : BusinessDate.of(keptOn),
-        fetchedOn: BusinessDate.of(marketToday),
-      );
-      if (quotedOn == null || day.isAfter(quotedOn)) {
-        quotedOn = day;
-        changed = true;
-      }
-      if (days[code] != day) {
-        days[code] = day;
-        changed = true;
-      }
-      final move = parseDecimal(close.decimalChange ?? '');
-      final name = close.name;
-      if (prices[code] == price &&
-          moves[code] == move &&
-          (name == null || names[code] == name)) {
-        continue;
-      }
-      prices[code] = price;
-      if (move == null) {
-        moves.remove(code);
-      } else {
-        moves[code] = move;
-      }
-      if (name != null) names[code] = name;
-      changed = true;
-    }
-    unquoted = List.unmodifiable(missed);
-    exchangesUnreachable = offline;
-    doubtfulCloses = List.unmodifiable(doubted);
-    if (doubted.isNotEmpty) {
-      ErrorLog.instance.record(
-        ErrorSteps.doubtfulQuote,
-        StateError('closes of ${doubted.join(', ')} set aside'),
-      );
-    }
-    // A day kept from before that is after today (written by an earlier
-    // version) is let go of: the holdings are quoted on no day ahead.
-    if (quotedOn != null && quotedOn.isAfter(marketToday)) {
-      quotedOn = null;
-      for (final day in days.values) {
-        if (!day.isAfter(marketToday) &&
-            (quotedOn == null || day.isAfter(quotedOn))) {
-          quotedOn = day;
-        }
-      }
-      changed = true;
-    }
-    final dayRows = closesByDay.rows;
-    if (changed || dayRows.isNotEmpty) {
-      await _whenQuiet(
-        () => _store.write((w) {
-          // Each day's closes beside them (D58), in the same write, over
-          // the rows as kept now: a board kept since this read stays.
-          closesByDay
-              .rowsOver((id) => _store.row(_market, id)?.body, {
-                MarketSeries.closes,
-              })
-              .forEach((id, body) => w.put(_market, id, body));
-          w.put(
-            _market,
-            'quotes',
-            jsonEncode({
-              'prices': prices,
-              'moves': moves,
-              'names': names,
-              'days': {
-                for (final MapEntry(:key, :value) in days.entries)
-                  key: value.toIso8601String(),
-              },
-              'on': ?quotedOn?.toIso8601String(),
-              ..._doubtsJson('doubted', doubtedBefore),
-            }),
-          );
-        }, counts: false),
-      );
-    }
-    return changed;
-  }
+  /// See [MarketSync.unquoted].
+  List<String> get unquoted => _marketSync.unquoted;
+
+  /// See [MarketSync.exchangesUnreachable].
+  bool get exchangesUnreachable => _marketSync.exchangesUnreachable;
+
+  /// See [MarketSync.doubtfulCloses].
+  List<String> get doubtfulCloses => _marketSync.doubtfulCloses;
+
+  /// See [MarketSync.doubtfulRates].
+  List<String> get doubtfulRates => _marketSync.doubtfulRates;
+  set doubtfulRates(List<String> codes) => _marketSync.doubtfulRates = codes;
 }
 
 /// A book kept by an earlier version was not opened: the copy kept before

@@ -25,6 +25,7 @@ class _Bento extends StatelessWidget {
     required this.lines,
     this.amounts = const [],
     this.hidden = false,
+    this.sense = AmountSense.signed,
   });
 
   final Color color;
@@ -37,8 +38,11 @@ class _Bento extends StatelessWidget {
   final List<int?> amounts;
   final bool hidden;
 
+  /// How [amounts] read: 賺／賠 for a gain, 漲／跌 for a move.
+  final AmountSense sense;
+
   String? _said(String text, int i) => switch (amounts.elementAtOrNull(i)) {
-    final a? => readOut(text, a, hidden: hidden),
+    final a? => readOut(text, a, sense: sense, hidden: hidden),
     null => null,
   };
 
@@ -110,6 +114,7 @@ Widget holdingBento(
           label: held.gain < 0 ? InvestWords.lost : InvestWords.made,
           value: book.orDots(signed(held.gain)),
           amounts: [held.gain],
+          sense: AmountSense.gain,
           hidden: book.view.amountsHidden,
           lines: [
             '${percentOf(held.gain, held.cost)}'
@@ -128,6 +133,7 @@ Widget holdingBento(
             if (quoted) InvestWords.today(book.orDots(signed(held.change))),
           ],
           amounts: [null, null, if (quoted) held.change],
+          sense: AmountSense.market,
           hidden: book.view.amountsHidden,
         ),
       ]),

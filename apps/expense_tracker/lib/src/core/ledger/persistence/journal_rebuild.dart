@@ -9,8 +9,9 @@ import '../journal/replay.dart';
 import '../models/models.dart';
 import '../../diagnostics/error_log.dart';
 import 'book_opening.dart';
+import 'codec/row_decoding.dart' show readableRecord;
 import 'market_rows.dart';
-import 'write_batch.dart' show Collection;
+import 'write_batch.dart';
 
 /// How many records are posted and written at a time when the whole book
 /// is posted afresh. Each part is let go once written, so the worker
@@ -30,9 +31,10 @@ typedef AddPart = void Function(FreshPostingStore part);
 /// The work of opening the book on a worker isolate beside the records
 /// (`EncryptedDatabase.workApart`), decision D51: every row read in one
 /// read and decoded once ([decodeBook]); what has expired dropped
-/// ([DecodedBook.expired], [trashFrom]); the holdings replayed as of
+/// ([DecodedBook.expired], [expiry]); the holdings replayed as of
 /// [today]. When the journal is kept by [rules] and is not the records'
-/// own, the book is sent to [books] for the screens and posted afresh
+/// own, nor behind them by changes noted as they were kept ([catchesUp]),
+/// the book is sent to [books] for the screens and posted afresh
 /// from the same entries ([postBook]), the mark of the records' revision
 /// kept last; otherwise it is answered.
 ///
@@ -47,7 +49,7 @@ typedef AddPart = void Function(FreshPostingStore part);
 Future<OpenedBook> Function(ApartStore) openingWork({
   required SendPort books,
   required DateTime today,
-  required DateTime trashFrom,
+  required TrashExpiry expiry,
   required int? rules,
   bool split = false,
   int splitFrom = splitOpeningFrom,
@@ -61,12 +63,18 @@ Future<OpenedBook> Function(ApartStore) openingWork({
       : null;
   final book = decodeBook(
     shelves,
-    trashFrom: trashFrom,
+    expiry: expiry,
     today: today,
     entryTail: halves?.records,
   );
   if (book.expired.isNotEmpty) {
-    store.write(book.expired, counts: book.expiredCounts);
+    store.writeWith((w) {
+      book.expired.forEach(w.apply);
+      // What expires is in the trash, out of the journal already: noted
+      // as keeping nothing it reads, so a journal kept is caught up, not
+      // posted afresh, for it (review 126 LOW-4).
+      if (rules != null && book.expiredCounts) w.owe('', '');
+    }, counts: book.expiredCounts);
   }
   final worked = (
     us: watch.elapsedMicroseconds,
@@ -74,8 +82,16 @@ Future<OpenedBook> Function(ApartStore) openingWork({
     helperFault: halves?.fault,
   );
   final mark = rules == null ? null : (rules: rules, revision: store.revision);
-  if (mark == null || store.journal.mark == mark) {
-    // Nothing to post: the book goes back whole as the worker ends,
+  final kept = store.journal.mark;
+  if (mark == null ||
+      kept == mark ||
+      // Behind by changes noted as they were kept: those alone are
+      // posted once the book is open (`JournalKeeper`, PRF-08).
+      (kept?.rules == rules &&
+          catchesUp(
+            store.journal.owed(after: kept!.revision, upTo: mark.revision),
+          ))) {
+    // Nothing to post here: the book goes back whole as the worker ends,
     // handed over, never copied (a copy left for the screen's isolate to
     // collect held it at the next large change).
     return (book: book, posted: null, worked: worked);
@@ -274,3 +290,79 @@ PostedBook postBook(DecodedBook book, AddPart add, List<Holding> start) {
 }
 
 int _min(int a, int b) => a < b ? a : b;
+
+/// The most records a journal behind its records is brought up to date
+/// with as the book opens (PRF-08): more, and it is posted afresh on the
+/// worker, as before.
+const catchUpMost = 2000;
+
+/// A record a change kept, as the journal is owed it
+/// (`SqlPostingStore.owed`).
+typedef Owed = ({String shelf, String id});
+
+/// Notes in [w], the change's own transaction, what [batch] keeps that
+/// the journal of postings must follow (PRF-08): its entries put in
+/// place or taken away, and the purchase each of them refunds, as it
+/// was kept before ([kept]) and as it is now, whose other refunds are
+/// posted again with it. A change of the accounts or categories is noted
+/// as the whole book (`book`): the journal is posted afresh should it be
+/// left behind by one. Noted always, with nothing else when nothing else
+/// counts: the change is then known to keep nothing the journal reads.
+void oweJournal(
+  RowWriter w,
+  WriteBatch batch,
+  StoredRow? Function(String shelf, String id) kept,
+) {
+  w.owe('', '');
+  final entry = Collection.entry.name;
+  final book =
+      batch.accounts.isNotEmpty ||
+      batch.categories.isNotEmpty ||
+      batch.dropped.any(
+        (d) => d.$1 == Collection.account || d.$1 == Collection.category,
+      );
+  if (book) w.owe('book', '');
+  final ids = {
+    for (final e in batch.entries) e.id,
+    for (final (collection, key) in batch.dropped)
+      if (collection == Collection.entry) key,
+  };
+  for (final id in ids) {
+    w.owe(entry, id);
+    final was = switch (kept(entry, id)) {
+      final row? => readableRecord(row.body)?['refundOf'],
+      null => null,
+    };
+    if (was is String) w.owe(entry, was);
+  }
+  for (final e in batch.entries) {
+    if (e.refundOf case final of?) w.owe(entry, of);
+  }
+}
+
+/// Whether a journal owed [owed] since its mark is brought up to date
+/// with them alone, not posted afresh: every change since was noted
+/// ([oweJournal]), none of them of the accounts or categories, and they
+/// are few enough.
+bool catchesUp(List<Owed>? owed) =>
+    owed != null &&
+    owed.length <= catchUpMost &&
+    owed.every((o) => o.shelf == '' || o.shelf == Collection.entry.name);
+
+/// The change that brings a journal up to date with [owed]
+/// ([catchesUp]): each entry still kept ([entryOf]) posted again, each
+/// one gone taken away.
+WriteBatch owedBatch(List<Owed> owed, Entry? Function(String id) entryOf) {
+  final entries = <Entry>[];
+  final dropped = <(Collection, String)>[];
+  for (final o in owed) {
+    if (o.shelf != Collection.entry.name) continue;
+    switch (entryOf(o.id)) {
+      case final e?:
+        entries.add(e);
+      case null:
+        dropped.add((Collection.entry, o.id));
+    }
+  }
+  return WriteBatch(entries: entries, dropped: dropped);
+}

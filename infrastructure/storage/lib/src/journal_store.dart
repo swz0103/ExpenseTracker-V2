@@ -104,6 +104,19 @@ void createJournalTables(Database db) {
       PRIMARY KEY (account, currency, month)
     ) STRICT, WITHOUT ROWID
   ''');
+  // The records each change kept since the journal's mark, by the
+  // revision the change moved the records to (PRF-08): written in the
+  // change's own transaction ([RowWriter.owe]), let go as the mark moves
+  // past it. A journal behind its records by these alone is brought up to
+  // date with them, not posted afresh ([SqlPostingStore.owed]).
+  db.execute('''
+    CREATE TABLE IF NOT EXISTS journal_owed (
+      revision INTEGER NOT NULL,
+      shelf TEXT NOT NULL,
+      id TEXT NOT NULL,
+      PRIMARY KEY (revision, shelf, id)
+    ) STRICT, WITHOUT ROWID
+  ''');
   _journalIndexes.values.forEach(db.execute);
 }
 
@@ -114,6 +127,7 @@ const _journalTables = [
   'intent_stream',
   'intent_index',
   'month_sum',
+  'journal_owed',
   'account',
   'account_key',
 ];
@@ -315,6 +329,35 @@ final class SqlPostingStore implements PostingStore {
     );
     put.execute([_rulesKey, mark.rules]);
     put.execute([_revisionKey, mark.revision]);
+    _sql('DELETE FROM journal_owed WHERE revision <= ?')
+        .execute([mark.revision]);
+  }
+
+  /// The records the changes after [after] up to [upTo] kept, by shelf
+  /// and id, each once ([RowWriter.owe]): what a journal marked at
+  /// [after] lacks of the records at [upTo]. Null when a change among
+  /// them noted none (one written apart, or by an older version): what
+  /// it kept is not known, and the journal is to be posted afresh. Null
+  /// too when the mark is ahead of the records ([upTo] before [after]):
+  /// the journal is not theirs (review 126 LOW-3).
+  List<({String shelf, String id})>? owed({
+    required int after,
+    required int upTo,
+  }) {
+    if (upTo < after) return null;
+    if (upTo == after) return const [];
+    final rows = _sql(
+      'SELECT revision, shelf, id FROM journal_owed '
+      'WHERE revision > ? AND revision <= ? ORDER BY revision',
+    ).select([after, upTo]);
+    final revisions = {for (final r in rows) r['revision'] as int};
+    if (revisions.length != upTo - after) return null;
+    final seen = <(String, String)>{};
+    return [
+      for (final r in rows)
+        if (seen.add((r['shelf'] as String, r['id'] as String)))
+          (shelf: r['shelf'] as String, id: r['id'] as String),
+    ];
   }
 
   /// Forgets the mark, the postings left as they are: nothing posted is
@@ -324,6 +367,7 @@ final class SqlPostingStore implements PostingStore {
   void forgetMark() {
     _sql('DELETE FROM meta WHERE key IN (?, ?)')
         .execute([_rulesKey, _revisionKey]);
+    _sql('DELETE FROM journal_owed').execute();
   }
 
   @override
@@ -487,7 +531,7 @@ final class SqlPostingStore implements PostingStore {
   ];
 
   @override
-  List<Posting> postingsOf(AccountId account, {Position? before}) {
+  List<Posting> postingsOf(AccountId account, {Position? before, Day? from}) {
     final key = _keyIfAny(account);
     if (key == null) return const [];
     return [
@@ -495,11 +539,12 @@ final class SqlPostingStore implements PostingStore {
           in _sql(
             'SELECT i.id AS intent_id, p.* FROM posting p '
             'JOIN intent_index i ON i.key = p.intent '
-            'WHERE p.account = ? AND p.date <= ? '
+            'WHERE p.account = ? AND p.date BETWEEN ? AND ? '
             'AND (p.date < ? OR p.seq < ?) '
             'ORDER BY p.date, p.seq, i.id, p.line',
           ).select([
             key,
+            from?.ymd ?? 0,
             before?.date.ymd ?? _end,
             before?.date.ymd ?? _end + 1,
             before?.seq ?? 0,
@@ -509,14 +554,14 @@ final class SqlPostingStore implements PostingStore {
   }
 
   @override
-  List<(Day, int)> daySums(AccountId account) {
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until}) {
     final key = _keyIfAny(account);
     if (key == null) return const [];
     return [
       for (final r in _sql(
         'SELECT date, SUM(amount) AS amount FROM posting WHERE account = ? '
-        'GROUP BY date ORDER BY date',
-      ).select([key]))
+        'AND date BETWEEN ? AND ? GROUP BY date ORDER BY date',
+      ).select([key, from?.ymd ?? 0, until?.ymd ?? _end]))
         (Day.stored(r['date'] as int), r['amount'] as int),
     ];
   }
@@ -658,6 +703,7 @@ final class SqlPostingStore implements PostingStore {
       'intent_stream',
       'intent_index',
       'month_sum',
+      'journal_owed',
     ]) {
       _db.execute('DELETE FROM $table');
     }

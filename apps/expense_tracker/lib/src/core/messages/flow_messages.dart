@@ -1,17 +1,29 @@
 /// What the pages say where a way on or out is offered (D85): a list with
 /// nothing on it, the tour.
 abstract final class FlowWords {
+  /// Under the name on the first screen: what the app is (UX-12).
+  static const welcomeValue = '資料只存在這支手機，整本加密，不用註冊帳號';
+
+  /// 總覽's first steps on a new book (UX-12), each gone once done; the
+  /// third, a backup, is the backup reminder under them.
+  static const startTitle = '起步';
+  static const startBalances = '設定帳戶的目前餘額';
+  static const startBalancesDetail = '現金、銀行的餘額設好，總覽與淨資產才準';
+  static const startPassword = '設定帳本密碼';
+  static const startPasswordDetail = '打開 App 時要輸入，也可以不設';
+  static const startClose = '不再顯示起步提醒';
+
   /// A setting found by search whose card this phone does not show.
   static const notOnThisPhone = '這支手機沒有這個設定';
 
-  /// 收支紀錄 with nothing written yet (no search, no filter).
+  /// 紀錄 with nothing written yet (no search, no filter).
   static const noEntriesYet = '還沒有紀錄';
 
-  /// 收支紀錄 on a month with nothing written, in a book that has entries
+  /// 紀錄 on a month with nothing written, in a book that has entries
   /// in other months (D117).
   static const noEntriesThisMonth = '這個月還沒有紀錄';
 
-  /// 收支紀錄 where the search or the filters leave nothing.
+  /// 紀錄 where the search or the filters leave nothing.
   static const noMatches = '沒有符合篩選的紀錄';
 
   /// What takes the search and the filters away.
@@ -44,7 +56,7 @@ abstract final class FlowWords {
   /// Ends the tour at any stop.
   static const skipTour = '略過';
 
-  /// 我的帳戶 with no account yet.
+  /// 帳戶 with no account yet.
   static const noAccountsYet = '還沒有帳戶，按右上的新增開始';
 }
 

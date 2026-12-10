@@ -10,7 +10,8 @@ name: Gradle locks
 # Dart dependencies (a Dependabot one too) or any workflow, and by hand
 # (Actions › Gradle locks › Run workflow) once this file is on main:
 # download the artifact, unzip it into apps/expense_tracker/android and
-# commit what changed. GitHub runs a workflow by hand only from the
+# commit what changed; the artifact `license-notices`, the license page's
+# notices read for those locks, unzips into apps/expense_tracker. GitHub runs a workflow by hand only from the
 # default branch, so the pull request is what reaches a branch before it
 # is merged.
 #
@@ -69,6 +70,7 @@ jobs:
             gradle-locks-${{ runner.os }}-
             gradle-${{ runner.os }}-
       - name: Write the locks
+        id: write
         # The Android project as `flutter build` makes it (local.properties,
         # the wrapper, the plugins' projects), then one Gradle run that
         # resolves every locked classpath of the app (the release and debug
@@ -92,16 +94,41 @@ jobs:
       - name: Keep the locks
         # Unzipped into apps/expense_tracker/android, the files land where
         # they belong (app/gradle.lockfile, settings-gradle.lockfile, ...).
-        # v7.0.2.
+        # Before the notices, which ask the network and can fail: the locks
+        # are this workflow's purpose (review 124 MED-2). v7.0.2.
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: gradle-lockfiles
           path: apps/expense_tracker/android/**/*.lockfile
           if-no-files-found: error
           retention-days: 14
+      - name: The notices of the libraries locked
+        # The license page lists what the release's Android libraries carry
+        # (bundled_licenses_test checks both files against the lockfile):
+        # the notices inside Google's own and every library's NOTICE file,
+        # read again from the lockfile just written, so a change of
+        # libraries brings its notices along (review 120 LOW-6).
+        working-directory: apps/expense_tracker
+        run: |
+          set -euo pipefail
+          python3 tool/google_notices.py
+          python3 tool/notice_files.py
+      - name: Keep the notices
+        # Unzipped into apps/expense_tracker, the files land where they
+        # belong (assets/licenses/). v7.0.2.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: license-notices
+          path: |
+            apps/expense_tracker/assets/licenses/google-third-party.json
+            apps/expense_tracker/assets/licenses/notice-files.json
+          if-no-files-found: error
+          retention-days: 14
       - name: The committed locks are current
         # Drift: a lockfile written differently from the committed one, or
-        # one that is not committed at all.
+        # one that is not committed at all. Run even when the notices
+        # failed (review 124 MED-2), once the locks were written.
+        if: ${{ !cancelled() && steps.write.outcome == 'success' }}
         run: |
           set -euo pipefail
           changed="$(git status --porcelain --untracked-files=all -- apps/expense_tracker/android |

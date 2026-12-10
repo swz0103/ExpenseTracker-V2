@@ -17,7 +17,9 @@ class BackupPlanTest {
 
     // As BackupRules.handover writes it for the ledger marked abc123.
     private val plan = BackupPlan.Handed(
-        keep = 5,
+        keepDays = 7,
+        keepWeeks = 4,
+        keepMonths = 6,
         daily = day,
         weekly = week,
         drive = day,
@@ -48,16 +50,265 @@ class BackupPlanTest {
     }
 
     @Test
-    fun onlyThisLedgersOlderBackupsAreLetGo() {
-        val ours = (1..7).map { "記帳本-abc123-2026100$it-0900.etbk" }
-        val names = ours + listOf(
-            "記帳本-zzz999-20260101-0900.etbk",
-            "記帳本-abc123-notes.txt",
-            "other.etbk",
+    fun aLastBackupNotedAfterNowIsDueAtOnce() {
+        // COR-02: noted while the clock was a year on, then put right.
+        val now = 1_000_000_000L
+        val noted = now + 365 * day
+        assertTrue(BackupPlan.due(now, noted, 3, 3, day))
+        assertTrue(BackupPlan.due(now, noted, 2, 3, week))
+    }
+
+    private val utc = java.util.TimeZone.getTimeZone("UTC")
+
+    /** Midnight UTC of the day [n] days after 2026-01-05, a Monday. */
+    private fun dayAt(n: Int): Long = 1_767_571_200_000L + n * day
+
+    @Test
+    fun theDaysWeeksAndMonthsAreTheAppsOwn() {
+        // 1970-01-01 was a Thursday: day 0, in the week of day -3 to 3.
+        assertEquals(0L, BackupPlan.dayOf(0, utc))
+        assertEquals(-1L, BackupPlan.dayOf(-1, utc))
+        assertEquals(0L, BackupPlan.weekOf(-3))
+        assertEquals(0L, BackupPlan.weekOf(3))
+        assertEquals(1L, BackupPlan.weekOf(4))
+        assertEquals(-1L, BackupPlan.weekOf(-4))
+        assertEquals(2026 * 12, BackupPlan.monthOf(dayAt(0), utc))
+        assertEquals(2026 * 12 + 1, BackupPlan.monthOf(dayAt(30), utc))
+    }
+
+    /** A backup of lineage [lineage]. */
+    private fun <T> kept(item: T, revision: Int?, at: Long, lineage: String? = "L") =
+        BackupPlan.Kept(item, revision, at, lineage)
+
+    @Test
+    fun aYearOfDailyBackupsKeepsSevenDaysFourWeeksAndSixMonths() {
+        // COR-06: as backup_keeping_test.dart, one a day for a year.
+        val backups = (0 until 365).map { kept(it, it, dayAt(it) + 9 * 3_600_000L) }
+        val gone = BackupPlan.beyond(backups, plan).toSet()
+        val kept = (0 until 365).filter { it !in gone }
+        assertTrue(kept.containsAll((358..364).toList()))
+        assertTrue(kept.size <= 7 + 4 + 6)
+        assertTrue(kept.minOrNull()!! < 364 - 120)
+    }
+
+    @Test
+    fun theOneJustWrittenStaysWhateverTheClockSaid() {
+        // COR-02: written while the clock was reset to 2016, of the newest
+        // revision: never let go, and the newest of its lineage.
+        val backups = (0 until 20).map { kept("d$it", it, dayAt(it)) } +
+            kept("2016", 20, dayAt(-3650))
+        val gone = BackupPlan.beyond(backups, plan) { it == "2016" }
+        assertFalse("2016" in gone)
+        assertFalse("d19" in gone)
+    }
+
+    @Test
+    fun restoredTwiceTheBookBetweenKeepsItsNewestAndItsDays() {
+        // Review 122 #1, as backup_keeping_test.dart.
+        val backups = (0 until 60).map { kept("d$it", it * 10, dayAt(it), "A") } +
+            (0 until 10).map { kept("m$it", 301 + it, dayAt(60 + it), "B") } +
+            kept("n", 101, dayAt(70), "C")
+        val gone = BackupPlan.beyond(backups, plan) { it == "n" }.toSet()
+        for (i in 3 until 10) assertFalse("m$i", "m$i" in gone)
+        assertFalse("d59" in gone)
+        assertFalse("n" in gone)
+    }
+
+    @Test
+    fun twoPhonesOfOneBookKeepTheirOwn() {
+        // Review 122 #4: the higher revisions of one never push out the other.
+        val backups = (0 until 40).flatMap {
+            listOf(kept("a$it", 1000 + it, dayAt(it) + 60_000L, "A"), kept("b$it", 300 + it, dayAt(it), "B"))
+        }
+        val gone = BackupPlan.beyond(backups, plan) { it == "a39" }.toSet()
+        for (i in 33 until 40) {
+            assertFalse("a$i" in gone)
+            assertFalse("b$i" in gone)
+        }
+    }
+
+    @Test
+    fun unreadBackupsAndThoseWithoutALineageAreNeverLetGo() {
+        // Review 130 #4, #6: unread this time, or written before backups
+        // carried a lineage, as backup_keeping_test.dart.
+        val backups = (0 until 30).map { kept("r$it", it, dayAt(it)) } +
+            (0 until 30).map { kept("u$it", null, dayAt(it), null) } +
+            (0 until 30).map { kept("o$it", it, dayAt(it), null) }
+        val gone = BackupPlan.beyond(backups, plan) { it == "r29" }
+        assertTrue(gone.isNotEmpty())
+        assertTrue(gone.all { it.startsWith("r") })
+    }
+
+    @Test
+    fun anotherPhonesBackupsStayWhateverItsClockAndHowManyHistories() {
+        // Review 130 #3 (B1, B1b): phone B's clock a year behind, A
+        // restored once, and six histories of older restores: B's last
+        // week, and every history's newest, stay.
+        val backups = (-40..-11).map { kept("LA0@${500 + it}", 500 + it, dayAt(400 + it), "la0") } +
+            (-10..0).map { kept("LA@${600 + it}", 600 + it, dayAt(400 + it), "la") } +
+            (-40..0).map { kept("LB@${300 + it}", 300 + it, dayAt(35 + it), "lb") } +
+            (0 until 6).map { kept("old$it", 100 + it, dayAt(340 - it), "o$it") }
+        val gone = BackupPlan.beyond(backups, plan) { it == "LA@600" }.toSet()
+        for (d in -6..0) assertFalse("LB@${300 + d}", "LB@${300 + d}" in gone)
+        for (newest in listOf("LA0@489", "LA@600", "LB@300") + (0 until 6).map { "old$it" }) {
+            assertFalse(newest, newest in gone)
+        }
+    }
+
+    @Test
+    fun theSameCasesAsTheAppKeepTheSame() {
+        // WP4-B3: the cases that
+        // test/scenarios/backup/backup_keeping_property_test.dart wrote, of
+        // histories with restores, clocks set wrong, unread files, backups
+        // from before lineages and two phones, with what the app let go.
+        java.util.TimeZone.setDefault(utc)
+        val cases = BackupCases.read(java.io.File("../../test/fixtures/backup_keeping_cases.txt"))
+        assertTrue(cases.size > 100)
+        for (case in cases) {
+            val gone = BackupPlan.beyond(case.backups, plan) { it == case.written }
+            assertEquals("case ${case.name}", case.gone, gone)
+        }
+    }
+
+    @Test
+    fun aCopyThatDoesNotReadBackIsTakenAway() {
+        // Review 119: tried again and again, it never leaves copy after copy.
+        val deleted = mutableListOf<String>()
+        BackupPlan.readBack("new", 7 to "k1", { 7 to "k1" }) { deleted.add(it) }
+        assertEquals(emptyList<String>(), deleted)
+        // Review 130 #9: of another lineage, as PhoneBackup reads it back.
+        for (said in listOf(6 to "k1", 7 to "k2", 7 to null, null)) {
+            try {
+                BackupPlan.readBack("new", 7 to "k1", { said }) { deleted.add(it) }
+                fail("read back as $said")
+            } catch (e: BackupPlan.CopyUnread) {
+                // Said unread.
+            }
+        }
+        assertEquals(listOf("new", "new", "new", "new"), deleted)
+        // One that cannot be taken away is still said unread.
+        try {
+            BackupPlan.readBack("new", 7 to "k1", { 6 to "k1" }) { throw IOException("gone") }
+            fail("read back")
+        } catch (e: BackupPlan.CopyUnread) {
+            assertEquals(1, e.suppressed.size)
+        }
+    }
+
+    @Test
+    fun aV2ReadyKeepingACountKeepsTheAppsDaysWeeksAndMonths() {
+        // Review 119: a ready.json of v2, left before the update, until
+        // the app hands over its plan again.
+        assertEquals(Triple(7, 4, 6), BackupPlan.keeping(null, null, null, 5))
+        assertEquals(Triple(3, 2, 1), BackupPlan.keeping(3, 2, 1, null))
+        assertEquals(Triple(3, 2, 1), BackupPlan.keeping(3, 2, 1, 5))
+        assertNull(BackupPlan.keeping(null, null, null, null))
+        assertNull(BackupPlan.keeping(3, null, 1, null))
+    }
+
+    @Test
+    fun theLastDeliveryNotedAfterNowIsNotTaken() {
+        // Review 119: the app's note of a clock set a year on does not
+        // make a backup due at every run once the job has delivered.
+        val now = 1_000_000_000L
+        val ahead = now + 365 * day
+        assertEquals(now - day to 4, BackupPlan.lastOf(now, ahead, 5, now - day, 4))
+        assertEquals(now - day to 4, BackupPlan.lastOf(now, now - 2 * day, 3, now - day, 4))
+        assertEquals(now - day to 5, BackupPlan.lastOf(now, now - day, 5, now - 2 * day, 4))
+        assertEquals(now - day to 5, BackupPlan.lastOf(now, now - day, 5, ahead, 6))
+        assertEquals(now - day to 5, BackupPlan.lastOf(now, now - day, 5, null, null))
+        assertEquals(null to null, BackupPlan.lastOf(now, ahead, 5, null, null))
+    }
+
+    @Test
+    fun everyPageIsReadUpToTheMost() {
+        // Review 119: Drive's backups past its first page are kept too,
+        // as the app reads them (drive_backup.dart).
+        val asked = mutableListOf<String?>()
+        val pages = mapOf<String?, Pair<List<Int>, String?>>(
+            null to (listOf(1, 2) to "b"),
+            "b" to (listOf(3) to "c"),
+            "c" to (listOf(4) to ""),
         )
+        assertEquals(listOf(1, 2, 3, 4), BackupPlan.allPages(50) { asked.add(it); pages.getValue(it) })
+        assertEquals(listOf(null, "b", "c"), asked)
+        assertEquals(listOf(1, 2), BackupPlan.allPages(1) { pages.getValue(it) })
+    }
+
+    @Test
+    fun onlyThisLedgersOlderBackupsAreLetGo() {
+        val ours = (1..9).map {
+            BackupPlan.FolderBackup("id$it", "記帳本-abc123-2026100$it-0900.etbk", it, 0, "k1")
+        }
+        val files = ours + listOf(
+            BackupPlan.FolderBackup("z", "記帳本-zzz999-20260101-0900.etbk", 1, 0),
+            BackupPlan.FolderBackup("t", "記帳本-abc123-notes.txt", null, 0),
+            BackupPlan.FolderBackup("o", "other.etbk", null, 0),
+        )
+        // Nine days in a row: the two oldest go, the week and month of
+        // those kept already having theirs.
+        assertEquals(listOf("id2", "id1"), BackupPlan.beyondKept(files, plan, "id9"))
+    }
+
+    @Test
+    fun aBackupsTimeIsReadFromItsNameAndDrivesFromDrive() {
         assertEquals(
-            listOf("記帳本-abc123-20261002-0900.etbk", "記帳本-abc123-20261001-0900.etbk"),
-            BackupPlan.beyondKept(names, plan),
+            dayAt(0) + 9 * 3_600_000L + 4 * 60_000L,
+            BackupPlan.takenAt("記帳本-abc123-20260105-0904.etbk", plan, utc),
+        )
+        assertNull(BackupPlan.takenAt("記帳本-abc123-notes.etbk", plan, utc))
+        assertEquals(dayAt(0) + 3_723_456L, BackupPlan.driveTime("2026-01-05T01:02:03.456Z"))
+        assertEquals(dayAt(0) + 3_723_000L, BackupPlan.driveTime("2026-01-05T01:02:03Z"))
+        assertNull(BackupPlan.driveTime("yesterday"))
+    }
+
+    /** A backup's first bytes, of the header [json]. */
+    private fun leading(json: String): ByteArray {
+        val header = json.toByteArray(Charsets.UTF_8)
+        val length = header.size
+        return "ETV2BK3\n".toByteArray(Charsets.US_ASCII) +
+            byteArrayOf((length ushr 24).toByte(), (length ushr 16).toByte(), (length ushr 8).toByte(), length.toByte()) +
+            header
+    }
+
+    @Test
+    fun theRevisionIsReadFromABackupsHeader() {
+        // The keyring is a string of its own: a revision quoted in it is
+        // not the header's.
+        val json = "{\"format\":\"ExpenseTracker-backup\",\"version\":5," +
+            "\"keyring\":\"{\\\"revision\\\":9,\\\"version\\\":6}\",\"revision\":42}"
+        val leading = leading(json)
+        val length = leading.size - BackupPlan.HEAD_START
+        assertEquals(length, BackupPlan.headerLength(leading.copyOf(BackupPlan.HEAD_START)))
+        assertEquals(42 to null, BackupPlan.markIn(leading))
+        assertNull(BackupPlan.markIn(leading.copyOf(leading.size - 1)))
+        assertNull(BackupPlan.headerLength("not a backup".toByteArray()))
+        assertNull(BackupPlan.lineageIn(leading))
+    }
+
+    @Test
+    fun aHeaderTheAppDoesNotReadIsUnreadHereToo() {
+        // Review 130 #9: as LedgerBackup.headerOf, of a version it reads
+        // (3, 4, 5) and of its format.
+        fun header(format: String, version: Int) =
+            leading("{\"format\":\"$format\",\"version\":$version,\"backupId\":\"a~k1\",\"revision\":7}")
+        for (version in 3..5) assertEquals(7 to "k1", BackupPlan.markIn(header("ExpenseTracker-backup", version)))
+        assertNull(BackupPlan.markIn(header("ExpenseTracker-backup", 6)))
+        assertNull(BackupPlan.markIn(header("ExpenseTracker-backup", 2)))
+        assertNull(BackupPlan.markIn(header("Other-backup", 5)))
+        assertNull(BackupPlan.markIn(leading("{\"version\":5,\"revision\":7}")))
+    }
+
+    @Test
+    fun theLineageIsReadFromTheEndOfABackupsId() {
+        // WP4-B3: as BookLineage.inId; one quoted in the keyring is not the header's.
+        assertEquals("3k9z", BackupPlan.lineageIn(leading("{\"backupId\":\"0190-ab~3k9z\",\"revision\":1}")))
+        assertNull(BackupPlan.lineageIn(leading("{\"backupId\":\"0190c1d2-aaaa-7bbb\",\"revision\":1}")))
+        assertNull(BackupPlan.lineageIn(leading("{\"backupId\":\"x~AB\",\"revision\":1}")))
+        assertNull(
+            BackupPlan.lineageIn(
+                leading("{\"keyring\":\"{\\\"backupId\\\":\\\"y~9\\\"}\",\"revision\":1}"),
+            ),
         )
     }
 

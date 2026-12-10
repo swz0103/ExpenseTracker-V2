@@ -18,6 +18,8 @@ import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
+import '../../../../core/messages/market_messages.dart' show marketDayMove;
+
 /// 投資行情: today's profit and the market value, then each holding's move
 /// as a bar; a tap on one shows its value and gain so far.
 class MarketSection extends StatefulWidget {
@@ -62,6 +64,7 @@ class _MarketSectionState extends State<MarketSection> {
     final code = _holding;
     final picked = code == null ? null : ledger.holding(code);
     final tone = AppColors.ofMarket(change);
+    final hidden = ledger.amounts.hidden;
     return [
       SectionTitle(
         '投資行情',
@@ -85,10 +88,14 @@ class _MarketSectionState extends State<MarketSection> {
             icon: Glyph.investment,
             color: ToolColors.investments,
             label: '當日損益',
-            value: ledger.moneySigned(change),
-            spokenValue: ledger.spoken(change),
-            valueColor: tone,
-            sub: '當日 ${percentOf(change, before)}',
+            // Red is spending's colour too on this page: the arrow and
+            // 漲／跌 say it is the market's rise (D165, UX-09).
+            value: ledger.orDots(marketMove(change)),
+            spokenValue: ledger.spoken(change, sense: AmountSense.market),
+            // The dots hide which way the book moved: neither the colour
+            // nor the line under them tells it (R136-4).
+            valueColor: hidden ? AppColors.ink : tone,
+            sub: marketDayMove(change, before, hidden: hidden),
           ),
         FigureCard(
           icon: Glyph.briefcase,
@@ -119,16 +126,13 @@ class _MarketSectionState extends State<MarketSection> {
                 TextSpan(text: '市值 ${ledger.money(picked.value)}　累計 '),
                 TextSpan(
                   text: ledger.orDots(
-                    '${signed(picked.gain)}'
+                    '${marketMove(picked.gain)}'
                     '（${percentOf(picked.gain, picked.cost)}）',
                   ),
-                  semanticsLabel: ledger.readAloud(
-                    ledger.orDots(
-                      '${signed(picked.gain)}'
-                      '（${percentOf(picked.gain, picked.cost)}）',
-                    ),
-                    picked.gain,
-                  ),
+                  semanticsLabel: ledger.amounts.hidden
+                      ? hiddenSpoken
+                      : '${ledger.spoken(picked.gain, sense: AmountSense.gain)}'
+                            '（${percentOf(picked.gain, picked.cost)}）',
                   style: TextStyle(color: AppColors.ofMarket(picked.gain)),
                 ),
               ],
@@ -157,12 +161,14 @@ class _MarketSectionState extends State<MarketSection> {
         ),
         child: Row(
           children: [
+            // Wider with large text, and the whole name on more lines;
+            // as before at 130% (review 128).
             SizedBox(
-              width: 112,
-              child: Text(
+              width: largeText(context)
+                  ? 112 * textGrowth(context).clamp(1.0, 1.4)
+                  : 112,
+              child: WholeText(
                 h.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: TextSize.small),
               ),
             ),
@@ -185,14 +191,19 @@ class _MarketSectionState extends State<MarketSection> {
             SizedBox(
               width: 50 * textGrowth(context),
               child: Text(
-                quoted ? widget.ledger.moneySigned(h.change) : '—',
-                semanticsLabel: quoted ? widget.ledger.spoken(h.change) : null,
+                quoted ? widget.ledger.orDots(marketMove(h.change)) : '—',
+                semanticsLabel: quoted
+                    ? widget.ledger.spoken(h.change, sense: AmountSense.market)
+                    : null,
                 textAlign: TextAlign.end,
                 style: TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: FontWeight.w600,
                   color: !quoted
                       ? AppColors.muted
+                      // Dots in the move's colour would tell it (R136-4).
+                      : widget.ledger.amounts.hidden
+                      ? AppColors.ink
                       : AppColors.ofMarket(h.change),
                 ),
               ),

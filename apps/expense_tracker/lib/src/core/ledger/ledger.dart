@@ -30,6 +30,7 @@ import 'repositories/holding_repository.dart';
 import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
 import 'repositories/entry_repository.dart';
+import 'trash_clock.dart';
 import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
@@ -118,6 +119,7 @@ final class Ledger extends ChangeNotifier {
     Map<String, double> rates = const {},
     Map<String, double> sellRates = const {},
     List<Trashed> trash = const [],
+    TrashClock? trashClock,
     Map<String, double> moves = const {},
     DateTime? quotedOn,
     Map<String, DateTime> quoteDays = const {},
@@ -132,6 +134,7 @@ final class Ledger extends ChangeNotifier {
        _drafts = DraftRepository(drafts),
        _settings = BookSettingsRepository(broker: broker, autoFixes: autoFixes),
        _day = today,
+       _trashClock = trashClock ?? TrashClock.byDay(clock ?? () => today),
        _receipts = ReceiptRepository(receipts),
        _market = MarketDataRepository(
          rates: rates,
@@ -188,17 +191,25 @@ final class Ledger extends ChangeNotifier {
   /// The day the screens last showed.
   DateTime _day;
 
+  /// The trash's count of time, kept with the book: one for as long as
+  /// the book is open, read again or not (review 134 #4).
+  TrashClock _trashClock;
+
+  /// How many days more the trash keeps [trashed] (`TrashClock.daysLeft`).
+  int trashDaysLeft(Trashed trashed) => _trashClock.daysLeft(trashed.since);
+
   /// Tells the screens when the day has changed since they last looked,
-  /// as when the app comes back the next morning.
+  /// as when the app comes back the next morning; first, the trash looks
+  /// at the time and lets go of what it no longer keeps (D77, COR-03).
   void checkDay() {
     final now = today;
+    _trashClock.observe();
+    entryCommands.expireTrash();
     if (now == _day) return;
     _day = now;
     // A trade an old book dated later joins the holdings on its day: the
     // stocks of those dated into the new day replayed (review 111, R111-2).
     _holdings.turnDay(_entries, today: now);
-    // What the trash keeps no longer goes, as on opening (D77).
-    entryCommands.expireTrash();
     // What was worked out for yesterday, such as the last statement,
     // is worked out again.
     notifyListeners();
@@ -350,7 +361,7 @@ final class Ledger extends ChangeNotifier {
   // first use, all on the same repositories and cache.
 
   /// How a card bills: the one policy the statements, a card's page and
-  /// 我的帳戶 read; the card's own schedule unless a test gives another.
+  /// 帳戶 read; the card's own schedule unless a test gives another.
   final BillingPolicy billing;
 
   late final balanceService = BalanceService(
@@ -515,6 +526,9 @@ final class Ledger extends ChangeNotifier {
     _budgets.replaceWith(fresh._budgets.all);
     _recurring.replaceWith(fresh._recurring.all);
     _trash.replaceWith(fresh._trash.all);
+    // The book read again counts on with the same clock
+    // (`keptTrashClock`), or one of its own where its count is another.
+    _trashClock = fresh._trashClock;
     _receipts.replaceWith(fresh._receipts);
     _drafts.replaceWith(fresh._drafts);
     _settings.replaceWith(fresh._settings);
@@ -534,6 +548,12 @@ final class _LedgerContext implements CommandContext {
 
   @override
   DateTime get today => _ledger.today;
+
+  @override
+  TrashStamp stampTrash() => _ledger._trashClock.stamp();
+
+  @override
+  bool trashLetsGo(TrashStamp? since) => _ledger._trashClock.letsGo(since);
 
   @override
   ValueNotifier<LedgerProblem?> get problem => _ledger.problem;

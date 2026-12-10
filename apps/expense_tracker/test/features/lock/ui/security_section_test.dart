@@ -58,7 +58,13 @@ final class _StubBackupManager implements BackupManager {
   DateTime? get exportedAt => null;
 
   @override
+  Future<({int count, int bytes})?> ownBackups() async => null;
+
+  @override
   bool get hasPassword => password.isNotEmpty;
+
+  @override
+  final keysChanged = KeysChanged();
 
   @override
   String get passwordRule => passwordRuleWords;
@@ -214,7 +220,7 @@ void main() {
       'was typed kept (F97)', (tester) async {
     final backupManager = _StubBackupManager();
     await show(tester, backupManager);
-    expect(find.text('還沒設定 · 點了設定'), findsOneWidget);
+    expect(find.text('還沒設定，點一下設定'), findsOneWidget);
     expect(find.text('現在鎖上'), findsNothing);
     await tester.tap(find.byKey(Keys.password));
     await tester.pumpAndSettle();
@@ -273,7 +279,7 @@ void main() {
     await go(tester, ['存好了']);
     expect(find.text('新的救援碼'), findsNothing);
     expect(find.text('已設定密碼'), findsOneWidget);
-    expect(find.text('已設定 · 點了變更'), findsOneWidget);
+    expect(find.text('已設定，點一下變更'), findsOneWidget);
     expect(find.text('現在鎖上'), findsOneWidget);
   });
 

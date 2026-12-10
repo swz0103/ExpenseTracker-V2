@@ -56,6 +56,7 @@ class _MerchantPickerState extends State<MerchantPicker> {
           onSubmitted: (value) => widget.onDone(value.trim()),
           decoration: InputDecoration(
             hintText: '商家名稱',
+            hintMaxLines: hintLines(context),
             filled: true,
             fillColor: AppColors.tile,
             border: OutlineInputBorder(
@@ -162,6 +163,7 @@ class _TagPickerState extends State<TagPicker> {
                 onSubmitted: (_) => _add(),
                 decoration: InputDecoration(
                   hintText: '新標籤',
+                  hintMaxLines: hintLines(context),
                   filled: true,
                   fillColor: AppColors.tile,
                   border: OutlineInputBorder(

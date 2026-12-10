@@ -159,6 +159,29 @@ void main() {
     expect(await again.open('a.etr', sealed), [1, 2, 3, 4]);
   });
 
+  test('WP4-B3: a backup carries the book\'s lineage at the end of its id, '
+      'so the header keeps its keys', () async {
+    expect(source.meta(BookLineage.key), isNull);
+    final first = await LedgerBackup.readHeader(await backup());
+    // Given with the first backup, and kept for the next.
+    final kept = source.meta(BookLineage.key)!;
+    expect(first.lineage, kept.toRadixString(36));
+    final revision = source.revision;
+    final file = await backup();
+    expect(source.revision, revision, reason: 'not counted as a change');
+    final header = await LedgerBackup.readHeader(file);
+    expect(header.lineage, kept.toRadixString(36));
+    expect(header.backupId, startsWith('b-'));
+    expect(header.toJson().keys, isNot(contains('lineage')));
+    // A restore takes none with it: the vault gives the book a new one.
+    final restored = await restore(file);
+    expect(restored.meta(BookLineage.key), isNull);
+    expect(BookLineage.inId('0190c1d2-aaaa-7bbb-8ccc-123456789abc'), isNull);
+    expect(BookLineage.inId('x~ABC'), isNull);
+    expect(BookLineage.inId('x~1z'), '1z');
+    expect(BookLineage.fresh(), inInclusiveRange(0, (1 << 48) - 1));
+  });
+
   test('a backup restores the same records, in order', () async {
     final file = await backup();
     final header = await LedgerBackup.readHeader(file);
@@ -354,4 +377,95 @@ void main() {
       fails(BackupProblem.invalidContent),
     );
   });
+
+  test('PRF-07: a whole backup verifies; one cut short at a frame, or '
+      'checked with another key, does not', () async {
+    final file = await backup();
+    final header = await LedgerBackup.verify(file, keys.unlocked);
+    expect(header.rows, 31);
+    // Cut before its end chunk: every frame left whole, so only the end
+    // the totals are in tells it.
+    final cut = File('${directory.path}/cut.etb');
+    final parts = frames(file);
+    writeFrames(cut, parts.sublist(0, parts.length - 1));
+    await expectLater(
+      LedgerBackup.verify(cut, keys.unlocked),
+      fails(BackupProblem.invalidFormat),
+    );
+    // Nothing after its header.
+    writeFrames(cut, parts.sublist(0, 2));
+    await expectLater(
+      LedgerBackup.verify(cut, keys.unlocked),
+      fails(BackupProblem.invalidFormat),
+    );
+    // Cut inside a frame, as a write cut short by a power cut.
+    final bytes = file.readAsBytesSync();
+    cut.writeAsBytesSync(bytes.sublist(0, bytes.length - 10));
+    await expectLater(
+      LedgerBackup.verify(cut, keys.unlocked),
+      fails(BackupProblem.invalidFormat),
+    );
+    final other = await codec.create(password);
+    await expectLater(
+      LedgerBackup.verify(file, other.unlocked),
+      fails(BackupProblem.authenticationFailed),
+    );
+  });
+
+  test('PRF-07: a file is settled on the disk by a flush of a file opened '
+      'on it (fsync), not by its sink alone', () async {
+    final file = File('${directory.path}/settled.etb')..writeAsStringSync('x');
+    final flushed = <String>[];
+    await LedgerBackup.settle(_Watched(file.path, flushed));
+    expect(flushed, [file.path]);
+    expect(file.readAsStringSync(), 'x');
+    // The backup is settled before it is handed back to be renamed.
+    final source = File('lib/src/ledger_backup/ledger_backup.dart')
+        .readAsStringSync();
+    final writing = source.substring(
+      source.indexOf('static Future<void> _writeFrames('),
+      source.indexOf('static Future<void> settle('),
+    );
+    expect(writing, contains('    await settle(written);\n  }\n'));
+  });
+}
+
+/// A file whose handles note in [flushed] each flush asked of them.
+final class _Watched implements File {
+  _Watched(String path, this.flushed) : _file = File(path);
+
+  final File _file;
+  final List<String> flushed;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async =>
+      _Flushes(await _file.open(mode: mode), () => flushed.add(path));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+final class _Flushes implements RandomAccessFile {
+  _Flushes(this._handle, this._flushed);
+
+  final RandomAccessFile _handle;
+  final void Function() _flushed;
+
+  @override
+  Future<RandomAccessFile> flush() async {
+    await _handle.flush();
+    _flushed();
+    return this;
+  }
+
+  @override
+  Future<void> close() => _handle.close();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 }

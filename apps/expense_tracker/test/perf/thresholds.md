@@ -90,6 +90,21 @@ frame slower moves the median as it moved the one sample, so what the gate
 caught it still catches; what it no longer fails on is one slow frame among
 seven. Lower the limits once a few runs give the medians.
 
+Run 48399466045 (761696c, after WP4-D) failed with a median of 4.244 ms
+> 4, against 2.218 ms at 626c24b. It was a slow runner, not slower code:
+every figure of that run rose, frames WP4-D does not touch among them
+(`reports` scroll 0.32 → 1.07 ms, `overview_scroll` 0.32 → 0.86 ms,
+`save` raster 6.3 → 9.5 ms), as in the earlier slow runs without WP4-D
+(5deac56, eb7bd9d, 17fa2ae: `save` 2.9–3.6 ms with `reports` 0.8–1.0 ms),
+and the witness, which compares the host with itself, cannot see an
+emulator that is slow throughout. The host count of the same save frame
+(3,600 bench entries, 紀錄 reached as the bench reaches it) was the same
+before and after: 775 widgets built, no words measured again, one render
+object more laid out (A11Y-02's block around the balance card). That
+count is now gated on every change (`save_frame_gate_test.dart`), so a
+change that makes the save frame do more fails on the host, whatever the
+emulator gives.
+
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory
 278 / 348 / 525 MiB.
@@ -254,11 +269,24 @@ expect about two times these there (the emulator section above).
 | `rebuild_100k_ms` | from the start of that opening until every posting is written: the same worker posts the decoded entries (`postBook`, `journalApartChunk` at a time) into one transaction, indexes after, the mark last | 2,839–3,307 ms | 4,710–5,378 ms | 6,000 ms |
 | `rebuild_held_ms` | the longest the screen's isolate was held while the journal was posted (the book sent to it as a copy, then collected) | 90–113 ms | 266–315 ms (over its limit at this load) | 250 ms |
 | `repost_100k_ms` | posting the whole book afresh later, from the records alone (`postApart`: the posting rules changed, a change the keeper could not follow) | 2,662–2,794 ms | 3,429–6,197 ms | 6,000 ms |
-| `parity_held_share` | `parity_hold_gate_test.dart`: the journal's check of a 100,000-entry book in memory, on the screen's isolate in slices of `workSlice`: the longest the isolate is held, as a share of the whole check run at once (r13 F8). What is left in one piece is the first balance of an account worked out cold (the ledger's own index, which the screens build too) | — | 0.428 (84 of 197 ms, load ~15, 2026-11-24) | 0.6 |
+| `parity_held_share` | `parity_hold_gate_test.dart`: the journal's check of a 100,000-entry book in memory, on the screen's isolate in slices of `workSlice`: the longest the isolate is held, as a share of the whole check run at once (r13 F8). Since WP4-F (PRF-02) the first balance of an account worked out cold is built in slices too (`BalanceService.prepareRunning`), the journal's day sums are read three months a slice and the book's months found in a sliced pass; what is left in one piece is the app's own first month report and card statement (the indexes the screens build too) | — | 0.428 (84 of 197 ms, load ~15, 2026-11-24); after PRF-02, every pair contended (load 8–9, PSI 25–80%, 2026-12-09, not a basis): ratios 0.091–0.399, apart held 73–222 ms, at once 484–884 ms | 0.6 |
 | `parity_held_ms` | the same gate's longest hold itself, in ms (review 18): the share stays the same as the book grows, the hold does not, so both are gated. Twice the slowest quiet run, 110 ms, as the rule above. Since review 23 (review 25 finding 8) both are judged on the clean pairs only: the median share and the median sliced hold of the pairs the host did not stall, so an absolute ms figure is no longer read on a busy host | — | 84 ms (2026-11-24, r13); 110 ms (review 18); 95–186 ms (three runs, load 7–10, 2026-11-24, not a basis) | 220 ms |
+| `save_check_share` | `save_parity_gate_test.dart` (WP4-F, PRF-01): a save of last week and the journal's check after it, settled, on a 100,000-entry book in the encrypted store, as a share of the whole check of the same book at once (what every save cost before: the check compared every day of every account). The save gate leaves the check out (`compares: false`). Not a ratio of two books' sizes: the whole check grows with the days the book spans (five years in both), not with its entries, so 3,600 against 100,000 entries was 2.2–6.2 before and 1.1–4.0 after, too close to tell. Judged as `mediansOf` (the median of the runs the host did not stall) | before: 0.95–1.86 (a save and its check 271–434 ms, the whole check 242–363 ms; load 4.4, every run contended, 2026-12-09) | after: 0.013–0.029 (a save and its check 5–13 ms, the whole check 307–640 ms; load 5, one run of nine clean, 2026-12-09) | 0.1 (about 3.5× the worst after, a tenth of the least before) |
 | `save_posting_us` | one entry's posting and the journal's mark, one transaction, `synchronous=FULL` | 777–804 µs | 1,055–2,852 µs | 3,000 µs |
 | `every_balance_us` | every account's balance today, from the months' sums and this month's postings | 557–908 µs | 582–1,144 µs | 2,000 µs |
 | `month_report_us` | a month's income and spending by category | 38–55 µs | 44–63 µs | 130 µs |
+
+When the journal is behind its records at an opening (the app stopped
+between a save and its posting), only what each change noted in
+`journal_owed` is posted (WP4-F, PRF-08), not the whole book
+(`rebuild_100k_ms`). The whole book is still posted afresh, as is safe,
+when: a change noted nothing (one written apart, `_writeApart`, as a large
+import is; a book migration, `book_migrations`, which forgets the mark);
+a change of the accounts or categories; more than `catchUpMost` records
+owed; a mark ahead of the records' revision (review 126 LOW-3); and once
+when catching up itself fails (review 126 LOW-2). An entry expiring from
+the trash as the book opens notes that it keeps nothing the journal reads,
+so it no longer forces this (review 126 LOW-4).
 
 Before D51 the rebuild took 11,788–12,698 ms in the screen's isolate
 (limit then 26,000 ms). Where the time went at 100k before round 2
@@ -310,7 +338,15 @@ CI and `tooling/run-host-checks.ps1` run the rest of the app's suite at
 the default concurrency with coverage, then
 `flutter test --tags timing --concurrency=1` without coverage (coverage
 slows the code measured and distorts the ratios). A plain `flutter test`
-still runs them all. So that the coverage CI reads (by declaration and
+still runs them all. A gate over its limit is measured once more
+(`timingGate`, test/support/timing_gate.dart: the measurement is taken
+again, never the whole test, so a check that the work is right fails
+at once, R136-3) and fails only when over it twice in a row
+(audit TST-01): a shared runner's one slow moment no longer fails a pull
+request, the limits stay as they are, and a gate passed on its second
+run says `OVER ITS LIMIT ONCE` in its output. The host checks write what the gates printed to
+`build/timing.txt`, which CI keeps as the `timing` artifact, passed or
+not. So that the coverage CI reads (by declaration and
 the app's line floor) misses nothing, what only these files reached has
 a test of its own in the ordinary suite (review 27): the journal posted
 here a chunk at a time (`journal_keeper_test`), a large book opened on
@@ -519,6 +555,17 @@ first letter searched for after a save (the least of three, as a ratio).
 | measured (Linux host, 2026-11-24) | limit |
 |---|---|
 | 隱藏金額 686 → 723 widgets (×1.05); a save 692 → 723 (×1.04); first letter after a save 88 → 82 ms (×0.93). Before: 577 → 3,572 and 610 → 3,605 widgets | ×1.5 widgets, ×2 time (set by the work package) |
+
+The first letter searched for on a book just opened (`cold`) is timed
+after the search text was keyed ahead, as the shell does after the first
+frame (`EntryQueryService.prepareSearch`, a `workSlice` at a time between
+frames; WP4-F, PRF-03), and the longest slice of that keying
+(`prepared`) is gated too. Before, the first letter keyed 100,000
+entries' words at once (the limit was 1.2 s).
+
+| measured (Linux host, load 11–14, 2026-12-09) | limit |
+|---|---|
+| first letter, keyed at the letter (before): 543 ms (the WP4-F probe, load 9) and 873 ms (this gate, load 13) at 100,000 entries more (644 ms with the gate's keying told to stop at once: fails). Keyed ahead (after): 203–305 ms, the demo book alone 141–251 ms (what is left is the page showing what was found); the longest slice of keying 28–49 ms at 100,000 (slices of 8 ms; the rest is collection and the busy host), at most 2.3 ms on the demo book | first letter 450 ms (`_coldUs`); longest slice 120 ms (`_preparedUs`, a quarter of the work at once) |
 
 `sale_cost_gate_test.dart` (review 19, 4.1): on a book of 100,000 entries,
 3,000 of them trades of twenty stocks, the sale form's 已實現損益 cost after

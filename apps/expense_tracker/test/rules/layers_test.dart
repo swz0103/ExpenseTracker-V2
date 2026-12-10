@@ -557,7 +557,7 @@ export 'package:ledger_loans/b.dart' show B;
     // and the number is lowered as it shrinks.
     const ceilings = {
       // D146: the book's settings shelf, kept and read with the rest.
-      'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1499,
+      'lib/src/core/ledger/persistence/sql_ledger_data_source.dart': 1043,
       'lib/src/core/ledger/repositories/entry_repository.dart': 766,
       // Review 66 1: the per-file sign of 支出. D144/D145: the loan's own
       // count and its prepayment's choice kept with the terms (the count's

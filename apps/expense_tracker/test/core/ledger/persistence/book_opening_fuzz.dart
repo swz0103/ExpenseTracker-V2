@@ -125,7 +125,10 @@ void bookOpeningFuzz() {
       try {
         book = decodeBook(
           shelvesOf(rows),
-          trashFrom: DateTime.utc(2026, 1, 1),
+          expiry: (
+            cut: (clock: 1, elapsed: const Duration(days: 40)),
+            goneBefore: DateTime.utc(2026, 1, 1),
+          ),
           today: DateTime.utc(2026, 10, 4),
         );
       } on Object catch (error) {

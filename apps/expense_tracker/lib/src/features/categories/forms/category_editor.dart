@@ -324,10 +324,8 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                     border: InputBorder.none,
                     constraints: const BoxConstraints(minHeight: Space.target),
                     hintText: '點這裡取個名字',
-                    hintStyle: TextStyle(
-                      fontSize: TextSize.heading,
-                      color: ink.withValues(alpha: 0.6),
-                    ),
+                    hintMaxLines: hintLines(context),
+                    hintStyle: hintText.copyWith(fontSize: TextSize.heading),
                   ),
                   onSubmitted: (_) => _save(),
                 ),

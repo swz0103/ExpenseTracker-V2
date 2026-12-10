@@ -205,10 +205,8 @@ class _DailySectionState extends State<DailySection> {
   Widget _dayHeading(int count, bool roomy, Widget spent) => Row(
     children: [
       Flexible(
-        child: Text(
+        child: WholeText(
           formatMMMd(_day),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w700,
@@ -394,36 +392,46 @@ class _DayCards extends StatelessWidget {
         ),
       );
     }
-    final scale = textGrowth(context);
+    // Taller with the text, as before A11Y-01; wider only with large text,
+    // where a name and its amount would else be cut: at 130% the row
+    // shows as many cards as it did (review 128).
+    final growth = textGrowth(context);
+    final large = largeText(context);
+    final scale = large ? growth.clamp(1.0, 1.9) : 1.0;
     return SizedBox(
-      height: 96 * scale.clamp(1.0, 1.6),
+      height: 96 * (large ? scale : growth.clamp(1.0, 1.6)),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // Out to the screen's edge, so the row reads as going on.
         clipBehavior: Clip.none,
         itemCount: entries.length,
         separatorBuilder: (_, _) => const SizedBox(width: Space.s2),
-        itemBuilder: (context, i) => _card(entries[i]),
+        itemBuilder: (context, i) => _card(entries[i], scale),
       ),
     );
   }
 
-  Widget _card(Entry e) {
+  /// A day's entry as a card, wider with large text ([scale]) so its
+  /// name and amount stay whole.
+  Widget _card(Entry e, double scale) {
     final (icon, mark) = entryMark(ledger, e);
     final tone = entryTone(e);
     final currency = ledger.account(e.account).currency;
-    final amount = entrySpoken(
+    // Shown as every list shows it (−200, dots while hidden); the words
+    // (支出 200 元, 金額已隱藏) are only read out (UX-01).
+    final amount = ledger.orDots(entryAmount(e, currency: currency));
+    final spoken = entrySpoken(
       e,
       currency: currency,
       hidden: ledger.amounts.hidden,
     );
     return SizedBox(
-      width: 84,
+      width: 84 * scale,
       child: ColorCard(
         color: mark,
         radius: Radii.large,
         amount: 0.16,
-        label: '${e.title}，$amount',
+        label: '${e.title}，$spoken',
         onTap: () => onTap(e),
         padding: const EdgeInsets.fromLTRB(
           Space.s2,

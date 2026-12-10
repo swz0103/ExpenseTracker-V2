@@ -57,7 +57,13 @@ final class DemoBackupManager implements KeepsNoFiles {
   bool get hasPassword => _password;
 
   @override
-  Future<void> setPassword(String next) async => _password = true;
+  final KeysChanged keysChanged = KeysChanged();
+
+  @override
+  Future<void> setPassword(String next) async {
+    _password = true;
+    keysChanged.changed();
+  }
 
   @override
   Future<void> changePassword(String current, String next) async {}
@@ -86,6 +92,9 @@ final class DemoBackupManager implements KeepsNoFiles {
 
   @override
   DateTime? get exportedAt => null;
+
+  @override
+  Future<({int count, int bytes})?> ownBackups() async => null;
 
   @override
   bool get passwordBelowRule => false;

@@ -13,8 +13,13 @@ import 'package:expense_tracker/src/app/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:expense_tracker/src/core/widgets/swipe_actions.dart';
+import 'package:design/page_header.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// [title] as the header of the page open.
+Finder titled(String title) =>
+    find.descendant(of: find.byType(PageHeader), matching: find.text(title));
 
 void main() {
   // Lay pages out with the app's own font, so widths match a phone.
@@ -242,16 +247,46 @@ void main() {
     return ledger;
   }
 
+  testWidgets('UX-08: a tab, and 設定 on 更多, open a page of their own '
+      'name', (tester) async {
+    await show(tester);
+    for (final tab in ['紀錄', '帳戶']) {
+      await tester.tap(find.byKey(Keys.tab(tab)));
+      await tester.pumpAndSettle();
+      expect(titled(tab), findsOneWidget, reason: tab);
+    }
+    await tester.tap(find.byKey(Keys.tab('更多')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Keys.tool('設定')));
+    await tester.pumpAndSettle();
+    expect(find.text('設定與資料'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.header == true,
+      ),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.header == true,
+        ),
+        matching: find.text('設定'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('every place opens', (tester) async {
     await show(tester);
     expect(find.text('總覽'), findsWidgets);
     expect(find.text('17,519'), findsOneWidget);
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
-    expect(find.text('收支紀錄'), findsOneWidget);
+    expect(titled('紀錄'), findsOneWidget);
     await tester.tap(find.byKey(Keys.tab('帳戶')));
     await tester.pumpAndSettle();
-    expect(find.text('我的帳戶'), findsOneWidget);
+    expect(titled('帳戶'), findsOneWidget);
     // A card behind slides to the front first; a tap on it then opens it.
     await tester.tap(find.text('日常銀行'));
     await tester.pumpAndSettle();
@@ -407,7 +442,7 @@ void main() {
     await tester.drag(find.text('週末點心'), const Offset(-200, 0));
     await tester.pumpAndSettle();
     // So does a tap anywhere else.
-    await tester.tap(find.text('收支紀錄'));
+    await tester.tap(find.byType(PageHeader));
     await tester.pumpAndSettle();
     expect(find.text('編輯'), findsNothing);
     await tester.drag(find.text('週末點心'), const Offset(-200, 0));

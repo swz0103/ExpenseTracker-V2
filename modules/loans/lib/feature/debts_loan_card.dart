@@ -80,6 +80,27 @@ class DebtLoanCard extends StatelessWidget {
     final color = nameColor(loan.name);
     final ink = deepOf(color);
     final owed = shown.money(debts.owedOn(loan.id));
+    // With large text what is left goes under the name: beside it, it
+    // leaves 原借 400,000 no room on a small phone (review 128).
+    final whole = largeText(context);
+    final left = Column(
+      crossAxisAlignment: whole
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      children: [
+        Text(
+          LoansWords.left,
+          style: TextStyle(fontSize: TextSize.caption, color: ink),
+        ),
+        Text(
+          owed,
+          style: const TextStyle(
+            fontSize: TextSize.heading,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
     return ColorCard(
       color: color,
       onTap: onTap,
@@ -108,10 +129,8 @@ class DebtLoanCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                WholeText(
                   loan.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: TextSize.title,
                     fontWeight: FontWeight.w800,
@@ -123,25 +142,11 @@ class DebtLoanCard extends StatelessWidget {
                     LoansWords.borrowed(shown.money(principal)),
                     style: TextStyle(fontSize: TextSize.small, color: ink),
                   ),
+                if (whole) ...[const SizedBox(height: Space.s2), left],
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                LoansWords.left,
-                style: TextStyle(fontSize: TextSize.caption, color: ink),
-              ),
-              Text(
-                owed,
-                style: const TextStyle(
-                  fontSize: TextSize.heading,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
+          if (!whole) left,
         ],
       ),
     );

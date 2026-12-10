@@ -6,6 +6,7 @@ import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'backup_settings.dart';
 import 'backup_rules.dart';
+import 'phone_backup.dart' show BackupFacts, markOfFile;
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
@@ -31,8 +32,15 @@ final class Outbox {
     required this._revision,
     required this._ledger,
     this._schedule,
+    this._facts,
     DateTime Function()? clock,
   }) : _clock = clock ?? AppClock.now;
+
+  /// How the backup written tells the revision it holds: handed over as
+  /// that, a change kept while it was written is never taken for a copy
+  /// that does not read back (review 119). None: the revision asked
+  /// before it was written.
+  final BackupFacts? _facts;
 
   /// The ledger's directory.
   final Directory directory;
@@ -126,12 +134,16 @@ final class Outbox {
         ? await _write(_folder, withPhotos: false)
         : null;
     final at = _clock();
+    final mark = await markOfFile(_facts, file, step: ErrorSteps.outboxFile);
     await _save(_ready, {
       'v': _version,
       'file': file.uri.pathSegments.last,
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
-      'revision': revision,
+      'revision': mark?.revision ?? revision,
+      // The history of the book it holds (WP4-B3): the job marks it so on
+      // Drive, and keeps each lineage's newest there.
+      'lineage': ?mark?.lineage,
       'ledger': _ledger,
       'mark': BackupRules.markOf(_ledger),
       'at': at.toUtc().millisecondsSinceEpoch,
@@ -152,8 +164,10 @@ final class Outbox {
   }
 
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
-  /// ([BackupRules.handover]).
-  static const _version = 2;
+  /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
+  /// (COR-06) in place of a count; from 4 on, how many lineages keep
+  /// theirs, and the lineage of the backup waiting (WP4-B3).
+  static const _version = 4;
 
   /// Writes [ready] again with this version's plan, taken for the time
   /// its backup was written.
@@ -244,8 +258,12 @@ final class Outbox {
     );
   }
 
-  static bool _newer(DateTime at, DateTime? than) =>
-      than == null || at.isAfter(than);
+  /// Whether a delivery noted at [at] is newer than the one noted
+  /// [than]. One noted after now was noted by a clock set wrong (COR-02):
+  /// taken, it would hold the next backups until that time, so the
+  /// app's own note stands and the next backup puts it right.
+  bool _newer(DateTime at, DateTime? than) =>
+      !at.isAfter(_clock()) && (than == null || at.isAfter(than));
 
   static Map<String, Object?>? _read(File file) {
     if (!file.existsSync()) return null;
@@ -312,5 +330,7 @@ final class DeliveryFailed implements AppFault {
   String get step => '${ErrorSteps.backgroundBackup} ${place.label}';
 
   @override
+  // Exception to error data: the code is held to [_code], a type's name
+  // or the job's own words.
   String toString() => 'DeliveryFailed(${place.name} $code)';
 }

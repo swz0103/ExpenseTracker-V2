@@ -27,6 +27,8 @@ final class RecordRefused extends LedgerProblem {
   RecordIssue get first => issues.first;
 
   @override
+  // Exception to error data: each issue says its type alone
+  // (RecordIssue.toString).
   String toString() => 'RecordRefused(${issues.join(', ')})';
 }
 
@@ -66,6 +68,8 @@ final class GoneForGood extends LedgerProblem {
   final LedgerProblem? also;
 
   @override
+  // Exception to error data: a count and an app fault, whose own words
+  // the rule reads where it is declared.
   String toString() => 'GoneForGood($count${also == null ? '' : ', $also'})';
 }
 

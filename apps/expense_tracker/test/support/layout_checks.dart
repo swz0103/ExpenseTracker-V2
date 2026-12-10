@@ -1,3 +1,4 @@
+import 'package:design/components.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -11,7 +12,9 @@ import 'places.dart';
 /// large one (412 dp), with the text at 100%, 130% and 150%, and at
 /// Android's own 200% (AndroidTextScaler200), and in dark
 /// at 360 dp: nothing overflows, no words are drawn over other words, and
-/// none are shrunk to fit below six tenths of their size. Words
+/// none are shrunk to fit below six tenths of their size; and from
+/// 150% up, no word is cut short ([cutShort]); and no figure or date is
+/// broken across lines at any size ([wrapped]). Words
 /// running into each other, or a block too small for what it holds, is
 /// how a page breaks on a real phone though it looked right at one size.
 ///
@@ -40,6 +43,7 @@ void layoutTests(
         'nothing overflows and no words overlap', (tester) async {
       Shade.dark = dark;
       addTearDown(() => Shade.dark = false);
+      final semantics = tester.ensureSemantics();
       final faults = <String>[];
       for (final place in at ?? allPlaces) {
         final name = place.name;
@@ -63,56 +67,87 @@ void layoutTests(
         for (final words in cutOff(tester)) {
           faults.add('$name: 「$words」 cut off by a box too small for it');
         }
+        // With large text a name, a date or a button's word read as
+        // 「飲…」 is a guess: the person who needs the text large reads
+        // by the words (A11Y-01).
+        if (text >= 1.5) {
+          for (final words in cutShort(tester)) {
+            faults.add('$name: 「$words」 cut short with an ellipsis');
+          }
+        }
         for (final words in withoutAppFont(tester)) {
           faults.add('$name: 「$words」 not in the app\'s fonts');
         }
-        // Short words may wrap with large text; a figure never, as half
-        // of 52,000 on each line reads as two numbers.
+        // Short words may wrap with large text; a figure or a date never,
+        // as half of 52,000 on each line reads as two numbers.
         for (final words in wrapped(tester, figuresOnly: text >= 1.5)) {
           faults.add('$name: 「$words」 wraps onto a second line');
         }
       }
+      semantics.dispose();
       expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
 }
 
-/// Short words, such as a label or a figure, laid out on two lines or
-/// more: a word broken in the middle reads badly and makes its block
-/// taller than the ones beside it. Text meant to run on, a sentence of
-/// more than [short] characters, may wrap. With [figuresOnly], only a
-/// figure, such as −1,390 or 52.5%, counts.
+/// Short words, such as a label, laid out on two lines or more: a word
+/// broken in the middle reads badly and makes its block taller than the
+/// ones beside it. Text meant to run on, a sentence of more than [short]
+/// characters, may wrap. A figure with its sign and currency, such as
+/// −1,390, USD 1,250.00 or 52.5%, or a date, such as 2025/3/12, never
+/// may, wherever it stands, alone or in a sentence ([Unbroken]). With
+/// [figuresOnly], only those count.
 List<String> wrapped(
   WidgetTester tester, {
   int short = 12,
   bool figuresOnly = false,
 }) {
-  final figure = RegExp(r'^[+−\-]?[\d,]+(\.\d+)?%?$');
   final found = <String>[];
   for (final element in find.byType(RichText).evaluate()) {
     final route = ModalRoute.of(element);
     if (route != null && !route.isCurrent) continue;
     final box = element.renderObject;
     if (box is! RenderParagraph || !box.hasSize || !box.attached) continue;
-    final words = box.text.toPlainText().trim();
-    if (words.isEmpty || words.contains('\n') || words.length > short) {
+    final plain = box.text.toPlainText();
+    final words = plain.trim();
+    if (words.isEmpty) continue;
+    for (final run in Unbroken.runs(plain)) {
+      if (linesOf(box, run) > 1) {
+        found.add('${run.textInside(plain)} in $words');
+      }
+    }
+    if (figuresOnly || words.contains('\n') || words.length > short) {
       continue;
     }
-    if (figuresOnly && !figure.hasMatch(words)) continue;
-    final boxes = box.getBoxesForSelection(
-      TextSelection(baseOffset: 0, extentOffset: box.text.toPlainText().length),
-    )..sort((a, b) => a.top.compareTo(b.top));
-    // Runs in two fonts sit at slightly different heights on one line;
-    // a run wholly below the lines before it starts another.
-    var lines = 0;
-    var floor = double.negativeInfinity;
-    for (final b in boxes) {
-      if (b.top >= floor - 1) lines++;
-      if (b.bottom > floor) floor = b.bottom;
+    if (linesOf(box, TextRange(start: 0, end: plain.length)) > 1) {
+      found.add(words);
     }
-    if (lines > 1) found.add(words);
   }
   return found;
+}
+
+/// The lines [range] of [box] is drawn on, told apart by where each
+/// character's middle sits: with the app's fonts the glyph box of a line
+/// is taller than the line, so each overlaps the next and their tops
+/// alone cannot tell the lines apart (review 128); runs in two fonts on
+/// one line sit a few pixels apart, less than half a line.
+int linesOf(RenderParagraph box, TextRange range) {
+  final middles = <double>[];
+  for (var i = range.start; i < range.end; i++) {
+    for (final b in box.getBoxesForSelection(
+      TextSelection(baseOffset: i, extentOffset: i + 1),
+    )) {
+      middles.add((b.top + b.bottom) / 2);
+    }
+  }
+  if (middles.isEmpty) return 0;
+  middles.sort();
+  final half = box.preferredLineHeight / 2;
+  var lines = 1;
+  for (var i = 1; i < middles.length; i++) {
+    if (middles[i] - middles[i - 1] > half) lines++;
+  }
+  return lines;
 }
 
 /// Words in a box less tall than they are, such as a fixed-height
@@ -223,6 +258,32 @@ List<(String, String)> overlapping(
         found.add((runs[i].$1, runs[j].$1));
       }
     }
+  }
+  return found;
+}
+
+/// Words cut short on screen, with an ellipsis, at their line limit, or
+/// clipped or faded on a line that does not wrap: with large text a
+/// name, a date, a figure, a button's word or a page's title read as
+/// 「飲…」 or 12,5 is a guess (A11Y-01).
+List<String> cutShort(WidgetTester tester) {
+  final found = <String>[];
+  for (final element in find.byType(RichText).evaluate()) {
+    final route = ModalRoute.of(element);
+    if (route != null && !route.isCurrent) continue;
+    final box = element.renderObject;
+    if (box is! RenderParagraph || !box.hasSize || !box.attached) continue;
+    final words = box.text.toPlainText().trim();
+    if (words.isEmpty) continue;
+    final limited =
+        box.overflow != TextOverflow.visible && box.didExceedMaxLines;
+    // Laid out on one line as wide as it is, then cut by its box: the
+    // paragraph never knows it ran past.
+    final clipped =
+        !box.softWrap &&
+        box.overflow != TextOverflow.visible &&
+        box.size.width + 0.5 < box.getMaxIntrinsicWidth(double.infinity);
+    if (limited || clipped) found.add(words);
   }
   return found;
 }

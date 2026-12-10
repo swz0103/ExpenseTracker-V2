@@ -386,6 +386,19 @@ class _TradeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = detail;
+    // With large text the title and its day take more lines, not 「買…」,
+    // and the amount goes under them: beside them it leaves a day such
+    // as 2025/3/12 or a count such as 100 股 no room (review 128).
+    final whole = largeText(context);
+    final figure = Text(
+      amount,
+      semanticsLabel: spoken,
+      style: TextStyle(
+        fontSize: TextSize.title,
+        fontWeight: FontWeight.w800,
+        color: amountColor,
+      ),
+    );
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -410,38 +423,32 @@ class _TradeRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    TextSpan(
-                      text: title,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                      children: [
-                        if (when.isNotEmpty)
-                          TextSpan(
-                            text: '  $when',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w400,
-                              color: AppColors.muted,
+                  KeepFigures(
+                    child: Text.rich(
+                      maxLines: whole ? null : 1,
+                      overflow: whole ? null : TextOverflow.ellipsis,
+                      TextSpan(
+                        text: title,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        children: [
+                          if (when.isNotEmpty)
+                            TextSpan(
+                              text: '  $when',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w400,
+                                color: AppColors.muted,
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   if (line != null) OneLine(line, style: mutedSmall),
+                  if (whole) figure,
                 ],
               ),
             ),
-            const SizedBox(width: Space.s2),
-            Text(
-              amount,
-              semanticsLabel: spoken,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w800,
-                color: amountColor,
-              ),
-            ),
+            if (!whole) ...[const SizedBox(width: Space.s2), figure],
           ],
         ),
       ),
@@ -486,7 +493,7 @@ class _SoldOut extends StatelessWidget {
           ),
           Text(
             book.orDots(signed(made)),
-            semanticsLabel: book.spoken(made),
+            semanticsLabel: book.spoken(made, sense: AmountSense.gain),
             style: TextStyle(
               fontSize: TextSize.big,
               fontWeight: FontWeight.w800,

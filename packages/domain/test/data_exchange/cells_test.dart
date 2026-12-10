@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/money/amount_parser.dart';
 import 'package:domain/data_exchange.dart';
@@ -114,6 +116,104 @@ void main() {
     // Each once, where first written (review 88, R88-6).
     expect(cell.read('旅行、家用、旅行'), ['旅行', '家用']);
     expect(cell.read('旅行 旅行'), ['旅行']);
+  });
+
+  group('tags holding 、 or ; (COR-05)', () {
+    const cell = TagsCell();
+    test('read back as written, each whole', () {
+      for (final tags in [
+        ['早;午'],
+        ['台北、高雄', '出差'],
+        ['a；b', 'c'],
+        ['出差 台北;家用'],
+        [r'C:\\x、y', r'z\'],
+        ['家用', '早餐'],
+        ['出差 台北'],
+        [r'a\b'],
+      ]) {
+        expect(cell.read(cell.write(tags)), tags, reason: '$tags');
+      }
+    });
+    test('written as before when nothing needs it', () {
+      expect(cell.write(['家用', r'a\b']), r'家用、a\b');
+      expect(cell.write(['台北、高雄', '出差']), r'台北\、高雄、出差');
+    });
+  });
+
+  group('categories holding ; or ； (COR-04)', () {
+    const cell = CategoryCell();
+    List<(String, int)>? partsOf(CategoryRead read) =>
+        read is SplitCategory ? read.parts : null;
+    String? nameOf(CategoryRead read) => read is OneCategory ? read.name : null;
+    test('a split reads back as written', () {
+      for (final parts in [
+        [('外食；聚餐', 200), ('飲食', 100)],
+        [('a;b', 1), ('c；d;e', 2), (r'f\', 3)],
+        [('飲食', 200), ('居家', 100)],
+        [(r'x\;y', 5), ('z', 6)],
+      ]) {
+        expect(
+          partsOf(cell.read(cell.write('', parts, 'TWD'), 'TWD')),
+          parts,
+          reason: '$parts',
+        );
+      }
+    });
+    test('one category reads back as written', () {
+      for (final name in ['外食；聚餐', '飲食=200;居家=100', r'a\;b', 'A=B', '飲食']) {
+        expect(
+          nameOf(cell.read(cell.write(name, const [], 'TWD'), 'TWD')),
+          name,
+          reason: name,
+        );
+      }
+      expect(cell.write('外食；聚餐', const [], 'TWD'), '外食；聚餐');
+    });
+    test(
+      'a file of before, a name with ； in a split, is read as the split',
+      () {
+        expect(partsOf(cell.read('外食；聚餐=200;飲食=100', 'TWD')), [
+          ('外食；聚餐', 200),
+          ('飲食', 100),
+        ]);
+      },
+    );
+    test('any names of separators, \\, = and spaces read back', () {
+      final random = Random(4);
+      const letters = ['a', '食', ';', '；', '、', r'\', '=', '1', ' ', ','];
+      String name() {
+        final n = StringBuffer();
+        for (var i = random.nextInt(6); i >= 0; i--) {
+          n.write(letters[random.nextInt(letters.length)]);
+        }
+        final trimmed = n.toString().trim();
+        return trimmed.isEmpty ? 'x' : trimmed;
+      }
+
+      const tags = TagsCell();
+      for (var round = 0; round < 2000; round++) {
+        final names = [for (var i = random.nextInt(3); i >= 0; i--) name()];
+        final one = names.first;
+        expect(nameOf(cell.read(cell.write(one, const [], 'TWD'), 'TWD')), one);
+        expect(
+          nameOf(
+            cell.read(cell.write(one, const [], 'TWD'), 'TWD', split: false),
+          ),
+          one,
+        );
+        final parts = [
+          for (final (i, n) in names.indexed) (n, 100 + i),
+          ('z', 7),
+        ];
+        expect(
+          partsOf(cell.read(cell.write('', parts, 'TWD'), 'TWD')),
+          parts,
+          reason: '$parts',
+        );
+        final unique = names.toSet().toList();
+        expect(tags.read(tags.write(unique)), unique, reason: '$unique');
+      }
+    });
   });
 
   group('categories', () {

@@ -111,7 +111,7 @@ internal class DriveUploader(
                 }
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-                val body = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+                val body = stream?.use { body(it) } ?: ""
                 if (status == 401 && attempt == 0) {
                     token = null
                     Tasks.await(
@@ -160,13 +160,14 @@ internal class DriveUploader(
     }
 
     /**
-     * Uploads [file] into the folder marked as a backup of [ledger], then
-     * moves that ledger's backups beyond the newest [BackupPlan.Handed.keep] to
-     * the Drive trash; pruning is best effort. An upload cut short is kept
+     * Uploads [file] into the folder marked as a backup of [ledger] and of
+     * the book's history [lineage] (WP4-B3), then moves that ledger's
+     * backups beyond those the plan keeps ([BackupPlan.beyond]) to the
+     * Drive trash; pruning is best effort. An upload cut short is kept
      * in [sessions] and goes on from where Drive says it stopped the next
      * time the same file is uploaded, rather than from the start (AND-05).
      */
-    fun upload(file: File, ledger: String, sessions: UploadSession.Store) {
+    fun upload(file: File, ledger: String, lineage: String?, sessions: UploadSession.Store) {
         val parent = folder()
         val size = file.length()
         var location: String? = null
@@ -200,7 +201,7 @@ internal class DriveUploader(
             }
         }
         if (stopped()) throw BackgroundWork.Stopped()
-        val target = location ?: start(file, ledger, parent).also {
+        val target = location ?: start(file, ledger, lineage, parent).also {
             sessions.write(UploadSession(it, file.name, size))
         }
         // In parts, each a request of its own, so a run WorkManager stops
@@ -229,7 +230,9 @@ internal class DriveUploader(
     }
 
     /** Asks Drive for an upload address of [file] into [parent]. */
-    private fun start(file: File, ledger: String, parent: String): String {
+    private fun start(file: File, ledger: String, lineage: String?, parent: String): String {
+        val marks = JSONObject().put("ledger", ledger)
+        if (lineage != null) marks.put(LINEAGE, lineage)
         val start = send(
             "POST",
             "$UPLOAD?uploadType=resumable&fields=id",
@@ -242,7 +245,7 @@ internal class DriveUploader(
                 .put("name", file.name)
                 .put("parents", JSONArray().put(parent))
                 .put("mimeType", "application/octet-stream")
-                .put("appProperties", JSONObject().put("ledger", ledger))
+                .put("appProperties", marks)
                 .toString(),
         )
         val location = start.location ?: throw Refused(0, "no upload address")
@@ -254,17 +257,32 @@ internal class DriveUploader(
     private fun prune(parent: String, ledger: String) {
         val query = "'${quote(parent)}' in parents and trashed=false and " +
             "appProperties has { key='ledger' and value='${quote(ledger)}' }"
-        val listed = send(
-            "GET",
-            "$API?q=${encode(query)}&fields=${encode("files(id,name,modifiedTime)")}" +
-                "&orderBy=${encode("modifiedTime desc")}&pageSize=100&spaces=drive",
-        )
-        val files = JSONObject(listed.body).optJSONArray("files") ?: JSONArray()
-        val ours = (0 until files.length())
-            .map { files.getJSONObject(it) }
+        // Every page, as the app reads them (review 119).
+        val all = BackupPlan.allPages(MOST_PAGES) { token ->
+            val listed = send(
+                "GET",
+                "$API?q=${encode(query)}&fields=${encode("nextPageToken,files(id,name,modifiedTime,appProperties)")}" +
+                    "&orderBy=${encode("modifiedTime desc")}&pageSize=100&spaces=drive" +
+                    (token?.let { "&pageToken=${encode(it)}" } ?: ""),
+            )
+            val answer = JSONObject(listed.body)
+            val files = answer.optJSONArray("files") ?: JSONArray()
+            (0 until files.length()).map { files.getJSONObject(it) } to
+                answer.optString("nextPageToken")
+        }
+        // Told apart by Drive's own clock, never the phone's (COR-02); each
+        // lineage on its own (WP4-B3).
+        val ours = all
             .filter { it.optString("name").endsWith(plan.suffix) }
-            .sortedByDescending { it.optString("modifiedTime") }
-        for (old in ours.drop(plan.keep)) {
+            .map {
+                BackupPlan.Kept(
+                    it,
+                    0,
+                    BackupPlan.driveTime(it.optString("modifiedTime")) ?: 0L,
+                    it.optJSONObject("appProperties")?.optString(LINEAGE)?.ifEmpty { null },
+                )
+            }
+        for (old in BackupPlan.beyond(ours, plan)) {
             try {
                 send(
                     "PATCH",
@@ -279,6 +297,22 @@ internal class DriveUploader(
     }
 
     internal companion object {
+        /** The most pages of a ledger's backups read before pruning, as the app reads (`DriveBackup._mostPages`). */
+        private const val MOST_PAGES = 50
+
+        /** The property a backup's lineage is marked with (`DriveBackup.lineageProperty`). */
+        private const val LINEAGE = "lineage"
+
+        /**
+         * The most of an answer read: Drive's answers here are a folder's
+         * id, a page of backups' names or an error's few lines (SEC-05).
+         */
+        const val MAX_ANSWER = 1024 * 1024
+
+        /** Drive's answer [input] as text, at most [MAX_ANSWER] bytes. */
+        fun body(input: java.io.InputStream): String =
+            CappedCopy.answer(input, MAX_ANSWER).toString(Charsets.UTF_8)
+
         /** Whether [location] is Google's own upload address, over HTTPS. */
         fun isGoogleUpload(location: String): Boolean {
             val uri = try {

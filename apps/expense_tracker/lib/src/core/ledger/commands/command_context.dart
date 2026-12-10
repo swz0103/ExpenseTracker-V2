@@ -1,7 +1,9 @@
+import 'package:core/constants/retention.dart' show trashRetention;
 import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import '../cache/topic.dart';
 import '../persistence/write_batch.dart';
+import '../models/models.dart' show TrashStamp;
 import 'command_exceptions.dart';
 
 /// What every command needs of the ledger it changes (Core J2EE Patterns:
@@ -10,6 +12,14 @@ import 'command_exceptions.dart';
 abstract interface class CommandContext {
   /// Today, as a UTC midnight.
   DateTime get today;
+
+  /// The stamp of an entry deleted now, by the trash's count of time
+  /// (`TrashClock`, COR-03).
+  TrashStamp stampTrash();
+
+  /// Whether the trash lets go of an entry stamped [since]: once
+  /// [trashRetention] passed for real since.
+  bool trashLetsGo(TrashStamp? since);
 
   /// The last change refused, for the screens to report.
   ValueNotifier<LedgerProblem?> get problem;

@@ -108,9 +108,12 @@ void main() {
       'updateLaterUntil', 'updateSkipped', 'vibration', 'widgetFigures',
       'widgetShown',
     };
+    // Kept since 0.22: the overview's backup reminder closed (UX-02),
+    // 隱藏金額 (SEC-03), and its first steps closed (UX-12).
+    const since = {'backupNudgeClosed', 'amountsHidden', 'startStepsClosed'};
     final keys = [for (final part in SavedChoices.parts) ...part.every];
-    expect(keys.toSet(), former);
-    expect(keys, hasLength(former.length));
+    expect(keys.toSet(), {...former, ...since});
+    expect(keys, hasLength(former.length + since.length));
     final names = [for (final part in SavedChoices.parts) part.name];
     expect(names.toSet(), hasLength(names.length));
     // The 0.22 private keys are private in their parts still.
@@ -717,9 +720,16 @@ void main() {
             opened.updates.update(updateChecks: !opened.updates.updateChecks),
       );
       await opened.saved;
-      expect(await everyKept(), expected, reason: 'written, seed $seed');
+      // Written again, a part also keeps what it has kept since 0.22.
+      final written = {
+        ...expected,
+        'backupNudgeClosed': false,
+        'amountsHidden': false,
+        'startStepsClosed': false,
+      };
+      expect(await everyKept(), written, reason: 'written, seed $seed');
       final again = await open();
-      expect(await everyKept(), expected, reason: 'again, seed $seed');
+      expect(await everyKept(), written, reason: 'again, seed $seed');
       expect(again.reminders.noticeSalt.value, privateKept['noticeSalt']);
       expect(again.backup.phoneFolderId, privateKept['phoneFolderId']);
     }

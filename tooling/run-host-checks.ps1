@@ -128,9 +128,15 @@ foreach ($check in $selected) {
             # host too busy to judge they fail under CI, saying so, and are
             # skipped loudly elsewhere (test/support/held.dart).
             $timingArguments = @('test', '--reporter', 'expanded', '--tags', 'timing', '--concurrency=1')
-            # Shown as it runs, and kept to look for INCONCLUSIVE after.
+            # Shown as it runs, and kept to look for INCONCLUSIVE after;
+            # written to build/timing.txt, passed or not, so the figures
+            # of a gate over its limit, or passed on its second run
+            # (dart_test.yaml), are kept with the CI run (audit TST-01).
             $timingOutput = @(& $driver @timingArguments | ForEach-Object { Write-Host $_; "$_" })
-            if ($LASTEXITCODE -ne 0) {
+            $timingExit = $LASTEXITCODE
+            New-Item -ItemType Directory -Force 'build' | Out-Null
+            $timingOutput | Set-Content -Encoding utf8 'build/timing.txt'
+            if ($timingExit -ne 0) {
                 throw "$driver $($timingArguments -join ' ') failed with exit code $LASTEXITCODE."
             }
             if (@($timingOutput | Where-Object { $_ -match 'INCONCLUSIVE' }).Count -gt 0) {

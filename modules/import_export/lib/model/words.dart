@@ -12,9 +12,10 @@ import 'package:domain/data_exchange.dart'
         earliestImportYear,
         homeAmountColumn;
 import 'package:ledger_entries/model.dart'
-    show AccountKind, Entry, maxDaysAhead;
-import 'package:shell/setting_topic.dart';
+    show AccountKind, Entry, homeCode, maxDaysAhead;
+import 'package:design/setting_topic.dart';
 
+import '../calc/import.dart' show LineExample, joinAddedAnswer;
 import '../calc/import_lines.dart' show UntypedReading;
 
 // The import and export module's words (B9): what 掃發票 says, the words
@@ -155,6 +156,18 @@ String importCurrencyWords(
   required String read,
 }) => '帳戶「$account」是${currencyName(kept)}，這一行的金額是${currencyName(read)}';
 
+/// A line of a file writing currencies' codes whose amount names none,
+/// so is in NT\$ (IMP-02), for the [account] kept in [kept] (review
+/// 123, R123-3): never read as [kept]. Of the amount a transfer's
+/// receiving end got when [received] (review 125, R125-6).
+String importUncodedWords(
+  String account, {
+  required String kept,
+  bool received = false,
+}) =>
+    '帳戶「$account」是${currencyName(kept)}，這一行的${received ? '轉入' : ''}${Words.amount}沒寫幣別，'
+    '這個檔案裡沒寫幣別的金額是新台幣；若是${currencyName(kept)}，請在金額前寫 $kept';
+
 /// A refund line with no spending it can give back: none named or found
 /// with that much left.
 const importNoOriginalWords = '找不到可以退款的原支出';
@@ -271,7 +284,9 @@ String importFileTooLargeWords(int maxBytes) =>
     '這個檔案超過 ${maxBytes ~/ (1024 * 1024)} MB，太大了，不能匯入';
 
 /// What 匯入 says it reads, under its example: e-invoices.
-const importInvoicesHint = '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複';
+const importInvoicesHint =
+    '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複。'
+    '紙本發票的 QR Code 請在「記一筆」按「掃發票」';
 
 /// What 匯入 says it reads, under its example: a CSV.
 const importCsvHint = '本 App 匯出的 CSV 可以完整匯回；沒有的帳戶與分類會自動新增';
@@ -370,6 +385,133 @@ String importUntypedWaitingWords(int lines) => '$lines 行，先回答下面的�
 /// the other answer (review 110, R110-6).
 const importUntypedCautionWords = '這個檔案大多是負數，正數可能是收入';
 
+/// A line of a file, or an entry of the book, as a question about an
+/// account shows it (review 121, R121-2): its day, amount and what.
+String importLineExampleWords(LineExample line) =>
+    [line.day, line.amount, line.what].where((w) => w.isNotEmpty).join(' ');
+
+/// What the preview asks of a name of the file that is more than one
+/// account of the book (COR-01): the [name], how many [lines] name it,
+/// the first of them ([examples]) and how many accounts it may be
+/// ([among]); of one of [several] accounts of the name the file has and
+/// the book has not by their ids (review 118, R118-2), that one, told by
+/// its lines (review 121, R121-2). Of one account of the book, it is
+/// archived (R121-7). Of an account found by the id the file gives it,
+/// or by where the lines the book holds of it are booked when [learned],
+/// the book's of another name, [renamed], or [archived] (review 123,
+/// R123-1, R123-4): what was found said, never that it is the same
+/// account, which an id alike does not make it (review 125, R125-7);
+/// that it was found for another account of the file too when [shared]
+/// (review 129, R129-1, R129-2), which may have no question of its own
+/// (review 131, R131-4); found by those lines, of none of these, that
+/// they are in more than one account. Each asks which one, the one found
+/// first (R131-4: never a yes or no over several answers). Read before,
+/// the lines the book holds of it in no account of its name and
+/// [currency] (null: NT\$) when [lost] (R129-5), its currency said and
+/// both causes: renamed, or booked by an earlier version in another
+/// currency (R131-4).
+String importAccountQuestionWords(
+  String name,
+  int lines,
+  int among, {
+  bool several = false,
+  List<LineExample> examples = const [],
+  String? renamed,
+  bool archived = false,
+  bool learned = false,
+  bool shared = false,
+  bool lost = false,
+  String? currency,
+}) {
+  final like = examples.isEmpty
+      ? ''
+      : '，例如 ${examples.map(importLineExampleWords).join('；')}';
+  if (lost) {
+    final kept = currencyName(currency ?? homeCode);
+    return '檔案裡的「$name」（$lines 行$like）先前匯入過，'
+        '帳本裡卻沒有同名的$kept帳戶（可能改了名稱，或舊版把那幾行記到了'
+        '其他幣別的帳戶），要記到哪一個，還是新增一個？';
+  }
+  if (learned && renamed == null && !archived && !shared) {
+    return '檔案裡的「$name」（$lines 行$like）先前匯入的幾行記在帳本的'
+        '不只一個帳戶，要記到哪一個？';
+  }
+  if (renamed != null || archived || shared) {
+    final found = learned ? '先前匯入的幾行記在' : '的帳戶編號對到';
+    final what = [
+      if (archived) '已封存',
+      if (renamed != null) '名稱不同',
+      if (shared) '檔案裡另一個帳戶也對到它',
+    ];
+    final asked =
+        '檔案裡的「$name」（$lines 行$like）$found帳本的'
+        '「${renamed ?? name}」（${what.join('、')}），要記到哪一個？'
+        '（它列第一）';
+    // Exception to sentence ends: the second sentence after [asked].
+    return shared ? '$asked那個帳戶的行可能都已在帳本裡，所以不一定另有一題。' : asked;
+  }
+  if (several) return '檔案裡有不只一個「$name」帳戶。其中一個（$lines 行$like）要記到哪一個？';
+  return among == 1
+      ? '檔案裡的「$name」（$lines 行$like）在帳本裡只有一個已封存的同名帳戶，要記到它，還是新增一個？'
+      : '檔案裡的「$name」（$lines 行$like）在帳本裡有 $among 個同名帳戶，要記到哪一個？';
+}
+
+/// The offer to add an account of [name] for such a name, in place of
+/// one of the book's (review 118, R118-2); the offer to put the lines in
+/// the one this import adds of the name already when [joins] (review
+/// 123, R123-6), an answer of its own ([joinAddedAnswer]).
+String importAccountAddWords(String name, {bool joins = false}) =>
+    joins ? '記到這次新增的「$name」帳戶' : '新增一個「$name」帳戶';
+
+/// Why a transfer is left out whose two ends were found the one account
+/// [name] (review 118, R118-2): two of the file's accounts were said to
+/// be one of the book's, or a line moves money into its own account.
+String importSameAccountWords(String name) =>
+    '轉出與轉入都是「$name」這個帳戶，這筆轉帳沒有匯入；同名帳戶請選不同的帳戶';
+
+/// One account offered for such a name: its [name], the [currency] it is
+/// kept in, whether [archived], where another is all these too, its
+/// [place] among the book's accounts of the name, and [about] it: its
+/// latest entry, or that this import adds it (review 121, R121-2).
+String importAccountChoiceWords(
+  String name,
+  String currency, {
+  required bool archived,
+  int? place,
+  String? about,
+}) => [
+  name,
+  currencyName(currency),
+  if (archived) '已封存',
+  if (place != null) '第 $place 個',
+  ?about,
+].join('・');
+
+/// What an account offered is told by: its [latest] entry in the book,
+/// or that it has none.
+String importAccountLatestWords(LineExample? latest) =>
+    latest == null ? '還沒有紀錄' : '最近一筆 ${importLineExampleWords(latest)}';
+
+/// What an account offered that this import adds is told by: its [first]
+/// line in the file.
+String importAccountAddingWords(LineExample? first) =>
+    first == null ? '這次新增' : '這次新增，例如 ${importLineExampleWords(first)}';
+
+/// What was chosen for such a name, told by the first of its lines
+/// ([examples]) where the file has more than one of it, and the offer to
+/// choose again.
+String importAccountChosenWords(
+  String name,
+  String account, {
+  List<LineExample> examples = const [],
+}) => examples.isEmpty
+    ? '檔案裡的「$name」記到：$account'
+    : '檔案裡的「$name」（例如 ${importLineExampleWords(examples.first)}）記到：$account';
+const importAccountAgainWords = '重選';
+
+/// The import's button while such a name waits: why.
+const importAccountFirstWords = '先選同名帳戶要記到哪一個，才能匯入';
+
 /// What the error log names a failure to read an import file by.
 const importReadingWhatWords = '讀取匯入檔';
 
@@ -383,7 +525,7 @@ abstract final class ExportWords {
   static const csvFile = 'CSV 檔案';
   static const csvFileDetail = '別的 App 匯出的';
   static const invoices = '電子發票';
-  static const invoicesDetail = '掃載具或 QR';
+  static const invoicesDetail = '貼上載具或財政部 CSV';
 
   /// The name of an export's file, by what it holds: 「記帳本-2026-11.csv」.
   static String fileName(String what) => '${Words.fileNameStart}$what.csv';

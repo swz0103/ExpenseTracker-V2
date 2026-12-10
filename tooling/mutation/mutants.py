@@ -24,6 +24,11 @@ AREAS = {
  # What falls due, kept per change and day for the notifications and the
  # calendar (review 113, R113-4): kept no longer than the change and day.
  'reminders': flt('test/scenarios/reminders/shared_plan_property_test.dart'),
+ # The journal's core (TST-03, TST-11): what a write must balance and
+ # keep, the order it posts in, and the reads of what was posted.
+ 'kernel':  ('packages/kernel', 'dart test'),
+ # The postings' rules and calculations on that journal.
+ 'postings': ('packages/ledger/postings', 'dart test'),
 }
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
@@ -360,11 +365,11 @@ M('balance',BS,'EntryType.transfer => -(e.amount + e.fee),','EntryType.transfer 
 M('balance',BS,'change += e.arrived;','change += e.amount;')
 M('balance',BS,'EntryType.expense => -from.billed(e, at),','EntryType.expense => from.billed(e, at),')
 M('balance',BS,'EntryType.income => e.amount,','EntryType.income => -e.amount,')
-M('balance',BS,'e.to == id;\n      if (!from && !into) continue;','e.to == id;\n      if (!from) continue;')  # 05 transfer in
+M('balance',RB,'e.to == id;\n    if (!from && !into) continue;','e.to == id;\n    if (!from) continue;')  # 05 transfer in
 M('balance',BS,'if (change > 0) {','if (change >= 0) {')
 M('balance',BS,'outflow -= change;','outflow += change;')
-M('balance',BS,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((day.microsecondsSinceEpoch, share));')
-M('balance',BS,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
+M('balance',RB,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((day.microsecondsSinceEpoch, share));')
+M('balance',RB,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
 M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, until: day);','final worth = worthOf(a, until: day);')  # 10
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
 M('balance',BS,'if (_accounts.byId(id)?.kind == kind) total += owed;','total += owed;')  # 12
@@ -385,7 +390,7 @@ M('balance',RB,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','f
 M('balance',BS,"('flow', account, month.year, month.month, today),","('flow', account, month.year, month.month),")
 M('balance',BS,"        weeks,\n        _today(),\n      ), () => _weeklyChanges","        weeks,\n      ), () => _weeklyChanges")
 M('balance',BS,'owed -= worth;','owed += worth;')
-M('balance',BS,'if (cancelled.isNotEmpty) {','if (cancelled.isNotEmpty && false) {')
+M('balance',RB,'if (cancels.isNotEmpty) {','if (cancels.isNotEmpty && false) {')
 M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')
 
 # ---------------- report ----------------
@@ -606,6 +611,42 @@ M('amount',AM,"currency == _home ? r'NT$' : currency;","currency == _home ? curr
 M('amount',AM,"'$currency ${figuresIn(minor, currency)}';","'${figuresIn(minor, currency)}';")
 M('amount',AM,'_names[currency] ?? currency','_names[currency] ?? _home')
 M('amount',AM,"final text = figures(minor, scale, grouped: false);\n  final zeros","final text = figures(minor, scale, grouped: true);\n  final zeros")
+# ---------------- kernel: the journal (TST-03, TST-11) ----------------
+KJ = 'packages/kernel/lib/journal/journal.dart'
+KM = 'packages/kernel/lib/journal/memory_store.dart'
+KD = 'packages/kernel/lib/model/day.dart'
+KQ = 'packages/kernel/lib/model/quantity.dart'
+KB = 'packages/kernel/lib/read/book_reader.dart'
+M('kernel',KJ,'if (value != 0) throw _Abort(Unbalanced(row.id, key, value));','if (value > 0) throw _Abort(Unbalanced(row.id, key, value));')  # 01 unbalanced either way
+M('kernel',KJ,'if ((was ^ sum) & (line.amount ^ sum) < 0) {','if ((was ^ sum) & (line.amount ^ sum) > 0) {')  # 02 a sum past 64 bits
+M('kernel',KJ,'if (from == null || comparePositions(p, from!) < 0) from = p;','if (from == null || comparePositions(p, from!) > 0) from = p;')  # 03 the earliest place a batch touches
+M('kernel',KJ,'return byPlace != 0 ? byPlace : a.id.value.compareTo(b.id.value);','return byPlace != 0 ? byPlace : 0;')  # 04 same place: by id
+M('kernel',KD,'? a.date.ymd.compareTo(b.date.ymd)\n    : a.seq.compareTo(b.seq);','? a.date.ymd.compareTo(b.date.ymd)\n    : b.seq.compareTo(a.seq);')  # 05 the order kept within a day
+M('kernel',KQ,'bool keepable(BigInt quantity) => quantity.abs() <= maxQuantity;','bool keepable(BigInt quantity) => quantity.abs() < maxQuantity;')  # 06 the most a quantity holds
+M('kernel',KM,'if (comparePositions(_rows[id]!.position, from) >= 0) _rows[id]!,','if (comparePositions(_rows[id]!.position, from) > 0) _rows[id]!,')  # 07 followers from the place itself
+M('kernel',KM,'(from == null || p.date >= from) &&\n                (before == null ||','(from == null || p.date > from) &&\n                (before == null ||')  # 08 postings from a day
+M('kernel',KM,'(until == null || p.date <= until))','(until == null || p.date < until))')  # 09 day sums until a day
+M('kernel',KM,'if (last < lo || first > hi) continue;','if (last <= lo || first > hi) continue;')  # 10 a month ending on the first day
+M('kernel',KB,'if (account == null || !account.inNetWorth) continue;','if (account == null) continue;')  # 11 an account left out of net worth
+M('kernel',KB,'if (accounts[key]!.cls == AccountClass.asset) {','if (accounts[key]!.cls != AccountClass.asset) {')  # 12 assets and liabilities
+
+# ---------------- postings: rules and calculations (TST-11) ----------------
+PS = 'packages/ledger/postings/lib/calc/statement.dart'
+PA = 'packages/ledger/postings/lib/rules/amenders.dart'
+PC = 'packages/ledger/postings/lib/calc/conversion.dart'
+PL = 'packages/ledger/postings/lib/calc/lots.dart'
+M('postings',PS,'if (p.date <= asOf && p.amount > 0 && _isPayment(p, book)) {','if (p.date < asOf && p.amount > 0 && _isPayment(p, book)) {')  # 01 paid on the day asked
+M('postings',PS,'if (key.$1 == card) owed -= value.amount;','if (key.$1 == card) owed += value.amount;')  # 02 owed is what the card is below nothing
+M('postings',PS,'return due < 0 ? 0 : due;','return due;')  # 03 paid more than owed
+M('postings',PS,'from: Day.of(closed.date.addDays(1)))) {','from: closed)) {')  # 04 a payment on the close day is in the balance already
+M('postings',PS,'leg.amount < 0 &&\n          Tags.money','leg.amount > 0 &&\n          Tags.money')  # 05 money brought in from elsewhere
+M('postings',PS,'Tags.money.contains(book.accounts[leg.account]?.tag),','!Tags.money.contains(book.accounts[leg.account]?.tag),')  # 06 a refund is not a payment
+M('postings',PA,'line.amount > 0 &&\n          (a.context','line.amount >= 0 &&\n          (a.context')  # 07 the account the purchase is paid from
+M('postings',PA,'if (money.length != 1) {','if (money.length > 1) {')  # 08 exactly one such account
+M('postings',PC,'if (amount < 0) return Refused(Refusals.fxBadAmount, slot);','if (amount <= 0) return Refused(Refusals.fxBadAmount, slot);')  # 09 a worth of nothing is a worth
+M('postings',PC,'if (received <= 0) return Refused(Refusals.fxBadAmount, slot);','if (received < 0) return Refused(Refusals.fxBadAmount, slot);')  # 10 received nothing
+M('postings',PL,'if (selling > held) return null;','if (selling >= held) return null;')  # 11 selling all that is held
+
 MUTANTS = [x for x in MUTANTS if x is not None]
 
 # Mutants that cannot change what the code does, with why: left out of the
