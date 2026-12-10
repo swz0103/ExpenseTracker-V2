@@ -34,6 +34,9 @@ final class _Keys implements BackupManager {
   DateTime? exportedAt;
 
   @override
+  ({int count, int bytes})? ownBackups;
+
+  @override
   Future<bool> exportBackup() async {
     exports++;
     if (exportFails case final error?) throw error;
@@ -204,6 +207,19 @@ void main() {
       await open(tester);
       await tap(tester, '匯出一份');
       expect(find.textContaining('之前的救援碼不再適用'), findsOneWidget);
+    });
+
+    testWidgets('review 134 #5: says how many backups the app keeps on the '
+        'phone, and that they go only with the app', (tester) async {
+      await open(tester);
+      expect(find.textContaining('App 自己在手機上留了'), findsNothing);
+      keys.ownBackups = (count: 20, bytes: 3 * 1024 * 1024 ~/ 2);
+      await open(tester);
+      expect(
+        find.textContaining('App 自己在手機上留了 20 份備份，共 1.5 MB'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('解除安裝 App 時才會刪掉'), findsOneWidget);
     });
 
     testWidgets('with a password, no code', (tester) async {
