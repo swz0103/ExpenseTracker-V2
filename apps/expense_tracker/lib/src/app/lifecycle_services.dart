@@ -349,8 +349,23 @@ final class LifecycleServices {
   late final _leaving = OneAtATime(_prepareOutbox);
 
   /// Done when the backups kept on leaving are ([left]): a lock while the
-  /// app is away waits for them (SEC-08), so they are never cut short.
-  Future<void> get leaving => _leaving.done;
+  /// app is away waits for them (SEC-08). At most [leavingAtMost], so a
+  /// step that never answers (a platform call) cannot keep the ledger open
+  /// and the app covered for good (review 133 LOW-1); a backup being
+  /// written then is still waited for, by `backupManager.lock` (it is in
+  /// that queue), and one started after the lock fails on the closed
+  /// store, is noted, and is left again at the next leave.
+  Future<void> get leaving async {
+    if (await _leaving.doneWithin(leavingAtMost)) return;
+    ErrorLog.instance.record(
+      ErrorSteps.lock,
+      TimeoutException('leaving', leavingAtMost),
+      StackTrace.current,
+    );
+  }
+
+  /// How long a lock waits for the backups kept on leaving ([leaving]).
+  static const leavingAtMost = Duration(seconds: 15);
 
   /// The app came back and the ledger stays open: prices and versions are
   /// looked for again, and what the background job did is noted.
