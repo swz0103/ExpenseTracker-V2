@@ -516,6 +516,7 @@ abstract final class LedgerBackup {
               try {
                 accept?.call(shelf, id, body);
               } on Object {
+                // Exception to error data: a shelf is the name of a table.
                 throw BackupException(BackupProblem.invalidContent, shelf);
               }
             }
