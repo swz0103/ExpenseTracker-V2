@@ -1,4 +1,5 @@
 import 'package:core/money/typed_text.dart' show plainText;
+import 'package:domain/data_exchange.dart' show ExchangeColumn;
 import 'package:domain/credit_cards.dart' show CardSchedule;
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_accounts/model.dart';
@@ -6,7 +7,7 @@ import 'package:ledger_accounts/model.dart';
 import '../model/import_book.dart';
 import 'import.dart' show AccountKey, AccountQuestion, LineExample;
 import 'import_examples.dart';
-import 'import_lines.dart' show accountKindNamed;
+import 'import_lines.dart' show LineCell, accountKindNamed;
 
 /// What an account of the book is called, as a file's account is
 /// compared with it: its plain text, of no space before or after, as a
@@ -95,6 +96,21 @@ List<AccountQuestion> accountQuestionsOf(
   ];
 }
 
+/// What a file's account is known by as the lines the book holds are
+/// learnt from (review 121, R121-1): the id the file gives it, its name,
+/// and the currency the line writes ([keyedCurrency]), as what NT\$ lines
+/// say is not what a US\$ account of the same id and name has (review
+/// 131, R131-1).
+typedef LearnedKey = (String fileId, String name, String? code);
+
+/// The [LearnedKey] of the account the line of [cell] names, its 轉入
+/// account if [into], the line writing [code].
+LearnedKey learnedKeyOf(LineCell cell, String? code, {bool into = false}) => (
+  cell(into ? ExchangeColumn.intoId : ExchangeColumn.accountId),
+  cell(into ? ExchangeColumn.into : ExchangeColumn.account),
+  keyedCurrency(code),
+);
+
 /// What a file says of an account it gives an id: the id [fileId], its
 /// [name], the [currency] of its amounts (null for NT\$), and its lines
 /// read.
@@ -106,6 +122,8 @@ final class FileAccount {
   final String? currency;
   final lines = <int>{};
   final examples = <LineExample>[];
+
+  LearnedKey get learnedKey => (fileId, name, currency);
 }
 
 /// A question about an account of a file: the accounts it may be, the

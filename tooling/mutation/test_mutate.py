@@ -148,6 +148,23 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(areas, set(m.AREAS))
         self.assertEqual(set(mutate.read_json(mutate.BASELINE)), areas)
 
+    def test_the_nightly_run_runs_every_area(self):
+        # An area left out of the workflow's matrix is never run, its
+        # baseline never checked (reminders was, TST-03).
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        workflow = os.path.join(
+            mutate.DEFAULT_ROOT, '.github', 'workflows', 'mutation.yml')
+        with open(workflow, encoding='utf-8') as f:
+            text = f.read()
+        block = text.split('        area:\n', 1)[1]
+        listed = set()
+        for line in block.splitlines():
+            stripped = line.strip()
+            if not stripped.startswith('- '):
+                break
+            listed.add(stripped[2:].strip())
+        self.assertEqual(listed, set(m.AREAS))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -21,7 +21,7 @@
 
 - 依賴只能往下：`app/` → `features/` → `core/` → 套件（`packages/`、`infrastructure/`）。
 - 功能可以用別的功能的 `model/` 與 `forms/`（例如開它的表單），不能用它的 `ui/`；功能之間不能互相需要。需要同一個東西的兩個功能，把它搬到 `core/`。
-- `core/` 分十部分，各自只能用表上允許的部分（[architecture.md](architecture.md#core-的十個部分)）。資料夾名稱集中在 `test/support/layout.dart`，改名只改那裡。
+- `core/` 分十部分，各自只能用表上允許的部分（[architecture.md](architecture.md#app-內部分層)）。資料夾名稱集中在 `test/support/layout.dart`，改名只改那裡。
 - 搬檔案用 `python3 tool/move.py 舊路徑=新路徑`（在 `apps/expense_tracker` 下執行），它會改好所有 import。
 
 ### 錯誤
@@ -101,7 +101,7 @@
 
 - 開頭一行 `>` 摘要：這份文件回答什麼問題。
 - 文件開頭一行摘要（`> `）；長度不設上限，寫清楚比壓短重要。
-- 摘要、長度與每個連結都由 `tooling/architecture_checks/test/docs_test.dart` 檢查（ADR 除外）。
+- 摘要與每個相對連結（含 `#` 標題）由 `tooling/docs/check_docs.py` 檢查（摘要不查 ADR）；只改文件的 PR 也會跑（`.github/workflows/docs.yml`）。
 - 能用表格就用表格，能用條列就不寫長段落；一段不超過三句。
 - 寫現在的狀態，不寫歷史；歷史在 CHANGELOG、ADR 與 git。
 - 同一件事只寫在一個地方，其他地方連結過去。

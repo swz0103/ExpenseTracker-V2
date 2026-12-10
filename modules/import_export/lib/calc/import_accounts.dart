@@ -76,9 +76,8 @@ final class ImportAccounts {
   final _noted = <String, FileAccount>{};
 
   /// The book's accounts the lines the book holds by their 編號 are
-  /// booked in, by the id the file gives their account and its name
-  /// (R121-1).
-  final _learned = <(String, String), Set<String>>{};
+  /// booked in, by their account in the file (R121-1, R131-1).
+  final _learned = <LearnedKey, Set<String>>{};
 
   /// The 編號 noted: a line repeating one is left out, as when read.
   final _ids = <String>{};
@@ -154,12 +153,8 @@ final class ImportAccounts {
     if (id.isNotEmpty) {
       if (!_ids.add(id)) return;
       if (book.entry(id) case final held?) {
-        _learn(cell(ExchangeColumn.account), cell(ExchangeColumn.accountId), [
-          held.account,
-        ]);
-        _learn(cell(ExchangeColumn.into), cell(ExchangeColumn.intoId), [
-          ?held.to,
-        ]);
+        _learn(learnedKeyOf(cell, amount), [held.account]);
+        _learn(learnedKeyOf(cell, received, into: true), [?held.to]);
         return;
       }
     }
@@ -192,13 +187,12 @@ final class ImportAccounts {
     }
   }
 
-  /// Notes that the file's account [fileId], called [name], is booked in
-  /// [booked] of the book, whatever that is called now (review 125,
-  /// R125-1).
-  void _learn(String name, String fileId, List<String> booked) {
-    if (fileId.isEmpty) return;
+  /// Notes that the file's account [key] is booked in [booked] of the
+  /// book, whatever that is called now (review 125, R125-1).
+  void _learn(LearnedKey key, List<String> booked) {
+    if (key.$1.isEmpty) return;
     for (final id in booked) {
-      if (book.holdsAccount(id)) (_learned[(fileId, name)] ??= {}).add(id);
+      if (book.holdsAccount(id)) (_learned[key] ??= {}).add(id);
     }
   }
 
@@ -301,11 +295,8 @@ final class ImportAccounts {
     }
     // An account of the file of no line but those the book holds: the
     // book's account it is booked in is its, never another's (R121-1).
-    for (final MapEntry(key: (fileId, name), value: booked)
-        in _learned.entries) {
-      if (_noted.values.any((n) => n.fileId == fileId && n.name == name)) {
-        continue;
-      }
+    for (final MapEntry(:key, value: booked) in _learned.entries) {
+      if (_noted.values.any((n) => n.learnedKey == key)) continue;
       if (booked.length != 1 || _taken.contains(booked.single)) continue;
       learnt(booked.single, null);
     }
@@ -351,7 +342,7 @@ final class ImportAccounts {
   /// The book's accounts the lines it holds of the file's account [noted]
   /// are booked in, of its currency (review 123, R123-2).
   List<String> _bookedOf(FileAccount noted) => [
-    for (final id in _learned[(noted.fileId, noted.name)] ?? const <String>{})
+    for (final id in _learned[noted.learnedKey] ?? const <String>{})
       if (book.account(id).currency == (noted.currency ?? homeCode)) id,
   ];
 
@@ -409,7 +400,7 @@ final class ImportAccounts {
         // (review 129, R129-5).
         final noted = _noted[id]!;
         final booked = _bookedOf(noted);
-        final may = (_learned[(noted.fileId, noted.name)] ?? {}).isEmpty
+        final may = (_learned[noted.learnedKey] ?? {}).isEmpty
             ? const <Account>[]
             : [
                 for (final b in booked) book.account(b),
