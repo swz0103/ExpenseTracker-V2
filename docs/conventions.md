@@ -28,7 +28,13 @@
 
 - 每個 `catch` 做三件事之一：用 `ErrorLog.instance.record('做什麼', error)` 記下、重新拋出，或在區塊第一行用註解說明為何什麼都不用做（`error_rules_test`）。
 - 不把例外原樣放進給人看的訊息；要附上原因時用 `ErrorLog.describe(error)`，它去掉路徑、引號內的字和數字。
-- 錯誤的文字不夾帶帳本資料（SEC-04，`error_rules_test`）：診斷紀錄會保留原文的型別（`ErrorLog.describe` 保留的那些，以及所有 `AppFault`、`Error` 的子類別，不論名稱）建構時，字串裡的 `$x`、字串相加、SDK Error 以變數傳入的文字、`throw 變數;`，和這些型別 `toString` 裡的欄位，都要是數量、型別、列舉名稱或數字欄位；其餘在旁註明 `// Exception to error data: <原因>`。
+- 錯誤的文字不夾帶帳本資料（SEC-04，`error_rules_test`）。規則掃 App、各模組、`packages/`、`infrastructure/` 的 `lib`，「保留文字的型別」指 `ErrorLog.describe` 保留的那些、`_ownPackages` 的，以及原始碼裡在它們、`AppFault`、`Error` 底下的所有類別（不論名稱）。它檢查的是：
+  - 建構任何 `…Error(`（含 `completeError(`）、`Future.error(`、保留文字的型別，以及 `throw '…'` 時：字串裡的 `$x`、`${…}`，和字串用 `+` 接上別的東西；`r'…'` 不算。
+  - `…Error(` 與「文字來自建構參數」的保留型別（SDK 等原始碼外的型別、`CarriedFault`、`toString` 放進 `String`/`Object` 欄位的型別，如 `DriveException`）的每個參數，都要是固定的：字串字面值、數字、`true/false/null`、列舉值或其 `.name`、`.length`、`.runtimeType`、兩個字串的二選一、`ErrorLog.describe(…)`、接住的錯誤本身（`error`、`cause`、`e`、`err`），或同樣固定的建構；建構子自己的參數與 pattern 不算。
+  - `throw 變數;` 與 `throw (變數);`。
+  - `record(step, '…')`：第二個參數是字串字面值時，同上檢查（`describe` 會原樣保留 `String`）。
+  - 保留型別 `toString` 裡的 `$欄位`：要是數字、布林、列舉、列舉名稱或保留型別。
+  - 其餘在那一行或上方的註解寫 `// Exception to error data: <原因>`。規則看不到變數裡裝的是什麼（例如 `record(step, message)` 的 `message`），這類由程式審查把關。
 - `record` 第三個參數是堆疊（`catch (error, stack)`）；沒給時用 `Error` 自己的堆疊，再沒有就記下呼叫 `record` 的位置。堆疊只留程式的函式名與原始檔行號，上限是 `ErrorLog.maxFrames`、`ErrorLog.maxStackChars`。
 - `record` 不做檔案工作：先留在記憶體，最多 `ErrorLog.flushDelay` 後一批寫入（離開 App、發生未處理錯誤時立刻寫）。同一個錯誤連續發生只記一筆加次數。
 - 預期中的失敗不用例外：回傳 sealed 的結果型別（例如 `ScanOutcome`、`UpdateStatus`），由 `core/messages` 轉成給人看的話。

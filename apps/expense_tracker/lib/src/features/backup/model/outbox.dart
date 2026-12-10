@@ -232,6 +232,8 @@ final class Outbox {
         if (at is! int || message is! String || place == null) continue;
         if (at <= (_seen[key] ?? 0)) continue;
         _seen[key] = at;
+        // Exception to error data: DeliveryFailed keeps a code of the
+        // job's kind alone (`_code`), else `Unknown`.
         problems.add(DeliveryFailed(place, message));
       }
     }
