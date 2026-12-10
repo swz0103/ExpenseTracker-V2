@@ -20,7 +20,6 @@ import '../calc/report_period.dart';
 import 'report_blocks.dart';
 import 'report_habits.dart';
 
-import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
@@ -237,6 +236,8 @@ class ReportsPageState extends State<ReportsPage> {
           selected,
         ))
           if (w is! SizedBox) w,
+        // Not only a page of zeros (UX-04).
+        if (report.count == 0) _nothing,
       ]),
       1 => Sections([
         if (biggest != null)
@@ -257,20 +258,23 @@ class ReportsPageState extends State<ReportsPage> {
       ], gap: 0),
       2 => CompareSection(book: book, period: period),
       _ => Sections([
-        if (period.span == ReportSpan.year) section(null, _summary(report)),
+        if (period.span == ReportSpan.year)
+          section(null, yearSummarySection(widget.book, report)),
         section(null, highlightsSection(widget.book, report)),
         section(null, weekdaysSection(report)),
         section(null, merchantsSection(widget.book, report)),
         section(null, tagsSection(widget.book, report)),
-        if (report.count == 0)
-          const EmptyState(
-            glyph: Glyph.calendar,
-            color: AppColors.faint,
-            message: ReportWords.nothingInPeriod,
-          ),
+        if (report.count == 0) _nothing,
       ]),
     };
   }
+
+  /// What 收支 and 習慣 say of a period with no records.
+  static const _nothing = EmptyState(
+    glyph: Glyph.calendar,
+    color: AppColors.faint,
+    message: ReportWords.nothingInPeriod,
+  );
 
   /// 收支: the average a week or month against last year, the dearest
   /// stretch, and the chart of spending, income and net worth with what
@@ -428,87 +432,6 @@ class ReportsPageState extends State<ReportsPage> {
   String _versus(int now, int then) {
     if (then == 0) return ReportWords.nothingLastYear;
     return ReportWords.onLastYear(percentOf(now - then, then));
-  }
-
-  /// 年度總結: the year in a few lines.
-  List<Widget> _summary(Report report) {
-    final book = widget.book;
-    final income = report.income;
-    final kept = income - report.expense;
-    final biggest = report.biggestSpend;
-    final busiest = report.peak == null ? null : report.buckets[report.peak!];
-    final merchant = report.merchants.isEmpty ? null : report.merchants.first;
-    final lines = <(String, String)>[
-      (
-        ReportWords.kept,
-        income <= 0
-            ? book.moneySigned(kept)
-            : ReportWords.keptOfIncome(
-                book.moneySigned(kept),
-                wholePercent(kept, income),
-              ),
-      ),
-      (
-        ReportWords.recorded,
-        ReportWords.daysAndEntries(
-          countOf(report.days, CountUnit.days),
-          countOf(report.count, CountUnit.entries),
-        ),
-      ),
-      if (busiest != null)
-        (
-          ReportWords.busiestMonth,
-          ReportWords.monthSpent(busiest.label, book.money(busiest.expense)),
-        ),
-      if (biggest != null)
-        (
-          ReportWords.biggestSpend,
-          '${formatMd(biggest.date)} ${biggest.title} '
-              '${book.money(biggest.spending)}',
-        ),
-      if (merchant != null)
-        (
-          ReportWords.mostVisited,
-          ReportWords.merchantVisits(
-            merchant.$1,
-            countOf(merchant.$2, CountUnit.times),
-          ),
-        ),
-    ];
-    return [
-      const TitleRow(ReportWords.yearSummary),
-      GroupBox(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.s4,
-          vertical: Space.s1,
-        ),
-        child: Column(
-          children: [
-            for (final (i, (label, value)) in lines.indexed)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: Space.s2),
-                decoration: i == 0 ? null : ruleAbove,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 96,
-                      child: OneLine(label, style: mutedSmall),
-                    ),
-                    Expanded(
-                      child: OneLine(
-                        value,
-                        alignment: AlignmentDirectional.centerEnd,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    ];
   }
 
   /// 分類: every category ranked by what was spent, against the same time

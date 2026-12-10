@@ -71,6 +71,16 @@ void main() {
     expect(r.blocks(5), hasLength(3));
   });
 
+  test('a period that spent nothing has no dearest stretch (UX-04)', () {
+    // June 2026: no entry at all, so no month is 支出最高 at 0.
+    final quiet = of(ReportPeriod.of(ReportSpan.month, d(6, 10)));
+    expect(
+      [for (final b in quiet.buckets) b.expense].every((e) => e == 0),
+      isTrue,
+    );
+    expect(quiet.peak, isNull);
+  });
+
   test('a longer period averages whole months only', () {
     final quarter = of(ReportPeriod.of(ReportSpan.quarter, today));
     // July and August are over: (0 + 2000) / 2.

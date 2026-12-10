@@ -160,4 +160,38 @@ void main() {
     }
     handle.dispose();
   });
+
+  testWidgets('UX-07: NT\$ is written NT\$ as 記一筆 writes it, never TWD', (
+    tester,
+  ) async {
+    Future<void> open(String unit) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showCalculator(
+                  context,
+                  title: '金額',
+                  initial: 500,
+                  color: Colors.red,
+                  unit: unit,
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    await open('TWD');
+    expect(find.text(r'NT$'), findsOneWidget);
+    expect(find.text('TWD'), findsNothing);
+    await open('USD');
+    expect(find.text('USD'), findsOneWidget);
+  });
 }

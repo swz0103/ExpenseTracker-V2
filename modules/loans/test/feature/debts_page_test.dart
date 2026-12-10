@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:ledger_loans/feature/debts_page.dart';
+import 'package:ledger_loans/feature/person_page.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_book.dart';
@@ -86,5 +87,31 @@ void main() {
     await tester.pumpWidget(onPhone(DebtsPage(page: b.page(), debts: b)));
     // 4 October - 1 October = 3 days.
     expect(find.text('最久 3 天'), findsOneWidget);
+  });
+
+  testWidgets('UX-06: a sum lent today says 今天借出, not 最久 0 天', (tester) async {
+    final lunch = transfer(
+      'lunch',
+      DateTime.utc(2026, 10, 4),
+      1200,
+      from: 'bank',
+      to: 'amy',
+    );
+    final b = FakeBook(
+      accounts: book().openAccounts(AccountKind.receivable),
+      balances: {'amy': 1200},
+      owed: {
+        'amy': [(lunch, 1200)],
+      },
+    );
+    await tester.pumpWidget(onPhone(DebtsPage(page: b.page(), debts: b)));
+    expect(find.text('今天借出'), findsOneWidget);
+    expect(find.textContaining('0 天'), findsNothing);
+    await tester.pumpWidget(
+      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+    );
+    expect(find.text('1 筆還沒收回 · 今天借出'), findsOneWidget);
+    expect(find.text('今天'), findsOneWidget);
+    expect(find.text('0 天'), findsNothing);
   });
 }

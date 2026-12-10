@@ -19,7 +19,7 @@
 | 底與面 | `AppColors.paper` `white` `surface` `group` `tile` `hero` `line` | 頁面底、輸入框、按鈕底、清單分組、主卡、分隔線 |
 | 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給裝飾與分隔，不寫字）、待填與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
 | 意義 | `AppColors.accent` `positive` `negative` `transfer` `investment` | 介面主色、收入、支出、轉帳、投資 |
-| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted` |
+| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定（D165）。和支出同畫面（如總覽）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
 | 帳戶類型 | `AppColors.cash` `bank` `wallet` `card` `holdings` `receivable` | 帳戶卡與分組 |
 | 疊加 | `AppColors.glass` `scrim` `lift` `float` `halo` `none` | 色卡上的霧面、面板後的暗幕、拿起的陰影 |
 | 工具 | `ToolColors.*` | 每個工具在更多、自己的頁面與總覽卡片的顏色 |

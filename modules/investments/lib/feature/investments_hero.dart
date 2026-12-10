@@ -40,14 +40,14 @@ class InvestHero extends StatelessWidget {
         book.orDots(signed(gain)),
         AppColors.ofMarket(gain),
         percentOf(gain, cost),
-        spoken: book.spoken(gain),
+        spoken: book.spoken(gain, sense: AmountSense.gain),
       ),
       _HeroFigure(
         InvestWords.realizedHead,
         book.orDots(signed(book.reads.realizedGain)),
         AppColors.ofMarket(book.reads.realizedGain),
         InvestWords.soldShares,
-        spoken: book.spoken(book.reads.realizedGain),
+        spoken: book.spoken(book.reads.realizedGain, sense: AmountSense.gain),
       ),
       _HeroFigure(
         InvestWords.yearly,
@@ -95,6 +95,7 @@ class InvestHero extends StatelessWidget {
                   '${book.orDots(signed(day))}'
                   '${before == 0 ? '' : ' · ${percentOf(day, before)}'}',
                   amount: day,
+                  sense: AmountSense.market,
                   hidden: book.view.amountsHidden,
                   color: AppColors.ofMarket(day),
                 ),
@@ -239,7 +240,7 @@ class HoldingRow extends StatelessWidget {
           code +
           InvestWords.sharesAndGain(
             book.spokenShares(held.shares),
-            book.spoken(gain),
+            book.spoken(gain, sense: AmountSense.gain),
           ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
