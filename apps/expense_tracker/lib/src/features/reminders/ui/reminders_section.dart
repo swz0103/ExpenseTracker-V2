@@ -27,7 +27,7 @@ import '../../../core/diagnostics/error_log.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/shape.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import '../../../core/diagnostics/error_steps.dart';
 import 'reminders_phone.dart';

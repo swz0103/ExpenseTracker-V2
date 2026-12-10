@@ -159,19 +159,7 @@ class PersonPage extends StatelessWidget {
                     : LoansWords.owesYou,
                 // In the person's own currency (review 41).
                 value: _shown.moneyIn(balance.abs(), person.currency),
-                lines: [
-                  if (oldest == null)
-                    LoansWords.nothingToCollect
-                  else if (daysSince(_book.today, oldest) == 0)
-                    LoansWords.notCollectedToday(
-                      countOf(owed.length, CountUnit.entries),
-                    )
-                  else
-                    LoansWords.notCollected(
-                      countOf(owed.length, CountUnit.entries),
-                      countOf(daysSince(_book.today, oldest), CountUnit.days),
-                    ),
-                ],
+                lines: [_uncollected(owed.length, oldest)],
                 menu: DotsMenu([
                   DotsItem(
                     Glyph.edit,
@@ -205,6 +193,16 @@ class PersonPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// What is still to collect: nothing, lent today, or for how long.
+  String _uncollected(int count, DateTime? oldest) {
+    if (oldest == null) return LoansWords.nothingToCollect;
+    final days = daysSince(_book.today, oldest);
+    final entries = countOf(count, CountUnit.entries);
+    return days == 0
+        ? LoansWords.notCollectedToday(entries)
+        : LoansWords.notCollected(entries, countOf(days, CountUnit.days));
   }
 
   /// 幫忙付 and 收回, side by side; 收回 only while they owe.

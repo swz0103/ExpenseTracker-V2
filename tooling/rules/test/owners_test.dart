@@ -22,6 +22,32 @@ void main() {
     }
   });
 
+  test('the scattered items only become fewer (ARC-06)', () {
+    // As the baseline: an item made owned lowers this, and a new
+    // scattered one is a decision written here. The plan of each says
+    // how it becomes owned; docs/roadmap.md says which go first.
+    const scatteredNow = 22;
+    final scattered = [
+      for (final i in items)
+        if (i['status'] == 'scattered') i['id'],
+    ];
+    expect(
+      scattered,
+      hasLength(scatteredNow),
+      reason: scattered.length < scatteredNow
+          ? 'fewer scattered: lower scatteredNow to ${scattered.length}'
+          : 'a new scattered item: own it instead',
+    );
+  });
+
+  test("the rules' README names no count that goes stale", () {
+    // It once said 59 items when there were 101 (ARC-06): the counts are
+    // measured (architecture_checks/bin/status.dart), not copied.
+    final readme = File(p.join(root, 'tooling', 'rules', 'README.md'))
+        .readAsStringSync();
+    expect(RegExp(r'\d+\s*項').hasMatch(readme), isFalse);
+  });
+
   test('every item has the required fields with valid values', () {
     const layers = {'core', 'ledger', 'app', 'design_system', 'data'};
     const statuses = {'owned', 'scattered', 'planned'};

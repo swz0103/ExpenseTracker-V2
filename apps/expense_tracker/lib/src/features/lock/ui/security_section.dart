@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:design/dialogs.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';

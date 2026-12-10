@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:architecture_checks/app_syntax.dart';
+import 'package:architecture_checks/rule_figures.dart';
 import 'package:path/path.dart' as p;
 
 /// The figures of docs/roadmap.md's 現況 table, measured rather than copied
@@ -43,6 +44,24 @@ void main() {
     ('從未執行的類別與函式', '$uncovered 個', 'uncovered.txt，只准變少'),
     ('依賴整個 Ledger', '$whole 個檔', '功能裡提到 Ledger 的檔（語法樹；app/ 是組裝點，不算）'),
     ('轉成基本型別', '$casts 處', '`as Map`、`as String` 等（語法樹）'),
+    (
+      '長函式',
+      '${baselineTotal(root, 'D3-function-length')} 個超過 80 行',
+      '規則 D3 的基線（App、套件、模組的 lib；寫了例外的不算），只准變少',
+    ),
+    (
+      '畫面裡的中文字串',
+      '${baselineTotal(root, 'B9-text-literals')} 處',
+      '規則 B9 的基線，只准變少',
+    ),
+    (
+      '單一來源',
+      [
+        for (final MapEntry(:key, :value) in ownerStatuses(root).entries)
+          '$key $value',
+      ].join('、'),
+      'tooling/rules/owners.yaml；scattered 只准變少（owners_test）',
+    ),
   ];
   final table = StringBuffer()
     ..writeln('| 項目 | 數字 | 量法 |')

@@ -25,7 +25,7 @@ flowchart TB
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
   app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
-  design --> shell & core
+  design --> core
   loans --> kernel & shell & design
   reports --> kernel & shell & design
   budgets --> kernel & shell & design & accounts
@@ -33,7 +33,7 @@ flowchart TB
   cards --> kernel & shell & design & accounts & domain
   investments --> kernel & shell & design & domain
   importexport --> kernel & shell & design & accounts & domain
-  shell --> kernel
+  shell --> kernel & design
   vault --> storage
   storage --> kernel
   postings --> kernel & domain
@@ -55,7 +55,7 @@ flowchart TB
 | `modules/<名稱>/lib/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
 | `modules/<名稱>/test/` | 每個 `lib/` 檔都有測試（規則 C1a）；頁面用假的帳本測 | — |
 
-相依宣告只能列核心（`packages/core`、分錄核心 `packages/kernel`）與共用的資料型別套件（`packages/domain`、`packages/ledger/entries`，以及 D142 起的帳戶 `packages/ledger/accounts`），以及畫面的 `packages/shell` 與設計系統 `packages/design`（決策 D132），**不能列別的模組**，也不能列 `packages/ledger/postings`、`trade_costs`、資料套件或 App；核心套件也不能列模組；App 的 `core/` 也不能 import 模組套件（評審 86 R86-4，`layers_test`）：貸款條件與「貸款現況」的事實（`LoanTerms`、`LoanStanding`）在 `ledger_accounts`，利率的寫法 `rateText` 在 `packages/core`，報表的期間合計 `tallyBetween` 在 App 交給模組的 `app/ledger_reports.dart`。預算與定期的紀錄型別（`Budget`、`BudgetStep`、`allSpending`、`Recurring`、`RepeatUnit`）與預算數字讀帳本的窄介面 `BudgetSpending` 在 `ledger_entries`（WP-c2）：App 的帳本只給 `Ledger.budgetSpending`，`BudgetService` 由預算模組的 `BudgetService.of` 每本帳本留一份；模組頁的路由（`AppRoutes.budgets`、`investments`、`recurring`）在 core 只寫頁面代號字串，`modules_test` 檢查每個都是模組裝上的頁（R101-5）。所以 core 完全不 import 模組，連經由 App 的 `lib/design_system/` 間接也不行（R101-1，`layers_test` 從 core 沿 App 內的 import 一路找），沒有例外清單。App 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。這些都由 `package_dependencies_test.dart` 守住。套件名稱沿用原來的 `ledger_<名稱>`。模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（B9，狀態用詞 B7），數字、時鐘、例外照 B2、B3、E1。
+相依宣告只能列核心（`packages/core`、分錄核心 `packages/kernel`）與共用的資料型別套件（`packages/domain`、`packages/ledger/entries`，以及 D142 起的帳戶 `packages/ledger/accounts`），以及畫面的 `packages/shell` 與設計系統 `packages/design`（決策 D132），**不能列別的模組**，也不能列 `packages/ledger/postings`、`trade_costs`、資料套件或 App；核心套件也不能列模組；App 的 `core/` 也不能 import 模組套件（評審 86 R86-4，`layers_test`）：貸款條件與「貸款現況」的事實（`LoanTerms`、`LoanStanding`）在 `ledger_accounts`，利率的寫法 `rateText` 在 `packages/core`，報表的期間合計 `tallyBetween` 在 App 交給模組的 `app/ledger_reports.dart`。預算與定期的紀錄型別（`Budget`、`BudgetStep`、`allSpending`、`Recurring`、`RepeatUnit`）與預算數字讀帳本的窄介面 `BudgetSpending` 在 `ledger_entries`（WP-c2）：App 的帳本只給 `Ledger.budgetSpending`，`BudgetService` 由預算模組的 `BudgetService.of` 每本帳本留一份；模組頁的路由（`AppRoutes.budgets`、`investments`、`recurring`）在 core 只寫頁面代號字串，`modules_test` 檢查每個都是模組裝上的頁（R101-5）。所以 core 完全不 import 模組，連經由 App 的 `lib/design_system/` 間接也不行（R101-1，`layers_test` 從 core 沿 App 內的 import 一路找），沒有例外清單。App 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。模組的 `lib/` 整個都能被 import，所以 App 能用到哪些程式庫列在同一個測試的 `moduleSurface` 表（ARC-05）：App 多 import 一個表上沒有的程式庫就失敗，表上有、App 已經不用的也要拿掉，表只會變短；要加一項就是決定加大模組的對外面。這些都由 `package_dependencies_test.dart` 守住。套件名稱沿用原來的 `ledger_<名稱>`。模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（B9，狀態用詞 B7），數字、時鐘、例外照 B2、B3、E1。
 
 **模組怎麼讀帳本**：頁面拿到 `PageContext`（`packages/shell` 的 `book.dart`）：
 - `BookView`：窄的讀取面（帳戶 `BookAccount`、餘額、折合台幣、某帳戶的紀錄、今天、隱藏金額、轉帳草稿、`watch`）；
@@ -147,7 +147,7 @@ flowchart TB
 
 狀態的樣子（每種狀態的用詞、顏色、圖示與朗讀，用詞本身在 `packages/design/lib/words/status_words.dart`）在 `lib/design_system/display/status.dart`，在 `lib/src` 之外：它要預算模組的 `budgetStatus`，而 core 不能 import 模組（R86-4、R101-1），所以由功能與 `app/` 引用。
 
-設計系統是 App 之外的套件 `packages/design`（顏色 `AppColors`、字級、圖示、動態、面板、對話框、`Findable`、`EditGuard`，`display/` 寫金額與日期，`words/` 是共用用詞 `Words`、`DoneWords`、`ProgressWords`）；它不知道帳本，模組的畫面也用它。模型只能用它的 `display/` 與 `words/`（不畫東西的部分）。各條畫面規則（B 家族、設計語法、對話框禁令、色碼禁令）也看這個套件與模組的 `lib/`。
+設計系統是 App 之外的套件 `packages/design`（顏色 `AppColors`、字級、圖示、動態、面板、對話框、`Findable`、`EditGuard`，`display/` 寫金額與日期，`words/` 是共用用詞 `Words`、`DoneWords`、`ProgressWords`，設定的搜尋項目 `SettingTopic`）；它不知道帳本，模組的畫面也用它。它的相依只有 `packages/core`：畫面的擴充點 `packages/shell` 建在它上面，不是反過來（ARC-02；`package_dependencies_test` 檢查設計系統一路往下都碰不到 `kernel`、`shell` 或 `packages/ledger/*`）。模型只能用它的 `display/` 與 `words/`（不畫東西的部分）。各條畫面規則（B 家族、設計語法、對話框禁令、色碼禁令）也看這個套件與模組的 `lib/`。
 
 功能裡：`model/` 是資料與計算（不碰畫面，只拿帳本中用到的部分，ADR-0013）；`forms/` 是表單與面板，別的功能可以打開；`ui/` 是頁面，只給自己和 `app/` 用。功能之間不能互相需要（含間接）。規則的唯一來源是 `test/support/layout.dart`。
 
@@ -174,14 +174,14 @@ flowchart LR
 | `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment bookSettings trash |
 | `cache/` | `Topic`（資料主題）、`TopicNotifier`、`QueryCache`（讀了哪些主題自動追蹤，主題變了才作廢） | — |
 | `journal/` | 分錄（工作包 2.0）：紀錄對應成意圖（`BookMapping`，舊資料形狀 `OldShape`）、整本重放（`replayBook`）、與現行數字比對（`checkParity`）、需要使用者檢視的舊形狀紀錄（`recordsNeedingReview`，D47） | models、cache、repositories、services |
-| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`、紀錄版本與升級、一型別一檔的 JSON；`JournalKeeper` 讓分錄跟著紀錄 | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork`（R93-10） |
+| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`（只負責讀寫）、`MarketSync`（向交易所與臺灣銀行抓收盤價與牌告、比對後寫進行情列，ARC-03）、紀錄版本與升級、一型別一檔的 JSON；`JournalKeeper` 讓分錄跟著紀錄 | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork`（R93-10） |
 | `ledger.dart` | 只做組合與通知：`today` `newId` `watch(topics)` `settled` `problem` `amounts` | — |
 
 依賴只往下：models ← cache ← repositories ← services ← journal ← commands ← persistence 與 `ledger.dart`（組合；commands 只用 persistence 的 `WriteBatch`、`UnitOfWork`）；不用 `part`。
 
 **一筆寫入怎麼走**：`entryCommands.add(e)` → `entries.add` → `holdings.replay`（股數不夠就還原並丟出）→ `CommandContext` 通知 `Topic.entries` 等主題、交出 `WriteBatch` → `WriteQueue` 依序 `keep` 成資料庫一個交易。畫面先生效；寫入失敗時 `problem` 變成 `KeepFailed`，佇列清空後整本重讀，畫面回到實際存下的狀態。
 
-**分錄跟著紀錄（2.0）**：紀錄仍是唯一真相、寫入仍走上面那條路；分錄是由紀錄算出、可整批重建的索引，存在同一個加密檔的衍生資料表（`posting`、`month_sum`…，不進備份）。開帳時若分錄不是由這一版規則、這一個 `revision` 算出（例如舊版 App 寫過紀錄，D49），就在 worker isolate 上整本重放（開帳時與讀帳同一趟：`book_opening.dart`、`journal_rebuild.dart`、`EncryptedDatabase.workApart`，D51），畫面所在的 isolate 只等待；只差在儲存之後、分錄更新之前 App 被關掉的那幾筆時（每次寫入在同一個交易裡把動到的紀錄記進 `journal_owed`，`oweJournal`；從標記到現在每個 `revision` 都有記、只動到紀錄（帳戶與分類沒變）、不超過 `catchUpMost` 筆），開帳只補記那幾筆，不整本重放（WP4-F，PRF-08；補記失敗時改整本重放一次，標記比 `revision` 新時不採信；開帳清掉到期的最近刪除也記一筆「不動分錄」）；分類帳戶以分類代號為準（D88），股數與 App 同精度（D87）；每次 `keep` 之後，`JournalKeeper` 把變動的紀錄記成分錄，再在背景比對畫面上的數字（餘額、每月收支與分類、持股、卡費、各幣別為零），不同就寫進診斷紀錄（只寫哪種數字，不寫金額）。開帳後比對整本；儲存後只比對這次動到的（`scopeOfWrite`：動到的帳戶從最早那天起的每日餘額、動到的月份與股票，含紀錄改前所在的帳戶、日子與股票（股息、已實現損益的股票代號，與 `RecordsBefore` 記得的舊股票）；帳戶從那天起兩邊都沒有變動時仍比那一天；超過 `scopeReadsUpTo` 筆已記過的紀錄時比對整本；各幣別為零照比），不隨帳本變大（PRF-01）；比對在畫面的 isolate 上分段跑，每段不超過 `workSlice`，冷的帳戶餘額也分段算（`BalanceService.prepareRunning`，PRF-02）。手機空間不足讓分錄重放失敗時（`JournalFaults`，PRF-06），這次執行不再重放、之後的變動也不記，分錄的標記不動，下次打開 App 再整本重放；同時用背景失敗的提示（`QuietStep.journalFull`）請使用者清出空間。最近刪除的到期日看 `TrashClock`（COR-03、WP4-B3、WP4-B4）：採信的日子（`seen`）是到期的基準；時鐘調慢不會讓東西提早清掉（評審 122 #2），只有最近 3 個不同的日子都比採信日早時，採信日才退回其中最晚的那天（之後刪的照那天算，只會留更久；評審 130 #5：先前調快一次被採信後，會一直把新刪的記到那天之後）。比採信日與上次看到的日子都晚不超過 3 天的直接採信，更晚的看最近 5 個不同日子（`saw`，同一天只算一次，看最後一次出現的位置）裡最近 3 個的最早一天，到了才採信：在兩個日子間來回跳的時鐘不會被採信到遠的那天（評審 130 #1）；一週開一次的大約落後兩週（評審 122 #3）。同一次執行中，App 每跑一小時（`pace`，用不受時鐘設定影響的 `Stopwatch`）最多往後看 3 天，超過的那次不看也不記：幾分鐘內把時鐘一次次往後調不會被採信（評審 130 #1、#5）；每次啟動的第一次照看。還沒有採信日（剛還原、從沒有這些 meta 的版本升上來）時什麼都不清，等最近 3 個不同的日子；新建的帳本直接採信建立那天（`markStarted`）。時鐘比採信日早時刪的記成採信日（`deletedOn`），並記下 `liftFrom`；之後一次跳過好幾天而被採信時（看不到中間經過多久），從 `liftFrom`（或舊採信日的隔天）起刪的改記成新採信日（`lift`：`liftFrom`→`liftTo`，`redateTrash`），改記與 meta 在同一批寫入，寫成功後才清掉 `lift`（`WriteQueue.whenKept`，評審 130 #8），沒改記完前到期日照最早的 `liftFrom` 算，什麼都不提早清。刪除日只會往後改、不會往前改（評審 130 #2）：時鐘調快時刪的保留那天，到採信日追上後滿 30 天才清；分不出「調快後改回」與「原本對、之後調慢」，所以寧可留久，最近刪除頁顯示每筆還剩幾天（可以超過 30 天），使用者可以自己先清。都記在 meta（`trashSeen`、`trashSaw`／`trashSaw<i>`、`trashLift`、`trashLiftTo`，-1 表示沒有；舊版的 `trashAhead*` 不再讀），救回與重設金鑰沿用（`trashClockKeys`），備份不帶。時鐘一直慢（沒比採信日早）時刪的，App 分不出時鐘慢了多久，只保證以採信的日子算滿 30 天。畫面還沒有讀分錄。
+**分錄跟著紀錄（2.0）**：紀錄仍是唯一真相、寫入仍走上面那條路；分錄是由紀錄算出、可整批重建的索引，存在同一個加密檔的衍生資料表（`posting`、`month_sum`…，不進備份）。開帳時若分錄不是由這一版規則、這一個 `revision` 算出（例如舊版 App 寫過紀錄，D49），就在 worker isolate 上整本重放（開帳時與讀帳同一趟：`book_opening.dart`、`journal_rebuild.dart`、`EncryptedDatabase.workApart`，D51），畫面所在的 isolate 只等待；只差在儲存之後、分錄更新之前 App 被關掉的那幾筆時（每次寫入在同一個交易裡把動到的紀錄記進 `journal_owed`，`oweJournal`；從標記到現在每個 `revision` 都有記、只動到紀錄（帳戶與分類沒變）、不超過 `catchUpMost` 筆），開帳只補記那幾筆，不整本重放（WP4-F，PRF-08；補記失敗時改整本重放一次，標記比 `revision` 新時不採信；開帳清掉到期的最近刪除也記一筆「不動分錄」）；分類帳戶以分類代號為準（D88），股數與 App 同精度（D87）；每次 `keep` 之後，`JournalKeeper` 把變動的紀錄記成分錄，再在背景比對畫面上的數字（餘額、每月收支與分類、持股、卡費、各幣別為零），不同就寫進診斷紀錄（只寫哪種數字，不寫金額）。開帳後比對整本；儲存後只比對這次動到的（`scopeOfWrite`：動到的帳戶從最早那天起的每日餘額、動到的月份與股票，含紀錄改前所在的帳戶、日子與股票（股息、已實現損益的股票代號，與 `RecordsBefore` 記得的舊股票）；帳戶從那天起兩邊都沒有變動時仍比那一天；超過 `scopeReadsUpTo` 筆已記過的紀錄時比對整本；各幣別為零照比），不隨帳本變大（PRF-01）；比對在畫面的 isolate 上分段跑，每段不超過 `workSlice`，冷的帳戶餘額也分段算（`BalanceService.prepareRunning`，PRF-02）。手機空間不足讓分錄重放失敗時（`JournalFaults`，PRF-06），這次執行不再重放、之後的變動也不記，分錄的標記不動，下次打開 App 再整本重放；同時用背景失敗的提示（`QuietStep.journalFull`）請使用者清出空間。最近刪除的到期日看 `TrashClock`（COR-03、WP4-B3、WP4-B4）：採信的日子（`seen`）是到期的基準；時鐘調慢不會讓東西提早清掉（評審 122 #2），只有最近 3 個不同的日子都比採信日早時，採信日才退回其中最晚的那天（之後刪的照那天算，只會留更久；評審 130 #5：先前調快一次被採信後，會一直把新刪的記到那天之後）。比採信日與上次看到的日子都晚不超過 3 天的直接採信，更晚的看最近 5 個不同日子（`saw`，同一天只算一次，看最後一次出現的位置）裡最近 3 個的最早一天，到了才採信：在兩個日子間來回跳的時鐘不會被採信到遠的那天（評審 130 #1）；一週開一次的大約落後兩週（評審 122 #3）。同一次執行中，App 每跑一小時（`pace`，用不受時鐘設定影響的 `Stopwatch`）最多往後看 3 天，超過的那次不看也不記：幾分鐘內把時鐘一次次往後調不會被採信（評審 130 #1、#5）；每次啟動的第一次照看。還沒有採信日（剛還原、從沒有這些 meta 的版本升上來）時什麼都不清，等最近 3 個不同的日子；新建的帳本直接採信建立那天（`markStarted`）。時鐘比採信日早時刪的記成採信日（`deletedOn`），並記下 `liftFrom`；之後一次跳過好幾天而被採信時（看不到中間經過多久），從 `liftFrom`（或舊採信日的隔天）起刪的改記成新採信日（`lift`：`liftFrom`→`liftTo`，`redateTrash`），改記與 meta 在同一批寫入，寫成功後才清掉 `lift`（`WriteQueue.whenKept`，評審 130 #8），沒改記完前到期日照最早的 `liftFrom` 算，什麼都不提早清。刪除日只會往後改、不會往前改（評審 130 #2）：時鐘調快時刪的保留那天，到採信日追上後滿 30 天才清；分不出「調快後改回」與「原本對、之後調慢」，所以寧可留久，最近刪除頁顯示每筆還剩幾天（可以超過 30 天），使用者可以自己先清。都記在 meta（`trashSeen`、`trashSaw`／`trashSaw<i>`、`trashLift`、`trashLiftTo`，-1 表示沒有；舊版的 `trashAhead*` 不再讀），救回與重設金鑰沿用（`trashClockKeys`），備份不帶。時鐘一直慢（沒比採信日早）時刪的，App 分不出時鐘慢了多久，只保證以採信的日子算滿 30 天。畫面還沒有讀分錄；為什麼留著、何時切換、做不到時怎麼收，見 [ADR-0014](adr/0014-journal-beside-records.md)。
 
 **一次讀取怎麼走**：`balanceService.balance(id)` 先查 `QueryCache`；沒有時計算，計算中讀過的 `Reader` 自動回報主題（`entries`、`accounts`）。之後只有這些主題變動才重算；改預算不會讓餘額重算。
 
@@ -229,7 +229,7 @@ flowchart LR
 | 上市收盤 | 證交所 `STOCK_DAY_ALL`，缺時 `STOCK_DAY` 月報 |
 | 上櫃收盤 | 櫃買中心每日收盤 |
 | 走勢圖 | 證交所、櫃買月報，上市股票較早的月份也查證交所年報（請求帶股票代號），讀過的月份以帳本金鑰封存在 `prices.sealed`（`PriceMonths`），金鑰不符（還原、重設金鑰後）就刪掉重抓 |
-| 匯率 | 臺灣銀行牌告 CSV；`FxRate` 存整數比例，最後才取位 |
+| 匯率 | 臺灣銀行牌告 CSV，讀成 `FxRate`（整數比例）；行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位。牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`fixed_point_test`，ARC-03） |
 
 不做盤中行情：正式來源要付費簽約。
 

@@ -19,12 +19,12 @@
 /// `orderOf` and is read with `Contributions.sorted`.
 library;
 
+import 'package:design/setting_topic.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 
 import 'book.dart';
-import 'setting_topic.dart';
 
 export 'book.dart';
 

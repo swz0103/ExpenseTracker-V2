@@ -31,7 +31,7 @@ import 'package:design/spacing.dart';
 
 import '../../../core/time/app_clock.dart';
 
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:design/words/words.dart';
 
 import 'backup_section_manual.dart';
