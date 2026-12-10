@@ -441,10 +441,12 @@ String importAccountQuestionWords(
       if (renamed != null) '名稱不同',
       if (shared) '檔案裡另一個帳戶也對到它',
     ];
-    final alone = shared ? '那個帳戶的行可能都已在帳本裡，所以不一定另有一題。' : '';
-    return '檔案裡的「$name」（$lines 行$like）$found帳本的'
+    final asked =
+        '檔案裡的「$name」（$lines 行$like）$found帳本的'
         '「${renamed ?? name}」（${what.join('、')}），要記到哪一個？'
-        '（它列第一）$alone';
+        '（它列第一）';
+    // Exception to sentence ends: the second sentence after [asked].
+    return shared ? '$asked那個帳戶的行可能都已在帳本裡，所以不一定另有一題。' : asked;
   }
   if (several) return '檔案裡有不只一個「$name」帳戶。其中一個（$lines 行$like）要記到哪一個？';
   return among == 1
