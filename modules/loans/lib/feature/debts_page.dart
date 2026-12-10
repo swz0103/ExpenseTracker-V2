@@ -240,11 +240,12 @@ class _PersonSquare extends StatelessWidget {
     // In the person's own currency (review 41): US\$125 is not 12,500.
     final amount = Shown(book.amountsHidden)
         .moneyIn(debts.owedFrom(person.id), person.currency);
-    final age = oldest == null
-        ? LoansWords.nothingOwed
-        : LoansWords.oldest(
-            countOf(daysSince(book.today, oldest), CountUnit.days),
-          );
+    final days = oldest == null ? null : daysSince(book.today, oldest);
+    final age = switch (days) {
+      null => LoansWords.nothingOwed,
+      0 => LoansWords.lentToday,
+      final d => LoansWords.oldest(countOf(d, CountUnit.days)),
+    };
     return ColorCard(
       color: color,
       radius: Radii.largeIncreased,

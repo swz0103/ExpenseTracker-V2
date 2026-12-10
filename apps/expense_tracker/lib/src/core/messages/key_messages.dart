@@ -20,8 +20,8 @@ abstract final class KeyWords {
   /// 安全's cards: the password (none yet, or set), the recovery code,
   /// and locking now.
   static const password = '密碼';
-  static const passwordNotSet = '還沒設定 · 點了設定';
-  static const passwordSetTap = '已設定 · 點了變更';
+  static const passwordNotSet = '還沒設定，點一下設定';
+  static const passwordSetTap = '已設定，點一下變更';
   static const recoveryAbout = '忘記密碼、換手機用';
   static const lockNow = '現在鎖上';
   static const lockNowAbout = '回到解鎖畫面';
