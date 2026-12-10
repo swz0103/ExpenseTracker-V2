@@ -286,6 +286,45 @@ void startupKeyTests() {
       phone.lock();
     });
 
+    test('the app locking while a restore from settings works keeps its '
+        'photos opening: they are sealed again under the backup\'s keys '
+        '(review 133 MED-2)', () async {
+      final phone = startup();
+      final before = await phone.setUp(password);
+      final open = (phone.state as Ready).vault;
+      open.store.write((w) => w.put('entry', 'e1', '{"amount":1}'));
+      // A backup without photos, then the keys reset: the photo taken
+      // since is sealed under keys the backup does not know.
+      final weekly = File('${source.path}/weekly.etbk');
+      await LedgerBackup.write(
+        store: open.store,
+        keys: open.keys,
+        file: weekly,
+        backupId: 'w',
+        createdAt: DateTime.utc(2026, 11, 1),
+      );
+      await phone.resetKeys(password: password);
+      final now = (phone.state as Ready).vault;
+      final sealed = await FileBox.derive(now.keys, FileBox.receipts);
+      final r1 = File('${vault.receiptsDirectory.path}/r1.etr')
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(await sealed.seal('r1.etr', utf8.encode('mine')));
+      phone.lockToRestore();
+      // 「立即」: the app is left while the password is worked out, and
+      // the lock lets go of the keys held for the restore.
+      final restoring = phone.restore(weekly.path, before, recovery: true);
+      phone.lock();
+      expect(phone.canResume, isFalse);
+      await restoring;
+      final restored = (phone.state as Ready).vault;
+      final box = await FileBox.derive(restored.keys, FileBox.receipts);
+      expect(
+        utf8.decode(await box.open('r1.etr', r1.readAsBytesSync())),
+        'mine',
+      );
+      phone.lock();
+    });
+
     test('photos of a restore that fails stay as they were (SEC-09)', () async {
       final phone = startup();
       await phone.setUp(password);
