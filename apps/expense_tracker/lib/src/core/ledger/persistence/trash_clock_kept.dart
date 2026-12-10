@@ -1,11 +1,11 @@
 import 'dart:async' show FutureOr, unawaited;
+import 'dart:math' show Random;
 
 import 'package:core/time/clock.dart';
 import 'package:storage/storage.dart' show EncryptedDatabase, RowWriter;
 
 import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
-import '../../time/uptime.dart';
 import '../trash_clock.dart';
 
 /// Where the book keeps its [TrashClock] beside the records: the latest
@@ -78,9 +78,27 @@ int bootNumber(String boot) {
   return n;
 }
 
+/// Where [keptTrashClock] reads the phone's uptime (review 134 #1): how
+/// long since the start of the phone named `boot`, sleep included. The
+/// composition root gives the phone's (`AppUptime`), [refresh]ed as a
+/// book opens; until then this run of the app stands in, each start of
+/// it counted as a start of the phone.
+abstract final class TrashUptime {
+  /// Reads the phone's uptime again, for [now] to go from.
+  static Future<void> Function()? refresh;
+
+  /// The uptime now.
+  static ({String boot, Duration up}) Function() now = _ownRun;
+
+  static final _run = 'run-${Random().nextInt(1 << 30)}';
+  static final _runWatch = Stopwatch()..start();
+  static ({String boot, Duration up}) _ownRun() =>
+      (boot: _run, up: _runWatch.elapsed);
+}
+
 /// The [TrashClock] [store] keeps, which keeps itself there as it moves
 /// on, through [whenQuiet] (no write meanwhile on a worker). The time no
-/// setting moves it goes by is the phone's uptime ([AppUptime], read
+/// setting moves it goes by is the phone's uptime ([TrashUptime], read
 /// again now) when [clock] is the phone's; [clock] itself when it is one
 /// standing in for it (a test's, moved only when told; set back, it
 /// counts as the phone started again). Kept best effort: one not kept
@@ -103,9 +121,9 @@ Future<TrashClock> keptTrashClock(
   final count = (store.meta(trashSawKey) ?? 0).clamp(0, TrashClock.window);
   final RunTime Function() running;
   if (clock is SystemClock) {
-    await AppUptime.read();
+    await TrashUptime.refresh?.call();
     running = () {
-      final now = AppUptime.now();
+      final now = TrashUptime.now();
       return (boot: bootNumber(now.boot), up: now.up);
     };
   } else {
