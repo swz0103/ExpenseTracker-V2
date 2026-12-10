@@ -127,6 +127,10 @@ abstract final class Words {
   /// person, or on a card or loan (its 期初餘額 title, D134).
   static const owedFromStart = '期初欠款';
 
+  /// When such a sum was lent: no day is known for it, so no day and no
+  /// age, rather than today's (R136-2).
+  static const owedSinceStart = '期初就欠';
+
   /// Kept as it is, not archived (review 35).
   static const keep = '保留';
 
