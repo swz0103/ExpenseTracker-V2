@@ -174,7 +174,7 @@ flowchart LR
 | `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment bookSettings trash |
 | `cache/` | `Topic`（資料主題）、`TopicNotifier`、`QueryCache`（讀了哪些主題自動追蹤，主題變了才作廢） | — |
 | `journal/` | 分錄（工作包 2.0）：紀錄對應成意圖（`BookMapping`，舊資料形狀 `OldShape`）、整本重放（`replayBook`）、與現行數字比對（`checkParity`）、需要使用者檢視的舊形狀紀錄（`recordsNeedingReview`，D47） | models、cache、repositories、services |
-| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`、紀錄版本與升級、一型別一檔的 JSON；`JournalKeeper` 讓分錄跟著紀錄 | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork`（R93-10） |
+| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`（只負責讀寫）、`MarketSync`（向交易所與臺灣銀行抓收盤價與牌告、比對後寫進行情列，ARC-03）、紀錄版本與升級、一型別一檔的 JSON；`JournalKeeper` 讓分錄跟著紀錄 | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork`（R93-10） |
 | `ledger.dart` | 只做組合與通知：`today` `newId` `watch(topics)` `settled` `problem` `amounts` | — |
 
 依賴只往下：models ← cache ← repositories ← services ← journal ← commands ← persistence 與 `ledger.dart`（組合；commands 只用 persistence 的 `WriteBatch`、`UnitOfWork`）；不用 `part`。
@@ -229,7 +229,7 @@ flowchart LR
 | 上市收盤 | 證交所 `STOCK_DAY_ALL`，缺時 `STOCK_DAY` 月報 |
 | 上櫃收盤 | 櫃買中心每日收盤 |
 | 走勢圖 | 證交所、櫃買月報，上市股票較早的月份也查證交所年報（請求帶股票代號），讀過的月份以帳本金鑰封存在 `prices.sealed`（`PriceMonths`），金鑰不符（還原、重設金鑰後）就刪掉重抓 |
-| 匯率 | 臺灣銀行牌告 CSV；`FxRate` 存整數比例，最後才取位 |
+| 匯率 | 臺灣銀行牌告 CSV，讀成 `FxRate`（整數比例）；行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位。牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`fixed_point_test`，ARC-03） |
 
 不做盤中行情：正式來源要付費簽約。
 

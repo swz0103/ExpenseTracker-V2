@@ -643,6 +643,9 @@ items:
     owner:
       - apps/expense_tracker/lib/src/features/investments/model/market_feed.dart
       - apps/expense_tracker/lib/src/core/ledger/repositories/market_data_repository.dart
+      # Fetching, weighing and keeping the closes and the board (ARC-03:
+      # out of sql_ledger_data_source.dart, which only reads and writes).
+      - apps/expense_tracker/lib/src/core/ledger/persistence/market_sync.dart
       - apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/expensetracker/MarketWorker.kt
     target: apps/expense_tracker/lib/app/coordinators/market/
     status: scattered
