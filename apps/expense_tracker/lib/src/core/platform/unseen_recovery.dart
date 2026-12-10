@@ -6,6 +6,7 @@ import 'package:vault/ledger_vault.dart' show OpenVault;
 
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
+import '../formatting/json_fields.dart';
 
 /// A new recovery code of the ledger (one made with it, after a reset of
 /// the keys, or in place of one never shown) until the person has seen
@@ -69,12 +70,13 @@ final class UnseenRecovery {
     if (_code != null || !file.existsSync()) return;
     try {
       final box = await FileBox.derive(open.keys, FileBox.recovery);
-      final kept = jsonDecode(
+      final kept = JsonFields.decode(
         utf8.decode(await box.open(_name, file.readAsBytesSync())),
-      ) as Map<String, Object?>;
-      final code = kept['code']! as String;
+      );
+      final code = kept.need<String>('code');
       await codec.unlockWithRecovery(open.keys.keyring, code);
-      hold(code, resetAt: DateTime.tryParse('${kept['resetAt']}')?.toLocal());
+      final at = kept.text('resetAt');
+      hold(code, resetAt: at == null ? null : DateTime.parse(at).toLocal());
     } on FileSystemException catch (error, stack) {
       // Kept for the next unlock.
       ErrorLog.instance.record(ErrorSteps.recoveryUnseen, error, stack);
