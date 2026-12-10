@@ -284,7 +284,9 @@ String importFileTooLargeWords(int maxBytes) =>
     '這個檔案超過 ${maxBytes ~/ (1024 * 1024)} MB，太大了，不能匯入';
 
 /// What 匯入 says it reads, under its example: e-invoices.
-const importInvoicesHint = '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複';
+const importInvoicesHint =
+    '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複。'
+    '紙本發票的 QR Code 請在「記一筆」按「掃發票」';
 
 /// What 匯入 says it reads, under its example: a CSV.
 const importCsvHint = '本 App 匯出的 CSV 可以完整匯回；沒有的帳戶與分類會自動新增';
@@ -512,7 +514,7 @@ abstract final class ExportWords {
   static const csvFile = 'CSV 檔案';
   static const csvFileDetail = '別的 App 匯出的';
   static const invoices = '電子發票';
-  static const invoicesDetail = '掃載具或 QR';
+  static const invoicesDetail = '貼上載具或財政部 CSV';
 
   /// The name of an export's file, by what it holds: 「記帳本-2026-11.csv」.
   static String fileName(String what) => '${Words.fileNameStart}$what.csv';
