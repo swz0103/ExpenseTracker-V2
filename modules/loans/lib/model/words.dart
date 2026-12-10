@@ -38,9 +38,15 @@ abstract final class LoansWords {
   static String youOweThem(String name) => '你欠$name';
   static const owesYou = '還欠你';
   static const nothingToCollect = '沒有待收回的';
-  static String notCollected(String count, String days) =>
-      '$count還沒收回 · ${oldest(days)}';
-  static String notCollectedToday(String count) => '$count還沒收回 · $lentToday';
+
+  /// In place of an age, for what was owed from the start: no day is
+  /// known for it (R136-2).
+  static const sinceStart = Words.owedSinceStart;
+
+  /// [count] sums still to collect, and the oldest's [age] (最久 3 天,
+  /// 今天借出, 期初就欠) when it has one.
+  static String notCollected(String count, String? age) =>
+      age == null ? '$count還沒收回' : '$count還沒收回 · $age';
   static const rename = '改名';
   static String deleteAsk(String name) => '刪除「$name」？';
   static const stillOwed = '還沒收回';
