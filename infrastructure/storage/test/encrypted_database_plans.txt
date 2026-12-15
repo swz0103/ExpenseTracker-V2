@@ -25,6 +25,8 @@ SELECT * FROM rows WHERE shelf = ? ORDER BY seq
     => SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=?) | USE TEMP B-TREE FOR ORDER BY
 SELECT 1 FROM rows WHERE (shelf = ? AND id = ?) OR seq = ?
     => MULTI-INDEX OR | INDEX 1 | SEARCH rows USING COVERING INDEX sqlite_autoindex_rows_1 (shelf=? AND id=?) | INDEX 2 | SEARCH rows USING INTEGER PRIMARY KEY (rowid=?)
+SELECT 1 FROM rows WHERE shelf = ? AND id = ?
+    => SEARCH rows USING COVERING INDEX sqlite_autoindex_rows_1 (shelf=? AND id=?)
 SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'events'
     => SCAN sqlite_master
 SELECT count(*) AS n FROM rows
