@@ -398,7 +398,8 @@ M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')
 
 # ---------------- report ----------------
 RSV = SVC + 'report_service.dart'
-M('report',RSV,'account == null || e.account == account','account == null || e.account != account')
+MTS = SVC + 'month_tallies.dart'
+M('report',RSV,'month, {String? account}) => account == null','month, {String? account}) => account != null')
 M('report',RSV,'e.account == account)','e.account != account)')
 M('report',RSV,'for (final m in monthStarts(from, to)) {','for (final m in monthStarts(from, monthStart(to, -1))) {')  # 03
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (e.date.isAfter(from) && !e.date.isAfter(to)) yield e;')
@@ -414,11 +415,11 @@ M('report',RSV,'credit += paid;','credit -= paid;')  # 13
 M('report',RSV,'if (countsOn(e.date, _today()) && !without.contains(e.id)) e,','if (!without.contains(e.id)) e,')  # 14 owedBy as of today
 M('report',RSV,'if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),','if (id != openingId && left[id]! >= 0) (entries[id]!, left[id]!),')  # 15
 M('report',RSV,'for (final id in lent.reversed)','for (final id in lent)')
-M('report',RSV,'.fold(0, (total, e) => total + e.earning);','.fold(0, (total, e) => total + e.spending);')
+M('report',MTS,'income += e.earning;','income += e.spending;')  # 17 a month's income, one source (R148-3)
 M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
 M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
 M('report',RSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
-M('report',RSV,'(sum, e) => sum + e.dividendNet','(sum, e) => sum + e.settlement')
+M('report',MTS,'dividends += e.dividendNet;','dividends += e.settlement;')
 M('report',RSV,'if (e.type == type) {','if (e.type != type) {')  # 22
 M('report',RSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
 M('report',RSV,'countedOn(_entries.inMonth(year, month), _today());','_entries.inMonth(year, month);')

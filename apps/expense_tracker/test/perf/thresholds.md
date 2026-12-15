@@ -993,3 +993,5 @@ in all), as review 148's probe had it.
 | action | before | after | limit |
 |---|---|---|---|
 | the first 總覽 of a book just put together (WP6-A: the month index by day, the first day read from it) | 2,116,562 (21.07 an entry) | 104,981 (1.05 an entry) | 1.2 an entry |
+| 總覽 › 上個月 (WP6-C: a month's income, spending and dividends kept with the month's list, `MonthTallies.sumsOf`, the one source `ReportService` reads) | 25,192 (2,750 entries in the month, about nine passes) | 5,953 (the month's sums once, 2,744; the rest is 每日's day by day spending) | 2.5 an entry of the month |
+| 預算管理 › 選月份 (WP6-C: the whole budget and each month's budget read the same kept spending) | 101,724 | 25,077 (nine months summed once each) | 30,000 |
