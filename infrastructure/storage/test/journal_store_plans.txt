@@ -16,9 +16,9 @@ DELETE FROM posting WHERE intent = ?
     => SEARCH posting USING PRIMARY KEY (intent=?)
 INSERT INTO account (id, class, name, owner, parent, currency, commodity, tag, in_net_worth, in_flow_reports) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     => 
-INSERT INTO account_key (id) VALUES (?)
+INSERT INTO account_key (id) VALUES (?) RETURNING key
     => 
-INSERT INTO intent_index (id, type, date, seq) VALUES (?, ?, ?, ?)
+INSERT INTO intent_index (id, type, date, seq) VALUES (?, ?, ?, ?) RETURNING key
     => 
 INSERT INTO intent_index (key, id, type, date, seq) VALUES (?, ?, ?, ?, ?) × 500
     => SCAN 500-ROW VALUES CLAUSE
