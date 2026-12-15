@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:vault/backup_security.dart';
-import 'package:vault/ledger_vault.dart' show OpenVault;
+import 'package:vault/ledger_vault.dart' show LedgerVault, OpenVault;
 
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
@@ -31,11 +31,18 @@ import 'one_at_a_time.dart';
 /// one made since (review 143 LOW-2). It is also the one writer of the
 /// mark that the code was given ([given], [markGiven]).
 final class UnseenRecovery {
-  UnseenRecovery(this._directory, this.given)
-    : file = File('${_directory.path}/$_name'),
-      next = File('${_directory.path}/$_name.next');
+  UnseenRecovery(LedgerVault vault, this.given)
+    : _directory = vault.directory,
+      _keyring = vault.keyringFile,
+      file = File('${vault.directory.path}/$_name'),
+      next = File('${vault.directory.path}/$_name.next');
 
   final Directory _directory;
+
+  /// The ledger's keyring as it is kept (`LedgerVault.keyringFile`): what
+  /// a sealed code is held to, not the keys an opening holds, which a
+  /// change since may have left behind (review 147 MED-1).
+  final File _keyring;
 
   /// The sealed code, with when the keys were reset for it.
   final File file;
@@ -79,11 +86,24 @@ final class UnseenRecovery {
   /// it, sealed before the keyring changes (the database key, and so the
   /// box, stay the same), not held: the screen that asked shows it. Once
   /// it has, nothing is thrown (review 143 LOW-4).
-  Future<String> rotate(OpenVault open) async {
-    final (_, code) = await change(() async {
-      final rotated = await open.keys.rotateRecovery();
-      return (rotated.unlocked, rotated.recoveryCode);
-    }, open.updateKeys);
+  ///
+  /// Only while [still] holds: an opening locked meanwhile changes no
+  /// keys, its own left behind by the next, and throws a [StateError];
+  /// the code sealed for it is let go at the next unlock (review 147
+  /// MED-1).
+  Future<String> rotate(OpenVault open, {bool Function()? still}) async {
+    final (_, code) = await change(
+      () async {
+        final rotated = await open.keys.rotateRecovery();
+        return (rotated.unlocked, rotated.recoveryCode);
+      },
+      (keys) async {
+        if (!(still?.call() ?? true)) {
+          throw StateError('The ledger locked before its code changed.');
+        }
+        await open.updateKeys(keys);
+      },
+    );
     await markGiven();
     return code;
   }
@@ -109,6 +129,11 @@ final class UnseenRecovery {
       await markGiven();
     }
   }
+
+  /// Done once every change asked for so far is: an opening reads the
+  /// keyring after this, never while a change of the code may still
+  /// write it (review 147 MED-1).
+  Future<void> settled() => _inTurn(() async {});
 
   /// Notes that the code was given. Never thrown: one not noted only
   /// gives a code again.
@@ -180,22 +205,28 @@ final class UnseenRecovery {
     if (next.existsSync()) await next.rename(file.path);
   });
 
-  /// The code sealed in [sealed] when it opens the ledger's keys. One
-  /// proven of other keys (sealed under them, or not opening these) is
-  /// let go; any other failure keeps it for the next unlock.
+  /// The code sealed in [sealed] when it opens the ledger's keyring as
+  /// it is kept ([_keyring]). One proven of other keys (sealed under
+  /// them, or not opening that keyring) is let go, but only when [open]
+  /// holds that keyring too: an opening whose keys a change has left
+  /// behind proves nothing (review 147 MED-1). Any other failure keeps
+  /// it for the next unlock.
   Future<({String code, DateTime? resetAt})?> _read(
     File sealed,
     OpenVault open,
     KeyringCodec codec,
   ) async {
+    var held = false;
     try {
       if (!sealed.existsSync()) return null;
-      final kept = await _open(sealed, open.keys);
-      await codec.unlockWithRecovery(open.keys.keyring, kept.code);
-      return kept;
+      final kept = Keyring.parse(await _keyring.readAsString());
+      held = kept.encode() == open.keys.keyring.encode();
+      final sealedCode = await _open(sealed, open.keys);
+      await codec.unlockWithRecovery(kept, sealedCode.code);
+      return sealedCode;
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.recoveryUnseen, error, stack);
-      if (_stale(error)) await _delete(sealed);
+      if (held && _stale(error)) await _delete(sealed);
       return null;
     }
   }
