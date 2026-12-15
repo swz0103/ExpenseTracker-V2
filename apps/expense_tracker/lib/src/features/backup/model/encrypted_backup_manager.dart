@@ -29,7 +29,7 @@ final class EncryptedBackupManager implements BackupManager {
     Future<bool> Function(String path, String name)? export,
     this._pick,
     this._still,
-  }) : _export = export ?? _toDownloads;
+  }) : _export = export ?? toDownloads;
 
   final Startup _startup;
   final OpenVault _vault;
@@ -49,16 +49,6 @@ final class EncryptedBackupManager implements BackupManager {
   /// Lets the person choose a file and returns the path of a copy: the
   /// system's file picker on a phone; none on a computer.
   final Future<String?> Function()? _pick;
-
-  static Future<bool> _toDownloads(String path, String name) async {
-    final home =
-        Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
-    if (home == null) return false;
-    final downloads = Directory('$home/Downloads');
-    await downloads.create(recursive: true);
-    await File(path).copy('${downloads.path}/$name');
-    return true;
-  }
 
   /// The sealed receipt photos, by name, for a backup to carry.
   Map<String, File> _receipts() {
