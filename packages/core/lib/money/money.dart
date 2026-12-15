@@ -1,3 +1,7 @@
+import 'rounded_divide.dart';
+
+export 'rounded_divide.dart';
+
 enum MoneyError { invalidInput, precision, overflow, currencyMismatch }
 
 /// Strict decimal minor units as persisted: an optional '-', no leading
@@ -116,12 +120,13 @@ final class Money {
     if (numerator.bitLength > 4096 || denominator.bitLength > 4096) {
       throw const MoneyException(MoneyError.precision);
     }
-    final scaled = numerator.abs() * BigInt.from(10).pow(currency.scale);
-    var units = scaled ~/ denominator;
-    if (scaled.remainder(denominator) * BigInt.two >= denominator) {
-      units += BigInt.one;
-    }
-    return Money(currency, numerator.isNegative ? -units : units);
+    return Money(
+      currency,
+      roundedDivide(
+        numerator * BigInt.from(10).pow(currency.scale),
+        denominator,
+      ),
+    );
   }
 
   factory Money.fromJson(Map<String, Object?> json) {

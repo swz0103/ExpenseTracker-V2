@@ -63,6 +63,16 @@ void main() {
     expect(twoDigits(12), '12');
   });
 
+  test('R138-5: the first day of its month and of the month after, '
+      'over a year\'s end', () {
+    expect(BusinessDate(2026, 3, 31).monthStart, BusinessDate(2026, 3, 1));
+    expect(BusinessDate(2026, 3, 1).monthStart, BusinessDate(2026, 3, 1));
+    expect(BusinessDate(2026, 3, 31).nextMonthStart, BusinessDate(2026, 4, 1));
+    expect(BusinessDate(2024, 2, 29).nextMonthStart, BusinessDate(2024, 3, 1));
+    expect(BusinessDate(2026, 12, 31).nextMonthStart, BusinessDate(2027, 1, 1));
+    expect(BusinessDate(2026, 12, 1).nextMonthStart, BusinessDate(2027, 1, 1));
+  });
+
   test('the ROC year is the Gregorian one less one offset', () {
     // ROC 115 is 115 + 1911 = 2026.
     expect(115 + rocYearOffset, 2026);

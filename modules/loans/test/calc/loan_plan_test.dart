@@ -40,6 +40,22 @@ int made(DateTime start, DateTime today, List<Object> paid) {
 }
 
 void main() {
+  test('R138-3: one monthly divisor and one longest kept term, named', () {
+    // A year's rate in hundredths of a percent, a month of it.
+    expect(monthlyRateDivisor, BigInt.from(100 * 100 * 12));
+    // Fifty years: the most a shortened term is worked out over.
+    expect(longestKeptTerm, 50 * 12);
+    // 1,000,000 owed at 2.4% a year is 2,000 a month.
+    expect(
+      roundedQuotient(
+        BigInt.from(1000000) * BigInt.from(240),
+        monthlyRateDivisor,
+        LoanRounding.halfUp,
+      ),
+      BigInt.from(2000),
+    );
+  });
+
   test('the same each month: a million at 2% over 20 years', () {
     final plan = loanPlan(
       amount: 1000000,

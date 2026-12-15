@@ -8,6 +8,10 @@ import 'package:expense_tracker/src/features/backup/model/phone_backup.dart'
     show BackupFacts;
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault/ledger_backup.dart' show BackupHeader;
+
+/// The versions the app reads, as the app layer hands them over.
+final _readable = [...BackupHeader.readable]..sort();
 
 void main() {
   late Directory directory;
@@ -41,6 +45,7 @@ void main() {
     },
     revision: () => revision,
     ledger: ledger,
+    readable: _readable,
     schedule: ({required on}) async => scheduled.add(on),
     clock: () => now,
   );
@@ -69,7 +74,7 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 4,
+      'v': 5,
       'file': '記帳本-1.etbk',
       'drivePhotos': false,
       'revision': 1,
@@ -88,6 +93,7 @@ void main() {
         'phonePrefix': '記帳本-ledger-',
         'suffix': '.etbk',
         'driveFolder': '記帳本備份',
+        'readable': [3, 4, 5],
       },
     });
     // Unchanged: not written again.
@@ -109,8 +115,10 @@ void main() {
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
     expect(await box.prepare(), isFalse);
     expect(written, 1);
-    expect(ready()['v'], 4);
+    expect(ready()['v'], 5);
     expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
+    // R138-2: the versions the job reads are handed over too.
+    expect((ready()['plan']! as Map<String, Object?>)['readable'], [3, 4, 5]);
     expect(ready()['file'], '記帳本-1.etbk');
   });
 
@@ -138,6 +146,7 @@ void main() {
       },
       revision: () => revision,
       ledger: 'ledger-one',
+      readable: _readable,
       facts: facts,
       clock: () => now,
     );

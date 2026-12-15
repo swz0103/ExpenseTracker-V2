@@ -101,7 +101,7 @@ LoanCount settledPeriods({
     return loanFirstPeriod(
       amount: owed + credit,
       rate: rate,
-      months: kept ? max(months - settled, 600) : months - settled,
+      months: kept ? max(months - settled, longestKeptTerm) : months - settled,
       repay: repay,
       keep: kept ? keep : null,
     );
@@ -191,7 +191,7 @@ LoanCount settledPeriods({
         final period = loanFirstPeriod(
           amount: base,
           rate: rate,
-          months: kept ? max(left, 600) : left,
+          months: kept ? max(left, longestKeptTerm) : left,
           repay: repay,
           keep: kept ? keep : null,
         );
