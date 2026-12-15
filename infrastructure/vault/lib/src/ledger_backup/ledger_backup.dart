@@ -439,25 +439,45 @@ abstract final class LedgerBackup {
   /// 8-byte magic, the 4-byte length and the header itself, at most
   /// [mostHeader]. Enough for [headerOf] when only the start of a file
   /// can be read, such as one in a folder on the phone.
-  static const headerReach = 8 + 4 + mostHeader;
+  static const headerReach = headerStart + mostHeader;
 
-  /// Reads the header from [leading], the first bytes of a backup (at
-  /// most [headerReach] are needed), without any key. Throws
-  /// [BackupException] when they are not a backup's start or stop before
-  /// the header ends.
-  static BackupHeader headerOf(List<int> leading) {
+  /// The first bytes of a backup that say how far its header goes: the
+  /// 8-byte magic and the 4-byte length ([headerExtent]).
+  static const headerStart = 8 + 4;
+
+  /// How many leading bytes of a backup hold its header, read from
+  /// [first], its first [headerStart] bytes (or more): the magic, the
+  /// length and the header, at most [headerReach]. A header is then read
+  /// in two steps, these bytes and exactly that many, rather than the
+  /// whole reach (review 145 R145-1); Android's job reads them so too
+  /// (`BackupWorker.markOf`). Throws [BackupException] when [first] is
+  /// not a backup's start or names a header longer than [mostHeader].
+  static int headerExtent(List<int> first) {
     final start = _magic.length;
-    if (leading.length < start + 4 ||
-        !_FrameReader._same(leading.sublist(0, start), _magic)) {
+    if (first.length < headerStart ||
+        !_FrameReader._same(first.sublist(0, start), _magic)) {
       throw const BackupException(BackupProblem.invalidFormat, 'magic');
     }
     final length = ByteData.sublistView(
-      Uint8List.fromList(leading.sublist(start, start + 4)),
+      Uint8List.fromList(first.sublist(start, headerStart)),
     ).getUint32(0);
-    if (leading.length < start + 4 + length) {
+    if (length > mostHeader) {
+      throw const BackupException(BackupProblem.invalidFormat, 'header');
+    }
+    return headerStart + length;
+  }
+
+  /// Reads the header from [leading], the first bytes of a backup (at
+  /// most [headerReach] are needed, [headerExtent] of them), without any
+  /// key. Throws
+  /// [BackupException] when they are not a backup's start or stop before
+  /// the header ends.
+  static BackupHeader headerOf(List<int> leading) {
+    final end = headerExtent(leading);
+    if (leading.length < end) {
       throw const BackupException(BackupProblem.invalidFormat, 'truncated');
     }
-    return BackupHeader.parse(leading.sublist(start + 4, start + 4 + length));
+    return BackupHeader.parse(leading.sublist(headerStart, end));
   }
 
   /// Restores [file] into the empty store [into]. [keys] must be the
