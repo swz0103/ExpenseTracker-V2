@@ -65,7 +65,7 @@ final class _Choosing implements BackupManager {
   @override
   Future<String> newRecoveryCode() => _rest.newRecoveryCode();
   @override
-  Future<void> recoverySeen() => _rest.recoverySeen();
+  Future<void> recoverySeen(String code) => _rest.recoverySeen(code);
   @override
   bool get hasBackupPassphrase => _rest.hasBackupPassphrase;
   @override

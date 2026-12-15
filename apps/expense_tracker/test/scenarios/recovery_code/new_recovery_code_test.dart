@@ -7,7 +7,7 @@ import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart'
-    show sealedWith;
+    show sealedBefore, sealedWith;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart'
     show SqliteException, StorageProblem, StorageUnavailable;
@@ -51,7 +51,7 @@ void main() {
   Future<(Startup, String)> ledger() async {
     final s = startup();
     final first = await s.setUp(_password);
-    await s.recoverySeen();
+    await s.recoverySeen(first);
     return (s, first);
   }
 
@@ -76,13 +76,14 @@ void main() {
       final code = await manager.newRecoveryCode();
       // The panel taken away by a lock: the code waits.
       await manager.lock();
-      await manager.recoverySeen();
+      await manager.recoverySeen(code);
       await s.unlockWithPassword(_password);
       expect(s.takeRecoveryCode(), code);
       // 存好了 while this opening is open.
       final now = keys(s);
-      expect(await now.newRecoveryCode(), isNot(code));
-      await now.recoverySeen();
+      final another = await now.newRecoveryCode();
+      expect(another, isNot(code));
+      await now.recoverySeen(another);
       expect(unseen().existsSync(), isFalse);
       s.lock();
       await s.unlockWithPassword(_password);
@@ -97,7 +98,7 @@ void main() {
       s.lock();
       await s.unlockWithPassword(_password);
       final code = await keys(s).newRecoveryCode();
-      await before.recoverySeen();
+      await before.recoverySeen(code);
       expect(unseen().existsSync(), isTrue);
       s.lock();
       await s.unlockWithPassword(_password);
@@ -109,8 +110,7 @@ void main() {
         'lock before it is seen', () async {
       final s = startup();
       await s.setUpWithoutPassword();
-      s.takeRecoveryCode();
-      await s.recoverySeen();
+      await s.recoverySeen(s.takeRecoveryCode()!);
       final manager = keys(s);
       await manager.setPassword(_password);
       final code = await manager.newRecoveryCode();
@@ -126,8 +126,7 @@ void main() {
         'the sign-in', () async {
       final s = startup();
       await s.setUpWithoutPassword();
-      s.takeRecoveryCode();
-      await s.recoverySeen();
+      await s.recoverySeen(s.takeRecoveryCode()!);
       // As one made by an earlier version, before the mark.
       File('${directory.path}/recovery-given').deleteSync();
       final manager = keys(s);
@@ -334,15 +333,98 @@ void main() {
     expect(await sealed(after.backupEpoch, File(await after.backUp())), isTrue);
     expect(await sealed(epoch, File('${directory.path}/none')), isFalse);
     s.lock();
+    // The one rule of the outbox, the folder and Drive (review 143 LOW-7).
+    expect(sealedBefore(null, 2), isTrue);
+    expect(sealedBefore(1, 2), isTrue);
+    expect(sealedBefore(2, 2), isFalse);
+    expect(sealedBefore(3, 2), isFalse);
   });
 
-  test('a seal cut short is taken away at the next unlock (LOW-7)', () async {
+  test('a seal cut short is taken away at the next unlock (LOW-7), of an '
+      'earlier version or named on its own (review 143 LOW-2)', () async {
     final (s, _) = await ledger();
     unseen('.part').writeAsBytesSync([1, 2, 3]);
+    unseen('.5f3a.part').writeAsBytesSync([1, 2, 3]);
     s.lock();
     await s.unlockWithPassword(_password);
     expect(unseen('.part').existsSync(), isFalse);
+    expect(unseen('.5f3a.part').existsSync(), isFalse);
     s.lock();
+  });
+
+  group('one change of the code at a time (review 143)', () {
+    test('存好了 for a reset\'s code R after 新的救援碼 C was made: C stays '
+        'sealed and is shown at the next unlock (LOW-2, probe Q7)', () async {
+      final (s, _) = await ledger();
+      await s.resetKeys(password: _password);
+      final r = s.takeRecoveryCode()!; // OpenedLedger.initState
+      final c = await keys(s).newRecoveryCode();
+      await s.recoverySeen(r); // R's panel put away, still open
+      s.lock(); // C's panel taken away by a lock
+      await s.unlockWithPassword(_password);
+      expect(s.takeRecoveryCode(), c);
+      await s.recoverySeen(c);
+      s.lock();
+      expect(unseen().existsSync(), isFalse);
+      expect(await opens(c), isTrue);
+    });
+
+    test(
+      'two new codes asked for at once (a double tap): both are made in '
+      'turn, the one sealed is the one that opens (LOW-2, probe Q5b)',
+      () async {
+        final (s, _) = await ledger();
+        final m = keys(s);
+        final codes = await Future.wait([
+          m.newRecoveryCode(),
+          m.newRecoveryCode(),
+        ]);
+        s.lock();
+        await s.unlockWithPassword(_password);
+        expect(s.takeRecoveryCode(), codes.last);
+        s.lock();
+        expect(await opens(codes.last), isTrue);
+        expect(await opens(codes.first), isFalse);
+        expect(
+          directory.listSync().where((f) => f.path.endsWith('.part')),
+          isEmpty,
+        );
+      },
+    );
+
+    test('a ledger without a password whose mark failed after a reset: the '
+        'next start gives the reset\'s code, as a reset, not a new one '
+        '(LOW-3, probe Q6)', () async {
+      final s = startup();
+      await s.setUpWithoutPassword();
+      await s.recoverySeen(s.takeRecoveryCode()!);
+      final given = File('${directory.path}/recovery-given')..deleteSync();
+      Directory('${given.path}/x').createSync(recursive: true);
+      await s.resetKeys();
+      final r = s.takeRecoveryCode()!;
+      s.lock(); // the app gone before the code was put away
+      Directory(given.path).deleteSync(recursive: true);
+      final again = startup();
+      await again.openQuietly();
+      expect(again.takeRecoveryCode(), r);
+      expect(again.takeKeysReset(), isTrue);
+      expect(again.keysResetAt, isNotNull);
+      expect(given.existsSync(), isTrue);
+      again.lock();
+      expect(await opens(r), isTrue);
+    });
+
+    test('the code changed but its mark could not be written: the new code '
+        'is given, not an error that says it stayed (LOW-4)', () async {
+      final (s, first) = await ledger();
+      final given = Directory('${directory.path}/recovery-given');
+      Directory('${given.path}/x').createSync(recursive: true);
+      final code = await keys(s).newRecoveryCode();
+      s.lock();
+      given.deleteSync(recursive: true);
+      expect(await opens(code), isTrue);
+      expect(await opens(first), isFalse);
+    });
   });
 }
 

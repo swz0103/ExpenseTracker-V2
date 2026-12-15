@@ -3,7 +3,7 @@ import 'dart:io';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'drive_backup.dart';
-import 'phone_backup.dart' show FolderFile;
+import 'phone_backup.dart' show FolderFile, sealedBefore;
 
 /// The backups sealed with keys a reset has since replaced (D15): their
 /// headers carry the old keyring, which the old recovery code and
@@ -66,7 +66,7 @@ final class OldKeyBackups {
       try {
         drive = [
           for (final file in await list())
-            if (file.epoch != '$epoch') file,
+            if (sealedBefore(int.tryParse(file.epoch ?? ''), epoch)) file,
         ];
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);

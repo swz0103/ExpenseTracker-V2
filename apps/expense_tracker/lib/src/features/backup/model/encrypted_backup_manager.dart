@@ -28,6 +28,7 @@ final class EncryptedBackupManager implements BackupManager {
     this._beforeLock,
     Future<bool> Function(String path, String name)? export,
     this._pick,
+    this._still,
   }) : _export = export ?? _toDownloads;
 
   final Startup _startup;
@@ -36,6 +37,10 @@ final class EncryptedBackupManager implements BackupManager {
   /// Waits for what the screens still have to keep, such as the ledger's
   /// queued changes.
   final Future<void> Function()? _beforeLock;
+
+  /// Whether this opening is still the open one and not being closed
+  /// (`OpenedLedger`'s); [Startup.isOpen] when none is given.
+  final bool Function()? _still;
 
   /// Hands a backup file to the person: the system's save dialog on a
   /// phone, the Downloads folder on a computer.
@@ -514,13 +519,13 @@ final class EncryptedBackupManager implements BackupManager {
   @override
   Future<String> newRecoveryCode() => _startup.newRecoveryCode(_vault);
 
-  /// Not once this opening locks: the code stays for the next unlock.
+  /// Not once this opening is closing: the code stays for the next one.
   @override
-  Future<void> recoverySeen() async {
-    if (!_locking) await _startup.recoverySeen(from: _vault);
+  Future<void> recoverySeen(String code) async {
+    if (_still?.call() ?? _startup.isOpen(_vault)) {
+      await _startup.recoverySeen(code);
+    }
   }
-
-  var _locking = false;
 
   @override
   bool get recoveryGiven => _startup.folder.recoveryGiven.existsSync();
@@ -534,7 +539,6 @@ final class EncryptedBackupManager implements BackupManager {
   /// the keys under way is waited for by `Startup.lock`.
   @override
   Future<void> lock() async {
-    _locking = true;
     await _beforeLock?.call();
     await _writing;
     _startup.lock();

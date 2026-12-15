@@ -38,7 +38,7 @@ Future<void> giveRecoveryCode(
     (false, false) => showRecoveryCode(context, code),
   };
   if (!still()) return;
-  await startup.recoverySeen();
+  await startup.recoverySeen(code);
   if (reset && context.mounted) {
     await offerToRemoveOldKeyBackups(
       context,
