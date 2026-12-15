@@ -10,6 +10,7 @@ import 'package:expense_tracker/src/app/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:storage/storage.dart' show EncryptedDatabase;
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
@@ -107,6 +108,7 @@ Future<void> bench(
   // so far, in MiB.
   report[key('memory_mb')] = ProcessInfo.currentRss >> 20;
   report[key('memory_peak_mb')] = ProcessInfo.maxRss >> 20;
+  await firstScreen(tester, open.store, report, key);
   // A backup of the whole book, as 設定 › 備份 makes one.
   final backingUp = Stopwatch()..start();
   await LedgerBackup.write(
@@ -226,6 +228,42 @@ Future<void> bench(
   report[key('keep_one_max_us')] = each.last;
   open.close();
   directory.deleteSync(recursive: true);
+}
+
+/// The book opened as the app opens it (PRF-10), its journal kept, by a
+/// build of the app: how long until the shell's first frame
+/// (`first_screen_ms`), and until the journal's work after the opening is
+/// done (`open_settled_ms`: the whole comparison, on this isolate in
+/// slices). Then opened again as it was: the comparison kept, nothing is
+/// compared (`reopen_compares`, review 138 R138-1), and how long until
+/// the journal's work is done then (`reopen_settled_ms`).
+Future<void> firstScreen(
+  WidgetTester tester,
+  EncryptedDatabase store,
+  Map<String, dynamic> report,
+  String Function(String name) key,
+) async {
+  Future<({int screen, int settled, int compares})> opening() async {
+    final watch = Stopwatch()..start();
+    final source = SqlLedgerDataSource(store, keepsJournal: true, build: 1);
+    final book = await source.load();
+    await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: book)));
+    final screen = watch.elapsedMilliseconds;
+    await source.journal.settled;
+    return (
+      screen: screen,
+      settled: watch.elapsedMilliseconds,
+      compares: source.journal.wholeCompares,
+    );
+  }
+
+  final first = await opening();
+  final again = await opening();
+  report[key('first_screen_ms')] = first.screen;
+  report[key('open_settled_ms')] = first.settled;
+  report[key('open_compares')] = first.compares;
+  report[key('reopen_settled_ms')] = again.settled;
+  report[key('reopen_compares')] = again.compares;
 }
 
 /// How many saves the save frame is measured over first.
