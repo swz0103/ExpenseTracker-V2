@@ -42,4 +42,28 @@ void main() {
     );
     expect(opened.expired, isEmpty);
   });
+
+  test('review 145 R145-7: a note of the count without its time counted '
+      'is stamped anew, never kept for good', () {
+    final torn = jsonEncode({'at': 1765000000000, 'clock': 7});
+    final opened = decodeBook(
+      shelvesOf([StoredRow(1, 'gone', 'entry/a', torn)]),
+      expiry: (clock: 7, elapsed: _day * 3),
+    );
+    final put = opened.expired.single;
+    expect(jsonDecode(put.body!), {
+      'at': 1765000000000,
+      'clock': 7,
+      'counted': (_day * 3).inMilliseconds,
+    });
+    // Then let go 30 days on by the count, as any other.
+    final later = decodeBook(
+      shelvesOf([StoredRow(1, 'gone', 'entry/a', put.body!)]),
+      expiry: (clock: 7, elapsed: _day * 33),
+    );
+    expect(
+      [for (final c in later.expired) (c.id, c.body)],
+      [('entry/a', null)],
+    );
+  });
 }
