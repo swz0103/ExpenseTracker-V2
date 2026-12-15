@@ -2,6 +2,7 @@
 // an amount says why, and 完成 waits instead of keeping another amount.
 import 'package:design/keys.dart';
 import 'package:design/theme.dart' show AppColors, appTheme;
+import 'package:design/type.dart' show FigureScale;
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:flutter/material.dart';
@@ -221,8 +222,8 @@ void main() {
               child: AmountTap(
                 label: '金額',
                 onTap: () {},
-                unit: r'NT$',
-                figure: '999,999,999',
+                minor: 999999999,
+                currency: 'TWD',
               ),
             ),
           ),
@@ -236,7 +237,29 @@ void main() {
     expect(paragraph.text.toPlainText(), 'NT\$\n999,999,999');
     // Inside the room beside the mark, and not below six tenths.
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
-    expect(drawn, greaterThanOrEqualTo(0.6));
+    expect(drawn, greaterThanOrEqualTo(FigureScale.least));
     expect(paragraph.size.width * drawn, lessThanOrEqualTo(320 - 32));
+  });
+
+  testWidgets('AmountTap reads its amount in words from its minor units '
+      'and currency: 金額 美元 15.00 for 1500 US cents, never 1500 '
+      '(review 146 MED-3)', (tester) async {
+    Widget tap(int minor, String currency) => MaterialApp(
+      theme: appTheme(),
+      home: Scaffold(
+        body: AmountTap(
+          label: '金額',
+          onTap: () {},
+          minor: minor,
+          currency: currency,
+        ),
+      ),
+    );
+    await tester.pumpWidget(tap(1500, 'USD'));
+    expect(find.textContaining('15.00', findRichText: true), findsOneWidget);
+    expect(find.bySemanticsLabel('金額 美元 15.00'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('1500')), findsNothing);
+    await tester.pumpWidget(tap(15000, 'TWD'));
+    expect(find.bySemanticsLabel('金額 15,000 元'), findsOneWidget);
   });
 }

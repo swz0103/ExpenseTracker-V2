@@ -1,4 +1,5 @@
 import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
 import 'package:design/theme.dart';
@@ -218,12 +219,15 @@ final looks = BudgetsLooks(
     BudgetOver(:final by) => by,
   },
   amountTap:
-      ({required label, required onTap, required unit, required figure}) =>
+      ({required label, required onTap, required minor, required currency}) =>
           InkWell(
             onTap: onTap,
             child: Semantics(
-              label: label,
-              child: AmountFigure(unit: unit, figure: figure),
+              label: '$label ${spokenAmount(minor, currency: currency)}',
+              child: AmountFigure(
+                unit: currencyLabel(currency),
+                figure: figuresIn(minor, currency),
+              ),
             ),
           ),
 );

@@ -131,7 +131,8 @@ void main() {
       'over as the revision the backup holds', () async {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
     final BackupFacts facts = (
-      reach: 64,
+      start: 64,
+      extent: (first) => first.length,
       markIn: (leading) => (
         revision: int.parse(
           RegExp(r'^backup (\d+)').firstMatch(utf8.decode(leading))![1]!,

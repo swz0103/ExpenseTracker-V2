@@ -44,15 +44,16 @@ final class BudgetsLooks {
   /// The figure after [lead]: what is left, or how much over.
   final int Function(BudgetStatus status) figure;
 
-  /// An amount tapped to change it with the [calculator], read out as
-  /// its label: its unit (NT\$) and figure (15,000), which it fits to its
-  /// width itself, as `AmountFigure` does; it takes no widget to show, so
-  /// none can overflow it (review 140, R140-9).
+  /// An amount tapped to change it with the [calculator]: `minor` units
+  /// of `currency`, shown as its unit (NT\$) and figure (15,000), which it
+  /// fits to its width itself, as `AmountFigure` does; it takes no widget
+  /// to show, so none can overflow it (review 140, R140-9). Read out as
+  /// its label and the amount in words, `spokenAmount` (review 146 MED-3).
   final Widget Function({
     required String label,
     required VoidCallback? onTap,
-    required String unit,
-    required String figure,
+    required int minor,
+    required String currency,
   })
   amountTap;
 }

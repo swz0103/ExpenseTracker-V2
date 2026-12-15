@@ -4,7 +4,6 @@ import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 
 import '../model/drive_backup.dart';
-import '../model/restore_sources.dart' show driveNote;
 import '../model/drive_sync.dart';
 import '../model/backup_manager.dart';
 import '../model/phone_backup.dart';

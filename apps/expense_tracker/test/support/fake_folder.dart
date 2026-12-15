@@ -68,9 +68,17 @@ final class FakeFolder implements FolderPort {
     bytes.remove(id);
   }
 
+  /// How many bytes [head] handed back, and how often it was asked: what
+  /// would cross from Android's folder (review 145 R145-1).
+  var headBytes = 0;
+  var heads = 0;
+
   @override
   Future<List<int>> head(String uri, String id, int count) async {
     final whole = bytes[id] ?? utf8.encode(files[id] ?? '');
-    return whole.length > count ? whole.sublist(0, count) : whole;
+    final read = whole.length > count ? whole.sublist(0, count) : whole;
+    headBytes += read.length;
+    heads++;
+    return read;
   }
 }

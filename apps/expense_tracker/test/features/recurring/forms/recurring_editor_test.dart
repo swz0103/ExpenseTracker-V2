@@ -103,4 +103,24 @@ void main() {
     // US\$50 typed: 5,000 cents, shown as 50.00.
     expect(find.textContaining('50.00', findRichText: true), findsOneWidget);
   });
+
+  testWidgets('review 146 MED-3: a US\$ item\'s amount is read as shown, '
+      '15.00 US dollars, never its 1500 cents', (tester) async {
+    final book = emptyBook(
+      recurring: [
+        const Recurring(
+          id: 'net',
+          name: '串流',
+          amount: 1500,
+          day: 2,
+          account: 'usd',
+          category: '娛樂',
+        ),
+      ],
+    );
+    await show(tester, 360, 1, book: book);
+    await go(tester, ['更多', '定期交易', '~管理', '串流']);
+    expect(find.bySemanticsLabel('金額 美元 15.00'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('1500')), findsNothing);
+  });
 }
