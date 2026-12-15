@@ -22,28 +22,32 @@ flowchart TB
   importexport["modules/import_export<br/>匯入匯出模組"]
   postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   accounts["packages/ledger/accounts<br/>帳戶是什麼（D142）"]
+  entries["packages/ledger/entries<br/>紀錄的資料型別：交易、預算、定期"]
+  tradecosts["packages/ledger/trade_costs<br/>交易的費稅"]
   kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & market & domain & postings & accounts & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
+  app --> vault & storage & market & domain & postings & accounts & entries & tradecosts & kernel & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
   design --> core
-  loans --> kernel & shell & design
-  reports --> kernel & shell & design
-  budgets --> kernel & shell & design & accounts
-  recurring --> kernel & shell & design
-  cards --> kernel & shell & design & accounts & domain
-  investments --> kernel & shell & design & domain
-  importexport --> kernel & shell & design & accounts & domain
-  shell --> kernel & design
+  loans --> kernel & shell & design & entries & accounts & core
+  reports --> kernel & shell & design & entries & core
+  budgets --> kernel & shell & design & accounts & entries & core
+  recurring --> kernel & shell & design & entries & core
+  cards --> kernel & shell & design & accounts & domain & entries & core
+  investments --> kernel & shell & design & domain & entries & core
+  importexport --> kernel & shell & design & accounts & domain & entries & core
+  shell --> kernel & design & entries & core
   vault --> storage
   storage --> kernel
-  postings --> kernel & domain
-  accounts --> domain & core
+  postings --> kernel & domain & entries & tradecosts & core
+  accounts --> domain & entries & core
+  entries --> tradecosts & core
+  tradecosts --> core
   market --> core
   kernel --> core
   domain --> core
 ```
 
-`packages/*` 是純 Dart、不碰平台（`packages/shell` 與 `packages/design` 例外：前者宣告畫面的擴充點，後者是設計系統，都是 Flutter 套件）；不需要帳本狀態的計算一律放 `domain`，App 只呼叫。套件之間誰可以列誰，由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定。
+`packages/*` 是純 Dart、不碰平台（`packages/shell` 與 `packages/design` 例外：前者宣告畫面的擴充點，後者是設計系統，都是 Flutter 套件）；不需要帳本狀態的計算一律放 `domain`，App 只呼叫。套件之間誰可以列誰，由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定。上面這張圖就是各 pubspec 的 path 相依，一條不多一條不少：`module_graph_test.dart` 從 pubspec 推出每條邊與圖比對（評審 138 R138-4），加一個套件或一條相依就要畫上。
 
 ## 模組（階段 4）
 

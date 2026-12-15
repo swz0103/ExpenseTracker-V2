@@ -12,6 +12,7 @@ import 'package:design/words/words.dart';
 import 'package:ledger_budgets/calc/budget_service.dart';
 
 import '../features/entries/forms/composer.dart';
+import 'composer_editors.dart';
 import '../core/ledger/ledger.dart';
 import '../core/widgets/entry_tile.dart' show deleteEntries;
 import '../core/widgets/problem_note.dart';
@@ -210,6 +211,7 @@ class _AppShellState extends State<AppShell> {
     final result = await openComposer(
       context,
       ledger,
+      editors: composerEditors,
       type: type,
       entry: entry,
       draft: draft,

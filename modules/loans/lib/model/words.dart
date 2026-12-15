@@ -54,7 +54,7 @@ abstract final class LoansWords {
   static const payFor = '幫忙付';
   static const collect = '收回';
   static String ofAll(String amount) => '共 $amount';
-  static const noRecords = '還沒有紀錄';
+  static const noRecords = Words.noRecords;
 
   /// The person page's question before someone with money left is
   /// settled and archived, for [name], under the archive rule's words.

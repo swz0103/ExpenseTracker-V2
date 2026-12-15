@@ -10,6 +10,7 @@ import 'package:design/keys.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/app/composer_editors.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,8 +36,13 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () =>
-                  openComposer(context, ledger, type: type, draft: draft),
+              onPressed: () => openComposer(
+                context,
+                ledger,
+                editors: composerEditors,
+                type: type,
+                draft: draft,
+              ),
               child: const Text('open'),
             ),
           ),

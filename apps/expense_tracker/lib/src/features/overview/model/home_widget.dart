@@ -25,6 +25,18 @@ import '../../../core/messages/widget_messages.dart';
 
 import 'package:core/time/utc_days.dart';
 
+/// The topics of the ledger the home-screen widget's figures rest on: the
+/// month's spending (entries, with the accounts and categories that say
+/// what counts) and the budgets. Not the market, the drafts or the
+/// receipts: none of them moves a figure (review 138 R138-6). How amounts
+/// are shown (隱藏金額) is heard by every watcher.
+const widgetTopics = {
+  Topic.entries,
+  Topic.accounts,
+  Topic.categories,
+  Topic.budgets,
+};
+
 /// The parts of the ledger the home-screen widget is written from, its
 /// clock, and its changes to follow
 /// (docs/adr/0013-models-take-what-they-use.md).

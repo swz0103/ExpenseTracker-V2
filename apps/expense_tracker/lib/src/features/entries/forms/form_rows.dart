@@ -197,7 +197,7 @@ final class CategoryFields {
         ),
       if (more)
         ChoiceStripItem(
-          label: '全部',
+          label: Words.all,
           icon: Glyph.categories,
           color: _a.color,
           picked: false,

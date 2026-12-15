@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart' show Words;
+
 /// What the pages say where a way on or out is offered (D85): a list with
 /// nothing on it, the tour.
 abstract final class FlowWords {
@@ -17,7 +19,7 @@ abstract final class FlowWords {
   static const notOnThisPhone = '這支手機沒有這個設定';
 
   /// 紀錄 with nothing written yet (no search, no filter).
-  static const noEntriesYet = '還沒有紀錄';
+  static const noEntriesYet = Words.noRecords;
 
   /// 紀錄 on a month with nothing written, in a book that has entries
   /// in other months (D117).

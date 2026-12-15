@@ -349,7 +349,7 @@ const exportCopyFailedWords = '複製失敗';
 /// What a download of an export that failed is recorded as, and what the
 /// person is told (review 91, R91-1).
 const exportDownloadStep = '下載匯出檔';
-const exportFailedWords = '匯出失敗';
+const exportFailedWords = Words.exportFailed;
 
 /// What the preview asks of a file with no 類型 column, before anything
 /// is read (D155), and its two answers.
@@ -490,7 +490,7 @@ String importAccountChoiceWords(
 /// What an account offered is told by: its [latest] entry in the book,
 /// or that it has none.
 String importAccountLatestWords(LineExample? latest) =>
-    latest == null ? '還沒有紀錄' : '最近一筆 ${importLineExampleWords(latest)}';
+    latest == null ? Words.noRecords : '最近一筆 ${importLineExampleWords(latest)}';
 
 /// What an account offered that this import adds is told by: its [first]
 /// line in the file.
@@ -531,7 +531,7 @@ abstract final class ExportWords {
   static String fileName(String what) => '${Words.fileNameStart}$what.csv';
 
   /// What an export of every entry holds, and its choice.
-  static const all = '全部';
+  static const all = Words.all;
 
   /// What was exported, after 已複製 or 已下載: 「 12 筆紀錄的 CSV」.
   static String what(String count) => ' $count紀錄的 CSV';
@@ -542,7 +542,7 @@ abstract final class ExportWords {
   static const howMuch = '匯出多少';
   static const thisMonth = '這個月';
   static const thisYear = '今年';
-  static const custom = '自訂';
+  static const custom = Words.custom;
   static String month(int month) => '$month 月';
 
   /// This year's months up to [month]: 「1–11 月」, or 「1 月」 in January.

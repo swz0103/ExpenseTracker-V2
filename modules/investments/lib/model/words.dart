@@ -2,6 +2,8 @@
 /// place (rule B9 for a module).
 library;
 
+import 'package:design/words/words.dart' show Words;
+
 /// What 投資與股息 and a holding's page say.
 abstract final class InvestWords {
   /// The page, and its button on 更多.
@@ -122,7 +124,7 @@ abstract final class ChartWords {
   static const month = '1月';
   static const quarter = '3月';
   static const year = '1年';
-  static const all = '全部';
+  static const all = Words.all;
 
   /// What a screen reader calls the chart.
   static const title = '走勢圖';

@@ -142,4 +142,20 @@ void main() {
     }
     expect(missing, isEmpty);
   });
+
+  test('every target is a place in the repository', () {
+    // R138-4: forty targets named packages and app/ folders the plan of
+    // 3.1 drew and ADR-0012 decided against; an owned item pointed where
+    // it would never live.
+    final missing = <String>[];
+    for (final i in items) {
+      for (final path in (i['target'] as String).split(' + ')) {
+        if (FileSystemEntity.typeSync(p.join(root, path.trim())) ==
+            FileSystemEntityType.notFound) {
+          missing.add('${i['id']}: $path');
+        }
+      }
+    }
+    expect(missing, isEmpty);
+  });
 }
