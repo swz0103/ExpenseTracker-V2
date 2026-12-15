@@ -7,6 +7,8 @@ import 'package:expense_tracker/src/features/overview/model/overview_settings.da
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/places.dart';
+
 /// 總覽's two cards of 外觀與操作, which 總覽 draws and app/ hands to the
 /// settings (rule A2, review 138 R138-4).
 void main() {
@@ -36,21 +38,18 @@ void main() {
     await show(tester);
     expect(find.byType(SettingCard), findsNWidgets(2));
     expect(find.text(WidgetFigures.off.label), findsOneWidget);
-    await tester.tap(find.text(AppearanceWords.homeWidget));
-    await tester.pumpAndSettle();
+    await go(tester, [AppearanceWords.homeWidget]);
     for (final f in WidgetFigures.values) {
       expect(find.text(f.label), findsWidgets, reason: f.name);
     }
-    await tester.tap(find.text(WidgetFigures.percent.label).last);
-    await tester.pumpAndSettle();
+    await go(tester, ['^${WidgetFigures.percent.label}']);
     expect(overview.widgetFigures, WidgetFigures.percent);
   });
 
   testWidgets('the blocks card opens 總覽\'s editor', (tester) async {
     await show(tester);
     expect(find.text(AppearanceWords.blocksDetail), findsOneWidget);
-    await tester.tap(find.text(AppearanceWords.blocks));
-    await tester.pumpAndSettle();
+    await go(tester, [AppearanceWords.blocks]);
     expect(find.text('調整總覽'), findsOneWidget);
   });
 }

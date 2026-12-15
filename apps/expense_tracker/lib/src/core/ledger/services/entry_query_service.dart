@@ -296,6 +296,8 @@ final class EntryQueryService {
   /// Whether any trade or dividend, planned ones too, is on [account]:
   /// read from each stock's index, not the whole book (review 138 R138-6).
   bool tradesOn(String account) => _entries.holdingCodes.any(
+    // Exception to as-of-today: a planned trade too says the account
+    // trades.
     (code) => _entries
         .ofHolding(code)
         .any((e) => e.isInvestment && e.account == account),
