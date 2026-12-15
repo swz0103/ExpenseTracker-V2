@@ -104,6 +104,9 @@ Alignment _start(TextAlign? align, TextDirection direction) {
 /// £1,250, #12 or x3, and a closing bracket or a letter after it, is part
 /// of the run. Measured narrower than that unit, the figure's room is too
 /// small, and the line breaker breaks it inside its digits (review 132).
+/// Measured wider, as a whole web address before its 12345 once was, the
+/// words around it shrink for nothing (review 140, R140-1): a run stops
+/// where the line breaker may break.
 abstract final class Unbroken {
   static final _run = RegExp(
     r'(?:[A-Z]{2,3}\$?[  ]?|\$)?[+\-−]?(?:[A-Z]{2,3}\$?[  ]?|\$)?'
@@ -112,12 +115,78 @@ abstract final class Unbroken {
     r'\d(?:[\d,.:/]|-(?=\d))*%?',
   );
 
-  /// What the line breaker never breaks from a figure that follows: an
-  /// opening bracket, a currency sign, or a letter, digit or mark of the
-  /// Latin alphabet; not a space, nor a Chinese character, nor Chinese
-  /// punctuation that ends a phrase, such as ：or ，.
-  static bool _gluedBefore(int c) =>
-      (c > 0x20 && c < 0x7F) || '（「『【〔［｛〈《¥£€₩₹'.codeUnits.contains(c);
+  /// Whether the line breaker never breaks between [c] and [next] after
+  /// it (Unicode line breaking, UAX #14), for the characters found around
+  /// a figure: a letter or a digit before a figure or a letter, as in x3,
+  /// #12 or A1B2; an opening bracket, a quotation mark or a currency sign
+  /// before them, as in (1,250, 「1,250 or ¥1,250; a sign, a - or a : just
+  /// before a digit, as in 5%3, -99 or :15; and anything but a space
+  /// before a closing bracket or one of those marks. Not after a /, as in
+  /// https://shop.example.com/orders/12345, nor after a - before a letter,
+  /// as in Costco-Taichung-Store2, where the line breaker may break; nor
+  /// after a space, a Chinese character or Chinese punctuation that ends
+  /// a phrase, such as ：or ，(review 140, R140-1).
+  static bool _glued(int c, int next) {
+    final before = _kind(c);
+    if (before == _Kind.space) return false;
+    if (before == _Kind.open || before == _Kind.quote) return true;
+    return switch (_kind(next)) {
+      _Kind.digit => !const {
+        _Kind.other,
+        _Kind.mark,
+        _Kind.slash,
+      }.contains(before),
+      _Kind.letter => const {
+        _Kind.letter,
+        _Kind.digit,
+        _Kind.sign,
+        _Kind.infix,
+        _Kind.close,
+      }.contains(before),
+      _Kind.open => const {
+        _Kind.letter,
+        _Kind.digit,
+        _Kind.sign,
+      }.contains(before),
+      _Kind.sign => const {
+        _Kind.letter,
+        _Kind.digit,
+        _Kind.close,
+      }.contains(before),
+      _Kind.close ||
+      _Kind.mark ||
+      _Kind.quote ||
+      _Kind.infix ||
+      _Kind.slash ||
+      _Kind.hyphen => true,
+      _Kind.space || _Kind.other => false,
+    };
+  }
+
+  /// The line-breaking class of [c], as far as [_glued] tells them apart.
+  static _Kind _kind(int c) {
+    if (c >= 0x30 && c <= 0x39) return _Kind.digit;
+    if (c <= 0x20 || c == 0xA0 || c == 0x3000) return _Kind.space;
+    if (c >= 0x7F) return _wide[c] ?? _Kind.other;
+    return _ascii[c] ?? _Kind.letter;
+  }
+
+  static const _ascii = {
+    0x28: _Kind.open, 0x5B: _Kind.open, 0x7B: _Kind.open, // ( [ {
+    0x29: _Kind.close, 0x5D: _Kind.close, 0x7D: _Kind.close, // ) ] }
+    0x21: _Kind.mark, 0x3F: _Kind.mark, 0x7C: _Kind.mark, // ! ? |
+    0x22: _Kind.quote, 0x27: _Kind.quote, // " '
+    0x24: _Kind.sign, 0x2B: _Kind.sign, 0x5C: _Kind.sign, 0x25: _Kind.sign,
+    0x2C: _Kind.infix, 0x2E: _Kind.infix, 0x3A: _Kind.infix, // , . :
+    0x3B: _Kind.infix, // ;
+    0x2F: _Kind.slash, // /
+    0x2D: _Kind.hyphen, // -
+  };
+
+  static final _wide = {
+    for (final c in '（「『【〔［｛〈《'.codeUnits) c: _Kind.open,
+    for (final c in '¥£€₩₹−'.codeUnits) c: _Kind.sign,
+  };
 
   /// What the line breaker never breaks from a figure before it: a
   /// closing bracket, or a letter of the Latin alphabet, as in 250ml.
@@ -132,7 +201,8 @@ abstract final class Unbroken {
     var last = 0;
     for (final match in _run.allMatches(words)) {
       var start = match.start;
-      while (start > last && _gluedBefore(words.codeUnitAt(start - 1))) {
+      while (start > 0 &&
+          _glued(words.codeUnitAt(start - 1), words.codeUnitAt(start))) {
         start--;
       }
       var end = match.end;
@@ -144,9 +214,9 @@ abstract final class Unbroken {
         end--;
       }
       // Run on from the one before, with nothing between them that the
-      // line breaker breaks at, as in 1,250x3.
-      if (match.start <= last && found.isNotEmpty) {
-        start = found.removeLast().start;
+      // line breaker breaks at, as in 1,250x3 or A1B2.
+      if (start <= last && found.isNotEmpty) {
+        start = math.min(start, found.removeLast().start);
         end = math.max(end, last);
       }
       last = end;
@@ -281,9 +351,15 @@ class _Fit extends SingleChildRenderObjectWidget {
 /// room, scales them down to fit, or, below [least], lays them out in the
 /// room: to end in an ellipsis, or on more lines with large text. With
 /// [unbroken], the words are scaled down until the widest figure or date
-/// among them fits the room, and laid out on lines that much wider.
+/// among them fits the room, down to six tenths, and laid out on lines
+/// that much wider.
 class _RenderFit extends RenderProxyBox {
   _RenderFit(this._alignment, this._least, this._unbroken);
+
+  /// The least a figure or a date is scaled to keep it on one line: as
+  /// the layout checks of the app hold every screen to
+  /// (test/support/layout_checks.dart).
+  static const _floor = 0.6;
 
   Alignment _alignment;
   set alignment(Alignment value) {
@@ -364,7 +440,10 @@ class _RenderFit extends RenderProxyBox {
     if (room / natural >= _least) return (room / natural, double.infinity);
     final widest = _widestRun();
     if (widest <= room) return (1, room);
-    final scale = room / widest;
+    // Never below [_floor], too small to read (review 132, MED-1): past
+    // it, a run wider than the room is broken where the line breaker
+    // breaks it, as a word wider than its line is (review 140, R140-4).
+    final scale = math.max(room / widest, _floor);
     return (scale, room / scale);
   }
 
@@ -452,4 +531,24 @@ class _RenderFit extends RenderProxyBox {
     );
     return constraints.constrain(laid * scale);
   }
+}
+
+/// The classes of Unicode line breaking that [Unbroken] tells apart: a
+/// letter or a mark the line breaker treats as one (AL), a digit (NU), an
+/// opening bracket (OP), a closing bracket (CL, CP), a ! ? or | (EX, BA),
+/// a quotation mark (QU), a currency or a sign (PR, PO), a , . : or ;
+/// (IS), a / (SY), a - (HY), a space, and any other character.
+enum _Kind {
+  letter,
+  digit,
+  open,
+  close,
+  mark,
+  quote,
+  sign,
+  infix,
+  slash,
+  hyphen,
+  space,
+  other,
 }

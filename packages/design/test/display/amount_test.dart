@@ -93,7 +93,8 @@ void main() {
       expect(percentSize(800, 100000), '0.8%');
       expect(percentSize(-1, 8), '12.5%');
       expect(percentSize(0, 8), '0.0%');
-      expect(percentSize(-5, 0), '0%');
+      // One decimal whatever the whole (R140-6): once 0% here.
+      expect(percentSize(-5, 0), '0.0%');
     });
     test('a ratio held as a double', () {
       expect(ratioPercent(0.125), '+12.5%');

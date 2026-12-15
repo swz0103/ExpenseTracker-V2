@@ -5,6 +5,11 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 /// chips are laid out with more than the demo's four characters.
 const longCategory = '家庭醫療保健與保險費用';
 
+/// A note with a figure at the end of a web address: only 12345 is kept
+/// on one line, not the whole address, which shrank the title to a fifth
+/// with large text (review 140, R140-1).
+const orderNote = '訂單 https://shop.example.com/orders/12345';
+
 /// The demo ledger with amounts as large as the app takes ([withLarge]),
 /// for the layout check: the demo's own figures are four and five digits
 /// and never try how wide a figure can grow.
@@ -22,7 +27,11 @@ Ledger largeLedger() => withLarge(demoLedger());
 /// - the budgets as many times larger as the spending, so they are near
 ///   their limits or over, as a real book's are, not millions of per
 ///   cent over;
-/// - a spending under a category with a long name ([longCategory]).
+/// - a spending under a category with a long name ([longCategory]);
+/// - a spending whose note is a web address that ends in an order
+///   number ([orderNote]), as a card statement's import has, so a
+///   record's title is laid out with a figure inside a long token
+///   (review 140, R140-1).
 ///
 /// Each entry stays within the most one entry can be (999,999,999), and
 /// this month's spending stays low enough for its forecast to the month's
@@ -43,18 +52,23 @@ Ledger withLarge(Ledger ledger) {
   ];
   const accounts = ['bank', 'card', 'cash'];
   var serial = 0;
-  Entry entry(DateTime date, EntryType type, int amount, String category) =>
-      Entry(
-        id: 'large-${serial++}',
-        date: date,
-        type: type,
-        amount: amount,
-        account: type == EntryType.income
-            ? 'bank'
-            : accounts[serial % accounts.length],
-        category: category,
-        note: '大額',
-      );
+  Entry entry(
+    DateTime date,
+    EntryType type,
+    int amount,
+    String category, {
+    String note = '大額',
+  }) => Entry(
+    id: 'large-${serial++}',
+    date: date,
+    type: type,
+    amount: amount,
+    account: type == EntryType.income
+        ? 'bank'
+        : accounts[serial % accounts.length],
+    category: category,
+    note: note,
+  );
   ledger.entryCommands.addAll([
     for (final (back, day, spent) in [(1, 15, 98765432), (0, 1, 29876543)]) ...[
       for (final (i, name) in spend.indexed)
@@ -72,6 +86,15 @@ Ledger withLarge(Ledger ledger) {
           name,
         ),
     ],
+    // Last, so the entries above keep their accounts; two days back, in
+    // 紀錄's list near its top, not among today's cards on 總覽.
+    entry(
+      DateTime.utc(today.year, today.month, today.day - 2),
+      EntryType.expense,
+      1250,
+      spend.first,
+      note: orderNote,
+    ),
   ]);
   return ledger;
 }

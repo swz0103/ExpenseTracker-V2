@@ -1,5 +1,6 @@
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/core/charts/bar_scale.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/market_section.dart';
@@ -74,31 +75,65 @@ void main() {
   // R136-4: the dots hide which way the book moved; the line under them
   // once said 當日漲 or 當日跌 and the dots were red or green. The share
   // stays, as every share does with amounts hidden (hidden_amounts_test).
+  // R140-3: with two holdings or more, each row's bar once still went
+  // left or right in red or green, and the line of the one picked gave
+  // its 累計 dots in the gain's colour; one holding draws no bar, so the
+  // test holds two, one up and one down, and picks each.
   for (final move in [-8.0, 8.0]) {
     testWidgets('R136-4: with amounts hidden a move of $move gives no '
-        'direction, in words, colour or to a screen reader', (tester) async {
-      final ledger = _oneHolding(move)..amounts.toggle();
+        'direction, in words, colour, bar or to a screen reader', (
+      tester,
+    ) async {
+      final ledger = _twoHoldings(move)..amounts.toggle();
       final semantics = tester.ensureSemantics();
       await _showMarket(tester, ledger);
-      expect(find.text('當日 0.8%'), findsOneWidget);
-      expect(find.textContaining(RegExp('[漲跌▲▼]')), findsNothing);
-      for (final text in tester.widgetList<Text>(find.byType(Text))) {
-        if (text.data?.contains('•') ?? false) {
-          expect(text.style?.color, isNot(AppColors.rise), reason: text.data);
-          expect(text.style?.color, isNot(AppColors.fall), reason: text.data);
+      expect(find.textContaining(RegExp(r'^當日 \d')), findsOneWidget);
+      void noDirection() {
+        expect(find.byType(AxisBar), findsNothing);
+        expect(find.textContaining(RegExp('[漲跌▲▼]')), findsNothing);
+        for (final (words, color) in _coloured(tester)) {
+          if (!words.contains('•')) continue;
+          expect(color, isNot(AppColors.rise), reason: words);
+          expect(color, isNot(AppColors.fall), reason: words);
+        }
+        final labels = [
+          for (final node
+              in find.semantics
+                  .byPredicate((n) => n.label.isNotEmpty)
+                  .evaluate())
+            node.label,
+        ];
+        for (final label in labels) {
+          expect(label, isNot(contains(RegExp('[漲跌]'))), reason: label);
         }
       }
-      final labels = [
-        for (final node
-            in find.semantics.byPredicate((n) => n.label.isNotEmpty).evaluate())
-          node.label,
-      ];
-      for (final label in labels) {
-        expect(label, isNot(contains(RegExp('[漲跌]'))), reason: label);
-      }
+
+      noDirection();
+      // Each holding picked in turn: the line under the rows for it.
+      await tester.tap(find.text('台積電'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('累計 '), findsOneWidget);
+      noDirection();
+      await tester.tap(find.text('元大台灣50'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('累計 '), findsOneWidget);
+      noDirection();
       semantics.dispose();
     });
   }
+
+  testWidgets('with amounts shown two holdings are a bar each, the one '
+      'picked in its colour', (tester) async {
+    await _showMarket(tester, _twoHoldings(-8));
+    expect(find.byType(AxisBar), findsNWidgets(2));
+    await tester.tap(find.text('台積電'));
+    await tester.pumpAndSettle();
+    final colours = [
+      for (final (words, color) in _coloured(tester))
+        if (words.contains('（')) color,
+    ];
+    expect(colours, contains(AppColors.ofMarket(100000)));
+  });
 
   testWidgets('UX-09: with amounts hidden the move is dots alone', (
     tester,
@@ -125,6 +160,49 @@ Ledger _oneHolding(double move) => Ledger(
   moves: {'2330': move},
   quotedOn: DateTime.utc(2026, 10, 17),
 );
+
+/// [_oneHolding], and 1,000 shares of 0050 at 100, bought at 120,000,
+/// its last close 2 a share up: one holding up and one down on the day.
+Ledger _twoHoldings(double move) => Ledger(
+  today: DateTime.utc(2026, 10, 20),
+  accounts: const [],
+  categories: [],
+  entries: const [],
+  holdings: const [
+    Holding('2330', '台積電', shares: 1000, price: 1000, cost: 900000, change: 0),
+    Holding(
+      '0050',
+      '元大台灣50',
+      shares: 1000,
+      price: 100,
+      cost: 120000,
+      change: 0,
+    ),
+  ],
+  budgets: const [],
+  recurring: const [],
+  moves: {'2330': move, '0050': -move / 4},
+  quotedOn: DateTime.utc(2026, 10, 17),
+);
+
+/// Every run of words drawn, [Text.rich]'s spans among them, with the
+/// colour it is drawn in.
+List<(String, Color?)> _coloured(WidgetTester tester) {
+  final found = <(String, Color?)>[];
+  for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+    void visit(InlineSpan span, Color? color) {
+      if (span is! TextSpan) return;
+      final own = span.style?.color ?? color;
+      if (span.text != null) found.add((span.text!, own));
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        visit(child, own);
+      }
+    }
+
+    visit(text.text, null);
+  }
+  return found;
+}
 
 Future<void> _showMarket(WidgetTester tester, Ledger ledger) async {
   await tester.pumpWidget(
