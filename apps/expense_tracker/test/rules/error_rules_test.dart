@@ -378,7 +378,7 @@ void main() {
 /// Files whose error words go elsewhere than the screen: DriveException
 /// keeps Drive's answer (ErrorLog.describe) in its detail, for the log
 /// only; the screens say a DriveProblem through driveNote
-/// (core/platform/drive_backups.dart).
+/// (core/messages/backup_messages.dart).
 const _elsewhere = <String>{'features/backup/model/drive_backup.dart'};
 
 const _carriedReason =

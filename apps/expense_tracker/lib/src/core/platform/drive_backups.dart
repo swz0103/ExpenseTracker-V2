@@ -1,5 +1,5 @@
 /// The backups on Google Drive as the lock screen and the settings see
-/// them: a file there, why a request failed and what the person is told,
+/// them: a file there, why a request failed (its words: `driveNote`),
 /// and the listing and download the lock screen restores from. Drive's
 /// own client (`DriveBackup`) is the backup feature's; these sit here so
 /// that lock imports no other feature (rule A2).
@@ -8,8 +8,6 @@ library;
 import 'dart:io';
 
 import '../diagnostics/app_fault.dart';
-import '../messages/backup_messages.dart';
-import '../messages/problem_messages.dart';
 
 /// A backup kept on Google Drive.
 final class DriveFile {
@@ -86,13 +84,3 @@ abstract interface class DriveBackups {
   /// it, bounds what is taken.
   Future<void> download(String id, File into, {int? size});
 }
-
-/// What the person is told of [error], a Drive request that did not go
-/// through, here or as a backup is restored: what to do, or that Drive
-/// refused, its answer kept for the diagnostics rather than said (D84).
-String driveNote(DriveException error) => switch (error.problem) {
-  DriveProblem.notAllowed => BackupWords.driveNotAllowed,
-  DriveProblem.offline => BackupWords.driveOffline,
-  DriveProblem.noAnswer => BackupWords.driveNoAnswer,
-  DriveProblem.refused => failureNote(BackupWords.driveRefused),
-};
