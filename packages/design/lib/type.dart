@@ -87,10 +87,19 @@ abstract final class FigureScale {
 /// even at 100% on a small phone. Each width is laid out once and kept
 /// ([_widths]), so a page built again with the same figures, as 總覽 is
 /// on every change, measures nothing (review 140, R140-7).
+///
+/// It is measured as `Text` draws it: in bold where the phone's 粗體文字
+/// is on ([MediaQuery.boldTextOf]), and kept by what sets the width
+/// alone, so the same words in red and in green are one width (review
+/// 146 LOW-2).
 double wordsWidth(BuildContext context, String words, TextStyle style) {
+  var drawn = DefaultTextStyle.of(context).style.merge(style);
+  if (MediaQuery.boldTextOf(context)) {
+    drawn = drawn.merge(const TextStyle(fontWeight: FontWeight.bold));
+  }
   final key = (
     words,
-    DefaultTextStyle.of(context).style.merge(style),
+    _widthOnly(drawn),
     MediaQuery.textScalerOf(context),
     Directionality.of(context),
   );
@@ -110,6 +119,16 @@ double wordsWidth(BuildContext context, String words, TextStyle style) {
   if (_widths.length > _mostKept) _widths.remove(_widths.keys.first);
   return width;
 }
+
+/// [style] without what does not change a width, its colours and
+/// decoration: [wordsWidth]'s key.
+TextStyle _widthOnly(TextStyle style) => style.copyWith(
+  color: style.foreground == null ? _anyColor : null,
+  backgroundColor: style.background == null ? _anyColor : null,
+  decoration: TextDecoration.none,
+  decorationColor: _anyColor,
+);
+const _anyColor = Color(0xFF000000);
 
 /// How many words [wordsWidth] has laid out, not counting those it
 /// kept: for a test that a page built again measures nothing again.
