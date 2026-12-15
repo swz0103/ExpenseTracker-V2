@@ -45,11 +45,14 @@ final class BudgetsLooks {
   final int Function(BudgetStatus status) figure;
 
   /// An amount tapped to change it with the [calculator], read out as
-  /// its label.
+  /// its label: its unit (NT\$) and figure (15,000), which it fits to its
+  /// width itself, as `AmountFigure` does; it takes no widget to show, so
+  /// none can overflow it (review 140, R140-9).
   final Widget Function({
     required String label,
     required VoidCallback? onTap,
-    required Widget child,
+    required String unit,
+    required String figure,
   })
   amountTap;
 }
