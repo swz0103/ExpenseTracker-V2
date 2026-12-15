@@ -35,12 +35,11 @@ void main() {
       store,
       clock: clock ?? keptClock,
       keepsJournal: true,
-      build: build,
-    );
+    )..journal.compared.build = build;
     final ledger = await source.load();
     await ledger.settled;
     await source.journal.settled;
-    return (source.journal.wholeCompares, source, ledger);
+    return (source.journal.compared.count, source, ledger);
   }
 
   const day = 20261004;
@@ -101,7 +100,7 @@ void main() {
     await ledger.settled;
     await source.journal.settled;
     expect(
-      source.journal.wholeCompares,
+      source.journal.compared.count,
       1,
       reason: 'the change compared in part',
     );
