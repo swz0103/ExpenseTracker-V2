@@ -108,6 +108,43 @@ void main() {
     expect(keep.single['if'], 'always()');
     expect('${keep.single['uses']}', startsWith('actions/upload-artifact@'));
   });
+
+  // Review 147 MED-3: `--tags memory` without a file loaded and compiled
+  // every test file of the app (about 19 minutes of a 40-minute job).
+  test('the host checks run the heap gate by its file alone', () {
+    final script = read('tooling/run-host-checks.ps1');
+    final arguments = RegExp(r'\$memoryArguments = @\(([^)]*)\)')
+        .firstMatch(script)
+        ?.group(1);
+    expect(arguments, contains("'test/perf/heap_gate_test.dart'"));
+    expect(arguments, contains("'--enable-vmservice'"));
+    expect(arguments, isNot(contains('--tags')));
+    expect(script, isNot(contains("'--tags', 'memory'")));
+    final kept = script.indexOf(
+      "Set-Content -Encoding utf8 'build/memory.txt'",
+    );
+    expect(kept, isNot(-1));
+    expect(script.indexOf(r'if ($memoryExit -ne 0)'), greaterThan(kept));
+  });
+
+  test(
+    'the integration workflow keeps the heap gate output, passed or not',
+    () {
+      final workflow = loadYaml(
+        read('.github/workflows/integration-validation.yml'),
+      ) as YamlMap;
+      final keep = [
+        for (final job in (workflow['jobs'] as YamlMap).values)
+          for (final step in (job as YamlMap)['steps'] as YamlList)
+            if ((step as YamlMap)['with'] case final YamlMap w
+                when w['path'] == 'apps/expense_tracker/build/memory.txt')
+              step,
+      ];
+      expect(keep, hasLength(1));
+      expect(keep.single['if'], 'always()');
+      expect('${keep.single['uses']}', startsWith('actions/upload-artifact@'));
+    },
+  );
 }
 
 /// What would run a test of the app again whole, a check that it is
