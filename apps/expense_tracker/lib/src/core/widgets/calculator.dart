@@ -70,38 +70,44 @@ Future<double?> showPriceCalculator(
 
 /// An amount to change with the calculator: all of it opens it, the
 /// figure and the calculator mark beside it, which only says so. At
-/// least 48 dp high, read out as [label]. It takes the amount's [unit]
-/// and [figure], not a widget, and sets them as an [AmountFigure]: fitted
-/// to the width left beside the mark, shrunk down to a point, then laid
-/// out otherwise, so a nine-digit figure never overflows it (review 132,
-/// review 140).
+/// least 48 dp high. It takes the amount, [minor] units of [currency],
+/// not a widget, and shows it as an [AmountFigure] of its unit and
+/// figures: fitted to the width left beside the mark, shrunk down to a
+/// point, then laid out otherwise, so a nine-digit figure never overflows
+/// it (review 132, review 140). It is read out as [label] and the amount
+/// in words ([spokenAmount]): 金額 美元 15.00, never its minor units
+/// (review 146 MED-3).
 class AmountTap extends StatelessWidget {
   const AmountTap({
     super.key,
     required this.label,
     required this.onTap,
-    required this.unit,
-    required this.figure,
+    required this.minor,
+    required this.currency,
     this.color,
   });
 
+  /// What the amount is, said before it: 金額, 每月上限.
   final String label;
   final VoidCallback? onTap;
 
-  /// The amount's unit, such as NT\$ or USD.
-  final String unit;
+  /// The amount, in minor units of [currency]: 1500 for USD 15.00.
+  final int minor;
 
-  /// The amount as it is shown, such as 15,000.
-  final String figure;
+  /// The amount's currency, such as TWD or USD.
+  final String currency;
 
   /// The figure's colour; the words' when null.
   final Color? color;
+
+  /// What a screen reader says: [label], then the amount in words.
+  String get spoken => '$label ${spokenAmount(minor, currency: currency)}';
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: onTap != null,
-      label: label,
+      label: spoken,
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
@@ -115,7 +121,11 @@ class AmountTap extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: AmountFigure(unit: unit, figure: figure, color: color),
+                  child: AmountFigure(
+                    unit: currencyLabel(currency),
+                    figure: figuresIn(minor, currency),
+                    color: color,
+                  ),
                 ),
                 if (onTap != null)
                   const Padding(

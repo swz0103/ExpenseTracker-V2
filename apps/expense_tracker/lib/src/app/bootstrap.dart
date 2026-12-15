@@ -29,7 +29,7 @@ import '../features/backup/ui/backup_section.dart' show restoreFromBackup;
 import '../core/ledger/ledger.dart';
 import '../features/recurring/ui/held_bookings.dart';
 import '../features/reminders/model/inbox_apply.dart';
-import '../features/backup/model/restore_sources.dart';
+import '../core/platform/restore_sources.dart';
 import '../features/lock/ui/lock_screen.dart';
 import '../features/lock/ui/views/new_password_view.dart';
 import '../core/messages/key_messages.dart';

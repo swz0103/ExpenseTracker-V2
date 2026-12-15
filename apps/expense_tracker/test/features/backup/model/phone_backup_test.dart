@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
+import 'package:vault/ledger_backup.dart' show LedgerBackup;
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +34,8 @@ void main() {
   /// 3 of lineage B, `backup 3` revision 3, written before backups said
   /// their lineage.
   final BackupFacts facts = (
-    reach: 64,
+    start: 64,
+    extent: (first) => first.length,
     markIn: (leading) {
       final said = RegExp(r'^backup (\d+)(?: (\w+))?$')
           .firstMatch(utf8.decode(leading));
@@ -389,5 +392,108 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  test('R145-1: a backup in the folder is read only as far as its header: '
+      'its first 12 bytes, then exactly the header', () async {
+    // A real backup's start, padded past the 1 MiB once read whole, as a
+    // large book with photos makes.
+    final real = File('test/fixtures/books/0.22.0/backup.etbk')
+        .readAsBytesSync();
+    final large = [...real, ...List.filled(2 * 1024 * 1024, 0)];
+    final header =
+        8 +
+        4 +
+        ByteData.sublistView(Uint8List.fromList(real.sublist(8, 12)))
+            .getUint32(0);
+    final phone = PhoneBackup(
+      folder,
+      preferences,
+      withBackup: (use) async {
+        final file = File('${directory.path}/backup.etbk')
+          ..writeAsBytesSync(large);
+        await use(file);
+      },
+      revision: () => revision,
+      ledger: ledger,
+      facts: EncryptedBackupManager.facts,
+      clock: () => now,
+    );
+    preferences.phoneFolderSet('content://tree/backups', name: '備份');
+    for (var day = 1; day <= 16; day++) {
+      folder.bytes[phone.nameAt(DateTime(2026, 10, day, 9))] = large;
+      folder.files[phone.nameAt(DateTime(2026, 10, day, 9))] = '';
+    }
+    await phone.backUpNow();
+    expect(phone.problem, isNull);
+    expect(folder.heads, 17 * 2);
+    // 17 × 890 bytes, where each read 1 MiB and 12 before (17.8 MB).
+    expect(folder.headBytes, 17 * (12 + header));
+    folder.headBytes = 0;
+    final left = folder.files.length;
+    final old = await phone.writtenBefore(
+      now,
+      epoch: 99,
+      head: EncryptedBackupManager.head,
+    );
+    expect(old, hasLength(left));
+    expect(folder.headBytes, left * (12 + header));
+  });
+
+  test('R145-1: a backup file on the phone is read as far as its header '
+      'too: markOfFile and sealedWith ask 12 bytes, then the header', () async {
+    final real = File('test/fixtures/books/0.22.0/backup.etbk')
+        .readAsBytesSync();
+    final asked = <int>[];
+    final leading = await headerBytes(
+      LedgerBackup.headerStart,
+      LedgerBackup.headerExtent,
+      (bytes) async {
+        asked.add(bytes);
+        return real.sublist(0, bytes);
+      },
+    );
+    expect(asked, [12, LedgerBackup.headerExtent(real)]);
+    expect(asked.last, lessThan(4096));
+    expect(EncryptedBackupManager.facts.markIn(leading).revision, isPositive);
+    final file = File('${directory.path}/large.etbk')
+      ..writeAsBytesSync([...real, ...List.filled(2 * 1024 * 1024, 0)]);
+    expect(
+      await markOfFile(EncryptedBackupManager.facts, file, step: 't'),
+      EncryptedBackupManager.facts.markIn(real),
+    );
+    expect(
+      await sealedWith(EncryptedBackupManager.head, 1, file, step: 't'),
+      isTrue,
+    );
+  });
+
+  test('a backup is sealed with the keys of now only at their own epoch: '
+      'not before it, and not after it, which another keyring sealed '
+      '(review 147 LOW-4)', () async {
+    // The epoch in a backup's first byte, as the header names it.
+    final head = (
+      start: 1,
+      extent: (List<int> _) => 1,
+      epochIn: (List<int> leading) => leading.first,
+    );
+    Future<bool> sealed(int written, int now) async {
+      final file = File('${directory.path}/epoch-$written.etbk')
+        ..writeAsBytesSync([written, 0, 0]);
+      return sealedWith(head, now, file, step: 'test');
+    }
+
+    expect(await sealed(2, 3), isFalse, reason: 'earlier: the old keys');
+    expect(await sealed(3, 3), isTrue, reason: 'equal: the keys of now');
+    // A book restored from an older backup holds fewer backup keys than
+    // the one it replaced: a backup of that one, still in the outbox,
+    // names a later epoch and is not this book's to send.
+    expect(await sealed(4, 3), isFalse, reason: 'later: another keyring');
+    final unread = File('${directory.path}/empty.etbk')..writeAsBytesSync([]);
+    expect(await sealedWith(head, 3, unread, step: 'test'), isFalse);
+    // Which backups are old is the other side, and keeps its own rule.
+    expect(sealedBefore(2, 3), isTrue);
+    expect(sealedBefore(3, 3), isFalse);
+    expect(sealedBefore(4, 3), isFalse);
   });
 }

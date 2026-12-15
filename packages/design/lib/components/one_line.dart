@@ -225,8 +225,11 @@ abstract final class Unbroken {
     final found = <TextRange>[];
     var last = 0;
     for (final match in _run.allMatches(words)) {
+      // Back no further than the run before: reaching it, this one runs
+      // on from it (below), so a long token such as A1B2… is walked once,
+      // not back to its start for each figure in it (review 143 LOW-7.5).
       var start = match.start;
-      while (start > 0 &&
+      while (start > last &&
           _glued(words.codeUnitAt(start - 1), words.codeUnitAt(start))) {
         start--;
       }

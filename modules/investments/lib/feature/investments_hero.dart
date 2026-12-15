@@ -135,11 +135,15 @@ class _HeroFigure extends StatelessWidget {
   final Color color;
   final String sub;
 
+  /// Its room on each side, which [_HeroFigures] reads too: a figure
+  /// needs its width and this across.
+  static const padding = EdgeInsets.symmetric(horizontal: Space.s2);
+
   @override
   Widget build(BuildContext context) {
     const note = mutedCaption;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s2),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -180,9 +184,11 @@ class _HeroFigures extends StatelessWidget {
       LayoutBuilder(builder: (context, box) => _laid(context, box.maxWidth));
 
   Widget _laid(BuildContext context, double width) {
-    final third = width / figures.length - 2 * Space.s2;
+    final third = width / figures.length - _HeroFigure.padding.horizontal;
     final cramped = figures.any(
-      (f) => wordsWidth(context, f.figure, _figureStyle) * 0.75 > third,
+      (f) =>
+          wordsWidth(context, f.figure, _figureStyle) * FigureScale.beside >
+          third,
     );
     if (cramped || textGrowth(context) > 1.6) {
       return Column(
@@ -232,7 +238,7 @@ class HoldingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final quoted = book.reads.hasQuote(held.code);
     final before = held.value - held.change;
-    final up = held.change >= 0;
+    final block = book.moveBlock(held.change);
     final perShare = held.shares == 0 ? 0.0 : held.change / held.shares;
     // A stock sold out shows what it made in all, as its own page does;
     // one held, what its shares gained.
@@ -269,32 +275,27 @@ class HoldingRow extends StatelessWidget {
             width: Controls.changePill,
             padding: const EdgeInsets.symmetric(vertical: Space.s2),
             decoration: BoxDecoration(
-              color: !quoted
-                  ? AppColors.surface
-                  : chosenFill(up ? AppColors.rise : AppColors.fall),
+              color: quoted ? block.fill : AppColors.surface,
               borderRadius: BorderRadius.circular(Radii.medium),
             ),
             child: Column(
               children: [
                 Text(
-                  !quoted || before == 0 ? '—' : percentOf(held.change, before),
+                  !quoted || before == 0
+                      ? '—'
+                      : book.percent(held.change, before),
                   textScaler: TextScaler.noScaling,
                   style: TextStyle(
                     fontSize: TextSize.small,
                     fontWeight: FontWeight.w800,
-                    color: quoted
-                        ? chosenInk(up ? AppColors.rise : AppColors.fall)
-                        : AppColors.muted,
+                    color: quoted ? block.ink : AppColors.muted,
                   ),
                 ),
                 if (quoted)
                   Text(
-                    '${up ? '▲' : '▼'}${priceMove(perShare)}',
+                    '${book.arrow(held.change)}${priceMove(perShare)}',
                     textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontSize: TextSize.tiny,
-                      color: chosenInk(up ? AppColors.rise : AppColors.fall),
-                    ),
+                    style: TextStyle(fontSize: TextSize.tiny, color: block.ink),
                   ),
               ],
             ),

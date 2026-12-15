@@ -192,7 +192,7 @@ void main() {
           body: ListView(
             children: [
               SecuritySection(
-                backupManager: backupManager,
+                keys: backupManager,
                 privacy: privacy,
                 preferences: preferences,
               ),

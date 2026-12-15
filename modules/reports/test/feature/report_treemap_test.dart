@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:design/charts/treemap.dart';
 import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart' show groupDigits;
 import 'package:design/spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,11 +48,20 @@ FakeReads _book(int count, int top, {bool hidden = false}) => FakeReads(
   final minWidth = 84 * scale;
   final minHeight = 56 * scale;
   final base = width * 0.82;
+  // The amount as written, or the dots while hidden if wider: a hidden
+  // book's blocks make room for its figures too (review 146 MED-2).
   double amountWidth(int spent, {required bool large}) =>
-      wordsWidth(
-        context,
-        book.money(spent),
-        CategoryBlock.amountStyle(large: large),
+      max(
+        wordsWidth(
+          context,
+          groupDigits(spent),
+          CategoryBlock.amountStyle(large: large),
+        ),
+        wordsWidth(
+          context,
+          book.money(spent),
+          CategoryBlock.amountStyle(large: large),
+        ),
       ) +
       2 * Space.s2;
   List<double> roomsOf(List<ReportShare> blocks, List<Rect> rects) => [
@@ -179,6 +189,39 @@ void main() {
       }
     }
     expect(cases, 4 * 3 * 6 * 4 * 2);
+  });
+
+  // Review 146 MED-2: hidden, the blocks made room for the dots alone,
+  // far narrower than a large book's nine digits: more and smaller blocks
+  // than with the amounts shown, too small for the words in them. Now a
+  // book's mosaic is the same whether its amounts are shown or hidden.
+  testWidgets('a large book is laid out the same with its amounts hidden', (
+    tester,
+  ) async {
+    for (final scale in const [1.0, 1.5, 2.0]) {
+      for (final width in const [296.0, 328.0]) {
+        for (final count in const [3, 5]) {
+          final laid = [
+            for (final hidden in const [false, true])
+              (
+                bookOf(_book(count, 987654321, hidden: hidden)),
+                reportOf(_book(count, 987654321), period, _today),
+              ),
+          ];
+          await _within(tester, width, scale, (context, box) {
+            final [shown, hidden] = [
+              for (final (book, report) in laid)
+                _now(
+                  reportTreemap(context, box, book, report, onCategory: (_) {}),
+                ),
+            ];
+            final what = '$count categories, $width wide, text $scale';
+            expect(hidden.$1, shown.$1, reason: what);
+            expect(hidden.$2, shown.$2, reason: what);
+          });
+        }
+      }
+    }
   });
 
   // What a build of the mosaic takes, against the way before R116-3; slow

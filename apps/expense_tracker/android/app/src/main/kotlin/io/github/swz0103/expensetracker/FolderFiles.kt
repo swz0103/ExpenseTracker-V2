@@ -3,6 +3,7 @@ package io.github.swz0103.expensetracker
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -112,16 +113,26 @@ internal object FolderFiles {
         return input.use { readUpTo(it, bytes) }
     }
 
-    /** Up to [bytes] bytes from the start of [input]; fewer when it ends sooner. */
+    /** The most read at a time by [readUpTo] (64 KiB). */
+    const val HEAD_CHUNK = 64 * 1024
+
+    /**
+     * Up to [bytes] bytes from the start of [input]; fewer when it ends
+     * sooner. Read [HEAD_CHUNK] at a time into a buffer that grows with
+     * what came, never one of [bytes] up front: a backup's header is a few
+     * KB, and [bytes] may be the 1 MiB most of one (review 145 R145-1).
+     */
     fun readUpTo(input: InputStream, bytes: Int): ByteArray {
-        val buffer = ByteArray(bytes.coerceAtLeast(0))
-        var filled = 0
-        while (filled < buffer.size) {
-            val read = input.read(buffer, filled, buffer.size - filled)
+        var left = bytes.coerceAtLeast(0)
+        val chunk = ByteArray(minOf(left, HEAD_CHUNK))
+        val out = ByteArrayOutputStream(chunk.size)
+        while (left > 0) {
+            val read = input.read(chunk, 0, minOf(left, chunk.size))
             if (read < 0) break
-            filled += read
+            out.write(chunk, 0, read)
+            left -= read
         }
-        return buffer.copyOf(filled)
+        return out.toByteArray()
     }
 
     fun delete(resolver: ContentResolver, tree: Uri, id: String) {

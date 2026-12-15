@@ -1,8 +1,6 @@
 import 'dart:io';
 
-import '../../../core/messages/backup_messages.dart';
-import '../../../core/messages/problem_messages.dart';
-import 'drive_backup.dart';
+import 'drive_backups.dart';
 
 /// Where the lock screen can find a backup to restore, from the phone:
 /// the system's file picker and Google Drive. Each is absent where the
@@ -19,7 +17,7 @@ final class RestoreSources {
   final Future<String?> Function()? pickFile;
 
   /// The backups on Google Drive.
-  final DriveBackup Function()? drive;
+  final DriveBackups Function()? drive;
 
   /// Where a backup taken from Drive is kept until restored.
   final Future<Directory> Function()? cacheDirectory;
@@ -30,13 +28,3 @@ final class RestoreSources {
   /// passes every delivery (review 28). Absent, nothing is known.
   final int Function()? deliveredRevision;
 }
-
-/// What the person is told of [error], a Drive request that did not go
-/// through, here or as a backup is restored: what to do, or that Drive
-/// refused, its answer kept for the diagnostics rather than said (D84).
-String driveNote(DriveException error) => switch (error.problem) {
-  DriveProblem.notAllowed => BackupWords.driveNotAllowed,
-  DriveProblem.offline => BackupWords.driveOffline,
-  DriveProblem.noAnswer => BackupWords.driveNoAnswer,
-  DriveProblem.refused => failureNote(BackupWords.driveRefused),
-};

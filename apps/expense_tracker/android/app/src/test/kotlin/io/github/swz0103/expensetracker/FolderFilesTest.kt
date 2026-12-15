@@ -3,6 +3,7 @@ package io.github.swz0103.expensetracker
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Review 27 finding 1: only a backup's start is read to see its header. */
@@ -39,6 +40,28 @@ class FolderFilesTest {
         assertArrayEquals(
             byteArrayOf(),
             FolderFiles.readUpTo(ByteArrayInputStream(byteArrayOf(1, 2, 3)), 0),
+        )
+    }
+
+    /** Review 145 R145-1: asked for the 1 MiB most of a header, no buffer that large is made. */
+    @Test
+    fun asksInChunksNotTheWholeLimitAtOnce() {
+        val bytes = ByteArray(200 * 1024) { it.toByte() }
+        var largest = 0
+        val stream = object : InputStream() {
+            val inner = ByteArrayInputStream(bytes)
+            override fun read(): Int = inner.read()
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                largest = maxOf(largest, b.size)
+                return inner.read(b, off, len)
+            }
+        }
+        val read = FolderFiles.readUpTo(stream, 1024 * 1024 + 12)
+        assertArrayEquals(bytes, read)
+        assertTrue(largest <= FolderFiles.HEAD_CHUNK)
+        assertArrayEquals(
+            bytes.copyOf(70_000),
+            FolderFiles.readUpTo(ByteArrayInputStream(bytes), 70_000),
         )
     }
 }
