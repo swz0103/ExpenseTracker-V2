@@ -1111,6 +1111,27 @@ String keptPagedQuery(int shelves) =>
 /// (review 36 #2).
 const keptShelfQuery = 'SELECT shelf, id, seq, body FROM rows WHERE shelf = ?';
 
+/// How [ApartStore.rowsBut] reads every record but a shelf's: as the two
+/// ranges of the index of `UNIQUE (shelf, id)` on either side of it,
+/// only the records it finds sorted into the order kept. `shelf <> ?`
+/// read every row of the table, the entries' bodies with them, to find
+/// the few hundred others (review 152 R152-1: 100,197 rows tested and
+/// 88 ms on SQLCipher at 100,000 entries; about 200 and 0.8 ms so).
+/// `+seq` keeps the order from choosing the plan: ordered by `seq`
+/// itself, the planner reads the table in that order, whole, again.
+const rowsButQuery =
+    'SELECT * FROM rows WHERE shelf < ?1 OR shelf > ?1 ORDER BY +seq';
+
+/// How [ApartStore.ends] finds the first place in the order kept: at the
+/// start of the primary key, one row read. Where the last of a shelf's
+/// records begin was found by walking back over them from the end, half
+/// of a large book's entries (review 152 R152-1: 50,010 rows and 38 ms).
+const firstPlaceQuery = 'SELECT min(seq) AS seq FROM rows';
+
+/// How [ApartStore.ends] finds the last place in the order kept, as
+/// [firstPlaceQuery] finds the first.
+const lastPlaceQuery = 'SELECT max(seq) AS seq FROM rows';
+
 /// The store as work apart ([EncryptedDatabase.workApart]) has it, on its
 /// worker: the same connection, and nothing else using it meanwhile.
 final class ApartStore implements RowStore {
@@ -1192,12 +1213,10 @@ final class ApartStore implements RowStore {
 
   /// Every record but those on [shelf], in the order kept: the shelves
   /// of few records, read whole, as a book opens, its entries read a
-  /// page at a time beside them ([pagedOn]).
+  /// page at a time beside them ([pagedOn]). Read through the index of
+  /// `UNIQUE (shelf, id)` ([rowsButQuery]).
   List<StoredRow> rowsBut(String shelf) => [
-    for (final r in _db.select(
-      'SELECT * FROM rows WHERE shelf <> ? ORDER BY seq',
-      [shelf],
-    ))
+    for (final r in _db.select(rowsButQuery, [shelf]))
       EncryptedDatabase._stored(r),
   ];
 
@@ -1208,15 +1227,16 @@ final class ApartStore implements RowStore {
           ]).single['n']
           as int;
 
-  /// The place in the order kept of the [last]th record of [shelf] from
-  /// its end (1 its last); 0 when it holds fewer.
-  int placeFromEnd(String shelf, int last) {
-    final found = _db.select(
-      'SELECT seq FROM rows WHERE +shelf = ? ORDER BY seq DESC '
-      'LIMIT 1 OFFSET ?',
-      [shelf, last - 1],
+  /// The first and the last place in the order kept of any record, each
+  /// found at its end of the primary key ([firstPlaceQuery],
+  /// [lastPlaceQuery]); null when the store holds none.
+  ({int first, int last})? ends() {
+    final first = _db.select(firstPlaceQuery).single['seq'] as int?;
+    if (first == null) return null;
+    return (
+      first: first,
+      last: _db.select(lastPlaceQuery).single['seq'] as int,
     );
-    return found.isEmpty ? 0 : found.single['seq'] as int;
   }
 
   /// The records of [shelf] at places from [from] and before [before],

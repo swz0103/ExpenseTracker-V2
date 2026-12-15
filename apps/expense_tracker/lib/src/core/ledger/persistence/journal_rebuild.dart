@@ -67,7 +67,7 @@ Future<OpenedBook> Function(ApartStore) openingWork({
   final shelves = shelvesOf(store.rowsBut(entry));
   final count = split ? store.countOn(entry) : 0;
   final halves = split && count >= splitFrom
-      ? await _decodedInHalves(store, count, decodeApart)
+      ? await _decodedInHalves(store, decodeApart)
       : null;
   final book = decodeBook(
     shelves,
@@ -120,31 +120,50 @@ Future<OpenedBook> Function(ApartStore) openingWork({
 /// saves.
 const splitOpeningFrom = 20000;
 
+/// Where the last half of a split opening starts: the middle of the
+/// places in the order kept, from the store's first to its last ([ends],
+/// `ApartStore.ends`). Each half is read by its places (`before:` /
+/// `from:`), so any place splits the entries into two with none in both
+/// and none left out; this one only shares the work between the two
+/// workers, about evenly while the entries fill the places between the
+/// few other records. Found by the last half's entries counted back from
+/// the end, it walked half the book's rows before either worker started
+/// (review 152 R152-1: 50,010 rows, 38 ms at 100,000 entries); the
+/// middle is two rows read.
+int splitPlace(({int first, int last}) ends) =>
+    ends.first + (ends.last - ends.first + 1) ~/ 2;
+
 /// Entry rows decoded ([decodeRows]), a page at a time, each row kept
 /// without its body once decoded: the rows in the order kept, and their
 /// records.
-typedef DecodedPages = ({List<StoredRow> rows, DecodedRecords decoded});
+typedef _DecodedPages = ({List<StoredRow> rows, DecodedRecords decoded});
 
 /// Decodes the entries of [store] from [from], its place in the order
-/// kept, to the end, on a worker beside the one that asks, as
-/// [decodePages] does: what [openingWork] hands the last half of a large
-/// book's entries to.
-typedef DecodeApart = Future<DecodedPages> Function(ApartStore store, int from);
+/// kept, to the end, on a worker beside the one that asks, a page at a
+/// time, each row kept without its body once decoded: what [openingWork]
+/// hands the last half of a large book's entries to.
+typedef DecodeApart =
+    Future<({List<StoredRow> rows, DecodedRecords decoded})> Function(
+      ApartStore store,
+      int from,
+    );
 
-/// [decodePages] of the entries of [store] from [from] on a worker of
-/// their own reading through the same connection
-/// ([ApartStore.beside]), handed back whole. At the top level, so the
-/// closure carries [from] alone.
-Future<DecodedPages> decodedApart(ApartStore store, int from) =>
+/// The entries of a store from a place decoded ([_decodePages]) on a
+/// worker of their own reading through the same connection
+/// ([ApartStore.beside]), handed back whole.
+const DecodeApart decodedApart = _decodedApart;
+
+/// [decodedApart]: at the top level, so the closure carries [from] alone.
+Future<_DecodedPages> _decodedApart(ApartStore store, int from) =>
     store.beside(_tailFrom(from));
 
-Future<DecodedPages> Function(ApartStore) _tailFrom(int from) =>
+Future<_DecodedPages> Function(ApartStore) _tailFrom(int from) =>
     (store) async =>
-        decodePages(store.pagedOn(Collection.entry.name, from: from));
+        _decodePages(store.pagedOn(Collection.entry.name, from: from));
 
 /// [rows] decoded a page of [page] at a time ([decodeRows]), each row
 /// kept without its body once its page is decoded.
-DecodedPages decodePages(Iterable<StoredRow> rows, {int page = keptPage}) {
+_DecodedPages _decodePages(Iterable<StoredRow> rows, {int page = keptPage}) {
   final kept = <StoredRow>[];
   final records = <Map<String, Object?>?>[];
   final aside = <QuarantinedRow>[];
@@ -167,8 +186,8 @@ DecodedPages decodePages(Iterable<StoredRow> rows, {int page = keptPage}) {
   return (rows: kept, decoded: (records: records, aside: aside));
 }
 
-/// The [count] entries of [store] decoded in two halves at once: the
-/// first here, the last by [decodeApart], each read a page at a time.
+/// The entries of [store] decoded in two halves at once: the first
+/// here, the last by [decodeApart], each read a page at a time.
 /// Should that one not start, or fail, its half is decoded here after
 /// the first, and what it threw is told with the book (`helperFault`);
 /// one still running when the first half throws is let go of, its
@@ -178,20 +197,20 @@ DecodedPages decodePages(Iterable<StoredRow> rows, {int page = keptPage}) {
 Future<
   ({List<StoredRow> rows, DecodedRecords records, bool apart, String? fault})
 >
-_decodedInHalves(ApartStore store, int count, DecodeApart decodeApart) async {
+_decodedInHalves(ApartStore store, DecodeApart decodeApart) async {
   final entry = Collection.entry.name;
   // Where the last half starts: the first half is every entry before it.
-  final from = store.placeFromEnd(entry, count - count ~/ 2);
+  final from = splitPlace(store.ends()!);
   // Started first, so both halves are decoded at once; a start that
   // throws at once is a failure like any other.
   final tail = Future.sync(() => decodeApart(store, from))..ignore();
-  final head = decodePages(store.pagedOn(entry, before: from));
+  final head = _decodePages(store.pagedOn(entry, before: from));
   String? fault;
   // Told as text: what was thrown need not be sendable to the screen's
   // isolate, which records it (`SqlLedgerDataSource`).
   // Exception to error words: recorded in the ErrorLog, never shown.
   void report(Object error) => fault = ErrorLog.describe(error);
-  DecodedPages rest;
+  _DecodedPages rest;
   try {
     rest = await tail;
   } on Object catch (error) {
@@ -199,7 +218,7 @@ _decodedInHalves(ApartStore store, int count, DecodeApart decodeApart) async {
     // the screen's isolate, the half decoded here; a fault in its rows
     // themselves throws now as it would have.
     report(error);
-    rest = decodePages(store.pagedOn(entry, from: from));
+    rest = _decodePages(store.pagedOn(entry, from: from));
   }
   return (
     rows: [...head.rows, ...rest.rows],
