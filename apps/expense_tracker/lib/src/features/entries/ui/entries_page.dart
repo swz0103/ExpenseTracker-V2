@@ -29,6 +29,10 @@ import '../../../core/messages/flow_messages.dart';
 import 'package:core/time/utc_days.dart';
 import 'package:core/time/month_arithmetic.dart';
 
+/// How long the search waits after the last letter typed before the list
+/// is searched again: typing a word searches once, not once per letter.
+const searchPause = Duration(milliseconds: 250);
+
 /// 紀錄: the month's income against spending, then every entry by
 /// day, with search and filters; 設定 exports it.
 class EntriesPage extends StatefulWidget {
@@ -76,7 +80,7 @@ class _EntriesPageState extends State<EntriesPage> {
 
   void _typed(String text) {
     _typing?.cancel();
-    _typing = Timer(const Duration(milliseconds: 250), () {
+    _typing = Timer(searchPause, () {
       if (mounted) setState(() => _search = text);
     });
   }
