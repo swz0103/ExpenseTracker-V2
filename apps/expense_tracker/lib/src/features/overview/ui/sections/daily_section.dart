@@ -396,20 +396,46 @@ class _DayCards extends StatelessWidget {
     // where a name and its amount would else be cut: at 130% the row
     // shows as many cards as it did (review 128).
     final growth = textGrowth(context);
-    final large = largeText(context);
-    final scale = large ? growth.clamp(1.0, 1.9) : 1.0;
-    return SizedBox(
-      height: 96 * (large ? scale : growth.clamp(1.0, 1.6)),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        // Out to the screen's edge, so the row reads as going on.
-        clipBehavior: Clip.none,
-        itemCount: entries.length,
-        separatorBuilder: (_, _) => const SizedBox(width: Space.s2),
-        itemBuilder: (context, i) => _card(entries[i], scale),
-      ),
-    );
+    if (!largeText(context)) {
+      return SizedBox(
+        height: 96 * growth.clamp(1.0, 1.6),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          // Out to the screen's edge, so the row reads as going on.
+          clipBehavior: Clip.none,
+          itemCount: entries.length,
+          separatorBuilder: (_, _) => const SizedBox(width: Space.s2),
+          itemBuilder: (context, i) => _card(entries[i], 1),
+        ),
+      );
+    }
+    return _tallest(growth.clamp(1.0, 1.9));
   }
+
+  /// The cards with large text: a title is never cut short then, but
+  /// takes more lines (A11Y-01), as a web address does; so the row is as
+  /// tall as its tallest card, each at least as tall as at the standard
+  /// sizes, rather than a fixed height a long title overflows (review
+  /// 140). Built all at once, not as they scroll into view: a day holds
+  /// a handful of records, and the row is measured to know its height.
+  Widget _tallest(double scale) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, e) in entries.indexed) ...[
+            if (i > 0) const SizedBox(width: Space.s2),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: 96 * scale),
+              child: _card(e, scale),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 
   /// A day's entry as a card, wider with large text ([scale]) so its
   /// name and amount stay whole.
