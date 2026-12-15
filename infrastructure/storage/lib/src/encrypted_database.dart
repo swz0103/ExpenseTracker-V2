@@ -10,6 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'journal_store.dart';
 import 'layout.dart';
+import 'paged_read.dart';
 import 'storage_problem.dart';
 
 /// A 256-bit database key. Its bytes never appear in [toString].
@@ -725,8 +726,14 @@ final class EncryptedDatabase implements RowStore {
   /// as soon as the records are read, while [then] still runs. [then] is
   /// sent to the worker, so it must carry only what can be sent: plain
   /// values, never this store.
-  Future<T> readApart<T>(
-    Future<T> Function(StoreSnapshot snapshot) then,
+  Future<T> readApart<T>(Future<T> Function(StoreSnapshot snapshot) then) =>
+      _holdingToRead((address, read) => _readApart(address, read, then));
+
+  /// Runs [work] on a worker with the store held for it, as [readApart]
+  /// holds it: until [work] says through its port that its read is done
+  /// (or ends), the store may be read here but not written.
+  Future<T> _holdingToRead<T>(
+    Future<T> Function(int address, SendPort read) work,
   ) async {
     _requireOpen();
     _revisionBefore = revision;
@@ -740,17 +747,84 @@ final class EncryptedDatabase implements RowStore {
       if (_closeAfter) close();
     }
 
-    // The worker says when the read is done, before it runs [then].
+    // The worker says when the read is done, before it goes on.
     final read = RawReceivePort((_) => release());
     try {
-      return await _guardedApart(
-        () => _readApart(_db.handle.address, read.sendPort, then),
-      );
+      return await _guardedApart(() => work(_db.handle.address, read.sendPort));
     } finally {
       // Also when the read threw before it could say so.
       read.close();
       release();
     }
+  }
+
+  /// Paged reads ([readPaged]) running on workers, the store not held.
+  int _paging = 0;
+
+  /// Reads the book a page at a time on a worker isolate, through this
+  /// same connection, and runs [then] on that worker with it
+  /// ([PagedSnapshot]): a backup of a large book keeps only a page of
+  /// its records alive at once, never the whole book (review 144
+  /// R144-3, PRF-05), and the records never come back to the caller's
+  /// isolate.
+  ///
+  /// The store is not held while it reads: a save goes in at once. What
+  /// [then] sees is still one state of the book: should the book change
+  /// while it reads (any write of this connection, those that do not
+  /// count for the revision too), the page after it throws on the worker
+  /// and the read is made again, [then] with it from the start, up to
+  /// [tries] times in all; the last of them holds the store as
+  /// [readApart] does, until its last page is read. [then] must be able
+  /// to start again: what an attempt given up wrote it writes over. A
+  /// store closed meanwhile is closed once the read is done, and an
+  /// attempt still to be made throws a [StateError]. [then] is sent to
+  /// the worker, so it must carry only what can be sent.
+  Future<T> readPaged<T>(
+    Future<T> Function(PagedSnapshot snapshot) then, {
+    int page = pagedReadPage,
+    int tries = 3,
+  }) async {
+    for (var attempt = 1; attempt < tries; attempt++) {
+      // Work apart writing now is waited for: it would change the book.
+      while (busyApart) {
+        await idle;
+      }
+      _requireOpen();
+      _paging++;
+      var reading = true;
+      void release() {
+        if (!reading) return;
+        reading = false;
+        _paging--;
+        if (_closeAfter && _paging == 0 && _apart == null) close();
+      }
+
+      // The worker says when its last page is read, before the photos.
+      final read = RawReceivePort((_) => release());
+      try {
+        final tried = await _guardedApart(
+          () => pagedApart(
+            _db.handle.address,
+            read.sendPort,
+            locked: false,
+            page: page,
+            then: then,
+          ),
+        );
+        if (!tried.changed) return tried.value as T;
+      } finally {
+        read.close();
+        release();
+      }
+    }
+    while (busyApart) {
+      await idle;
+    }
+    final held = await _holdingToRead(
+      (address, read) =>
+          pagedApart(address, read, locked: true, page: page, then: then),
+    );
+    return held.value as T;
   }
 
   /// Kept apart from the instance, so the closure sent to the worker
@@ -798,10 +872,15 @@ final class EncryptedDatabase implements RowStore {
     }
   }
 
-  /// Closes the store; while a write runs apart, once it is done.
+  /// Closes the store; while a write runs apart, or a paged read
+  /// ([readPaged]), once it is done. A paged read not holding the store
+  /// is told to stop at its next page ([_stopPaging]): the file is let go
+  /// of then, not once a large book's backup is sealed, so the next
+  /// unlock finds it free.
   void close() {
     if (_closed) return;
-    if (_apart != null) {
+    if (_apart != null || _paging > 0) {
+      if (!_closeAfter && _apart == null) _stopPaging();
       _closeAfter = true;
       return;
     }
@@ -810,8 +889,19 @@ final class EncryptedDatabase implements RowStore {
     _db.close();
   }
 
+  /// One row into a table of this connection's own: a change, as
+  /// `total_changes()` counts, that no file holds. The paged read on its
+  /// worker sees it at its next page and gives up the attempt.
+  void _stopPaging() {
+    _db.execute('CREATE TEMP TABLE IF NOT EXISTS paging_stopped (at)');
+    _db.execute('INSERT INTO paging_stopped VALUES (1)');
+  }
+
   void _requireOpen() {
-    if (_closed) throw StateError('Store is closed.');
+    // Closed once a paged read is done: nothing more is kept meanwhile.
+    if (_closed || (_closeAfter && _apart == null)) {
+      throw StateError('Store is closed.');
+    }
     if (_apart != null) {
       throw StateError('Store is busy with work apart.');
     }
@@ -1024,6 +1114,69 @@ final class ApartStore implements RowStore {
       after = rows.last['seq'] as int;
     }
   }
+
+  /// Every record but those on [shelf], in the order kept: the shelves
+  /// of few records, read whole, as a book opens, its entries read a
+  /// page at a time beside them ([pagedOn]).
+  List<StoredRow> rowsBut(String shelf) => [
+    for (final r in _db.select(
+      'SELECT * FROM rows WHERE shelf <> ? ORDER BY seq',
+      [shelf],
+    ))
+      EncryptedDatabase._stored(r),
+  ];
+
+  /// How many records [shelf] holds.
+  int countOn(String shelf) =>
+      _db.select('SELECT count(*) AS n FROM rows WHERE shelf = ?', [
+            shelf,
+          ]).single['n']
+          as int;
+
+  /// The place in the order kept of the [last]th record of [shelf] from
+  /// its end (1 its last); 0 when it holds fewer.
+  int placeFromEnd(String shelf, int last) {
+    final found = _db.select(
+      'SELECT seq FROM rows WHERE +shelf = ? ORDER BY seq DESC '
+      'LIMIT 1 OFFSET ?',
+      [shelf, last - 1],
+    );
+    return found.isEmpty ? 0 : found.single['seq'] as int;
+  }
+
+  /// The records of [shelf] at places from [from] and before [before],
+  /// in the order kept, read [page] at a time as they are gone through
+  /// (through the primary key, as [kept]): what lets each go once read
+  /// keeps only a page of them alive (WP4-L10, PRF-04).
+  Iterable<StoredRow> pagedOn(
+    String shelf, {
+    int from = 0,
+    int? before,
+    int page = keptPage,
+  }) sync* {
+    for (var after = from - 1; ;) {
+      final rows = _db.select(
+        'SELECT * FROM rows WHERE +shelf = ? AND seq > ? AND seq < ? '
+        'ORDER BY seq LIMIT ?',
+        [shelf, after, before ?? _noPlace, page],
+      );
+      for (final r in rows) {
+        yield EncryptedDatabase._stored(r);
+      }
+      if (rows.length < page) return;
+      after = rows.last['seq'] as int;
+    }
+  }
+
+  /// Above every place a record can have.
+  static const _noPlace = 0x7FFFFFFFFFFFFFFF;
+
+  /// Runs [work] on another worker isolate with this same connection,
+  /// beside the work apart that asks: to read only, while that work
+  /// writes nothing (SQLite serializes the two on the one connection).
+  /// [work] must be sendable, as for [EncryptedDatabase.workApart].
+  Future<T> beside<T>(Future<T> Function(ApartStore store) work) =>
+      EncryptedDatabase._workApart(_db.handle.address, work);
 
   /// `ok` when SQLite and SQLCipher find no damage, as
   /// [EncryptedDatabase.integrityCheck], read on the worker.

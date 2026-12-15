@@ -203,39 +203,59 @@ void main() {
     expect(into.count, 0);
   });
 
-  test('a write asked for while the backup reads lands after it: the '
-      'backup is the book as it stood', () async {
+  test('saves made while the backup reads go in at once: the backup is '
+      'still the book at one revision (WP4-L10)', () async {
     source.write((w) {
       for (var i = 0; i < 20000; i++) {
         w.put('entry', 'n$i', '{"amount":$i}');
       }
     });
     // 3 + 20,000 rows at revision 2.
-    final writing = write();
-    // The store is held while the records are read.
-    expect(source.busyApart, isTrue);
-    expect(
-      () => source.write((w) => w.put('entry', 'late', '{}')),
-      throwsStateError,
-    );
-    final late = () async {
-      while (source.busyApart) {
+    var done = false;
+    final file = File('${directory.path}/backup-${n++}.etbk');
+    final writing = LedgerBackup.write(
+      store: source,
+      keys: keys.unlocked,
+      file: file,
+      backupId: 'b',
+      createdAt: DateTime.utc(2026, 11, 23, 9),
+      chunkSize: 100,
+    ).whenComplete(() => done = true);
+    // A save every few milliseconds while it runs: the store is not
+    // held (but by the last try, should every read see a save), so each
+    // goes in as it is made.
+    var saved = 0;
+    var waited = 0;
+    while (!done) {
+      if (source.busyApart) {
+        waited++;
         await source.idle;
+        continue;
       }
-      source.write((w) => w.put('entry', 'late', '{}'));
-    }();
-    final file = await writing;
-    await late;
+      source.write((w) => w.put('entry', 'late$saved', '{}'));
+      saved++;
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    await writing;
+    expect(saved, greaterThan(0));
     final header = await LedgerBackup.readHeader(file);
-    expect(header.rows, 20003);
-    expect(header.revision, 2);
+    // Each save one row and one revision: the backup holds the rows of
+    // its revision, no more, no fewer.
+    final late = header.revision - 2;
+    expect(late, inInclusiveRange(0, saved));
+    expect(header.rows, 20003 + late);
     final into = open();
     addTearDown(into.close);
     await LedgerBackup.restore(file: file, keys: keys.unlocked, into: into);
-    expect(into.count, 20003);
-    expect(into.row('entry', 'late'), isNull);
-    // The write that waited is kept: 20,004 rows at revision 3.
-    expect(source.count, 20004);
-    expect(source.revision, 3);
+    expect(into.count, header.rows);
+    expect(
+      [for (final r in into.rows(shelf: 'entry')) r.id]
+          .where((id) => id.startsWith('late')),
+      [for (var i = 0; i < late; i++) 'late$i'],
+    );
+    expect(into.revision, header.revision);
+    expect(source.count, 20003 + saved);
+    // ignore: avoid_print
+    print('saved $saved, $late in the backup, $waited waited');
   });
 }
