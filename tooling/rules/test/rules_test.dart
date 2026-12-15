@@ -357,6 +357,63 @@ void f(DateTime d, int y, int m, int rocYear, bool b) {
     });
   });
 
+  group('B4-calendar-by-hand: a BusinessDate by hand (R138-5)', () {
+    const rule = CalendarByHand();
+    test('flags a month stepped on any day, a month start of a date\'s own '
+        'month, a month end and a year step with its day', () {
+      final v = run(rule, {
+        '$_app/src/core/x.dart': '''
+void f(BusinessDate day, DateTime t, int y, int m) {
+  final a = BusinessDate(day.year, day.month + 1, 1);
+  final b = day.month == 12
+      ? BusinessDate(day.year + 1, 1, 1)
+      : BusinessDate(day.year, day.month + 1, 1);
+  final c = BusinessDate(day.year, day.month, 1);
+  final e = BusinessDate(t.year, t.month, 1);
+  final g = BusinessDate(y, m, 0);
+  final h = BusinessDate(day.year - 1, day.month, day.day);
+}
+''',
+      });
+      expect(
+        [for (final e in v) (e.line, e.message)],
+        [
+          (2, 'a month stepped by hand: use BusinessDate.nextMonthStart'),
+          (5, 'a month stepped by hand: use BusinessDate.nextMonthStart'),
+          (6, 'a month start by hand: use BusinessDate.monthStart'),
+          (7, 'a month start by hand: use BusinessDate.monthStart'),
+          (8, 'a month end by hand: use monthEnd or daysInMonth'),
+          (
+            9,
+            'a month or year stepped by hand with its day: use monthsAfter '
+                'or yearBefore',
+          ),
+        ],
+      );
+    });
+    test('passes a date written out, a day copied, another month\'s first '
+        'day, a year step to 1 January, core\'s time folder and tests', () {
+      expect(
+        run(rule, {
+          '$_app/src/core/x.dart': '''
+void f(BusinessDate d, DateTime t, int y, int m) {
+  final a = BusinessDate(2016, 1, 1);
+  final b = BusinessDate(t.year, t.month, t.day);
+  final c = BusinessDate(y, m, 1);
+  final e = BusinessDate(d.year + 1, 1, 1);
+  final g = BusinessDate.of(t).monthStart;
+}
+''',
+          'packages/core/lib/time/calendar_day.dart':
+              'final a = BusinessDate(year, month + 1, 1);\n',
+          'apps/expense_tracker/test/x_test.dart':
+              'final a = BusinessDate(d.year, d.month + 1, 1);\n',
+        }),
+        isEmpty,
+      );
+    });
+  });
+
   group('B4-calendar-by-hand: a local midnight compared (R29)', () {
     const rule = CalendarByHand();
     const message =

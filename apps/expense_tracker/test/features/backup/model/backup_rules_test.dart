@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:expense_tracker/src/core/platform/background_plan.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault/ledger_backup.dart' show BackupHeader;
 
 /// The backups' rules have one owner, and the background job
 /// (BackupWorker.kt) follows the ones it is handed (review 32, 2.1).
@@ -36,6 +37,7 @@ void main() {
     final handed = BackupRules.handover(
       'abc123',
       DateTime(2026, 10, 28, 11, 4),
+      readable: [...BackupHeader.readable]..sort(),
     );
     expect(handed, {
       'keepDays': 7,
@@ -48,6 +50,9 @@ void main() {
       'phonePrefix': '記帳本-abc123-',
       'suffix': '.etbk',
       'driveFolder': '記帳本備份',
+      // The versions the app reads (R138-2): a copy it wrote reads back
+      // in the job as here, whatever versions come.
+      'readable': [...BackupHeader.readable]..sort(),
     });
     // BackupWorker.kt reads each into BackupPlan.Handed, and reads no other
     // but the count a v2 ready.json handed (review 119).
