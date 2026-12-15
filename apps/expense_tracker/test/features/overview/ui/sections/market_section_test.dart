@@ -4,9 +4,15 @@ import 'package:expense_tracker/src/core/charts/bar_scale.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/market_section.dart';
+import 'package:design/components.dart' show Unbroken;
+import 'package:design/spacing.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../support/android_text_scale.dart';
+import '../../../../support/large_book.dart';
+import '../../../../support/layout_checks.dart';
 import '../../../../support/places.dart';
 
 /// 總覽's 投資行情: red is spending's colour on the page as well as a
@@ -23,12 +29,18 @@ void main() {
     final semantics = tester.ensureSemantics();
     await show(tester, 360, 1, book: ledger);
     // The arrow on the figure, the word under it.
-    expect(find.textContaining(change > 0 ? '▲ ' : '▼ '), findsWidgets);
+    expect(
+      find.textContaining(change > 0 ? '▲\u00A0' : '▼\u00A0'),
+      findsWidgets,
+    );
     expect(find.textContaining(change > 0 ? '當日漲 ' : '當日跌 '), findsOneWidget);
     // Each holding's move: an arrow, no bare sign.
     Finder inSection(Finder f) =>
         find.descendant(of: find.byType(MarketSection), matching: f);
-    expect(inSection(find.textContaining(RegExp(r'^[▲▼] \d'))), findsWidgets);
+    expect(
+      inSection(find.textContaining(RegExp('^[▲▼]\u00A0\\d'))),
+      findsWidgets,
+    );
     expect(inSection(find.textContaining(RegExp(r'^[+−]\d'))), findsNothing);
     final labels = [
       for (final node
@@ -140,9 +152,69 @@ void main() {
   ) async {
     final ledger = demoLedger()..amounts.toggle();
     await show(tester, 360, 1, book: ledger);
-    expect(find.textContaining(RegExp(r'^[▲▼] ')), findsNothing);
+    expect(find.textContaining(RegExp(r'^[▲▼]\s')), findsNothing);
     expect(find.byType(Scaffold), findsWidgets);
   });
+
+  // Review 143 MED-2: each holding's move sat in a column of a fixed 50 dp,
+  // a plain Text: at 100% 「▲ 22,500」 put the arrow on a line of its own,
+  // and 「▼ 1,235,000」 broke inside its digits. A large book's moves run
+  // to eight digits (withLarge).
+  for (final width in [320.0, 360.0]) {
+    for (final (text, scaler) in [
+      (1.0, null),
+      (1.3, null),
+      (1.5, null),
+      (2.0, const AndroidTextScaler200()),
+    ]) {
+      testWidgets('MED-2: at $width dp and ${(text * 100).round()}% each '
+          'move keeps its arrow and its digits on one line', (tester) async {
+        for (final hidden in [false, true]) {
+          final ledger = largeLedger();
+          if (hidden) ledger.amounts.toggle();
+          await _showMarket(
+            tester,
+            ledger,
+            width: width,
+            scaler: scaler ?? TextScaler.linear(text),
+          );
+          expect(tester.takeException(), isNull);
+          // Each in turn picked: the line under the rows for it too.
+          for (final holding in [find.text('台積電'), find.text('元大台灣50')]) {
+            await tester.tap(holding.first);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            expect(_apart(tester), isEmpty, reason: 'hidden: $hidden');
+          }
+          if (!hidden) {
+            expect(find.text('▼\u00A01,235,000'), findsOneWidget);
+          }
+        }
+      });
+    }
+  }
+}
+
+/// The moves on screen whose arrow and figure are not on one line, or
+/// whose figure is broken across lines ([Unbroken], as [wrapped] finds).
+List<String> _apart(WidgetTester tester) {
+  final found = <String>[];
+  for (final box in tester.renderObjectList<RenderParagraph>(
+    find.descendant(
+      of: find.byType(MarketSection),
+      matching: find.byType(RichText),
+    ),
+  )) {
+    final plain = box.text.toPlainText();
+    for (final move in RegExp(r'[▲▼]\s*[\d,.]+').allMatches(plain)) {
+      final range = TextRange(start: move.start, end: move.end);
+      if (linesOf(box, range) > 1) found.add(range.textInside(plain));
+    }
+    for (final run in Unbroken.runs(plain)) {
+      if (linesOf(box, run) > 1) found.add(run.textInside(plain));
+    }
+  }
+  return found;
 }
 
 /// A book holding 1,000 shares of 2330 at 1,000, its last close [move]
@@ -204,12 +276,30 @@ List<(String, Color?)> _coloured(WidgetTester tester) {
   return found;
 }
 
-Future<void> _showMarket(WidgetTester tester, Ledger ledger) async {
+Future<void> _showMarket(
+  WidgetTester tester,
+  Ledger ledger, {
+  double? width,
+  TextScaler? scaler,
+}) async {
+  if (width != null) {
+    tester.view.physicalSize = Size(width, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
   await tester.pumpWidget(
     MaterialApp(
       theme: appTheme(),
+      builder: (context, child) => scaler == null
+          ? child!
+          : MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: scaler),
+              child: child!,
+            ),
       home: Scaffold(
         body: SingleChildScrollView(
+          // As wide a margin as 總覽 gives it.
+          padding: const EdgeInsets.symmetric(horizontal: Space.s5),
           child: MarketSection(
             ledger: ledger,
             nav: Nav(

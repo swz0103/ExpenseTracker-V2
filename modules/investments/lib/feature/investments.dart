@@ -53,38 +53,46 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   /// 持股, its cost, and when the closes came or why they did not.
   Widget _holdingsHead(Quotes? market) {
     final book = widget.book;
+    const title = Text(
+      InvestWords.holdings,
+      style: TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w800),
+    );
+    // The cost lives here rather than on the main card.
+    final cost = KeepFigures(
+      child: Text(
+        InvestWords.cost(book.money(book.reads.costBasis)),
+        style: mutedSmall,
+      ),
+    );
+    final large = largeText(context);
+    final status = WholeText(
+      switch ((market?.problem, book.reads.quotedOn)) {
+        (final problem?, _) => problem,
+        (_, null) => InvestWords.offline,
+        _ when market?.busy ?? false => InvestWords.updating,
+        (_, final d?) => InvestWords.pullToUpdate(formatMd(d)),
+      },
+      textAlign: large ? TextAlign.start : TextAlign.end,
+      style: mutedSmall,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s1, 0, Space.s1, Space.s2),
-      child: Row(
-        children: [
-          const Text(
-            InvestWords.holdings,
-            style: TextStyle(
-              fontSize: TextSize.heading,
-              fontWeight: FontWeight.w800,
+      // With large text a large book's 成本 left the closes' day too little
+      // room beside it, and 10/2 broke (review 143): one under another.
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [title, cost, status],
+            )
+          : Row(
+              children: [
+                title,
+                const SizedBox(width: Space.s2),
+                cost,
+                const SizedBox(width: Space.s2),
+                Expanded(child: status),
+              ],
             ),
-          ),
-          const SizedBox(width: Space.s2),
-          // The cost lives here rather than on the main card.
-          Text(
-            InvestWords.cost(book.money(book.reads.costBasis)),
-            style: mutedSmall,
-          ),
-          const SizedBox(width: Space.s2),
-          Expanded(
-            child: WholeText(
-              switch ((market?.problem, book.reads.quotedOn)) {
-                (final problem?, _) => problem,
-                (_, null) => InvestWords.offline,
-                _ when market?.busy ?? false => InvestWords.updating,
-                (_, final d?) => InvestWords.pullToUpdate(formatMd(d)),
-              },
-              textAlign: TextAlign.end,
-              style: mutedSmall,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

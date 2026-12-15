@@ -1,3 +1,4 @@
+import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -185,5 +186,30 @@ void main() {
     expect(find.text('讀取收盤價…'), findsOneWidget);
     prices.more.complete();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('review 143 MED-1: with 隱藏金額 on, no average cost to set the '
+      'close against, and a buy stands at a size in ink, no sign', (
+    tester,
+  ) async {
+    final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
+    for (final hidden in [false, true]) {
+      await open(tester, prices, price: null, hidden: hidden);
+      expect(find.text('均價'), hidden ? findsNothing : findsOneWidget);
+      final box = tester.getRect(find.byType(CustomPaint).last);
+      final lot = find.textContaining('這');
+      for (var x = box.left + 2; x < box.right - 46; x += 2) {
+        for (var y = box.top; y < box.bottom; y += 6) {
+          await tester.tapAt(Offset(x, y));
+          await tester.pump();
+          if (lot.evaluate().isNotEmpty) break;
+        }
+        if (lot.evaluate().isNotEmpty) break;
+      }
+      // Every buy is under the last close: each stands up.
+      final stands = tester.widget<Text>(lot.last);
+      expect(stands.data, hidden ? isNot(contains('+')) : contains('+'));
+      expect(stands.style?.color, hidden ? AppColors.ink : AppColors.rise);
+    }
   });
 }

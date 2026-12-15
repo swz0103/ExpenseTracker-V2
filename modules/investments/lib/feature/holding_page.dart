@@ -497,7 +497,7 @@ class _SoldOut extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.big,
               fontWeight: FontWeight.w800,
-              color: AppColors.ofMarket(made),
+              color: book.tone(made),
             ),
           ),
           Text(
@@ -579,7 +579,9 @@ class _PriceCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${up ? '▲' : '▼'} ${priceMove(perShare)}',
+                    // A space that does not break: the arrow never on a
+                    // line of its own (review 143 MED-2).
+                    '${up ? '▲' : '▼'}\u00A0${priceMove(perShare)}',
                     style: TextStyle(
                       fontSize: TextSize.caption,
                       color: chosenInk(tone),
