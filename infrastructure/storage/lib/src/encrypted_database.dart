@@ -6,6 +6,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:kernel/kernel.dart' show FreshPostingStore, JournalMark;
+import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:sqlite3/sqlite3.dart';
 
 import 'journal_store.dart';
@@ -121,9 +122,22 @@ final class RowWriter {
   final Database _db;
   bool _open = true;
 
+  /// Whether the places the paged reads under way have read up to were
+  /// brought in ([reachPagedReads]): once, before the first record this
+  /// write changes, within its transaction (review 154 R154-1).
+  bool _reached = false;
+
+  /// Readies a change of records: [_requireOpen], then [_reached].
+  void _changing() {
+    _requireOpen();
+    if (_reached) return;
+    reachPagedReads(_db);
+    _reached = true;
+  }
+
   /// Keeps [body] as the record [id] on [shelf], in place of any before.
   void put(String shelf, String id, String body) {
-    _requireOpen();
+    _changing();
     _db.execute(
       'INSERT INTO rows (shelf, id, body) VALUES (?, ?, ?) '
       'ON CONFLICT (shelf, id) DO UPDATE SET body = excluded.body',
@@ -137,7 +151,7 @@ final class RowWriter {
   /// keeps its own place, as [put] keeps it; with [seq] held by another
   /// record, it is put in place as new, last.
   void putAt(String shelf, String id, String body, int seq) {
-    _requireOpen();
+    _changing();
     final taken = _db.select(
       'SELECT 1 FROM rows WHERE (shelf = ? AND id = ?) OR seq = ?',
       [shelf, id, seq],
@@ -162,7 +176,7 @@ final class RowWriter {
   /// (a paged read, a worker) may have run a statement in between, so
   /// the record was kept on neither shelf (review 153 R153-1).
   void move(String from, String to, String id, String body) {
-    _requireOpen();
+    _changing();
     _db.execute('DELETE FROM rows WHERE shelf = ? AND id = ?', [to, id]);
     final there = _db.select('SELECT 1 FROM rows WHERE shelf = ? AND id = ?', [
       from,
@@ -193,7 +207,7 @@ final class RowWriter {
 
   /// Forgets the record [id] on [shelf]; nothing when there is none.
   void drop(String shelf, String id) {
-    _requireOpen();
+    _changing();
     _db.execute('DELETE FROM rows WHERE shelf = ? AND id = ?', [shelf, id]);
   }
 
@@ -324,6 +338,10 @@ final class EncryptedDatabase implements RowStore {
     try {
       _configure(db, key, keyVouched: keyVouched);
       _guarded(() => _create(db));
+      // Here, with nothing else using the connection: every write brings
+      // in where the paged reads are ([RowWriter]), so the tables are
+      // there before the first.
+      _guarded(() => preparePagedReads(db));
       // Never below what the file already holds (SQLite's own rule).
       if (pageLimit != null) {
         db.execute('PRAGMA max_page_count = $pageLimit');
@@ -798,18 +816,9 @@ final class EncryptedDatabase implements RowStore {
   /// The number the next paged read is registered under.
   int _pagedNext = 1;
 
-  /// Whether the connection has the tables and triggers paged reads keep
-  /// records aside with ([preparePagedReads]).
-  bool _pagedReady = false;
-
   /// Paged reads done whose registration is still to be forgotten: done
   /// only with nothing else using the connection ([_settlePaged]).
   final List<int> _pagedDone = [];
-
-  /// The place each paged read under way has read up to, as its worker
-  /// said, still to be noted ([reachPagedReads]): by this isolate, with
-  /// nothing else writing ([_settlePaged]), never by the worker.
-  final Map<int, int> _pagedReached = {};
 
   /// Whether the paged reads were told to stop ([_stopPaging]).
   bool _pagingStopped = false;
@@ -841,8 +850,11 @@ final class EncryptedDatabase implements RowStore {
   /// and changes anything in the middle of it, so a write rolled back
   /// (a restore that fails on a full disk) is never sealed (review 151
   /// R151-1). A record changed in a page already read is neither kept
-  /// aside nor counted against [aside] (R151-2). The worker only reads:
-  /// where it has read up to is noted here (review 153 R153-1).
+  /// aside nor counted against [aside] (R151-2), whichever isolate writes
+  /// it (review 154 R154-1). The worker only reads (review 153 R153-1):
+  /// where it has read up to it keeps in native memory, and each write
+  /// brings it in ([reachPagedReads]), so with nothing written beside it
+  /// no page is read twice (R154-2).
   ///
   /// A statement that drops a table or an index (the journal posted
   /// afresh) is refused while a page is being read
@@ -871,10 +883,6 @@ final class EncryptedDatabase implements RowStore {
       // Nothing else writes in this turn: no work apart, and a paged
       // read's worker only reads.
       _settlePaged();
-      if (!_pagedReady) {
-        _guarded(() => preparePagedReads(_db));
-        _pagedReady = true;
-      }
       final start = _guarded(
         () => startPagedRead(
           _db,
@@ -888,20 +896,13 @@ final class EncryptedDatabase implements RowStore {
         if (!reading) return;
         reading = false;
         _paging--;
-        _pagedReached.remove(start.read);
         _pagedDone.add(start.read);
         _settlePaged();
         if (_closeAfter && _paging == 0 && _apart == null) close();
       }
 
-      // The worker says where each page reached, and when its last page
-      // is read, before the photos.
-      final read = RawReceivePort((Object? to) {
-        if (to is! int) return release();
-        if (!reading) return;
-        _pagedReached[start.read] = to;
-        _settlePaged();
-      });
+      // The worker says when its last page is read, before the photos.
+      final read = RawReceivePort((_) => release());
       try {
         final tried = await _guardedApart(
           () => pagedApart(
@@ -921,21 +922,13 @@ final class EncryptedDatabase implements RowStore {
     }
   }
 
-  /// Notes where the paged reads under way have read up to, and forgets
-  /// those done, once nothing else writes on the connection
-  /// (no work apart: a statement here might otherwise fall into its
-  /// transaction and be rolled back with it). Tried again next time
-  /// should it fail: never in the way of the work it follows.
+  /// Forgets the paged reads done, once nothing else writes on the
+  /// connection (no work apart: a statement here might otherwise fall
+  /// into its transaction and be rolled back with it, and a write there
+  /// may be looking at where a read is: [endPagedReads]). Tried again
+  /// next time should it fail: never in the way of the work it follows.
   void _settlePaged() {
     if (_closed || _apart != null) return;
-    if (_pagedReached.isNotEmpty) {
-      try {
-        reachPagedReads(_db, _pagedReached);
-      } on SqliteException {
-        // Kept aside as before: only memory, never the read itself.
-      }
-      _pagedReached.clear();
-    }
     if (_pagedDone.isEmpty) return;
     try {
       endPagedReads(_db, _pagedDone);
@@ -1133,7 +1126,9 @@ final class EncryptedDatabase implements RowStore {
 }
 
 /// [EncryptedDatabase.readPaged] with [hooks] ([PagedHooks]): tests only,
-/// never exported (`storage.dart` hides it; review 153 R153-5).
+/// never exported (`storage.dart` hides it; review 153 R153-5), and
+/// flagged by the analyzer anywhere but a test (review 154 R154-4).
+@visibleForTesting
 Future<T> readPagedWith<T>(
   EncryptedDatabase store,
   Future<T> Function(PagedSnapshot snapshot) then, {
