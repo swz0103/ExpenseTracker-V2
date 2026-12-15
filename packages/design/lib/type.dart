@@ -54,23 +54,79 @@ bool largeText(BuildContext context) => textGrowth(context) > 1.4;
 /// to be read whole rather than cut to 「貸款名…」 (A11Y-01).
 int? hintLines(BuildContext context) => largeText(context) ? 4 : null;
 
+/// How far words and figures are shrunk to fit their room, and how tall
+/// a line of them is: the one place these ratios are kept, for the
+/// widgets that fit words and for the layout checks of the app that hold
+/// every screen to them (test/support/layout_checks.dart; review 140).
+abstract final class FigureScale {
+  /// Six tenths: the least words or a figure are drawn at. Below it they
+  /// are too small to read, and the layout checks fail a screen.
+  static const least = 0.6;
+
+  /// Three quarters: how far a name or a figure shrinks on its line
+  /// (`OneLine`), or a unit beside its figure (`AmountFigure`), before
+  /// they are laid out otherwise.
+  static const beside = 0.75;
+
+  /// Nine tenths: how far a figure shrinks in a card beside another
+  /// before the cards go one to a row (`FigureFit`).
+  static const card = 0.9;
+
+  /// How tall a line of a figure is, for its size: what a box that
+  /// holds one figure at the phone's text size makes room for.
+  static const figureLine = 1.4;
+
+  /// How tall a line of words is, for their size.
+  static const wordsLine = 1.5;
+}
+
 /// The width [words] take on one line in [style], at the phone's text
-/// size: to choose a layout that keeps a figure whole. It lays the words
-/// out on each call, at every text size: `FigureFit`, `AmountFigure`
-/// and 記一筆's split bar measure with it at 100% too, unlike `OneLine`,
-/// `WholeText` and `KeepFigures`, which measure only with [largeText];
-/// none of them stands on 紀錄's save frame (review 132, LOW-2).
+/// size: to choose a layout that keeps a figure whole. Every caller
+/// asks at every text size, 100% too, as `FigureFit`, `AmountFigure` and
+/// 記一筆's split bar do: a large book's figures do not fit two to a row
+/// even at 100% on a small phone. Each width is laid out once and kept
+/// ([_widths]), so a page built again with the same figures, as 總覽 is
+/// on every change, measures nothing (review 140, R140-7).
 double wordsWidth(BuildContext context, String words, TextStyle style) {
+  final key = (
+    words,
+    DefaultTextStyle.of(context).style.merge(style),
+    MediaQuery.textScalerOf(context),
+    Directionality.of(context),
+  );
+  final kept = _widths.remove(key);
+  if (kept != null) return _widths[key] = kept;
   final painter = TextPainter(
-    text: TextSpan(
-      text: words,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    ),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
+    text: TextSpan(text: words, style: key.$2),
+    textDirection: key.$4,
+    textScaler: key.$3,
     maxLines: 1,
   )..layout();
   final width = painter.width;
   painter.dispose();
+  _laidOut++;
+  _watchFonts();
+  _widths[key] = width;
+  if (_widths.length > _mostKept) _widths.remove(_widths.keys.first);
   return width;
+}
+
+/// How many words [wordsWidth] has laid out, not counting those it
+/// kept: for a test that a page built again measures nothing again.
+@visibleForTesting
+int get wordsLaidOut => _laidOut;
+int _laidOut = 0;
+
+/// The widths [wordsWidth] has measured, the latest last; the oldest
+/// is let go past [_mostKept]. Let go too when the fonts change, as
+/// when the app's own load, since the same words then take another
+/// width.
+final _widths = <(String, TextStyle, TextScaler, TextDirection), double>{};
+const _mostKept = 256;
+var _watching = false;
+
+void _watchFonts() {
+  if (_watching) return;
+  _watching = true;
+  PaintingBinding.instance.systemFonts.addListener(_widths.clear);
 }

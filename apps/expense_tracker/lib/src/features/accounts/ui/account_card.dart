@@ -33,11 +33,13 @@ const cardStripHeight = 60.0;
   final grow = textGrowth(context) - 1;
   final more = grow > 0 ? grow : 0.0;
   final large = largeText(context);
-  final line = large ? TextSize.body * textGrowth(context) * 1.5 : 0.0;
+  final line = large
+      ? TextSize.body * textGrowth(context) * FigureScale.wordsLine
+      : 0.0;
   // At least the figure's line: with Android's own curve a title grows
   // no more than body words do.
   final figure = large
-      ? _stripStyle.fontSize! * textGrowth(context) * 1.4
+      ? _stripStyle.fontSize! * textGrowth(context) * FigureScale.figureLine
       : 0.0;
   return (
     cardStripHeight + 26 * more + line + figure,

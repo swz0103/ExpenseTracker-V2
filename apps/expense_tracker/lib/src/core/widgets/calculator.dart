@@ -69,21 +69,33 @@ Future<double?> showPriceCalculator(
 }
 
 /// An amount to change with the calculator: all of it opens it, the
-/// figure in [child] and the calculator mark beside it, which only says
-/// so. At least 48 dp high, read out as [label]. [child] fits itself to
-/// the width left beside the mark, as [AmountFigure] does: shrunk down
-/// to a point, then laid out otherwise (review 132).
+/// figure and the calculator mark beside it, which only says so. At
+/// least 48 dp high, read out as [label]. It takes the amount's [unit]
+/// and [figure], not a widget, and sets them as an [AmountFigure]: fitted
+/// to the width left beside the mark, shrunk down to a point, then laid
+/// out otherwise, so a nine-digit figure never overflows it (review 132,
+/// review 140).
 class AmountTap extends StatelessWidget {
   const AmountTap({
     super.key,
     required this.label,
     required this.onTap,
-    required this.child,
+    required this.unit,
+    required this.figure,
+    this.color,
   });
 
   final String label;
   final VoidCallback? onTap;
-  final Widget child;
+
+  /// The amount's unit, such as NT\$ or USD.
+  final String unit;
+
+  /// The amount as it is shown, such as 15,000.
+  final String figure;
+
+  /// The figure's colour; the words' when null.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +114,9 @@ class AmountTap extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: Space.target),
             child: Row(
               children: [
-                Expanded(child: child),
+                Expanded(
+                  child: AmountFigure(unit: unit, figure: figure, color: color),
+                ),
                 if (onTap != null)
                   const Padding(
                     padding: EdgeInsets.all(Space.s3),

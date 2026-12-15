@@ -1,11 +1,15 @@
 // ENT-04: what the calculator shows is what it keeps. A sum that is not
 // an amount says why, and 完成 waits instead of keeping another amount.
 import 'package:design/keys.dart';
-import 'package:design/theme.dart' show AppColors;
+import 'package:design/theme.dart' show AppColors, appTheme;
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/android_text_scale.dart';
+import '../../support/places.dart' show loadFonts;
 
 void main() {
   /// Opens the calculator on [initial] in [unit], presses [keys], then
@@ -193,5 +197,46 @@ void main() {
     expect(find.text('TWD'), findsNothing);
     await open('USD');
     expect(find.text('USD'), findsOneWidget);
+  });
+
+  testWidgets('AmountTap fits a nine-digit figure beside its mark on a '
+      'small phone at 200%: it takes the unit and figure, not a widget '
+      'that could overflow it (review 140, R140-9)', (tester) async {
+    await loadFonts();
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(320, 640),
+          textScaler: AndroidTextScaler200(),
+        ),
+        child: MaterialApp(
+          theme: appTheme(),
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: AmountTap(
+                label: '金額',
+                onTap: () {},
+                unit: r'NT$',
+                figure: '999,999,999',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.byType(RichText).first,
+    );
+    expect(paragraph.text.toPlainText(), 'NT\$\n999,999,999');
+    // Inside the room beside the mark, and not below six tenths.
+    final drawn = paragraph.getTransformTo(null).entry(0, 0);
+    expect(drawn, greaterThanOrEqualTo(0.6));
+    expect(paragraph.size.width * drawn, lessThanOrEqualTo(320 - 32));
   });
 }
