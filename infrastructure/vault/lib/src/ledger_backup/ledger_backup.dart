@@ -291,7 +291,7 @@ abstract final class LedgerBackup {
       final rows = await _sealRows(snapshot.pages, sealers, sizes);
       // Never a backup whose records are not those its header counts.
       if (rows != snapshot.count) {
-        throw StateError('read $rows records of ${snapshot.count}');
+        throw StateError('read other records than the header counts');
       }
       for (final sealer in sealers) {
         await sealer.sealFiles(sizes.piece);
