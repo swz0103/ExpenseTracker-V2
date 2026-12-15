@@ -78,10 +78,12 @@ Future<BackupMark?> markOfFile(
   }
 }
 
-/// Whether [file], a backup, is sealed with the key [epoch] or a later
-/// one ([sealedBefore] not), read by
-/// [head] from its first bytes; one that cannot be read (logged as
-/// [step]) is not.
+/// Whether [file], a backup, is sealed with the key [epoch] itself, read
+/// by [head] from its first bytes; one that cannot be read (logged as
+/// [step]) is not. Not [sealedBefore]'s converse: an epoch is how many
+/// backup keys a keyring holds, so one later than the book's own was
+/// sealed by another keyring (a book replaced by a restore of an older
+/// one), not with the keys of now (review 147 LOW-4).
 Future<bool> sealedWith(
   BackupHead head,
   int epoch,
@@ -91,7 +93,7 @@ Future<bool> sealedWith(
   try {
     final read = await file.open();
     try {
-      return !sealedBefore(head.epochIn(await read.read(head.reach)), epoch);
+      return head.epochIn(await read.read(head.reach)) == epoch;
     } finally {
       await read.close();
     }
