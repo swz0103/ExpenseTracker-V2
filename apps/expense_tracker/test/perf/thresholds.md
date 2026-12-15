@@ -1097,3 +1097,65 @@ in all), as review 148's probe had it.
 | 預算管理 › 選月份 (WP6-C: the whole budget and each month's budget read the same kept spending) | 101,724 | 25,077 (nine months summed once each) | 30,000 |
 | 更多 opened, the book shown first (WP6-B: `ReviewIndex` maps the book between frames after the first screen, 2,000 entries a step, `Ledger.prepareReview`) | 254,730 (200,896 of them mapping every entry) | 53,834 (its tags and balances; the 200,781 reads of mapping the book are paid between frames after 總覽) | 60,000 |
 | 更多 opened again after a category added and an account renamed (WP6-B: only an account's kind or currency, or a category name moving side, maps again, and only the entries naming it) | 200,899 | 3 | 100 |
+
+## Review 152: reads after a save (`entry_reads_gate_test.dart`)
+
+The same book and counter as review 148's table above; one spending entry
+saved today, the app shown again, then the place reached. The demo book's
+day is 4 October, so this month holds 382–384 entries, 54 of them tagged.
+
+| action | before | after | limit |
+|---|---|---|---|
+| 記一筆 after a save (WP7-C: what is usual grouped a month at a time in `MonthTallies`' kept counts, `alikeSince`; the month the 90 days start in kept from that day on; `categoriesByUse` from each month's kept counts; a month's newest day read once with its counts) | 35,966 (90 days walked again, each date read three or four times) | 507 (this month's grouping, 385; the rest the form and this month's other counts) | 2 an entry of this month |
+| 記一筆 › 收入 after a save | 56,760 (spending's and income's usual each walking 90 days) | 518 | 2 an entry of this month |
+| 記一筆 › 轉帳 after a save | 53,648 (spending's usual and the transfers' each walking 90 days) | 528 | 2 an entry of this month |
+| 標籤與商家 after a save (WP7-D: the latest tag's card summed a month at a time, `TagSums`, merged newest month first; `latestTagged` reads a date once) | 58,350 (14,300 entries of 家用 summed again, four reads each) | 698 (the tag's card for this month, about 216; the merchant card's spending of this month, 371; the rest this month's tag counts) | 4 a tagged entry of this month, 1 an entry of this month, and 500 |
+
+The 標籤與商家 limit (1,098 on this book: 54 tagged of 382 entries this
+month) counts the month's entries as well: the page also sums this
+month's spending for its merchant card, one read a spending entry, which
+is not the tag's card's. Late in a month that share grows with the
+month, so the limit grows with it rather than with the tagged entries
+alone.
+
+## Review 152: what an opening reads before it decodes (`opening_reads_test.dart`, R152-1)
+
+Not a timing gate: `infrastructure/storage/test/opening_reads_test.dart`
+counts the rows of the records table each statement reaches (a view of
+the table that counts as it is read, on the store's own file and
+schema), the same on every machine. Its book: 100,000 entries and 200
+records of the shelves of few records, before, among and after them.
+Before the entries are decoded, the opening's worker read the few
+records with `shelf <> ?` (every row tested) and found where the last
+half of the entries starts by walking back half of them
+(`placeFromEnd`), before either worker started. It now reads the few
+records through the two ranges of the shelf index on either side of
+`entry` (`rowsButQuery`, `ORDER BY +seq`), and splits at the middle of
+the places kept (`splitPlace` of `ApartStore.ends`: `min(seq)` and
+`max(seq)`, one row each). Where the split falls only shares the work;
+each entry is still read once, in order (`journal_rebuild_test`).
+`encrypted_database_plans_test` keeps every plan of the store's
+statements (`SCAN rows` only for the whole snapshot and the count).
+
+| (100,000 entries) | before | after | limit |
+|---|---|---|---|
+| rows tested, the few records (`rowsBut`) | 100,200 | 200 | 1,000 |
+| rows tested, where to split (`placeFromEnd` / `ends`) | 50,075 | 2 | 1,000 |
+| pages read from the file, cold, the few records | 7,178 | 23 | — |
+| pages read, where to split | 3,584 | 6 | — |
+| pages read, the whole opening (with `countOn` 567 and the entries 7,178) | about 18,500 | about 7,770 | — |
+| time on SQLCipher, the few records / where to split (median of 5, information) | 90 / 44 ms | 1.7 / 0.1 ms | — |
+
+The pages are SQLite's cache misses (`Database.status`, each a page
+decrypted) on a connection of its own, the book of review 152's probe
+(the file 7,761 pages). `open_100k_ms` (`BENCH=1 flutter test
+test/perf/open_gate_test.dart`, two runs each, alternated, load 4.5–5.5
+on four cores, 2026-12-15): median of the clean openings 1,399 / 1,207
+ms before, 1,500 / 1,208 ms after; the least 1,107 ms both. The 130 ms
+saved is under what a busy host moves the opening by, so it is not seen
+there; it is in the counts above, and on a phone, whose decryption is
+two to four times slower, it is about 250–500 ms. The memory gates are
+unchanged by it (2026-12-15, after): `heap_gate_test` 380 KB per 1,000
+entries (limit 400); `memory_peak_gate_test` opening 300k +427 MB heap,
++487 MB RSS (limits 520 / 560, 412–454 / 468–492 before), backup +2 /
++2 MB.

@@ -1,0 +1,54 @@
+DELETE FROM rows WHERE shelf = ? AND id = ?
+    => SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=? AND id=?)
+INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value
+    => 
+INSERT INTO meta VALUES ('?', 0)
+    => 
+INSERT INTO rows (seq, shelf, id, body) VALUES (?, ?, ?, ?)
+    => 
+INSERT INTO rows (shelf, id, body) VALUES (?, ?, ?) ON CONFLICT (shelf, id) DO UPDATE SET body = excluded.body
+    => 
+INSERT OR IGNORE INTO journal_owed (revision, shelf, id) SELECT value + 1, ?, ? FROM meta WHERE key = 'revision'
+    => SEARCH meta USING PRIMARY KEY (key=?)
+SELECT * FROM rows ORDER BY seq
+    => SCAN rows
+    (whole on purpose: every record: the snapshot a backup reads, and rows() of no shelf)
+SELECT * FROM rows WHERE +shelf = ? AND seq > ? AND seq < ? ORDER BY seq LIMIT ?
+    => SEARCH rows USING INTEGER PRIMARY KEY (rowid>? AND rowid<?)
+SELECT * FROM rows WHERE seq > ? ORDER BY seq LIMIT ?
+    => SEARCH rows USING INTEGER PRIMARY KEY (rowid>?)
+SELECT * FROM rows WHERE shelf < ?1 OR shelf > ?1 ORDER BY +seq
+    => MULTI-INDEX OR | INDEX 1 | SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf<?) | INDEX 2 | SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf>?) | USE TEMP B-TREE FOR ORDER BY
+SELECT * FROM rows WHERE shelf = ? AND id = ?
+    => SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=? AND id=?)
+SELECT * FROM rows WHERE shelf = ? ORDER BY seq
+    => SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=?) | USE TEMP B-TREE FOR ORDER BY
+SELECT 1 FROM rows WHERE (shelf = ? AND id = ?) OR seq = ?
+    => MULTI-INDEX OR | INDEX 1 | SEARCH rows USING COVERING INDEX sqlite_autoindex_rows_1 (shelf=? AND id=?) | INDEX 2 | SEARCH rows USING INTEGER PRIMARY KEY (rowid=?)
+SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'events'
+    => SCAN sqlite_master
+SELECT count(*) AS n FROM rows
+    => SCAN rows USING COVERING INDEX sqlite_autoindex_rows_1
+    (whole on purpose: how many records there are (count))
+SELECT count(*) AS n FROM rows WHERE shelf = ?
+    => SEARCH rows USING COVERING INDEX sqlite_autoindex_rows_1 (shelf=?)
+SELECT count(*) FROM sqlite_master
+    => SCAN sqlite_master
+SELECT max(seq) AS seq FROM rows
+    => SEARCH rows
+SELECT min(seq) AS seq FROM rows
+    => SEARCH rows
+SELECT shelf, id, seq, body FROM rows WHERE +shelf IN (?) AND seq > ? ORDER BY seq LIMIT ?
+    => SEARCH rows USING INTEGER PRIMARY KEY (rowid>?)
+SELECT shelf, id, seq, body FROM rows WHERE shelf = ?
+    => SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=?)
+SELECT value FROM meta WHERE key = 'revision'
+    => SEARCH meta USING PRIMARY KEY (key=?)
+SELECT value FROM meta WHERE key = ?
+    => SEARCH meta USING PRIMARY KEY (key=?)
+UPDATE meta SET value = ? WHERE key = 'revision'
+    => SEARCH meta USING PRIMARY KEY (key=?)
+UPDATE meta SET value = value + 1 WHERE key = 'revision'
+    => SEARCH meta USING PRIMARY KEY (key=?)
+UPDATE rows SET shelf = ?, body = ? WHERE shelf = ? AND id = ?
+    => SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=? AND id=?)
