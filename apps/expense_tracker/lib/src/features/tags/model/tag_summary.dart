@@ -41,51 +41,35 @@ final class TagSummary {
 /// [TagSummary.entries] from the start. With only 預定 entries, it runs
 /// over their days and nothing is spent yet. Worked out once per list
 /// [ReportService.tagged] keeps, a change of the entries or the day: not a
-/// pass over the book on every build (review 86, R86-3).
+/// pass over the book on every build (review 86, R86-3); its sums put
+/// together from each month's ([ReportService.tagProject]), so a save sums
+/// its month again, not every entry of the tag (review 152 R152-3).
 TagSummary? tagSummaryOf(ReportService reports, String tag, DateTime today) {
   final entries = reports.tagged(tag);
   if (entries.isEmpty) return null;
-  return _kept[entries] ??= _summary(tag, entries, today)!;
+  return _kept[entries] ??= _summary(tag, entries, reports, today)!;
 }
 
 /// Each summary, by the kept list it sums.
 final _kept = Expando<TagSummary>('tagSummary');
 
-TagSummary? _summary(String tag, List<Entry> entries, DateTime today) {
+TagSummary? _summary(
+  String tag,
+  List<Entry> entries,
+  ReportService reports,
+  DateTime today,
+) {
   // Exception to as-of-today: the list holds every entry carrying the
-  // tag, 預定 ones marked; the sums below take only those that count.
-  if (entries.isEmpty) return null;
-  final counted = countedOn(entries, today).toList();
-  // A refund carries its purchase's tags, days later: it is summed, but
-  // does not stretch the trip (review 88, R88-4).
-  final bought = [
-    for (final e in counted)
-      if (!e.isRefund) e,
-  ];
-  final span = bought.isNotEmpty
-      ? bought
-      : counted.isNotEmpty
-      ? counted
-      : entries;
-  var spent = 0;
-  var income = 0;
-  final byCategory = <String, int>{};
-  for (final e in counted) {
-    spent += e.spending;
-    income += e.earning;
-    for (final (name, value) in e.spendingParts) {
-      byCategory[name] = (byCategory[name] ?? 0) + value;
-    }
-  }
+  // tag, 預定 ones marked; the sums take only those that count.
+  final project = reports.tagProject(tag, today);
+  if (project == null) return null;
   return TagSummary(
     tag: tag,
-    from: span.last.date,
-    to: span.first.date,
-    spent: spent,
-    income: income,
-    byCategory: [
-      for (final MapEntry(:key, :value) in byCategory.entries) (key, value),
-    ]..sort((a, b) => b.$2.compareTo(a.$2)),
+    from: project.from,
+    to: project.to,
+    spent: project.spent,
+    income: project.income,
+    byCategory: [...project.byCategory]..sort((a, b) => b.$2.compareTo(a.$2)),
     entries: entries,
   );
 }

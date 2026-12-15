@@ -194,6 +194,20 @@ final class MonthTallies {
     }
   }
 
+  /// The sums of [tag] as a project, of its entries that count [today]
+  /// ([TagSums]); null when none carries it. Each month's kept with the
+  /// month's list and put together newest month first, so a save sums its
+  /// month again, not the whole tag (review 152 R152-3).
+  TagSums? tagSums(String tag, DateTime today) {
+    TagSums? merged;
+    for (final tally in _months(today).reversed) {
+      final sums = tally.tagSums(tag);
+      if (sums == null) continue;
+      merged == null ? merged = sums.copy() : merged.join(sums);
+    }
+    return merged;
+  }
+
   /// Every entry naming [merchant], 預定 ones too, the newest months
   /// first.
   Iterable<Entry> visits(String merchant, DateTime today) sync* {
@@ -404,6 +418,17 @@ final class _Tally {
     return found;
   }();
 
+  /// Each tag's sums as a project ([TagSums]), worked out on first ask.
+  final _tagSums = <String, TagSums>{};
+
+  /// [tag]'s sums as a project in the month; null when no entry carries
+  /// it.
+  TagSums? tagSums(String tag) {
+    final entries = tagged[tag];
+    if (entries == null) return null;
+    return _tagSums[tag] ??= TagSums.of(entries, _counts);
+  }
+
   /// The entries naming each merchant, of every entry, in the month's
   /// order.
   late final Map<String, List<Entry>> visits = () {
@@ -419,13 +444,18 @@ final class _Tally {
   /// day, the first written.
   late final Entry? latestTagged = () {
     Entry? latest;
+    DateTime? latestDay;
     var place = 0;
     for (var i = 0; i < _month.length; i++) {
       final e = _month[i];
-      if (e.tags.isEmpty || e.isRefund || !_counts(e)) continue;
-      final later = latest == null ? 1 : e.date.compareTo(latest.date);
+      if (e.tags.isEmpty || e.isRefund) continue;
+      // Its date read once (review 152 R152-3).
+      final day = e.date;
+      if (today case final on? when !countsOn(day, on)) continue;
+      final later = latestDay == null ? 1 : day.compareTo(latestDay);
       if (later > 0 || (later == 0 && _places[i] < place)) {
         latest = e;
+        latestDay = day;
         place = _places[i];
       }
     }

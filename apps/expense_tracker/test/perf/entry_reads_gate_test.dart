@@ -164,6 +164,28 @@ void main() {
       expect(after, lessThanOrEqualTo(month * _composeAfterSave));
     }
   });
+
+  testWidgets('標籤 after a save sums the tag of this month again', (
+    tester,
+  ) async {
+    final ledger = large();
+    final today = ledger.today;
+    await show(tester, 360, 1, height: 800, book: ledger);
+    await go(tester, ['更多', '標籤與商家']);
+    save(ledger);
+    final tagged = ledger.entries
+        .inMonth(today.year, today.month)
+        .where((e) => e.tags.isNotEmpty)
+        .length;
+    await show(tester, 360, 1, height: 800, book: ledger);
+    final after = await reads(
+      '標籤 after a save ($tagged tagged entries this month)',
+      () => go(tester, ['更多', '標籤與商家']),
+    );
+    // Before review 152 (R152-3): 58,352, the latest tag's every entry
+    // summed again for its card.
+    expect(after, lessThanOrEqualTo(tagged * _tagsAfterSave + 500));
+  });
 }
 
 /// The entries added to the demo book.
@@ -194,3 +216,7 @@ const _moreAgain = 100;
 /// The most reads 記一筆 (each tab) may take after a save, an entry of
 /// this month: what is usual counted again for this month alone.
 const _composeAfterSave = 2;
+
+/// The most reads 標籤 may take after a save, a tagged entry of this
+/// month (and 500 more): the tag's card summed again for this month.
+const _tagsAfterSave = 4;
