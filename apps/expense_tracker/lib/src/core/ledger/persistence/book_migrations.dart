@@ -505,7 +505,7 @@ void _firstAskedMonths(RowStore store, RowWriter w, DateTime _) {
     if (json == null || json['firstDue'] != null) continue;
     final first = _firstMonthOf(json);
     if (first == null) continue;
-    final month = BusinessDate(first.year, first.month, 1).toString();
+    final month = BusinessDate.of(first).monthStart.toString();
     w.put(shelf, row.id, jsonEncode({...json, 'firstDue': month}));
   }
 }

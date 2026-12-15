@@ -124,6 +124,16 @@ MarketHistory historyOf(Map<BusinessDate, DayFigures> days) {
 /// ([foldedDays]), so the table grows by twelve rows a year, not 365.
 const marketDaysKeptWhole = 400;
 
+/// The one rule of which days are folded (review 138 R138-5), by
+/// [today]: a day's month is folded into its first day once that month
+/// ended more than [marketDaysKeptWhole] days before; for such a day it
+/// gives the month's first day, and null for a day still kept by itself.
+/// [foldedDays] and the rows `market_rows.dart` reads are both told it.
+BusinessDate? Function(BusinessDate day) foldedMonthBy(BusinessDate today) {
+  final cutoff = today.addDays(-marketDaysKeptWhole);
+  return (day) => day.nextMonthStart.isAfter(cutoff) ? null : day.monthStart;
+}
+
 /// The day rows to write (a body) and to take away (null), by id, so
 /// that each month of [days] ended more than [marketDaysKeptWhole] days
 /// before [today] is one row on its first day (review 39). It holds,
@@ -137,14 +147,11 @@ Map<String, String?> foldedDays(
   Map<BusinessDate, DayFigures> days,
   BusinessDate today,
 ) {
-  final cutoff = today.addDays(-marketDaysKeptWhole);
+  final folded = foldedMonthBy(today);
   final months = <BusinessDate, List<BusinessDate>>{};
   for (final day in days.keys) {
-    final first = BusinessDate(day.year, day.month, 1);
-    final next = day.month == 12
-        ? BusinessDate(day.year + 1, 1, 1)
-        : BusinessDate(day.year, day.month + 1, 1);
-    if (!next.isAfter(cutoff)) (months[first] ??= []).add(day);
+    final first = folded(day);
+    if (first != null) (months[first] ??= []).add(day);
   }
   final changes = <String, String?>{};
   for (final MapEntry(key: first, value: kept) in months.entries) {

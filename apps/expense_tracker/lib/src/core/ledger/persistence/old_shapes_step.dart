@@ -356,7 +356,7 @@ bool _asStepNineLeft(
   // is gone, and what the month keeps is its last figure, not the one
   // step 9 worked at. The two fixes and the account not kept are the
   // mark then; what is taken off is listed again (D47), not lost.
-  final month = BusinessDate(e.date.year, e.date.month, 1);
+  final month = BusinessDate.of(e.date).monthStart;
   if (rates.history.foldedMonths.contains(month)) return true;
   return rates.convertOn(e.amount, sent, into, e.date) == received;
 }
