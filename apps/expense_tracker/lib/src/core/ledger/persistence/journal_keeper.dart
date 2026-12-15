@@ -116,6 +116,9 @@ final class JournalKeeper {
   final _categories = <String, Category>{};
   List<Holding> _start = const [];
 
+  /// [AccountTree.changes] as last written, null if unknown (review 144).
+  int? _accountsKept;
+
   /// What a record changed or taken away was, its new version not saying:
   /// the purchase a refund gave back, the stock a trade was of.
   final _before = RecordsBefore();
@@ -243,6 +246,7 @@ final class JournalKeeper {
     }
     _remap();
     final tree = AccountTree([..._store.accounts(), ..._mapping.tree]);
+    _accountsKept = null;
     _journal = Journal(
       registry: registryFor(() => _mapping),
       accounts: tree,
@@ -290,6 +294,7 @@ final class JournalKeeper {
   /// the store can ([_postApart]), the tree then read back; else here,
   /// from the records as the ledger holds them.
   Future<void> _rebuild(int revision) async {
+    _accountsKept = null;
     final apart = _postApart;
     if (apart != null) {
       while (_blocked) {
@@ -403,7 +408,8 @@ final class JournalKeeper {
       if (_recordOf(id) case final kept?) post(kept.entry, kept.seq);
     }
     void mark() {
-      _store.keepAccounts(journal.accounts.all);
+      final tree = journal.accounts;
+      if (tree.changes != _accountsKept) _store.keepAccounts(tree.all);
       _store.keepMark((rules: journalRules, revision: revision));
     }
 
@@ -416,22 +422,21 @@ final class JournalKeeper {
     // not known (review 126 LOW-1).
     final rewritten = !reads && touched.any((id) => _store.intent(id) != null);
     // Written whole: no follower left as it was (stale), which would
-    // leave postings the records no longer say.
+    // leave postings the records no longer say. Taken away, posted again
+    // and marked in one transaction (review 144 R144-4).
     bool whole(JournalResult r) => r is Written && r.report.stale.isEmpty;
     var sound = !restate;
-    for (final id in gone) {
-      final r = journal.delete(id);
-      sound &= whole(r) || r is IntentNotFound;
-    }
-    for (final stream in streams) {
-      sound &= whole(journal.rematerialise(stream));
-    }
     while (sound) {
-      final r = journal.putAll(intents, also: mark);
-      if (whole(r)) break;
+      final r = journal.putAll(
+        intents,
+        gone: gone,
+        restreams: streams,
+        also: mark,
+      );
+      if (whole(r)) _accountsKept = journal.accounts.changes;
       if (r is Written) {
-        // The mark was not moved past the stale followers.
-        sound = false;
+        // Stale followers: the mark was not moved past them.
+        sound = whole(r);
         break;
       }
       final refused = r as JournalRefusal;
