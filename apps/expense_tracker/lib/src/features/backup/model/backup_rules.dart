@@ -1,8 +1,8 @@
 import 'package:core/foundation_values.dart' show BusinessDate, twoDigits;
-import 'package:vault/ledger_backup.dart' show BackupHeader;
 
 import '../../../core/messages/backup_messages.dart';
 import '../../../core/platform/app_files.dart';
+import '../../../core/platform/background_plan.dart';
 import 'backup_keeping.dart';
 
 /// The rules of the automatic backups, decided here once: how many stay,
@@ -103,8 +103,8 @@ abstract final class BackupRules {
   /// What the background job is handed with the backup of the ledger
   /// marked [mark] written at [at]: the rules above, the name that backup
   /// takes in the phone's folder, and the header versions the app reads
-  /// ([BackupHeader.readable]), so a copy it wrote reads back there as
-  /// here (review 138 R138-2).
+  /// ([BackgroundPlan.backupVersionsRead]), so a copy it wrote reads back
+  /// there as here (review 138 R138-2).
   static Map<String, Object?> handover(String mark, DateTime at) => {
     'keepDays': keepDays,
     'keepWeeks': keepWeeks,
@@ -116,6 +116,6 @@ abstract final class BackupRules {
     'phonePrefix': phonePrefix(mark),
     'suffix': suffix,
     'driveFolder': driveFolder,
-    'readable': [...BackupHeader.readable]..sort(),
+    'readable': BackgroundPlan.backupVersionsRead,
   };
 }
