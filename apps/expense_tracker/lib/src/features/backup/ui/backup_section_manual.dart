@@ -69,10 +69,12 @@ class ManualBackup extends StatelessWidget {
 }
 
 /// How many backups the app keeps on the phone, and how big (review 134
-/// #5): counted away from the build, again each time the section is
-/// drawn anew (a backup made, the folder or the Drive changed), and not
-/// shown while counting, when there are none, or they cannot be counted
-/// (review 137 #5).
+/// #5): counted away from the build, and not shown while counting, when
+/// there are none, or they cannot be counted (review 137 #5). Counted
+/// again only when it may have changed (review 139, LOW-5): the app back
+/// to the front, after the backup it makes by itself as it is left; a
+/// backup handed over by hand; another ledger's backups. Never each time
+/// the section is drawn anew.
 class OwnBackupsNote extends StatefulWidget {
   const OwnBackupsNote(this.backupManager, {super.key});
 
@@ -82,14 +84,41 @@ class OwnBackupsNote extends StatefulWidget {
   State<OwnBackupsNote> createState() => _OwnBackupsNoteState();
 }
 
-class _OwnBackupsNoteState extends State<OwnBackupsNote> {
-  late Future<({int count, int bytes})?> _own = widget.backupManager
-      .ownBackups();
+class _OwnBackupsNoteState extends State<OwnBackupsNote>
+    with WidgetsBindingObserver {
+  late Future<({int count, int bytes})?> _own;
+  DateTime? _exportedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _count();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _count() {
+    _exportedAt = widget.backupManager.exportedAt;
+    _own = widget.backupManager.ownBackups();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) setState(_count);
+  }
 
   @override
   void didUpdateWidget(OwnBackupsNote old) {
     super.didUpdateWidget(old);
-    _own = widget.backupManager.ownBackups();
+    if (old.backupManager != widget.backupManager ||
+        widget.backupManager.exportedAt != _exportedAt) {
+      _count();
+    }
   }
 
   @override
