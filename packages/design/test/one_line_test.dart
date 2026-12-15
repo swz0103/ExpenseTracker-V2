@@ -161,6 +161,8 @@ void main() {
     'x1,250,000',
     '#1,250,000',
     '2026-10-01',
+    // Review 143 LOW-1: full width signs and marks people type.
+    ..._typed,
   ]) {
     for (final text in [1.5, 2.0]) {
       for (final (what, widget) in [
@@ -244,6 +246,25 @@ void main() {
     expect(Unbroken.runs('1,250x3').length, 1);
   });
 
+  test('a run takes in a full width sign or a mark the line breaker '
+      'glues to its figure (review 143 LOW-1)', () {
+    String found(String words) =>
+        Unbroken.runs(words).map((r) => r.textInside(words)).join('|');
+    expect(found('午餐＄1,250,000'), '＄1,250,000');
+    expect(found('NT＄1,250,000'), 'NT＄1,250,000');
+    expect(found('約￥1,250,000'), '￥1,250,000');
+    expect(found('飲食·1,250,000'), '·1,250,000');
+    expect(found('轉帳→1,250,000'), '→1,250,000');
+    expect(found('▲2,717,000'), '▲2,717,000');
+    expect(found('當日 ▼\u00A01,235,000'), '▼\u00A01,235,000');
+    expect(found('№12345678'), '№12345678');
+    // Broken after: ＋ and － full width, a dash; a space.
+    expect(found('收入＋52,000,000'), '52,000,000');
+    expect(found('退款－1,250,000'), '1,250,000');
+    expect(found('價差—1,250,000'), '1,250,000');
+    expect(found('當日 ▲ 22,500'), '22,500');
+  });
+
   test('a run stops where the line breaker may break: after a / or a - '
       'before a letter (review 140, R140-1)', () {
     String found(String words) =>
@@ -280,6 +301,9 @@ void main() {
       '共 (1,250,000) 與 （−1,250,000）',
       '共 「1,250,000」 與 x1,250,000 與 #12',
       '匯入 2026-10-01 與 a%3 與 a)3 與 a!3 與 a/3',
+      // Review 143 LOW-1: what people type before a figure, full width
+      // or not, and the market's arrow with the space it keeps.
+      ..._typed,
     ]) {
       for (final run in Unbroken.runs(words)) {
         final what = '「${run.textInside(words)}」 in 「$words」';
@@ -473,3 +497,26 @@ void main() {
     }
   });
 }
+
+/// Words as people type them, a sign or a mark glued to a figure the
+/// line breaker never breaks from it (review 143 LOW-1).
+const _typed = [
+  '午餐＄1,250,000',
+  'NT＄1,250,000',
+  '約￥1,250,000',
+  '飲食·1,250,000',
+  '購物•1,250,000',
+  '轉帳→1,250,000',
+  '▲2,717,000',
+  '№12345678',
+  '收入＋52,000,000',
+  '退款－1,250,000',
+  '共￡1,250,000',
+  '團購 ¥1,250,000',
+  '折扣50％',
+  '溫度 36.5℃',
+  '當日 ▲\u00A022,500',
+  '當日 ▼\u00A01,235,000',
+  '價差—1,250,000',
+  'café1,250,000',
+];

@@ -4,8 +4,6 @@ import 'package:design/display/amount.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import 'investments.dart' show yearlyRate;
-
 import 'package:design/spacing.dart';
 
 import 'holding_page.dart';
@@ -75,23 +73,33 @@ class _Bento extends StatelessWidget {
             child: Text(
               value,
               semanticsLabel: _said(value, 0),
-              style: const TextStyle(
-                fontSize: TextSize.large,
-                fontWeight: FontWeight.w800,
-              ),
+              style: _figureStyle,
             ),
           ),
+          // A figure in a line never broken with large text, as a large
+          // book's 成本 20,977,580 was (review 143).
           for (final (i, line) in lines.indexed)
-            Text(
-              line,
-              semanticsLabel: _said(line, i + 1),
-              style: TextStyle(fontSize: TextSize.caption, color: ink),
+            KeepFigures(
+              child: Text(
+                line,
+                semanticsLabel: _said(line, i + 1),
+                style: TextStyle(fontSize: TextSize.caption, color: ink),
+              ),
             ),
         ],
       ),
     );
   }
 }
+
+/// A block's big figure as it is set.
+const _figureStyle = TextStyle(
+  fontSize: TextSize.large,
+  fontWeight: FontWeight.w800,
+);
+
+/// What a block takes across besides its figure: its padding.
+const _across = Space.s4 + Space.s3;
 
 /// The holding's bento: what [held] made and what it is worth now side by
 /// side, over its 股息.
@@ -101,30 +109,40 @@ Widget holdingBento(
   Holding held,
   bool quoted,
 ) {
-  final tone = AppColors.ofMarket(held.gain);
+  // While amounts are hidden, neither the tint, the label nor a sign
+  // tells whether the holding gained or lost (review 143 MED-1).
+  final hidden = book.view.amountsHidden;
+  final tone = hidden ? AppColors.faint : AppColors.ofMarket(held.gain);
+  final figures = [book.orDots(signed(held.gain)), book.money(held.value)];
   final returns = book.reads.returns;
   final rate = returns.rate(code: code);
   final next = returns.nextDividend(code);
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      CardGrid(gap: 10, [
+      // One to a row when a large book's figures would be shrunk to fit
+      // half the width (review 143).
+      CardGrid(gap: 10, fit: FigureFit(figures, _figureStyle, across: _across), [
         _Bento(
           color: tone,
-          label: held.gain < 0 ? InvestWords.lost : InvestWords.made,
-          value: book.orDots(signed(held.gain)),
+          label: hidden
+              ? InvestWords.gainOrLoss
+              : held.gain < 0
+              ? InvestWords.lost
+              : InvestWords.made,
+          value: figures.first,
           amounts: [held.gain],
           sense: AmountSense.gain,
-          hidden: book.view.amountsHidden,
+          hidden: hidden,
           lines: [
-            '${percentOf(held.gain, held.cost)}'
-                '${rate == null ? '' : InvestWords.yearlyAfter(yearlyRate(rate))}',
+            '${book.percent(held.gain, held.cost)}'
+                '${rate == null ? '' : InvestWords.yearlyAfter(book.yearly(rate))}',
           ],
         ),
         _Bento(
           color: AppColors.faint,
           label: InvestWords.worthNow,
-          value: book.money(held.value),
+          value: figures.last,
           lines: [
             InvestWords.sharesAndCost(
               book.shares(held.shares),

@@ -164,12 +164,31 @@ abstract final class Unbroken {
   }
 
   /// The line-breaking class of [c], as far as [_glued] tells them apart.
+  /// Past ASCII, a Chinese, Japanese or Korean character or one of their
+  /// marks, full width ones among them, is one the line breaker breaks
+  /// around (ID); any other it treats as a letter (AL), as it does ▲, ·,
+  /// •, →, № or é before a figure: 「▲2,717,000」 and 「飲食·1,250,000」
+  /// broke inside the figure when the mark was taken for a Chinese
+  /// character, as did 「午餐＄1,250,000」 when ＄ was (review 143 LOW-1).
   static _Kind _kind(int c) {
     if (c >= 0x30 && c <= 0x39) return _Kind.digit;
-    if (c <= 0x20 || c == 0xA0 || c == 0x3000) return _Kind.space;
-    if (c >= 0x7F) return _wide[c] ?? _Kind.other;
+    if (c <= 0x20 || c == 0x3000) return _Kind.space;
+    if (c >= 0x7F) {
+      return _wide[c] ?? (_eastAsian(c) ? _Kind.other : _Kind.letter);
+    }
     return _ascii[c] ?? _Kind.letter;
   }
+
+  /// Whether [c] is in a block of Chinese, Japanese or Korean characters,
+  /// their marks or their full width forms, or half of a pair beyond the
+  /// first 65,536 (an emoji, a rarer character).
+  static bool _eastAsian(int c) =>
+      (c >= 0x1100 && c <= 0x11FF) ||
+      (c >= 0x2E80 && c <= 0xA4CF) ||
+      (c >= 0xAC00 && c <= 0xDFFF) ||
+      (c >= 0xF900 && c <= 0xFAFF) ||
+      (c >= 0xFE30 && c <= 0xFE4F) ||
+      (c >= 0xFF00 && c <= 0xFFEF);
 
   static const _ascii = {
     0x28: _Kind.open, 0x5B: _Kind.open, 0x7B: _Kind.open, // ( [ {
@@ -185,7 +204,13 @@ abstract final class Unbroken {
 
   static final _wide = {
     for (final c in '（「『【〔［｛〈《'.codeUnits) c: _Kind.open,
-    for (final c in '¥£€₩₹−'.codeUnits) c: _Kind.sign,
+    // Full width ＄ ￥ ￡ ￦ too (PR); not ＋ or －, which it breaks after.
+    for (final c in '¥£€₩₹−＄￥￡￦'.codeUnits) c: _Kind.sign,
+    // A space that does not break (GL), as in ▲ 22,500: never broken
+    // from what is on either side.
+    for (final c in '\u00A0\u202F\u2060'.codeUnits) c: _Kind.quote,
+    // A dash or an ellipsis, broken after (B2, BA, IN).
+    for (final c in '–—…'.codeUnits) c: _Kind.mark,
   };
 
   /// What the line breaker never breaks from a figure before it: a
