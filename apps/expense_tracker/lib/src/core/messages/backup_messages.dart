@@ -91,7 +91,7 @@ abstract final class BackupWords {
   static const exportStep = '匯出備份';
   static const exported = '已匯出備份檔';
   static const exportedUseCode = '已匯出備份檔，還原時輸入你抄下的救援碼';
-  static const exportFailed = '匯出失敗';
+  static const exportFailed = Words.exportFailed;
   static const codeForExport = '在新手機還原這份備份時要輸入它';
   static const codeReplaced = '之前的救援碼不再適用';
 
