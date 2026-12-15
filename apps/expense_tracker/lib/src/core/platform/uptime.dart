@@ -70,4 +70,12 @@ abstract final class AppUptime {
     final last? => (boot: last.boot, up: last.up + _sinceLast.elapsed),
     null => (boot: _run, up: _runWatch.elapsed),
   };
+
+  /// The uptime now ([now]), and whether the phone told it (`told`), or
+  /// this run of the app stands in (review 139, LOW-3): the phone's
+  /// never goes back in one start of it.
+  static ({String boot, Duration up, bool told}) told() {
+    final (:boot, :up) = now();
+    return (boot: boot, up: up, told: _last != null);
+  }
 }

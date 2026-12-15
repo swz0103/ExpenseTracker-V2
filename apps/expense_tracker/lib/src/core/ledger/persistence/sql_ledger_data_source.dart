@@ -51,7 +51,7 @@ import '../../diagnostics/app_fault.dart';
 const _market = marketShelf;
 
 /// When each record was deleted (`collection/id`), for a later sync and a
-/// backup's check: dropped when kept again, or 30 days after.
+/// backup's check: dropped when kept again, or 30 days after (noteGoneAt).
 const _gone = goneShelf;
 
 /// Forms put aside in the composer, by tab ([WriteBatch.drafts]).
@@ -852,7 +852,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         }
       }
       if (_noted.contains(collection)) {
-        put(_gone, '${collection.name}/$id', jsonEncode({'at': at}));
+        put(_gone, '${collection.name}/$id', _trash.note(at));
       }
       if (collection == Collection.category) _refs.remove(id);
       after.add(() => _noteNames(collection.name, id, null));

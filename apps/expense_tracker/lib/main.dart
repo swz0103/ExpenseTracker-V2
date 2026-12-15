@@ -59,7 +59,7 @@ Future<void> main() async {
     AppUptime.use(androidUptime);
   }
   TrashUptime.refresh = AppUptime.read;
-  TrashUptime.now = AppUptime.now;
+  TrashUptime.now = AppUptime.told;
   await _start();
 }
 
