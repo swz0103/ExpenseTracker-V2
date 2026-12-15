@@ -66,7 +66,10 @@ final class OldKeyBackups {
       try {
         drive = [
           for (final file in await list())
-            if (sealedBefore(int.tryParse(file.epoch ?? ''), epoch)) file,
+            // Drive keeps the mark as text: told by the one rule, as
+            // the epoch of now or not marked with it.
+            if (sealedBefore(file.epoch == '$epoch' ? epoch : null, epoch))
+              file,
         ];
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
