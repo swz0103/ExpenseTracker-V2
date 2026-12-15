@@ -293,6 +293,14 @@ final class EntryQueryService {
       // them through countedOn.
       _entries.ofHolding(code);
 
+  /// Whether any trade or dividend, planned ones too, is on [account]:
+  /// read from each stock's index, not the whole book (review 138 R138-6).
+  bool tradesOn(String account) => _entries.holdingCodes.any(
+    (code) => _entries
+        .ofHolding(code)
+        .any((e) => e.isInvestment && e.account == account),
+  );
+
   /// The spending [refund] gives back, while the book holds it; null for
   /// an entry that is not a refund, or none.
   Entry? originalOf(Entry? refund) => switch (refund?.refundOf) {
