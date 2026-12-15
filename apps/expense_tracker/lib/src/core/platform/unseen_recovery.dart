@@ -159,7 +159,7 @@ final class UnseenRecovery {
       'code': code,
       'resetAt': resetAt?.toUtc().toIso8601String(),
     });
-    final tag = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final tag = Random.secure().nextInt(1 << 30).toRadixString(36);
     final part = File('${file.path}.$tag.part');
     try {
       await part.writeAsBytes(
