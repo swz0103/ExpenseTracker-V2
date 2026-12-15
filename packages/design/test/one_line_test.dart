@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design/components.dart';
 import 'package:design/type.dart';
 import 'package:flutter/material.dart';
@@ -117,6 +119,25 @@ void main() {
     return tester.renderObject<RenderParagraph>(find.byType(RichText));
   }
 
+  /// How wide the widest run of [words] is drawn at [text] times the
+  /// size, unscaled.
+  double widestRun(String words, double text) {
+    final painter = TextPainter(
+      text: TextSpan(text: words, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.linear(text),
+    )..layout();
+    var widest = 0.0;
+    for (final run in Unbroken.runs(words)) {
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: run.start, extentOffset: run.end),
+      );
+      widest = math.max(widest, boxes.last.right - boxes.first.left);
+    }
+    painter.dispose();
+    return widest;
+  }
+
   // Review 128, HIGH-1: each of these split mid-figure at large text.
   for (final words in [
     '\u22121,250',
@@ -149,7 +170,15 @@ void main() {
         testWidgets('$what keeps 「$words」 whole at ${text * 100}%', (
           tester,
         ) async {
-          final paragraph = await layIn(tester, widget, text: text);
+          // Narrower than its widest run, which is then shrunk to fit,
+          // not below six tenths (review 140, R140-4).
+          final room = widestRun(words, text) * 0.7;
+          final paragraph = await layIn(
+            tester,
+            widget,
+            text: text,
+            width: room,
+          );
           final drawn = paragraph.text.toPlainText();
           expect(drawn.length, words.length);
           final runs = Unbroken.runs(words);
@@ -168,7 +197,7 @@ void main() {
             Offset(paragraph.size.width, 0),
           );
           final left = MatrixUtils.transformPoint(box, Offset.zero);
-          expect(right.dx - left.dx, lessThanOrEqualTo(90.5));
+          expect(right.dx - left.dx, lessThanOrEqualTo(room + 0.5));
         });
       }
     }
@@ -210,8 +239,115 @@ void main() {
     expect(found('−311,985,413（收入的 -53%）'), '−311,985,413|-53%）');
     expect(found('NT\$\n126,000,000'), '126,000,000');
     expect(found('飲食日常 · 10/4'), '10/4');
-    // Two figures a letter apart do not run into each other.
+    // Two figures a letter apart are one run: the line breaker does not
+    // break between them.
     expect(Unbroken.runs('1,250x3').length, 1);
+  });
+
+  test('a run stops where the line breaker may break: after a / or a - '
+      'before a letter (review 140, R140-1)', () {
+    String found(String words) =>
+        Unbroken.runs(words).map((r) => r.textInside(words)).join('|');
+    expect(found('訂單 https://shop.example.com/orders/12345'), '12345');
+    expect(found('好市多 Costco-Taichung-Store2'), 'Store2');
+    expect(found('退款 refund:ORDER-A1B2C3D4E5-99'), 'A1B2C3D4E5-99');
+    expect(found('型號 abc-12'), 'abc-12');
+    expect(found('見 a/b/3'), '3');
+  });
+
+  test('each run is the line breaker\'s own unit: never broken inside, '
+      'and broken right before it where it does not fit (review 140, '
+      'R140-1)', () {
+    const ten = TextStyle(fontSize: 10);
+    TextPainter laid(String words, double width) => TextPainter(
+      text: TextSpan(text: words, style: ten),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: width);
+    double widthOf(String words, TextRange run) {
+      final painter = laid(words, double.infinity);
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: run.start, extentOffset: run.end),
+      );
+      painter.dispose();
+      return boxes.last.right - boxes.first.left;
+    }
+
+    for (final words in [
+      '訂單 https://shop.example.com/orders/12345',
+      '好市多 Costco-Taichung-Store2',
+      '退款 refund:ORDER-A1B2C3D4E5-99',
+      '共 ¥1,250 與 £1,250,000',
+      '共 (1,250,000) 與 （−1,250,000）',
+      '共 「1,250,000」 與 x1,250,000 與 #12',
+      '匯入 2026-10-01 與 a%3 與 a)3 與 a!3 與 a/3',
+    ]) {
+      for (final run in Unbroken.runs(words)) {
+        final what = '「${run.textInside(words)}」 in 「$words」';
+        final room = widthOf(words, run) + 0.5;
+        // Never broken inside: laid out as wide as the run, it is on one
+        // line.
+        final whole = laid(words, room);
+        final line = whole.getLineBoundary(TextPosition(offset: run.start));
+        whole.dispose();
+        expect(line.end, greaterThanOrEqualTo(run.end), reason: what);
+        // No wider than the unit: what comes before it may go on the
+        // line above.
+        final ending = laid(words.substring(0, run.end), room);
+        final last = ending.getLineBoundary(TextPosition(offset: run.end - 1));
+        ending.dispose();
+        expect(last.start, run.start, reason: what);
+      }
+    }
+  });
+
+  // Review 140, R140-1: words with a web address or an order number that
+  // has a figure in it, as a record's title or note, at 200 dp and 200%:
+  // shrunk to a fifth when the whole token was taken for the figure's run.
+  for (final words in [
+    '訂單 https://shop.example.com/orders/12345',
+    '好市多 Costco-Taichung-Store2',
+    '退款 refund:ORDER-A1B2C3D4E5-99',
+  ]) {
+    for (final (what, widget) in [
+      ('OneLine', OneLine(words, style: style)),
+      ('WholeText', WholeText(words, style: style)),
+    ]) {
+      testWidgets('$what keeps 「$words」 readable at 200 dp and 200%', (
+        tester,
+      ) async {
+        final paragraph = await layIn(tester, widget, text: 2, width: 200);
+        final drawn = paragraph.getTransformTo(null).entry(0, 0);
+        // Shrunk only as far as the line breaker's unit around the
+        // figure needs, as 12345 or Store2, never the whole address.
+        final widest = widestRun(words, 2);
+        expect(drawn, closeTo(math.max(math.min(1, 200 / widest), 0.6), 1e-3));
+        // A unit too wide even at six tenths, as A1B2C3D4E5-99 with the
+        // test's square glyphs, is broken as a word that long would be.
+        if (widest * 0.6 > 200) return;
+        for (final run in Unbroken.runs(words)) {
+          expect(
+            linesOf(paragraph, run),
+            1,
+            reason: '「${run.textInside(words)}」 broken across lines',
+          );
+        }
+      });
+    }
+  }
+
+  testWidgets('a figure wider than its room is never shrunk below six '
+      'tenths: it is broken instead (review 140, R140-4)', (tester) async {
+    const words = '1,234,567,890,123,456';
+    final paragraph = await layIn(
+      tester,
+      const WholeText(words, style: style),
+      text: 2,
+      width: 60,
+    );
+    final drawn = paragraph.getTransformTo(null).entry(0, 0);
+    expect(drawn, closeTo(0.6, 0.001));
+    // Inside its room, through the scale.
+    expect(paragraph.size.width * drawn, lessThanOrEqualTo(60.5));
   });
 
   group('AmountFigure (review 132)', () {
