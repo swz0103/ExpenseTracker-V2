@@ -93,8 +93,13 @@ abstract interface class BackupManager {
 
   /// Replaces the recovery code and returns the new one, to show once.
   /// It opens the ledger and the backups from now on; backups already
-  /// taken still open with the old one.
+  /// taken still open with the old one. It is kept sealed, and shown
+  /// again at the next unlock, until [recoverySeen] (review 141 MED-1).
   Future<String> newRecoveryCode();
+
+  /// The person put away the code [newRecoveryCode] gave (存好了) while
+  /// the ledger stayed open: it is not shown again.
+  Future<void> recoverySeen();
 
   /// Whether backups open with a backup passphrase as well as the
   /// recovery code.

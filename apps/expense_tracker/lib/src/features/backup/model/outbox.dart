@@ -186,13 +186,27 @@ final class Outbox {
 
   /// Takes away the backup waiting for the job, and what says it is
   /// ready: after a reset of the keys it is sealed with the old ones. The
-  /// next [prepare] writes one with the new keys when one is wanted.
-  Future<void> empty() async {
+  /// next [prepare] writes one with the new keys when one is wanted. One
+  /// whose files [current] finds sealed with the keys of now stays, with
+  /// them: written since the reset, while its code was not yet seen
+  /// (review 141 LOW-5).
+  Future<void> empty({Future<bool> Function(File file)? current}) async {
     final folder = _folder;
     if (!folder.existsSync()) return;
-    if (_ready.existsSync()) await _ready.delete();
+    final ready = _read(_ready);
+    final named = {
+      for (final key in const ['file', 'driveFile'])
+        if (ready?[key] case final String name) '${folder.path}/$name',
+    };
+    var keep = current != null && named.isNotEmpty;
+    for (final path in named) {
+      keep = keep && File(path).existsSync() && await current!(File(path));
+    }
+    if (!keep && _ready.existsSync()) await _ready.delete();
     for (final old in folder.listSync()) {
-      if (old is File && old.path.endsWith(BackupRules.suffix)) {
+      if (old is File &&
+          old.path.endsWith(BackupRules.suffix) &&
+          !(keep && named.contains(old.path))) {
         await old.delete();
       }
     }

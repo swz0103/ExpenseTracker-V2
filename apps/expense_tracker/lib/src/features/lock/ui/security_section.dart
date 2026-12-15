@@ -4,13 +4,13 @@ import 'package:design/dialogs.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-import 'package:design/recovery_code.dart';
 import 'package:design/settings_colors.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../../backup/model/backup_manager.dart';
+import '../../../core/widgets/new_recovery_code.dart';
 import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
 import '../model/lock_settings.dart';
@@ -106,13 +106,14 @@ class _SecuritySectionState extends State<SecuritySection> {
         // A ledger started without a password has had no code to show yet.
         final code = await backupManager.newRecoveryCode();
         if (mounted) {
-          await showRecoveryCode(context, code, why: KeyWords.passwordFirstWhy);
+          final seen = backupManager.recoverySeen;
+          const why = KeyWords.passwordFirstWhy;
+          await showNewRecoveryCode(context, code, seen: seen, why: why);
         }
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
-        if (mounted) {
-          showNote(context, problemNote(KeyWords.notReplaced, error));
-        }
+        final note = problemNote(KeyWords.notReplaced, error);
+        if (mounted) showNote(context, note);
       }
     }
     if (!mounted) return;
@@ -131,7 +132,8 @@ class _SecuritySectionState extends State<SecuritySection> {
     if (!ok) return;
     try {
       final code = await backupManager.newRecoveryCode();
-      if (mounted) await showRecoveryCode(context, code);
+      final seen = backupManager.recoverySeen;
+      if (mounted) await showNewRecoveryCode(context, code, seen: seen);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
       if (mounted) showNote(context, problemNote(KeyWords.notReplaced, error));
@@ -387,8 +389,7 @@ class _SecuritySectionState extends State<SecuritySection> {
   }
 }
 
-/// One of the auto-lock choices: its words, ticked when it is the one in
-/// force.
+/// One of the auto-lock choices: its words, ticked when it is in force.
 class _Choice extends StatelessWidget {
   const _Choice({
     super.key,

@@ -52,6 +52,12 @@ final class _Keys implements BackupManager {
     return 'ABCD-EFGH-JKMN-PQRS';
   }
 
+  /// How many times a new code was put away (存好了).
+  var seen = 0;
+
+  @override
+  Future<void> recoverySeen() async => seen++;
+
   @override
   Future<String> restoreAnother() async {
     restores++;
@@ -195,7 +201,10 @@ void main() {
       await tap(tester, '匯出一份');
       expect(find.text('新的救援碼'), findsOneWidget);
       expect(find.textContaining('在新手機還原這份備份時要輸入它'), findsOneWidget);
+      // Kept sealed until put away (review 141 MED-1).
+      expect(keys.seen, 0);
       await tap(tester, '存好了');
+      expect(keys.seen, 1);
       expect(keys.exports, 1);
 
       // Given once: the next export keeps it.
@@ -295,6 +304,19 @@ void main() {
   });
 
   group('Google 雲端硬碟', () {
+    testWidgets('linking a ledger without a password shows the code made '
+        'for it, put away only by 存好了 (review 141 MED-1)', (tester) async {
+      final sync = drive();
+      addTearDown(sync.dispose);
+      await open(tester, drive: sync);
+      await tester.tap(tick('Google 雲端硬碟'));
+      await step(tester);
+      expect(find.text('新的救援碼'), findsOneWidget);
+      expect(keys.seen, 0);
+      await tap(tester, '存好了');
+      expect(keys.seen, 1);
+    });
+
     testWidgets('linking sends the first backup and says when', (tester) async {
       keys.hasPassword = true;
       final sync = drive();
