@@ -1,0 +1,78 @@
+DELETE FROM account
+    => 
+DELETE FROM intent_index WHERE key = ?
+    => SEARCH intent_index USING INTEGER PRIMARY KEY (rowid=?)
+DELETE FROM intent_stream WHERE intent = ?
+    => SEARCH intent_stream USING COVERING INDEX intent_stream_intent (intent=?)
+DELETE FROM journal_owed
+    => 
+DELETE FROM journal_owed WHERE revision <= ?
+    => SEARCH journal_owed USING PRIMARY KEY (revision<?)
+DELETE FROM meta WHERE key IN ('journal.checked.rules', 'journal.checked.revision', 'journal.checked.build', 'journal.checked.day')
+    => SEARCH meta USING PRIMARY KEY (key=?)
+DELETE FROM meta WHERE key IN ('journal.rules', 'journal.revision', 'journal.checked.rules', 'journal.checked.revision', 'journal.checked.build', 'journal.checked.day')
+    => SEARCH meta USING PRIMARY KEY (key=?)
+DELETE FROM posting WHERE intent = ?
+    => SEARCH posting USING PRIMARY KEY (intent=?)
+INSERT INTO account (id, class, name, owner, parent, currency, commodity, tag, in_net_worth, in_flow_reports) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    => 
+INSERT INTO account_key (id) VALUES (?)
+    => 
+INSERT INTO intent_index (id, type, date, seq) VALUES (?, ?, ?, ?)
+    => 
+INSERT INTO intent_index (key, id, type, date, seq) VALUES (?, ?, ?, ?, ?) × 500
+    => SCAN 500-ROW VALUES CLAUSE
+INSERT INTO intent_stream (stream, date, seq, intent) VALUES (?, ?, ?, ?) × 500
+    => SCAN 500-ROW VALUES CLAUSE
+INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value
+    => 
+INSERT INTO month_sum (account, currency, month, amount, units_hi, units_lo, parts_hi, parts_lo) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (account, currency, month) DO UPDATE SET amount = amount + excluded.amount, units_hi = units_hi + excluded.units_hi, units_lo = units_lo + excluded.units_lo, parts_hi = parts_hi + excluded.parts_hi, parts_lo = parts_lo + excluded.parts_lo
+    => 
+INSERT INTO month_sum (account, currency, month, amount, units_hi, units_lo, parts_hi, parts_lo) VALUES (?, ?, ?, ?, ?, ?, ?, ?) × 500
+    => SCAN 500-ROW VALUES CLAUSE
+INSERT INTO posting (intent, line, account, currency, amount, units, parts, sub, date, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    => 
+INSERT INTO posting (intent, line, account, currency, amount, units, parts, sub, date, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) × 500
+    => SCAN 500-ROW VALUES CLAUSE
+INSERT OR IGNORE INTO intent_stream (stream, date, seq, intent) VALUES (?, ?, ?, ?)
+    => 
+SELECT * FROM account ORDER BY id
+    => SCAN account
+SELECT * FROM intent_index WHERE id = ?
+    => SEARCH intent_index USING INDEX intent_id (id=?)
+SELECT account, currency, SUM(amount) AS amount, SUM(units >> 32) AS units_hi, SUM(units & 4294967295) AS units_lo, SUM(parts >> 32) AS parts_hi, SUM(parts & 4294967295) AS parts_lo FROM posting WHERE date BETWEEN ? AND ? GROUP BY account, currency
+    => SEARCH posting USING INDEX posting_date (date>? AND date<?) | USE TEMP B-TREE FOR GROUP BY
+SELECT account, currency, SUM(amount) AS amount, SUM(units_hi) AS units_hi, SUM(units_lo) AS units_lo, SUM(parts_hi) AS parts_hi, SUM(parts_lo) AS parts_lo FROM month_sum WHERE +month BETWEEN ? AND ? GROUP BY account, currency
+    => SCAN month_sum
+SELECT account, currency, SUM(amount) AS amount, SUM(units_hi) AS units_hi, SUM(units_lo) AS units_lo, SUM(parts_hi) AS parts_hi, SUM(parts_lo) AS parts_lo FROM month_sum WHERE month BETWEEN ? AND ? GROUP BY account, currency
+    => SEARCH month_sum USING COVERING INDEX month_sum_month (month>? AND month<?) | USE TEMP B-TREE FOR GROUP BY
+SELECT account, currency, date / 100 AS month, SUM(amount) AS amount, SUM(units >> 32) AS units_hi, SUM(units & 4294967295) AS units_lo, SUM(parts >> 32) AS parts_hi, SUM(parts & 4294967295) AS parts_lo FROM posting WHERE intent = ? GROUP BY account, currency, month
+    => SEARCH posting USING PRIMARY KEY (intent=?) | USE TEMP B-TREE FOR GROUP BY
+SELECT count(*) AS n FROM intent_index
+    => SCAN intent_index USING COVERING INDEX intent_id
+SELECT count(*) AS n FROM posting
+    => SCAN posting USING COVERING INDEX posting_date
+SELECT date, SUM(amount) AS amount FROM posting WHERE account = ? AND date BETWEEN ? AND ? GROUP BY date ORDER BY date
+    => SEARCH posting USING INDEX posting_account (account=? AND date>? AND date<?)
+SELECT i.* FROM intent_stream s JOIN intent_index i ON i.key = s.intent WHERE s.stream = ? AND s.date >= ? AND (s.date > ? OR s.seq >= ?) ORDER BY s.date, s.seq, i.id
+    => SEARCH s USING PRIMARY KEY (stream=? AND date>?) | SEARCH i USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR LAST TERM OF ORDER BY
+SELECT i.id AS intent_id, p.* FROM intent_index i JOIN posting p ON p.intent = i.key WHERE i.id = ? ORDER BY p.line
+    => SEARCH i USING COVERING INDEX intent_id (id=?) | SEARCH p USING PRIMARY KEY (intent=?)
+SELECT i.id AS intent_id, p.* FROM posting p JOIN intent_index i ON i.key = p.intent WHERE p.account = ? AND p.date BETWEEN ? AND ? AND (p.date < ? OR p.seq < ?) ORDER BY p.date, p.seq, i.id, p.line
+    => SEARCH p USING INDEX posting_account (account=? AND date>? AND date<?) | SEARCH i USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY
+SELECT id FROM account_key WHERE key = ?
+    => SEARCH account_key USING INTEGER PRIMARY KEY (rowid=?)
+SELECT key FROM account_key WHERE id = ?
+    => SEARCH account_key USING COVERING INDEX sqlite_autoindex_account_key_1 (id=?)
+SELECT key FROM intent_index WHERE id = ?
+    => SEARCH intent_index USING COVERING INDEX intent_id (id=?)
+SELECT key, value FROM meta WHERE key IN (?, ?)
+    => SEARCH meta USING PRIMARY KEY (key=?)
+SELECT key, value FROM meta WHERE key IN (?, ?, ?, ?)
+    => SEARCH meta USING PRIMARY KEY (key=?)
+SELECT revision, shelf, id FROM journal_owed WHERE revision > ? AND revision <= ? ORDER BY revision
+    => SEARCH journal_owed USING PRIMARY KEY (revision>? AND revision<?)
+SELECT stream FROM intent_stream WHERE intent = ? ORDER BY stream
+    => SEARCH intent_stream USING COVERING INDEX intent_stream_intent (intent=?)
+SELECT sub, currency, SUM(amount) AS amount, SUM(units >> 32) AS units_hi, SUM(units & 4294967295) AS units_lo, SUM(parts >> 32) AS parts_hi, SUM(parts & 4294967295) AS parts_lo FROM posting WHERE account = ? AND date <= ? GROUP BY sub, currency ORDER BY MIN(date), MIN(seq), sub
+    => SEARCH posting USING INDEX posting_account (account=? AND date<?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY

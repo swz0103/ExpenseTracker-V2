@@ -272,9 +272,6 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   }
 }
 
-/// A rate as 「+8.4%」.
-String yearlyRate(double rate) => ratioPercent(rate);
-
 /// The app's closes heard as any other change.
 final class _Heard implements Listenable {
   const _Heard(this.quotes);

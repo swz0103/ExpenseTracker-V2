@@ -142,8 +142,4 @@ void main() {
     await open(tester, held());
     expect(find.text('未實現'), findsOneWidget);
   });
-
-  test('a rate as 「+8.4%」', () {
-    expect(yearlyRate(0.084), '+8.4%');
-  });
 }
