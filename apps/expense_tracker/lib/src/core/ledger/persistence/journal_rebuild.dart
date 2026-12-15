@@ -11,6 +11,7 @@ import '../../diagnostics/error_log.dart';
 import 'book_opening.dart';
 import 'codec/row_decoding.dart' show readableRecord;
 import 'market_rows.dart';
+import 'quarantine.dart' show QuarantinedRow;
 import 'write_batch.dart';
 
 /// How many records are posted and written at a time when the whole book
@@ -29,23 +30,29 @@ typedef PostedBook = ({ReplayReport result, List<LedgerAccount> accounts});
 typedef AddPart = void Function(FreshPostingStore part);
 
 /// The work of opening the book on a worker isolate beside the records
-/// (`EncryptedDatabase.workApart`), decision D51: every row read in one
-/// read and decoded once ([decodeBook]); what has expired dropped
-/// ([DecodedBook.expired], [expiry]); the holdings replayed as of
-/// [today]. When the journal is kept by [rules] and is not the records'
-/// own, nor behind them by changes noted as they were kept ([catchesUp]),
-/// the book is sent to [books] for the screens and posted afresh
-/// from the same entries ([postBook]), the mark of the records' revision
-/// kept last; otherwise it is answered.
+/// (`EncryptedDatabase.workApart`), decision D51: every row decoded once
+/// ([decodeBook]); what has expired dropped ([DecodedBook.expired],
+/// [expiry]); the holdings replayed as of [today]. When the journal is
+/// kept by [rules] and is not the records' own, nor behind them by
+/// changes noted as they were kept ([catchesUp]), the book is sent to
+/// [books] for the screens and posted afresh from the same entries
+/// ([postBook]), the mark of the records' revision kept last; otherwise
+/// it is answered.
+///
+/// The entries are read a page at a time (WP4-L10, PRF-04): each row's
+/// body let go once decoded, so the bodies of a large book are never all
+/// alive at once, beside what is decoded from them; the shelves of few
+/// records are read whole.
 ///
 /// With [split], when the phone has a core beside this worker's, a book
 /// of [splitFrom] entries or more has the last half of its entries
-/// decoded by [decodeApart] (on a second worker) while this one decodes
-/// the first. That second worker only saves time: one that cannot be
-/// started, or fails, has its half decoded here after all, and a real
-/// fault in those rows then throws here as it would have. Made here, at
-/// the top level, so the closure carries only what it is given;
-/// [decodeApart] is a top-level function for the same reason.
+/// decoded by [decodeApart] (on a second worker, reading its own pages
+/// through the same connection) while this one decodes the first. That
+/// second worker only saves time: one that cannot be started, or fails,
+/// has its half decoded here after all, and a real fault in those rows
+/// then throws here as it would have. Made here, at the top level, so the
+/// closure carries only what it is given; [decodeApart] is a top-level
+/// function for the same reason.
 Future<OpenedBook> Function(ApartStore) openingWork({
   required SendPort books,
   required DateTime today,
@@ -56,16 +63,18 @@ Future<OpenedBook> Function(ApartStore) openingWork({
   DecodeApart decodeApart = decodedApart,
 }) => (store) async {
   final watch = Stopwatch()..start();
-  final shelves = shelvesOf(store.read().rows);
-  final entries = shelves[Collection.entry.name] ?? const <StoredRow>[];
-  final halves = split && entries.length >= splitFrom
-      ? await _decodedInHalves(entries, decodeApart)
+  final entry = Collection.entry.name;
+  final shelves = shelvesOf(store.rowsBut(entry));
+  final count = split ? store.countOn(entry) : 0;
+  final halves = split && count >= splitFrom
+      ? await _decodedInHalves(store, count, decodeApart)
       : null;
   final book = decodeBook(
     shelves,
     expiry: expiry,
     today: today,
     entryTail: halves?.records,
+    entryRows: halves?.rows ?? store.pagedOn(entry),
   );
   if (book.expired.isNotEmpty) {
     store.writeWith((w) {
@@ -111,37 +120,78 @@ Future<OpenedBook> Function(ApartStore) openingWork({
 /// saves.
 const splitOpeningFrom = 20000;
 
-/// Decodes the rows of one shelf elsewhere, as [decodeRows] does: what
-/// [openingWork] hands the last half of a large book's entries to.
-typedef DecodeApart = Future<DecodedRecords> Function(List<StoredRow> rows);
+/// Entry rows decoded ([decodeRows]), a page at a time, each row kept
+/// without its body once decoded: the rows in the order kept, and their
+/// records.
+typedef DecodedPages = ({List<StoredRow> rows, DecodedRecords decoded});
 
-/// [rows] decoded on a worker of their own ([decodeRows]), handed back
-/// whole. At the top level, so the closure carries [rows] alone.
-Future<DecodedRecords> decodedApart(List<StoredRow> rows) =>
-    Isolate.run(() => decodeRows(rows));
+/// Decodes the entries of [store] from [from], its place in the order
+/// kept, to the end, on a worker beside the one that asks, as
+/// [decodePages] does: what [openingWork] hands the last half of a large
+/// book's entries to.
+typedef DecodeApart = Future<DecodedPages> Function(ApartStore store, int from);
 
-/// [entries] decoded in two halves at once: the first here, the last by
-/// [decodeApart]. Should that one not start, or fail, its half is
-/// decoded here after the first, and what it threw is told with the book
-/// (`helperFault`); one still running when the first half throws is let
-/// go of, its outcome never left unhandled. The records of both, in row
-/// order, whether the last half was decoded apart, and what it threw.
-Future<({DecodedRecords records, bool apart, String? fault})> _decodedInHalves(
-  List<StoredRow> entries,
-  DecodeApart decodeApart,
-) async {
-  final half = entries.length ~/ 2;
-  final tailRows = entries.sublist(half);
+/// [decodePages] of the entries of [store] from [from] on a worker of
+/// their own reading through the same connection
+/// ([ApartStore.beside]), handed back whole. At the top level, so the
+/// closure carries [from] alone.
+Future<DecodedPages> decodedApart(ApartStore store, int from) =>
+    store.beside(_tailFrom(from));
+
+Future<DecodedPages> Function(ApartStore) _tailFrom(int from) =>
+    (store) async =>
+        decodePages(store.pagedOn(Collection.entry.name, from: from));
+
+/// [rows] decoded a page of [page] at a time ([decodeRows]), each row
+/// kept without its body once its page is decoded.
+DecodedPages decodePages(Iterable<StoredRow> rows, {int page = keptPage}) {
+  final kept = <StoredRow>[];
+  final records = <Map<String, Object?>?>[];
+  final aside = <QuarantinedRow>[];
+  var part = <StoredRow>[];
+  void decode() {
+    final decoded = decodeRows(part);
+    records.addAll(decoded.records);
+    aside.addAll(decoded.aside);
+    for (final r in part) {
+      kept.add(StoredRow(r.seq, r.shelf, r.id, ''));
+    }
+    part = [];
+  }
+
+  for (final row in rows) {
+    part.add(row);
+    if (part.length == page) decode();
+  }
+  if (part.isNotEmpty) decode();
+  return (rows: kept, decoded: (records: records, aside: aside));
+}
+
+/// The [count] entries of [store] decoded in two halves at once: the
+/// first here, the last by [decodeApart], each read a page at a time.
+/// Should that one not start, or fail, its half is decoded here after
+/// the first, and what it threw is told with the book (`helperFault`);
+/// one still running when the first half throws is let go of, its
+/// outcome never left unhandled. The rows (without their bodies) and
+/// records of both, in row order, whether the last half was decoded
+/// apart, and what it threw.
+Future<
+  ({List<StoredRow> rows, DecodedRecords records, bool apart, String? fault})
+>
+_decodedInHalves(ApartStore store, int count, DecodeApart decodeApart) async {
+  final entry = Collection.entry.name;
+  // Where the last half starts: the first half is every entry before it.
+  final from = store.placeFromEnd(entry, count - count ~/ 2);
   // Started first, so both halves are decoded at once; a start that
   // throws at once is a failure like any other.
-  final tail = Future.sync(() => decodeApart(tailRows))..ignore();
-  final head = decodeRows(entries.sublist(0, half));
+  final tail = Future.sync(() => decodeApart(store, from))..ignore();
+  final head = decodePages(store.pagedOn(entry, before: from));
   String? fault;
   // Told as text: what was thrown need not be sendable to the screen's
   // isolate, which records it (`SqlLedgerDataSource`).
   // Exception to error words: recorded in the ErrorLog, never shown.
   void report(Object error) => fault = ErrorLog.describe(error);
-  DecodedRecords rest;
+  DecodedPages rest;
   try {
     rest = await tail;
   } on Object catch (error) {
@@ -149,12 +199,13 @@ Future<({DecodedRecords records, bool apart, String? fault})> _decodedInHalves(
     // the screen's isolate, the half decoded here; a fault in its rows
     // themselves throws now as it would have.
     report(error);
-    rest = decodeRows(tailRows);
+    rest = decodePages(store.pagedOn(entry, from: from));
   }
   return (
+    rows: [...head.rows, ...rest.rows],
     records: (
-      records: [...head.records, ...rest.records],
-      aside: [...head.aside, ...rest.aside],
+      records: [...head.decoded.records, ...rest.decoded.records],
+      aside: [...head.decoded.aside, ...rest.decoded.aside],
     ),
     apart: fault == null,
     fault: fault,

@@ -18,11 +18,13 @@ void main() {
       final box = Outbox(
         directory,
         preferences,
-        write: (folder, {withPhotos = true}) async {
-          folder.createSync(recursive: true);
+        write: (places) async {
+          final folder = places.single.folder..createSync(recursive: true);
           written++;
           await Future<void>.delayed(const Duration(milliseconds: 20));
-          return File('${folder.path}/b-$written.etbk')..writeAsStringSync('x');
+          return [
+            File('${folder.path}/b-$written.etbk')..writeAsStringSync('x'),
+          ];
         },
         revision: () => 1,
         ledger: 'l',
