@@ -34,6 +34,7 @@ void main() {
     EncryptedDatabase store,
     void Function(int attempt) between, {
     int tries = 3,
+    int aside = pagedReadAside,
   }) async {
     final told = ReceivePort();
     var attempt = 0;
@@ -46,6 +47,7 @@ void main() {
         _pausingAfterFirst(told.sendPort),
         page: 2,
         tries: tries,
+        aside: aside,
       );
       return '$read (attempt $attempt)';
     } finally {
@@ -66,63 +68,128 @@ void main() {
     store.close();
   });
 
-  test('a save while it reads goes in at once; the read is made again and '
-      'is the book after it', () async {
+  test('a save while it reads goes in at once; the read is the book as it '
+      'started, read once', () async {
     final store = withRows(5);
     final read = await pausing(store, (attempt) {
       // Not held: the save is kept now, not after the read.
       expect(store.busyApart, isFalse);
-      if (attempt == 1) store.write((w) => w.put('entry', 'late', '{}'));
+      store.write((w) => w.put('entry', 'late', '{}'));
     });
-    expect(read, '2 6: e0 e1|e2 e3|e4 late (attempt 2)');
+    expect(read, '1 5: e0 e1|e2 e3|e4 (attempt 1)');
     expect(store.count, 6);
     store.close();
   });
 
-  test('a write that does not count for the revision, or that is rolled '
-      'back, is a change too', () async {
+  test('every kind of write while it reads leaves the read the book as it '
+      'started: a record changed, dropped, moved or put in a free place, '
+      'a price, a write rolled back (review 149 R149-1)', () async {
     final store = withRows(5);
-    final read = await pausing(store, (attempt) {
-      switch (attempt) {
-        case 1:
-          store.write((w) => w.put('price', 'p', '{}'), counts: false);
-        case 2:
-          expect(
-            () => store.write((w) {
-              w.put('entry', 'gone', '{}');
-              throw StateError('given up');
-            }),
-            throwsStateError,
-          );
-      }
-    }, tries: 4);
-    // The price is in, kept at revision 1; the write given up is not.
-    expect(read, '1 6: e0 e1|e2 e3|e4 p (attempt 3)');
+    final seqOf = {for (final r in store.rows()) r.id: r.seq};
+    final told = ReceivePort();
+    told.listen((go) {
+      store
+        ..write((w) => w.put('entry', 'e3', '{"changed":true}'))
+        ..write((w) => w.put('entry', 'e1', '{"read":"already"}'))
+        ..write((w) => w.move('entry', 'trash', 'e2', '{"trashed":true}'))
+        ..write((w) => w.drop('entry', 'e4'))
+        // Put back where e4 stood: an undo's place (D119).
+        ..write((w) => w.putAt('entry', 'u', '{}', seqOf['e4']!))
+        ..write((w) => w.put('price', 'p', '{}'), counts: false);
+      expect(
+        () => store.write((w) {
+          w.put('entry', 'e0', '{"gone":true}');
+          throw StateError('given up');
+        }),
+        throwsStateError,
+      );
+      (go as SendPort).send(null);
+    });
+    try {
+      expect(
+        await store.readPaged(_bodiesPausing(told.sendPort), page: 2, tries: 1),
+        '1 5: entry/e0 {"n":0}, entry/e1 {"n":1}, entry/e2 {"n":2}, '
+        'entry/e3 {"n":3}, entry/e4 {"n":4}',
+      );
+    } finally {
+      told.close();
+    }
+    expect(store.revision, 6);
+    expect(store.count, 6);
+    // Nothing is left kept aside once it is done.
+    expect(
+      await store.readPaged(_bodies, page: 2),
+      '6 6: entry/e0 {"n":0}, entry/e1 {"read":"already"}, '
+      'trash/e2 {"trashed":true}, entry/e3 {"changed":true}, '
+      'entry/u {}, price/p {}',
+    );
     store.close();
   });
 
-  test('changed at every try: the last holds the store, and is one state '
-      'of the book', () async {
+  test('more changed than it keeps aside: the read is made again; the last '
+      'keeps aside all, and never holds the store', () async {
     final store = withRows(5);
-    var refused = false;
+    var saved = false;
     final read = await pausing(store, (attempt) {
+      expect(store.busyApart, isFalse);
       if (attempt < 3) {
-        store.write((w) => w.put('entry', 'n$attempt', '{}'));
+        store.write((w) {
+          w.put('entry', 'e3', '{"a":$attempt}');
+          w.put('entry', 'e4', '{"a":$attempt}');
+        });
         return;
       }
-      expect(store.busyApart, isTrue);
-      try {
-        store.write((w) => w.put('entry', 'never', '{}'));
-      } on StateError {
-        refused = true;
-      }
-    });
-    expect(refused, isTrue, reason: 'held while it reads');
-    expect(read, '3 7: e0 e1|e2 e3|e4 n1|n2 (attempt 3)');
-    // Let go once the last page is read.
+      // The last: a save goes in at once, more than [aside] changed.
+      store
+        ..write((w) => w.put('entry', 'e3', '{"last":true}'))
+        ..write((w) => w.put('entry', 'e4', '{"last":true}'))
+        ..write((w) => w.put('entry', 'never', '{}'));
+      saved = true;
+    }, aside: 1);
+    expect(saved, isTrue);
+    expect(read, '3 5: e0 e1|e2 e3|e4 (attempt 3)');
     expect(store.busyApart, isFalse);
-    store.write((w) => w.put('entry', 'after', '{}'));
-    expect(store.count, 8);
+    expect(store.count, 6);
+    store.close();
+  });
+
+  test('the store is never held, the last attempt included: a save waits '
+      'for nothing while a large book is read and sealed slowly', () async {
+    final store = withRows(3000);
+    final seen = <bool>[];
+    var saves = 0;
+    var slowest = Duration.zero;
+    final reading = store.readPaged(_slowly, page: 100, tries: 1);
+    var done = false;
+    unawaited(reading.whenComplete(() => done = true));
+    while (!done) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      seen.add(store.busyApart);
+      final watch = Stopwatch()..start();
+      // What the book's writes wait for (SqlLedgerDataSource._whenQuiet).
+      while (store.busyApart) {
+        await store.idle;
+      }
+      store.write((w) => w.put('entry', 'e${saves % 3000}', '{"s":$saves}'));
+      saves++;
+      if (watch.elapsed > slowest) slowest = watch.elapsed;
+    }
+    final (count, rows, changed) = await reading;
+    expect(seen, isNot(contains(true)), reason: 'never held');
+    expect(saves, greaterThan(5));
+    expect(slowest, lessThan(const Duration(milliseconds: 500)));
+    expect((count, rows, changed), (3000, 3000, 0), reason: 'as it started');
+    store.close();
+  });
+
+  test('records rewritten on another worker while it reads, in many '
+      'transactions, one rolled back: read as they were', () async {
+    final store = withRows(2000);
+    final reading = store.readPaged(_slowly, page: 50, tries: 1);
+    await store.workApart(_rewriting);
+    final (count, rows, changed) = await reading;
+    expect((count, rows, changed), (2000, 2000, 0));
+    expect(store.row('entry', 'e1999')!.body, '{"w":19}');
     store.close();
   });
 
@@ -152,6 +219,45 @@ void main() {
     await expectLater(read, throwsStateError);
     expect(() => store.rows(), throwsStateError);
   });
+
+  test(
+    'closed while a read-only work apart runs beside it: the read stops '
+    'once the work is done, the file let go of then (review 149 R149-2)',
+    () async {
+      final key = StorageKey.random();
+      final file = File('${dir.path}/beside.db');
+      final store = EncryptedDatabase.open(file, key)
+        ..write((w) {
+          for (var i = 0; i < 40; i++) {
+            w.put('entry', 'e$i', '{}');
+          }
+        });
+      final told = ReceivePort();
+      final ports = StreamIterator(told);
+      final reading = store.readPaged(_pagesTold(told.sendPort), page: 5);
+      expect(await ports.moveNext(), isTrue);
+      final first = ports.current as SendPort;
+      final work = store.workApart(_countsEntries);
+      store.close();
+      expect(await work, 40);
+      expect(store.isOpen, isFalse);
+      // Each page after the close hands a port: none should come.
+      var after = 0;
+      final pages = () async {
+        while (await ports.moveNext()) {
+          after++;
+          (ports.current as SendPort).send(null);
+        }
+      }();
+      first.send(null);
+      await expectLater(reading, throwsStateError);
+      expect(after, 0, reason: 'stopped at its next page');
+      // Let go: the next unlock opens it.
+      EncryptedDatabase.open(file, key).close();
+      told.close();
+      await pages;
+    },
+  );
 
   test('closed while the work goes on after the last page (photos): the '
       'file is let go of then, not once the work is done', () async {
@@ -278,3 +384,81 @@ Future<String> _opening(ApartStore store) async {
 Future<String> Function(ApartStore) _tailOf(int from) =>
     (store) async =>
         store.pagedOn('entry', from: from, page: 2).map((r) => r.id).join(' ');
+
+/// The facts and every record with its body, in order.
+Future<String> _bodies(PagedSnapshot s) async =>
+    '${s.revision} ${s.count}: '
+    '${[for (final p in s.pages) ...p].map((r) => '${r.shelf}/${r.id} ${r.body}').join(', ')}';
+
+/// [_bodies], the worker waiting on [to] after its first page.
+Future<String> Function(PagedSnapshot) _bodiesPausing(SendPort to) =>
+    (s) async {
+      final rows = <String>[];
+      for (final page in s.pages) {
+        rows.addAll(page.map((r) => '${r.shelf}/${r.id} ${r.body}'));
+        if (rows.length == page.length) {
+          final back = ReceivePort();
+          to.send(back.sendPort);
+          await back.first;
+        }
+      }
+      return '${s.revision} ${s.count}: ${rows.join(', ')}';
+    };
+
+/// Hands [to] a port after each page and waits for it.
+Future<int> Function(PagedSnapshot) _pagesTold(SendPort to) => (s) async {
+  var rows = 0;
+  for (final page in s.pages) {
+    rows += page.length;
+    final back = ReceivePort();
+    to.send(back.sendPort);
+    await back.first;
+  }
+  return rows;
+};
+
+Future<int> _countsEntries(ApartStore store) async => store.countOn('entry');
+
+/// The count it started with, the records read, and how many of them are
+/// not as the book was written ([withRows]): a page at a time, slowly,
+/// as a backup seals each.
+Future<(int, int, int)> _slowly(PagedSnapshot s) async {
+  var rows = 0;
+  var changed = 0;
+  for (final page in s.pages) {
+    for (final r in page) {
+      rows++;
+      if (r.shelf != 'entry' || r.body != '{"n":${r.id.substring(1)}}') {
+        changed++;
+      }
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 3));
+  }
+  return (s.count, rows, changed);
+}
+
+/// Rewrites every record, a hundred at a time in a transaction each,
+/// twenty times over, drops some and puts some, one transaction rolled
+/// back.
+Future<void> _rewriting(ApartStore store) async {
+  for (var round = 0; round < 20; round++) {
+    for (var from = 0; from < 2000; from += 100) {
+      store.writeWith((w) {
+        for (var i = from; i < from + 100; i++) {
+          w.put('entry', 'e$i', '{"w":$round}');
+        }
+        w.put('entry', 'new$round-$from', '{}');
+        w.drop('entry', 'new$round-$from');
+      });
+      await Future<void>.delayed(Duration.zero);
+    }
+    try {
+      store.writeWith((w) {
+        w.drop('entry', 'e0');
+        throw StateError('given up');
+      });
+    } on StateError {
+      // Rolled back.
+    }
+  }
+}
