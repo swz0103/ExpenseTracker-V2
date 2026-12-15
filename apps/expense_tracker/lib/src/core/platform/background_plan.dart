@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
+import 'package:vault/ledger_backup.dart' show BackupHeader;
 
 import 'app_files.dart';
 import 'replaced_files.dart';
@@ -47,6 +48,12 @@ final class BackgroundPlan {
   /// What the phone folder is sealed for; the background job opens it
   /// with the same (`QuickSeal.FOLDER_CONTEXT`).
   static const folderContext = 'expense_tracker/backup-folder';
+
+  /// The header versions of a backup the app reads
+  /// ([BackupHeader.readable]), lowest first: the backup job is handed
+  /// them with each backup (`BackupRules.handover`) and reads back the
+  /// copy it wrote by them (review 138 R138-2).
+  static List<int> get backupVersionsRead => [...BackupHeader.readable]..sort();
 
   File get file => File('${files.path}/${AppFiles.background}');
 
