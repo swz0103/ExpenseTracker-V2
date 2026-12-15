@@ -111,20 +111,35 @@ void main() {
 
   // Review 147 MED-3: `--tags memory` without a file loaded and compiled
   // every test file of the app (about 19 minutes of a 40-minute job).
-  test('the host checks run the heap gate by its file alone', () {
+  // Review 149 R149-3: the memory peak gate runs too, after the heap gate,
+  // in a run of its own.
+  test('the host checks run the heap gate, then the memory peak gate, '
+      'each by its file alone', () {
     final script = read('tooling/run-host-checks.ps1');
+    final gates = RegExp(r'\$memoryGates = @\(([^)]*)\)')
+        .firstMatch(script)
+        ?.group(1);
+    expect(
+      gates,
+      "'test/perf/heap_gate_test.dart', "
+      "'test/perf/memory_peak_gate_test.dart'",
+    );
     final arguments = RegExp(r'\$memoryArguments = @\(([^)]*)\)')
         .firstMatch(script)
         ?.group(1);
-    expect(arguments, contains("'test/perf/heap_gate_test.dart'"));
+    expect(arguments, contains(r'$gate'));
     expect(arguments, contains("'--enable-vmservice'"));
     expect(arguments, isNot(contains('--tags')));
+    expect(script, contains(r'foreach ($gate in $memoryGates)'));
     expect(script, isNot(contains("'--tags', 'memory'")));
     final kept = script.indexOf(
       "Set-Content -Encoding utf8 'build/memory.txt'",
     );
     expect(kept, isNot(-1));
-    expect(script.indexOf(r'if ($memoryExit -ne 0)'), greaterThan(kept));
+    expect(
+      script.indexOf(r'if ($memoryFailed.Count -gt 0)'),
+      greaterThan(kept),
+    );
   });
 
   test(
