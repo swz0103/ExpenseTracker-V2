@@ -58,7 +58,9 @@ final class PagedSnapshot {
   /// only as it is asked for: what lets each page go before the next
   /// keeps only a page alive. Every page is of the state the read started
   /// at, whatever is written meanwhile (records changed or dropped since
-  /// are read as they were: [PagedStart]). To be gone through once.
+  /// are read as they were: [PagedStart]). Gone through once: a second
+  /// time throws a [StateError] (the read has moved on, and the store may
+  /// be let go: review 153 R153-7).
   Iterable<List<StoredRow>> get pages => _read();
 }
 
@@ -118,10 +120,10 @@ void preparePagedReads(Database db) {
   // A record a read is still to read, as it was when the read started:
   // kept aside the first time it is changed or dropped; one put at a
   // place the read is still to read (an undo, D119) is noted, never
-  // read. A place the read has gone past (`reached`, its pages read) is
-  // no longer its concern: a change there is neither kept nor counted
-  // (review 151 R151-2). Past the most a read keeps aside, nothing more
-  // is kept and the read is lost.
+  // read. A place the read has gone past (`reached`, its pages read,
+  // [reachPagedReads]) is no longer its concern: a change there is
+  // neither kept nor counted (review 151 R151-2). Past the most a read
+  // keeps aside, nothing more is kept and the read is lost.
   for (final (name, timing, row) in [
     ('paged_update', 'BEFORE UPDATE', 'old'),
     ('paged_delete', 'BEFORE DELETE', 'old'),
@@ -195,40 +197,78 @@ void endPagedReads(Database db, Iterable<int> reads) {
 void stopPagedReads(Database db) =>
     db.execute('UPDATE paged_read SET stopped = 1');
 
+/// Tells the triggers each paged read of [reached] has gone past the
+/// place given (its pages read, as its worker says): a change there is
+/// no longer kept aside, nor counted against what it keeps (review 151
+/// R151-2). Only ever raised. On the caller's isolate, with nothing else
+/// writing (no work apart): the worker itself only reads, so nothing it
+/// does can change what the connection says of a write on another
+/// thread, nor be rolled back with one (review 153 R153-1, R153-4).
+void reachPagedReads(Database db, Map<int, int> reached) {
+  for (final MapEntry(key: read, value: to) in reached.entries) {
+    db.execute(
+      'UPDATE paged_read SET reached = ?2 WHERE read = ?1 AND reached < ?2',
+      [read, to],
+    );
+  }
+}
+
 /// How long a page read again because a write came in the middle of it
 /// waits before it reads again, at most, in ms; and how many times it
 /// reads a page again before it gives the book up as changing without
-/// end (about half a minute). A page waits as long as a transaction
-/// stays open beside it, never counted so: what it waits for ends.
+/// end (about half a minute). A page waits for a transaction open beside
+/// it apart from these: as long as it stays open, up to
+/// [pagedOpenWaitMost].
 const _raceWaitMost = 32;
 const _racesMost = 1000;
 
-/// Where a paged read's worker is, told to `steps` (tests only: what
-/// lets a test write, or roll a write back, at the point it names):
-/// [page], about to read a page; [rows], the records of the page read,
-/// those kept aside and put since still to read.
+/// How long a page waits, at most, for transactions open beside it
+/// before the read fails: far past any the app holds (a restore, the
+/// journal posted afresh), so only one never ended (a fault) is given up
+/// on, the backup failing rather than waiting for ever with the file
+/// held (review 153 R153-3).
+const pagedOpenWaitMost = Duration(minutes: 10);
+
+/// Where a paged read's worker is, told to [PagedHooks.steps] (tests
+/// only: what lets a test write, or roll a write back, at the point it
+/// names): [page], about to read a page; [rows], the records of the page
+/// read, those kept aside and put since still to read.
 enum PagedStep { page, rows }
+
+/// What a test sets a paged read going with (`readPagedWith`): never the
+/// app's, and not exported (review 153 R153-5). [steps] runs on the
+/// worker as it reaches each [PagedStep]; [openWaitMost] stands for
+/// [pagedOpenWaitMost].
+final class PagedHooks {
+  const PagedHooks({this.steps, this.openWaitMost = pagedOpenWaitMost});
+
+  final void Function(PagedStep step)? steps;
+  final Duration openWaitMost;
+}
 
 /// Reads the book a page at a time on a worker isolate, through the
 /// connection at [address] (`EncryptedDatabase.readPaged`), as paged
 /// read [start] found it, and runs [then] there with it
 /// ([PagedSnapshot]).
 ///
-/// [read] is told once the last page is read, so the store may close
-/// while [then] goes on with the rest (photos). The store is never held:
+/// [read] is told the place each page reached (an [int]: the caller
+/// notes it, [reachPagedReads]), then once the last page is read
+/// (`null`), so the store may close while [then] goes on with the rest
+/// (photos). The worker only reads (review 153 R153-1). The store is
+/// never held:
 /// a page is three reads (the records, those kept aside, those put
 /// since), each of the book as it is committed, never of a write still
 /// open beside it ([_PagedReader._quietly]). What is written between
 /// pages is kept aside ([PagedStart]). The attempt ends as
 /// [PagedAttempt.changed] when more was changed than it keeps aside, or
-/// the store was closed. [steps]: tests only ([PagedStep]).
+/// the store was closed. [hooks]: tests only ([PagedHooks]).
 Future<PagedAttempt<T>> pagedApart<T>(
   int address,
   SendPort read, {
   required PagedStart start,
   required int page,
   required Future<T> Function(PagedSnapshot snapshot) then,
-  void Function(PagedStep step)? steps,
+  PagedHooks hooks = const PagedHooks(),
 }) => Isolate.run(() async {
   // A view of the connection the store opened: not closed here.
   final db = sqlite3.fromPointer(Pointer.fromAddress(address), borrowed: true);
@@ -237,7 +277,7 @@ Future<PagedAttempt<T>> pagedApart<T>(
     start: start,
     page: page,
     read: read,
-    steps: steps,
+    hooks: hooks,
   );
   try {
     final snapshot = reader.snapshot();
@@ -257,14 +297,14 @@ final class _PagedReader {
     required this.start,
     required this.page,
     required this.read,
-    this.steps,
+    required this.hooks,
   });
 
   final Database _db;
   final PagedStart start;
   final int page;
   final SendPort read;
-  final void Function(PagedStep step)? steps;
+  final PagedHooks hooks;
 
   int _total() =>
       _db.select('SELECT total_changes()').single.values.single as int;
@@ -299,12 +339,13 @@ final class _PagedReader {
   /// begun and changed in between would be in the count, read, then
   /// rolled back unseen.
   R _quietly<R>(R Function() reading) {
+    final waited = Stopwatch();
     for (var races = 0; ;) {
       final before = _total();
       if (!_db.autocommit) {
         // A write (or a read apart) is open beside it: what it changed is
         // not yet the book's, and might never be.
-        _waitOpen();
+        _waitOpen(waited);
         continue;
       }
       final R found;
@@ -347,24 +388,34 @@ final class _PagedReader {
   }
 
   /// Waits a moment for a transaction open beside it to end: for as long
-  /// as it takes (a restore, the journal posted afresh), each one ends.
+  /// as it takes (a restore, the journal posted afresh), up to
+  /// [PagedHooks.openWaitMost] in all for one page, [waited] so far.
   /// Looked at again each millisecond, a flag read without SQL: the
-  /// moment between two writes apart is enough to read a page in.
-  static void _waitOpen() => sleep(const Duration(milliseconds: 1));
+  /// moment between two writes apart is enough to read a page in. Stops
+  /// as soon as the store says so (it closes), whatever is open (review
+  /// 153 R153-3).
+  void _waitOpen(Stopwatch waited) {
+    if (waited.elapsed > hooks.openWaitMost) {
+      throw StateError('A write stayed open beside the paged read.');
+    }
+    waited.start();
+    if (_stopped()) throw const _GivenUp();
+    sleep(const Duration(milliseconds: 1));
+    waited.stop();
+  }
 
-  /// Tells the triggers the read has gone past [to]: a change there is no
-  /// longer kept aside, nor counted against what it keeps (review 151
-  /// R151-2). Only ever lowers what is kept; should it be lost (rolled
-  /// back with a transaction open beside it) or fail, more is kept, as
-  /// before.
-  void _reach(int to) {
+  /// Whether the store said the read is to stop (it closes), or forgot
+  /// it. Should the look fail, not yet: looked at again in a moment, and
+  /// once the page is read ([_quietly]).
+  bool _stopped() {
     try {
-      _db.execute('UPDATE paged_read SET reached = ? WHERE read = ?', [
-        to,
-        start.read,
-      ]);
+      final state = _db.select(
+        'SELECT stopped FROM paged_read WHERE read = ?',
+        [start.read],
+      );
+      return state.isEmpty || state.single['stopped'] != 0;
     } on SqliteException {
-      // Kept aside as before: only memory, never the read itself.
+      return false;
     }
   }
 
@@ -398,17 +449,25 @@ final class _PagedReader {
       'WHERE s.read = ?2 AND s.seq = b.seq)) '
       '+ (SELECT count(*) FROM paged_before WHERE read = ?2) AS n';
 
+  /// Whether [_pages] was gone through.
+  bool _walked = false;
+
   Iterable<List<StoredRow>> _pages() sync* {
+    if (_walked) {
+      throw StateError('The pages of a paged read are gone through once.');
+    }
+    _walked = true;
     var after = 0;
     while (true) {
-      steps?.call(PagedStep.page);
+      hooks.steps?.call(PagedStep.page);
       final (rows, to, last) = _quietly(() => _page(after));
       if (last) {
         if (rows.isNotEmpty) yield rows;
         break;
       }
-      // Before the page goes: what is after it alone is kept from now.
-      _reach(to);
+      // Before the page goes: what is after it alone is kept from now,
+      // once the caller notes it (the worker writes nothing).
+      if (!_told) read.send(to);
       if (rows.isNotEmpty) yield rows;
       after = to;
     }
@@ -423,7 +482,7 @@ final class _PagedReader {
     final there = _db.select(pagedRowsQuery, [after, start.top, page]);
     final last = there.length < page;
     final to = last ? start.top : there.last['seq'] as int;
-    steps?.call(PagedStep.rows);
+    hooks.steps?.call(PagedStep.rows);
     final aside = {
       for (final r in _db.select(
         'SELECT seq, shelf, id, body FROM paged_before '
@@ -459,8 +518,8 @@ final class _PagedReader {
   /// Whether [read] was told.
   bool _told = false;
 
-  /// Says the store may be let go (once): the work after the last page
-  /// (photos) needs the store no more.
+  /// Says the store may be let go (once, `null`): the work after the
+  /// last page (photos) needs the store no more.
   void end() {
     if (_told) return;
     _told = true;

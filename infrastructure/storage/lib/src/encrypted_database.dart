@@ -155,14 +155,24 @@ final class RowWriter {
   /// stood: the same place in the order kept ([StoredRow.seq]), as when an
   /// entry goes to the trash and comes back. Put in place as new when
   /// [from] holds no such record.
+  ///
+  /// Whether [from] holds it is asked, never read off the connection's
+  /// count of rows the statement before changed (`sqlite3_changes()`):
+  /// that is one for the whole connection, and another thread using it
+  /// (a paged read, a worker) may have run a statement in between, so
+  /// the record was kept on neither shelf (review 153 R153-1).
   void move(String from, String to, String id, String body) {
     _requireOpen();
     _db.execute('DELETE FROM rows WHERE shelf = ? AND id = ?', [to, id]);
+    final there = _db.select('SELECT 1 FROM rows WHERE shelf = ? AND id = ?', [
+      from,
+      id,
+    ]);
+    if (there.isEmpty) return put(to, id, body);
     _db.execute(
       'UPDATE rows SET shelf = ?, body = ? WHERE shelf = ? AND id = ?',
       [to, body, from, id],
     );
-    if (_db.updatedRows == 0) put(to, id, body);
   }
 
   /// Makes [change].
@@ -796,6 +806,11 @@ final class EncryptedDatabase implements RowStore {
   /// only with nothing else using the connection ([_settlePaged]).
   final List<int> _pagedDone = [];
 
+  /// The place each paged read under way has read up to, as its worker
+  /// said, still to be noted ([reachPagedReads]): by this isolate, with
+  /// nothing else writing ([_settlePaged]), never by the worker.
+  final Map<int, int> _pagedReached = {};
+
   /// Whether the paged reads were told to stop ([_stopPaging]).
   bool _pagingStopped = false;
 
@@ -826,14 +841,26 @@ final class EncryptedDatabase implements RowStore {
   /// and changes anything in the middle of it, so a write rolled back
   /// (a restore that fails on a full disk) is never sealed (review 151
   /// R151-1). A record changed in a page already read is neither kept
-  /// aside nor counted against [aside] (R151-2). [steps]: tests only
-  /// ([PagedStep]).
+  /// aside nor counted against [aside] (R151-2). The worker only reads:
+  /// where it has read up to is noted here (review 153 R153-1).
+  ///
+  /// A statement that drops a table or an index (the journal posted
+  /// afresh) is refused while a page is being read
+  /// (SQLITE_LOCKED); [SqlPostingStore.begin] waits for the page
+  /// (review 153 R153-2).
   Future<T> readPaged<T>(
     Future<T> Function(PagedSnapshot snapshot) then, {
     int page = pagedReadPage,
     int tries = 3,
     int aside = pagedReadAside,
-    void Function(PagedStep step)? steps,
+  }) => _readPaged(then, page: page, tries: tries, aside: aside);
+
+  Future<T> _readPaged<T>(
+    Future<T> Function(PagedSnapshot snapshot) then, {
+    required int page,
+    required int tries,
+    required int aside,
+    PagedHooks hooks = const PagedHooks(),
   }) async {
     for (var attempt = 1; ; attempt++) {
       // Work apart writing now is waited for: it would change the book.
@@ -841,8 +868,8 @@ final class EncryptedDatabase implements RowStore {
         await idle;
       }
       _requireOpen();
-      // Nothing else uses the connection in this turn: no work apart,
-      // and a paged read's worker only reads.
+      // Nothing else writes in this turn: no work apart, and a paged
+      // read's worker only reads.
       _settlePaged();
       if (!_pagedReady) {
         _guarded(() => preparePagedReads(_db));
@@ -861,13 +888,20 @@ final class EncryptedDatabase implements RowStore {
         if (!reading) return;
         reading = false;
         _paging--;
+        _pagedReached.remove(start.read);
         _pagedDone.add(start.read);
         _settlePaged();
         if (_closeAfter && _paging == 0 && _apart == null) close();
       }
 
-      // The worker says when its last page is read, before the photos.
-      final read = RawReceivePort((_) => release());
+      // The worker says where each page reached, and when its last page
+      // is read, before the photos.
+      final read = RawReceivePort((Object? to) {
+        if (to is! int) return release();
+        if (!reading) return;
+        _pagedReached[start.read] = to;
+        _settlePaged();
+      });
       try {
         final tried = await _guardedApart(
           () => pagedApart(
@@ -876,7 +910,7 @@ final class EncryptedDatabase implements RowStore {
             start: start,
             page: page,
             then: then,
-            steps: steps,
+            hooks: hooks,
           ),
         );
         if (!tried.changed) return tried.value as T;
@@ -887,12 +921,22 @@ final class EncryptedDatabase implements RowStore {
     }
   }
 
-  /// Forgets the paged reads done, once nothing else uses the connection
+  /// Notes where the paged reads under way have read up to, and forgets
+  /// those done, once nothing else writes on the connection
   /// (no work apart: a statement here might otherwise fall into its
   /// transaction and be rolled back with it). Tried again next time
   /// should it fail: never in the way of the work it follows.
   void _settlePaged() {
-    if (_closed || _apart != null || _pagedDone.isEmpty) return;
+    if (_closed || _apart != null) return;
+    if (_pagedReached.isNotEmpty) {
+      try {
+        reachPagedReads(_db, _pagedReached);
+      } on SqliteException {
+        // Kept aside as before: only memory, never the read itself.
+      }
+      _pagedReached.clear();
+    }
+    if (_pagedDone.isEmpty) return;
     try {
       endPagedReads(_db, _pagedDone);
       _pagedDone.clear();
@@ -1087,6 +1131,23 @@ final class EncryptedDatabase implements RowStore {
   /// SQLITE_NOTADB: "file is not a database".
   static const _notADatabase = 26;
 }
+
+/// [EncryptedDatabase.readPaged] with [hooks] ([PagedHooks]): tests only,
+/// never exported (`storage.dart` hides it; review 153 R153-5).
+Future<T> readPagedWith<T>(
+  EncryptedDatabase store,
+  Future<T> Function(PagedSnapshot snapshot) then, {
+  int page = pagedReadPage,
+  int tries = 3,
+  int aside = pagedReadAside,
+  required PagedHooks hooks,
+}) => store._readPaged(
+  then,
+  page: page,
+  tries: tries,
+  aside: aside,
+  hooks: hooks,
+);
 
 /// How the work of posting afresh reads the records kept
 /// ([ApartStore.kept]): those on the shelves it names, in the order kept;
