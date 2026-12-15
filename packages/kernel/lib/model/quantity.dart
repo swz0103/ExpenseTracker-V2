@@ -1,3 +1,5 @@
+import 'package:core/money/rounded_divide.dart';
+
 /// How many parts of one unit (a share) a posting's quantity counts:
 /// 10^12, the app's own lot arithmetic's (packages/domain `unitsPerShare`;
 /// the postings package's tests hold the two the same). Exact, never
@@ -24,8 +26,5 @@ BigInt quantityOfUnits(int units) => BigInt.from(units) * quantityScale;
 bool keepable(BigInt quantity) => quantity.abs() <= maxQuantity;
 
 /// A [quantity] in whole units, rounded half away from zero.
-int wholeUnits(BigInt quantity) {
-  final twice = quantity.abs() * BigInt.two + quantityScale;
-  final whole = (twice ~/ (quantityScale * BigInt.two)).toInt();
-  return quantity.isNegative ? -whole : whole;
-}
+int wholeUnits(BigInt quantity) =>
+    roundedDivide(quantity, quantityScale).toInt();
