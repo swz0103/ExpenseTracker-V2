@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -240,6 +241,17 @@ void main() {
       reset.recoveryCode,
     );
     expect((await restore(fresh, using: opened)).count, source.count);
+  });
+
+  test('R138-2: the longest header a valid keyring makes is within '
+      'mostHeader, and the reach is the magic, the length and that', () {
+    // The longest keyring text Keyring.parse takes, all quotes: each is
+    // written into the header as two bytes, the most an ASCII one takes.
+    final keyring = '"' * (256 * 1024);
+    expect(() => Keyring.parse('$keyring "'), throwsA(isA<KeyringException>()));
+    final quoted = utf8.encode(jsonEncode({'keyring': keyring}));
+    expect(quoted.length + 1024, lessThan(LedgerBackup.mostHeader));
+    expect(LedgerBackup.headerReach, 8 + 4 + LedgerBackup.mostHeader);
   });
 
   test('the header is read from the start of a backup alone, within its '

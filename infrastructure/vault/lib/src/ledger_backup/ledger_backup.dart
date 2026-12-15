@@ -425,12 +425,21 @@ abstract final class LedgerBackup {
     }
   }
 
+  /// The longest a backup's header can be, 1 MiB: past the longest a
+  /// valid one is. Its keyring, [Keyring.encode]'s text, is at most 256 Ki
+  /// characters (`Keyring.parse` refuses a longer one), all ASCII, and
+  /// quoted into the header each becomes at most 2 bytes (`\"`); the
+  /// header's other fields are a few hundred. Android's background job
+  /// reads headers up to this too (`BackupPlan.MOST_HEADER`, held to it
+  /// by kotlin_mirrors_test), so neither side leaves a valid backup
+  /// unread (review 138 R138-2).
+  static const mostHeader = 1024 * 1024;
+
   /// How many leading bytes of a backup always hold its header: the
-  /// magic, the length and the header itself, whose keyring carries a
-  /// wrapped key per epoch (a few KiB). Enough for [headerOf] when only
-  /// the start of a file can be read, such as one in a folder on the
-  /// phone.
-  static const headerReach = 256 * 1024;
+  /// 8-byte magic, the 4-byte length and the header itself, at most
+  /// [mostHeader]. Enough for [headerOf] when only the start of a file
+  /// can be read, such as one in a folder on the phone.
+  static const headerReach = 8 + 4 + mostHeader;
 
   /// Reads the header from [leading], the first bytes of a backup (at
   /// most [headerReach] are needed), without any key. Throws

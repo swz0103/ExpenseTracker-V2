@@ -27,6 +27,7 @@ class BackupPlanTest {
         phonePrefix = "記帳本-abc123-",
         suffix = ".etbk",
         driveFolder = "記帳本備份",
+        readable = setOf(3, 4, 5),
     )
 
     @Test
@@ -280,8 +281,8 @@ class BackupPlanTest {
         val leading = leading(json)
         val length = leading.size - BackupPlan.HEAD_START
         assertEquals(length, BackupPlan.headerLength(leading.copyOf(BackupPlan.HEAD_START)))
-        assertEquals(42 to null, BackupPlan.markIn(leading))
-        assertNull(BackupPlan.markIn(leading.copyOf(leading.size - 1)))
+        assertEquals(42 to null, BackupPlan.markIn(leading, plan.readable))
+        assertNull(BackupPlan.markIn(leading.copyOf(leading.size - 1), plan.readable))
         assertNull(BackupPlan.headerLength("not a backup".toByteArray()))
         assertNull(BackupPlan.lineageIn(leading))
     }
@@ -292,11 +293,23 @@ class BackupPlanTest {
         // (3, 4, 5) and of its format.
         fun header(format: String, version: Int) =
             leading("{\"format\":\"$format\",\"version\":$version,\"backupId\":\"a~k1\",\"revision\":7}")
-        for (version in 3..5) assertEquals(7 to "k1", BackupPlan.markIn(header("ExpenseTracker-backup", version)))
-        assertNull(BackupPlan.markIn(header("ExpenseTracker-backup", 6)))
-        assertNull(BackupPlan.markIn(header("ExpenseTracker-backup", 2)))
-        assertNull(BackupPlan.markIn(header("Other-backup", 5)))
-        assertNull(BackupPlan.markIn(leading("{\"version\":5,\"revision\":7}")))
+        val readable = plan.readable
+        for (version in 3..5) assertEquals(7 to "k1", BackupPlan.markIn(header("ExpenseTracker-backup", version), readable))
+        assertNull(BackupPlan.markIn(header("ExpenseTracker-backup", 6), readable))
+        assertNull(BackupPlan.markIn(header("ExpenseTracker-backup", 2), readable))
+        assertNull(BackupPlan.markIn(header("Other-backup", 5), readable))
+        assertNull(BackupPlan.markIn(leading("{\"version\":5,\"revision\":7}"), readable))
+    }
+
+    @Test
+    fun theVersionsReadAreTheOnesHandedOver() {
+        // R138-2: an app that reads version 6 hands it over, and the copy
+        // it wrote reads back; a ready.json of v4 handed none, and its
+        // backup, of a version that app wrote, is read as then.
+        val six = leading("{\"format\":\"ExpenseTracker-backup\",\"version\":6,\"backupId\":\"a~k1\",\"revision\":7}")
+        assertEquals(7 to "k1", BackupPlan.markIn(six, setOf(3, 4, 5, 6)))
+        assertNull(BackupPlan.markIn(six, BackupPlan.V4_READABLE))
+        assertEquals(setOf(3, 4, 5), BackupPlan.V4_READABLE)
     }
 
     @Test
