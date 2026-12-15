@@ -596,6 +596,14 @@ An entry written long ago also moves every later one along the list, a
 copy that grows with the book: 1.5–2.7 ms at 100k on the host (`BENCH=1`
 prints it), not gated.
 
+Since review 148 (WP6-A) the month index is no longer sorted: each entry
+goes into a bucket by its day as written, and a month is read out from
+its last day to its first, each day backwards, the same order as the sort
+gave (`month_buckets_test` holds it to the old sort on random books). Its
+date is read once, not about twenty times. Afresh is 151–189 ms against
+259–287 ms before, the same host in the same run (load 5–7, 2026-12-15);
+the reads are gated by count in `entry_reads_gate_test.dart` (below).
+
 `records_page_gate_test.dart` opens 紀錄 at 360 dp on the demo book and on
 it with 100,000 entries more over three years (about 2,800 a month, as
 the page bench of review 10), and compares the widgets built again on
@@ -1054,3 +1062,18 @@ opening peaked at +153 MB heap and +252 MB RSS, but took longer. Building the re
 instead of the maps is the next step, not taken here. Each limit sits
 between the highest figure after and the lowest before. Going back to
 reading the store whole fails all four.
+
+## Review 148: entry reads per action (`entry_reads_gate_test.dart`)
+
+Not a timing gate: each read of an entry's date or amount is counted
+(`EntryReads`, only while asserts run), the same on every machine. The
+book is the demo book with 100,000 entries more over three years (100,448
+in all), as review 148's probe had it.
+
+| action | before | after | limit |
+|---|---|---|---|
+| the first 總覽 of a book just put together (WP6-A: the month index by day, the first day read from it) | 2,116,562 (21.07 an entry) | 104,981 (1.05 an entry) | 1.2 an entry |
+| 總覽 › 上個月 (WP6-C: a month's income, spending and dividends kept with the month's list, `MonthTallies.sumsOf`, the one source `ReportService` reads) | 25,192 (2,750 entries in the month, about nine passes) | 5,953 (the month's sums once, 2,744; the rest is 每日's day by day spending) | 2.5 an entry of the month |
+| 預算管理 › 選月份 (WP6-C: the whole budget and each month's budget read the same kept spending) | 101,724 | 25,077 (nine months summed once each) | 30,000 |
+| 更多 opened, the book shown first (WP6-B: `ReviewIndex` maps the book between frames after the first screen, 2,000 entries a step, `Ledger.prepareReview`) | 254,730 (200,896 of them mapping every entry) | 53,834 (its tags and balances; the 200,781 reads of mapping the book are paid between frames after 總覽) | 60,000 |
+| 更多 opened again after a category added and an account renamed (WP6-B: only an account's kind or currency, or a category name moving side, maps again, and only the entries naming it) | 200,899 | 3 | 100 |

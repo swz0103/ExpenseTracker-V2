@@ -3,6 +3,9 @@ import 'package:core/time/utc_days.dart' show monthStarts;
 import '../models/models.dart';
 import '../repositories/entry_repository.dart';
 
+/// A month's income (dividends included), spending and dividends.
+typedef MonthSums = ({int income, int expense, int dividends});
+
 /// What the reads over the whole book (the merchants, the tags, when each
 /// account was last used, the latest spending at each merchant) count,
 /// counted a month at a time and kept with each month's list: a save makes
@@ -36,6 +39,18 @@ final class MonthTallies {
     final kept = _kept[month];
     if (kept != null && kept.today == (planned ? today : null)) return kept;
     return _kept[month] = _Tally(month, planned ? today : null, _entries);
+  }
+
+  /// The income, spending and dividends of [year]/[month], of its entries
+  /// that count [today]: worked out in one pass and kept with the month's
+  /// list, the one source of a month's three sums the screens read
+  /// (review 148 R148-3). The same sums as the reports' tally of the month.
+  MonthSums sumsOf(int year, int month, DateTime today) {
+    // Exception to as-of-today: the tally takes its entries through
+    // countsOn.
+    final list = _entries.inMonth(year, month);
+    if (list.isEmpty) return (income: 0, expense: 0, dividends: 0);
+    return _tallyOf(list, today).sums;
   }
 
   /// The entries that count [today] from [since] on, each with its place
@@ -247,6 +262,20 @@ final class _Tally {
     final day? => countsOn(e.date, day),
     null => true,
   };
+
+  /// The month's income, spending and dividends, of the entries counted.
+  late final MonthSums sums = () {
+    var income = 0;
+    var expense = 0;
+    var dividends = 0;
+    for (final e in _month) {
+      if (!_counts(e)) continue;
+      income += e.earning;
+      expense += e.spending;
+      dividends += e.dividendNet;
+    }
+    return (income: income, expense: expense, dividends: dividends);
+  }();
 
   /// Where each entry stands in the order written, in the month's order.
   late final List<int> _places = [

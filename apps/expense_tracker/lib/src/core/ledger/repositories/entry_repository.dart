@@ -8,6 +8,7 @@ import '../models/models.dart';
 import 'entry_change_log.dart';
 import 'entry_lists.dart';
 import 'entry_reader.dart';
+import 'month_buckets.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
@@ -224,7 +225,10 @@ final class EntryRepository implements EntryReader {
       _groups != null ||
       _holdings != null;
 
-  static int _monthOf(Entry e) => monthIndex(e.date.year, e.date.month);
+  static int _monthOf(Entry e) {
+    final date = e.date;
+    return monthIndex(date.year, date.month);
+  }
 
   /// The accounts [e] is paid from or into, each once.
   static Iterable<String> _accountsOf(Entry e) sync* {
@@ -719,12 +723,20 @@ final class EntryRepository implements EntryReader {
     ]..sort((a, b) => seqs[a]!.compareTo(seqs[b]!));
   }
 
+  /// The earliest of each month's oldest: read from the month index the
+  /// first screen works out anyway, not every entry (review 148).
   @override
   DateTime? get firstDate {
     if (!_firstKnown) {
-      _first = _items.isEmpty
-          ? null
-          : _items.map((e) => e.date).reduce((a, b) => a.isBefore(b) ? a : b);
+      final months = _monthLists;
+      DateTime? first;
+      for (final month in months.keys) {
+        if (months[month] case [..., final oldest]) {
+          final day = oldest.date;
+          if (first == null || day.isBefore(first)) first = day;
+        }
+      }
+      _first = first;
       _firstKnown = true;
     }
     return _first;
@@ -749,18 +761,6 @@ final class EntryRepository implements EntryReader {
   /// Every month's entries in [inMonth] order, worked out from the list.
   EntryLists<int> _indexMonths() {
     _order();
-    final groups = <int, List<(int, Entry)>>{};
-    for (final (i, e) in _items.indexed) {
-      (groups[_monthOf(e)] ??= []).add((i, e));
-    }
-    final months = <int, List<Entry>>{};
-    for (final MapEntry(key: month, value: found) in groups.entries) {
-      found.sort((a, b) {
-        final byDate = b.$2.date.compareTo(a.$2.date);
-        return byDate != 0 ? byDate : b.$1.compareTo(a.$1);
-      });
-      months[month] = List.unmodifiable([for (final (_, e) in found) e]);
-    }
-    return EntryLists(months, _newerThan);
+    return EntryLists(monthsNewestFirst(_items), _newerThan);
   }
 }

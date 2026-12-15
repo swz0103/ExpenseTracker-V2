@@ -23,14 +23,14 @@
 3. **Service 只讀。** 快取由 `QueryCache` 管：查詢執行時記下它讀了哪些 Repository，那些 Repository 變動就自動作廢，不再手寫 `on:`。
 4. **變動主題與 Repository 一對一**：`Topic` 的每個值對應一個 Repository，畫面用 `watch` 訂閱的粒度不變。
 5. **一個檔案一個類別，不用 `part`。** 各 Repository 放在 `repositories/`，彼此只透過建構子注入的介面溝通。
-6. **`Ledger` 只剩接線**：組合 Repository、Service 與 Commands、通知畫面、持有 `WriteQueue`。除了 Reader、Service 與 Commands，直接留在 `Ledger` 的成員不超過 24 個，其餘一律經由它們，例如 `ledger.accounts.byId(id)`、`ledger.balanceService.balance(id)`、`ledger.entryCommands.add(entry)`。
+6. **`Ledger` 只剩接線**：組合 Repository、Service 與 Commands、通知畫面、持有 `WriteQueue`。除了 Reader、Service 與 Commands，直接留在 `Ledger` 的成員不超過 25 個，其餘一律經由它們，例如 `ledger.accounts.byId(id)`、`ledger.balanceService.balance(id)`、`ledger.entryCommands.add(entry)`。
 
    原本寫 15 個，是拆分前的估計；拆完實際是 24 個，而且沒有測試守住（評審 144 R144-7）。逐一檢查後，這 24 個都屬於接線本身，搬到某個 Repository 反而要讓它知道不屬於它的狀態（時鐘、寫入佇列、通知），所以上限改成實況，並由 `test/rules/ledger_members_test.dart` 逐一列名計數：新增一個直接成員要同時改這裡和那份清單，或者放進它所屬的 Reader、Service、Commands。
    - 帳本的生命週期：`dispose`、`resetTo`、`checkDay`、`settled`、`keptAll`、`dataSource`。
    - 變動通知與查詢快取：`revision`、`revisionOf`、`watch`、`notifyListeners`、`remember`。
    - 第 7 點的共同語彙：`today`、`newId`、`account`、`category`、`holding`、`loanOf`。
    - 各畫面共用、沒有 Repository 擁有的狀態：`problem`、`amounts`、`billing`、`transferDrafts`。
-   - 要用到時鐘或待檢查索引的讀取：`trashDaysLeft`、`recordsNeedingReview`、`recordsMovedAside`。
+   - 要用到時鐘或待檢查索引的讀取：`trashDaysLeft`、`recordsNeedingReview`、`recordsMovedAside`，以及在第一個畫面之後分段先建好待檢查索引的 `prepareReview`（評審 148 R148-2：索引是 `Ledger` 私有的，交給任何 Service 都要讓它知道寫入通知；第 25 個）。
 7. **保留的外觀**：`today`、`newId`、`account(id)`、`category(name)`、`holding(code)` 呼叫了上百處，且是整個 App 的共同語彙，留在 `Ledger`。
 
 ## 依賴方向
