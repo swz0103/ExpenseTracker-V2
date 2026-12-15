@@ -21,7 +21,6 @@ import 'package:design/words/words.dart';
 
 import 'package:design/words/done_messages.dart';
 
-import 'package:design/display/amount.dart';
 
 import 'budgets_page.dart' show budgetMonthOf;
 
@@ -231,10 +230,10 @@ class _BudgetEditorState extends State<_BudgetEditor> {
           ),
         ),
         widget.book.looks.amountTap(
-          label: BudgetWords.monthlyLimitIs('$_limit'),
+          label: BudgetWords.monthlyLimit,
           onTap: _calculate,
-          unit: currencyLabel(homeCode),
-          figure: groupDigits(_limit),
+          minor: _limit,
+          currency: homeCode,
         ),
       ],
     );
