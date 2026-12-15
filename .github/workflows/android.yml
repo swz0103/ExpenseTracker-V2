@@ -145,7 +145,7 @@ jobs:
           # 設定 › 關於 shows which build this is.
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
           # Phones in use are 64-bit ARM: one architecture keeps the download
-          # near 28 MB instead of 78 MB. Symbols stay out of the APK.
+          # near 31 MB instead of 78 MB. Symbols stay out of the APK.
           # The sideload flavor is the one published here (it updates
           # itself); `play` is built by its own job below. A release build
           # without the release key fails unless asked for: this one is
@@ -162,6 +162,10 @@ jobs:
           # it for main.
           cp build/app/outputs/flutter-apk/app-sideload-release.apk \
             "$RUNNER_TEMP/ExpenseTracker.apk"
+          # The download's size, in the run's summary (SEC-10): docs/android.md
+          # states it, and a jump shows here first.
+          size=$(stat -c %s "$RUNNER_TEMP/ExpenseTracker.apk")
+          echo "APK: $size bytes ($(( size / 1048576 )) MiB)" | tee -a "$GITHUB_STEP_SUMMARY"
           # The sideload build must still be able to install its updates.
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           if ! "$aapt2" dump permissions "$RUNNER_TEMP/ExpenseTracker.apk" |
