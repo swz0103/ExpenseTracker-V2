@@ -204,6 +204,28 @@ void main() {
     expect(String.fromCharCodes(header), isNot('SQLite format 3'));
   });
 
+  test('frozen for a copy, a store refuses writes of records and is read '
+      'as before; thawed, it takes them again (review 147 MED-2)', () async {
+    final store = open();
+    store.write((w) => w.put('entry', 'a', '{}'));
+    store.freeze();
+    expect(store.frozen, isTrue);
+    expect(
+      () => store.write((w) => w.put('entry', 'b', '{}')),
+      throwsStateError,
+    );
+    await expectLater(
+      store.writeApart([const RowChange.put('entry', 'c', '{}')]),
+      throwsStateError,
+    );
+    expect([for (final r in store.rows()) r.id], ['a']);
+    expect(store.revision, 1);
+    store.thaw();
+    store.write((w) => w.put('entry', 'b', '{}'));
+    expect([for (final r in store.rows()) r.id], ['a', 'b']);
+    store.close();
+  });
+
   test('the first write kept is told once (D102)', () async {
     var told = 0;
     final store = EncryptedDatabase.open(file, key, written: () => told++);
