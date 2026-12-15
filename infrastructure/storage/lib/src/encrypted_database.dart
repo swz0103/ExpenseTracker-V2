@@ -549,6 +549,7 @@ final class EncryptedDatabase implements RowStore {
   /// such as fetched prices, leaves it, so a backup is not taken for it.
   void write(void Function(RowWriter writer) changes, {bool counts = true}) {
     _requireOpen();
+    _requireUnfrozen();
     _guarded(() => _transaction(_db, changes, counts: counts));
     _noteWritten();
   }
@@ -604,6 +605,24 @@ final class EncryptedDatabase implements RowStore {
     }
   }
 
+  /// Whether its records are being copied elsewhere ([freeze]).
+  bool get frozen => _frozen;
+  bool _frozen = false;
+
+  /// The records were read to be copied into another file (a reset of
+  /// the keys, `LedgerVault.resetKeys`): until [thaw], or [close], a
+  /// write of records ([write], [writeApart], [writingApart]) throws a
+  /// [StateError] here rather than land where the copy no longer looks,
+  /// and be lost without a word (review 147 MED-2). Reads go on.
+  void freeze() => _frozen = true;
+
+  /// The copy [freeze] was for did not go in: writes are taken again.
+  void thaw() => _frozen = false;
+
+  void _requireUnfrozen() {
+    if (_frozen) throw StateError('Store is frozen while it is copied.');
+  }
+
   /// Whether the file can still be read and written: not [close]d, nor
   /// to be closed once a write apart is done.
   bool get isOpen => !_closed && !_closeAfter;
@@ -625,6 +644,7 @@ final class EncryptedDatabase implements RowStore {
   /// version's steps: `written` ([EncryptedDatabase.open]) is told once
   /// it is done, as after [write].
   Future<T> writingApart<T>(Future<T> Function(ApartStore store) work) async {
+    _requireUnfrozen();
     final done = await workApart(work);
     _noteWritten();
     return done;
