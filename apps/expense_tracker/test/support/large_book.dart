@@ -33,7 +33,9 @@ Ledger largeLedger() => withLarge(demoLedger());
 /// - a spending whose note is a web address that ends in an order
 ///   number ([orderNote]), as a card statement's import has, so a
 ///   record's title is laid out with a figure inside a long token
-///   (review 140, R140-1);
+///   (review 140, R140-1); and the same note again today, so 總覽's
+///   card of today's records lays out a title on many lines with large
+///   text (review 140);
 /// - holdings of tens of millions, their day's moves of six and seven
 ///   digits up and down ([_largeMoves]), so 總覽's 投資行情 lays out
 ///   ▼ 1,235,000 in its column (review 143 MED-2).
@@ -91,15 +93,16 @@ Ledger withLarge(Ledger ledger) {
           name,
         ),
     ],
-    // Last, so the entries above keep their accounts; two days back, in
-    // 紀錄's list near its top, not among today's cards on 總覽.
-    entry(
-      DateTime.utc(today.year, today.month, today.day - 2),
-      EntryType.expense,
-      1250,
-      spend.first,
-      note: orderNote,
-    ),
+    // Last, so the entries above keep their accounts: two days back, in
+    // 紀錄's list near its top, and today, among 總覽's cards of the day.
+    for (final back in [2, 0])
+      entry(
+        DateTime.utc(today.year, today.month, today.day - back),
+        EntryType.expense,
+        1250,
+        spend.first,
+        note: orderNote,
+      ),
   ]);
   _largeMoves(ledger);
   return ledger;

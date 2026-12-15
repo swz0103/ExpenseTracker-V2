@@ -53,16 +53,14 @@ class PlanSection extends StatelessWidget {
         final (budgetSum, budget) = _budgetTile();
         final (dueFigure, due) = _dueTile();
         // One under the other when a figure would be shrunk by more than
-        // a tenth beside the other, as a large book's eight digits on a
-        // small phone with large text, rather than below six tenths of
-        // its size (review 132). Only with the text larger than standard:
-        // at 100% the two fit side by side, and 總覽, built again on every
-        // change, measures nothing (test/perf/rebuild_gate_test).
+        // a tenth beside the other, as a large book's nine digits on a
+        // small phone, at 100% too, rather than shrunk towards six tenths
+        // of its size (review 132). Asked at every text size, as every
+        // [FigureFit] is: 總覽, built again on every change, measures each
+        // figure once ([wordsWidth] keeps it; review 140, R140-7).
         return CardRow(
           [budget, due],
-          fit: textGrowth(context) > 1
-              ? FigureFit([budgetSum, dueFigure], _figureStyle, across: _across)
-              : null,
+          fit: FigureFit([budgetSum, dueFigure], _figureStyle, across: _across),
         );
       },
     );

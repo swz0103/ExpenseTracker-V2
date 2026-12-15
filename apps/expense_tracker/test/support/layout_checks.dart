@@ -239,7 +239,7 @@ List<(String, String)> overlapping(
     // words down: what is drawn, not what was laid out.
     final drawn = MatrixUtils.transformRect(box.getTransformTo(null), rect);
     // Shrunk to fit below six tenths of its size, words cannot be read.
-    if (drawn.height < rect.height * 0.6) {
+    if (drawn.height < rect.height * FigureScale.least) {
       small.add(words);
     }
     // Only what is seen: cut by every clip above it, such as a row that

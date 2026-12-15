@@ -140,7 +140,7 @@ class _BothWays extends StatelessWidget {
         // Both figures in full on a line of the same height, so the two
         // halves stay level even when one shrinks to fit.
         SizedBox(
-          height: TextSize.figure * 1.4,
+          height: TextSize.figure * FigureScale.figureLine,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,

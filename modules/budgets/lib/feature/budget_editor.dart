@@ -233,10 +233,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         widget.book.looks.amountTap(
           label: BudgetWords.monthlyLimitIs('$_limit'),
           onTap: _calculate,
-          child: AmountFigure(
-            unit: currencyLabel(homeCode),
-            figure: groupDigits(_limit),
-          ),
+          unit: currencyLabel(homeCode),
+          figure: groupDigits(_limit),
         ),
       ],
     );
