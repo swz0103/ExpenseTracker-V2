@@ -173,18 +173,22 @@ void main() {
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['更多', '標籤與商家']);
     save(ledger);
-    final tagged = ledger.entries
-        .inMonth(today.year, today.month)
-        .where((e) => e.tags.isNotEmpty)
-        .length;
+    final month = ledger.entries.inMonth(today.year, today.month);
+    final tagged = month.where((e) => e.tags.isNotEmpty).length;
     await show(tester, 360, 1, height: 800, book: ledger);
     final after = await reads(
-      '標籤 after a save ($tagged tagged entries this month)',
+      '標籤 after a save ($tagged tagged of ${month.length} entries this '
+      'month)',
       () => go(tester, ['更多', '標籤與商家']),
     );
     // Before review 152 (R152-3): 58,352, the latest tag's every entry
-    // summed again for its card.
-    expect(after, lessThanOrEqualTo(tagged * _tagsAfterSave + 500));
+    // summed again for its card. The page's merchant card sums this
+    // month's spending again too, a read an entry: the month's entries
+    // are in the limit, so it holds late in a month as well.
+    expect(
+      after,
+      lessThanOrEqualTo(tagged * _tagsAfterSave + month.length + 500),
+    );
   });
 }
 
@@ -218,5 +222,6 @@ const _moreAgain = 100;
 const _composeAfterSave = 2;
 
 /// The most reads 標籤 may take after a save, a tagged entry of this
-/// month (and 500 more): the tag's card summed again for this month.
+/// month (and one an entry of the month, and 500 more): the tag's card
+/// summed again for this month, and the merchant card's month.
 const _tagsAfterSave = 4;
