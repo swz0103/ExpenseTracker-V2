@@ -54,6 +54,12 @@ abstract interface class BackupManager {
   /// or they cannot be (review 137 #5).
   Future<({int count, int bytes})?> ownBackups();
 
+  /// Told once a backup the app keeps on the phone was written and those
+  /// it no longer keeps let go (the weekly one, made as a book is opened
+  /// or unlocked again), so what shows [ownBackups] counts again (review
+  /// 142 LOW-7).
+  Listenable get ownBackupsChanged;
+
   /// False for a ledger that opens without a password.
   bool get hasPassword;
 
@@ -150,5 +156,11 @@ BackupManager? filesOf(BackupManager? manager) =>
 /// A [BackupManager.keysChanged]: told by its manager once a change of
 /// the keys is done.
 final class KeysChanged extends ChangeNotifier {
+  void changed() => notifyListeners();
+}
+
+/// A [BackupManager.ownBackupsChanged]: told by its manager once its own
+/// backups changed.
+final class BackupsChanged extends ChangeNotifier {
   void changed() => notifyListeners();
 }

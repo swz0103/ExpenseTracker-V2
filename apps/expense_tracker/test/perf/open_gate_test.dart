@@ -164,14 +164,18 @@ void main() {
     // is printed for both.
     Future<(int, int)> openCompared() async {
       final watch = Stopwatch()..start();
+      var compares = 0;
       final source = SqlLedgerDataSource(
         store,
         clock: FixedClock(UtcInstant(today)),
         keepsJournal: true,
-      )..journal.compared.build = 1;
+      );
+      source.journal.compared
+        ..build = 1
+        ..onWhole = () => compares++;
       await source.load();
       await source.journal.settled;
-      return (source.journal.compared.count, watch.elapsedMilliseconds);
+      return (compares, watch.elapsedMilliseconds);
     }
 
     final (compared, comparedMs) = await openCompared();

@@ -122,6 +122,24 @@ void main() {
   });
 
   group('stamps', () {
+    test('review 140 R140-8: a stamp is not kept on its own (the entry\'s '
+        'write keeps the count); a look is', () {
+      var now = look(_day);
+      final kept = <Duration>[];
+      final clock = TrashClock(
+        id: 7,
+        look: () => now,
+        keep: (c) => kept.add(c.elapsed),
+      )..observe();
+      expect(kept, [Duration.zero]);
+      now = look(_day * 2);
+      expect(clock.stamp(), (clock: 7, at: _day));
+      expect(kept, [Duration.zero]);
+      now = look(_day * 3);
+      clock.observe();
+      expect(kept, [Duration.zero, _day * 2]);
+    });
+
     test('an entry goes once 30 days were counted after its stamp; the '
         'days left rounded up', () {
       var now = look(Duration.zero);
@@ -228,6 +246,34 @@ void main() {
   });
 
   group('kept with the book', _keptWithTheBook);
+
+  test('review 142: the phone\'s clock looks at the uptime through one hook, '
+      'still until the app gives the phone\'s', () async {
+    final look = trashLookOf(const SystemClock());
+    expect((look().boot, look().up, look().told), (0, Duration.zero, false));
+    var refreshed = 0;
+    TrashUptime.phone = _Phone(() => refreshed++);
+    addTearDown(() => TrashUptime.phone = PhoneUptime.still);
+    await TrashUptime.phone.refresh();
+    expect(refreshed, 1);
+    expect(
+      (look().boot, look().up, look().told),
+      (bootNumber('boot-3'), _day, true),
+    );
+  });
+}
+
+final class _Phone implements PhoneUptime {
+  _Phone(this._refreshed);
+
+  final void Function() _refreshed;
+
+  @override
+  Future<void> refresh() async => _refreshed();
+
+  @override
+  ({String boot, Duration up, bool told}) now() =>
+      (boot: 'boot-3', up: _day, told: true);
 }
 
 void _keptWithTheBook() {
@@ -248,8 +294,8 @@ void _keptWithTheBook() {
       SqlLedgerDataSource(store, clock: FixedClock(UtcInstant(wall)));
 
   setUp(() {
-    TrashUptime.phone = () => (wall: wall, boot: boot, up: up, told: true);
-    addTearDown(() => TrashUptime.phone = null);
+    TrashUptime.look = () => (wall: wall, boot: boot, up: up, told: true);
+    addTearDown(() => TrashUptime.look = null);
     directory = Directory.systemTemp.createTempSync('trash-count-');
     store = EncryptedDatabase.open(File('${directory.path}/l.db'), key);
     (wall, boot, up) = (start, 1, _day);
@@ -284,10 +330,8 @@ void _keptWithTheBook() {
       final id = await deleteOne(ledger);
       final row = jsonDecode(store.row('trash', id)!.body) as Map;
       expect(row['clock'], store.meta(trashClockKey));
-      expect(
-        store.meta(trashElapsedKey),
-        greaterThanOrEqualTo(row['at'] as int),
-      );
+      // Kept in the entry's own write, as stamped (COR-03, R140-8).
+      expect(store.meta(trashElapsedKey), row['at']);
       expect(ledger.trashDaysLeft(ledger.trash.all.single), 30);
     },
   );

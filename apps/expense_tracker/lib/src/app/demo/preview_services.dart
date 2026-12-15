@@ -96,6 +96,10 @@ final class DemoBackupManager implements KeepsNoFiles {
   @override
   Future<({int count, int bytes})?> ownBackups() async => null;
 
+  /// None made in the preview: never told.
+  @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
+
   @override
   bool get passwordBelowRule => false;
 

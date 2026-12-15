@@ -37,6 +37,9 @@ final class _Keys implements BackupManager {
   var counted = 0;
 
   @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
+
+  @override
   Future<({int count, int bytes})?> ownBackups() async {
     counted++;
     return own;
@@ -248,19 +251,25 @@ void main() {
       expect(find.textContaining('App 自己在手機上留了'), findsNothing);
     });
 
-    testWidgets('review 139 LOW-5: counted again as the app comes back to '
-        'the front (its own backup is made as it is left), not each time '
-        'the section is drawn anew', (tester) async {
+    testWidgets('review 139 LOW-5, 142 LOW-7: counted again once the '
+        'manager tells its backups changed, even after the app came back '
+        'to the front; not each time the section is drawn anew, nor on '
+        'coming back alone', (tester) async {
       keys.own = (count: 2, bytes: 1024 * 1024);
       await open(tester);
       expect(keys.counted, 1);
       // Drawn anew, nothing made: not counted again.
       await open(tester);
       expect(keys.counted, 1);
-      // Left, its backup made meanwhile, and back.
-      keys.own = (count: 3, bytes: 2 * 1024 * 1024);
+      // Back to the front while the weekly backup is still written: the
+      // count then would be the old one, and is not taken.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(keys.counted, 1);
+      // The backup written: counted again.
+      keys.own = (count: 3, bytes: 2 * 1024 * 1024);
+      keys.ownBackupsChanged.changed();
       await tester.pump();
       await tester.pump();
       expect(keys.counted, 2);

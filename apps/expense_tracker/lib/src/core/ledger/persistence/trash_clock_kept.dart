@@ -114,38 +114,59 @@ int bootNumber(String boot) {
   return n;
 }
 
-/// Where [keptTrashClock] reads the phone's uptime (review 134 #1): how
-/// long since the start of the phone named `boot`, sleep included, and
-/// whether the phone told it (`told`) or the app's run stood in. The
-/// composition root gives the phone's (`AppUptime`), [refresh]ed as a
-/// book opens. With none ([now] null: a test of something else), no
-/// time passes by it, and nothing is let go.
-abstract final class TrashUptime {
+/// The phone's uptime as the trash reads it (review 134 #1): how long
+/// since the start of the phone named `boot`, sleep included, and whether
+/// the phone told it (`told`) or the app's run stood in.
+abstract interface class PhoneUptime {
   /// Reads the phone's uptime again, for [now] to go from.
-  static Future<void> Function()? refresh;
+  Future<void> refresh();
 
   /// The uptime now.
-  static ({String boot, Duration up, bool told}) Function()? now;
+  ({String boot, Duration up, bool told}) now();
+
+  /// One that never moves: no time passes by it.
+  static const PhoneUptime still = _Still();
+}
+
+final class _Still implements PhoneUptime {
+  const _Still();
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  ({String boot, Duration up, bool told}) now() =>
+      (boot: '', up: Duration.zero, told: false);
+}
+
+/// Where [keptTrashClock] reads the phone's uptime: one hook ([phone],
+/// review 142), the phone's (`AppUptime`) given at the composition root,
+/// [PhoneUptime.refresh]ed as a book opens. Until then (a test of
+/// something else), [PhoneUptime.still]: no time passes by it, and
+/// nothing is let go.
+abstract final class TrashUptime {
+  /// The phone's uptime.
+  static PhoneUptime phone = PhoneUptime.still;
 
   /// A test's phone: how a book's count looks at the time, over its
   /// clock's ([trashLookOf]); null for the clock's.
   @visibleForTesting
-  static TrashLook Function()? phone;
+  static TrashLook Function()? look;
 }
 
 /// How [keptTrashClock] looks at the time by [clock]: the phone's uptime
-/// ([TrashUptime]) when [clock] is the phone's; when it is one standing
-/// in for it (a test's, moved only when told), its own time as the
-/// uptime too, one start of the phone throughout.
+/// ([TrashUptime.phone]) when [clock] is the phone's; when it is one
+/// standing in for it (a test's, moved only when told), its own time as
+/// the uptime too, one start of the phone throughout.
 TrashLook Function() trashLookOf(Clock clock) {
   if (clock is SystemClock) {
     return () {
-      final now = TrashUptime.now?.call();
+      final (:boot, :up, :told) = TrashUptime.phone.now();
       return (
         wall: clock.now().value.toUtc(),
-        boot: now == null ? 0 : bootNumber(now.boot),
-        up: now?.up ?? Duration.zero,
-        told: now?.told ?? false,
+        boot: bootNumber(boot),
+        up: up,
+        told: told,
       );
     };
   }
@@ -160,7 +181,7 @@ TrashLook Function() trashLookOf(Clock clock) {
 /// looked at now, which keeps itself there as it moves on, through
 /// [whenQuiet] (no write meanwhile on a worker), as it stands when
 /// written: never one it stood at before. The phone's uptime is read
-/// again first ([TrashUptime.refresh]).
+/// again first ([PhoneUptime.refresh]).
 ///
 /// [going], the count already going for this book, goes on when it is
 /// the one [store] keeps: read again after a change was refused, the book
@@ -174,7 +195,7 @@ Future<TrashClock> keptTrashClock(
   required TrashLook Function() look,
   TrashClock? going,
 }) async {
-  await TrashUptime.refresh?.call();
+  await TrashUptime.phone.refresh();
   void keep(TrashClock c) => unawaited(
     whenQuiet(() => store.write((w) => writeTrashClock(w, c), counts: false))
         .catchError((Object error, StackTrace stack) {
@@ -210,7 +231,7 @@ final class BookTrashCount {
     final count = _clock = await keptTrashClock(
       _store,
       _whenQuiet,
-      look: TrashUptime.phone ?? trashLookOf(_time),
+      look: TrashUptime.look ?? trashLookOf(_time),
       going: _clock,
     );
     return count.cut;
