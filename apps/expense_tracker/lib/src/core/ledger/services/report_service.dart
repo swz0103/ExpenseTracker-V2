@@ -42,14 +42,16 @@ final class ReportService {
 
   /// Income of a month, dividends included.
   int income(int year, int month) =>
-      _inMonth(year, month).fold(0, (total, e) => total + e.earning);
+      _tallies.sumsOf(year, month, _today()).income;
 
   /// Spending of a month, less refunds, with transfer fees; with
   /// [account], only what was spent from it, as its card says (D20):
   /// transfers out, card payments and money lent are not spending.
-  int expense(int year, int month, {String? account}) => _inMonth(year, month)
-      .where((e) => account == null || e.account == account)
-      .fold(0, (total, e) => total + e.spending);
+  int expense(int year, int month, {String? account}) => account == null
+      ? _tallies.sumsOf(year, month, _today()).expense
+      : _inMonth(year, month)
+            .where((e) => e.account == account)
+            .fold(0, (total, e) => total + e.spending);
 
   /// What [entries] earned and spent, of those that count today
   /// ([countedOn]): the sums of a list as shown, where a 預定 entry is
@@ -64,8 +66,9 @@ final class ReportService {
     return (income: income, expense: expense);
   }
 
+  /// Dividends of a month, after the premium withheld.
   int dividends(int year, int month) =>
-      _inMonth(year, month).fold(0, (sum, e) => sum + e.dividendNet);
+      _tallies.sumsOf(year, month, _today()).dividends;
 
   /// What [day] spent, of its entries that count today ([countedOn]); with
   /// [asOf], those that count on that day instead: what the book will
