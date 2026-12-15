@@ -43,10 +43,12 @@ void main() {
     expect(build, contains(r'--dart-define=APP_BUILD="$BUILD"'));
     expect(build, contains(r'echo "$BUILD" > "$RUNNER_TEMP/build.txt"'));
     final play = step('play', 'Build the App Bundle')['run'] as String;
-    expect(
-      play,
-      contains(r'--build-number=$((BUILD_BASE + GITHUB_RUN_NUMBER))'),
-    );
+    // The bundle tells the app its build as the APK does (review 142
+    // LOW-3): without it, the build is 0.
+    expect(play, contains(r'build=$((BUILD_BASE + GITHUB_RUN_NUMBER))'));
+    expect(play, contains(r'--build-number="$build"'));
+    expect(play, contains(r'--dart-define=APP_BUILD="$build"'));
+    expect(play, contains(r'--dart-define=APP_VERSION="$version"'));
     final sign = step('sign', 'Sign with the release key')['run'] as String;
     expect(sign, contains(r'build="$(cat "$RUNNER_TEMP/apk/build.txt")"'));
     expect(sign, contains(r'--argjson build "$build"'));
