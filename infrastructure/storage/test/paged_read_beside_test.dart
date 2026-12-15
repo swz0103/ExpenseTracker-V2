@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:kernel/kernel.dart' show FreshPostingStore;
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import 'package:storage/src/encrypted_database.dart' show readPagedWith;
-import 'package:storage/src/paged_read.dart' show PagedHooks;
+import 'package:storage/src/paged_read.dart'
+    show PagedHooks, PagedStep, pagedSelect;
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
@@ -138,19 +141,118 @@ void main() {
     store.close();
   });
 
+  test('records changed by work apart in pages already read are neither '
+      'kept aside nor counted: the read is made once, of the book as it '
+      'started (review 154 R154-1)', () async {
+    final store = withRows(3000);
+    final told = ReceivePort();
+    final apart = File('${dir.path}/apart');
+    final past = File('${dir.path}/past');
+    final worked = File('${dir.path}/worked');
+    var attempts = 0;
+    Future<void>? work;
+    told.listen((message) {
+      if (message == 'attempt') {
+        attempts++;
+        // Work apart starts while the read goes on, and waits for it to
+        // have read past the records it changes.
+        work ??= store.workApart(_touchReadWhen(past.path));
+        apart.createSync();
+      }
+    });
+    final read = await store.readPaged(
+      _slowly(told.sendPort, apart.path, past.path, worked.path),
+      page: 100,
+      tries: 2,
+      aside: 50,
+    );
+    told.close();
+    // The read went on as the work wrote, and was not made again after.
+    expect(attempts, 1);
+    expect(read, 'rows 3000, as they started 3000');
+    await work;
+    store.close();
+  });
+
+  test('a paged read with nothing written beside it reads every page once '
+      '(review 154 R154-2)', () async {
+    for (final (rows, page) in [(30000, 1000), (3000, 10)]) {
+      final store = withRows(rows);
+      final steps = ReceivePort();
+      final seen = <String, int>{};
+      steps.listen(
+        (step) => seen.update('$step', (n) => n + 1, ifAbsent: () => 1),
+      );
+      final send = steps.sendPort;
+      expect(
+        await readPagedWith(
+          store,
+          _count,
+          page: page,
+          hooks: PagedHooks(steps: (step) => send.send(step.name)),
+        ),
+        rows,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      steps.close();
+      // Each page about to be read, then read: never twice.
+      expect(seen['page'], rows ~/ page + 1);
+      expect(seen['rows'], seen['page'], reason: 'page $page: $seen');
+      store.close();
+    }
+  });
+
+  test('a rollback that stops the look at whether the read was lost '
+      '(SQLITE_ABORT_ROLLBACK) has the page read again, never fails the '
+      'read (review 154 R154-3)', () async {
+    final store = withRows(30);
+    expect(
+      await readPagedWith(
+        store,
+        _count,
+        page: 10,
+        tries: 1,
+        hooks: const PagedHooks(steps: _abortStateOnce),
+      ),
+      30,
+    );
+    store.close();
+  });
+
   group('the connection is shared by threads (review 153 R153-1)', () {
     final lib = Directory('lib');
     String source(String name) => File('${lib.path}/$name').readAsStringSync();
 
-    test('nothing reads what the connection says of the statement before '
-        '(changes(), the row last put): another thread may have run one '
-        'since', () {
+    test('nothing in any package reads what the connection says of the '
+        'statement before (changes(), the row last put): another thread '
+        'may have run one since (review 154 R154-4)', () {
       final reads = RegExp(
         r'updatedRows|lastInsertRowId|(?<!total_)changes\(\)|'
         r'last_insert_rowid',
       );
+      final trees = [
+        for (final top in ['apps', 'packages', 'modules', 'infrastructure'])
+          Directory('../../$top'),
+      ];
+      final files = [
+        for (final tree in trees)
+          for (final file in tree.listSync(recursive: true).whereType<File>())
+            if (file.path.endsWith('.dart') &&
+                file.path.contains('/lib/') &&
+                !file.path
+                    .split('/')
+                    .any(
+                      (part) =>
+                          part == 'build' || part.startsWith('.dart_tool'),
+                    ))
+              file,
+      ];
+      // This package's own sources among them: the scan reaches them.
+      expect(files.where((f) => f.path.endsWith('/paged_read.dart')), [
+        isA<File>(),
+      ]);
       final found = [
-        for (final file in lib.listSync(recursive: true).whereType<File>())
+        for (final file in files)
           for (final (i, line) in file.readAsLinesSync().indexed)
             if (!line.trimLeft().startsWith('//') && reads.hasMatch(line))
               '${file.path}:${i + 1}: $line',
@@ -158,11 +260,39 @@ void main() {
       expect(found, isEmpty);
     });
 
-    test("a paged read's worker only reads: it changes nothing on the "
-        'connection', () {
+    test("a paged read's worker only reads: every statement it runs goes "
+        'through the check that it changes nothing (review 154 R154-4)', () {
       final worker = source('src/paged_read.dart')
-          .split('final class _PagedReader')[1];
-      expect(worker, isNot(contains('.execute(')));
+          .split('final class _PagedReader')[1]
+          .split('ResultSet pagedSelect(')[0];
+      final uses = RegExp(r'_db\b[^,;)]*').allMatches(worker).map((m) => m[0]);
+      expect(uses.toSet(), {'_db', '_db.autocommit'});
+      expect(worker, contains('pagedSelect(_db, sql, parameters)'));
+      expect(RegExp(r'\bsqlite3\b').hasMatch(worker), isFalse);
+    });
+
+    test('the check a paged read runs its statements through refuses one '
+        'that writes before it runs (review 154 R154-4)', () {
+      final db = sqlite3.openInMemory()
+        ..execute('CREATE TABLE t (a INTEGER)')
+        ..execute('INSERT INTO t VALUES (1)');
+      expect(pagedSelect(db, 'SELECT a FROM t').single['a'], 1);
+      for (final write in [
+        'UPDATE t SET a = 2 RETURNING a',
+        'INSERT INTO t VALUES (3) RETURNING a',
+        'DELETE FROM t',
+        'CREATE TABLE u (b)',
+        'PRAGMA user_version = 4',
+      ]) {
+        expect(() => pagedSelect(db, write), throwsStateError, reason: write);
+      }
+      expect(db.select('SELECT a FROM t').single['a'], 1);
+      expect(
+        db.select('SELECT count(*) AS n FROM sqlite_master').single['n'],
+        1,
+      );
+      expect(db.userVersion, 0);
+      db.close();
     });
 
     test('the seams tests set a paged read going with are not exported', () {
@@ -175,6 +305,12 @@ void main() {
         );
       }
       expect(exports, contains('hide readPagedWith'));
+      // Flagged by the analyzer anywhere but a test, also imported from
+      // `src/` (review 154 R154-4).
+      expect(
+        source('src/encrypted_database.dart'),
+        contains('@visibleForTesting\nFuture<T> readPagedWith<T>('),
+      );
     });
   });
 }
@@ -206,4 +342,65 @@ Future<PostedApart<int>> _nothing(
 ) async {
   add(FreshPostingStore());
   return (result: 0, accounts: const <Never>[]);
+}
+
+/// Says each attempt, waits for the work apart to start, reads 14 pages
+/// of 100 (past e1399), says so, waits for the work to be done, then
+/// reads the rest: how many records, and how many as they started.
+Future<String> Function(PagedSnapshot) _slowly(
+  SendPort told,
+  String apart,
+  String past,
+  String worked,
+) => (snapshot) async {
+  told.send('attempt');
+  _waitFor(apart);
+  var n = 0;
+  var started = 0;
+  var pages = 0;
+  for (final page in snapshot.pages) {
+    for (final r in page) {
+      n++;
+      if (r.body == '{"n":${r.id.substring(1)}}') started++;
+    }
+    if (++pages == 14) {
+      File(past).createSync();
+      _waitFor(worked);
+    }
+  }
+  return 'rows $n, as they started $started';
+};
+
+/// Work apart that waits for [past], then changes e300..e1299 one write
+/// at a time, then says it is done (`worked`, beside [past]).
+Future<void> Function(ApartStore) _touchReadWhen(String past) => (store) async {
+  _waitFor(past);
+  for (var i = 300; i < 1300; i++) {
+    store.writeWith((w) => w.put('entry', 'e$i', '{"x":$i}'), counts: false);
+  }
+  File('${File(past).parent.path}/worked').createSync();
+};
+
+void _waitFor(String path) {
+  final watch = Stopwatch()..start();
+  while (!File(path).existsSync()) {
+    if (watch.elapsed > const Duration(seconds: 60)) {
+      throw StateError('$path never came');
+    }
+    sleep(const Duration(milliseconds: 2));
+  }
+}
+
+/// Whether this worker's look at the read's state was stopped yet.
+var _aborted = false;
+
+/// The first look at whether the read was lost is stopped as a rollback
+/// beside it stops it (SQLITE_ABORT_ROLLBACK).
+void _abortStateOnce(PagedStep step) {
+  if (step != PagedStep.state || _aborted) return;
+  _aborted = true;
+  throw SqliteException(
+    extendedResultCode: 516,
+    message: 'abort due to ROLLBACK',
+  );
 }

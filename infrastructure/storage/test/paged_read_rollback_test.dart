@@ -189,6 +189,7 @@ void Function(PagedStep) _readsBetween(String signs) => (step) {
     case PagedStep.rows:
       _sign(signs, 'read');
       _waitFor(signs, 'rolled back');
+    case PagedStep.state:
   }
 };
 
