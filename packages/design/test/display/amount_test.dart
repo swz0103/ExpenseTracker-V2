@@ -98,6 +98,8 @@ void main() {
     });
     test('a ratio held as a double', () {
       expect(ratioPercent(0.125), '+12.5%');
+      // A holding's yearly rate (投資與股息).
+      expect(ratioPercent(0.084), '+8.4%');
       expect(ratioPercent(-0.04), '-4.0%');
     });
     test('whole percent rounds half away from zero', () {

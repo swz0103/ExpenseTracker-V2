@@ -277,6 +277,10 @@ final class SqlPostingStore implements PostingStore {
     return _statements[sql] ??= _db.prepare(sql, persistent: true);
   }
 
+  /// Every statement prepared so far, as written: what the plans test
+  /// asks the query planner about (review 148 R148-5).
+  Iterable<String> get statements => _statements.keys;
+
   void _rollBack() {
     if (!_db.autocommit) _db.execute('ROLLBACK');
     // Account numbers given in a transaction let go are not in the file.

@@ -15,13 +15,13 @@ import 'widget_face.dart';
 /// the blocks. 總覽 draws them and `app/` hands them to the settings, which
 /// import no other feature (rule A2, review 138 R138-4).
 List<Widget> overviewCards(OverviewSettings overview) => [
-  HomeWidgetCard(overview),
-  BlocksCard(overview),
+  _HomeWidgetCard(overview),
+  _BlocksCard(overview),
 ];
 
 /// 桌面小工具: what the home-screen widget 本月概況 shows.
-class HomeWidgetCard extends StatelessWidget {
-  const HomeWidgetCard(this.overview, {super.key});
+class _HomeWidgetCard extends StatelessWidget {
+  const _HomeWidgetCard(this.overview);
 
   final OverviewSettings overview;
 
@@ -57,8 +57,8 @@ class HomeWidgetCard extends StatelessWidget {
 }
 
 /// 總覽的區塊: their order, and which are shown.
-class BlocksCard extends StatelessWidget {
-  const BlocksCard(this.overview, {super.key});
+class _BlocksCard extends StatelessWidget {
+  const _BlocksCard(this.overview);
 
   final OverviewSettings overview;
 
