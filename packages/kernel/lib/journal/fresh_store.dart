@@ -35,6 +35,13 @@ final class FreshPostingStore implements PostingStore {
   @override
   void keepMark(JournalMark mark) => _mark = mark;
 
+  /// Never compared: a book posted afresh is compared once it is kept.
+  @override
+  JournalCheck? get checked => null;
+
+  @override
+  void keepChecked(JournalCheck check) {}
+
   @override
   T transaction<T>(T Function() body) {
     if (_begun != null) throw StateError('nested transaction');

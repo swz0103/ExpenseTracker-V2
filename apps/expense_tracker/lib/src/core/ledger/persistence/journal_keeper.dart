@@ -36,7 +36,9 @@ const journalChunk = 100;
 /// then, in the background, the journal's sums are compared with the
 /// figures the app shows. A difference is kept in the diagnostics log,
 /// never shown and never in the way: nothing the person sees reads the
-/// journal yet.
+/// journal yet. A whole comparison that found them the same is kept in
+/// the store ([PostingStore.checked]); an opening at the same rules,
+/// revision, build and day compares nothing again (R138-1).
 final class JournalKeeper {
   JournalKeeper({
     required this._store,
@@ -50,6 +52,7 @@ final class JournalKeeper {
     this._fault = _unheard,
     this._owed = _unknown,
     this.compares = true,
+    this._build = 0,
     ModuleRegistry? modules,
   }) : _modules = modules ?? ModuleRegistry();
 
@@ -97,6 +100,16 @@ final class JournalKeeper {
   /// kept, given the stocks held from the start, and keeps the mark of
   /// the records' revision last; none (tests in memory) posts it here.
   final Future<ReplayReport> Function(List<Holding> start)? _postApart;
+
+  /// The build of the app (`currentBuild`, the `APP_BUILD` define): a
+  /// whole comparison is kept as made by it. 0, a build made by hand or
+  /// a test's, is not known: its every opening compares the whole book.
+  final int _build;
+
+  /// How many whole comparisons this keeper ran: what an opening the
+  /// store kept as compared saves is counted, not timed (R138-1).
+  int get wholeCompares => _wholeCompares;
+  var _wholeCompares = 0;
 
   /// Whether the journal is compared with the figures the app shows
   /// after it changes: as the app keeps it; a bench timing the posting
@@ -151,7 +164,8 @@ final class JournalKeeper {
   }
 
   /// Takes up [ledger], just opened: posts the book afresh when its
-  /// postings are not the records' own, then compares everything.
+  /// postings are not the records' own, then compares everything, unless
+  /// the store keeps that it was compared as it is ([_compared]).
   /// [posted] is the posting afresh already under way as the book was
   /// read (decision D51: the book decoded once), what it found when done;
   /// null when it posted nothing.
@@ -171,7 +185,10 @@ final class JournalKeeper {
     // Exception to as-of-today: every refund and trade kept, whatever its
     // day, is remembered.
     _before.take(ledger.entries.all);
-    _then(() => _open(posted), _wantAll, ErrorSteps.journalUpdate);
+    var whole = true;
+    _then(() async => whole = await _open(posted), () {
+      if (whole) _wantAll();
+    }, ErrorSteps.journalUpdate);
   }
 
   /// Brings the journal up to date with [batch], just kept.
@@ -215,11 +232,15 @@ final class JournalKeeper {
     });
   }
 
-  Future<void> _open(Future<ReplayReport?>? posted) async {
+  /// Brings the journal up to the records; whether the whole book is to
+  /// be compared then.
+  Future<bool> _open(Future<ReplayReport?>? posted) async {
+    var afresh = false;
     if (posted != null) {
       try {
         if (await posted case final report?) {
           _replay = report;
+          afresh = true;
         }
       } on Object catch (error, stack) {
         // The mark is not moved: the book is posted afresh below.
@@ -243,7 +264,9 @@ final class JournalKeeper {
     );
     final revision = _revision();
     final mark = _store.mark;
-    if (mark == (rules: journalRules, revision: revision)) return;
+    if (mark == (rules: journalRules, revision: revision)) {
+      return afresh || !_compared(revision);
+    }
     // Behind by changes noted as they were kept (stopped between a save
     // and its posting): those alone posted, not the book (PRF-08).
     final owed = mark?.rules == journalRules
@@ -252,7 +275,7 @@ final class JournalKeeper {
     if (owed != null && catchesUp(owed)) {
       try {
         await _apply(owedBatch(owed, (id) => _recordOf(id)?.entry), revision);
-        return;
+        return true;
       } on _Closed {
         rethrow;
       } on Object catch (error, stack) {
@@ -262,6 +285,26 @@ final class JournalKeeper {
       }
     }
     await _rebuild(revision);
+    return true;
+  }
+
+  /// Whether the store keeps a whole comparison that found the journal
+  /// and the records the same, as they are now: at [revision], under
+  /// these rules, by this build, today. Comparing again would find
+  /// nothing new, so this is not sampling (ADR-0014 point 2); any of the
+  /// four changed, the whole book is compared. Today counts since what
+  /// the app shows is as of today (a 預定 entry's day come, a price).
+  bool _compared(int revision) =>
+      _build != 0 && _store.checked == _checkOf(revision);
+
+  JournalCheck _checkOf(int revision) {
+    final today = _ledger!.today;
+    return (
+      rules: journalRules,
+      revision: revision,
+      build: _build,
+      day: today.year * 10000 + today.month * 100 + today.day,
+    );
   }
 
   void _remap() => _mapping = BookMapping(
@@ -499,6 +542,8 @@ final class JournalKeeper {
     if (_queued > 1) return; // more changes to take first; they ask again
     _wanted = null;
     final revision = ledger.revision;
+    final kept = _revision();
+    if (scope == everything) _wholeCompares++;
     final parity = await checkParity(
       today: (
         day: ledger.today,
@@ -530,7 +575,23 @@ final class JournalKeeper {
         // Exception to error data: the names of the book's figures.
         StateError('figures differ: ${figures.join(', ')}'),
       );
+    } else if (scope == everything) {
+      await _keepCompared(kept);
     }
+  }
+
+  /// Keeps that the whole book was compared as of [revision] and found
+  /// the same, unless the journal moved meanwhile ([_compared]).
+  Future<void> _keepCompared(int revision) async {
+    if (_build == 0) return;
+    while (_blocked) {
+      await _quiet();
+    }
+    if (_revision() != revision ||
+        _store.mark != (rules: journalRules, revision: revision)) {
+      return;
+    }
+    _store.transaction(() => _store.keepChecked(_checkOf(revision)));
   }
 
   /// A pause that lets the screen draw once [workSlice] has passed

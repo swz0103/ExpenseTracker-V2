@@ -28,10 +28,7 @@ void createJournalTables(Database db) {
     for (final table in _journalTables) {
       db.execute('DROP TABLE IF EXISTS $table');
     }
-    db.execute(
-      "DELETE FROM meta WHERE key IN ('${SqlPostingStore._rulesKey}', "
-      "'${SqlPostingStore._revisionKey}')",
-    );
+    db.execute(SqlPostingStore._forgetMark);
   }
   db.execute('''
     CREATE TABLE IF NOT EXISTS account (
@@ -236,6 +233,36 @@ final class SqlPostingStore implements PostingStore {
   static const _rulesKey = 'journal.rules';
   static const _revisionKey = 'journal.revision';
 
+  /// The meta keys the last whole comparison found the same is kept
+  /// under ([checked]), each a field of [JournalCheck].
+  static const _checkedKeys = (
+    rules: 'journal.checked.rules',
+    revision: 'journal.checked.revision',
+    build: 'journal.checked.build',
+    day: 'journal.checked.day',
+  );
+
+  static final _checkedList = [
+    _checkedKeys.rules,
+    _checkedKeys.revision,
+    _checkedKeys.build,
+    _checkedKeys.day,
+  ];
+
+  /// Forgets the comparison kept, the mark left.
+  static final _checkedOnly = _deleting(_checkedList);
+
+  /// Forgets the mark and the comparison kept with it.
+  static final _forgetMark = _deleting([
+    _rulesKey,
+    _revisionKey,
+    ..._checkedList,
+  ]);
+
+  static String _deleting(List<String> keys) =>
+      'DELETE FROM meta WHERE key IN '
+      '(${[for (final k in keys) "'$k'"].join(', ')})';
+
   /// Past the last day any book holds.
   static final _end = Day.afterAll.ymd;
 
@@ -307,13 +334,16 @@ final class SqlPostingStore implements PostingStore {
     return account;
   }
 
+  /// The number kept in meta under [key]; null when none is.
+  int? _meta(String key) =>
+      switch (_sql('SELECT value FROM meta WHERE key = ?').select([key])) {
+        final rows when rows.isNotEmpty => rows.single['value'] as int,
+        _ => null,
+      };
+
   @override
   JournalMark? get mark {
-    int? read(String key) =>
-        switch (_sql('SELECT value FROM meta WHERE key = ?').select([key])) {
-          final rows when rows.isNotEmpty => rows.single['value'] as int,
-          _ => null,
-        };
+    final read = _meta;
     final rules = read(_rulesKey);
     final revision = read(_revisionKey);
     return rules == null || revision == null
@@ -329,8 +359,35 @@ final class SqlPostingStore implements PostingStore {
     );
     put.execute([_rulesKey, mark.rules]);
     put.execute([_revisionKey, mark.revision]);
+    _sql(_checkedOnly).execute();
     _sql('DELETE FROM journal_owed WHERE revision <= ?')
         .execute([mark.revision]);
+  }
+
+  @override
+  JournalCheck? get checked {
+    final (:rules, :revision, :build, :day) = _checkedKeys;
+    return switch ((_meta(rules), _meta(revision), _meta(build), _meta(day))) {
+      (final r?, final v?, final b?, final d?) => (
+        rules: r,
+        revision: v,
+        build: b,
+        day: d,
+      ),
+      _ => null,
+    };
+  }
+
+  @override
+  void keepChecked(JournalCheck check) {
+    final put = _sql(
+      'INSERT INTO meta (key, value) VALUES (?, ?) '
+      'ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    );
+    put.execute([_checkedKeys.rules, check.rules]);
+    put.execute([_checkedKeys.revision, check.revision]);
+    put.execute([_checkedKeys.build, check.build]);
+    put.execute([_checkedKeys.day, check.day]);
   }
 
   /// The records the changes after [after] up to [upTo] kept, by shelf
@@ -365,8 +422,7 @@ final class SqlPostingStore implements PostingStore {
   /// opening. Inside a write of the store's, it is part of that write, as
   /// when the records change without moving the revision.
   void forgetMark() {
-    _sql('DELETE FROM meta WHERE key IN (?, ?)')
-        .execute([_rulesKey, _revisionKey]);
+    _sql(_forgetMark).execute();
     _sql('DELETE FROM journal_owed').execute();
   }
 
@@ -709,9 +765,7 @@ final class SqlPostingStore implements PostingStore {
     }
     // Nothing posted is the records' own any more: never a half-built
     // journal trusted.
-    _db.execute(
-      "DELETE FROM meta WHERE key IN ('$_rulesKey', '$_revisionKey')",
-    );
+    _db.execute(_forgetMark);
   }
 
   /// Begins posting the whole book afresh, in one transaction: every

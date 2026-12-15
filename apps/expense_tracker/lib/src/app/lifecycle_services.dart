@@ -123,6 +123,9 @@ final class LifecycleServices {
               keepUpgradeBackup(backupManager.keepBeforeUpgrade),
           keepsJournal: true,
           modules: modules,
+          // A whole comparison of the journal is kept as made by this
+          // build: the next opening as it was compares nothing (R138-1).
+          build: currentBuild,
         )
         ..journalFaults.damaged = startup.journalDamaged
         // PRF-06: the phone found full holds the journal; the person is told
