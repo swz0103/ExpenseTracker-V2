@@ -55,7 +55,11 @@ bool largeText(BuildContext context) => textGrowth(context) > 1.4;
 int? hintLines(BuildContext context) => largeText(context) ? 4 : null;
 
 /// The width [words] take on one line in [style], at the phone's text
-/// size: to choose a layout that keeps a figure whole.
+/// size: to choose a layout that keeps a figure whole. It lays the words
+/// out on each call, at every text size: `FigureFit`, `AmountFigure`
+/// and 記一筆's split bar measure with it at 100% too, unlike `OneLine`,
+/// `WholeText` and `KeepFigures`, which measure only with [largeText];
+/// none of them stands on 紀錄's save frame (review 132, LOW-2).
 double wordsWidth(BuildContext context, String words, TextStyle style) {
   final painter = TextPainter(
     text: TextSpan(

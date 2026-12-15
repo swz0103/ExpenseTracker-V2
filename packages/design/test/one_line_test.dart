@@ -130,6 +130,16 @@ void main() {
     '買進 2025/3/12',
     '每年 3/15 · 日常銀行',
     '100 股',
+    // Review 132, LOW-1: what the line breaker glues to a figure, which
+    // the run measured without it, so the digits were broken instead.
+    '¥1,250',
+    '£1,250,000',
+    '(1,250,000)',
+    '（−1,250,000）',
+    '「1,250,000」',
+    'x1,250,000',
+    '#1,250,000',
+    '2026-10-01',
   ]) {
     for (final text in [1.5, 2.0]) {
       for (final (what, widget) in [
@@ -178,6 +188,88 @@ void main() {
       expect(found('飲食日常'), '');
     },
   );
+
+  test('a run takes in what the line breaker glues to its figure '
+      '(review 132, LOW-1)', () {
+    String found(String words) =>
+        Unbroken.runs(words).map((r) => r.textInside(words)).join('|');
+    // Before the figure: a bracket, a currency sign, a letter or a mark.
+    expect(found('¥1,250'), '¥1,250');
+    expect(found('£1,250,000'), '£1,250,000');
+    expect(found('#12 與 x3'), '#12|x3');
+    // Brackets on both sides, ASCII and full width.
+    expect(found('(1,250,000)'), '(1,250,000)');
+    expect(found('（−1,250,000）'), '（−1,250,000）');
+    expect(found('「1,250,000」'), '「1,250,000」');
+    // A date with hyphens is one run, its - no sign.
+    expect(found('2026-10-01'), '2026-10-01');
+    // Not a Chinese character, Chinese punctuation, a space or a line
+    // break: the line breaker may break there.
+    expect(found('共691,127,378'), '691,127,378');
+    expect(found('繳卡費：355,859,542'), '355,859,542');
+    expect(found('−311,985,413（收入的 -53%）'), '−311,985,413|-53%）');
+    expect(found('NT\$\n126,000,000'), '126,000,000');
+    expect(found('飲食日常 · 10/4'), '10/4');
+    // Two figures a letter apart do not run into each other.
+    expect(Unbroken.runs('1,250x3').length, 1);
+  });
+
+  group('AmountFigure (review 132)', () {
+    Future<(String, double)> amount(
+      WidgetTester tester,
+      double width,
+      double text,
+    ) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(text)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox(
+                width: width,
+                child: const AmountFigure(unit: 'NT\$', figure: '126,000,000'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.byType(RichText),
+      );
+      return (
+        paragraph.text.toPlainText(),
+        paragraph.getTransformTo(null).entry(0, 0),
+      );
+    }
+
+    testWidgets('the unit beside the figure where both fit', (tester) async {
+      final (words, drawn) = await amount(tester, 800, 1);
+      expect(words, 'NT\$ 126,000,000');
+      expect(drawn, 1);
+    });
+
+    testWidgets('the unit above the figure, rather than both shrunk '
+        'below three quarters', (tester) async {
+      // Beside, 15 glyphs of 20 and 44: over 500 wide; the figure alone
+      // 11 of 44, 484.
+      final (words, drawn) = await amount(tester, 400, 1);
+      expect(words, 'NT\$\n126,000,000');
+      expect(drawn, greaterThanOrEqualTo(0.6));
+    });
+
+    testWidgets('a size smaller where the figure alone would go below six '
+        'tenths', (tester) async {
+      final (words, drawn) = await amount(tester, 360, 1.5);
+      expect(words, 'NT\$\n126,000,000');
+      expect(drawn, greaterThanOrEqualTo(0.6));
+      final figure = tester
+          .renderObject<RenderParagraph>(find.byType(RichText))
+          .text
+          .getSpanForPosition(const TextPosition(offset: 6));
+      expect((figure! as TextSpan).style!.fontSize, TextSize.big);
+    });
+  });
 
   testWidgets('a space inside a figure does not break; it is read as typed', (
     tester,

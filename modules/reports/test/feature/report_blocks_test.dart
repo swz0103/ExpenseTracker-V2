@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/feature/report_blocks.dart' show CategoryBlock;
+import 'package:ledger_reports/feature/report_blocks.dart'
+    show CategoryBlock, ReportHero;
 import 'package:ledger_reports/model/report_reads.dart';
 
 import '../support/fake_reads.dart';
@@ -75,4 +77,43 @@ void main() {
       ),
     );
   });
+
+  // Review 132, MED-2: the main card's 結餘 of a large book, nine digits
+  // with its sign, was a plain Text in a Wrap, and was broken in two on
+  // a small phone with large text. Now one line, shrunk to fit.
+  for (final text in [1.3, 1.5, 2.0]) {
+    testWidgets('結餘 -311,985,413 stays on one line at ${text * 100}%', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(text)),
+            child: Scaffold(
+              body: SizedBox(
+                width: 480,
+                child: ReportHero(
+                  book: bookOf(FakeReads(const [], today: DateTime.utc(2026))),
+                  income: 588314632,
+                  expense: 900300045,
+                  dividends: 0,
+                  lastExpense: 0,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final kept = find.textContaining('311,985,413');
+      final paragraph = tester.renderObject<RenderParagraph>(kept.first);
+      // One line: as tall as a line, laid out wide enough for it all.
+      expect(
+        paragraph.size.height,
+        lessThan(paragraph.preferredLineHeight * 1.5),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(tester.getRect(kept.first).right, lessThanOrEqualTo(480.5));
+    });
+  }
 }

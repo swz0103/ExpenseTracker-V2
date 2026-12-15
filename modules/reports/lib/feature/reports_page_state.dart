@@ -288,22 +288,24 @@ class ReportsPageState extends State<ReportsPage> {
     int? selected,
   ) {
     final book = widget.book;
+    final average = book.money(report.perStretch);
+    final highest = peak == null ? '—' : _stretchName(buckets[peak]);
     return [
-      CardGrid(gap: 10, [
+      CardGrid(gap: 10, fit: ReportBlock.fitOf([average, highest]), [
         ReportBlock(
           glyph: Glyph.calendar,
           color: _tabs[0].$3,
           label: byMonth
               ? ReportWords.monthlyAverage
               : ReportWords.weeklyAverage,
-          value: book.money(report.perStretch),
+          value: average,
           sub: _versus(report.expense, report.lastExpense),
         ),
         ReportBlock(
           glyph: Glyph.payout,
           color: _tabs[3].$3,
           label: ReportWords.highest,
-          value: peak == null ? '—' : _stretchName(buckets[peak]),
+          value: highest,
           sub: peak == null ? '' : book.money(buckets[peak].expense),
         ),
       ]),
@@ -387,30 +389,42 @@ class ReportsPageState extends State<ReportsPage> {
   List<Widget> _worthChange(Report report) {
     final book = widget.book;
     final change = report.worthNow - report.worthBefore;
-    return [
-      Row(
-        children: [
-          Expanded(
-            child: KeepFigures(
-              child: Text(
-                ReportWords.worthFromTo(
-                  book.money(report.worthBefore),
-                  book.money(report.worthNow),
-                ),
-                style: mutedSmall,
-              ),
-            ),
-          ),
-          Text(
-            book.orDots(signed(change)),
-            semanticsLabel: book.spoken(change),
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              color: AppColors.ofChange(change),
-            ),
-          ),
-        ],
+    final fromTo = KeepFigures(
+      child: Text(
+        ReportWords.worthFromTo(
+          book.money(report.worthBefore),
+          book.money(report.worthNow),
+        ),
+        style: mutedSmall,
       ),
+    );
+    final changed = Text(
+      book.orDots(signed(change)),
+      semanticsLabel: book.spoken(change),
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: AppColors.ofChange(change),
+      ),
+    );
+    return [
+      // With large text the change goes under the sentence, so the
+      // sentence's figures have the card's width and are not shrunk
+      // below six tenths beside it (review 132).
+      if (largeText(context))
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            fromTo,
+            Align(alignment: Alignment.centerRight, child: changed),
+          ],
+        )
+      else
+        Row(
+          children: [
+            Expanded(child: fromTo),
+            changed,
+          ],
+        ),
       if (book.reads.hasHoldings)
         const Padding(
           padding: EdgeInsets.only(top: Space.s1),

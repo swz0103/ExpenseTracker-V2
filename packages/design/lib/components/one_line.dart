@@ -97,28 +97,74 @@ Alignment _start(TextAlign? align, TextDirection direction) {
 /// 52,000 on each line reads as two numbers, and 20 above 25/3/12 as a
 /// year of 25 (A11Y-01). Found only with [largeText]: at the standard
 /// sizes words stay on their one line and nothing is measured.
+///
+/// A run is as wide as the line breaker's own unit around the figure:
+/// what it never breaks from the figure, such as an opening bracket, a
+/// currency sign or a letter before it, (−1,250,000）, 「1,250」, ¥1,250,
+/// £1,250, #12 or x3, and a closing bracket or a letter after it, is part
+/// of the run. Measured narrower than that unit, the figure's room is too
+/// small, and the line breaker breaks it inside its digits (review 132).
 abstract final class Unbroken {
   static final _run = RegExp(
-    r'(?:[A-Z]{2,3}\$?\s?|\$)?[+\-−]?(?:[A-Z]{2,3}\$?\s?|\$)?'
-    r'\d[\d,.:/]*%?',
+    r'(?:[A-Z]{2,3}\$?[  ]?|\$)?[+\-−]?(?:[A-Z]{2,3}\$?[  ]?|\$)?'
+    // A date written with hyphens, such as 2026-10-01, is one run: the
+    // line breaker keeps it whole, and its - is not a sign.
+    r'\d(?:[\d,.:/]|-(?=\d))*%?',
   );
+
+  /// What the line breaker never breaks from a figure that follows: an
+  /// opening bracket, a currency sign, or a letter, digit or mark of the
+  /// Latin alphabet; not a space, nor a Chinese character, nor Chinese
+  /// punctuation that ends a phrase, such as ：or ，.
+  static bool _gluedBefore(int c) =>
+      (c > 0x20 && c < 0x7F) || '（「『【〔［｛〈《¥£€₩₹'.codeUnits.contains(c);
+
+  /// What the line breaker never breaks from a figure before it: a
+  /// closing bracket, or a letter of the Latin alphabet, as in 250ml.
+  static bool _gluedAfter(int c) =>
+      (c >= 0x41 && c <= 0x5A) ||
+      (c >= 0x61 && c <= 0x7A) ||
+      ')]}）」』】〕］｝〉》'.codeUnits.contains(c);
 
   /// Where [words] hold a run never to be broken.
   static List<TextRange> runs(String words) {
     final found = <TextRange>[];
+    var last = 0;
     for (final match in _run.allMatches(words)) {
+      var start = match.start;
+      while (start > last && _gluedBefore(words.codeUnitAt(start - 1))) {
+        start--;
+      }
       var end = match.end;
+      while (end < words.length && _gluedAfter(words.codeUnitAt(end))) {
+        end++;
+      }
       // A sentence's full stop or a list's comma after a figure.
       while (end > match.start + 1 && ',.:/'.contains(words[end - 1])) {
         end--;
       }
-      found.add(TextRange(start: match.start, end: end));
+      // Run on from the one before, with nothing between them that the
+      // line breaker breaks at, as in 1,250x3.
+      if (match.start <= last && found.isNotEmpty) {
+        start = found.removeLast().start;
+        end = math.max(end, last);
+      }
+      last = end;
+      found.add(TextRange(start: start, end: end));
     }
     return found;
   }
 
   /// [words] with each space inside a run, as in USD 1,250, one that
   /// does not break the line; as long as [words], so [runs] still holds.
+  ///
+  /// The drawn text then holds U+00A0 where the space was: a screen
+  /// reader is given the words as typed ([spoken]), but text copied from
+  /// a SelectionArea would hold the U+00A0, so no screen lets a figure be
+  /// selected (test/rules/design_rules_test.dart). A test that finds such
+  /// a figure by its drawn text with large text writes the U+00A0, as
+  /// `find.text('USD 1,250.00')`, or finds it by what is read out,
+  /// `find.bySemanticsLabel('USD 1,250.00')` (review 132, LOW-4).
   static String joined(String words, List<TextRange> runs) {
     if (!runs.any((r) => r.textInside(words).contains(' '))) return words;
     final out = StringBuffer();
