@@ -181,7 +181,7 @@ final class JournalKeeper {
     _before.take(ledger.entries.all);
     var whole = true;
     _then(() async => whole = await _open(posted), () {
-      if (whole) _wantAll();
+      if (whole) _want(everything);
     }, ErrorSteps.journalUpdate);
   }
 
@@ -245,15 +245,17 @@ final class JournalKeeper {
       }
     }
     _remap();
-    final tree = AccountTree([..._store.accounts(), ..._mapping.tree]);
-    _accountsKept = null;
+    final tree = AccountTree(_store.accounts());
+    final asKept = tree.changes; // the table as kept (R145-4)
+    _mapping.tree.forEach(tree.put);
+    _accountsKept = tree.changes == asKept ? asKept : null;
     _journal = Journal(
       registry: registryFor(() => _mapping),
       accounts: tree,
       store: _store,
       source: (id) => switch (_recordOf(id.value)) {
         final kept? => _mapping.map(kept.entry, kept.seq).intent,
-        null => null,
+        null => _mapping.opening(id),
       },
     );
     final revision = _revision();
@@ -480,8 +482,6 @@ final class JournalKeeper {
   bool _unknownGone(WriteBatch batch) => batch.dropped.any(
     (d) => d.$1 == Collection.entry && _store.intent(IntentId(d.$2)) == null,
   );
-
-  void _wantAll() => _want(everything);
 
   void _want(ParityScope scope) => _wanted = widen(_wanted, scope);
 
