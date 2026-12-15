@@ -526,7 +526,11 @@ final class EncryptedBackupManager implements BackupManager {
 
   /// Locks once queued changes are kept and the backups being written
   /// have read what they need, so nothing writes to or reads from a
-  /// closed store (ARC-04: the weekly backup did).
+  /// closed store (ARC-04: the weekly backup did). Neither wait has a
+  /// bound, unlike the leaving work before it (`LifecycleServices.leaving`):
+  /// both are the app's own writes to its files, which end, and cutting
+  /// one would close the store under it (review 135 LOW-4). A reset of
+  /// the keys under way is waited for by `Startup.lock`.
   @override
   Future<void> lock() async {
     await _beforeLock?.call();

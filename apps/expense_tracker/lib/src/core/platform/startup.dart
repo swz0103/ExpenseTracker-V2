@@ -9,15 +9,16 @@ import 'package:vault/ledger_vault.dart';
 
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
-import '../time/app_clock.dart';
 import 'book_damage.dart';
 import 'device_enrolment.dart';
+import 'key_reset.dart';
 import 'ledger_folder.dart';
 import 'memory_keystore.dart';
 import 'quick_key.dart';
 import 'unlock_attempts.dart';
 import 'staged_photos.dart';
 import 'startup_state.dart';
+import 'unseen_recovery.dart';
 
 /// From app launch to an unlocked session. The screens only show the
 /// [state] and call these methods; keys never leave this class and the
@@ -97,7 +98,7 @@ final class Startup extends ChangeNotifier {
     final state = _state;
     final keys = state is Ready ? state.vault.keys : null;
     if (state is Ready) state.vault.close();
-    _recovery = null;
+    _unseen.drop();
     _newPassword = false;
     _resume = null;
     return keys;
@@ -141,7 +142,9 @@ final class Startup extends ChangeNotifier {
   /// so it is refused rather than put in place.
   final void Function(EncryptedDatabase restored)? checkRestored;
   late StartupState _state;
-  String? _recovery;
+
+  /// The new recovery code until the person has seen it.
+  late final _unseen = UnseenRecovery(_vault.directory);
 
   StartupState get state => _state;
 
@@ -167,7 +170,7 @@ final class Startup extends ChangeNotifier {
       secret,
       () => _vault.create(secret),
     );
-    _recovery = recovery;
+    await _unseen.keep(open, recovery);
     await folder.recoveryGiven.writeAsString('', flush: true);
     _fresh = true;
     _ready(open, newBook: true);
@@ -209,10 +212,10 @@ final class Startup extends ChangeNotifier {
     if (!folder.recoveryGiven.existsSync()) {
       final rotated = await open.keys.rotateRecovery();
       await open.updateKeys(rotated.unlocked);
+      await _unseen.keep(open, rotated.recoveryCode);
       await folder.recoveryGiven.writeAsString('', flush: true);
-      _recovery = rotated.recoveryCode;
     }
-    _ready(open);
+    await _opened(open);
   }
 
   /// The key a ledger without a password opens with. One kept in plain
@@ -231,33 +234,26 @@ final class Startup extends ChangeNotifier {
     await folder.setAsideCloudCopy();
     final (open, recovery) = await _vault.create(password);
     await _devices.afterPassword(open);
-    _recovery = recovery;
+    await _unseen.keep(open, recovery);
     _ready(open, newBook: true);
     return recovery;
   }
 
-  /// The recovery code of a ledger just created, or of keys just reset,
-  /// once; null after that.
-  String? takeRecoveryCode() {
-    final code = _recovery;
-    _recovery = null;
-    return code;
-  }
+  /// The recovery code of a ledger just created, of keys just reset, or
+  /// one not yet seen before the ledger last locked, once per opening;
+  /// null after that. It is kept sealed until [recoverySeen].
+  String? takeRecoveryCode() => _unseen.take();
 
-  var _keysReset = false;
+  /// The person has seen the code [takeRecoveryCode] gave.
+  Future<void> recoverySeen() => _unseen.seen();
 
-  /// When the keys were last replaced in this run ([resetKeys]), taken
-  /// just before: a backup written before it was sealed with the old keys.
-  DateTime? get keysResetAt => _keysResetAt;
-  DateTime? _keysResetAt;
+  /// When the keys were last replaced ([resetKeys]), taken just before:
+  /// a backup written before it was sealed with the old keys.
+  DateTime? get keysResetAt => _unseen.resetAt;
 
   /// Whether the code [takeRecoveryCode] gives comes from resetting the
   /// keys, once.
-  bool takeKeysReset() {
-    final reset = _keysReset;
-    _keysReset = false;
-    return reset;
-  }
+  bool takeKeysReset() => _unseen.takeReset();
 
   /// Opens the ledger with its password. Throws [UnlockDelayed] while the
   /// wait after wrong tries is on, without trying [password].
@@ -265,7 +261,7 @@ final class Startup extends ChangeNotifier {
     final open = await _limited(() => _vault.unlockWithPassword(password));
     _belowRule = codec.policy.isBelow(password);
     await _devices.afterPassword(open);
-    _ready(open);
+    await _opened(open);
   }
 
   var _belowRule = false;
@@ -369,7 +365,7 @@ final class Startup extends ChangeNotifier {
     // The code was just typed: the person has it.
     await folder.recoveryGiven.writeAsString('', flush: true);
     _newPassword = true;
-    _ready(open);
+    await _opened(open);
   }
 
   bool get _lockedWithPassphrase => switch (_state) {
@@ -415,36 +411,29 @@ final class Startup extends ChangeNotifier {
   /// come use a new key, and a new recovery code is shown once
   /// ([takeRecoveryCode]). [password] is the one in use, which keeps
   /// opening it; a ledger without a password gets a new sealed key. The
-  /// app opens the ledger afresh on the new keys.
+  /// app opens the ledger afresh on the new keys. A lock meanwhile waits
+  /// for it, then closes the ledger on whichever keys it has; the next
+  /// unlock says how it went ([takeResetUndone], review 135 LOW-1).
   Future<void> resetKeys({String? password}) async {
-    final open = (_state as Ready).vault;
-    final quick = passwordless;
-    final String secret;
-    if (quick) {
-      secret = QuickKey.newSecret();
-    } else {
-      if (password == null) throw ArgumentError.notNull('password');
-      // Throws for a wrong one, before anything changes.
-      await codec.unlockWithPassword(open.keys.keyring, password);
-      secret = password;
-    }
-    final at = AppClock.now();
-    final reset = await open.keys.reset(password: secret);
-    if (quick) await _quick.write(_quick.next, secret);
+    final state = _state;
+    if (state is! Ready) throw _reset.lockedBefore();
     final OpenVault next;
     try {
-      next = await _vault.resetKeys(open, reset.unlocked);
+      next = await _reset.run(state.vault, password, quick: passwordless);
     } on Object {
-      if (quick && _quick.next.existsSync()) await _quick.next.delete();
+      if (_reset.takeLockAsked()) _close();
       rethrow;
     }
-    if (quick) await _quick.next.rename(_quick.sealed.path);
-    await folder.recoveryGiven.writeAsString('', flush: true);
-    _recovery = reset.recoveryCode;
-    _keysReset = true;
-    _keysResetAt = at;
     _ready(next, newBook: true);
+    // A lock asked for meanwhile closes the ledger on its new keys.
+    if (_reset.takeLockAsked()) _close();
   }
+
+  /// Whether a reset of the keys the ledger locked during failed, so the
+  /// keys stayed as they were, once: the screen that asked is gone.
+  bool takeResetUndone() => _reset.takeUndone();
+
+  late final _reset = KeyReset(_vault, _quick, _unseen, folder.recoveryGiven);
 
   /// Asks for the fingerprint or face and opens the ledger with it. False
   /// when the person turned the prompt down themselves (改用密碼, or
@@ -454,7 +443,7 @@ final class Startup extends ChangeNotifier {
       (id, key) => _watchDamage(() => _vault.unlockWithDevice(id, key)),
     );
     if (open == null) return false;
-    _ready(open);
+    await _opened(open);
     return true;
   }
 
@@ -514,7 +503,7 @@ final class Startup extends ChangeNotifier {
     _restoreNext = false;
     final open = await _watchDamage(() => _vault.reopen(keys));
     _resumed = true;
-    _ready(open);
+    await _opened(open);
   }
 
   var _resumed = false;
@@ -543,13 +532,17 @@ final class Startup extends ChangeNotifier {
   BackupHeader? get replacedLedger => _replacedLedger;
   BackupHeader? _replacedLedger;
 
-  /// Closes the database, and lets go of keys held for a restore.
-  void lock() => _close();
+  /// Closes the database, and lets go of keys held for a restore. During
+  /// a reset of the keys, once it is done ([resetKeys]).
+  void lock() {
+    if (!_reset.askLock()) _close();
+  }
 
   void _close({UnlockedKeyring? resume}) {
     final state = _state;
     if (state is Ready) state.vault.close();
-    _recovery = null;
+    // A code not yet seen stays sealed for the next unlock.
+    _unseen.drop();
     _newPassword = false;
     _resume = resume;
     _resumed = false;
@@ -562,6 +555,12 @@ final class Startup extends ChangeNotifier {
   /// unlock, which opens the same book.
   int get bookChanges => _bookChanges;
   var _bookChanges = 0;
+
+  /// Opens [open] as it was: a recovery code not yet seen comes back.
+  Future<void> _opened(OpenVault open) async {
+    await _unseen.reopen(open, codec);
+    _ready(open);
+  }
 
   void _ready(OpenVault open, {bool newBook = false}) {
     if (newBook) _bookChanges++;

@@ -253,6 +253,10 @@ abstract final class ErrorSteps {
   /// A reset of the keys that never finished was undone.
   static const keyReset = '重設金鑰';
 
+  /// A recovery code not yet seen could not be read again after an
+  /// unlock, or was let go as of other keys.
+  static const recoveryUnseen = '尚未顯示的救援碼';
+
   /// The keyring could not be read to say what the lock screen offers.
   static const keyringRead = '讀取金鑰';
 

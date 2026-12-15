@@ -35,6 +35,8 @@ final class DuplicateContribution extends Error {
   final OwnerId second;
 
   @override
+  // Exception to error data: the names of a point, a key and modules, all
+  // of the code (a mistake in installing the modules).
   String toString() =>
       'DuplicateContribution: $second adds "$key" to $point, which '
       '$first already added';
@@ -98,6 +100,7 @@ final class ContributionSlot<T> {
       final key = keyOf(item);
       for (final (first, kept) in _items) {
         if (key != null && keyOf(kept as T) == key) {
+          // Exception to error data: names of the code (see the class).
           throw DuplicateContribution(_point.name, key, first, owner);
         }
       }

@@ -30,6 +30,8 @@ final class BackupException implements Exception {
   final String detail;
 
   @override
+  // Exception to error data: [detail] is a hint of the code, such as a
+  // record's shelf (a table's name), never a record's words.
   String toString() => 'BackupException(${problem.name} $detail)';
 }
 
