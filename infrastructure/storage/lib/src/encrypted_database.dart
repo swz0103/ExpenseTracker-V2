@@ -818,11 +818,20 @@ final class EncryptedDatabase implements RowStore {
   /// at its next page, is closed then, and an attempt still to be made
   /// throws a [StateError]. [then] is sent to the worker, so it must
   /// carry only what can be sent.
+  ///
+  /// Nothing it reads is of a write still open: a page waits while a
+  /// transaction is open beside it, and is read again when one starts
+  /// and changes anything in the middle of it, so a write rolled back
+  /// (a restore that fails on a full disk) is never sealed (review 151
+  /// R151-1). A record changed in a page already read is neither kept
+  /// aside nor counted against [aside] (R151-2). [steps]: tests only
+  /// ([PagedStep]).
   Future<T> readPaged<T>(
     Future<T> Function(PagedSnapshot snapshot) then, {
     int page = pagedReadPage,
     int tries = 3,
     int aside = pagedReadAside,
+    void Function(PagedStep step)? steps,
   }) async {
     for (var attempt = 1; ; attempt++) {
       // Work apart writing now is waited for: it would change the book.
@@ -865,6 +874,7 @@ final class EncryptedDatabase implements RowStore {
             start: start,
             page: page,
             then: then,
+            steps: steps,
           ),
         );
         if (!tried.changed) return tried.value as T;

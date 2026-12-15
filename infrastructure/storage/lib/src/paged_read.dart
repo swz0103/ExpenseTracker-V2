@@ -94,6 +94,7 @@ void preparePagedReads(Database db) {
     CREATE TEMP TABLE IF NOT EXISTS paged_read (
       read INTEGER PRIMARY KEY,
       top INTEGER NOT NULL,
+      reached INTEGER NOT NULL DEFAULT 0,
       most INTEGER,
       kept INTEGER NOT NULL DEFAULT 0,
       lost INTEGER NOT NULL DEFAULT 0,
@@ -114,17 +115,21 @@ void preparePagedReads(Database db) {
       seq INTEGER NOT NULL,
       PRIMARY KEY (read, seq)
     ) WITHOUT ROWID''');
-  // A record a read is to read, as it was when the read started: kept
-  // aside the first time it is changed or dropped; one put at a place
-  // the read is to read (an undo, D119) is noted, never read. Past the
-  // most a read keeps aside, nothing more is kept and the read is lost.
+  // A record a read is still to read, as it was when the read started:
+  // kept aside the first time it is changed or dropped; one put at a
+  // place the read is still to read (an undo, D119) is noted, never
+  // read. A place the read has gone past (`reached`, its pages read) is
+  // no longer its concern: a change there is neither kept nor counted
+  // (review 151 R151-2). Past the most a read keeps aside, nothing more
+  // is kept and the read is lost.
   for (final (name, timing, row) in [
     ('paged_update', 'BEFORE UPDATE', 'old'),
     ('paged_delete', 'BEFORE DELETE', 'old'),
     ('paged_insert', 'AFTER INSERT', 'new'),
   ]) {
     final fresh =
-        '$row.seq <= p.top AND NOT EXISTS (SELECT 1 FROM paged_since s '
+        '$row.seq > p.reached AND $row.seq <= p.top '
+        'AND NOT EXISTS (SELECT 1 FROM paged_since s '
         'WHERE s.read = p.read AND s.seq = $row.seq)'
         '${row == 'old' ? ' AND NOT EXISTS (SELECT 1 FROM paged_before b '
                   'WHERE b.read = p.read AND b.seq = old.seq)' : ''}';
@@ -193,9 +198,16 @@ void stopPagedReads(Database db) =>
 /// How long a page read again because a write came in the middle of it
 /// waits before it reads again, at most, in ms; and how many times it
 /// reads a page again before it gives the book up as changing without
-/// end (about half a minute).
+/// end (about half a minute). A page waits as long as a transaction
+/// stays open beside it, never counted so: what it waits for ends.
 const _raceWaitMost = 32;
 const _racesMost = 1000;
+
+/// Where a paged read's worker is, told to `steps` (tests only: what
+/// lets a test write, or roll a write back, at the point it names):
+/// [page], about to read a page; [rows], the records of the page read,
+/// those kept aside and put since still to read.
+enum PagedStep { page, rows }
 
 /// Reads the book a page at a time on a worker isolate, through the
 /// connection at [address] (`EncryptedDatabase.readPaged`), as paged
@@ -205,21 +217,28 @@ const _racesMost = 1000;
 /// [read] is told once the last page is read, so the store may close
 /// while [then] goes on with the rest (photos). The store is never held:
 /// a page is three reads (the records, those kept aside, those put
-/// since), and a write made in the middle of them (`total_changes()`,
-/// every write of this one connection, the file being held EXCLUSIVE)
-/// has the page read again. What is written between pages is kept aside
-/// ([PagedStart]). The attempt ends as [PagedAttempt.changed] when more
-/// was changed than it keeps aside, or the store was closed.
+/// since), each of the book as it is committed, never of a write still
+/// open beside it ([_PagedReader._quietly]). What is written between
+/// pages is kept aside ([PagedStart]). The attempt ends as
+/// [PagedAttempt.changed] when more was changed than it keeps aside, or
+/// the store was closed. [steps]: tests only ([PagedStep]).
 Future<PagedAttempt<T>> pagedApart<T>(
   int address,
   SendPort read, {
   required PagedStart start,
   required int page,
   required Future<T> Function(PagedSnapshot snapshot) then,
+  void Function(PagedStep step)? steps,
 }) => Isolate.run(() async {
   // A view of the connection the store opened: not closed here.
   final db = sqlite3.fromPointer(Pointer.fromAddress(address), borrowed: true);
-  final reader = _PagedReader(db, start: start, page: page, read: read);
+  final reader = _PagedReader(
+    db,
+    start: start,
+    page: page,
+    read: read,
+    steps: steps,
+  );
   try {
     final snapshot = reader.snapshot();
     return (changed: false, value: await then(snapshot));
@@ -238,28 +257,66 @@ final class _PagedReader {
     required this.start,
     required this.page,
     required this.read,
+    this.steps,
   });
 
   final Database _db;
   final PagedStart start;
   final int page;
   final SendPort read;
+  final void Function(PagedStep step)? steps;
 
   int _total() =>
       _db.select('SELECT total_changes()').single.values.single as int;
 
-  /// Runs [reading] until no write comes in the middle of it, then checks
-  /// the read was neither lost nor stopped meanwhile.
+  /// Runs [reading] with no transaction open beside it and no write in
+  /// the middle of it, then checks the read was neither lost nor stopped
+  /// meanwhile: what it found is the book as committed (review 151
+  /// R151-1).
+  ///
+  /// Every statement of this one connection (the file is held
+  /// EXCLUSIVE) that changes a row adds to `total_changes()` as it ends,
+  /// within the one call that runs it, whether its transaction is later
+  /// committed or rolled back; a rollback adds nothing, and takes back
+  /// with it what the triggers kept aside (`temp` is of the same
+  /// transaction), and a read under way is not stopped by it. So the
+  /// count is taken first, then the connection must be in autocommit
+  /// (no transaction open), or the page waits and starts again:
+  /// - a transaction open as the count is taken (its changes, made
+  ///   before, uncommitted and in the count) is still open at the check:
+  ///   waited for, never read;
+  /// - one that starts after the check must change a row before a
+  ///   rollback can take anything back, and that change moves the count:
+  ///   read again, whether it then commits or rolls back;
+  /// - one that starts between the count and the check is open at the
+  ///   check: waited for;
+  /// - one that starts and ends with no change takes nothing back;
+  /// - a statement of its own (autocommit) is made and kept, or undone,
+  ///   within the one call: never seen half made.
+  /// The check reads the flag without the connection's mutex, but after
+  /// taking the count through it: a transaction begun before then is
+  /// seen as open. In the wrong order (check, then count) a transaction
+  /// begun and changed in between would be in the count, read, then
+  /// rolled back unseen.
   R _quietly<R>(R Function() reading) {
-    for (var races = 0; ; races++) {
+    for (var races = 0; ;) {
       final before = _total();
+      if (!_db.autocommit) {
+        // A write (or a read apart) is open beside it: what it changed is
+        // not yet the book's, and might never be.
+        _waitOpen();
+        continue;
+      }
       final R found;
       try {
         found = reading();
-      } on SqliteException {
-        // A rollback beside it aborts the read: read again.
-        if (_total() == before) rethrow;
-        _wait(races);
+      } on SqliteException catch (error) {
+        // A rollback of a transaction that changed the schema (the
+        // journal's indexes, dropped to be filled again) stops a read
+        // under way (SQLITE_ABORT_ROLLBACK): read again, as after any
+        // write in the middle of it.
+        if (_total() == before && error.resultCode != _abort) rethrow;
+        _wait(races++);
         continue;
       }
       final state = _db.select(
@@ -267,7 +324,7 @@ final class _PagedReader {
         [start.read],
       );
       if (_total() != before) {
-        _wait(races);
+        _wait(races++);
         continue;
       }
       if (state.isEmpty ||
@@ -279,11 +336,36 @@ final class _PagedReader {
     }
   }
 
+  /// SQLITE_ABORT, of which SQLITE_ABORT_ROLLBACK is one.
+  static const _abort = 4;
+
   void _wait(int races) {
     if (races >= _racesMost) {
       throw StateError('The book kept changing while it was read.');
     }
     sleep(Duration(milliseconds: races < 5 ? 1 << races : _raceWaitMost));
+  }
+
+  /// Waits a moment for a transaction open beside it to end: for as long
+  /// as it takes (a restore, the journal posted afresh), each one ends.
+  /// Looked at again each millisecond, a flag read without SQL: the
+  /// moment between two writes apart is enough to read a page in.
+  static void _waitOpen() => sleep(const Duration(milliseconds: 1));
+
+  /// Tells the triggers the read has gone past [to]: a change there is no
+  /// longer kept aside, nor counted against what it keeps (review 151
+  /// R151-2). Only ever lowers what is kept; should it be lost (rolled
+  /// back with a transaction open beside it) or fail, more is kept, as
+  /// before.
+  void _reach(int to) {
+    try {
+      _db.execute('UPDATE paged_read SET reached = ? WHERE read = ?', [
+        to,
+        start.read,
+      ]);
+    } on SqliteException {
+      // Kept aside as before: only memory, never the read itself.
+    }
   }
 
   /// The facts of the book as the read started; the count of records
@@ -319,9 +401,15 @@ final class _PagedReader {
   Iterable<List<StoredRow>> _pages() sync* {
     var after = 0;
     while (true) {
+      steps?.call(PagedStep.page);
       final (rows, to, last) = _quietly(() => _page(after));
+      if (last) {
+        if (rows.isNotEmpty) yield rows;
+        break;
+      }
+      // Before the page goes: what is after it alone is kept from now.
+      _reach(to);
       if (rows.isNotEmpty) yield rows;
-      if (last) break;
       after = to;
     }
     end();
@@ -335,6 +423,7 @@ final class _PagedReader {
     final there = _db.select(pagedRowsQuery, [after, start.top, page]);
     final last = there.length < page;
     final to = last ? start.top : there.last['seq'] as int;
+    steps?.call(PagedStep.rows);
     final aside = {
       for (final r in _db.select(
         'SELECT seq, shelf, id, body FROM paged_before '
