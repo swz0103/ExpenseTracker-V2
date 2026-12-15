@@ -122,6 +122,35 @@ const _large = ['posting', 'intent_index', 'intent_stream', 'month_sum'];
 bool _scans(String sql) =>
     sql.startsWith('SELECT count(*)') || sql.contains('+month BETWEEN');
 
+/// The large tables [plan] reads whole, by the names [sql] gives them.
+/// The planner names a table by its alias where [sql] gives it one
+/// (`FROM posting p` scans as `SCAN p`), so each name a scan reads is
+/// taken back to its table first; a name that is neither a table nor an
+/// alias of [sql] counts as a whole read too, so that nothing it fails
+/// to follow slips through. Rows of a VALUES clause and a subquery are
+/// not tables.
+Set<String> wholeReads(String sql, String plan) {
+  final tables = <String, String>{};
+  final named = RegExp(
+    r'\b(?:FROM|JOIN)\s+(\w+)(?:\s+(?:AS\s+)?(\w+))?',
+    caseSensitive: false,
+  );
+  for (final m in named.allMatches(sql)) {
+    tables[m[1]!] = m[1]!;
+    // A keyword after the table (WHERE, ORDER, ON…) is never a name a
+    // plan scans, so taking it for an alias does no harm.
+    if (m[2] case final alias?) tables.putIfAbsent(alias, () => m[1]!);
+  }
+  final whole = <String>{};
+  for (final m in RegExp(r'\bSCAN ([A-Za-z_]\w*)').allMatches(plan)) {
+    final name = m[1]!;
+    if (name == 'CONSTANT') continue; // SCAN CONSTANT ROW: no table
+    final table = tables[name];
+    if (table == null || _large.contains(table)) whole.add(table ?? name);
+  }
+  return whole;
+}
+
 /// [sql] on one line, the rows of an insert of many written once with
 /// how many there are.
 String _oneLine(String sql) {
@@ -165,14 +194,12 @@ void main() {
       plans[_oneLine(sql)] = plan;
     }
     for (final MapEntry(key: sql, value: plan) in plans.entries) {
-      for (final table in _large) {
-        final whole = RegExp('SCAN $table\\b').hasMatch(plan);
-        expect(
-          whole && !_scans(sql),
-          isFalse,
-          reason: '$sql\n    reads $table whole: $plan',
-        );
-      }
+      final whole = wholeReads(sql, plan);
+      expect(
+        whole.isNotEmpty && !_scans(sql),
+        isFalse,
+        reason: '$sql\n    reads ${whole.join(', ')} whole: $plan',
+      );
     }
 
     final written = [
@@ -190,6 +217,64 @@ void main() {
           'a statement or its plan changed: read the plans, then '
           'UPDATE_PLANS=1 dart test test/journal_store_plans_test.dart',
     );
+  });
+
+  group('wholeReads', () {
+    late Database db;
+    setUp(() {
+      db = sqlite3.openInMemory();
+      createJournalTables(db);
+    });
+    tearDown(() => db.close());
+    String plan(String sql) => [
+      for (final r in db.select(
+        'EXPLAIN QUERY PLAN $sql',
+        List<Object?>.filled('?'.allMatches(sql).length, null),
+      ))
+        r['detail'] as String,
+    ].join(' | ');
+    Set<String> of(String sql) => wholeReads(sql, plan(sql));
+
+    test('a large table scanned under an alias is a whole read', () {
+      // Review 150 R150-1: no index on amount, and the plan says `SCAN p`.
+      const aliased =
+          'SELECT i.id, p.* FROM posting p JOIN intent_index i '
+          'ON i.key = p.intent WHERE p.amount = ?';
+      expect(plan(aliased), contains('SCAN p'));
+      expect(of(aliased), {'posting'});
+      expect(
+        of(
+          'SELECT p.* FROM posting AS p JOIN intent_index i '
+          'ON i.key = p.intent WHERE p.amount = ?',
+        ),
+        {'posting'},
+      );
+      expect(of('SELECT * FROM posting WHERE amount = ?'), {'posting'});
+    });
+
+    test('the same statement through an index reads nothing whole', () {
+      expect(
+        of(
+          'SELECT i.id, p.* FROM posting p JOIN intent_index i '
+          'ON i.key = p.intent WHERE p.account = ?',
+        ),
+        isEmpty,
+      );
+      // A small table read whole is let be.
+      expect(of('SELECT * FROM account'), isEmpty);
+    });
+
+    test('a scanned name it cannot follow counts as a whole read', () {
+      expect(wholeReads('SELECT * FROM posting', 'SCAN q'), {'q'});
+      expect(wholeReads('SELECT 1', 'SCAN CONSTANT ROW'), isEmpty);
+      expect(
+        wholeReads(
+          'INSERT INTO posting VALUES (?)',
+          'SCAN 500-ROW VALUES CLAUSE',
+        ),
+        isEmpty,
+      );
+    });
   });
 
   test('every statement the store can prepare is one the test asks about', () {
