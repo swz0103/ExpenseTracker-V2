@@ -44,9 +44,7 @@ class AccountEditorState extends State<AccountEditor> {
       (oldAccount != null &&
           // Exception to as-of-today: a planned trade too shows the
           // account trades.
-          widget.ledger.entries.all.any(
-            (e) => e.isInvestment && e.account == oldAccount!.id,
-          ));
+          widget.ledger.entryQueryService.tradesOn(oldAccount!.id));
 
   /// The fields as the form opened, to ask before leaving changes (D83).
   late final List<Object?> _opened;

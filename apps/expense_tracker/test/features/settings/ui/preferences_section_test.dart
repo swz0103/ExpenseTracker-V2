@@ -2,6 +2,7 @@ import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
+import 'package:expense_tracker/src/features/overview/forms/overview_cards.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:expense_tracker/src/features/settings/ui/preferences_section.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ void main() {
               ]),
               builder: (context, _) => AppearanceSection(
                 preferences: preferences,
-                overview: overview,
+                overviewCards: overviewCards(overview),
                 book: ledger.settings,
                 setBroker: ledger.settingsCommands.setBroker,
                 bookChanges: ledger.watch(const {}),

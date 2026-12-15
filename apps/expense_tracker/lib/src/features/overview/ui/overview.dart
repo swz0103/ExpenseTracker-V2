@@ -152,8 +152,9 @@ class _OverviewPageState extends State<OverviewPage> {
 
 /// What the home-screen widget is written from in [ledger].
 WidgetBook widgetBookOf(Ledger ledger) => WidgetBook(
-  // The 隱藏金額 switch too: the widget keeps no amount while it is on.
-  changes: Listenable.merge([ledger, ledger.amounts]),
+  // The 隱藏金額 switch too (every watch hears it): the widget keeps no
+  // amount while it is on.
+  changes: ledger.watch(widgetTopics),
   amountsHidden: () => ledger.amounts.hidden,
   clock: () => ledger.today,
   reportService: ledger.reportService,
