@@ -30,7 +30,6 @@ class InvestHero extends StatelessWidget {
     final cost = book.reads.costBasis;
     final gain = value - cost;
     final day = book.reads.dayChange;
-    final before = value - day;
     final rate = book.reads.returns.rate();
     final figures = [
       _HeroFigure(
@@ -72,39 +71,48 @@ class InvestHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s2),
-          // Today's move beside the figure, or under it when both do not
-          // fit on a line, rather than either shrinking.
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                book.money(value),
-                style: const TextStyle(
-                  fontSize: TextSize.big,
-                  fontWeight: FontWeight.w800,
-                  height: 1.15,
-                ),
-              ),
-              if (book.reads.quotedOn case final quoted?)
-                Pill(
-                  '${tradingDayWord(quoted, today: book.view.today)} '
-                  '${book.orDots(signed(day))}'
-                  '${before == 0 ? '' : ' · ${book.percent(day, before)}'}',
-                  amount: day,
-                  sense: AmountSense.market,
-                  hidden: book.view.amountsHidden,
-                  // Neither the colour nor a sign tells the book's way
-                  // while its amounts are hidden (review 143 MED-1).
-                  color: book.tone(day),
-                ),
-            ],
-          ),
+          _valueAndDay(value, day),
           const Divider(height: 24, color: AppColors.accentRule),
           _HeroFigures(figures),
         ],
       ),
+    );
+  }
+
+  /// The market value, and today's move beside it, or under it when both
+  /// do not fit on a line, rather than either shrinking.
+  Widget _valueAndDay(int value, int day) {
+    final before = value - day;
+    return Wrap(
+      spacing: 10,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        // A large book's eight digits shrink to the card, never
+        // broken across lines (review 143 MED-2).
+        OneLine(
+          book.money(value),
+          style: const TextStyle(
+            fontSize: TextSize.big,
+            fontWeight: FontWeight.w800,
+            height: 1.15,
+          ),
+        ),
+        // Shrunk to the card with large text rather than cut short.
+        if (book.reads.quotedOn case final quoted?)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Pill(
+              '${tradingDayWord(quoted, today: book.view.today)} '
+              '${book.orDots(signed(day))}'
+              '${before == 0 ? '' : ' · ${book.percent(day, before)}'}',
+              amount: day,
+              sense: AmountSense.market,
+              hidden: book.view.amountsHidden,
+              color: book.tone(day),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -142,11 +150,7 @@ class _HeroFigure extends StatelessWidget {
             child: Text(
               figure,
               semanticsLabel: spoken,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
+              style: _figureStyle.copyWith(color: color),
             ),
           ),
           OneLine(sub, style: note),
@@ -156,17 +160,31 @@ class _HeroFigure extends StatelessWidget {
   }
 }
 
+/// A hero figure as it is set.
+const _figureStyle = TextStyle(
+  fontSize: TextSize.title,
+  fontWeight: FontWeight.w800,
+);
+
 /// The hero's figures as even columns with thin lines between; with the
-/// phone's largest text one under another, each with the card's whole
-/// width, rather than shrunk to fit a third.
+/// phone's largest text, or a figure that would be shrunk below three
+/// quarters to fit a third, as a large book's are (review 143), one under
+/// another, each with the card's whole width.
 class _HeroFigures extends StatelessWidget {
   const _HeroFigures(this.figures);
 
-  final List<Widget> figures;
+  final List<_HeroFigure> figures;
 
   @override
-  Widget build(BuildContext context) {
-    if (textGrowth(context) > 1.6) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _laid(context, box.maxWidth));
+
+  Widget _laid(BuildContext context, double width) {
+    final third = width / figures.length - 2 * Space.s2;
+    final cramped = figures.any(
+      (f) => wordsWidth(context, f.figure, _figureStyle) * 0.75 > third,
+    );
+    if (cramped || textGrowth(context) > 1.6) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -116,6 +116,15 @@ List<String> wrapped(
         found.add('${run.textInside(plain)} in $words');
       }
     }
+    // A market's arrow and its figure, as 「▲ 22,500」: the arrow alone on
+    // a line reads as nothing, whatever space is between (review 143
+    // MED-2).
+    for (final move in _arrowed.allMatches(plain)) {
+      final range = TextRange(start: move.start, end: move.end);
+      if (linesOf(box, range) > 1) {
+        found.add('${range.textInside(plain)} in $words');
+      }
+    }
     if (figuresOnly || words.contains('\n') || words.length > short) {
       continue;
     }
@@ -125,6 +134,9 @@ List<String> wrapped(
   }
   return found;
 }
+
+/// An arrow of a market's move and the figure after it.
+final _arrowed = RegExp(r'[▲▼]\s?[\d,.]+');
 
 /// The lines [range] of [box] is drawn on, told apart by where each
 /// character's middle sits: with the app's fonts the glyph box of a line

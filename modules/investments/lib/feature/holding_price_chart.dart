@@ -283,6 +283,16 @@ class _PriceChartState extends State<HoldingPriceChart> {
     );
   }
 
+  /// How the buys picked stand now, bought at [paid] a share: the
+  /// book's own, so neither its sign nor its colour while amounts are
+  /// hidden.
+  Widget _stands(double paid, double now, {required bool many}) => _change(
+    paid,
+    now,
+    many ? ChartWords.theseLots : ChartWords.thisLot,
+    own: true,
+  );
+
   /// The line above the chart: the touched buy, the touched day's close,
   /// or the span shown, then how far the price moved over it.
   Widget _reading(
@@ -355,12 +365,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
                 ),
         ),
         if (buyPrice != null && buyPrice > 0)
-          _change(
-            buyPrice,
-            price,
-            many ? ChartWords.theseLots : ChartWords.thisLot,
-            own: true,
-          )
+          _stands(buyPrice, price, many: many)
         else if (first != null && last != null && first.$2 > 0)
           _change(first.$2, last.$2, '', rough: rough),
       ],
