@@ -749,7 +749,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
     void mayChange(String shelf, String id) {
       if (_aside.holds(shelf, id)) {
-        throw RowSetAside(shelf);
+        throw RowSetAside(shelf); // Exception to error data: a table.
       }
     }
 

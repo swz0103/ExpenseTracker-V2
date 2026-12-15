@@ -47,7 +47,7 @@
   "B5-owned-values": {},
   "B7-status-words": {},
   "B9-text-literals": {
-    "apps/expense_tracker/lib/src/app/bootstrap.dart": 3,
+    "apps/expense_tracker/lib/src/app/bootstrap.dart": 2,
     "apps/expense_tracker/lib/src/app/demo/launch.dart": 9,
     "apps/expense_tracker/lib/src/app/demo/preview_services.dart": 1,
     "apps/expense_tracker/lib/src/app/demo/seed.dart": 68,

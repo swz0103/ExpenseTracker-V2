@@ -15,12 +15,10 @@ import 'lifecycle_services.dart';
 import 'load_failed_page.dart';
 import 'quarantine_notices.dart';
 import 'quiet_failures.dart';
+import 'recovery_hand_over.dart';
 import 'upgrade_held_page.dart';
-import '../features/backup/model/encrypted_backup_manager.dart';
 import '../features/backup/model/hand_over.dart';
-import '../features/backup/model/old_key_backups.dart';
 import '../features/backup/model/outbox.dart';
-import '../features/backup/ui/old_key_backups_offer.dart';
 import '../core/ledger/persistence/quarantine.dart';
 
 import 'package:design/design_system.dart';
@@ -47,8 +45,6 @@ import '../core/platform/lock_gate.dart';
 import '../core/platform/quick_action.dart';
 import '../core/widgets/diagnostics_export.dart';
 import '../core/widgets/lock_cover.dart';
-
-import 'package:design/recovery_code.dart';
 
 import 'shell.dart';
 import 'platform.dart';
@@ -443,16 +439,22 @@ class _OpenedLedgerState extends State<OpenedLedger>
     }).ignore();
     final code = widget.startup.takeRecoveryCode();
     final reset = widget.startup.takeKeysReset();
+    // A reset of the keys the ledger locked during, that failed: the
+    // screen that asked is gone, so it is said here (review 135 LOW-1).
+    final undone = widget.startup.takeResetUndone();
     _afterFrame(() {
-      if (code != null) {
-        unawaited(
-          reset
-              ? _afterReset(code)
-              : widget.startup.passwordless
-              ? showRecoveryCode(context, code, why: '從備份還原或換手機時要輸入它')
-              : showRecoveryCode(context, code),
-        );
-      }
+      if (undone) unawaited(_notice(KeyWords.reset, KeyWords.resetUndone));
+      if (code == null) return;
+      unawaited(
+        giveRecoveryCode(
+          context,
+          code: code,
+          reset: reset,
+          startup: widget.startup,
+          services: _services,
+          still: () => _writable,
+        ),
+      );
     });
   }
 
@@ -463,39 +465,6 @@ class _OpenedLedgerState extends State<OpenedLedger>
     widget.lifecycle.detach(this);
     _services.dispose();
     super.dispose();
-  }
-
-  /// After a reset of the keys: the backup waiting for the background job
-  /// goes (the app's own queue), then the new recovery code, then the
-  /// backups and kept databases still sealed with the old keys, offered
-  /// to be taken away (D15): on Drive, on the phone, in the folder chosen
-  /// for backups (those written before the reset) and the damaged or
-  /// old-format copies beside the ledger.
-  Future<void> _afterReset(String code) async {
-    final resetAt = widget.startup.keysResetAt;
-    await _services.emptyOutbox();
-    if (!mounted) return;
-    await showRecoveryCode(context, code, why: KeyWords.resetDone);
-    final drive = _services.drive;
-    final phone = _services.phone;
-    final backups = _services.backupManager;
-    final old = OldKeyBackups(
-      epoch: backups.backupEpoch,
-      localBackups: backups.keptBackups,
-      driveFiles: drive != null && drive.linked ? drive.backups : null,
-      trashOnDrive: drive?.trash,
-      folderBackups: phone != null && phone.on && resetAt != null
-          ? () => phone.writtenBefore(
-              resetAt,
-              epoch: backups.backupEpoch,
-              head: EncryptedBackupManager.head,
-            )
-          : null,
-      deleteInFolder: phone?.remove,
-      keptDatabases: backups.keptDatabases,
-      deleteDatabase: backups.deleteKeptDatabase,
-    );
-    if (mounted) await offerToRemoveOldKeyBackups(context, old);
   }
 
   /// Whether this opening of the ledger is still the open one and not

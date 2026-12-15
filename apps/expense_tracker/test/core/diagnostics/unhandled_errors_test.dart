@@ -165,6 +165,19 @@ void main() {
         ('paid to Alice', 'Unknown'),
         ('Paid to Alice', 'Unknown'),
         ('PathNotFoundException: /data/user/0/x', 'PathNotFoundException'),
+        // A word of the book is no type (review 135 LOW-3).
+        ('TSLA', 'Unknown'),
+        ('Starbucks', 'Unknown'),
+        ('MyBank', 'Unknown'),
+        ('Costco: card declined', 'Unknown'),
+        ('Exception: Costco', 'Exception'),
+        ('_TypeError: x', '_TypeError'),
+        ('IsolateFault', 'IsolateFault'),
+        (
+          'RangeError (i): Index out of range: index should be less than 2: 5',
+          'RangeError',
+        ),
+        ('RangeError (Costco (x)): y', 'Unknown'),
       ]) {
         expect('${IsolateFault.of(said)}', kept ?? said, reason: said);
       }

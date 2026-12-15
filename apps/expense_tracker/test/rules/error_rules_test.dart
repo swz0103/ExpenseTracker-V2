@@ -273,6 +273,49 @@ void main() {
     ]);
   });
 
+  test('the finder sees words handed to the log, to Future.error, to any '
+      'Error and to a kept type in a variable (review 135 LOW-2)', () {
+    final dir = Directory.systemTemp.createTempSync('r135');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/x.dart')
+      ..writeAsStringSync(
+        "  ErrorLog.instance.record(ErrorSteps.lock, 'paid \$name');\n"
+        "  return Future.error('no \$name');\n"
+        '  throw ArgumentError(account.name);\n'
+        '  throw RangeError(account.name);\n'
+        '  throw KeepFailed(account.name);\n'
+        '  throw DriveException(DriveProblem.refused, account.name);\n'
+        '  throw LateError(name);\n'
+        '  throw ConcurrentModificationError(account);\n'
+        '  throw (name);\n'
+        "  return Future<void>.error('no \$name');\n"
+        // Fixed words, a raw string, a pattern, a caught error handed on
+        // and a constructor's own parameters are not.
+        "  throw StateError(r'\$name');\n"
+        "  throw StateError('a' 'b' + 'c');\n"
+        '  throw DriveException(DriveProblem.offline, ErrorLog.describe(e));\n'
+        '  throw KeepFailed(error);\n'
+        '  throw const BackupException(BackupProblem.tooLarge);\n'
+        '  ErrorLog.instance.record(ErrorSteps.lock, error, stack);\n'
+        '  return Future<void>.error(error, stack);\n'
+        '  const KeepFailed(this.cause);\n'
+        '  KeepFailed(cause: DataSourceException(cause: RowSetAside())) => 1,\n'
+        '  throw ArgumentError.value(count, "count");\n'
+        "  String toString() => 'KeepFailed(\$cause)';\n",
+      );
+    expect(carried([file]), [
+      for (final line in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) '${file.path}:$line',
+    ]);
+  });
+
+  test('the rule reads the packages too, not only the app', () {
+    expect(
+      _allSource().where((f) => f.path.contains('/infrastructure/vault/')),
+      isNotEmpty,
+    );
+    expect(_enums, contains('KeyringError'));
+  });
+
   test('the finder sees raw errors and lets marked ones through', () {
     final dir = Directory.systemTemp.createTempSync('d84');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -304,7 +347,7 @@ List<File> _allSource() {
       for (final p in Directory(group).listSync(recursive: true))
         if (p is File &&
             p.path.endsWith('/pubspec.yaml') &&
-            !p.path.contains('/.') &&
+            !p.path.substring(group.length).contains('/.') &&
             Directory('${p.parent.path}/lib').existsSync())
           '${p.parent.path}/lib',
   };
@@ -377,16 +420,16 @@ final Set<String> _keptTypes = () {
 final Set<String> _ownWords = _keptTypes.difference(_beneath({'CarriedFault'}));
 
 /// What builds an error whose words the log keeps: any `…Error` (the
-/// SDK's among them), a type the log keeps the words of ([_keptTypes]),
-/// and a string thrown as it is.
+/// SDK's among them, and `completeError`), `Future.error`, a type the log
+/// keeps the words of ([_keptTypes]), and a string thrown as it is.
 ///
 /// It reads the words written there: what a string puts in (`$x`), and
 /// what is joined to a string with `+`. Words passed in a variable are
-/// not followed; an SDK Error given its words other than as a string,
+/// not followed; an Error or kept type given anything but fixed words,
 /// and a thrown variable, are seen instead ([_passed]), to be marked
 /// where what they carry is fixed.
 final RegExp _builds = RegExp(
-  r'''(?<!['"])\b(?:\w*Error|'''
+  r'''(?<!['"])\b(?:\w*Error|Future(?:<[^>]*>)?\s*\.\s*error|'''
   '${(_keptTypes.toList()..sort()).join('|')}'
   r''')\s*(?:\.\w+)?\s*\(|\bthrow\s+(?=['"])''',
 );
@@ -541,6 +584,66 @@ Iterable<String> _interpolations(String code) sync* {
 /// What may be put into an error's words: a count or a type.
 final _plain = RegExp(r'^\$\{[\w.]+\.(?:length|runtimeType)\}$');
 
+/// [code] with each raw string (`r'…'`) emptied: it puts nothing in.
+String _unraw(String code) =>
+    code.replaceAll(RegExp(r'''(?<![\w$])r(?:'[^'\n]*'|"[^"\n]*")'''), "''");
+
+/// The arguments of a call, as [_bare] leaves them, split where its own
+/// commas are.
+List<String> _arguments(String inside) {
+  final bare = _bare(inside);
+  final parts = <String>[];
+  var depth = 0;
+  var from = 0;
+  for (var i = 0; i < bare.length; i++) {
+    final c = bare[i];
+    if ('([{'.contains(c)) depth++;
+    if (')]}'.contains(c)) depth--;
+    if (c == ',' && depth == 0) {
+      parts.add(bare.substring(from, i).trim());
+      from = i + 1;
+    }
+  }
+  parts.add(bare.substring(from).trim());
+  return [
+    for (final p in parts)
+      if (p.isNotEmpty) p,
+  ];
+}
+
+/// Whether [argument] (as [_arguments] gives it) is fixed words: strings
+/// (what they put in is read apart), a number, a yes/no or null, an
+/// enum's value or its name, a count or a type, a choice between strings,
+/// or what `ErrorLog.describe` keeps (already cleaned).
+bool _fixedArgument(String argument) {
+  // A constructor's own parameters, and a pattern's (`:final x`), build
+  // nothing.
+  if (RegExp(
+    r'^[{\[]?\s*(?:required\s+)?(?:(?:this|super)\.|[A-Z][\w<>?, ]*\s+\w+\s*(?:=|$))|^:?\s*final\s',
+  ).hasMatch(argument)) {
+    return true;
+  }
+  final value = argument.replaceFirst(RegExp(r'^\w+\s*:\s*'), '');
+  // A caught error handed on as the cause: the log reads its words by
+  // its own type.
+  if (RegExp(r'^(?:error|cause|e|err)$').hasMatch(value)) return true;
+  // A fault built of fixed words.
+  final built = RegExp(r'^(?:const\s+)?[A-Z]\w*(?:\.\w+)?\((.*)\)$')
+      .firstMatch(value);
+  if (built != null) return _arguments(built[1]!).every(_fixedArgument);
+  if (RegExp('^\u0001(?:\\s*\\+?\\s*\u0001)*\$').hasMatch(value)) {
+    return true;
+  }
+  if (RegExp(r'^-?\d[\d_.]*$|^(?:true|false|null)$').hasMatch(value)) {
+    return true;
+  }
+  if (RegExp(r'^[\w.]+\.(?:length|runtimeType)$').hasMatch(value)) return true;
+  if (RegExp(r'^ErrorLog\.describe\(').hasMatch(value)) return true;
+  if (_choice.hasMatch(value)) return true;
+  final constant = RegExp(r'^([A-Z]\w*)\.\w+(?:\.name)?$').firstMatch(value);
+  return constant != null && _enums.contains(constant[1]);
+}
+
 /// The places in [files] that put data into an error's words, as
 /// `path:line`: a `$` in a string literal among what builds the error.
 List<String> carried(Iterable<File> files) => [
@@ -550,7 +653,8 @@ List<String> carried(Iterable<File> files) => [
         '${f.path}:$at',
 ];
 
-Iterable<int> _carriedIn(String text) sync* {
+Iterable<int> _carriedIn(String source) sync* {
+  final text = _unraw(source);
   for (final m in _builds.allMatches(text)) {
     final String said;
     if (m[0]!.startsWith('throw')) {
@@ -567,20 +671,73 @@ Iterable<int> _carriedIn(String text) sync* {
   for (final m in _passed.allMatches(text)) {
     final start = text.lastIndexOf('\n', m.start) + 1;
     if (text.substring(start, m.start).trimLeft().startsWith('//')) continue;
-    // Words chosen between strings (`a == null ? '…' : '…'`) are fixed.
     if (!m[0]!.startsWith('throw') &&
-        _choice.hasMatch(_bare(_argumentsAt(text, m.end)))) {
+        _arguments(_argumentsAt(text, m.end)).every(_fixedArgument)) {
       continue;
     }
     yield '\n'.allMatches(text.substring(0, m.start)).length + 1;
   }
+  // A string handed to the log as the error: it keeps a String whole.
+  for (final m in RegExp(r'\.record\s*\(').allMatches(text)) {
+    final inside = _argumentsAt(text, m.end);
+    final said = _arguments(inside);
+    if (said.length < 2 || !said[1].startsWith('\u0001')) continue;
+    final second = inside.substring(inside.indexOf(',') + 1);
+    if (_interpolations(second).any((x) => !_plain.hasMatch(x)) ||
+        _joined(second)) {
+      yield '\n'.allMatches(text.substring(0, m.start)).length + 1;
+    }
+  }
   yield* _toStringsIn(text);
 }
 
-/// Words handed over in a variable or a call: an SDK Error whose first
-/// argument is its words, given other than as a string, and a thrown
-/// variable (`throw message;`).
-final _passed = RegExp(
-  r'''\b(?:State|Unsupported|Unimplemented|Assertion)Error\(\s*(?![\s'")])|'''
-  r'\bthrow\s+[a-z_][\w.]*\s*;',
+/// Words handed over in a variable or a call: an Error (`…Error(`) or a
+/// kept type that takes words ([_takesWords]) built with anything but
+/// fixed words ([_fixedArgument]), and a thrown variable (`throw
+/// message;`, `throw (message);`).
+final RegExp _passed = RegExp(
+  r'''(?<![\w.'"$])(?:[A-Z]\w*Error|'''
+  '${(_takesWords.toList()..sort()).join('|')}'
+  r''')\s*\(|\bthrow\s+\(*\s*[a-z_][\w.]*\s*\)*\s*;''',
 );
+
+/// The kept types whose words come from what they are built with: one
+/// from outside the source (the SDK's, Flutter's), a fault whose cause
+/// the log reads (a `CarriedFault`), and one whose `toString` puts in a
+/// field of words ([_wordyToString]), marked where it says why (as
+/// DriveException).
+final Set<String> _takesWords = {
+  for (final type in _keptTypes)
+    if (!_classBodies.containsKey(type) ||
+        _beneath({'CarriedFault'}).contains(type) ||
+        _wordyToString(type))
+      type,
+};
+
+/// Each class of the source with its body.
+final Map<String, String> _classBodies = {
+  for (final f in _allSource())
+    for (final m in RegExp(
+      r'\bclass\s+(\w+)[^{;]*\{',
+    ).allMatches(f.readAsStringSync()))
+      m[1]!: _bodyAt(m.input, m.end - 1),
+};
+
+/// Whether the `toString` of [type] (its own) puts in a field of words:
+/// a `String`, or an `Object` it was handed.
+bool _wordyToString(String type) {
+  final body = _classBodies[type]!;
+  final at = RegExp(r'String\s+toString\(\)\s*(=>|\{)').firstMatch(body);
+  if (at == null) return false;
+  final said = at[1] == '=>'
+      ? body.substring(at.end, body.indexOf(';', at.end))
+      : _bodyAt(body, at.end - 1);
+  final fields = _inherited(type);
+  return _interpolations(said).any(
+    (x) => RegExp(r'(?<![\w.])[a-z_]\w*')
+        .allMatches(x)
+        .any(
+          (m) => const {'String', 'Object', 'dynamic'}.contains(fields[m[0]]),
+        ),
+  );
+}

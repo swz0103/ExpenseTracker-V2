@@ -270,6 +270,8 @@ final class DriveBackup {
         continue;
       }
       if (!response.ok) {
+        // Exception to error data: detailOf keeps Drive's status and its
+        // reason's code, never its sentence.
         throw DriveException(
           DriveProblem.refused,
           detailOf(response.status, response.body),
@@ -318,6 +320,8 @@ final class DriveBackup {
     try {
       return json.need<T>(key);
     } on FormatException catch (error) {
+      // Exception to error data: JsonFields.need says the key and the
+      // types (`key: expected T, found Type`), never the value.
       throw DriveException(DriveProblem.refused, error.message);
     }
   }

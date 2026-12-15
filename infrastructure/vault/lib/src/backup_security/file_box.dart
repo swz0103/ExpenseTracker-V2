@@ -37,6 +37,12 @@ final class FileBox {
   /// again on a reset of the keys: the app lets it go and fetches again.
   static const prices = 'prices';
 
+  /// The purpose a new recovery code is sealed under until the person
+  /// has seen it: a lock before it is shown keeps it for the next unlock
+  /// (review 135 MED-1). Sealed under the keys it opens, so it is of use
+  /// only to one who holds them already.
+  static const recovery = 'recovery';
+
   /// The box for files of [purpose], such as [receipts]. A box opens only
   /// what one of the same purpose sealed, so every side names it by these
   /// constants.
