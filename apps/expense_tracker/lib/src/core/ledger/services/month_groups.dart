@@ -2,7 +2,7 @@ import '../models/models.dart';
 
 // What [MonthTallies] groups and sums a month at a time, kept with the
 // month's list, and puts together for the months asked of it (review 152
-// R152-2).
+// R152-2, R152-3).
 
 /// The ways entries are alike that 記一筆 offers to start from.
 enum Alike {
@@ -82,4 +82,68 @@ final class AlikeGroup {
   AlikeGroup copy() => AlikeGroup(_latest, _day, _place)
     .._count = _count
     .._first = _first;
+}
+
+/// A tag's entries seen as a project, of a run of them in the order kept
+/// (newest first): the first and the last, of all, of those that count
+/// and of those that count and are not refunds; what those that count
+/// spent and earned, and spent by category in the order first met.
+final class TagSums {
+  /// The sums of [tagged], newest first, of those [counts] takes.
+  TagSums.of(List<Entry> tagged, bool Function(Entry e) counts)
+    : first = tagged.first,
+      last = tagged.last {
+    for (final e in tagged) {
+      if (!counts(e)) continue;
+      firstCounted ??= e;
+      lastCounted = e;
+      if (!e.isRefund) {
+        firstBought ??= e;
+        lastBought = e;
+      }
+      spent += e.spending;
+      income += e.earning;
+      for (final (name, value) in e.spendingParts) {
+        byCategory[name] = (byCategory[name] ?? 0) + value;
+      }
+    }
+  }
+
+  TagSums._copy(TagSums of)
+    : first = of.first,
+      last = of.last,
+      firstCounted = of.firstCounted,
+      lastCounted = of.lastCounted,
+      firstBought = of.firstBought,
+      lastBought = of.lastBought,
+      spent = of.spent,
+      income = of.income,
+      byCategory = {...of.byCategory};
+
+  Entry first;
+  Entry last;
+  Entry? firstCounted;
+  Entry? lastCounted;
+  Entry? firstBought;
+  Entry? lastBought;
+  var spent = 0;
+  var income = 0;
+  Map<String, int> byCategory = {};
+
+  /// A copy, to join others into.
+  TagSums copy() => TagSums._copy(this);
+
+  /// Takes in [older], the run that follows this one.
+  void join(TagSums older) {
+    last = older.last;
+    firstCounted ??= older.firstCounted;
+    lastCounted = older.lastCounted ?? lastCounted;
+    firstBought ??= older.firstBought;
+    lastBought = older.lastBought ?? lastBought;
+    spent += older.spent;
+    income += older.income;
+    for (final MapEntry(:key, :value) in older.byCategory.entries) {
+      byCategory[key] = (byCategory[key] ?? 0) + value;
+    }
+  }
 }
