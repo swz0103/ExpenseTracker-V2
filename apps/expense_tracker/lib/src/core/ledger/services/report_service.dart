@@ -7,6 +7,7 @@ import '../repositories/account_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
 import 'balance_service.dart';
+import 'month_groups.dart' show TagSums;
 import 'month_tallies.dart';
 
 import 'package:core/time/utc_days.dart';
@@ -297,6 +298,42 @@ final class ReportService {
     _today(),
   ), () => List.unmodifiable(_tallies.tagged(tag, _today())));
 
+  /// [tag] as a project on [today], of its entries that count then
+  /// ([countsOn]): its days (of those not refunds; of all that count when
+  /// only refunds do; of every one when none counts yet), what was spent
+  /// and earned, and spending by category in the order first met in
+  /// [tagged]. Null when no entry carries it. Put together from sums kept
+  /// a month at a time, so a save sums its month again, not every entry
+  /// of the tag (review 152 R152-3).
+  ({
+    DateTime from,
+    DateTime to,
+    int spent,
+    int income,
+    List<(String, int)> byCategory,
+  })?
+  tagProject(String tag, DateTime today) {
+    final sums = _tallies.tagSums(tag, today);
+    if (sums == null) return null;
+    // A refund carries its purchase's tags, days later: it is summed, but
+    // does not stretch the trip (review 88, R88-4).
+    final (first, last) = switch (sums) {
+      TagSums(firstBought: final f?, lastBought: final l?) => (f, l),
+      TagSums(firstCounted: final f?, lastCounted: final l?) => (f, l),
+      _ => (sums.first, sums.last),
+    };
+    return (
+      from: last.date,
+      to: first.date,
+      spent: sums.spent,
+      income: sums.income,
+      byCategory: [
+        for (final MapEntry(:key, :value) in sums.byCategory.entries)
+          (key, value),
+      ],
+    );
+  }
+
   /// The visits to [merchant], a name, newest first, 預定 ones too: read
   /// from the month counts, already in [newestFirst] order (R93-4).
   List<Entry> visitsTo(String merchant) => _cache.remember((
@@ -382,17 +419,19 @@ final class ReportService {
   /// a day per change of the entries or categories.
   List<String> categoriesByUse({required bool income}) =>
       _cache.remember(('categoriesByUse', income, _today()), () {
-        final type = income ? EntryType.income : EntryType.expense;
+        // Each month's counts kept with its list: a save counts its
+        // month again, not the month before (review 152 R152-2).
         final counts = <String, int>{};
         for (final back in const [0, 1]) {
           final month = monthStart(_today(), -back);
-          for (final e in countedOn(
-            _entries.inMonth(month.year, month.month),
+          final uses = _tallies.usesOf(
+            month.year,
+            month.month,
             _today(),
-          )) {
-            if (e.type == type) {
-              counts[e.category] = (counts[e.category] ?? 0) + 1;
-            }
+            income: income,
+          );
+          for (final MapEntry(:key, :value) in uses.entries) {
+            counts[key] = (counts[key] ?? 0) + value;
           }
         }
         final names = [

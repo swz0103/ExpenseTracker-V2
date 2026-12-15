@@ -420,7 +420,7 @@ M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0
 M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
 M('report',RSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
 M('report',MTS,'dividends += e.dividendNet;','dividends += e.settlement;')
-M('report',RSV,'if (e.type == type) {','if (e.type != type) {')  # 22
+M('report',MTS,'EntryType.expense => 0,\n        EntryType.income => 1,','EntryType.expense => 1,\n        EntryType.income => 0,')  # 22 categoriesByUse's sides, kept a month at a time (R152-2)
 M('report',RSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
 M('report',RSV,'countedOn(_entries.inMonth(year, month), _today());','_entries.inMonth(year, month);')
 M('report',RSV,'if (e.type != EntryType.expense','if (e.type == EntryType.expense')
