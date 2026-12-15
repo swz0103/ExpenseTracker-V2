@@ -414,6 +414,68 @@ void main() {
       final ledger = tester.widget<AppShell>(find.byType(AppShell)).ledger;
       expect(booked(ledger), 1);
     });
+
+    // Review 147 MED-2: what was booked on the book being copied for new
+    // keys, after the copy read it, was lost with the old store; with
+    // it, a confirmation the inbox let go.
+    for (final midnight in [false, true]) {
+      testWidgets(
+        'while the keys are reset, ${midnight ? 'midnight' : 'coming '
+                  'back'} books nothing on the book being copied; the new book '
+        'books it once',
+        (tester) async {
+          await setUpLedger(tester);
+          await root(tester);
+          await untilBook(tester);
+          final old = bookWithRent(tester);
+          // The book's own backup at opening done first: it reads the
+          // store the reset closes.
+          final backups = Directory('${directory.path}/backups');
+          await until(
+            tester,
+            () => backups.existsSync() && backups.listSync().isNotEmpty,
+          );
+          await untilStoreFree(tester);
+          final before = ErrorLog.instance.entries.length;
+          // Started on the real event loop, which runs only within
+          // runAsync: held there meanwhile.
+          late Future<void> resetting;
+          await tester.runAsync(() async {
+            resetting = startup.resetKeys(password: _password);
+          });
+          expect(startup.resettingKeys, isTrue);
+          clock.advance(const Duration(minutes: 3));
+          if (midnight) {
+            await tester.pump(const Duration(minutes: 3));
+          } else {
+            await awayFor(tester, const Duration(minutes: 3));
+          }
+          for (var i = 0; i < 5; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(startup.resettingKeys, isTrue);
+          expect(booked(old), 0);
+
+          await tester.runAsync(() => resetting);
+          startup.takeRecoveryCode();
+          await untilBook(tester);
+          // The new book loads on workers: given time for it.
+          for (var i = 0; i < 3 && !shown(find.byType(AppShell)); i++) {
+            await untilBook(tester);
+          }
+          final ledger = tester.widget<AppShell>(find.byType(AppShell)).ledger;
+          expect(ledger, isNot(same(old)));
+          await until(tester, () => booked(ledger) > 0);
+          expect(booked(ledger), 1);
+          expect(
+            ErrorLog.instance.entries.take(
+              ErrorLog.instance.entries.length - before,
+            ),
+            isEmpty,
+          );
+        },
+      );
+    }
   });
 
   group('away (SEC-07)', () {

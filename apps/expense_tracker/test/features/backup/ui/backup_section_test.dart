@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -53,8 +54,15 @@ final class _Keys implements BackupManager {
     return saves;
   }
 
+  /// How many codes were made; each waits for [holdCode] when set, and
+  /// is given once made, as `UnseenRecovery.rotate` marks it.
+  var made = 0;
+  Completer<void>? holdCode;
+
   @override
   Future<String> newRecoveryCode() async {
+    made++;
+    await holdCode?.future;
     recoveryGiven = true;
     return 'ABCD-EFGH-JKMN-PQRS';
   }
@@ -220,6 +228,24 @@ void main() {
       expect(find.text('已匯出備份檔，還原時輸入你抄下的救援碼'), findsOneWidget);
     });
 
+    testWidgets('review 147 LOW-1: tapped twice while the code is made, '
+        'one code, one panel', (tester) async {
+      final hold = keys.holdCode = Completer<void>();
+      await open(tester);
+      await go(tester, ['^匯出一份']);
+      await go(tester, ['^匯出一份']);
+      hold.complete();
+      await settle(tester);
+      expect(keys.made, 1);
+      expect(keys.exports, 1);
+      expect(find.text('新的救援碼'), findsOneWidget);
+      await tap(tester, '存好了');
+      // Free again once done.
+      await tap(tester, '匯出一份');
+      expect(keys.exports, 2);
+      expect(keys.made, 1);
+    });
+
     testWidgets('cancelled, the new code is shown all the same', (
       tester,
     ) async {
@@ -349,6 +375,22 @@ void main() {
       expect(keys.seen, 0);
       await tap(tester, '存好了');
       expect(keys.seen, 1);
+    });
+
+    testWidgets('review 147 LOW-1: the tick tapped twice while the code is '
+        'made makes one', (tester) async {
+      final hold = keys.holdCode = Completer<void>();
+      final sync = drive();
+      addTearDown(sync.dispose);
+      await open(tester, drive: sync);
+      await tester.tap(tick('Google 雲端硬碟'));
+      await tester.pump();
+      await tester.tap(tick('Google 雲端硬碟'));
+      await tester.pump();
+      hold.complete();
+      await step(tester);
+      expect(keys.made, 1);
+      expect(find.text('新的救援碼'), findsOneWidget);
     });
 
     testWidgets('linking sends the first backup and says when', (tester) async {
