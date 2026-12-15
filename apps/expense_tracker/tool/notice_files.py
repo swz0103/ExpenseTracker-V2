@@ -26,11 +26,13 @@ Standard library only.
 """
 
 import email.utils
+import http.client
 import io
 import json
 import pathlib
 import sys
 import time
+import traceback
 import urllib.error
 import urllib.request
 import zipfile
@@ -83,6 +85,12 @@ class Unreachable(Exception):
     """A file the repository would not give within the bounds above."""
 
 
+class Failed(Exception):
+    """Why the run stops, said on stderr before it exits (a run that
+    exits 1 and says nothing cannot be told from a crash; CI locks job on
+    ee6040e, at error_prone_annotations)."""
+
+
 def retry_after(error, now):
     """The seconds an HTTP error's Retry-After asks to wait (a number of
     seconds or an HTTP date), or None when it asks nothing readable."""
@@ -121,7 +129,9 @@ def _get(url, urlopen=None, sleep=None, now=None):
                 raise
             why = f'HTTP {e.code}'
             asked = retry_after(e, now)
-        except (urllib.error.URLError, OSError) as e:
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+            # http.client's errors (a body cut short, IncompleteRead) are
+            # a connection that failed too, though not an OSError.
             why = f'{type(e).__name__}: {e}'
             asked = None
         if attempt == ATTEMPTS - 1:
@@ -172,7 +182,7 @@ def fetch(coordinate, get=None):
             if archive is not None:
                 return archive
         return None
-    sys.exit(f'{coordinate}: no pom on {REPOSITORIES}')
+    raise Failed(f'{coordinate}: no pom on {", ".join(REPOSITORIES)}')
 
 
 def is_notice(name):
@@ -205,12 +215,41 @@ def notices(archive, inner=False):
     return [text for i, text in enumerate(found) if text and text not in found[:i]]
 
 
+def library_notices(coordinate, fetch_archive=None):
+    """The NOTICE texts of [coordinate], its archive fetched and read.
+    A fetch that fails other than as [_get] answers (a busy repository,
+    a refusal, a file not there) is tried once more: an archive cut short
+    in transit is not a zip. One retry only, and only for this network
+    fetch; failing again, the run stops, saying both reasons."""
+    fetch_archive = fetch_archive or fetch
+
+    def once():
+        archive = fetch_archive(coordinate)
+        return notices(archive) if archive is not None else []
+
+    try:
+        return once()
+    except (Unreachable, Failed, urllib.error.HTTPError):
+        raise
+    except Exception as e:
+        first = f'{type(e).__name__}: {e}'
+    print(f'{coordinate}: {first}; fetching it once more', file=sys.stderr, flush=True)
+    try:
+        return once()
+    except (Unreachable, Failed, urllib.error.HTTPError):
+        raise
+    except Exception as e:
+        raise Failed(
+            f'{coordinate}: {type(e).__name__}: {e} after one retry '
+            f'(the first try: {first})'
+        ) from e
+
+
 def main():
     checked = release_libraries(LOCKFILE)
     texts = {}
     for coordinate in checked:
-        archive = fetch(coordinate)
-        found = notices(archive) if archive is not None else []
+        found = library_notices(coordinate)
         print(coordinate, f'{len(found)} NOTICE' if found else '', flush=True)
         if found:
             texts[coordinate] = '\n\n'.join(found)
@@ -226,8 +265,26 @@ def main():
     print(f'{len(checked)} libraries, {len(texts)} with a NOTICE -> {OUT.relative_to(HERE)}')
 
 
-if __name__ == '__main__':
+def fail(reason):
+    """Says [reason] on stderr and exits 1: no failure exits silently."""
+    print(f'notice_files.py: {reason}; notice-files.json is not written',
+          file=sys.stderr, flush=True)
+    sys.exit(1)
+
+
+def run(entry=None):
+    """Runs [entry] ([main]); any failure is said on stderr, its reason
+    and, for one not foreseen, its traceback, then exits 1."""
     try:
-        main()
-    except Unreachable as e:
-        sys.exit(f'notice_files.py: {e}; notice-files.json is not written')
+        (entry or main)()
+    except (Unreachable, Failed) as e:
+        fail(str(e))
+    except urllib.error.HTTPError as e:
+        fail(f'{e.url}: HTTP {e.code} {e.reason}, not asked again')
+    except Exception as e:
+        traceback.print_exc()
+        fail(f'{type(e).__name__}: {e}')
+
+
+if __name__ == '__main__':
+    run()

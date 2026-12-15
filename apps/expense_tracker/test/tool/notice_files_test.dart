@@ -225,4 +225,77 @@ print(json.dumps(out))
       'central': ['j/lib/1/lib-1.pom', 'j/lib/1/lib-1.jar'],
     });
   });
+
+  test('every failure says why on stderr and exits 1, never silently; an '
+      'archive spoiled in transit is fetched once more, and only once '
+      '(CI locks job on ee6040e)', () async {
+    Future<ProcessResult> python(String body) => Process.run('python3', [
+      '-c',
+      'import sys, urllib.error\nsys.path.insert(0, "tool")\n'
+          'import notice_files as nf\n$body',
+    ]);
+    // A failure foreseen, one not, a refusal and a busy repository: each
+    // exits 1 and says its reason.
+    for (final (raised, said) in [
+      ('nf.Failed("a:b:1: no pom")', 'a:b:1: no pom'),
+      ('KeyError("version")', "KeyError: 'version'"),
+      (
+        'urllib.error.HTTPError("https://x/a.pom", 403, "Forbidden", {}, None)',
+        'https://x/a.pom: HTTP 403 Forbidden, not asked again',
+      ),
+      ('nf.Unreachable("https://x/a.jar: HTTP 429 after 8 tries")', '429'),
+    ]) {
+      final result = await python(
+        'def entry(): raise $raised\nnf.run(entry)\nprint("not reached")',
+      );
+      expect(result.exitCode, 1, reason: raised);
+      expect('${result.stdout}', isEmpty);
+      expect('${result.stderr}', contains(said));
+      expect('${result.stderr}', contains('notice-files.json is not written'));
+    }
+    // An archive that is not a zip, then one that is: read on the second.
+    final once = await python(r'''
+import io, json, zipfile
+out = io.BytesIO()
+with zipfile.ZipFile(out, 'w') as z:
+    z.writestr('META-INF/NOTICE', 'the notice')
+answers = [b'cut short', out.getvalue()]
+asked = []
+def fetch(coordinate):
+    asked.append(coordinate)
+    return answers.pop(0)
+print(json.dumps({'found': nf.library_notices('a:b:1', fetch), 'asked': len(asked)}))
+''');
+    expect(once.exitCode, 0, reason: '${once.stderr}');
+    expect(jsonDecode('${once.stdout}'), {
+      'found': ['the notice'],
+      'asked': 2,
+    });
+    expect('${once.stderr}', contains('a:b:1: BadZipFile'));
+    expect('${once.stderr}', contains('fetching it once more'));
+    // Spoiled twice: the run stops after that one retry, saying both.
+    final twice = await python(r'''
+asked = []
+def fetch(coordinate):
+    asked.append(coordinate)
+    return b'cut short'
+nf.run(lambda: nf.library_notices('a:b:1', fetch))
+''');
+    expect(twice.exitCode, 1);
+    expect('${twice.stderr}', contains('a:b:1: BadZipFile'));
+    expect('${twice.stderr}', contains('after one retry'));
+    expect('${twice.stderr}', contains('the first try: BadZipFile'));
+    // A refusal is not tried again here: _get has said it once and for all.
+    final refused = await python(r'''
+asked = []
+def fetch(coordinate):
+    asked.append(coordinate)
+    raise urllib.error.HTTPError('https://x/a.pom', 403, 'Forbidden', {}, None)
+try:
+    nf.library_notices('a:b:1', fetch)
+except urllib.error.HTTPError:
+    print(len(asked))
+''');
+    expect('${refused.stdout}'.trim(), '1');
+  });
 }
