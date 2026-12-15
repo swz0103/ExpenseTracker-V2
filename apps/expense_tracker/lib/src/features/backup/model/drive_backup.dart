@@ -51,6 +51,14 @@ final class IoDriveHttp implements DriveHttp {
   /// The most an answer read as words may weigh, in bytes.
   final int answerLimit;
 
+  /// How long Drive's answer is waited for: an upload sends the whole
+  /// backup first.
+  static const answerWait = Duration(minutes: 5);
+
+  /// How long a body, a backup saved or an answer read, may stop
+  /// arriving before it is given up on.
+  static const bodyStall = Duration(minutes: 1);
+
   /// Any `https` address: Drive's own hosts move; the token goes only to
   /// the origin first asked ([BoundedHttps.open]).
   static bool _https(Uri to) => true;
@@ -77,7 +85,7 @@ final class IoDriveHttp implements DriveHttp {
         url,
         allowed: _https,
         headers: headers,
-        wait: const Duration(minutes: 5),
+        wait: answerWait,
         send: (request) async {
           if (file != null) {
             request.contentLength = await file.length();
@@ -97,13 +105,13 @@ final class IoDriveHttp implements DriveHttp {
       });
       final ok = response.statusCode >= 200 && response.statusCode < 300;
       if (saveTo != null && ok) {
-        // A body that stops arriving for a minute is given up on.
+        // A body that stops arriving for [bodyStall] is given up on.
         await BoundedHttps.save(
           response,
           saveTo,
           saveLimit!,
           uri: url,
-          stall: const Duration(minutes: 1),
+          stall: bodyStall,
         );
         return DriveResponse(response.statusCode, headers: found);
       }
@@ -111,7 +119,7 @@ final class IoDriveHttp implements DriveHttp {
         response,
         answerLimit,
         uri: url,
-        stall: const Duration(minutes: 1),
+        stall: bodyStall,
       );
       return DriveResponse(response.statusCode, headers: found, body: body);
     } finally {

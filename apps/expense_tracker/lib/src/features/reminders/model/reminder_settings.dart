@@ -39,7 +39,7 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
   void readPlain(JsonFields json) {
     _dueAlerts = json.flag('dueAlerts') ?? false;
     _dailyNudge = json.flag('dailyNudge') ?? false;
-    _nudgeHour = json.whole('nudgeHour') ?? 21;
+    _nudgeHour = json.whole('nudgeHour') ?? defaultNudgeHour;
     _nudgeMinute = json.whole('nudgeMinute') ?? 0;
     _exactReminders = json.flag('exactReminders') ?? false;
     _budgetAlerts = json.flag('budgetAlerts') ?? false;
@@ -104,7 +104,11 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
   var _dailyNudge = false;
 
   int get nudgeHour => _nudgeHour;
-  var _nudgeHour = 21;
+  var _nudgeHour = defaultNudgeHour;
+
+  /// The hour the nudge comes at until one is chosen: nine in the
+  /// evening, when the day's spending is done.
+  static const defaultNudgeHour = 21;
 
   /// The minute past [nudgeHour] the nudge comes at.
   int get nudgeMinute => _nudgeMinute;
