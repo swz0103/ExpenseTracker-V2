@@ -135,20 +135,34 @@ typedef TrashExpiry = TrashCut;
 /// Whether a note of a deletion, [note] as read, is let go by [cut]: once
 /// [TrashClock.goneAt] by the count it was written under
 /// (`BookTrashCount.note`), never by the phone's clock (review 139,
-/// LOW-2). One under another count, or none (from before the count, or
-/// a backup restored), was written before [cut]'s began, and is aged
-/// from then. One that cannot be read is left as it is.
+/// LOW-2). One under another count, or none (from a version before the
+/// count, or a backup restored), is never let go: it is stamped anew as
+/// the book opens ([noteStampedAnew]) and kept its whole time from then.
+/// One that cannot be read is left as it is.
 bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
   {'at': num _, 'clock': final int clock, 'counted': final int counted}
       when clock == cut.clock =>
     // Exception to the motion scale: a kept count of time, not a movement.
     TrashClock.goneAt(cut, (clock: clock, at: Duration(milliseconds: counted))),
-  {'at': num _} => TrashClock.goneAt(cut, (
-    clock: cut.clock,
-    at: Duration.zero,
-  )),
   _ => false,
 };
+
+/// [note], a note of a deletion not written under [cut]'s count, stamped
+/// with the count as it stands (review 142, LOW-2): one a version before
+/// the count wrote (`{'at': ms}`) was written while the same count ran,
+/// perhaps yesterday, and aged from the count's start it would go at
+/// once in a book counted past 30 days. Null for one of [cut]'s count,
+/// or one that cannot be read.
+Map<String, Object?>? noteStampedAnew(TrashCut cut, Object? note) =>
+    switch (note) {
+      {'clock': final int clock} when clock == cut.clock => null,
+      final Map<String, Object?> kept when kept['at'] is num => {
+        ...kept,
+        'clock': cut.clock,
+        'counted': cut.elapsed.inMilliseconds,
+      },
+      _ => null,
+    };
 
 /// Reads the book from its rows by shelf, as this version reads it: each
 /// record decoded, brought up to this version and read; a row that is not
@@ -288,6 +302,12 @@ DecodedBook decodeBook(
       for (final (i, row) in gone.indexed)
         if (noteGoneAt(expiry, notes[i])) row.id,
   ];
+  final notedAnew = [
+    if (expiry != null)
+      for (final (i, row) in gone.indexed)
+        if (noteStampedAnew(expiry, notes[i]) case final note?)
+          RowChange.put(goneShelf, row.id, jsonEncode(note)),
+  ];
   // Each entry's place in the order written, beside it: its row's.
   var entryPlaces = <int>[];
   var entries = read(
@@ -381,6 +401,7 @@ DecodedBook decodeBook(
       ],
       for (final id in forgotten) RowChange.drop(goneShelf, id),
       ...anew.changes(trash),
+      ...notedAnew,
     ],
     // Only an entry gone for good is a change of the book.
     expiredCounts: expiredIds.isNotEmpty,

@@ -514,7 +514,7 @@ final class JournalKeeper {
     _wanted = null;
     final revision = ledger.revision;
     final kept = _revision();
-    if (scope == everything) compared.count++;
+    if (scope == everything) compared.onWhole?.call();
     final parity = await checkParity(
       today: (
         day: ledger.today,

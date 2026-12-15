@@ -71,10 +71,11 @@ class ManualBackup extends StatelessWidget {
 /// How many backups the app keeps on the phone, and how big (review 134
 /// #5): counted away from the build, and not shown while counting, when
 /// there are none, or they cannot be counted (review 137 #5). Counted
-/// again only when it may have changed (review 139, LOW-5): the app back
-/// to the front, after the backup it makes by itself as it is left; a
-/// backup handed over by hand; another ledger's backups. Never each time
-/// the section is drawn anew.
+/// again only when it may have changed (review 139, LOW-5): once the
+/// manager tells its own backups changed (the weekly one written as a
+/// book is opened or unlocked, review 142 LOW-7: on coming back to the
+/// app it may still be writing); a backup handed over by hand; another
+/// ledger's backups. Never each time the section is drawn anew.
 class OwnBackupsNote extends StatefulWidget {
   const OwnBackupsNote(this.backupManager, {super.key});
 
@@ -84,8 +85,7 @@ class OwnBackupsNote extends StatefulWidget {
   State<OwnBackupsNote> createState() => _OwnBackupsNoteState();
 }
 
-class _OwnBackupsNoteState extends State<OwnBackupsNote>
-    with WidgetsBindingObserver {
+class _OwnBackupsNoteState extends State<OwnBackupsNote> {
   late Future<({int count, int bytes})?> _own;
   DateTime? _exportedAt;
 
@@ -93,12 +93,12 @@ class _OwnBackupsNoteState extends State<OwnBackupsNote>
   void initState() {
     super.initState();
     _count();
-    WidgetsBinding.instance.addObserver(this);
+    widget.backupManager.ownBackupsChanged.addListener(_changed);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    widget.backupManager.ownBackupsChanged.removeListener(_changed);
     super.dispose();
   }
 
@@ -107,16 +107,16 @@ class _OwnBackupsNoteState extends State<OwnBackupsNote>
     _own = widget.backupManager.ownBackups();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) setState(_count);
-  }
+  void _changed() => setState(_count);
 
   @override
   void didUpdateWidget(OwnBackupsNote old) {
     super.didUpdateWidget(old);
-    if (old.backupManager != widget.backupManager ||
-        widget.backupManager.exportedAt != _exportedAt) {
+    if (old.backupManager != widget.backupManager) {
+      old.backupManager.ownBackupsChanged.removeListener(_changed);
+      widget.backupManager.ownBackupsChanged.addListener(_changed);
+      _count();
+    } else if (widget.backupManager.exportedAt != _exportedAt) {
       _count();
     }
   }
