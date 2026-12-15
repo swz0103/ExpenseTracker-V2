@@ -11,8 +11,6 @@ import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
-import 'investments.dart';
-
 import 'package:domain/investments.dart' show Holding;
 
 import 'investments_page_book.dart';
@@ -38,21 +36,21 @@ class InvestHero extends StatelessWidget {
       _HeroFigure(
         InvestWords.unrealized,
         book.orDots(signed(gain)),
-        AppColors.ofMarket(gain),
-        percentOf(gain, cost),
+        book.tone(gain),
+        book.percent(gain, cost),
         spoken: book.spoken(gain, sense: AmountSense.gain),
       ),
       _HeroFigure(
         InvestWords.realizedHead,
         book.orDots(signed(book.reads.realizedGain)),
-        AppColors.ofMarket(book.reads.realizedGain),
+        book.tone(book.reads.realizedGain),
         InvestWords.soldShares,
         spoken: book.spoken(book.reads.realizedGain, sense: AmountSense.gain),
       ),
       _HeroFigure(
         InvestWords.yearly,
-        rate == null ? '—' : yearlyRate(rate),
-        AppColors.ofMarket(rate ?? 0),
+        rate == null ? '—' : book.yearly(rate),
+        book.tone(rate ?? 0),
         rate == null ? InvestWords.tooLittle : InvestWords.withDividends,
       ),
     ];
@@ -93,11 +91,13 @@ class InvestHero extends StatelessWidget {
                 Pill(
                   '${tradingDayWord(quoted, today: book.view.today)} '
                   '${book.orDots(signed(day))}'
-                  '${before == 0 ? '' : ' · ${percentOf(day, before)}'}',
+                  '${before == 0 ? '' : ' · ${book.percent(day, before)}'}',
                   amount: day,
                   sense: AmountSense.market,
                   hidden: book.view.amountsHidden,
-                  color: AppColors.ofMarket(day),
+                  // Neither the colour nor a sign tells the book's way
+                  // while its amounts are hidden (review 143 MED-1).
+                  color: book.tone(day),
                 ),
             ],
           ),

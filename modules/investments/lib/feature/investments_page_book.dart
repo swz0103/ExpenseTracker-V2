@@ -1,5 +1,8 @@
-import 'package:design/display/amount.dart' show AmountSense;
+import 'package:core/percent/percent.dart' show ratioTenths;
+import 'package:design/display/amount.dart'
+    show AmountSense, percentOf, percentSize, ratioPercent, tenthsPercent;
 import 'package:design/display/shown.dart';
+import 'package:design/theme.dart' show AppColors, Shade;
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, holdingStatus;
 import 'package:shell/book.dart' show BookView;
@@ -47,4 +50,23 @@ final class InvestmentsPageBook {
   /// ([AmountSense.gain]), 漲／跌 for a move ([AmountSense.market]).
   String spoken(int value, {AmountSense sense = AmountSense.signed}) =>
       _shown.spoken(value, sense: sense);
+
+  /// The colour of the book's own gain or move [value]: red up, green
+  /// down (D165); ink while amounts are hidden, for the book's own
+  /// direction is hidden with them (docs/product.md, review 143 MED-1).
+  /// A stock's own price move is the market's and keeps its colour.
+  Shade tone(num value) =>
+      view.amountsHidden ? AppColors.ink : AppColors.ofMarket(value);
+
+  /// [part] of [whole], the book's own gain or move, as a signed percent
+  /// ([percentOf]); its size alone ([percentSize]) while amounts are
+  /// hidden.
+  String percent(int part, int whole) =>
+      view.amountsHidden ? percentSize(part, whole) : percentOf(part, whole);
+
+  /// The book's own yearly return [rate] as a signed percent; its size
+  /// alone while amounts are hidden.
+  String yearly(double rate) => view.amountsHidden
+      ? tenthsPercent(ratioTenths(rate).abs())
+      : ratioPercent(rate);
 }
