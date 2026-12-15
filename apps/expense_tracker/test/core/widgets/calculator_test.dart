@@ -2,6 +2,7 @@
 // an amount says why, and 完成 waits instead of keeping another amount.
 import 'package:design/keys.dart';
 import 'package:design/theme.dart' show AppColors, appTheme;
+import 'package:design/type.dart' show FigureScale;
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:flutter/material.dart';
@@ -236,7 +237,7 @@ void main() {
     expect(paragraph.text.toPlainText(), 'NT\$\n999,999,999');
     // Inside the room beside the mark, and not below six tenths.
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
-    expect(drawn, greaterThanOrEqualTo(0.6));
+    expect(drawn, greaterThanOrEqualTo(FigureScale.least));
     expect(paragraph.size.width * drawn, lessThanOrEqualTo(320 - 32));
   });
 
