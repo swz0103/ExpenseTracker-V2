@@ -148,6 +148,11 @@ void main() {
       expect(shownAmount(800, sense: AmountSense.market), '▲ 漲 800');
       expect(shownAmount(-130, sense: AmountSense.market), '▼ 跌 130');
       expect(shownAmount(0, sense: AmountSense.market), '0');
+      // Where there is no room for the word, the arrow and the figure
+      // with a space that does not break (review 143 MED-2).
+      expect(marketMove(22500), '▲\u00A022,500');
+      expect(marketMove(-1235000), '▼\u00A01,235,000');
+      expect(marketMove(0), '0');
       expect(spokenAmount(1200, sense: AmountSense.gain), '賺 1,200 元');
       expect(spokenAmount(-80, sense: AmountSense.gain), '賠 80 元');
       expect(shownAmount(-80, sense: AmountSense.gain), '−80');

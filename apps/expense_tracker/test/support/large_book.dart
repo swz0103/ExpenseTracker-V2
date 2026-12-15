@@ -1,5 +1,7 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
+    show HoldingRepository;
 
 /// A category name as long as a person may give one, so its rows and
 /// chips are laid out with more than the demo's four characters.
@@ -31,7 +33,10 @@ Ledger largeLedger() => withLarge(demoLedger());
 /// - a spending whose note is a web address that ends in an order
 ///   number ([orderNote]), as a card statement's import has, so a
 ///   record's title is laid out with a figure inside a long token
-///   (review 140, R140-1).
+///   (review 140, R140-1);
+/// - holdings of tens of millions, their day's moves of six and seven
+///   digits up and down ([_largeMoves]), so 總覽's 投資行情 lays out
+///   ▼ 1,235,000 in its column (review 143 MED-2).
 ///
 /// Each entry stays within the most one entry can be (999,999,999), and
 /// this month's spending stays low enough for its forecast to the month's
@@ -96,5 +101,40 @@ Ledger withLarge(Ledger ledger) {
       note: orderNote,
     ),
   ]);
+  _largeMoves(ledger);
   return ledger;
+}
+
+/// Shares of the demo's stocks bought before the last close, as many as
+/// a large book holds, and the close's moves: 台積電 down and 元大台灣50
+/// up by seven digits, 國泰永續高股息 up by six.
+void _largeMoves(Ledger ledger) {
+  final market = ledger.marketData;
+  final bought = market.quotedOn!.subtract(const Duration(days: 14));
+  ledger.entryCommands.addAll([
+    for (final (code, shares, price) in [
+      ('2330', 19800, 1050),
+      ('0050', 300000, 58),
+      ('00878', 400000, 22),
+    ])
+      Entry(
+        id: 'large-buy-$code',
+        date: bought,
+        type: EntryType.buy,
+        amount: shares * price,
+        account: 'bank',
+        category: '',
+        holding: code,
+        shares: shares,
+      ),
+  ]);
+  ledger.holdingCommands.setMarket(
+    holdings: (ledger.holdings as HoldingRepository).start,
+    moves: const {'2330': -61.75, '0050': 4.15, '00878': 0.55},
+    rates: market.rates,
+    sellRates: market.sellRates,
+    quotedOn: market.quotedOn,
+    quoteDays: market.quoteDays,
+    history: market.history,
+  );
 }

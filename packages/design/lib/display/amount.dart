@@ -323,13 +323,15 @@ String readOut(
 }
 
 /// A market's move where there is no room for its word: `▲ 800`,
-/// `▼ 130`, `0`; read it as [AmountSense.market] (D165, UX-09).
+/// `▼ 130`, `0`; read it as [AmountSense.market] (D165, UX-09). The
+/// space after the arrow does not break (U+00A0): an arrow alone at the
+/// end of a line, its figure on the next, read as two (review 143 MED-2).
 String marketMove(int minor, {String currency = _home}) {
   final size = amountIn(minor.abs(), currency);
   return minor > 0
-      ? '▲ $size'
+      ? '▲\u00A0$size'
       : minor < 0
-      ? '▼ $size'
+      ? '▼\u00A0$size'
       : size;
 }
 
