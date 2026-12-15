@@ -68,7 +68,7 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 4,
+      'v': 5,
       'file': '記帳本-1.etbk',
       'drivePhotos': false,
       'revision': 1,
@@ -87,6 +87,7 @@ void main() {
         'phonePrefix': '記帳本-ledger-',
         'suffix': '.etbk',
         'driveFolder': '記帳本備份',
+        'readable': [3, 4, 5],
       },
     });
     // Unchanged: not written again.
@@ -108,8 +109,10 @@ void main() {
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
     expect(await box.prepare(), isFalse);
     expect(written, 1);
-    expect(ready()['v'], 4);
+    expect(ready()['v'], 5);
     expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
+    // R138-2: the versions the job reads are handed over too.
+    expect((ready()['plan']! as Map<String, Object?>)['readable'], [3, 4, 5]);
     expect(ready()['file'], '記帳本-1.etbk');
   });
 
