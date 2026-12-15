@@ -26,9 +26,10 @@ final class JournalCompared {
   /// book.
   int build = 0;
 
-  /// How many whole comparisons ran: what an opening saves is counted,
-  /// not timed.
-  int count = 0;
+  /// Told as a whole comparison starts: a seam for a test or the bench
+  /// to count what an opening saves (counted, not timed); none in the
+  /// app, which keeps no count (review 142).
+  void Function()? onWhole;
 
   /// Whether the store keeps a comparison of the book as it is now: at
   /// [revision], under these rules, by this build, on [today].
