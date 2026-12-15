@@ -16,8 +16,16 @@ void main() {
   Future<double> dayCard(WidgetTester tester, double text) async {
     await show(tester, 360, text, height: 1600);
     await tester.pumpAndSettle();
+    // A list at the standard sizes; with large text a row as tall as its
+    // tallest card, for a title on more lines (review 140).
     final row = find.byWidgetPredicate(
-      (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+      (w) => switch (w) {
+        ListView(:final scrollDirection) ||
+        SingleChildScrollView(
+          :final scrollDirection,
+        ) => scrollDirection == Axis.horizontal,
+        _ => false,
+      },
     );
     final card = find.descendant(of: row, matching: find.byType(ColorCard));
     return tester.getSize(card.first).width;
