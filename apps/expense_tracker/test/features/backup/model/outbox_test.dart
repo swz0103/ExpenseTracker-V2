@@ -7,6 +7,10 @@ import 'package:expense_tracker/src/features/backup/model/phone_backup.dart'
     show BackupFacts;
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault/ledger_backup.dart' show BackupHeader;
+
+/// The versions the app reads, as the app layer hands them over.
+final _readable = [...BackupHeader.readable]..sort();
 
 void main() {
   late Directory directory;
@@ -40,6 +44,7 @@ void main() {
     },
     revision: () => revision,
     ledger: ledger,
+    readable: _readable,
     schedule: ({required on}) async => scheduled.add(on),
     clock: () => now,
   );
@@ -140,6 +145,7 @@ void main() {
       },
       revision: () => revision,
       ledger: 'ledger-one',
+      readable: _readable,
       facts: facts,
       clock: () => now,
     );

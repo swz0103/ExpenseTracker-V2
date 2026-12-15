@@ -31,6 +31,7 @@ final class Outbox {
     required this._write,
     required this._revision,
     required this._ledger,
+    required this._readable,
     this._schedule,
     this._facts,
     DateTime Function()? clock,
@@ -51,6 +52,10 @@ final class Outbox {
   final Future<File> Function(Directory folder, {bool withPhotos}) _write;
   final int Function() _revision;
   final String _ledger;
+
+  /// The header versions of a backup the app reads, lowest first
+  /// (`BackupHeader.readable`): handed to the job with each backup.
+  final List<int> _readable;
 
   /// Starts the background job, or stops it with `on: false`.
   final Future<void> Function({required bool on})? _schedule;
@@ -149,7 +154,11 @@ final class Outbox {
       'at': at.toUtc().millisecondsSinceEpoch,
       // The job keeps no rule of its own; the file is named by the
       // phone's clock, as the app's own backups there are.
-      'plan': BackupRules.handover(BackupRules.markOf(_ledger), at),
+      'plan': BackupRules.handover(
+        BackupRules.markOf(_ledger),
+        at,
+        readable: _readable,
+      ),
     });
     // The one waiting before is replaced: only the newest is delivered.
     for (final old in _folder.listSync()) {
@@ -181,7 +190,11 @@ final class Outbox {
     await _save(_ready, {
       ...ready,
       'v': _version,
-      'plan': BackupRules.handover(BackupRules.markOf(_ledger), at),
+      'plan': BackupRules.handover(
+        BackupRules.markOf(_ledger),
+        at,
+        readable: _readable,
+      ),
     });
   }
 
