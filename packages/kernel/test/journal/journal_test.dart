@@ -292,6 +292,80 @@ void main() {
       expect(b.store.postingCount, 0);
     });
 
+    group('taken away and kept in one write (review 144 R144-4)', () {
+      test('as taken away, then kept: the book as it ends up', () {
+        final r = written(
+          b.journal.putAll(
+            [Beans('more', Day.stored(20260305), 3, 2, 20)],
+            gone: const [IntentId('out'), IntentId('never kept')],
+          ),
+        );
+        expect(r.posted, 1);
+        expect(b.store.intent(const IntentId('out')), isNull);
+        expect(b.store.sums()[(jar, twd)], (
+          amount: 120,
+          quantity: BigInt.from(12),
+        ));
+      });
+
+      test('posted as the book ends up, never as it stood between: the '
+          'purchase put back under another id before its sale reads it', () {
+        // Taken away alone, 'out' would take 6 from an empty jar.
+        expect(b.journal.delete(const IntentId('in')), isA<RuleRejected>());
+        written(
+          b.journal.putAll(
+            [Beans('in again', Day.stored(20260301), 1, 10, 100)],
+            gone: const [IntentId('in')],
+          ),
+        );
+        expect(b.store.intent(const IntentId('in')), isNull);
+        expect(b.store.sums()[(jar, twd)], (
+          amount: 40,
+          quantity: BigInt.from(4),
+        ));
+      });
+
+      test('all or nothing: a refusal keeps what was to be taken away', () {
+        var marked = false;
+        final r = b.journal.putAll(
+          [Beans('more', Day.stored(20260305), 3, -50, -500)],
+          gone: const [IntentId('in')],
+          also: () => marked = true,
+        );
+        expect(r, isA<RuleRejected>());
+        expect(marked, isFalse);
+        expect(b.store.intent(const IntentId('in')), isNotNull);
+        expect(b.store.postingsOfIntent(const IntentId('in')), hasLength(2));
+        expect(b.store.sums()[(jar, twd)], (
+          amount: 40,
+          quantity: BigInt.from(4),
+        ));
+      });
+
+      test('a stream posted again from the start with them', () {
+        b.kept[const IntentId('in')] = Beans(
+          'in',
+          Day.stored(20260301),
+          1,
+          10,
+          70,
+        );
+        var marked = false;
+        final r = written(
+          b.journal.putAll(
+            const [],
+            restreams: const ['jar'],
+            also: () => marked = true,
+          ),
+        );
+        expect((r.posted, marked), (2, true));
+        expect(b.store.sums()[(jar, twd)], (
+          amount: 10,
+          quantity: BigInt.from(4),
+        ));
+      });
+    });
+
     test('rematerialise posts a stream again from what the source says', () {
       b.kept[const IntentId('in')] = Beans(
         'in',
@@ -330,6 +404,11 @@ void main() {
       ));
       final gone = j.delete(const IntentId('in'));
       expect((gone as UnknownIntentType).type, Beans.kind);
+      expect(
+        j.putAll(const [], gone: const [IntentId('in')]),
+        isA<UnknownIntentType>(),
+      );
+      expect(b.store.intent(const IntentId('in')), isNotNull);
       final over = j.put(
         Move('in', day(3, 1), 1, from: bank, to: food, amount: 1),
       );

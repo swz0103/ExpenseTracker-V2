@@ -42,8 +42,18 @@ final class Journal {
   ///
   /// The followers come from the [IntentSource]; the intents of the batch
   /// from the batch itself, so the source need not hold them yet.
+  ///
+  /// [gone] are taken away first, as [delete] takes each (one not kept is
+  /// passed over), and [restreams] posted again from the start, as
+  /// [rematerialise]: one change of the book is then one transaction,
+  /// however many records it took away (review 144 R144-4: 20 taken
+  /// away were 22 transactions, each synced to the disk). Posted
+  /// together, the book is posted as it ends up, never as it stood
+  /// between them.
   JournalResult putAll(
     Iterable<LedgerIntent> intents, {
+    Iterable<IntentId> gone = const [],
+    Iterable<String> restreams = const [],
     void Function()? also,
   }) => _write(also, () {
     final seeds = <IntentId, (IntentRow, LedgerIntent)>{};
@@ -53,6 +63,20 @@ final class Journal {
       if (from == null || comparePositions(p, from!) < 0) from = p;
     }
 
+    for (final id in gone) {
+      final old = _store.intent(id);
+      if (old == null) continue;
+      if (registry[old.type] == null) {
+        throw _Abort(UnknownIntentType(id, old.type));
+      }
+      _store.remove(id);
+      streams.addAll(old.streams);
+      earliest(old.position);
+    }
+    for (final stream in restreams) {
+      streams.add(stream);
+      earliest(startOfBook);
+    }
     for (final intent in intents) {
       final spec = registry[intent.type];
       if (spec == null) {
@@ -85,7 +109,7 @@ final class Journal {
         _store.put(old, const []);
       }
     }
-    if (seeds.isEmpty) {
+    if (from == null) {
       return (posted: 0, postings: 0, stale: const <IntentId>[]);
     }
     return _materialise(seeds: seeds, streams: streams, from: from!);
