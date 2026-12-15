@@ -40,6 +40,7 @@ import 'package:design/spacing.dart';
 import '../core/time/app_clock.dart';
 import '../core/platform/preferences.dart';
 import '../features/backup/model/backup_settings.dart';
+import '../features/overview/forms/overview_cards.dart';
 import '../features/overview/model/overview_settings.dart';
 import '../features/reminders/model/reminder_settings.dart';
 
@@ -326,7 +327,7 @@ class SettingsPage extends StatelessWidget {
         if (preferences != null)
           AppearanceSection(
             preferences: preferences.app,
-            overview: preferences.overview,
+            overviewCards: overviewCards(preferences.overview),
             book: ledger.settings,
             setBroker: ledger.settingsCommands.setBroker,
             bookChanges: ledger.watch(const {}),

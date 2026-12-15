@@ -119,8 +119,12 @@ const _following = <String, (Set<String>, String)>{
     {'reminders'},
     'The nudge time panel.',
   ),
+  'lib/src/features/overview/forms/overview_cards.dart': (
+    {'homeWidget'},
+    'The widget panel.',
+  ),
   'lib/src/features/settings/ui/preferences_section.dart': (
-    {'look', 'homeWidget'},
-    'The look and widget panels.',
+    {'look'},
+    'The look panel.',
   ),
 };

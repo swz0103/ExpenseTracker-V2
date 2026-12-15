@@ -15,6 +15,7 @@ import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/scan.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
+import 'package:expense_tracker/src/app/composer_editors.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/forms/receipt_images.dart';
 import 'package:flutter/material.dart';
@@ -88,6 +89,7 @@ void main() {
               onPressed: () => openComposer(
                 context,
                 ledger,
+                editors: composerEditors,
                 type: type,
                 photos: photos,
                 scan: scan,
