@@ -37,6 +37,7 @@ void main() {
     final handed = BackupRules.handover(
       'abc123',
       DateTime(2026, 10, 28, 11, 4),
+      readable: [...BackupHeader.readable]..sort(),
     );
     expect(handed, {
       'keepDays': 7,
