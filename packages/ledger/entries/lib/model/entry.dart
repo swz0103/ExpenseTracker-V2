@@ -2,6 +2,8 @@ import 'package:core/foundation_values.dart' show Currency, Money;
 import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
 
+import 'entry_reads.dart';
+
 // Exception to ledger words: 轉帳, 投資, 股息收入 and 其他支出 are names the
 // book keeps as data, the categories a transfer, a trade, a dividend and
 // a fee are written in.
@@ -73,19 +75,16 @@ enum EntryMark {
   reconciliation,
 }
 
-/// One line of the book, in the smallest unit of its account's currency:
-/// whole NT$ for most.
-///
-/// What most entries leave as it is (a trade's stock, a fee, a group, a
-/// mark, ...) is kept in one object beside it, [_More], made only when
-/// one is set: a plain spending is less than half the size it was
-/// (WP4-M1, PRF-04), and answers through the getters as before.
+/// One line of the book, in the smallest unit of its account's currency
+/// (whole NT$ for most). What most entries leave as it is (a stock, a fee,
+/// a group, ...) is kept beside it in [_More], made only when one is set
+/// (WP4-M1); its date and amount are counted as read ([EntryReads]).
 final class Entry {
   Entry({
     required this.id,
-    required this.date,
+    required this._date,
     required this.type,
-    required this.amount,
+    required this._amount,
     required this.account,
     this.category = '',
     this.note = '',
@@ -134,9 +133,11 @@ final class Entry {
   final String id;
 
   /// Midnight UTC of the day.
-  final DateTime date;
+  DateTime get date => EntryReads.read(_date);
+  final DateTime _date;
   final EntryType type;
-  final int amount;
+  int get amount => EntryReads.read(_amount);
+  final int _amount;
   final String account;
   final String category;
   final String note;
@@ -348,9 +349,9 @@ final class Entry {
     String? feeAs,
   }) => Entry(
     id: id ?? this.id,
-    date: date,
+    date: _date,
     type: type,
-    amount: amount ?? this.amount,
+    amount: amount ?? _amount,
     account: account ?? this.account,
     category: category ?? this.category,
     note: note,

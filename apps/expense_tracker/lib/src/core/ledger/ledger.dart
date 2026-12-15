@@ -506,6 +506,12 @@ final class Ledger extends ChangeNotifier {
   /// read off it again ([ReviewIndex]).
   List<review.NeedsReview> recordsNeedingReview() => _review.records;
 
+  /// Works out what [recordsNeedingReview] reads ahead of its first ask,
+  /// a slice of the entries a step, [goOn] awaited before each (review
+  /// 148 R148-2).
+  Future<void> prepareReview(Future<bool> Function() goOn) =>
+      _review.prepare(goOn);
+
   /// The records the book step moved to 找不到的帳戶 (D153) still on it,
   /// whatever their day, in the order written.
   List<Entry> recordsMovedAside() => _review.moved;

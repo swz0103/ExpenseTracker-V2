@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// 24 in the code, and nothing counted them). A new one is listed here
 /// and in the ADR, with its role, or goes to the Reader, Service or
 /// Commands it belongs to.
-const _limit = 24;
+const _limit = 25;
 
 const _direct = {
   // The book's life: kept, checked against the day, put in place, let go.
@@ -19,8 +19,10 @@ const _direct = {
   'today', 'newId', 'account', 'category', 'holding', 'loanOf',
   // State the screens share that no repository owns.
   'problem', 'amounts', 'billing', 'transferDrafts',
-  // Reads of the book's whole state with the clock or the review index.
+  // Reads of the book's whole state with the clock or the review index,
+  // and the index worked out between frames (review 148 R148-2).
   'trashDaysLeft', 'recordsNeedingReview', 'recordsMovedAside',
+  'prepareReview',
 };
 
 void main() {
