@@ -108,17 +108,12 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     this.beforeUpgrade,
     this.keepsJournal = false,
     this._modules,
-    this._build = 0,
   }) : _gateway = market;
 
   /// The modules' contributions the journal's reader takes in
   /// ([JournalKeeper]), installed once by the app's composition root and
   /// shared with the screens; only the app's own valuer when not given.
   final ModuleRegistry? _modules;
-
-  /// The app's build (`currentBuild`), the journal's whole comparison
-  /// kept as made by ([JournalKeeper]); 0 when not known.
-  final int _build;
 
   /// Whether the journal of postings is kept beside the records, checked
   /// against them and owed each change ([oweJournal]): as the app opens.
@@ -137,7 +132,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     fault: journalFaults.call,
     owed: (after, upTo) => _store.journal.owed(after: after, upTo: upTo),
     modules: _modules,
-    build: _build,
   );
 
   /// What a fault of the journal calls for: damage told (D102), the phone

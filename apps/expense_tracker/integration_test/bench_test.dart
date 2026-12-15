@@ -245,7 +245,8 @@ Future<void> firstScreen(
 ) async {
   Future<({int screen, int settled, int compares})> opening() async {
     final watch = Stopwatch()..start();
-    final source = SqlLedgerDataSource(store, keepsJournal: true, build: 1);
+    final source = SqlLedgerDataSource(store, keepsJournal: true)
+      ..journal.compared.build = 1;
     final book = await source.load();
     await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: book)));
     final screen = watch.elapsedMilliseconds;
@@ -253,7 +254,7 @@ Future<void> firstScreen(
     return (
       screen: screen,
       settled: watch.elapsedMilliseconds,
-      compares: source.journal.wholeCompares,
+      compares: source.journal.compared.count,
     );
   }
 

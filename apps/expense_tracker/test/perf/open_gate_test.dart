@@ -168,11 +168,10 @@ void main() {
         store,
         clock: FixedClock(UtcInstant(today)),
         keepsJournal: true,
-        build: 1,
-      );
+      )..journal.compared.build = 1;
       await source.load();
       await source.journal.settled;
-      return (source.journal.wholeCompares, watch.elapsedMilliseconds);
+      return (source.journal.compared.count, watch.elapsedMilliseconds);
     }
 
     final (compared, comparedMs) = await openCompared();
