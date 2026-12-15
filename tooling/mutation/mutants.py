@@ -662,7 +662,7 @@ EQUIVALENT = {
                "minor keeps a non-zero digit after trimming)",
     'core-43': "fixedDecimals: figures() never writes '-0.00' for the same "
                "reason; the guard is defensive",
-    'core-54': 'Fraction: the gcd of a non-zero denominator is at least 1, '
+    'core-57': 'Fraction: the gcd of a non-zero denominator is at least 1, '
                'so dividing by a gcd of 1 changes nothing',
     'trade-45': 'readBrokerDiscount: three whole digits (100 and up) are '
                 'past the range anyway and read DiscountOutOfRange; the '
