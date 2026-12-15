@@ -20,6 +20,10 @@ tags:
   # a quick loop may leave them out with `--exclude-tags timing,io`; CI
   # and a plain `--exclude-tags timing` run them.
   io:
+  # The heap a large book keeps once open (test/perf/heap_gate_test.dart):
+  # it reads the VM service, so it runs only when asked, as the host
+  # checks do: MEMORY_GATE=1 flutter test --enable-vmservice --tags memory
+  memory:
   # Random books checked against fixed seeds (review 57): about 7 s; a
   # quick loop may leave them out with --exclude-tags fuzz. CI runs them.
   fuzz:
