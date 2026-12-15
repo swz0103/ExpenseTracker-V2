@@ -44,10 +44,13 @@ def M(area, f, old, new):
 
 # ---------------- core: money ----------------
 C = 'packages/core/lib/money/money.dart'
-M('core',C,'scaled.remainder(denominator) * BigInt.two >= denominator','scaled.remainder(denominator) * BigInt.two > denominator')  # half-up -> half-down
-M('core',C,'units += BigInt.one;\n    }\n    return Money(currency, numerator.isNegative','units += BigInt.zero;\n    }\n    return Money(currency, numerator.isNegative')
-M('core',C,'numerator.isNegative ? -units : units','units')  # sign dropped
-M('core',C,'final scaled = numerator.abs() * BigInt.from(10).pow(currency.scale);','final scaled = numerator.abs() * BigInt.from(10).pow(currency.scale + 1);')
+# The one rounding (R138-3): Money.quantizeRatio, Fraction.toMinor and
+# every share and cost division round by it; core-01..03 keep their ids.
+RD = 'packages/core/lib/money/rounded_divide.dart'
+M('core',RD,'if (n.remainder(d) * BigInt.two >= d)','if (n.remainder(d) * BigInt.two > d)')  # half-up -> half-down
+M('core',RD,'quotient += BigInt.one;','quotient += BigInt.zero;')
+M('core',RD,'numerator.isNegative != denominator.isNegative ? -quotient : quotient','quotient')  # sign dropped
+M('core',C,'numerator * BigInt.from(10).pow(currency.scale),','numerator * BigInt.from(10).pow(currency.scale + 1),')
 M('core',C,'if (denominator <= BigInt.zero) {','if (denominator < BigInt.zero) {')
 M('core',C,'if (scale > currency.scale) {','if (scale >= currency.scale) {')
 M('core',C,'pow(currency.scale - scale)','pow(currency.scale + scale)')
@@ -102,8 +105,8 @@ R = 'packages/core/lib/money/price.dart'
 M('core',R,'const priceScale = 10000;','const priceScale = 1000;')
 M('core',R,'(price * priceScale).round()','(price * priceScale).floor()')
 S = 'packages/core/lib/money/amount_sum.dart'
-M('core',S,'if (scaled.remainder(denominator) * BigInt.two >= denominator) {','if (scaled.remainder(denominator) * BigInt.two > denominator) {')
-M('core',S,'return numerator.isNegative ? -units : units;','return units;')
+M('core',S,'roundedDivide(numerator * BigInt.from(10).pow(scale), denominator)','roundedDivide(numerator * BigInt.from(10).pow(scale + 1), denominator)')
+M('core',S,'roundedDivide(numerator * BigInt.from(10)','roundedDivide(numerator.abs() * BigInt.from(10)')  # sign dropped
 M('core',S,'numerator * o.denominator - o.numerator * denominator,','numerator * o.denominator + o.numerator * denominator,')
 M('core',S,'n = -n;','n = n;')
 M('core',S,'return gcd <= BigInt.one','return gcd < BigInt.one')
@@ -165,8 +168,8 @@ M('trade',BD,"number.isEmpty ||","false ||")
 
 # ---------------- loans ----------------
 LP = 'modules/loans/lib/calc/loan_plan.dart'
-M('loans',LP,'final _monthly = BigInt.from(120000);','final _monthly = BigInt.from(100000);')
-M('loans',LP,'(numerator * BigInt.two + denominator) ~/ (denominator * BigInt.two)','(numerator * BigInt.two + denominator - BigInt.one) ~/ (denominator * BigInt.two)')
+M('loans',LP,'final monthlyRateDivisor = BigInt.from(120000);','final monthlyRateDivisor = BigInt.from(100000);')
+M('loans',LP,'LoanRounding.halfUp => roundedDivide(numerator, denominator),','LoanRounding.halfUp => numerator ~/ denominator,')
 M('loans',LP,'LoanRounding.down => numerator ~/ denominator,','LoanRounding.down => (numerator + denominator - BigInt.one) ~/ denominator,')
 M('loans',LP,'const loanInterestRounding = LoanRounding.halfUp;','const loanInterestRounding = LoanRounding.down;')
 M('loans',LP,'if (amount == null || amount <= 0) return null;','if (amount == null || amount < 0) return null;')
@@ -181,8 +184,8 @@ M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final pri
 M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final principal = last ? owed : wanted.clamp(1, owed);')
 M('loans',LP,'final share = keep ?? amount ~/ months;','final share = keep ?? amount ~/ months + 1;')
 M('loans',LP,'payment: interest + principal,','payment: principal,')
-M('loans',LP,'(_monthly + yearly).pow(months)','(_monthly + yearly).pow(months - 1)')
-M('loans',LP,'_monthly * (grown - _monthly.pow(months))','_monthly * (grown - _monthly.pow(months - 1))')
+M('loans',LP,'(monthlyRateDivisor + yearly).pow(months)','(monthlyRateDivisor + yearly).pow(months - 1)')
+M('loans',LP,'monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months))','monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months - 1))')
 M('loans',LP,'last: schedule.last.payment,','last: schedule.first.payment,')
 M('loans',LP,'first: schedule.first.payment,','first: schedule.last.payment,')
 M('loans',LP,'if (yearly == BigInt.zero) {','if (yearly <= BigInt.zero) {')
@@ -312,7 +315,7 @@ M('domain',LM,'BigInt.from(10).pow(12)','BigInt.from(10).pow(11)')
 M('domain',LM,'i >= 0 && drop > BigInt.zero','i > 0 && drop > BigInt.zero')
 M('domain',LM,'final taken = drop < units[i] ? drop : units[i];','final taken = drop > units[i] ? drop : units[i];')
 M('domain',LM,'if (units[i] == BigInt.zero) continue;\n    final taken','final taken')
-M('domain',LM,'if (numerator.remainder(denominator) * BigInt.two >= denominator) {','if (numerator.remainder(denominator) * BigInt.two > denominator) {')
+M('domain',LM,'roundedDivide(costs[i] * taken, units[i])','(costs[i] * taken) ~/ units[i]')
 M('domain',LM,'final lowered = returned < basis ? returned : basis;','final lowered = returned > basis ? returned : basis;')
 M('domain',LM,'if (lowered > BigInt.zero) {','if (lowered >= BigInt.zero) {')
 M('domain',LM,'if (costs[i] > BigInt.zero) i,','if (costs[i] >= BigInt.zero) i,')

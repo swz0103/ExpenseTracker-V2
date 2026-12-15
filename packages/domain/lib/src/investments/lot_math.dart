@@ -189,7 +189,7 @@ LotReratio? reratioLots(
   for (var i = units.length - 1; i >= 0 && drop > BigInt.zero; i--) {
     if (units[i] == BigInt.zero) continue;
     final taken = drop < units[i] ? drop : units[i];
-    final cost = _divideRounded(costs[i] * taken, units[i]);
+    final cost = roundedDivide(costs[i] * taken, units[i]);
     costs[i] -= cost;
     droppedCost += cost;
     units[i] -= taken;
@@ -220,12 +220,4 @@ LotReratio? reratioLots(
     droppedCost: droppedCost,
     basisLowered: lowered,
   );
-}
-
-BigInt _divideRounded(BigInt numerator, BigInt denominator) {
-  final quotient = numerator ~/ denominator;
-  if (numerator.remainder(denominator) * BigInt.two >= denominator) {
-    return quotient + BigInt.one;
-  }
-  return quotient;
 }
