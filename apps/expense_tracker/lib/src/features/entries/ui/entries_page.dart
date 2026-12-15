@@ -31,6 +31,7 @@ import 'package:core/time/month_arithmetic.dart';
 
 /// How long the search waits after the last letter typed before the list
 /// is searched again: typing a word searches once, not once per letter.
+// Exception to the motion scale: a wait (a Timer's), not a movement.
 const searchPause = Duration(milliseconds: 250);
 
 /// 紀錄: the month's income against spending, then every entry by
