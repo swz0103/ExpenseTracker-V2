@@ -7,6 +7,7 @@ import 'package:ledger_entries/rules.dart'
 
 import '../cache/query_cache.dart';
 import '../cache/topic.dart';
+import 'month_groups.dart';
 import 'month_tallies.dart';
 import 'tracked_readers.dart';
 import '../models/models.dart';
@@ -182,31 +183,23 @@ final class EntryQueryService {
   /// How far back what was done lately reaches: [usual], [usualTransfers].
   static const _recent = Duration(days: 90);
 
-  /// The entries that count today from [_recent] ago, alike under [keyOf]
-  /// (null leaves one out) at least [least] times, the most often first,
-  /// at most [most]: each as its latest, of the latest day the last
-  /// written. Read from the months they fall in, not the whole book; as
-  /// often, in the order each was first written.
-  List<Entry> _alike<K extends Object>(
-    K? Function(Entry e) keyOf, {
+  /// The entries that count today from [_recent] ago, alike under [kind]
+  /// (and [keep] of the key) at least [least] times, the most often
+  /// first, at most [most]: each as its latest, of the latest day the
+  /// last written. Put together from each month's groups, not a pass over
+  /// 90 days (review 152 R152-2); as often, in the order each was first
+  /// written.
+  List<Entry> _alike(
+    Alike kind, {
+    bool Function(Object key)? keep,
     required int least,
     required int most,
   }) {
     final today = _today();
-    final found = <K, _Alike>{};
-    for (final (e, place) in _tallies.lately(today.subtract(_recent), today)) {
-      final key = keyOf(e);
-      if (key == null) continue;
-      final kept = found[key];
-      if (kept == null) {
-        found[key] = _Alike(e, place);
-      } else {
-        kept.add(e, place);
-      }
-    }
+    final found = _tallies.alikeSince(kind, today.subtract(_recent), today);
     final keys = [
       for (final MapEntry(:key, :value) in found.entries)
-        if (value.count >= least) key,
+        if (value.count >= least && (keep?.call(key) ?? true)) key,
     ]..sort((a, b) => found[a]!.first.compareTo(found[b]!.first));
     keys.sort((a, b) => found[b]!.count.compareTo(found[a]!.count));
     return [for (final key in keys.take(most)) found[key]!.latest];
@@ -215,26 +208,15 @@ final class EntryQueryService {
   /// Spending recorded alike at least three times in the last 90 days
   /// (the same category, merchant and account), the most often first, at
   /// most [most]: each as its latest entry, which 記一筆 offers to start
-  /// from with one tap.
+  /// from with one tap. Refunds, splits, instalments and a home's share
+  /// are left out ([Alike.keyOf]).
   ///
   /// With [income], income instead, refunds left out. Only entries that
   /// count today ([countsOn]): a 預定 entry is not recent.
-  List<Entry> usual({int most = 6, bool income = false}) =>
-      _cache.remember(('usual', _today(), most, income), () {
-        final kind = income ? EntryType.income : EntryType.expense;
-        return _alike(
-          (e) =>
-              e.type != kind ||
-                  e.refundOf != null ||
-                  e.parts.isNotEmpty ||
-                  e.installments > 1 ||
-                  e.home != null
-              ? null
-              : (e.category, e.merchant, e.account),
-          least: 3,
-          most: most,
-        );
-      });
+  List<Entry> usual({int most = 6, bool income = false}) => _cache.remember(
+    ('usual', _today(), most, income),
+    () => _alike(income ? Alike.income : Alike.spending, least: 3, most: most),
+  );
 
   /// Transfers made alike again and again lately, the most made first:
   /// the same two accounts and amount, two times or more in 90 days.
@@ -243,13 +225,14 @@ final class EntryQueryService {
   List<Entry> usualTransfers({int most = 4}) => _cache.remember(
     ('usualTransfers', _today(), most),
     () => _alike(
-      (e) => switch (e.to) {
-        final to?
-            when e.type == EntryType.transfer &&
-                _accounts.resolve(e.account).kind != AccountKind.receivable &&
-                _accounts.resolve(to).kind != AccountKind.receivable =>
-          (e.account, to, e.amount),
-        _ => null,
+      Alike.transfers,
+      // The accounts' kinds read now, not kept with the months: an
+      // account's kind may change with no entry changed.
+      keep: (key) => switch (key) {
+        (final String from, final String to, _) =>
+          _accounts.resolve(from).kind != AccountKind.receivable &&
+              _accounts.resolve(to).kind != AccountKind.receivable,
+        _ => false,
       },
       least: 2,
       most: most,
@@ -343,27 +326,6 @@ final class EntryQueryService {
   /// How much of [original] is left to refund.
   int refundable(Entry original) =>
       original.amount - _entries.refundedTotal(original.id);
-}
-
-/// Entries found alike: how many, the latest (of the latest day, the last
-/// written) and where the first of them was written.
-final class _Alike {
-  _Alike(this.latest, int place) : _latestPlace = place, first = place;
-
-  var count = 1;
-  Entry latest;
-  int _latestPlace;
-  int first;
-
-  void add(Entry e, int place) {
-    count++;
-    if (e.date.isAfter(latest.date) ||
-        (e.date == latest.date && place > _latestPlace)) {
-      latest = e;
-      _latestPlace = place;
-    }
-    if (place < first) first = place;
-  }
 }
 
 /// A month's entries as a search reads them, in the month's order: each

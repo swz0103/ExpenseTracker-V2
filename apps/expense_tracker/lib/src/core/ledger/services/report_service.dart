@@ -382,17 +382,19 @@ final class ReportService {
   /// a day per change of the entries or categories.
   List<String> categoriesByUse({required bool income}) =>
       _cache.remember(('categoriesByUse', income, _today()), () {
-        final type = income ? EntryType.income : EntryType.expense;
+        // Each month's counts kept with its list: a save counts its
+        // month again, not the month before (review 152 R152-2).
         final counts = <String, int>{};
         for (final back in const [0, 1]) {
           final month = monthStart(_today(), -back);
-          for (final e in countedOn(
-            _entries.inMonth(month.year, month.month),
+          final uses = _tallies.usesOf(
+            month.year,
+            month.month,
             _today(),
-          )) {
-            if (e.type == type) {
-              counts[e.category] = (counts[e.category] ?? 0) + 1;
-            }
+            income: income,
+          );
+          for (final MapEntry(:key, :value) in uses.entries) {
+            counts[key] = (counts[key] ?? 0) + value;
           }
         }
         final names = [
