@@ -24,6 +24,31 @@ shared CI runner does not fail the build but a real regression does.
 | `save.average_frame_build_time_millis` (frame build after a save) | ms | 1.8 / 2.1 / 6.5 | 4 / 5 / 13 |
 | `memory_mb` (RSS with the book loaded) | MiB | 232 / 286 / 475 | 470 / 580 / 950 |
 
+### The first screen and the comparison an opening saves (PRF-10, R138-1)
+
+`bench_test.dart` opens the book once more as the app does (the journal
+kept, by a build, `build: 1`), right after `load_ms`: `first_screen_ms`
+is from the opening until the shell's first frame; `open_settled_ms`
+until the journal's work after it is done (the whole comparison, on the
+screen's isolate in slices); then a second opening of the book as it was,
+`reopen_settled_ms`, and `reopen_compares`, how many whole comparisons it
+ran. The comparison found the same was kept with the journal
+(`PostingStore.checked`: rules, revision, build, day), so the second
+opening compares nothing.
+
+| key | unit | limit 3.6k / 10k / 100k |
+|---|---|---|
+| `first_screen_ms` | ms | 870 / 620 / 2,200: not yet measured on the emulator; each is that size's `load_ms` limit plus its `reports_open_ms` limit (an opening, then a screen of the book drawn), to be set to about twice the measured figure after the first emulator run |
+| `reopen_compares` | count | 0 / 0 / 0 (a count, not a time: the one limit that is 0, `check_bench_test`) |
+
+On the host (`BENCH=1 flutter test test/perf/open_gate_test.dart`, 100k,
+load about 11 on 4 cores, every opening contended, 2026-12): until the
+journal settled 1,844 ms with the whole comparison, 1,269 ms opened as it
+was (575 ms less); the comparison alone (review 138's probe, the same book
+as `parity_hold_gate_test`) 239–342 ms before, none on the second
+opening after. `open_gate_test` checks the count: the first opening by a
+build compares once, the second none.
+
 ### The first-open journal rebuild (work package 2.0, D51)
 
 | key | unit | estimate 100k | limit 100k |

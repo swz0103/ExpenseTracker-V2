@@ -18,5 +18,11 @@
   "10k_memory_mb": 580,
   "100k_memory_mb": 950,
   "100k_journal_rebuild_ms": 7500,
-  "100k_journal_rebuild_held_ms": 60
+  "100k_journal_rebuild_held_ms": 60,
+  "first_screen_ms": 870,
+  "10k_first_screen_ms": 620,
+  "100k_first_screen_ms": 2200,
+  "reopen_compares": 0,
+  "10k_reopen_compares": 0,
+  "100k_reopen_compares": 0
 }
