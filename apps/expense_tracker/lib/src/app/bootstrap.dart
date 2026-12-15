@@ -199,6 +199,10 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
       navigatorKey: _navigator,
       frame: (context, child) => LockCover(
         covered: _gate.covered,
+        // A lock waits for a reset of the keys under way (review 141 LOW-4).
+        note: _gate.closing && startup.resettingKeys
+            ? KeyWords.resettingKeys
+            : null,
         child: child ?? const SizedBox.shrink(),
       ),
       home: ListenableBuilder(

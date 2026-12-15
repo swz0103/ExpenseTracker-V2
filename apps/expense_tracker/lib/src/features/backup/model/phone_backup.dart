@@ -72,6 +72,28 @@ Future<BackupMark?> markOfFile(
   }
 }
 
+/// Whether [file], a backup, is sealed with the key [epoch], read by
+/// [head] from its first bytes; one that cannot be read (logged as
+/// [step]) is not.
+Future<bool> sealedWith(
+  BackupHead head,
+  int epoch,
+  File file, {
+  required String step,
+}) async {
+  try {
+    final read = await file.open();
+    try {
+      return head.epochIn(await read.read(head.reach)) == epoch;
+    } finally {
+      await read.close();
+    }
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(step, error, stack);
+    return false;
+  }
+}
+
 /// The backup just written into the phone's folder could not be read
 /// back as the one written (PRF-07): nothing older is let go for it, the
 /// copy is taken away (review 119), and it is written again at the next

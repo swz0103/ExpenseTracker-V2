@@ -461,10 +461,18 @@ final class LifecycleServices {
   }
 
   /// After a reset of the keys: the backup waiting for the background
-  /// job was sealed with the old ones, and goes ([Outbox.empty]).
+  /// job was sealed with the old ones, and goes ([Outbox.empty]); one
+  /// written with the new keys since stays.
   Future<void> emptyOutbox() async {
     try {
-      await _outbox?.empty();
+      await _outbox?.empty(
+        current: (file) => sealedWith(
+          EncryptedBackupManager.head,
+          backupManager.backupEpoch,
+          file,
+          step: ErrorSteps.outboxEmpty,
+        ),
+      );
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.outboxEmpty, error, stack);
     }

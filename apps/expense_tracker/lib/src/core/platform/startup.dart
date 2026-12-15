@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:storage/storage.dart' show EncryptedDatabase;
@@ -81,7 +80,7 @@ final class Startup extends ChangeNotifier {
       _state = _locked(noSpace: noSpace);
       notifyListeners();
     },
-    ready: _ready,
+    ready: _opened,
   ));
 
   Future<OpenVault> _watchDamage(Future<OpenVault> Function() open) =>
@@ -210,12 +209,18 @@ final class Startup extends ChangeNotifier {
       (key) => _watchDamage(() => _vault.unlockWithPassword(key)),
     );
     if (!folder.recoveryGiven.existsSync()) {
-      final rotated = await open.keys.rotateRecovery();
-      await open.updateKeys(rotated.unlocked);
-      await _unseen.keep(open, rotated.recoveryCode);
-      await folder.recoveryGiven.writeAsString('', flush: true);
+      _unseen.hold(await newRecoveryCode(open));
     }
     await _opened(open);
+  }
+
+  /// Replaces the recovery code of [open] and returns the new one, to
+  /// show; sealed until [recoverySeen], so a lock first shows it at the
+  /// next unlock (review 141 MED-1).
+  Future<String> newRecoveryCode(OpenVault open) async {
+    final code = await _unseen.rotate(open);
+    await folder.recoveryGiven.writeAsString('', flush: true);
+    return code;
   }
 
   /// The key a ledger without a password opens with. One kept in plain
@@ -244,8 +249,15 @@ final class Startup extends ChangeNotifier {
   /// null after that. It is kept sealed until [recoverySeen].
   String? takeRecoveryCode() => _unseen.take();
 
-  /// The person has seen the code [takeRecoveryCode] gave.
-  Future<void> recoverySeen() => _unseen.seen();
+  /// The person has seen the code given; with [from], only while that
+  /// opening is still open (a lock that took the code away leaves it).
+  Future<void> recoverySeen({OpenVault? from}) async {
+    final open = switch (_state) {
+      Ready(:final vault) => vault,
+      _ => null,
+    };
+    if (from == null || identical(open, from)) await _unseen.seen();
+  }
 
   /// When the keys were last replaced ([resetKeys]), taken just before:
   /// a backup written before it was sealed with the old keys.
@@ -281,7 +293,7 @@ final class Startup extends ChangeNotifier {
   /// [revisionAtLeast] is the most the app layer knows a backup of this
   /// phone's ledger to have been delivered or to wait at (the folder's,
   /// Drive's, the outbox's): the restored book goes on from above it and
-  /// from above what [_revisionBefore] reads, so it passes every
+  /// from above what [LedgerFolder.revisionBefore] reads, so it passes every
   /// delivered revision and a new backup is due (review 28).
   Future<void> restore(
     String path,
@@ -299,12 +311,17 @@ final class Startup extends ChangeNotifier {
     final byPassword = !recovery && keyring.hasPassword;
     final keys = byPassword
         ? await codec.unlockWithPassword(keyring, secret)
-        : await _unlockWithCodeOrPassphrase(keyring, secret);
+        : looksLikeRecoveryCode(secret) || !keyring.hasPassphrase
+        ? await codec.unlockWithRecovery(keyring, secret)
+        : await codec.unlockWithPassphrase(keyring, secret);
     final photos = StagedPhotos(_vault.stagedFiles);
     final open = await _vault.restore(
       keys,
       replacing: replacing,
-      revisionBefore: max(revisionAtLeast, await _revisionBefore()),
+      revisionBefore: await folder.revisionBefore(
+        _replacedLedger,
+        atLeast: revisionAtLeast,
+      ),
       // Photos the backup does not carry are sealed again under its keys,
       // also for a backup taken before a reset of the keys (review 49 2).
       current: current,
@@ -329,27 +346,8 @@ final class Startup extends ChangeNotifier {
       _newPassword = true;
     }
     await _devices.afterPassword(open);
-    _ready(open, newBook: true);
+    await _opened(open, newBook: true);
   }
-
-  /// The most this phone's ledger is known to have stood at, read without
-  /// its keys: the backup of it kept before a restore from settings
-  /// ([replacedLedger]) and the copy kept for Android's cloud backup
-  /// ([LedgerFolder.cloudCopy]); 0 when neither says. A restore goes on from above it
-  /// ([LedgerVault.restore]), which also reads the ledger it replaces
-  /// where the backup's keys open it.
-  Future<int> _revisionBefore() async {
-    final before = _replacedLedger?.revision ?? 0;
-    final copy = await folder.cloudCopyHeader();
-    return copy == null ? before : max(before, copy.revision);
-  }
-
-  Future<UnlockedKeyring> _unlockWithCodeOrPassphrase(
-    Keyring keyring,
-    String secret,
-  ) => looksLikeRecoveryCode(secret) || !keyring.hasPassphrase
-      ? codec.unlockWithRecovery(keyring, secret)
-      : codec.unlockWithPassphrase(keyring, secret);
 
   /// Opens the ledger with its recovery code, or its backup passphrase.
   /// The password stays as it was, and opens it still, until the person
@@ -432,6 +430,9 @@ final class Startup extends ChangeNotifier {
   /// Whether a reset of the keys the ledger locked during failed, so the
   /// keys stayed as they were, once: the screen that asked is gone.
   bool takeResetUndone() => _reset.takeUndone();
+
+  /// Whether the keys are being reset now, which a lock waits for.
+  bool get resettingKeys => _reset.running;
 
   late final _reset = KeyReset(_vault, _quick, _unseen, folder.recoveryGiven);
 
@@ -556,10 +557,10 @@ final class Startup extends ChangeNotifier {
   int get bookChanges => _bookChanges;
   var _bookChanges = 0;
 
-  /// Opens [open] as it was: a recovery code not yet seen comes back.
-  Future<void> _opened(OpenVault open) async {
+  /// Opens [open] as it was: a code not yet seen comes back (review 141).
+  Future<void> _opened(OpenVault open, {bool newBook = false}) async {
     await _unseen.reopen(open, codec);
-    _ready(open);
+    _ready(open, newBook: newBook);
   }
 
   void _ready(OpenVault open, {bool newBook = false}) {

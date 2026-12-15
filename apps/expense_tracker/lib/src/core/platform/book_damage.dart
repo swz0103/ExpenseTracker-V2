@@ -21,7 +21,7 @@ typedef DamageSteps = ({
   void Function({bool noSpace}) locked,
 
   // The book opened again.
-  void Function(OpenVault open) ready,
+  Future<void> Function(OpenVault open) ready,
 });
 
 /// The ledger's database found damaged (D94, D102): one handling at a
@@ -144,7 +144,7 @@ final class BookDamage {
     _salvageSpent = true;
     ErrorLog.instance.record(ErrorSteps.journalRebuilt, error);
     try {
-      _steps.ready(await _vault.reopen(keys));
+      await _steps.ready(await _vault.reopen(keys));
     } on Object catch (failed, stack) {
       if (failed case StorageUnavailable(problem: StorageProblem.damaged)) {
         _steps.damaged(failed);

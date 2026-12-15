@@ -103,6 +103,12 @@ final class _StubBackupManager implements BackupManager {
     return 'ABCD-EFGH-IJKL';
   }
 
+  /// How many times a new code was put away (存好了).
+  var seen = 0;
+
+  @override
+  Future<void> recoverySeen() async => seen++;
+
   @override
   bool get recoveryGiven => true;
 
@@ -276,7 +282,10 @@ void main() {
     expect(backupManager.password, 'apple pie 1');
     expect(find.text('新的救援碼'), findsOneWidget);
     expect(find.text('密碼設好了。忘記密碼時，只有它能打開帳本'), findsOneWidget);
+    // Kept sealed until put away (review 141 MED-1).
+    expect(backupManager.seen, 0);
     await go(tester, ['存好了']);
+    expect(backupManager.seen, 1);
     expect(find.text('新的救援碼'), findsNothing);
     expect(find.text('已設定密碼'), findsOneWidget);
     expect(find.text('已設定，點一下變更'), findsOneWidget);
@@ -330,6 +339,10 @@ void main() {
     expect(backupManager.codes, 1);
     expect(find.text('新的救援碼'), findsOneWidget);
     expect(find.text('忘記密碼時，只有它能打開帳本'), findsOneWidget);
+    // Kept sealed until put away (review 141 MED-1).
+    expect(backupManager.seen, 0);
+    await go(tester, ['存好了']);
+    expect(backupManager.seen, 1);
   });
 
   testWidgets('a new code that cannot be made says so', (tester) async {
