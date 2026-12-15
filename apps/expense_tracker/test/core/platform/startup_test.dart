@@ -637,7 +637,7 @@ void main() {
     final third = Startup(vault);
     await third.openQuietly();
     expect(third.takeRecoveryCode(), code);
-    await third.recoverySeen();
+    await third.recoverySeen(code!);
     third.lock();
     final seen = Startup(vault);
     await seen.openQuietly();
@@ -645,7 +645,7 @@ void main() {
     seen.lock();
     // The new code opens it.
     final fourth = Startup(vault);
-    await fourth.unlockWithRecovery(code!);
+    await fourth.unlockWithRecovery(code);
     expect(fourth.state, isA<Ready>());
     fourth.lock();
   });

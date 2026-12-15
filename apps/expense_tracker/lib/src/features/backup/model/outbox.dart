@@ -11,6 +11,7 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/platform/app_files.dart';
+import '../../../core/platform/one_at_a_time.dart';
 import '../../../core/platform/replaced_files.dart';
 
 /// Backups that reach the phone's folder and Google Drive without the app
@@ -97,16 +98,9 @@ final class Outbox {
   /// meanwhile, it is the answer, so two never write at once (ARC-05).
   Future<bool>? _preparing;
 
-  /// The last of [prepare] and [empty] asked for: each waits for the one
-  /// before, so [empty] never takes away a backup [prepare] has just
-  /// named in `ready.json` (review 143 LOW-5).
-  Future<void> _last = Future.value();
-
-  Future<T> _inTurn<T>(Future<T> Function() step) {
-    final run = _last.then((_) => step());
-    _last = run.then<void>((_) {}, onError: (Object _) {});
-    return run;
-  }
+  /// [prepare] and [empty] take turns: [empty] never takes away a backup
+  /// [prepare] has just named in `ready.json` (review 143 LOW-5).
+  final _inTurn = TakeTurns();
 
   /// Writes the backup for the job to deliver when the ledger changed
   /// since the one waiting and a place to deliver to does not hold this

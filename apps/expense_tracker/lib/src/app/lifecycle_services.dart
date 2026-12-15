@@ -64,6 +64,7 @@ final class LifecycleServices {
     required this.say,
     required this.offerUpdate,
     required this.run,
+    this.still,
     this.android = false,
     MarketTransport? transport,
   }) : _transport = transport ?? const IoMarketTransport();
@@ -88,6 +89,10 @@ final class LifecycleServices {
   /// What this run of the app remembers across its openings of the
   /// ledger.
   final ServicesRun run;
+
+  /// Whether this opening of the ledger is still the open one and not
+  /// being closed (`OpenedLedger`): a code put away is let go only then.
+  final bool Function()? still;
 
   /// What runs by itself and failed, told once a run (D84).
   QuietFailures get quiet => run.quiet;
@@ -140,6 +145,7 @@ final class LifecycleServices {
     beforeLock: () async => _ledger?.settled,
     export: android ? androidExportFile : null,
     pick: android ? androidPickImportFile : null,
+    still: still,
   );
 
   /// The phone's calendar for due dates.

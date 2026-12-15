@@ -60,7 +60,7 @@ final class _Keys implements BackupManager {
   var seen = 0;
 
   @override
-  Future<void> recoverySeen() async => seen++;
+  Future<void> recoverySeen(String code) async => seen++;
 
   @override
   Future<String> restoreAnother() async {

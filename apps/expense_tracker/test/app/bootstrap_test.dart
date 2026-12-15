@@ -111,9 +111,9 @@ void main() {
   /// A ledger with a password, open; its recovery code already seen, so
   /// no dialog of it is in the way.
   Future<void> setUpLedger(WidgetTester tester) async {
-    await tester.runAsync(() => startup.setUp(_password));
+    final code = (await tester.runAsync(() => startup.setUp(_password)))!;
     startup.takeRecoveryCode();
-    await tester.runAsync(startup.recoverySeen);
+    await tester.runAsync(() => startup.recoverySeen(code));
   }
 
   Future<void> unlock(WidgetTester tester) async {
@@ -601,10 +601,9 @@ void main() {
     }
 
     await tester.runAsync(() => startup.resetKeys(password: _password));
-    startup
-      ..takeRecoveryCode()
-      ..takeKeysReset();
-    await tester.runAsync(startup.recoverySeen);
+    final code = startup.takeRecoveryCode()!;
+    startup.takeKeysReset();
+    await tester.runAsync(() => startup.recoverySeen(code));
     await tester.pump();
     await untilBook(tester);
     // Its turn may come behind another note (the backup the lock cut).
