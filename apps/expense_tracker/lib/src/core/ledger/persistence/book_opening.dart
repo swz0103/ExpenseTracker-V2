@@ -151,11 +151,14 @@ bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
 /// with the count as it stands (review 142, LOW-2): one a version before
 /// the count wrote (`{'at': ms}`) was written while the same count ran,
 /// perhaps yesterday, and aged from the count's start it would go at
-/// once in a book counted past 30 days. Null for one of [cut]'s count,
-/// or one that cannot be read.
+/// once in a book counted past 30 days. One of [cut]'s count without
+/// its time counted (damaged) is stamped anew too, else it would be
+/// neither let go nor stamped, kept for good (review 145 R145-7). Null
+/// for one of [cut]'s count, or one that cannot be read.
 Map<String, Object?>? noteStampedAnew(TrashCut cut, Object? note) =>
     switch (note) {
-      {'clock': final int clock} when clock == cut.clock => null,
+      {'clock': final int clock, 'counted': int _} when clock == cut.clock =>
+        null,
       final Map<String, Object?> kept when kept['at'] is num => {
         ...kept,
         'clock': cut.clock,

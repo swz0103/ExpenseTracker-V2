@@ -98,6 +98,16 @@ final class BookMapping {
         ),
   ];
 
+  /// The opening kept under [id] ([openings]), or null: what the journal
+  /// reads when it posts a stream again from the start, a stock's opening
+  /// position first (review 145 R145-2).
+  LedgerIntent? opening(IntentId id) {
+    for (final o in openings) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
+
   /// The id of what the account [id] held from the start.
   static IntentId openingId(String id) => IntentId('opening:$id');
 
