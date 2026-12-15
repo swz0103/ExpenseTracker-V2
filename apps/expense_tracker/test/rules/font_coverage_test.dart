@@ -51,28 +51,63 @@ Set<int> _coverage(Uint8List font) {
   fail('no Windows Unicode cmap');
 }
 
+/// Every Dart file of the app's code: its own, the modules' and the
+/// design package's ([Layout.screenFiles]), and the other packages' and
+/// the infrastructure's, whose words reach the screens too. The Big5
+/// decoder's table holds characters, not words drawn.
+List<File> _codeFiles() => [
+  ...Layout.screenFiles(),
+  for (final root in ['../../packages', '../../infrastructure'])
+    for (final f in Directory(root).listSync(recursive: true))
+      if (f is File &&
+          f.path.endsWith('.dart') &&
+          f.path.contains('/lib/') &&
+          !f.path.endsWith('/big5_table.dart'))
+        f,
+];
+
+/// Whether [rune] is drawn in the Chinese font: CJK ideographs,
+/// full-width punctuation, and the kana block a separator such as ・
+/// comes from. Next to a Chinese character, text shaping draws the whole
+/// run in the Chinese font, so a glyph missing there shows as a box even
+/// when Nunito has it.
+bool _chinese(int rune) =>
+    (rune >= 0x3000 && rune <= 0x303F) ||
+    (rune >= 0x3040 && rune <= 0x30FF) ||
+    (rune >= 0x4E00 && rune <= 0x9FFF) ||
+    (rune >= 0xFF00 && rune <= 0xFFEF);
+
 void main() {
-  test('the Chinese font draws every Chinese character the screens use', () {
-    final covered = _coverage(
-      File('fonts/NotoSansTC-Regular.ttf').readAsBytesSync(),
-    );
-    final missing = <String>{};
-    for (final file in Layout.screenFiles()) {
-      for (final rune in file.readAsStringSync().runes) {
-        // CJK ideographs, full-width punctuation, and the kana block a
-        // separator such as ・ comes from: next to a Chinese character,
-        // text shaping draws the whole run in the Chinese font, so a
-        // glyph missing there shows as a box even when Nunito has it.
-        final chinese =
-            (rune >= 0x3000 && rune <= 0x303F) ||
-            (rune >= 0x3040 && rune <= 0x30FF) ||
-            (rune >= 0x4E00 && rune <= 0x9FFF) ||
-            (rune >= 0xFF00 && rune <= 0xFFEF);
-        if (chinese && !covered.contains(rune)) {
-          missing.add(String.fromCharCode(rune));
-        }
-      }
+  // The fonts are subsets (tool/subset_fonts.py, PRF-09): Big5's first
+  // level and every character of the app's code. A rare character typed
+  // in a note is drawn by the phone's own CJK font.
+  Map<String, Set<int>> weights() => {
+    for (final weight in ['Regular', 'Bold'])
+      weight: _coverage(File('fonts/NotoSansTC-$weight.ttf').readAsBytesSync()),
+  };
+
+  test('the Chinese font draws every Chinese character the app holds, in '
+      'both weights', () {
+    final runes = {
+      for (final file in _codeFiles())
+        ...file.readAsStringSync().runes.where(_chinese),
+    };
+    for (final MapEntry(key: weight, value: covered) in weights().entries) {
+      final missing = {
+        for (final rune in runes)
+          if (!covered.contains(rune)) String.fromCharCode(rune),
+      };
+      expect(missing, isEmpty, reason: weight);
     }
-    expect(missing, isEmpty);
+  });
+
+  test('both weights draw the same characters, the common ones at least', () {
+    final both = weights();
+    expect(both['Bold'], both['Regular']);
+    final ideographs = both['Regular']!.where(
+      (rune) => rune >= 0x4E00 && rune <= 0x9FFF,
+    );
+    // Big5's first level: 5,401 常用字 (tool/subset_fonts.py).
+    expect(ideographs.length, greaterThanOrEqualTo(5401));
   });
 }

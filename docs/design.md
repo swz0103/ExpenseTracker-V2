@@ -62,7 +62,7 @@
 | `hero` | 44 | 最大的數字 |
 | `display` | 56 | 解鎖與救援碼的數字 |
 
-字型：Nunito（數字與英文）＋ Noto Sans TC（中文），只用 App 自帶的字（`font_coverage_test`）。
+字型：Nunito（數字與英文）＋ Noto Sans TC（中文），只用 App 自帶的字（`font_coverage_test`）。Noto Sans TC 是子集（`tool/subset_fonts.py`：Big5 常用字 5,401 字與 App 程式碼用到的每個字）；使用者輸入的罕用字由手機的中文字型顯示（Android 為同一套 Noto Sans CJK）。
 
 ## 元件
 
