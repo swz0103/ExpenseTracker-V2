@@ -46,7 +46,7 @@ $checks = @(
     @{ Path = 'infrastructure/storage'; Dirs = @('lib', 'bin', 'test'); Workers = @('bin/crash_worker.dart'); Coverage = $true },
     @{ Path = 'infrastructure/vault'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'infrastructure/market'; Dirs = @('lib', 'test'); Coverage = $true },
-    # Memory: the heap gate (test/perf/heap_gate_test.dart), on its own.
+    # Memory: the heap gate, then the memory peak gate, each on its own.
     @{ Path = 'apps/expense_tracker'; Dirs = @('lib', 'test'); Flutter = $true; Memory = $true }
 )
 
@@ -145,25 +145,35 @@ foreach ($check in $selected) {
             }
         }
         if ($check.ContainsKey('Memory')) {
-            # The heap a large book keeps once open (WP4-M1): read through
-            # the VM service, which only this run turns on; asked for by
-            # MEMORY_GATE, without which the gate is skipped. Its one file
-            # named: `--tags memory` alone would load and compile every test
-            # file to find it (about 19 minutes, review 147 MED-3). Written
-            # to build/memory.txt, passed or not, so the HEAP line is kept
-            # with the CI run beside the timing gates' figures.
-            $memoryArguments = @('test', 'test/perf/heap_gate_test.dart', '--reporter', 'expanded', '--enable-vmservice')
+            # The memory gates, read through the VM service, which only
+            # this run turns on; asked for by MEMORY_GATE, without which
+            # they are skipped: the heap a large book keeps once open
+            # (WP4-M1), then the most opening and a backup take while they
+            # run (memory_peak_gate_test.dart, WP4-L10; review 149 R149-3).
+            # One after the other, each by its one file in a run of its
+            # own, so neither's book nor garbage is in the other's figures:
+            # `--tags memory` alone would load and compile every test file
+            # to find them (about 19 minutes, review 147 MED-3). Written
+            # to build/memory.txt, passed or not, so the HEAP and PEAK
+            # lines are kept with the CI run beside the timing gates'.
+            $memoryGates = @('test/perf/heap_gate_test.dart', 'test/perf/memory_peak_gate_test.dart')
+            $memoryOutput = @()
+            $memoryFailed = @()
             $env:MEMORY_GATE = '1'
             try {
-                $memoryOutput = @(& $driver @memoryArguments | ForEach-Object { Write-Host $_; "$_" })
-                $memoryExit = $LASTEXITCODE
+                foreach ($gate in $memoryGates) {
+                    $memoryArguments = @('test', $gate, '--reporter', 'expanded', '--enable-vmservice')
+                    $memoryOutput += @(& $driver @memoryArguments | ForEach-Object { Write-Host $_; "$_" })
+                    $memoryExit = $LASTEXITCODE
+                    if ($memoryExit -ne 0) { $memoryFailed += "$driver $($memoryArguments -join ' ') failed with exit code $memoryExit." }
+                }
             } finally {
                 Remove-Item Env:MEMORY_GATE
             }
             New-Item -ItemType Directory -Force 'build' | Out-Null
             $memoryOutput | Set-Content -Encoding utf8 'build/memory.txt'
-            if ($memoryExit -ne 0) {
-                throw "$driver $($memoryArguments -join ' ') failed with exit code $memoryExit."
+            if ($memoryFailed.Count -gt 0) {
+                throw ($memoryFailed -join ' ')
             }
         }
     } finally {

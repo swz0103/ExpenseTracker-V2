@@ -710,6 +710,7 @@ final class EncryptedDatabase implements RowStore {
     } finally {
       _apart = null;
       done.complete();
+      _settlePaged();
       if (_closeAfter) close();
     }
   }
@@ -764,6 +765,7 @@ final class EncryptedDatabase implements RowStore {
       _apart = null;
       _readingApart = false;
       done.complete();
+      _settlePaged();
       if (_closeAfter) close();
     }
 
@@ -781,6 +783,20 @@ final class EncryptedDatabase implements RowStore {
   /// Paged reads ([readPaged]) running on workers, the store not held.
   int _paging = 0;
 
+  /// The number the next paged read is registered under.
+  int _pagedNext = 1;
+
+  /// Whether the connection has the tables and triggers paged reads keep
+  /// records aside with ([preparePagedReads]).
+  bool _pagedReady = false;
+
+  /// Paged reads done whose registration is still to be forgotten: done
+  /// only with nothing else using the connection ([_settlePaged]).
+  final List<int> _pagedDone = [];
+
+  /// Whether the paged reads were told to stop ([_stopPaging]).
+  bool _pagingStopped = false;
+
   /// Reads the book a page at a time on a worker isolate, through this
   /// same connection, and runs [then] on that worker with it
   /// ([PagedSnapshot]): a backup of a large book keeps only a page of
@@ -788,34 +804,54 @@ final class EncryptedDatabase implements RowStore {
   /// R144-3, PRF-05), and the records never come back to the caller's
   /// isolate.
   ///
-  /// The store is not held while it reads: a save goes in at once. What
-  /// [then] sees is still one state of the book: should the book change
-  /// while it reads (any write of this connection, those that do not
-  /// count for the revision too), the page after it throws on the worker
-  /// and the read is made again, [then] with it from the start, up to
-  /// [tries] times in all; the last of them holds the store as
-  /// [readApart] does, until its last page is read. [then] must be able
-  /// to start again: what an attempt given up wrote it writes over. A
-  /// store closed meanwhile is closed once the read is done, and an
-  /// attempt still to be made throws a [StateError]. [then] is sent to
-  /// the worker, so it must carry only what can be sent.
+  /// The store is never held: a save goes in at once, while it reads and
+  /// after (review 149 R149-1). What [then] sees is still one state of
+  /// the book, the one the read started at: a record changed or dropped
+  /// meanwhile, by any write of this connection, is kept aside as it was
+  /// first and read so ([PagedStart]); a record put since is not read. A
+  /// read that would keep more aside than [aside] (a large change made
+  /// meanwhile: an import, a restore) is given up, and made again, [then]
+  /// with it from the start, once any work apart writing now is done, up
+  /// to [tries] times in all; the last keeps aside as many as are
+  /// changed. [then] must be able to start again: what an attempt given
+  /// up wrote it writes over. A store closed meanwhile has the read stop
+  /// at its next page, is closed then, and an attempt still to be made
+  /// throws a [StateError]. [then] is sent to the worker, so it must
+  /// carry only what can be sent.
   Future<T> readPaged<T>(
     Future<T> Function(PagedSnapshot snapshot) then, {
     int page = pagedReadPage,
     int tries = 3,
+    int aside = pagedReadAside,
   }) async {
-    for (var attempt = 1; attempt < tries; attempt++) {
+    for (var attempt = 1; ; attempt++) {
       // Work apart writing now is waited for: it would change the book.
       while (busyApart) {
         await idle;
       }
       _requireOpen();
+      // Nothing else uses the connection in this turn: no work apart,
+      // and a paged read's worker only reads.
+      _settlePaged();
+      if (!_pagedReady) {
+        _guarded(() => preparePagedReads(_db));
+        _pagedReady = true;
+      }
+      final start = _guarded(
+        () => startPagedRead(
+          _db,
+          _pagedNext++,
+          most: attempt < tries ? aside : null,
+        ),
+      );
       _paging++;
       var reading = true;
       void release() {
         if (!reading) return;
         reading = false;
         _paging--;
+        _pagedDone.add(start.read);
+        _settlePaged();
         if (_closeAfter && _paging == 0 && _apart == null) close();
       }
 
@@ -826,7 +862,7 @@ final class EncryptedDatabase implements RowStore {
           () => pagedApart(
             _db.handle.address,
             read.sendPort,
-            locked: false,
+            start: start,
             page: page,
             then: then,
           ),
@@ -837,14 +873,20 @@ final class EncryptedDatabase implements RowStore {
         release();
       }
     }
-    while (busyApart) {
-      await idle;
+  }
+
+  /// Forgets the paged reads done, once nothing else uses the connection
+  /// (no work apart: a statement here might otherwise fall into its
+  /// transaction and be rolled back with it). Tried again next time
+  /// should it fail: never in the way of the work it follows.
+  void _settlePaged() {
+    if (_closed || _apart != null || _pagedDone.isEmpty) return;
+    try {
+      endPagedReads(_db, _pagedDone);
+      _pagedDone.clear();
+    } on SqliteException {
+      // A file found damaged is told by the work that reads it next.
     }
-    final held = await _holdingToRead(
-      (address, read) =>
-          pagedApart(address, read, locked: true, page: page, then: then),
-    );
-    return held.value as T;
   }
 
   /// Kept apart from the instance, so the closure sent to the worker
@@ -893,15 +935,15 @@ final class EncryptedDatabase implements RowStore {
   }
 
   /// Closes the store; while a write runs apart, or a paged read
-  /// ([readPaged]), once it is done. A paged read not holding the store
-  /// is told to stop at its next page ([_stopPaging]): the file is let go
-  /// of then, not once a large book's backup is sealed, so the next
-  /// unlock finds it free.
+  /// ([readPaged]), once it is done. A paged read is told to stop at its
+  /// next page ([_stopPaging]), as soon as no work apart uses the
+  /// connection: the file is let go of then, not once a large book's
+  /// backup is sealed, so the next unlock finds it free.
   void close() {
     if (_closed) return;
     if (_apart != null || _paging > 0) {
-      if (!_closeAfter && _apart == null) _stopPaging();
       _closeAfter = true;
+      _stopPaging();
       return;
     }
     _closed = true;
@@ -909,12 +951,15 @@ final class EncryptedDatabase implements RowStore {
     _db.close();
   }
 
-  /// One row into a table of this connection's own: a change, as
-  /// `total_changes()` counts, that no file holds. The paged read on its
-  /// worker sees it at its next page and gives up the attempt.
+  /// Marks every paged read as stopped: its worker sees it at its next
+  /// page and gives up the attempt. Only with no work apart using the
+  /// connection (a statement here might otherwise fall into its
+  /// transaction and be rolled back with it); work apart done asks again
+  /// through [close] (review 149 R149-2).
   void _stopPaging() {
-    _db.execute('CREATE TEMP TABLE IF NOT EXISTS paging_stopped (at)');
-    _db.execute('INSERT INTO paging_stopped VALUES (1)');
+    if (_pagingStopped || _paging == 0 || _apart != null) return;
+    _pagingStopped = true;
+    _guarded(() => stopPagedReads(_db));
   }
 
   void _requireOpen() {

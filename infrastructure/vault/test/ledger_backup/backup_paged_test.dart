@@ -234,4 +234,49 @@ void main() {
     ];
     expect(ends.first, isNot(ends.last));
   });
+
+  test(
+    'prices fetched and saves made while a backup reads never wait for '
+    'it, and the backup is the book as it began (review 149 R149-1)',
+    () async {
+      final store = open();
+      addTearDown(store.close);
+      store.write((w) {
+        for (var i = 0; i < 5000; i++) {
+          w.put('entry', 'e$i', '{"n":$i}');
+        }
+      });
+      final file = File('${directory.path}/busy.etbk');
+      var done = false;
+      final writing = LedgerBackup.write(
+        store: store,
+        keys: keys,
+        file: file,
+        backupId: 'b',
+        createdAt: DateTime.utc(2026, 12, 15),
+      ).whenComplete(() => done = true);
+      var made = 0;
+      var held = false;
+      while (!done) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+        held = held || store.busyApart;
+        // As refreshMarket writes prices (counts: false), and a save.
+        store
+          ..write((w) => w.put('price', 'p$made', '{}'), counts: false)
+          ..write((w) => w.put('entry', 'e${4999 - made}', '{"saved":$made}'));
+        made++;
+      }
+      final header = await writing;
+      expect(held, isFalse, reason: 'the store is never held');
+      expect(made, greaterThan(0));
+      expect((header.revision, header.rows), (1, 5000));
+      final into = open();
+      addTearDown(into.close);
+      await LedgerBackup.restore(file: file, keys: keys, into: into);
+      expect(
+        [for (final r in into.rows()) '${r.id} ${r.body}'],
+        [for (var i = 0; i < 5000; i++) 'e$i {"n":$i}'],
+      );
+    },
+  );
 }
