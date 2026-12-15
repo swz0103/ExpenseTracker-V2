@@ -4,6 +4,8 @@
 /// the caller knows, such as 2 for US cents and 0 for New Taiwan dollars.
 library;
 
+import 'power_of_ten.dart';
+
 /// The largest amount the app accepts, in whole units of any currency:
 /// 999,999,999 (and for a currency with decimals, up to .99 more).
 const maxAmountUnits = 999999999;
@@ -11,7 +13,7 @@ const maxAmountUnits = 999999999;
 /// The largest number of minor units the app accepts in a currency with
 /// [scale] decimals: 999,999,999 for New Taiwan dollars, 99,999,999,999
 /// for US cents.
-int maxMinorUnits(int scale) => (maxAmountUnits + 1) * _pow10(scale) - 1;
+int maxMinorUnits(int scale) => (maxAmountUnits + 1) * powerOfTen(scale) - 1;
 
 /// Why a text or a sum is not an amount.
 enum AmountProblem {
@@ -207,11 +209,3 @@ final _nine = '9'.codeUnitAt(0);
 final _comma = ','.codeUnitAt(0);
 final _dot = '.'.codeUnitAt(0);
 final _five = '5'.codeUnitAt(0);
-
-int _pow10(int exponent) {
-  var result = 1;
-  for (var i = 0; i < exponent; i++) {
-    result *= 10;
-  }
-  return result;
-}
