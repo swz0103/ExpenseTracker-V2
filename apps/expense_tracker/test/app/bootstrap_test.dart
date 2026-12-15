@@ -672,6 +672,29 @@ void main() {
       expect(find.text(KeyWords.oldBackupsTitle), findsOneWidget);
     });
 
+    testWidgets('a lock that waits for a reset of the keys says so on the '
+        'cover (review 141 LOW-4)', (tester) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      preferences.lock.update(autoLock: AutoLock.immediately);
+      // Started on the real event loop, which runs only within runAsync:
+      // held there meanwhile.
+      late Future<void> resetting;
+      await tester.runAsync(() async {
+        resetting = startup.resetKeys(password: _password);
+      });
+      expect(startup.resettingKeys, isTrue);
+      await awayFor(tester, const Duration(minutes: 1));
+      await tester.pump();
+      expect(find.byKey(Keys.lockCover), findsOneWidget);
+      expect(find.text(KeyWords.resettingKeys), findsOneWidget);
+      await tester.runAsync(() => resetting);
+      await until(tester, () => shown(find.byType(LockScreen)));
+      expect(startup.resettingKeys, isFalse);
+      expect(find.text(KeyWords.resettingKeys), findsNothing);
+    });
+
     testWidgets('a reset of the keys the ledger locked during that failed is '
         'said at the next unlock', (tester) async {
       await setUpLedger(tester);

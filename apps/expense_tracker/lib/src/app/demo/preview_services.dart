@@ -71,6 +71,9 @@ final class DemoBackupManager implements KeepsNoFiles {
   @override
   Future<String> newRecoveryCode() async => 'ABCD-EFGH-JKLM-NPQR';
 
+  @override
+  Future<void> recoverySeen() async {}
+
   /// The preview has no phone to confirm a fingerprint.
   @override
   bool get canUseFingerprint => false;

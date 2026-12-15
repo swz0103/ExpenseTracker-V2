@@ -512,17 +512,18 @@ final class EncryptedBackupManager implements BackupManager {
   });
 
   @override
-  Future<String> newRecoveryCode() async {
-    final rotated = await _vault.keys.rotateRecovery();
-    await _vault.updateKeys(rotated.unlocked);
-    await _given.writeAsString('', flush: true);
-    return rotated.recoveryCode;
+  Future<String> newRecoveryCode() => _startup.newRecoveryCode(_vault);
+
+  /// Not once this opening locks: the code stays for the next unlock.
+  @override
+  Future<void> recoverySeen() async {
+    if (!_locking) await _startup.recoverySeen(from: _vault);
   }
 
-  @override
-  bool get recoveryGiven => _given.existsSync();
+  var _locking = false;
 
-  File get _given => _startup.folder.recoveryGiven;
+  @override
+  bool get recoveryGiven => _startup.folder.recoveryGiven.existsSync();
 
   /// Locks once queued changes are kept and the backups being written
   /// have read what they need, so nothing writes to or reads from a
@@ -533,6 +534,7 @@ final class EncryptedBackupManager implements BackupManager {
   /// the keys under way is waited for by `Startup.lock`.
   @override
   Future<void> lock() async {
+    _locking = true;
     await _beforeLock?.call();
     await _writing;
     _startup.lock();

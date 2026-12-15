@@ -78,4 +78,20 @@ void main() {
     expect(find.semantics.byLabel(amount), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets('a note, when there is one, is said under the mark (review '
+      '141 LOW-4)', (tester) async {
+    Future<void> showWith(String? note) => tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            LockCover(covered: true, note: note, child: child!),
+        home: const Scaffold(body: Text(amount)),
+      ),
+    );
+    await showWith('正在重設金鑰');
+    expect(cover, findsOneWidget);
+    expect(find.text('正在重設金鑰'), findsOneWidget);
+    await showWith(null);
+    expect(find.text('正在重設金鑰'), findsNothing);
+  });
 }

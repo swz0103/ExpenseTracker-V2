@@ -354,4 +354,21 @@ void main() {
     directory.createSync();
     await box.empty();
   });
+
+  test('emptied after a reset, a backup written with the new keys since '
+      'stays with what says it is ready; any other goes (review 141 '
+      'LOW-5)', () async {
+    preferences.phoneFolderSet('content://tree/backups', name: '備份');
+    final box = outbox();
+    expect(await box.prepare(), isTrue);
+    // A leftover of a write cut short beside it.
+    File('${folder().path}/記帳本-old.etbk').writeAsStringSync('old');
+    await box.empty(current: (file) async => file.path.endsWith('-1.etbk'));
+    expect(backups(), ['記帳本-1.etbk']);
+    expect(ready()['file'], '記帳本-1.etbk');
+    // Sealed with the keys before: it goes.
+    await box.empty(current: (file) async => false);
+    expect(backups(), isEmpty);
+    expect(File('${folder().path}/ready.json').existsSync(), isFalse);
+  });
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:vault/ledger_backup.dart';
 
@@ -41,6 +42,18 @@ final class LedgerFolder {
       ErrorLog.instance.record(ErrorSteps.keptCopyHeader, error, stack);
       return null;
     }
+  }
+
+  /// The most this phone's ledger is known to have stood at, read without
+  /// its keys: the backup of it kept before a restore from settings
+  /// ([replaced]) and the copy kept for Android's cloud backup
+  /// ([cloudCopy]); [atLeast] when neither says more. A restore goes on
+  /// from above it (`LedgerVault.restore`), which also reads the ledger
+  /// it replaces where the backup's keys open it.
+  Future<int> revisionBefore(BackupHeader? replaced, {int atLeast = 0}) async {
+    final before = max(atLeast, replaced?.revision ?? 0);
+    final copy = await cloudCopyHeader();
+    return copy == null ? before : max(before, copy.revision);
   }
 
   /// A new ledger instead of the one brought back: that copy moves where

@@ -17,8 +17,6 @@ import 'package:design/design_system.dart';
 import '../model/backup_settings.dart';
 import '../../../core/messages/problem_messages.dart';
 
-import 'package:design/recovery_code.dart';
-
 import '../../../core/messages/backup_messages.dart';
 
 import 'package:design/settings_colors.dart';
@@ -36,6 +34,7 @@ import 'package:design/words/words.dart';
 
 import 'backup_section_manual.dart';
 import 'backup_section_card_row.dart';
+import '../../../core/widgets/new_recovery_code.dart';
 
 /// Keeps a backup of this ledger, then opens the lock screen on choosing
 /// the backup to restore, from a file or Google Drive.
@@ -123,9 +122,10 @@ class _BackupSectionState extends State<BackupSection> {
       if (!mounted) return;
       if (code != null) {
         // The code changed even if the save was cancelled: show it anyway.
-        await showRecoveryCode(
+        await showNewRecoveryCode(
           context,
           code,
+          seen: backupManager.recoverySeen,
           why: saved ? BackupWords.codeForExport : BackupWords.codeReplaced,
         );
       } else if (saved) {
@@ -171,7 +171,12 @@ class _BackupSectionState extends State<BackupSection> {
     }
     // The code changed even when the backup did not go up: shown anyway.
     if (code != null && mounted) {
-      await showRecoveryCode(context, code, why: BackupWords.codeForDrive);
+      await showNewRecoveryCode(
+        context,
+        code,
+        seen: backupManager.recoverySeen,
+        why: BackupWords.codeForDrive,
+      );
     }
     if (mounted) showNote(context, note);
   }

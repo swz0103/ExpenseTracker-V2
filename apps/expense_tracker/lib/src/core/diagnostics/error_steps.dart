@@ -253,6 +253,10 @@ abstract final class ErrorSteps {
   /// A reset of the keys that never finished was undone.
   static const keyReset = '重設金鑰';
 
+  /// A step after the keys were reset (the sealed key's name, the mark
+  /// that the code was given) failed; the reset stands.
+  static const keyResetAfter = '重設金鑰之後';
+
   /// A recovery code not yet seen could not be read again after an
   /// unlock, or was let go as of other keys.
   static const recoveryUnseen = '尚未顯示的救援碼';
