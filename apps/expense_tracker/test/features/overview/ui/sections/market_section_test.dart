@@ -180,8 +180,8 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           // Each in turn picked: the line under the rows for it too.
-          for (final name in ['台積電', '元大台灣50']) {
-            await tester.tap(find.text(name).first);
+          for (final holding in [find.text('台積電'), find.text('元大台灣50')]) {
+            await tester.tap(holding.first);
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             expect(_apart(tester), isEmpty, reason: 'hidden: $hidden');
