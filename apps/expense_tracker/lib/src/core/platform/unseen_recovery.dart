@@ -252,16 +252,19 @@ final class UnseenRecovery {
   /// goes; one of another code (made since, review 143 LOW-2), or that
   /// cannot be read, stays for the next unlock. One that cannot be
   /// deleted is noted, and shown once more after the next unlock.
+  ///
+  /// Deleted at once, with nothing awaited after the last one: once the
+  /// sealed copy is gone, the turn is over, and the next (an unlock
+  /// right after) never waits on a file's answer still on its way.
   Future<void> seen(String code, UnlockedKeyring keys) => _inTurn(() async {
-    for (final sealed in [file, next]) {
+    for (final sealed in [next, file]) {
       if (!sealed.existsSync()) continue;
       try {
         if ((await _open(sealed, keys)).code != code) continue;
+        sealed.deleteSync();
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.recoveryUnseen, error, stack);
-        continue;
       }
-      await _delete(sealed);
     }
   });
 

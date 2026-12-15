@@ -403,14 +403,12 @@ final class LedgerVault {
       throw const VaultException(VaultProblem.otherLedger);
     }
     await _replace(next, (staging) async {
-      // Work of the ledger's own running apart (a backup read on a worker)
-      // is waited for: the store is not read under it (review 143). What
-      // the copy takes is read at once, with nothing awaited in between.
-      while (open.store.busyApart) {
-        await open.store.idle;
-      }
+      // A write of the ledger's own running on a worker is waited for:
+      // the store is not read under it (review 143). A read apart (a
+      // backup) lets it be read, and is not waited for. What the copy
+      // takes is read at once, with nothing awaited in between.
+      final rows = await _rowsOf(open.store);
       final revision = open.store.revision;
-      final rows = open.store.rows();
       final book = open.store.meta(EncryptedDatabase.bookVersionKey);
       final goingOn = _goingOn(open.store);
       // Written on a worker isolate, so a large book does not hold the
@@ -438,6 +436,18 @@ final class LedgerVault {
       await _sealAgain(old, next);
     }, beforeSwap: open.close);
     return _open(next);
+  }
+
+  /// Every record of [store], once no write runs apart there.
+  static Future<List<StoredRow>> _rowsOf(EncryptedDatabase store) async {
+    while (true) {
+      try {
+        return store.rows();
+      } on StateError {
+        if (!store.busyApart) rethrow;
+        await store.idle;
+      }
+    }
   }
 
   /// Whether [a] and [b] seal files alike: the same database key.
