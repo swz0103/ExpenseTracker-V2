@@ -25,7 +25,7 @@ import 'package:design/design_system.dart';
 
 import '../core/diagnostics/error_log.dart';
 import '../core/messages/loading_messages.dart';
-import '../features/backup/ui/backup_section.dart' show restoreFromBackup;
+import '../features/backup/ui/restore_from_backup.dart';
 import '../core/ledger/ledger.dart';
 import '../features/recurring/ui/held_bookings.dart';
 import '../features/reminders/model/inbox_apply.dart';
@@ -473,9 +473,15 @@ class _OpenedLedgerState extends State<OpenedLedger>
   }
 
   /// Whether this opening of the ledger is still the open one and not
-  /// being closed: only then is anything written to it.
+  /// being closed: only then is anything written to it. Nor while its
+  /// keys are reset: the book is being copied into the one that goes on,
+  /// which a booking now would miss, and its store refuses it (review
+  /// 147 MED-2); the new book books what fell due as it opens.
   bool get _writable =>
-      mounted && !widget.gate.closing && widget.startup.isOpen(widget.vault);
+      mounted &&
+      !widget.gate.closing &&
+      !widget.startup.resettingKeys &&
+      widget.startup.isOpen(widget.vault);
 
   /// Going away leaves the backups (AppLifecycle calls this once a leave).
   @override
