@@ -51,6 +51,24 @@ as `parity_hold_gate_test`) 239–342 ms before, none on the second
 opening after. `open_gate_test` checks the count: the first opening by a
 build compares once, the second none.
 
+Before the first frame (R148-4, WP6-D): `main()`'s steps after the app's
+folder (the fingerprint check, the screen privacy, the settings) are
+asked together, and the settings' six parts are read together, so their
+platform calls, file reads and the Keystore's openings overlap. Counted,
+not timed, on the host (the host is loaded, and a Keystore there is a
+fake): the settings with both sealed parts (`backup`, `reminders`) open
+with 2 Keystore openings under way at once, where there was 1
+(`saved_choices_test`, a held Keystore); the steps after the folder are 3
+under way at once, where there was 1 (`first_screen_test`). The waits one
+after another before the app is put together go from 4 to 2 in
+`firstScreen` (the folder, then the three together) and from 9 to 4 in
+`SavedChoices.open` (the move of the old file, the six parts together,
+the jobs' file's leftovers, whether it is there). Review 148's estimate,
+30–80 ms less at a cold start, is to be confirmed on the emulator with
+`first_screen_ms`; as `bench_test` measures it now, from the book's
+opening, it starts after these steps, so that run times the start from
+`main()` too (or reads Android's `Displayed` time) before and after.
+
 ### The first-open journal rebuild (work package 2.0, D51)
 
 | key | unit | estimate 100k | limit 100k |
