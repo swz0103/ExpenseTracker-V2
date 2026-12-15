@@ -115,6 +115,8 @@ Future<_Tried<T>> _tried<T>(Future<T?> Function() step) =>
     Future.sync(step).then(
       (value) => (value: value, failed: null),
       onError: (Object error, StackTrace stack) =>
+          // Exception to error data: the step's own error, held as it
+          // came until it is noted, nothing put into it.
           (value: null, failed: AsyncError(error, stack)),
     );
 
