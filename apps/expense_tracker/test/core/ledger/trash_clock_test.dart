@@ -162,18 +162,41 @@ void main() {
   });
 
   group('kept as meta', () {
-    test('review 139 LOW-3: whether the phone told the last look is kept; '
-        'a count kept without it reads as not told', () {
+    test('review 139 LOW-3: whether the phone told the last look is kept, '
+        'in the start\'s own key (review 142 LOW-1)', () {
       for (final told in [true, false]) {
         final now = look(_day, boot: 3, told: told);
         final clock = TrashClock(id: 42, look: () => now)..observe();
         final meta = trashClockMeta(clock);
-        expect(meta[trashLookToldKey], told ? 1 : 0);
+        expect(meta[trashLookBootKey], told ? -4 : 3);
+        // The key a version before read: never said told.
+        expect(meta[trashLookToldKey], 0);
         final back = trashClockOf((k) => meta[k], look: () => now);
-        expect(back.last?.told, told);
-        meta.remove(trashLookToldKey);
-        expect(trashClockOf((k) => meta[k], look: () => now).last?.told, false);
+        expect(back.last, now);
       }
+    });
+
+    test('review 142 LOW-1: a told key left by another version is never '
+        'read; a start kept as a number alone is not told', () {
+      final t0 = DateTime.utc(2026, 12);
+      final meta = {
+        trashClockKey: 7,
+        trashElapsedKey: 0,
+        trashLookWallKey: t0.millisecondsSinceEpoch,
+        trashLookBootKey: bootNumber('run-42'),
+        trashLookUpKey: 5000,
+        trashLookToldKey: 1,
+      };
+      final c = trashClockOf(
+        (k) => meta[k],
+        look: () => (
+          wall: t0.add(_day * 365),
+          boot: bootNumber('boot-9'),
+          up: _day * 60,
+          told: true,
+        ),
+      )..observe();
+      expect(c.elapsed, _day);
     });
 
     test('read back as kept, the old keys ignored', () {
