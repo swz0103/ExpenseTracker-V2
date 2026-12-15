@@ -55,6 +55,23 @@ void main() {
 
   const total = Budget(allSpending, 20000);
 
+  test('R138-6: the widget hears its topics and 隱藏金額, not the market', () {
+    final ledger = book();
+    var heard = 0;
+    widgetBookOf(ledger).addListener(() => heard++);
+    ledger.holdingCommands.setMarket(
+      holdings: const [],
+      moves: const {},
+      rates: const {'USD': 32.0},
+    );
+    expect(heard, 0, reason: 'a new rate moves no figure of the widget');
+    ledger.budgetCommands.setBudget('飲食', 10000);
+    expect(heard, greaterThan(0));
+    final before = heard;
+    ledger.amounts.toggle();
+    expect(heard, greaterThan(before));
+  });
+
   test('no figures are kept until chosen', () {
     expect(widgetSnapshot(widgetBookOf(book()), WidgetFigures.off), isNull);
   });
