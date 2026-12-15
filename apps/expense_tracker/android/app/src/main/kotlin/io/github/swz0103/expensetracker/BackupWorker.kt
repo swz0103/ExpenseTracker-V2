@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkManager
 import androidx.work.Worker
@@ -90,16 +91,21 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 phonePrefix = it.getString("phonePrefix"),
                 suffix = it.getString("suffix"),
                 driveFolder = it.getString("driveFolder"),
-                // From a ready.json of v5 on (R138-2).
-                readable = if (it.has("readable")) versions(it.getJSONArray("readable")) else BackupPlan.V4_READABLE,
+                // From a ready.json of v5 on (R138-2); none, or none named, as v4 (R145-3).
+                readable = BackupPlan.readableOf(
+                    if (it.has("readable")) versions(it.getJSONArray("readable")) else null,
+                ),
             )
         }
     } catch (e: Exception) {
         null
     }
 
-    /** The versions of [array]: whole numbers, or it throws. */
-    private fun versions(array: JSONArray): Set<Int> = (0 until array.length()).map { array.getInt(it) }.toSet()
+    /** The versions of [array]: whole numbers, or it throws; none named is logged. */
+    private fun versions(array: JSONArray): Set<Int> =
+        (0 until array.length()).map { array.getInt(it) }.toSet().also {
+            if (it.isEmpty()) Log.w(TAG, "no readable version handed over: read as v4")
+        }
 
     private fun read(file: File): JSONObject? = try {
         if (file.exists()) JSONObject(file.readText()) else null
@@ -307,6 +313,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     companion object {
         private const val NAME = "backups"
+        private const val TAG = "BackupWorker"
 
         /** One run at a time in this process. */
         internal val RUNS = BackgroundWork.OneAtATime()

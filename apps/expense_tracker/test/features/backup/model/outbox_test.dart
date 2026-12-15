@@ -35,7 +35,7 @@ void main() {
   var now = DateTime.utc(2026, 10, 28, 9);
   setUp(() => now = DateTime.utc(2026, 10, 28, 9));
 
-  Outbox outbox({String ledger = 'ledger-one'}) => Outbox(
+  Outbox outbox({String ledger = 'ledger-one', List<int>? readable}) => Outbox(
     directory,
     preferences,
     write: (places) async {
@@ -51,7 +51,7 @@ void main() {
     },
     revision: () => revision,
     ledger: ledger,
-    readable: _readable,
+    readable: readable ?? _readable,
     schedule: ({required on}) async => scheduled.add(on),
     clock: () => now,
   );
@@ -67,6 +67,11 @@ void main() {
   void deliver(Map<String, Object?> json) => (File(
     '${folder().path}/delivered.json',
   )..parent.createSync(recursive: true)).writeAsStringSync(jsonEncode(json));
+
+  test('R145-3: no version handed over is a mistake of the app, caught '
+      'where it is made', () {
+    expect(() => outbox(readable: const []), throwsA(isA<AssertionError>()));
+  });
 
   test('nothing is left, and the job stops, with nowhere to deliver', () async {
     expect(await outbox().prepare(), isFalse);
