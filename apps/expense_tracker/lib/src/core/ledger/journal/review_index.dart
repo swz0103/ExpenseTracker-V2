@@ -190,6 +190,8 @@ final class ReviewIndex implements EntryFollower {
     _categoriesRead = categories;
     final again = Set<Entry>.identity();
     for (final id in ids) {
+      // Exception to as-of-today: a record to put right is one whatever
+      // its day.
       again.addAll(_entries.ofAccount(id));
     }
     if (names.isNotEmpty) {
