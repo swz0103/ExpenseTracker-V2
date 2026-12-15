@@ -1,4 +1,4 @@
-import 'package:design/design_system.dart' show Pill;
+import 'package:design/design_system.dart' show Pill, chosenFill;
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
@@ -145,6 +145,57 @@ void main() {
       final gained = screen(tester);
       await open(tester, book(up: false, hidden: false), page: page);
       expect(screen(tester), isNot(gained));
+      semantics.dispose();
+    });
+  }
+
+  // Review 146 LOW-1: 總覽 hid each holding's way while 投資與股息 and a
+  // holding's page showed it in red or green with its sign, and with one
+  // holding that is the book's own. Hidden, a stock that rose today and
+  // one that fell look and read the same on both pages too.
+  for (final page in [null, '2330']) {
+    final name = page ?? '投資與股息';
+    testWidgets('$name, amounts hidden: a holding up today and one down look '
+        'and read the same', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, book(up: true, hidden: true), page: page);
+      final rose = screen(tester);
+      await open(tester, book(up: true, hidden: true, day: -3000), page: page);
+      expect(screen(tester), rose);
+      for (final mark in ['▲', '▼', '+#', '−#', '-#']) {
+        expect(
+          rose.where((s) => !s.startsWith('said') && s.contains(mark)),
+          isEmpty,
+          reason: mark,
+        );
+      }
+      for (final colour in [AppColors.rise, AppColors.fall]) {
+        expect(rose.where((s) => s.contains('$colour')), isEmpty);
+        expect(rose.where((s) => s.contains('${chosenFill(colour)}')), isEmpty);
+      }
+      semantics.dispose();
+    });
+  }
+
+  // Review 146 LOW-5: 已實現 on a sold-out page was read with its sign as
+  // written, and dots as dots; on the dividends card, 正 for a gain.
+  for (final (page, at) in [('2317', '已賣光'), ('2330', '股息')]) {
+    testWidgets('$at: 已實現 is read 賺 or 賠, 金額已隱藏 while hidden', (tester) async {
+      final semantics = tester.ensureSemantics();
+      List<String> said() => [
+        for (final node
+            in find.semantics
+                .byPredicate((n) => n.label.contains('已實現 '))
+                .evaluate())
+          node.label,
+      ];
+      await open(tester, book(up: true, hidden: false), page: page);
+      expect(said(), [contains('已實現 賺 ')]);
+      await open(tester, book(up: false, hidden: false), page: page);
+      expect(said(), [contains('已實現 賠 ')]);
+      await open(tester, book(up: true, hidden: true), page: page);
+      expect(said(), [contains('已實現 金額已隱藏')]);
+      expect(said().join(), isNot(contains('•')));
       semantics.dispose();
     });
   }

@@ -43,11 +43,13 @@ class HoldingPriceChart extends StatefulWidget {
     this.hidden = false,
   });
 
-  /// Whether amounts are dotted (隱藏金額): a buy's shares and price are
-  /// read as dots, as everywhere on the page (review 108, R108-7), and
-  /// the book's own direction is hidden: no average cost to set the
-  /// close against, and how a buy stands now in ink, without a sign
-  /// (review 143 MED-1). The stock's own line keeps its colour.
+  /// Whether amounts are dotted (隱藏金額): the book's own direction is
+  /// hidden with them. No average cost to set the close against (review
+  /// 143 MED-1), no buys on the line to set against today's close, none
+  /// to pick, and no key for either (review 146 MED-1); the line and how
+  /// far it moved in ink, without a sign, as each holding's move is
+  /// (review 146 LOW-1). The closes themselves are the market's, drawn
+  /// as ever.
   final bool hidden;
 
   /// The book's today, the end of every span.
@@ -192,13 +194,20 @@ class _PriceChartState extends State<HoldingPriceChart> {
       final axis = _Axis(closes, box.maxWidth - _gutter);
       final scale = _Scale.of(closes, widget._average, _height);
       final days = {for (final c in closes) c.$1};
-      // Buys on one month's average share its point (review 74 #2).
+      // Buys on one month's average share its point (review 74 #2). None
+      // while amounts are hidden: a buy's dot sits on its close, which
+      // set against today's tells whether it gained, as the average's
+      // line would (review 146 MED-1).
       final buys = <DateTime, List<Entry>>{};
-      for (final e in widget.buys) {
+      for (final e in widget.hidden ? const <Entry>[] : widget.buys) {
         if (_dotOf(e, days) case final at?) (buys[at] ??= []).add(e);
       }
-      // Red when the span closed higher than it began, green when lower.
-      final tone = AppColors.ofMarket(closes.last.$2 - closes.first.$2);
+      // Red when the span closed higher than it began, green when lower;
+      // ink while amounts are hidden, for the span may be the holding's
+      // own since its first buy (review 146 LOW-1).
+      final tone = widget.hidden
+          ? AppColors.ink
+          : AppColors.ofMarket(closes.last.$2 - closes.first.$2);
       void touch(Offset at) {
         // The point nearest the finger in time.
         var i = 0;
@@ -256,19 +265,13 @@ class _PriceChartState extends State<HoldingPriceChart> {
   );
 
   /// How far the price moved from [from] to [to], in per cent, red up and
-  /// green down, after [prefix]; marked rough when [rough]. How the
-  /// book's own buys stand ([own]) is its size alone in ink while amounts
-  /// are hidden.
-  Widget _change(
-    double from,
-    double to,
-    String prefix, {
-    bool rough = false,
-    bool own = false,
-  }) {
+  /// green down, after [prefix]; marked rough when [rough]. Its size
+  /// alone in ink while amounts are hidden: how a holding moved is the
+  /// book's own direction then (review 146 LOW-1).
+  Widget _change(double from, double to, String prefix, {bool rough = false}) {
     final up = to >= from;
     final ratio = (to - from) / from;
-    final quiet = own && widget.hidden;
+    final quiet = widget.hidden;
     return Text(
       '$prefix${rough ? ChartWords.roughly : ''}'
       '${quiet ? tenthsPercent(ratioTenths(ratio).abs()) : ratioPercent(ratio)}',
@@ -286,12 +289,8 @@ class _PriceChartState extends State<HoldingPriceChart> {
   /// How the buys picked stand now, bought at [paid] a share: the
   /// book's own, so neither its sign nor its colour while amounts are
   /// hidden.
-  Widget _stands(double paid, double now, {required bool many}) => _change(
-    paid,
-    now,
-    many ? ChartWords.theseLots : ChartWords.thisLot,
-    own: true,
-  );
+  Widget _stands(double paid, double now, {required bool many}) =>
+      _change(paid, now, many ? ChartWords.theseLots : ChartWords.thisLot);
 
   /// The line above the chart: the touched buy, the touched day's close,
   /// or the span shown, then how far the price moved over it.
@@ -429,23 +428,26 @@ class _PriceChartState extends State<HoldingPriceChart> {
             ),
           ),
         ],
-        const SizedBox(height: Space.s2),
-        Wrap(
-          spacing: 14,
-          runSpacing: 4,
-          children: [
-            LegendKey(
-              AppColors.investment,
-              widget.buys.isEmpty ? ChartWords.bought0 : ChartWords.boughtTap,
-            ),
-            if (!widget.hidden)
+        // No buys and no average while amounts are hidden, so nothing
+        // to name (review 146 MED-1).
+        if (!widget.hidden) ...[
+          const SizedBox(height: Space.s2),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
+              LegendKey(
+                AppColors.investment,
+                widget.buys.isEmpty ? ChartWords.bought0 : ChartWords.boughtTap,
+              ),
               const LegendKey(
                 AppColors.investment,
                 ChartWords.average,
                 line: true,
               ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }
