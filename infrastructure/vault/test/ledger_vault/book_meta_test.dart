@@ -20,7 +20,7 @@ void main() {
     vault = LedgerVault(
       Directory('${directory.path}/ledger'),
       codec: codec,
-      bookMeta: const ['trashSeen', 'trashSaw'],
+      bookMeta: const ['trashClock', 'trashElapsed'],
     );
   });
 
@@ -33,8 +33,8 @@ void main() {
     BookLineage.ensure(open.store);
     open.store.write((w) {
       w
-        ..setMeta('trashSeen', 20000)
-        ..setMeta('trashSaw', 1)
+        ..setMeta('trashClock', 20000)
+        ..setMeta('trashElapsed', 1)
         ..setMeta('elsewhere', 7);
     }, counts: false);
     final lineage = open.store.meta(BookLineage.key)!;
@@ -54,8 +54,8 @@ void main() {
     addTearDown(opened.close);
     expect(opened.store.rows().single.id, 'cash');
     expect(opened.store.meta(BookLineage.key), lineage);
-    expect(opened.store.meta('trashSeen'), 20000);
-    expect(opened.store.meta('trashSaw'), 1);
+    expect(opened.store.meta('trashClock'), 20000);
+    expect(opened.store.meta('trashElapsed'), 1);
     expect(opened.store.meta('elsewhere'), isNull);
   });
 
@@ -66,7 +66,7 @@ void main() {
     final opened = await vault.resetKeys(open, reset.unlocked);
     addTearDown(opened.close);
     expect(opened.store.meta(BookLineage.key), lineage);
-    expect(opened.store.meta('trashSeen'), 20000);
-    expect(opened.store.meta('trashSaw'), 1);
+    expect(opened.store.meta('trashClock'), 20000);
+    expect(opened.store.meta('trashElapsed'), 1);
   });
 }

@@ -23,7 +23,8 @@ const _day = Duration(days: 1);
 /// - Honest use (the clock right, the app opened daily or weekly, the
 ///   phone started again now and then): each entry goes at the first look
 ///   by which 30 days passed, less, for each start between two looks, the
-///   time between them beyond the day it counts.
+///   time between them beyond what it counts: the time the phone's new
+///   start has run, or a day where that is more (review 139 MED-1).
 void main() {
   test('safety: thousands of made-up months of a clock set anywhere, '
       'starts, refused writes, restores', () {
@@ -101,6 +102,28 @@ void main() {
     }
     expect(w.keeps(id), isFalse);
     expect(w.letGo[id]!.lived, const Duration(days: 30));
+  });
+
+  test('review 139 MED-1: honest use, opened once a month, the phone '
+      'started again a week or more before each opening: the week counted, '
+      'not a day', () {
+    final w = TrashWorld()..open();
+    final id = w.delete();
+    var month = 0;
+    while (w.keeps(id) && month < 40) {
+      // Started again 7, 14, 21, then 7 days before an opening again.
+      final before = _day * (7 * (month % 3 + 1));
+      month++;
+      w
+        ..wait(_day * 30 - before)
+        ..reboot()
+        ..wait(before)
+        ..open();
+    }
+    // A week each month: 5 months (a day each would be 30).
+    expect(month, 5);
+    expect(w.letGo[id]!.lived, _day * 150);
+    expect(w.early, isEmpty);
   });
 
   test('honest use, opened once a week: gone within 37 days', () {
@@ -192,6 +215,24 @@ TrashWorld _honest(int seed) {
   return w;
 }
 
+Duration _min(Duration a, Duration b) => a < b ? a : b;
+
+/// The most a start of the phone between [before] and [now] may count,
+/// used honestly (no sleep): where the phone told both, the time its
+/// start of [now] has run (review 139 MED-1), or a day where that is less;
+/// else a day.
+Duration _most(
+  ({Duration real, String start, Duration up}) before,
+  ({Duration real, String start, Duration up}) now,
+) {
+  const day = TrashClock.startAllowance;
+  if (!before.start.startsWith('boot-') || !now.start.startsWith('boot-')) {
+    return day;
+  }
+  final up = now.up < before.up ? now.up : now.up - before.up;
+  return up > day ? up : day;
+}
+
 /// Checks each entry [w] deleted went at the first look by which the time
 /// counted honestly passed [trashRetention]; how many were checked.
 int _expectGoneOnTime(TrashWorld w, int seed) {
@@ -204,9 +245,7 @@ int _expectGoneOnTime(TrashWorld w, int seed) {
       final passed = now.real - before.real;
       counted += now.start == before.start
           ? passed
-          : (passed < TrashClock.startAllowance
-                ? passed
-                : TrashClock.startAllowance);
+          : _min(passed, _most(before, now));
       if (counted >= trashRetention && w.lettingLooks.contains(i)) {
         due = i;
         break;

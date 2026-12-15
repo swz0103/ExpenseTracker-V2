@@ -65,14 +65,21 @@ String _canonical(Map<String, Object?> row) {
 }
 
 /// [records] with each record's keys in order, as [upgradeRecords] gives
-/// them.
+/// them; an entry of the trash without its stamp by the book's count of
+/// time (`clock`, `at`), which the book gives it as it opens (review 139
+/// LOW-4) and names a count of its own.
 Map<String, List<String>> canonicalRecords(Map<String, List<String>> records) =>
     {
       for (final MapEntry(key: kind, value: rows) in records.entries)
         kind: _collections.containsKey(kind)
             ? ([
                 for (final row in rows)
-                  _canonical(jsonDecode(row) as Map<String, Object?>),
+                  _canonical(
+                    (jsonDecode(row) as Map<String, Object?>)..removeWhere(
+                      (key, _) =>
+                          kind == 'trash' && (key == 'clock' || key == 'at'),
+                    ),
+                  ),
               ]..sort())
             : rows,
     };
