@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -77,33 +78,53 @@ Future<Widget> firstScreen(
     return _failed(error, retry);
   }
   steps.keepLog?.call(folder);
-  DeviceUnlock? device;
-  try {
-    device = await steps.device?.call(folder);
-  } on Object catch (error, stack) {
-    ErrorLog.instance.record(ErrorSteps.startDevice, error, stack);
-  }
-  ScreenPrivacy? privacy;
-  try {
-    privacy = await steps.privacy?.call(folder);
-  } on Object catch (error, stack) {
-    ErrorLog.instance.record(ErrorSteps.screenPrivacy, error, stack);
-  }
-  SavedChoices? preferences;
-  try {
-    preferences = await steps.preferences?.call(folder);
-  } on Object catch (error, stack) {
-    ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
-  }
+  // Each needs only the folder, none another (R148-4): asked together, so
+  // their platform calls and file reads overlap while the phone's own
+  // start screen is up. Each failure is kept, in the steps' order, however
+  // they end; one failing takes nothing from the others.
+  final (device, privacy, preferences) = await (
+    _tried(() async => steps.device?.call(folder)),
+    _tried(() async => steps.privacy?.call(folder)),
+    _tried(() async => steps.preferences?.call(folder)),
+  ).wait;
+  device.noteAs(ErrorSteps.startDevice);
+  privacy.noteAs(ErrorSteps.screenPrivacy);
+  preferences.noteAs(ErrorSteps.preferencesRead);
   final Widget app;
   try {
-    app = steps.compose(folder, device, privacy, preferences ?? SavedChoices());
+    app = steps.compose(
+      folder,
+      device.value,
+      privacy.value,
+      preferences.value ?? SavedChoices(),
+    );
   } on Object catch (error, stack) {
     ErrorLog.instance.record(ErrorSteps.startScreen, error, stack);
     return _failed(error, retry);
   }
   steps.started?.call(folder);
   return app;
+}
+
+/// What a step the app can do without gave, or how it failed.
+typedef _Tried<T> = ({T? value, AsyncError? failed});
+
+/// [step] run, how it ended: what it gave, or its error with its stack,
+/// to be noted once every step has ended (`noteAs`).
+Future<_Tried<T>> _tried<T>(Future<T?> Function() step) =>
+    Future.sync(step).then(
+      (value) => (value: value, failed: null),
+      onError: (Object error, StackTrace stack) =>
+          (value: null, failed: AsyncError(error, stack)),
+    );
+
+extension on _Tried<Object?> {
+  /// Keeps the failure, if any, in the error log as [step].
+  void noteAs(String step) {
+    if (failed case final failed?) {
+      ErrorLog.instance.record(step, failed.error, failed.stackTrace);
+    }
+  }
 }
 
 /// The failure page of [error], already kept in the error log, where
