@@ -360,6 +360,39 @@ void main() {
     expect(queries.tradesOn('later'), isTrue);
     expect(queries.tradesOn('bank'), isFalse);
   });
+
+  // Review 146 LOW-6: read from the stocks' index, a trade with no stock
+  // code, as an old file or an import may hold, was missed, and the
+  // account's editor let its kind change under it.
+  test('review 146 LOW-6: a trade with no stock code still says the '
+      'account trades', () {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 0),
+        Account('broker', '券商', AccountKind.bank, 0),
+      ],
+      categories: const [],
+      entries: [
+        Entry(
+          id: 'old',
+          date: DateTime.utc(2020, 3, 2),
+          type: EntryType.dividend,
+          amount: 1000,
+          account: 'broker',
+          category: '',
+        ),
+        entry('lunch', account: 'bank', date: DateTime.utc(2026, 10, 3)),
+      ],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    final queries = ledger.entryQueryService;
+    expect(queries.tradesOn('broker'), isTrue);
+    expect(queries.tradesOn('bank'), isFalse);
+    expect(queries.tradesOn('none'), isFalse);
+  });
 }
 
 extension on Entry {
