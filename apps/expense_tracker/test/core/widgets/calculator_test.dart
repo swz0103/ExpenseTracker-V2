@@ -221,8 +221,8 @@ void main() {
               child: AmountTap(
                 label: '金額',
                 onTap: () {},
-                unit: r'NT$',
-                figure: '999,999,999',
+                minor: 999999999,
+                currency: 'TWD',
               ),
             ),
           ),
@@ -238,5 +238,27 @@ void main() {
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
     expect(drawn, greaterThanOrEqualTo(0.6));
     expect(paragraph.size.width * drawn, lessThanOrEqualTo(320 - 32));
+  });
+
+  testWidgets('AmountTap reads its amount in words from its minor units '
+      'and currency: 金額 美元 15.00 for 1500 US cents, never 1500 '
+      '(review 146 MED-3)', (tester) async {
+    Widget tap(int minor, String currency) => MaterialApp(
+      theme: appTheme(),
+      home: Scaffold(
+        body: AmountTap(
+          label: '金額',
+          onTap: () {},
+          minor: minor,
+          currency: currency,
+        ),
+      ),
+    );
+    await tester.pumpWidget(tap(1500, 'USD'));
+    expect(find.textContaining('15.00', findRichText: true), findsOneWidget);
+    expect(find.bySemanticsLabel('金額 美元 15.00'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('1500')), findsNothing);
+    await tester.pumpWidget(tap(15000, 'TWD'));
+    expect(find.bySemanticsLabel('金額 15,000 元'), findsOneWidget);
   });
 }
