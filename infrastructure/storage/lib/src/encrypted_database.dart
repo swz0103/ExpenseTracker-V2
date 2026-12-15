@@ -929,6 +929,17 @@ typedef ReadKept = Iterable<KeptRow> Function(List<String> shelves, {bool few});
 /// How many rows [ApartStore.kept] reads at a time.
 const keptPage = 1000;
 
+/// How [ApartStore.kept] reads a page of the records on [shelves] shelves:
+/// through the order kept (the primary key) from the last place read.
+/// `+shelf` keeps the index of `UNIQUE (shelf, id)` out of it: through
+/// that index each page listed the whole shelf and sorted it to take its
+/// first [keptPage], 100 pages of 100,000 rows for 100,000 entries
+/// (review 144 R144-1: 4.2 s, 0.5 s through the primary key).
+String keptPagedQuery(int shelves) =>
+    'SELECT shelf, id, seq, body FROM rows WHERE +shelf IN '
+    '(${List.filled(shelves, '?').join(', ')}) AND seq > ? '
+    'ORDER BY seq LIMIT ?';
+
 /// How [ApartStore.kept] reads a shelf of few records whole: by its
 /// shelf, through the index of `UNIQUE (shelf, id)`, rather than through
 /// every record in the order kept, which a large book's entries fill
@@ -996,10 +1007,7 @@ final class ApartStore implements RowStore {
       yield* rows;
       return;
     }
-    final query =
-        'SELECT shelf, id, seq, body FROM rows WHERE shelf IN '
-        '(${List.filled(shelves.length, '?').join(', ')}) AND seq > ? '
-        'ORDER BY seq LIMIT ?';
+    final query = keptPagedQuery(shelves.length);
     // Every place is above 0 (AUTOINCREMENT, and a row put back takes a
     // place one had).
     for (var after = 0; ;) {

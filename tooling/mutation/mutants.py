@@ -97,9 +97,9 @@ M('core',F,"padLeft(scale + 1, '0')","padLeft(scale, '0')")
 M('core',F,"return text == '-0' ? '0' : text;","return text;")
 M('core',F,"? text.substring(1)\n      : text;","? text\n      : text;") if False else None
 M('core',F,"return RegExp(r'^-[0.,]+$').hasMatch(text) ? text.substring(1) : text;","return text;")
-M('core',F,'for (var i = 0; i < exponent; i++) {','for (var i = 0; i <= exponent; i++) {')
+M('core','packages/core/lib/money/power_of_ten.dart','for (var i = 0; i < exponent; i++) {','for (var i = 0; i <= exponent; i++) {')
 _n['core'] += 1  # core-48 was splitSign's, deleted with it (R116-5); the ids after it keep theirs
-M('core',F,'final scaled = (value.abs() * _pow10(decimals)).round();','final scaled = (value.abs() * _pow10(decimals)).floor();')
+M('core',F,'final scaled = (value.abs() * powerOfTen(decimals)).round();','final scaled = (value.abs() * powerOfTen(decimals)).floor();')
 M('core',F,'final sign = minor < 0 ? \'-\' : \'\';','final sign = minor <= 0 ? \'-\' : \'\';')
 R = 'packages/core/lib/money/price.dart'
 M('core',R,'const priceScale = 10000;','const priceScale = 1000;')
