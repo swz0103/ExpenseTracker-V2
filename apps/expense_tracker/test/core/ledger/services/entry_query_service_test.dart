@@ -323,6 +323,43 @@ void main() {
     });
     expect(stops, 1);
   });
+
+  test('R138-6: whether an account has trades, a planned one too', () {
+    Entry trade(String id, String account, DateTime date) => Entry(
+      id: id,
+      date: date,
+      type: EntryType.buy,
+      amount: 1000,
+      account: account,
+      category: '',
+      holding: '2330',
+      shares: 10,
+    );
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 0),
+        Account('broker', '券商', AccountKind.bank, 0),
+        Account('later', '交割', AccountKind.bank, 0),
+      ],
+      categories: const [],
+      entries: [
+        trade('t1', 'broker', DateTime.utc(2026, 10, 2)),
+        // 預定: a day still to come.
+        trade('t2', 'later', DateTime.utc(2026, 11, 2)),
+        entry('lunch', account: 'bank', date: DateTime.utc(2026, 10, 3)),
+      ],
+      holdings: const [
+        Holding('2330', '台積電', shares: 0, price: 100, cost: 0, change: 0),
+      ],
+      budgets: const [],
+      recurring: const [],
+    );
+    final queries = ledger.entryQueryService;
+    expect(queries.tradesOn('broker'), isTrue);
+    expect(queries.tradesOn('later'), isTrue);
+    expect(queries.tradesOn('bank'), isFalse);
+  });
 }
 
 extension on Entry {
