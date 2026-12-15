@@ -2,10 +2,10 @@
 /// on shelves, written in transactions.
 library;
 
-export 'src/encrypted_database.dart';
+// readPagedWith: tests only (review 153 R153-5).
+export 'src/encrypted_database.dart' hide readPagedWith;
 export 'src/no_space.dart';
-export 'src/paged_read.dart'
-    show PagedSnapshot, PagedStep, pagedReadAside, pagedReadPage;
+export 'src/paged_read.dart' show PagedSnapshot, pagedReadAside, pagedReadPage;
 export 'src/storage_problem.dart';
 
 // What a read or write of the file throws, as SQLite says it: told apart

@@ -11,6 +11,7 @@ import 'package:domain/credit_cards.dart' show CreditCardException;
 import 'package:domain/data_exchange.dart' show CsvFormatException;
 import 'package:ledger_trade_costs/model/trade_values.dart'
     show InvestmentException;
+import 'package:storage/storage.dart' show SqliteException;
 import 'package:storage/storage_problem.dart' show StorageUnavailable;
 import 'package:vault/backup_security.dart' show KeyringException;
 import 'package:vault/vault_problems.dart' show BackupException, VaultException;
@@ -219,7 +220,8 @@ final class ErrorLog {
 
   /// What is kept of [error], since the log can be exported: an
   /// allow-list. Of an exception, its type, with an errno (any with an
-  /// [OSError]: a file, a socket, a TLS fault) or a channel's code; its
+  /// [OSError]: a file, a socket, a TLS fault), a channel's code or
+  /// SQLite's (extended) result code; its
   /// words only when the app wrote them ([AppFault], or [_ownPackages]'s)
   /// or the SDK did for a file fault. Of an [Error], a fault of the code, its words;
   /// of words the app passed itself, those. What is kept is cleaned of
@@ -246,7 +248,14 @@ final class ErrorLog {
       TlsException(:final osError) => osError?.errorCode,
       _ => null,
     };
-    final errno = code == null ? '' : ' (errno $code)';
+    // SQLite's words are never kept: besides what they may quote, with
+    // the connection used by two threads at once they can be another
+    // thread's, or half written over (review 153 R153-6). Its code is the
+    // statement's own.
+    final sqlite = error is SqliteException
+        ? ' (sqlite ${error.extendedResultCode})'
+        : '';
+    final errno = code == null ? sqlite : ' (errno $code)';
     final words = _clean(said);
     return words.isEmpty
         ? '${error.runtimeType}$errno'
