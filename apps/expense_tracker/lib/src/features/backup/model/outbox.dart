@@ -4,6 +4,7 @@ import 'dart:math';
 
 import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
+import 'backup_names.dart' show BackupPlace;
 import 'backup_settings.dart';
 import 'backup_rules.dart';
 import 'phone_backup.dart' show BackupFacts, markOfFile;
@@ -49,9 +50,9 @@ final class Outbox {
   final Directory directory;
   final BackupSettings _preferences;
 
-  /// Writes an encrypted backup into the folder, with the receipt photos
-  /// unless told not to.
-  final Future<File> Function(Directory folder, {bool withPhotos}) _write;
+  /// Writes an encrypted backup into each folder asked, with the receipt
+  /// photos where asked, from one read of the book.
+  final WriteBackups _write;
   final int Function() _revision;
   final String _ledger;
 
@@ -111,11 +112,15 @@ final class Outbox {
   /// Writes the backup for the job to deliver when the ledger changed
   /// since the one waiting and a place to deliver to does not hold this
   /// revision yet; starts or stops the job. True when one was written.
-  /// Asked for while one is under way, it answers with that one.
-  Future<bool> prepare() =>
-      _preparing ??= _inTurn(_prepare).whenComplete(() => _preparing = null);
+  /// Asked for while one is under way, it answers with that one. [write]
+  /// writes them in place of the one it was made with: leaving the app,
+  /// the copy for Android's own backup is written with them, from the
+  /// same read of the book (review 144 R144-2).
+  Future<bool> prepare({WriteBackups? write}) =>
+      _preparing ??= _inTurn(() => _prepare(write ?? _write))
+          .whenComplete(() => _preparing = null);
 
-  Future<bool> _prepare() async {
+  Future<bool> _prepare(WriteBackups write) async {
     final on = wanted;
     await _schedule?.call(on: on);
     if (!on) return false;
@@ -140,10 +145,13 @@ final class Outbox {
     final phone = _preferences.phoneFolder != null;
     final drive = _preferences.driveLinked;
     final photos = _preferences.drivePhotos;
-    final file = await _write(_folder, withPhotos: phone || photos);
-    final driveFile = phone && drive && !photos
-        ? await _write(_folder, withPhotos: false)
-        : null;
+    // Both from one read of the book (review 144 R144-2).
+    final written = await write([
+      (folder: _folder, withPhotos: phone || photos),
+      if (phone && drive && !photos) (folder: _folder, withPhotos: false),
+    ]);
+    final file = written.first;
+    final driveFile = written.length > 1 ? written[1] : null;
     final at = _clock();
     final mark = await markOfFile(_facts, file, step: ErrorSteps.outboxFile);
     await _save(_ready, {
@@ -330,6 +338,10 @@ final class Outbox {
     AppFiles.outboxUpload,
   };
 }
+
+/// Writes an encrypted backup into each of the places asked, from one
+/// read of the book: the files, in the same order.
+typedef WriteBackups = Future<List<File>> Function(List<BackupPlace> places);
 
 /// Where the background job delivers a backup, by the name it notes it
 /// under in `delivered.json`.

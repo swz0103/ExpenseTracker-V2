@@ -10,11 +10,11 @@ import 'package:storage/storage.dart';
 
 /// A helper worker that cannot be started, as a phone short of memory
 /// refuses one.
-Future<DecodedRecords> _refused(List<StoredRow> rows) =>
+Future<DecodedPages> _refused(ApartStore store, int from) =>
     throw IsolateSpawnException('no memory');
 
 /// A helper worker that fails once started.
-Future<DecodedRecords> _failing(List<StoredRow> rows) =>
+Future<DecodedPages> _failing(ApartStore store, int from) =>
     Future.error(StateError('the worker failed'));
 
 /// Review 24: the split opening of a large book (`openingWork`), its
