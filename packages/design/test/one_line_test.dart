@@ -74,7 +74,7 @@ void main() {
     final lines = paragraph.size.height / (TextSize.body * 2);
     expect(lines, lessThan(1.6), reason: 'one line');
     expect(paragraph.didExceedMaxLines, isFalse);
-    expect(drawn, inInclusiveRange(0.6, 0.75));
+    expect(drawn, inInclusiveRange(FigureScale.least, FigureScale.beside));
   });
 
   /// The lines [range] of [paragraph] is drawn on, by where each
@@ -246,6 +246,20 @@ void main() {
     expect(Unbroken.runs('1,250x3').length, 1);
   });
 
+  test('a long token of letters and figures is one run, each figure '
+      'joined to the run before it, not walked back to the token\'s '
+      'start (review 143 LOW-7.5)', () {
+    final token = 'A1B2' * 5000;
+    expect(Unbroken.runs(token), [TextRange(start: 0, end: token.length)]);
+    final words = '訂單 $token 已出貨，共 3 件';
+    expect(Unbroken.runs(words).map((r) => r.textInside(words)).toList(), [
+      token,
+      '3',
+    ]);
+    // Glued to a run before it across a mark the breaker keeps: one run.
+    expect(Unbroken.runs('(1,250)x3'), [const TextRange(start: 0, end: 9)]);
+  });
+
   test('a run takes in a full width sign or a mark the line breaker '
       'glues to its figure (review 143 LOW-1)', () {
     String found(String words) =>
@@ -344,10 +358,13 @@ void main() {
         // Shrunk only as far as the line breaker's unit around the
         // figure needs, as 12345 or Store2, never the whole address.
         final widest = widestRun(words, 2);
-        expect(drawn, closeTo(math.max(math.min(1, 200 / widest), 0.6), 1e-3));
+        expect(
+          drawn,
+          closeTo(math.max(math.min(1, 200 / widest), FigureScale.least), 1e-3),
+        );
         // A unit too wide even at six tenths, as A1B2C3D4E5-99 with the
         // test's square glyphs, is broken as a word that long would be.
-        if (widest * 0.6 > 200) return;
+        if (widest * FigureScale.least > 200) return;
         for (final run in Unbroken.runs(words)) {
           expect(
             linesOf(paragraph, run),
@@ -369,7 +386,7 @@ void main() {
       width: 60,
     );
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
-    expect(drawn, closeTo(0.6, 0.001));
+    expect(drawn, closeTo(FigureScale.least, 0.001));
     // Inside its room, through the scale.
     expect(paragraph.size.width * drawn, lessThanOrEqualTo(60.5));
   });
@@ -415,14 +432,14 @@ void main() {
       // 11 of 44, 484.
       final (words, drawn) = await amount(tester, 400, 1);
       expect(words, 'NT\$\n126,000,000');
-      expect(drawn, greaterThanOrEqualTo(0.6));
+      expect(drawn, greaterThanOrEqualTo(FigureScale.least));
     });
 
     testWidgets('a size smaller where the figure alone would go below six '
         'tenths', (tester) async {
       final (words, drawn) = await amount(tester, 360, 1.5);
       expect(words, 'NT\$\n126,000,000');
-      expect(drawn, greaterThanOrEqualTo(0.6));
+      expect(drawn, greaterThanOrEqualTo(FigureScale.least));
       final figure = tester
           .renderObject<RenderParagraph>(find.byType(RichText))
           .text
