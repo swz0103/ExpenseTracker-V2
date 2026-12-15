@@ -83,8 +83,10 @@ final class Startup extends ChangeNotifier {
     ready: _opened,
   ));
 
+  /// Every opening, once a change of the recovery code under way is
+  /// done: the keyring is read as it is left (review 147 MED-1).
   Future<OpenVault> _watchDamage(Future<OpenVault> Function() open) =>
-      _book.watch(open);
+      _unseen.settled().then((_) => _book.watch(open));
 
   void _damaged(Object error) {
     ErrorLog.instance.record(ErrorSteps.bookDamaged, error);
@@ -143,7 +145,7 @@ final class Startup extends ChangeNotifier {
   late StartupState _state;
 
   /// The new recovery code until the person has seen it.
-  late final _unseen = UnseenRecovery(_vault.directory, folder.recoveryGiven);
+  late final _unseen = UnseenRecovery(_vault, folder.recoveryGiven);
 
   StartupState get state => _state;
 
@@ -215,8 +217,9 @@ final class Startup extends ChangeNotifier {
   /// Replaces the recovery code of [open] and returns the new one, to
   /// show; sealed until [recoverySeen], so a lock first shows it at the
   /// next unlock (review 141 MED-1). Once the code changed, nothing is
-  /// thrown (review 143 LOW-4).
-  Future<String> newRecoveryCode(OpenVault open) => _unseen.rotate(open);
+  /// thrown (review 143 LOW-4); [open] locked first, it does not change.
+  Future<String> newRecoveryCode(OpenVault open) =>
+      _unseen.rotate(open, still: () => isOpen(open));
 
   /// The key a ledger without a password opens with. One kept in plain
   /// form by an earlier version is sealed now, and the plain file
@@ -314,6 +317,7 @@ final class Startup extends ChangeNotifier {
         ? await codec.unlockWithRecovery(keyring, secret)
         : await codec.unlockWithPassphrase(keyring, secret);
     final photos = StagedPhotos(_vault.stagedFiles);
+    await _unseen.settled();
     final open = await _vault.restore(
       keys,
       replacing: replacing,
@@ -575,7 +579,7 @@ final class Startup extends ChangeNotifier {
   StartupState _locked({bool noSpace = false}) {
     _quick.settle(ledgerExists: _vault.exists);
     if (!_vault.exists) return const NeedsSetup();
-    final keyring = _keyring();
+    final keyring = LedgerFolder.keyringIn(_vault.keyringFile);
     final fingerprint = _devices.onLock(keyring);
     return Locked(
       deviceUnlock: fingerprint.offered,
@@ -583,17 +587,5 @@ final class Startup extends ChangeNotifier {
       passphrase: keyring?.hasPassphrase ?? false,
       noSpace: noSpace,
     );
-  }
-
-  /// The keyring as it is kept, to say what the lock screen offers; null
-  /// when it cannot be read.
-  Keyring? _keyring() {
-    try {
-      return Keyring.parse(_vault.keyringFile.readAsStringSync());
-    } on Object catch (error, stack) {
-      // Read again by the unlock, which says what is wrong.
-      ErrorLog.instance.record(ErrorSteps.keyringRead, error, stack);
-      return null;
-    }
   }
 }
