@@ -12,13 +12,19 @@ import '../repositories/entry_repository.dart';
 /// them at every change, and mapping every entry of a book of 100,000
 /// through [BookMapping] took 52–225 ms each time.
 ///
-/// Worked out from every entry when first asked, and again only when the
-/// accounts or the categories have changed since (what an entry's old
-/// shapes rest on besides the entry itself), or the entries' changes were
-/// not followed one by one ([reset]: the book read again, many entries
-/// added at once, as the entries' own indexes are). Otherwise each
-/// entry added or taken away since ([note]) is mapped alone, as it is
-/// next asked: a save costs its own entries.
+/// Worked out from every entry when first asked, or ahead of that between
+/// frames once the book is on the screen ([prepare]); again whole only
+/// when the entries' changes were not followed one by one ([reset]: the
+/// book read again, many entries added at once, as the entries' own
+/// indexes are). Otherwise each entry added or taken away since ([note])
+/// is mapped alone, as it is next asked: a save costs its own entries.
+///
+/// What an entry's old shapes rest on besides the entry itself is an
+/// account's kind and currency, and which side each category name is on
+/// (`BookMapping`). An account or a category changed in anything else (a
+/// name, a colour, archived) maps nothing again; one changed in those
+/// maps again only the entries that name it (review 148 R148-2: before,
+/// any change to an account or a category mapped the whole book again).
 ///
 /// What [records] answers is what `recordsNeedingReview` answers over the
 /// whole book, in the same order; [moved] the entries on 找不到的帳戶 in
@@ -56,8 +62,13 @@ final class ReviewIndex implements EntryFollower {
   int get builds => _builds;
   var _builds = 0;
 
+  /// Bumped by every change to the entries: a [prepare] under way stops
+  /// when it moves.
+  var _heard = 0;
+
   @override
   void note(Entry e, {required bool added}) {
+    _heard++;
     if (_mapping == null) return;
     _changed.add(e);
     _added.add(added);
@@ -71,6 +82,7 @@ final class ReviewIndex implements EntryFollower {
 
   @override
   void reset() {
+    _heard++;
     _mapping = null;
     _accountsRead = null;
     _categoriesRead = null;
@@ -136,21 +148,17 @@ final class ReviewIndex implements EntryFollower {
   Set<String> _outIds = const {};
 
   /// Brings what is kept up to the entries as they are: each change
-  /// followed, or every entry mapped again when the accounts or the
-  /// categories are no longer those they were mapped against. An entry
-  /// that is not flagged, nor left out by the holdings, changes neither
-  /// answer kept: its place in the order written does not move those of
-  /// the others (only a change the entries do not follow renumbers them,
-  /// which [reset]s).
+  /// followed, then the entries naming an account or a category whose
+  /// change can change their shapes mapped again. An entry that is not
+  /// flagged, nor left out by the holdings, changes neither answer kept:
+  /// its place in the order written does not move those of the others
+  /// (only a change the entries do not follow renumbers them, which
+  /// [reset]s).
   void _settle() {
     final accounts = _accounts.all;
     final categories = _categories.all;
     final mapping = _mapping;
-    if (mapping == null ||
-        !_same(accounts, _accountsRead!) ||
-        !_same(categories, _categoriesRead!)) {
-      return _build(accounts, categories);
-    }
+    if (mapping == null) return _build(accounts, categories);
     for (var i = 0; i < _changed.length; i++) {
       final e = _changed[i];
       final flagged = _added[i] ? _add(mapping, e) : _remove(e);
@@ -163,7 +171,135 @@ final class ReviewIndex implements EntryFollower {
     }
     _changed.clear();
     _added.clear();
+    if (!_same(accounts, _accountsRead!) ||
+        !_same(categories, _categoriesRead!)) {
+      _follow(accounts, categories);
+    }
   }
+
+  /// Maps again the entries [accounts] and [categories] can map otherwise
+  /// than those read before: those naming an account whose kind or
+  /// currency changed, or that came or went; and those naming a category
+  /// name that came to a side or left it.
+  void _follow(List<Account> accounts, List<Category> categories) {
+    final mapping = BookMapping(accounts: accounts, categories: categories);
+    final ids = _accountsMoved(_accountsRead!, accounts);
+    final names = _namesMoved(_categoriesRead!, categories);
+    _mapping = mapping;
+    _accountsRead = accounts;
+    _categoriesRead = categories;
+    final again = Set<Entry>.identity();
+    for (final id in ids) {
+      again.addAll(_entries.ofAccount(id));
+    }
+    if (names.isNotEmpty) {
+      // Exception to as-of-today: a record to put right is one whatever
+      // its day.
+      for (final e in _entries.all) {
+        if (_names(e, names)) again.add(e);
+      }
+    }
+    var changed = false;
+    for (final e in again) {
+      if (_remap(mapping, e)) changed = true;
+    }
+    if (changed) {
+      _records = null;
+      _moved = null;
+    }
+  }
+
+  /// The accounts of [before] and [now] whose kind or currency differ, or
+  /// that one of them does not hold.
+  static Set<String> _accountsMoved(List<Account> before, List<Account> now) {
+    (AccountKind, String) shape(Account a) => (a.kind, a.currency);
+    final was = {for (final a in before) a.id: shape(a)};
+    final after = {for (final a in now) a.id: shape(a)};
+    return {
+      for (final id in {...was.keys, ...after.keys})
+        if (was[id] != after[id]) id,
+    };
+  }
+
+  /// The category names on a side in one of [before] and [now] and not
+  /// the other.
+  static Set<String> _namesMoved(List<Category> before, List<Category> now) {
+    Set<(String, bool)> sides(List<Category> all) => {
+      for (final c in all) (c.name, c.income),
+    };
+    final was = sides(before);
+    final after = sides(now);
+    return {
+      for (final (name, _) in [
+        ...was.difference(after),
+        ...after.difference(was),
+      ])
+        name,
+    };
+  }
+
+  /// Whether [e] is mapped by any category name of [names]: its own, a
+  /// part's, its fee's.
+  static bool _names(Entry e, Set<String> names) {
+    if (names.contains(e.category)) return true;
+    for (final (name, _) in e.parts) {
+      if (names.contains(name)) return true;
+    }
+    return e.fee > 0 && names.contains(e.feeAs ?? feeCategory);
+  }
+
+  /// Maps [e], held, again with [mapping]; whether what it has changed.
+  bool _remap(BookMapping mapping, Entry e) {
+    final had = _flagged[e];
+    final now = _flagsOf(mapping, e);
+    if (now == null) {
+      if (had == null) return false;
+      _flagged.remove(e);
+      return true;
+    }
+    if (had != null &&
+        had.moved == now.moved &&
+        had.shapes.length == now.shapes.length &&
+        had.shapes.containsAll(now.shapes)) {
+      return false;
+    }
+    _flagged[e] = now..held = had?.held ?? 1;
+    return true;
+  }
+
+  /// Maps every entry ahead of the first ask, [_slice] entries a step,
+  /// [goOn] awaited before each (the app runs each between frames once
+  /// the book is on the screen): 更多 opened then reads what is kept
+  /// (review 148 R148-2: about 380 ms on the host at 100,000 entries when
+  /// first opened). Stops once [goOn] answers false, the entries change
+  /// or they are asked for meanwhile: the first ask maps them then.
+  Future<void> prepare(Future<bool> Function() goOn) async {
+    if (_mapping != null) return;
+    final heard = _heard;
+    final accounts = _accounts.all;
+    final categories = _categories.all;
+    final mapping = BookMapping(accounts: accounts, categories: categories);
+    // Exception to as-of-today: a record to put right is one whatever its
+    // day.
+    final all = _entries.all;
+    final found = Map<Entry, _Flags>.identity();
+    for (var from = 0; from < all.length; from += _slice) {
+      if (!await goOn() || _mapping != null || _heard != heard) return;
+      for (var i = from; i < all.length && i < from + _slice; i++) {
+        _addTo(found, mapping, all[i]);
+      }
+    }
+    if (_mapping != null || _heard != heard) return;
+    reset();
+    _flagged.addAll(found);
+    _accountsRead = accounts;
+    _categoriesRead = categories;
+    _mapping = mapping;
+    _builds++;
+  }
+
+  /// How many entries [prepare] maps a step: a few milliseconds' work.
+  static const _slice = 2000;
 
   void _build(List<Account> accounts, List<Category> categories) {
     reset();
@@ -180,18 +316,28 @@ final class ReviewIndex implements EntryFollower {
   }
 
   /// Notes [e] added; whether it is flagged.
-  bool _add(BookMapping mapping, Entry e) {
-    final flags = _flagged[e];
+  bool _add(BookMapping mapping, Entry e) => _addTo(_flagged, mapping, e);
+
+  /// Notes [e] added to [flagged]; whether it is flagged.
+  static bool _addTo(Map<Entry, _Flags> flagged, BookMapping mapping, Entry e) {
+    final flags = flagged[e];
     if (flags != null) {
       flags.held++;
       return true;
     }
+    final now = _flagsOf(mapping, e);
+    if (now == null) return false;
+    flagged[e] = now;
+    return true;
+  }
+
+  /// What [e] has as [mapping] maps it; null when it is not flagged.
+  static _Flags? _flagsOf(BookMapping mapping, Entry e) {
     // Its place in the order is not read for its shapes.
     final shapes = mapping.map(e, 0).shapes;
     final moved = e.account == missingAccountId || e.to == missingAccountId;
-    if (shapes.isEmpty && !moved) return false;
-    _flagged[e] = _Flags(shapes, moved: moved);
-    return true;
+    if (shapes.isEmpty && !moved) return null;
+    return _Flags(shapes, moved: moved);
   }
 
   /// Notes [e] taken away; whether it was flagged.
