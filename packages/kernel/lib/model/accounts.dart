@@ -97,8 +97,18 @@ final class AccountTree {
 
   final _byId = <AccountId, LedgerAccount>{};
 
-  /// Adds [account], or puts it in place of the one with its id.
-  void put(LedgerAccount account) => _byId[account.id] = account;
+  /// How many times [put] changed the tree: what wrote it out knows by
+  /// this whether it is still as written (review 144 R144-5).
+  int get changes => _changes;
+  var _changes = 0;
+
+  /// Adds [account], or puts it in place of the one with its id; the same
+  /// account again changes nothing.
+  void put(LedgerAccount account) {
+    if (_byId[account.id] == account) return;
+    _byId[account.id] = account;
+    _changes++;
+  }
 
   LedgerAccount? operator [](AccountId id) => _byId[id];
 

@@ -318,6 +318,29 @@ void main() {
     store.close();
   });
 
+  test('a page of records kept is read through the order kept, not the '
+      'shelf index and a sort per page (review 144 R144-1)', () {
+    open()
+      ..write((w) => w.put('entry', 'e', '{}'))
+      ..close();
+    final database = raw();
+    addTearDown(database.close);
+    for (final shelves in [1, 2]) {
+      final plan = [
+        for (final r in database.select(
+          'EXPLAIN QUERY PLAN ${keptPagedQuery(shelves)}',
+          [...List.filled(shelves, 'entry'), 0, keptPage],
+        ))
+          r['detail'] as String,
+      ];
+      // Each page a walk on from the last place read: no sort, and the
+      // shelf index (every row of the shelf per page) not used.
+      expect(plan, [
+        'SEARCH rows USING INTEGER PRIMARY KEY (rowid>?)',
+      ], reason: '$shelves shelves');
+    }
+  });
+
   test('a worker reads shelves of few records whole by their shelf, in the '
       'order kept, through the shelf index (review 36 #2)', () async {
     final store = open()

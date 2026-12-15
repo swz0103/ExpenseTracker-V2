@@ -894,3 +894,26 @@ now: three runs of the gate):
 | --- | --- | --- | --- |
 | `markSeen` | 2,625 ms | 5–7 ms | 500 ms |
 | `autoFixesSeenBody` (the row read and written whole) | 1,430 ms | 110–117 ms | 500 ms |
+
+## Review 144: transactions per action (`journal_writes_gate_test.dart`, R144-4, R144-5)
+
+A count, not a time: every transaction is synced to the disk
+(`synchronous=FULL`) on the screen's isolate, 2–30 ms each on a phone and
+next to nothing on a desktop, so no timing on the host would show it. The
+gate keeps a real encrypted book with its journal (200 entries, 102
+accounts) and reads the write-ahead log's own frame headers (the store's
+connection is exclusive): a frame that sets the database size ends a
+transaction. Counted the same on any machine.
+
+| action | before (e6b3748) | after | limit |
+|---|---|---|---|
+| one record kept | 2 transactions, 23 pages | 2, 15 pages | 2 transactions, 15 pages |
+| one record taken away | 4 | 3 | 3 |
+| 20 picked and taken away | 23 | 3 | 3 |
+
+The two left for a record are the records' own and the journal's
+(ADR-0014: the journal follows the records and is posted afresh from them
+should it be behind). The third when taking away is the trash's clock
+(R140-8). The pages are the record and its index, the journal's intent,
+postings, sums and mark; the journal's account table is written only when
+the tree changed (`AccountTree.changes`).
