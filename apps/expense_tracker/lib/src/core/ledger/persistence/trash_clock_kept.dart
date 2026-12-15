@@ -16,9 +16,13 @@ import 'write_batch.dart' show WriteBatch;
 /// Where the book keeps its [TrashClock] beside the records: its name
 /// ([TrashClock.id]), the time it counted, in milliseconds, and its last
 /// look (the phone's clock in milliseconds since 1970, the start of the
-/// phone as [bootNumber] names it, the uptime in milliseconds, and 1
-/// where the phone told the last two, 0 where the app's run stood in:
-/// review 139, LOW-3). Not
+/// phone, and the uptime in milliseconds). The start is kept as
+/// [bootNumber] names it where the app's run stood in for the phone, and
+/// as `-1 - number` where the phone told the start and the uptime (review
+/// 139, LOW-3): one key, written at once, so a look is never read as told
+/// by a key another version left beside it (review 142, LOW-1). The key a
+/// version before kept that in ([trashLookToldKey]) is written 0, so a
+/// version that still reads it takes every look as not told. Not
 /// carried by a backup: a book restored starts a count of its own, from
 /// which what its trash holds is kept its whole time again. A book made
 /// again from its records (`LedgerVault.salvage`) or sealed with new keys
@@ -49,9 +53,11 @@ Map<String, int> trashClockMeta(TrashClock clock) {
     trashClockKey: clock.id,
     trashElapsedKey: clock.elapsed.inMilliseconds,
     trashLookWallKey: last?.wall.millisecondsSinceEpoch ?? -1,
-    trashLookBootKey: last?.boot ?? -1,
+    trashLookBootKey: last == null
+        ? -1
+        : (last.told ? -1 - last.boot : last.boot),
     trashLookUpKey: last?.up.inMilliseconds ?? -1,
-    trashLookToldKey: (last?.told ?? false) ? 1 : 0,
+    trashLookToldKey: 0,
   };
 }
 
@@ -78,10 +84,10 @@ TrashClock trashClockOf(
     last: wall != null && boot != null && up != null && wall >= 0 && up >= 0
         ? (
             wall: DateTime.fromMillisecondsSinceEpoch(wall, isUtc: true),
-            boot: boot,
+            boot: boot < 0 ? -1 - boot : boot,
             // Exception to the motion scale: a kept uptime, not a movement.
             up: Duration(milliseconds: up),
-            told: meta(trashLookToldKey) == 1,
+            told: boot < 0,
           )
         : null,
     look: look,

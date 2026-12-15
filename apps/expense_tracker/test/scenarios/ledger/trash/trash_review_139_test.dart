@@ -145,10 +145,11 @@ void main() {
         shelves,
         expiry: (clock: 7, elapsed: elapsed),
       ).expired)
-        c.id,
+        if (c.body == null) c.id,
     ];
     expect(dropped(_day * 29), isEmpty);
-    expect(dropped(_day * 30), ['entry/b', 'entry/c']);
-    expect(dropped(_day * 40), ['entry/a', 'entry/b', 'entry/c']);
+    // Of another count, or of none, stamped anew (review 142, LOW-2).
+    expect(dropped(_day * 30), isEmpty);
+    expect(dropped(_day * 40), ['entry/a']);
   });
 }
