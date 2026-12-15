@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:storage/src/encrypted_database.dart' show readPagedWith;
+import 'package:storage/src/paged_read.dart' show PagedHooks, PagedStep;
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
@@ -32,11 +34,12 @@ void main() {
     // The write apart changes e3 and waits; the read takes its page then
     // (its count of changes already holding that change), reads e3 as
     // written, and waits while the write rolls back.
-    final reading = store.readPaged(
+    final reading = readPagedWith(
+      store,
       _bodies,
       page: 10,
       tries: 1,
-      steps: _readsBetween(signs.path),
+      hooks: PagedHooks(steps: _readsBetween(signs.path)),
     );
     await store.workApart(_rolledBackAfterRead(signs.path));
     expect(
@@ -80,7 +83,12 @@ void main() {
             '${store.rows().map((r) => '${r.id} ${r.body}').join(', ')}';
         final from = writes;
         expect(
-          await store.readPaged(_bodies, tries: 1, steps: _dawdles),
+          await readPagedWith(
+            store,
+            _bodies,
+            tries: 1,
+            hooks: const PagedHooks(steps: _dawdles),
+          ),
           committed,
         );
         beside += writes - from;

@@ -1,3 +1,5 @@
+import 'dart:io' show sleep;
+
 import 'package:kernel/kernel.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -297,14 +299,19 @@ final class SqlPostingStore implements PostingStore {
   }
 
   /// The number [account] is named by in the tables; one is given the
-  /// first time it is asked for.
+  /// first time it is asked for. The number given is the statement's own
+  /// answer (`RETURNING`), never the connection's last row put, which
+  /// another thread using it may have moved (review 153 R153-1).
   int _accountKey(AccountId account) =>
       _keyIfAny(account) ??
-      _known(account, () {
-        _sql('INSERT INTO account_key (id) VALUES (?)')
-            .execute([account.value]);
-        return _db.lastInsertRowId;
-      });
+      _known(
+        account,
+        () =>
+            _sql('INSERT INTO account_key (id) VALUES (?) RETURNING key')
+                    .select([account.value])
+                    .single['key']
+                as int,
+      );
 
   /// The number [account] is named by, or null when nothing has named it
   /// (so nothing is posted on it); none is given.
@@ -490,9 +497,15 @@ final class SqlPostingStore implements PostingStore {
   void put(IntentRow row, List<Posting> postings) {
     // Kept before: what it had goes first.
     remove(row.id);
-    _sql('INSERT INTO intent_index (id, type, date, seq) VALUES (?, ?, ?, ?)')
-        .execute([row.id.value, row.type.value, row.date.ymd, row.seq]);
-    final key = _db.lastInsertRowId;
+    // Its number as the statement answers it ([_accountKey]).
+    final key =
+        _sql(
+                  'INSERT INTO intent_index (id, type, date, seq) '
+                  'VALUES (?, ?, ?, ?) RETURNING key',
+                )
+                .select([row.id.value, row.type.value, row.date.ymd, row.seq])
+                .single['key']
+            as int;
     final stream = _sql(
       'INSERT OR IGNORE INTO intent_stream (stream, date, seq, intent) '
       'VALUES (?, ?, ?, ?)',
@@ -799,7 +812,7 @@ final class SqlPostingStore implements PostingStore {
     _db.execute('BEGIN IMMEDIATE');
     try {
       for (final name in _journalIndexes.keys) {
-        _db.execute('DROP INDEX IF EXISTS $name');
+        _dropIndex(name);
       }
       clear();
     } catch (_) {
@@ -809,6 +822,34 @@ final class SqlPostingStore implements PostingStore {
     }
     return JournalFill._(this, was);
   }
+
+  /// Drops the index [name], waiting for a read under way on another
+  /// thread of the connection: SQLite refuses to drop anything while a
+  /// statement of the connection is in the middle of reading
+  /// (SQLITE_LOCKED), as a backup's page is (`readPaged`). The
+  /// transaction is open by then, so the backup waits before its next
+  /// page and the read under way is all there is to wait for (review 153
+  /// R153-2).
+  void _dropIndex(String name) {
+    for (var tries = 1; ; tries++) {
+      try {
+        _db.execute('DROP INDEX IF EXISTS $name');
+        return;
+      } on SqliteException catch (error) {
+        if (error.resultCode != _locked || tries >= _lockedTriesMost) {
+          rethrow;
+        }
+        sleep(const Duration(milliseconds: 1));
+      }
+    }
+  }
+
+  /// SQLITE_LOCKED.
+  static const _locked = 6;
+
+  /// How many times [_dropIndex] tries, a millisecond apart: a page read
+  /// takes a few.
+  static const _lockedTriesMost = 5000;
 
   /// The page cache while a whole book is written, in KiB (negative, as
   /// SQLite counts it): room for the indexes to be sorted in memory. Put
