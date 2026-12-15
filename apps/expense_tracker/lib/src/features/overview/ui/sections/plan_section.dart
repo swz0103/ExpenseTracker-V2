@@ -49,15 +49,47 @@ class PlanSection extends StatelessWidget {
         // 即將扣款 reads the account's currency.
         Topic.accounts,
       }),
-      builder: (context, _) => CardRow([_budgetTile(), _dueTile()]),
+      builder: (context, _) {
+        final (budgetSum, budget) = _budgetTile();
+        final (dueFigure, due) = _dueTile();
+        // One under the other when a figure would be shrunk by more than
+        // a tenth beside the other, as a large book's eight digits on a
+        // small phone with large text, rather than below six tenths of
+        // its size (review 132). Only with the text larger than standard:
+        // at 100% the two fit side by side, and 總覽, built again on every
+        // change, measures nothing (test/perf/rebuild_gate_test).
+        return CardRow(
+          [budget, due],
+          fit: textGrowth(context) > 1
+              ? FigureFit([budgetSum, dueFigure], _figureStyle, across: _across)
+              : null,
+        );
+      },
     );
   }
+
+  /// What the figure of each card is set in, without its colour.
+  static const _figureStyle = TextStyle(
+    fontSize: TextSize.large,
+    fontWeight: FontWeight.w800,
+    height: 1.15,
+  );
+
+  static const _padding = EdgeInsets.fromLTRB(
+    Space.s4,
+    Space.s3,
+    Space.s4,
+    Space.s3,
+  );
+
+  /// What a card takes across besides its figure.
+  static final _across = _padding.horizontal;
 
   /// 預算 as on its own page, made small: what is left of the month's
   /// limit, what is spent of it, and a segment a day, the days gone
   /// filled. Every line stays on one line. Without a total budget, what
-  /// the month has cost and 設定預算.
-  Widget _budgetTile() {
+  /// the month has cost and 設定預算. With its figure.
+  (String, Widget) _budgetTile() {
     final (year, m) = month;
     final spent = ledger.reportService.expense(year, m);
     final budgets = ledger.budgetSpending.budgetService;
@@ -73,48 +105,42 @@ class PlanSection extends StatelessWidget {
     final shown = monthWord(year, m, today: today);
     final status = budgets.wholeStatus(year, m);
     final used = limit <= 0 ? 0 : percent(spent, limit);
-    return ColorCard(
-      color: ToolColors.budgets,
-      radius: Radii.largeIncreased,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s3,
-        Space.s4,
-        Space.s3,
-      ),
-      onTap: () => nav.open(AppRoutes.budgets),
-      label: status == null
-          ? '預算，$shown花了 ${ledger.money(spent)}'
-          : '預算，$shown${budgetLead(status)} ${ledger.money(budgetFigure(status))}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _budgetHead(
-            status == null ? '$shown花了' : '$shown${budgetLead(status)}',
-            status == null || status is BudgetWithin
-                ? null
-                : budgetLook(status),
-          ),
-          const SizedBox(height: Space.s2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              ledger.money(status == null ? spent : budgetFigure(status)),
-              style: const TextStyle(
-                fontSize: TextSize.large,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
-                color: AppColors.ink,
+    final figure = ledger.money(status == null ? spent : budgetFigure(status));
+    return (
+      figure,
+      ColorCard(
+        color: ToolColors.budgets,
+        radius: Radii.largeIncreased,
+        padding: _padding,
+        onTap: () => nav.open(AppRoutes.budgets),
+        label: status == null
+            ? '預算，$shown花了 ${ledger.money(spent)}'
+            : '預算，$shown${budgetLead(status)} ${ledger.money(budgetFigure(status))}',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _budgetHead(
+              status == null ? '$shown花了' : '$shown${budgetLead(status)}',
+              status == null || status is BudgetWithin
+                  ? null
+                  : budgetLook(status),
+            ),
+            const SizedBox(height: Space.s2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                figure,
+                style: _figureStyle.copyWith(color: AppColors.ink),
               ),
             ),
-          ),
-          const SizedBox(height: Space.s2),
-          if (status == null)
-            const OneLine('設定預算 ›', style: accentSmall)
-          else
-            _tenths(current ? (gone * 10 / days).ceil() : 10, current, used),
-        ],
+            const SizedBox(height: Space.s2),
+            if (status == null)
+              const OneLine('設定預算 ›', style: accentSmall)
+            else
+              _tenths(current ? (gone * 10 / days).ceil() : 10, current, used),
+          ],
+        ),
       ),
     );
   }
@@ -152,8 +178,8 @@ class PlanSection extends StatelessWidget {
 
   /// 即將扣款 as a countdown: how many days until the next item falls
   /// due (今天, or 已到期 in red for one not yet booked), and under it
-  /// that item's name and amount; nothing more.
-  Widget _dueTile() {
+  /// that item's name and amount; nothing more. With its figure.
+  (String, Widget) _dueTile() {
     final due = ledger.recurringService.due;
     final items = [...due, ...ledger.recurringService.upcoming];
     final next = items.isEmpty ? null : items.first;
@@ -169,66 +195,56 @@ class PlanSection extends StatelessWidget {
       0 => (Words.today, AppColors.negative),
       final n => ('${countOf(n, CountUnit.days)}後', AppColors.ink),
     };
-    return ColorCard(
-      color: ToolColors.recurring,
-      radius: Radii.largeIncreased,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s3,
-        Space.s4,
-        Space.s3,
-      ),
-      onTap: () => nav.open(AppRoutes.recurring),
-      label: '即將扣款，$figure',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const SquareIcon(
-                Glyph.cycleCalendar,
-                ToolColors.recurring,
-                size: IconTile.inline,
-              ),
-              const SizedBox(width: Space.s2),
-              Expanded(
-                child: OneLine(
-                  '即將扣款',
-                  style: TextStyle(
-                    fontSize: TextSize.small,
-                    fontWeight: FontWeight.w800,
-                    color: deepOf(ToolColors.recurring),
+    return (
+      figure,
+      ColorCard(
+        color: ToolColors.recurring,
+        radius: Radii.largeIncreased,
+        padding: _padding,
+        onTap: () => nav.open(AppRoutes.recurring),
+        label: '即將扣款，$figure',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const SquareIcon(
+                  Glyph.cycleCalendar,
+                  ToolColors.recurring,
+                  size: IconTile.inline,
+                ),
+                const SizedBox(width: Space.s2),
+                Expanded(
+                  child: OneLine(
+                    '即將扣款',
+                    style: TextStyle(
+                      fontSize: TextSize.small,
+                      fontWeight: FontWeight.w800,
+                      color: deepOf(ToolColors.recurring),
+                    ),
                   ),
                 ),
-              ),
-              const GlyphIcon(Glyph.next, size: 16, color: AppColors.muted),
-            ],
-          ),
-          const SizedBox(height: Space.s2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              figure,
-              style: TextStyle(
-                fontSize: TextSize.large,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
-                color: tone,
+                const GlyphIcon(Glyph.next, size: 16, color: AppColors.muted),
+              ],
+            ),
+            const SizedBox(height: Space.s2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(figure, style: _figureStyle.copyWith(color: tone)),
+            ),
+            const SizedBox(height: Space.half),
+            OneLine(
+              next == null
+                  ? Words.noDue
+                  : '${next.name} ${ledger.orDots(recurringAmount(ledger, next))}',
+              style: const TextStyle(
+                fontSize: TextSize.small,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ),
-          const SizedBox(height: Space.half),
-          OneLine(
-            next == null
-                ? Words.noDue
-                : '${next.name} ${ledger.orDots(recurringAmount(ledger, next))}',
-            style: const TextStyle(
-              fontSize: TextSize.small,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

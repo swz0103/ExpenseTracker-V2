@@ -233,26 +233,10 @@ class _RecurringEditorState extends State<_RecurringEditor> {
           AmountTap(
             label: '金額 ${_f.amount}',
             onTap: _amount,
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${currencyLabel(_f.currency)} ',
-                    style: const TextStyle(
-                      fontSize: TextSize.heading,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  TextSpan(
-                    text: figuresIn(_f.amount, _f.currency),
-                    style: const TextStyle(
-                      fontSize: TextSize.hero,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ],
-              ),
+            child: AmountFigure(
+              unit: currencyLabel(_f.currency),
+              figure: figuresIn(_f.amount, _f.currency),
+              color: AppColors.ink,
             ),
           ),
           const SizedBox(height: Space.s2),

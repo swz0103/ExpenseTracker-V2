@@ -101,7 +101,9 @@
 - 130% 與 100% 同一個排法，只是字大：為了大字級加寬、加高的區塊只在 `largeText`（150% 以上）才改（review 128）。
 - 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）在大字級（`largeText`，150% 以上）不得被省略號截斷：`OneLine` 縮到 75% 仍放不下就換行、`WholeText` 換行、輸入框提示字給 `hintMaxLines: hintLines(context)`；排不下就換排法（記一筆的分類改兩欄清單、帳戶與日期上下各一整列、帳戶選單一個一列）。版面測試的 `cutShort` 檢查（A11Y-01）：以…截斷、超過行數，或不換行的字被外框裁掉（`softWrap: false` 配 clip／fade）都算。
 - 放不下時先換排法（上下排、移到下一行，`wordsWidth` 量得出放不放得下），不要縮小；只差一點的短數字（月份、日期、按鍵）才用 `FittedBox` 縮一點。
-- 並排的數字卡（`CardRow`、`CardGrid`）給 `fit: FigureFit(...)`：數字要縮超過一成才放得下時，改成一張一列（D160）；報表分類方塊放不下時，把更多分類併進「其他」，不把方塊拉高（D160）。`test/rules/layout_large_amounts_test.dart` 用八、九位數的帳本檢查。
+- 並排的數字卡（`CardRow`、`CardGrid`）給 `fit: FigureFit(...)`：數字要縮超過一成才放得下時，改成一張一列（D160）；報表分類方塊放不下時，把更多分類併進「其他」，不把方塊拉高（D160）。`test/rules/layout_large_amounts_test.dart`（360 dp，100／150／200%）與 `layout_large_amounts_small_test.dart`（320 dp，130／150／200%）用八、九位數的帳本檢查，縮小的下限一樣是六成。
+- 數字縮到六成以下才放得下時，不放寬下限，改成上下排（review 132）：卡片一張一列（`ReportBlock.fitOf`、`ReminderChip.fitOf`、總覽的預算與即將扣款），帳戶卡的條帶、排序帳戶的列把金額放在名稱下面，淨資產的變化放在句子下面，可點的大金額用 `AmountFigure`（幣別移到數字上面，還放不下才小一級字）。`Unbroken` 的一塊連同換行演算法黏在數字上的字一起量（`(`、`（`、`「`、`¥`、`£`、`#`、`x`、結尾的括號、`2026-10-01`）。
+- 大字級下數字裡的空白換成不換行空白（U+00A0）：螢幕閱讀器念原字；畫面上沒有可選取的數字（`design_rules_test`），測試用 `find.text` 找大字級的這種數字要寫 ` `，或用 `find.bySemanticsLabel`。
 - 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容（A11Y-02）。蓋住整個畫面的層（導覽）用 `BlockSemantics`，從蓋上那一刻起（卡片還沒出現、淡入時）底下就不被念到，卡片標 `scopesRoute`／`namesRoute`（A11Y-04）；換站時同一張卡淡出淡入、一直留在閱讀器念的內容裡，閱讀器停在「下一步」不會失去位置（review 128）。
 - 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱（`accessibility_test`）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`）。
 - 標題固定在上；內容放得下（只差底部留白）時頁面不能拖。

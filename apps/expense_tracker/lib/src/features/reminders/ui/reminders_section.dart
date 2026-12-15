@@ -264,14 +264,18 @@ class _RemindersSectionState extends State<RemindersSection>
                   ReminderMessages.nothingDueWithin(ReminderTiming.horizonDays),
                   style: mutedSmall,
                 )
-              : CardGrid([
-                  for (final r in coming)
-                    ReminderChip(
-                      color: SettingsColors.reminders,
-                      top: formatMd(r.day),
-                      bottom: r.title,
-                    ),
-                ], gap: 10),
+              : CardGrid(
+                  [
+                    for (final r in coming)
+                      ReminderChip(
+                        color: SettingsColors.reminders,
+                        top: formatMd(r.day),
+                        bottom: r.title,
+                      ),
+                  ],
+                  gap: 10,
+                  fit: ReminderChip.fitOf([for (final r in coming) r.title]),
+                ),
         );
       },
     );
