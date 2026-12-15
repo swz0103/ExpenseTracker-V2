@@ -227,6 +227,18 @@ jobs:
           path: apps/expense_tracker/build/timing.txt
           if-no-files-found: ignore
           retention-days: 14
+      - name: Keep the heap gate's figures
+        # What the heap gate measured (test/perf/heap_gate_test.dart, its
+        # HEAP line; tooling/run-host-checks.ps1), kept whether it passed
+        # or not, to compare with the development host's (thresholds.md).
+        # v7.0.2.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: memory
+          path: apps/expense_tracker/build/memory.txt
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Status and coverage by class and function
         # From the coverage the tests above wrote: the 現況 figures of
         # docs/roadmap.md, measured (bin/status.dart); then in the run's
