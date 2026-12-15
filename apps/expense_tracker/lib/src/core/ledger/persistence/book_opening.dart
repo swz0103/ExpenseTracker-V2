@@ -156,8 +156,8 @@ bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
 Map<String, Object?>? noteStampedAnew(TrashCut cut, Object? note) =>
     switch (note) {
       {'clock': final int clock} when clock == cut.clock => null,
-      {'at': num _} => {
-        ...note as Map<String, Object?>,
+      final Map<String, Object?> kept when kept['at'] is num => {
+        ...kept,
         'clock': cut.clock,
         'counted': cut.elapsed.inMilliseconds,
       },
