@@ -33,7 +33,7 @@
 ## 平台
 
 - Android 端在 `android/app/src/main/kotlin/`，每塊能力一個 `ChannelHandler`；細節見 [android.md](../../docs/android.md)。
-- 字型：Nunito ＋ Noto Sans TC（Regular／Bold，OFL 授權見 `fonts/`），Noto Sans TC 只帶常用字（`tool/subset_fonts.py` 從完整字型產生；Big5 常用字與 App 用到的字）；`font_coverage_test` 檢查 App 與各套件程式碼用到的字兩個字重都有。
+- 字型：Nunito ＋ Noto Sans TC（Regular／Bold，OFL 授權見 `fonts/`），Noto Sans TC 只帶常用字（`tool/subset_fonts.py` 從完整字型產生；Big5 常用字、`tool/subset_extra_chars.txt` 列的次常用字高頻段（Huang 與 Tsai 的 Big5 字頻前 1,000 字，人名、店名、小吃常用字）與 App 用到的字）；其他字由手機的中文字型補，文字樣式帶 zh-Hant-TW 語言，手機會挑繁體字形；`font_coverage_test` 檢查 App 與各套件程式碼用到的字與清單裡的字兩個字重都有。
 - App 圖示原稿 `tool/app_icon.svg`；畫面裡用 `packages/design/lib/app_mark.dart` 畫同一個圖。
 
 ## 測試與工具

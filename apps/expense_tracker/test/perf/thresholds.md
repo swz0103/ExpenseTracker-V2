@@ -27,7 +27,9 @@ shared CI runner does not fail the build but a real regression does.
 ### The first screen and the comparison an opening saves (PRF-10, R138-1)
 
 `bench_test.dart` opens the book once more as the app does (the journal
-kept, by a build, `build: 1`), right after `load_ms`: `first_screen_ms`
+kept, by a build, `build: 1`), last, after every other figure (review 142
+LOW-6: its two openings no longer come before the backup and the memory
+read after it): `first_screen_ms`
 is from the opening until the shell's first frame; `open_settled_ms`
 until the journal's work after it is done (the whole comparison, on the
 screen's isolate in slices); then a second opening of the book as it was,
@@ -38,7 +40,7 @@ opening compares nothing.
 
 | key | unit | limit 3.6k / 10k / 100k |
 |---|---|---|
-| `first_screen_ms` | ms | 870 / 620 / 2,200: not yet measured on the emulator; each is that size's `load_ms` limit plus its `reports_open_ms` limit (an opening, then a screen of the book drawn), to be set to about twice the measured figure after the first emulator run |
+| `first_screen_ms` | ms | 870 / 870 / 2,200, provisional until the first emulator run (by 2027-01-31 at the latest): then about twice the measured figure. 3.6k's `load_ms` limit plus its `reports_open_ms` limit (an opening, then a screen of the book drawn) is 870; the 10k book is held to the same, not to its own sum (620), since `load_ms` 400 > 150 is not by size and a larger book never has the tighter limit (review 142 LOW-6, `check_bench_test`) |
 | `reopen_compares` | count | 0 / 0 / 0 (a count, not a time: the one limit that is 0, `check_bench_test`) |
 
 On the host (`BENCH=1 flutter test test/perf/open_gate_test.dart`, 100k,
