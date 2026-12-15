@@ -111,7 +111,8 @@ final class EncryptedBackupManager implements BackupManager {
   /// How a backup's key epoch is read from its first bytes alone, for one
   /// in the folder chosen on the phone (`PhoneBackup.writtenBefore`).
   static const BackupHead head = (
-    reach: LedgerBackup.headerReach,
+    start: LedgerBackup.headerStart,
+    extent: LedgerBackup.headerExtent,
     epochIn: _epochIn,
   );
 
@@ -121,7 +122,8 @@ final class EncryptedBackupManager implements BackupManager {
   /// How a backup's revision and lineage are read from its first bytes
   /// alone, for those in the folder chosen on the phone (`PhoneBackup`).
   static const BackupFacts facts = (
-    reach: LedgerBackup.headerReach,
+    start: LedgerBackup.headerStart,
+    extent: LedgerBackup.headerExtent,
     markIn: _markIn,
   );
 

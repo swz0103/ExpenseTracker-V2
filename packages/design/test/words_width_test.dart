@@ -72,4 +72,51 @@ void main() {
     expect(again, kept);
     painter.dispose();
   });
+
+  testWidgets('review 146 LOW-2: measured in bold where the phone draws '
+      'text bold, as Text is; kept apart from its colour', (tester) async {
+    final widths = <double>[];
+    Widget measure(TextStyle style, {bool bold = false}) => MediaQuery(
+      data: MediaQueryData(boldText: bold),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Builder(
+          builder: (context) {
+            widths.add(wordsWidth(context, '漲 1,234.5', style));
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    const plain = TextStyle(fontSize: 21, fontWeight: FontWeight.w400);
+    await tester.pumpWidget(measure(plain));
+    final start = wordsLaidOut;
+    // 粗體文字 on: the bold words, another width than the plain ones.
+    await tester.pumpWidget(measure(plain, bold: true));
+    expect(wordsLaidOut, start + 1);
+    // The same as words asked for in bold, which Text draws alike.
+    await tester.pumpWidget(
+      measure(plain.copyWith(fontWeight: FontWeight.bold)),
+    );
+    expect(wordsLaidOut, start + 1);
+    final painter = TextPainter(
+      text: const TextSpan(
+        text: '漲 1,234.5',
+        style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    expect(widths[1], painter.width);
+    painter.dispose();
+    // Red, green and underlined: one width, measured once.
+    for (final color in [const Color(0xFFD0342C), const Color(0xFF1E8E3E)]) {
+      await tester.pumpWidget(
+        measure(
+          plain.copyWith(color: color, decoration: TextDecoration.underline),
+        ),
+      );
+    }
+    expect(wordsLaidOut, start + 1);
+    expect(widths.last, widths.first);
+  });
 }
