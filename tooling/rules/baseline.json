@@ -22,7 +22,6 @@
     "apps/expense_tracker/lib/src/features/overview/model/home_widget.dart": 6,
     "apps/expense_tracker/lib/src/features/reminders/model/reminder_alerts.dart": 3,
     "apps/expense_tracker/lib/src/features/reminders/model/reminders.dart": 1,
-    "modules/budgets/lib/feature/budget_editor.dart": 1,
     "modules/import_export/lib/feature/import_export_card.dart": 2,
     "modules/import_export/lib/model/words.dart": 1,
     "modules/investments/lib/feature/investments.dart": 1
@@ -109,7 +108,7 @@
     "apps/expense_tracker/lib/src/features/overview/ui/sections/market_section.dart": 8,
     "apps/expense_tracker/lib/src/features/overview/ui/sections/plan_section.dart": 8,
     "apps/expense_tracker/lib/src/features/overview/ui/sections/summary_section.dart": 2,
-    "apps/expense_tracker/lib/src/features/recurring/forms/recurring_editor.dart": 8,
+    "apps/expense_tracker/lib/src/features/recurring/forms/recurring_editor.dart": 7,
     "apps/expense_tracker/lib/src/features/recurring/forms/recurring_form_widgets.dart": 2,
     "apps/expense_tracker/lib/src/features/recurring/forms/recurring_repeat.dart": 23,
     "apps/expense_tracker/lib/src/features/recurring/model/recurring_form.dart": 4,
