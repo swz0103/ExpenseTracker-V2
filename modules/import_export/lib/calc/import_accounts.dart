@@ -8,9 +8,6 @@ import 'import_account_notes.dart';
 import 'import_examples.dart';
 import 'import_lines.dart';
 
-/// A cell of a line of the file, by its column ([ExchangeHeader.cell]).
-typedef AccountCell = LineCell;
-
 /// The accounts a CSV's lines name, found in the book or added (COR-01):
 /// by the id the app's own file gives each (帳戶編號), else by name and
 /// the currency of the line's amount; what is still more than one is
