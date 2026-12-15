@@ -531,8 +531,10 @@ final class EncryptedDatabase implements RowStore {
   /// At most [limit] records kept after the one numbered [after], in the
   /// order first kept: a large book read a page at a time, so the app can
   /// draw between pages rather than wait for the whole book at once. Pass
-  /// the last page's last [StoredRow.seq] for the next.
-  List<StoredRow> rowsAfter(int after, {int limit = 5000}) {
+  /// the last page's last [StoredRow.seq] for the next. [limit] is the
+  /// caller's page (the app's `readPage`), never a second one kept here
+  /// (review 152 R152-5).
+  List<StoredRow> rowsAfter(int after, {required int limit}) {
     _requireReadable();
     return [
       for (final row in _guarded(
