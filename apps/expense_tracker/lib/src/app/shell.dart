@@ -133,7 +133,8 @@ class _AppShellState extends State<AppShell> {
     // An action the app was opened with waits for the first frame; so
     // does answering every stock's holdings, a step between frames, which
     // the first sale save would otherwise pay for (PERF-3), then the
-    // search text, which the first letter typed would (PRF-03).
+    // search text, which the first letter typed would (PRF-03), then the
+    // records 更多 counts, which opening it would (R148-2).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _quickAction();
       unawaited(_prepare());
@@ -146,6 +147,7 @@ class _AppShellState extends State<AppShell> {
     final ledger = widget.ledger;
     await ledger.entryValidator.prepare(_betweenFrames.next);
     await ledger.entryQueryService.prepareSearch(_betweenFrames.next);
+    await ledger.prepareReview(_betweenFrames.next);
   }
 
   /// Keeps the book's broker terms and the phone's copy in step (D146).

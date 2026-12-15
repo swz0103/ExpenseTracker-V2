@@ -91,6 +91,34 @@ void main() {
     // again by the whole budget and by each month's budget.
     expect(picked, lessThanOrEqualTo(_monthPicker));
   });
+
+  testWidgets('更多 maps the book once, between frames, and not again for a '
+      'category added or an account renamed', (tester) async {
+    final ledger = large();
+    final n = ledger.entries.length;
+    // The first screen, then the steps between frames that follow it.
+    final shown = await reads('總覽 and the steps after it', () async {
+      await show(tester, 360, 1, height: 800, book: ledger);
+      for (var i = 0; i < 200; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    });
+    expect(shown, greaterThan(n), reason: 'the book mapped between frames');
+    final more = await reads('更多 opened', () => go(tester, ['更多']));
+    // Before review 148: every entry mapped as 更多 opened (200,896 of
+    // the reads).
+    expect(more, lessThanOrEqualTo(_moreOpened));
+    await go(tester, ['總覽']);
+    ledger.categoryCommands.addCategory(Category('寵物', 'other', 0xFF5B8DB0));
+    final card = ledger.accounts.all.first;
+    ledger.accountCommands.updateAccount(card.copyWith(name: '改名'));
+    final again = await reads(
+      '更多 after a category added and an account renamed',
+      () => go(tester, ['更多']),
+    );
+    // Before review 148: the whole book mapped again (200,898 reads).
+    expect(again, lessThanOrEqualTo(_moreAgain));
+  });
 }
 
 /// The entries added to the demo book.
@@ -108,3 +136,12 @@ const _lastMonth = 2.5;
 /// The most reads 選月份 may take: the spending of each of the nine months
 /// it lists summed once, about 2,780 entries each. Measured 25,077.
 const _monthPicker = 30000;
+
+/// The most reads 更多 opened may take once the book is mapped between
+/// frames: its tags and balances, worked out on first ask (measured
+/// 53,834), none to map the book.
+const _moreOpened = 60000;
+
+/// The most reads 更多 opened again may take after a category added and
+/// an account renamed: none of the book mapped again (measured 3).
+const _moreAgain = 100;
