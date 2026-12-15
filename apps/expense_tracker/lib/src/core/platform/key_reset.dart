@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:vault/ledger_vault.dart';
 
 import '../diagnostics/error_log.dart';
@@ -13,14 +11,11 @@ import 'unseen_recovery.dart';
 /// which waits for it so the store is not closed under it (review 135
 /// LOW-1).
 final class KeyReset {
-  KeyReset(this._vault, this._quick, this._unseen, this._given);
+  KeyReset(this._vault, this._quick, this._unseen);
 
   final LedgerVault _vault;
   final QuickKey _quick;
   final UnseenRecovery _unseen;
-
-  /// The mark that the recovery code was given (`LedgerFolder`).
-  final File _given;
 
   var _running = false;
   var _lockAsked = false;
@@ -98,26 +93,31 @@ final class KeyReset {
       secret = password;
     }
     final at = AppClock.now();
-    final reset = await open.keys.reset(password: secret);
-    await _unseen.seal(reset.unlocked, reset.recoveryCode, resetAt: at);
-    if (quick) await _quick.write(_quick.next, secret);
-    final OpenVault next;
-    try {
-      next = await _vault.resetKeys(open, reset.unlocked);
-    } on Object {
-      if (quick && _quick.next.existsSync()) await _quick.next.delete();
-      rethrow;
-    }
-    // The keys changed: the old store is closed and [next] open. What is
-    // left is done as well as it can be and never thrown, so [next] is
-    // always held and the screens never say the keys stayed as they were
-    // (review 141 LOW-1). Each one left undone is taken up later: the
-    // code sealed as `next` by the next unlock, the sealed key by
-    // `QuickKey.open`, a missing mark by giving a code again.
-    await _unseen.promote();
+    final (next, code) = await _unseen.change(
+      () async {
+        final reset = await open.keys.reset(password: secret);
+        return (reset.unlocked, reset.recoveryCode);
+      },
+      (keys) async {
+        if (quick) await _quick.write(_quick.next, secret);
+        try {
+          return await _vault.resetKeys(open, keys);
+        } on Object {
+          if (quick && _quick.next.existsSync()) await _quick.next.delete();
+          rethrow;
+        }
+      },
+      resetAt: at,
+    );
+    // The keys changed: the old store is closed and [next] open, and the
+    // code sealed in place. What is left is done as well as it can be and
+    // never thrown, so [next] is always held and the screens never say
+    // the keys stayed as they were (review 141 LOW-1). Each one left
+    // undone is taken up later: the sealed key by `QuickKey.open`, a
+    // missing mark by giving a code again.
     if (quick) await _after(() => _quick.next.rename(_quick.sealed.path));
-    await _after(() => _given.writeAsString('', flush: true));
-    _unseen.hold(reset.recoveryCode, resetAt: at);
+    await _unseen.markGiven();
+    _unseen.hold(code, resetAt: at);
     return next;
   }
 

@@ -37,6 +37,12 @@ typedef FolderFile = ({String id, String name, DateTime modified});
 /// they are not a backup's start). `EncryptedBackupManager.head`.
 typedef BackupHead = ({int reach, int Function(List<int> leading) epochIn});
 
+/// Whether a backup marked with the key epoch [sealed] was sealed with
+/// keys before those of [now]: the one rule for the outbox, the folder
+/// and Drive (review 143 LOW-7). One not marked (null) is: it was
+/// written by a version from before the marks, so before the reset.
+bool sealedBefore(int? sealed, int now) => sealed == null || sealed < now;
+
 /// What a backup's header says of the book it holds: the ledger's
 /// revision, and the history (lineage) of the book, null for one written
 /// before backups carried it (`BackupHeader.lineage`, WP4-B3).
@@ -72,7 +78,8 @@ Future<BackupMark?> markOfFile(
   }
 }
 
-/// Whether [file], a backup, is sealed with the key [epoch], read by
+/// Whether [file], a backup, is sealed with the key [epoch] or a later
+/// one ([sealedBefore] not), read by
 /// [head] from its first bytes; one that cannot be read (logged as
 /// [step]) is not.
 Future<bool> sealedWith(
@@ -84,7 +91,7 @@ Future<bool> sealedWith(
   try {
     final read = await file.open();
     try {
-      return head.epochIn(await read.read(head.reach)) == epoch;
+      return !sealedBefore(head.epochIn(await read.read(head.reach)), epoch);
     } finally {
       await read.close();
     }
@@ -313,7 +320,7 @@ final class PhoneBackup extends ChangeNotifier {
     return [
       for (final file in await _ours(uri))
         if (switch (await _epochOf(uri, file, head)) {
-          final sealed? => sealed < epoch,
+          final sealed? => sealedBefore(sealed, epoch),
           null =>
             file.name.compareTo(then) < 0 ||
                 (file.name == then &&

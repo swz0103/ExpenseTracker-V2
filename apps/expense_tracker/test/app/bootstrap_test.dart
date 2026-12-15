@@ -83,6 +83,12 @@ void main() {
 
   bool shown(Finder finder) => finder.evaluate().isNotEmpty;
 
+  /// Until the open ledger runs no write of its own on a worker (the
+  /// opening's work, finished by pumping): a reset of the keys started
+  /// on the real event loop would wait for it there, where nothing pumps.
+  Future<void> untilStoreFree(WidgetTester tester) =>
+      until(tester, () => !(startup.state as Ready).vault.store.busyApart);
+
   Future<void> untilBook(WidgetTester tester) =>
       until(tester, () => shown(find.byType(AppShell)));
 
@@ -111,9 +117,9 @@ void main() {
   /// A ledger with a password, open; its recovery code already seen, so
   /// no dialog of it is in the way.
   Future<void> setUpLedger(WidgetTester tester) async {
-    await tester.runAsync(() => startup.setUp(_password));
+    final code = (await tester.runAsync(() => startup.setUp(_password)))!;
     startup.takeRecoveryCode();
-    await tester.runAsync(startup.recoverySeen);
+    await tester.runAsync(() => startup.recoverySeen(code));
   }
 
   Future<void> unlock(WidgetTester tester) async {
@@ -600,11 +606,11 @@ void main() {
       expect(find.text(note), findsNothing);
     }
 
+    await untilStoreFree(tester);
     await tester.runAsync(() => startup.resetKeys(password: _password));
-    startup
-      ..takeRecoveryCode()
-      ..takeKeysReset();
-    await tester.runAsync(startup.recoverySeen);
+    final code = startup.takeRecoveryCode()!;
+    startup.takeKeysReset();
+    await tester.runAsync(() => startup.recoverySeen(code));
     await tester.pump();
     await untilBook(tester);
     // Its turn may come behind another note (the backup the lock cut).
@@ -654,6 +660,7 @@ void main() {
         tester,
         () => backups.existsSync() && backups.listSync().isNotEmpty,
       );
+      await untilStoreFree(tester);
       await tester.runAsync(() async {
         await startup.resetKeys(password: _password);
         startup.lock();
@@ -678,6 +685,7 @@ void main() {
       await root(tester);
       await untilBook(tester);
       preferences.lock.update(autoLock: AutoLock.immediately);
+      await untilStoreFree(tester);
       // Started on the real event loop, which runs only within runAsync:
       // held there meanwhile.
       late Future<void> resetting;

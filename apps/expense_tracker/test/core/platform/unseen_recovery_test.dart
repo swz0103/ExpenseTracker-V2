@@ -51,9 +51,9 @@ void main() {
   test('R135-a: keys reset while away at 立即, then the timer locks: the '
       'next unlock shows the new code, as a reset', () async {
     final s = startup();
-    await s.setUp(_password);
+    final first = await s.setUp(_password);
     expect(s.takeRecoveryCode(), isNotNull);
-    await s.recoverySeen();
+    await s.recoverySeen(first);
     final g = gate(s);
     var sessionLocks = 0;
     g.attach(() async => sessionLocks++);
@@ -91,7 +91,7 @@ void main() {
     await s.unlockWithPassword(_password);
     expect(s.takeRecoveryCode(), made);
     expect(s.takeKeysReset(), isFalse);
-    await s.recoverySeen();
+    await s.recoverySeen(made);
     s.lock();
     await s.unlockWithPassword(_password);
     expect(s.takeRecoveryCode(), isNull);
@@ -120,8 +120,8 @@ void main() {
   test('a sealed code the keys do not open, or that no longer opens them, '
       'is let go', () async {
     final s = startup();
-    await s.setUp(_password);
-    await s.recoverySeen();
+    final first = await s.setUp(_password);
+    await s.recoverySeen(first);
     final open = (s.state as Ready).vault;
     final file = File('${directory.path}/recovery-unseen');
     // Sealed under other keys: a reset that never finished.
@@ -163,7 +163,7 @@ void main() {
         directory.createSync();
         final s = startup();
         final first = await s.setUp(_password);
-        await s.recoverySeen();
+        await s.recoverySeen(first);
         (s.state as Ready).vault.store.write(
           (w) => w.put('entry', 'e1', '{"amount":1}'),
         );
@@ -198,8 +198,8 @@ void main() {
 
     test('one that fails meanwhile is said at the next unlock', () async {
       final s = startup();
-      await s.setUp(_password);
-      await s.recoverySeen();
+      final first = await s.setUp(_password);
+      await s.recoverySeen(first);
       final resetting = s.resetKeys(password: 'not it');
       s.lock();
       expect(s.state, isA<Ready>(), reason: 'the lock waits');
@@ -218,8 +218,8 @@ void main() {
     test('one asked for after the ledger locked changes nothing and is '
         'said at the next unlock', () async {
       final s = startup();
-      await s.setUp(_password);
-      await s.recoverySeen();
+      final first = await s.setUp(_password);
+      await s.recoverySeen(first);
       s.lock();
       await expectLater(
         s.resetKeys(password: _password),

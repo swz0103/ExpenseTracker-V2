@@ -334,6 +334,26 @@ void main() {
     ]);
   });
 
+  test('the finder sees an error handed to a stream\'s addError in a '
+      'variable (review 143 LOW-6)', () {
+    final dir = Directory.systemTemp.createTempSync('r143');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/x.dart')
+      ..writeAsStringSync(
+        '  controller.addError(name);\n'
+        '  sink.addError(account.name, stack);\n'
+        '  controller..addError(name);\n'
+        // A caught error handed on, fixed words, and words marked, are not.
+        '  controller.addError(error, stack);\n'
+        "  sink.addError(StateError('fixed'));\n"
+        '  // Exception to error data: what ErrorLog.describe kept.\n'
+        '  controller.addError(kept);\n',
+      );
+    expect(carried([file]), [
+      for (final line in [1, 2, 3]) '${file.path}:$line',
+    ]);
+  });
+
   test('the rule reads the packages too, not only the app', () {
     expect(
       _allSource().where((f) => f.path.contains('/infrastructure/vault/')),
@@ -726,20 +746,22 @@ Iterable<int> _carriedIn(String source) sync* {
 
 /// Words handed over in a variable or a call: an Error (`…Error(`) or a
 /// kept type that takes words ([_takesWords]) built with anything but
-/// fixed words ([_fixedArgument]), the error handed to `completeError` or
-/// `Future.error` (review 141 LOW-6), and a thrown variable (`throw
+/// fixed words ([_fixedArgument]), the error handed to `completeError`,
+/// a stream's `addError` (review 143 LOW-6) or `Future.error` (review 141
+/// LOW-6), and a thrown variable (`throw
 /// message;`, `throw (message);`).
 final RegExp _passed = RegExp(
   r'''(?<![\w.'"$])(?:(?<error>[A-Z]\w*Error)|'''
   '${(_takesWords.toList()..sort()).join('|')}'
-  r''')\s*\(|(?<hand>\.\s*completeError|(?<![\w.'"$])'''
+  r''')\s*\(|(?<hand>\.\s*(?:completeError|addError)|(?<![\w.'"$])'''
   r'''Future(?:<[^>]*>)?\s*\.\s*error)\s*\('''
   r'''|\bthrow\s+\(*\s*[a-z_][\w.]*\s*\)*\s*;''',
 );
 
 /// Whether the call [m] of [_passed] is given fixed words: every
-/// argument, or for `completeError` and `Future.error` the error alone
-/// (the stack follows it); an Error's never a caught error by its name.
+/// argument, or for `completeError`, `addError` and `Future.error` the
+/// error alone (the stack follows it); an Error's never a caught error by
+/// its name.
 bool _handsFixed(RegExpMatch m, String text) {
   final arguments = _arguments(_argumentsAt(text, m.end));
   final given = m.namedGroup('hand') != null ? arguments.take(1) : arguments;

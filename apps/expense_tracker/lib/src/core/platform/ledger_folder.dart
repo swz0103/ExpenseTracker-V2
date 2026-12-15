@@ -19,6 +19,7 @@ final class LedgerFolder {
 
   /// Kept once this ledger's recovery code has been shown, so a backup
   /// leaving the phone does not make a new one (encrypted_backup_manager.dart).
+  /// Written by `UnseenRecovery.markGiven` alone.
   File get recoveryGiven => File('${directory.path}/recovery-given');
 
   /// The fingerprint of the rows a newer version wrote that the person was
