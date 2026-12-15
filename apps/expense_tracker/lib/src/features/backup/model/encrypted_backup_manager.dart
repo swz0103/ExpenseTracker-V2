@@ -365,8 +365,7 @@ final class EncryptedBackupManager implements BackupManager {
       at: written.createdAt,
       lineage: written.lineage,
     ));
-    final gone = BackupKeeping.beyond(kept, kept: (f) => f.path == path);
-    for (final old in gone) {
+    for (final old in BackupKeeping.beyond(kept, kept: (f) => f.path == path)) {
       await old.delete();
     }
     ownBackupsChanged.changed();
@@ -427,7 +426,6 @@ final class EncryptedBackupManager implements BackupManager {
 
   @override
   bool get hasPassword => !_startup.passwordless;
-
   @override
   final KeysChanged keysChanged = KeysChanged();
   @override
