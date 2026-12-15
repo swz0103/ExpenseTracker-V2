@@ -137,7 +137,7 @@ typedef TrashExpiry = TrashCut;
 /// (`BookTrashCount.note`), never by the phone's clock (review 139,
 /// LOW-2). One under another count, or none (from a version before the
 /// count, or a backup restored), is never let go: it is stamped anew as
-/// the book opens ([noteStampedAnew]) and kept its whole time from then.
+/// the book opens ([_noteStampedAnew]) and kept its whole time from then.
 /// One that cannot be read is left as it is.
 bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
   {'at': num _, 'clock': final int clock, 'counted': final int counted}
@@ -155,7 +155,7 @@ bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
 /// its time counted (damaged) is stamped anew too, else it would be
 /// neither let go nor stamped, kept for good (review 145 R145-7). Null
 /// for one of [cut]'s count, or one that cannot be read.
-Map<String, Object?>? noteStampedAnew(TrashCut cut, Object? note) =>
+Map<String, Object?>? _noteStampedAnew(TrashCut cut, Object? note) =>
     switch (note) {
       {'clock': final int clock, 'counted': int _} when clock == cut.clock =>
         null,
@@ -311,7 +311,7 @@ DecodedBook decodeBook(
   final notedAnew = [
     if (expiry != null)
       for (final (i, row) in gone.indexed)
-        if (noteStampedAnew(expiry, notes[i]) case final note?)
+        if (_noteStampedAnew(expiry, notes[i]) case final note?)
           RowChange.put(goneShelf, row.id, jsonEncode(note)),
   ];
   // Each entry's place in the order written, beside it: its row's.
