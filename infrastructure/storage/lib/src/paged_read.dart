@@ -399,14 +399,24 @@ final class _PagedReader {
       throw StateError('A write stayed open beside the paged read.');
     }
     waited.start();
-    final state = _db.select('SELECT stopped FROM paged_read WHERE read = ?', [
-      start.read,
-    ]);
-    if (state.isEmpty || state.single['stopped'] != 0) {
-      throw const _GivenUp();
-    }
+    if (_stopped()) throw const _GivenUp();
     sleep(const Duration(milliseconds: 1));
     waited.stop();
+  }
+
+  /// Whether the store said the read is to stop (it closes), or forgot
+  /// it. Should the look fail, not yet: looked at again in a moment, and
+  /// once the page is read ([_quietly]).
+  bool _stopped() {
+    try {
+      final state = _db.select(
+        'SELECT stopped FROM paged_read WHERE read = ?',
+        [start.read],
+      );
+      return state.isEmpty || state.single['stopped'] != 0;
+    } on SqliteException {
+      return false;
+    }
   }
 
   /// The facts of the book as the read started; the count of records
