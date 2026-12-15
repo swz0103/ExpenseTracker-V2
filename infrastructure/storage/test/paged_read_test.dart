@@ -317,7 +317,7 @@ void main() {
       });
     expect(
       await store.workApart(_opening),
-      'a c | 6 | e0 e1 e2 e3 | e4 e5 | 0',
+      'a c | 6 | e0 e1 e2 e3 | e4 e5 | 1 8',
     );
     store.close();
   });
@@ -373,12 +373,13 @@ Future<int> Function(PagedSnapshot) _pausingAfterLast(SendPort to) =>
 Future<String> _opening(ApartStore store) async {
   final few = store.rowsBut('entry').map((r) => r.id).join(' ');
   final count = store.countOn('entry');
-  final from = store.placeFromEnd('entry', 2);
+  final ends = store.ends()!;
+  // The last half from e4's place.
+  final from = ends.last - 2;
   final head = store.pagedOn('entry', before: from, page: 2);
   final tail = await store.beside(_tailOf(from));
-  final none = store.placeFromEnd('entry', count + 1);
   return '$few | $count | ${head.map((r) => r.id).join(' ')} | $tail | '
-      '$none';
+      '${ends.first} ${ends.last}';
 }
 
 Future<String> Function(ApartStore) _tailOf(int from) =>
