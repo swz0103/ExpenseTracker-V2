@@ -174,7 +174,7 @@ flowchart LR
 | --- | --- | --- |
 | `models/` | 不可變的資料型別，一型別一檔 | Account Category Entry Holding Budget Recurring（在 `modules/recurring`，由此轉出） Trashed |
 | `repositories/` | 唯一擁有一種紀錄的狀態；對外只給 `*Reader` | entries accounts categories holdings budgets recurring trash marketData receipts drafts settings（帳本自己的設定：券商手續費折扣與最低手續費，D146） |
-| `services/` | 只讀、跨 Repository 的計算，經 `QueryCache` 記住答案 | balance statement report entryQuery recurring integrity · entryValidator；它們用的 runningBalance datedWorth monthTallies、交給預算模組的 ledgerBudgetSpending、記下讀了哪些主題的 tracked readers |
+| `services/` | 只讀、跨 Repository 的計算，經 `QueryCache` 記住答案 | balance statement report entryQuery recurring integrity · entryValidator；它們用的 runningBalance datedWorth monthTallies（每月的常用項目分組在 monthGroups，評審 152）、交給預算模組的 ledgerBudgetSpending、記下讀了哪些主題的 tracked readers |
 | `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment bookSettings trash |
 | `cache/` | `Topic`（資料主題）、`TopicNotifier`、`QueryCache`（讀了哪些主題自動追蹤，主題變了才作廢） | — |
 | `journal/` | 分錄（工作包 2.0）：紀錄對應成意圖（`BookMapping`，舊資料形狀 `OldShape`）、整本重放（`replayBook`）、與現行數字比對（`checkParity`）、需要使用者檢視的舊形狀紀錄（`recordsNeedingReview`，D47） | models、cache、repositories、services |

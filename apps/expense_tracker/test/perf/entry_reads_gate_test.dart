@@ -119,6 +119,51 @@ void main() {
     // Before review 148: the whole book mapped again (200,898 reads).
     expect(again, lessThanOrEqualTo(_moreAgain));
   });
+
+  /// One spending entry saved today, as 記一筆 does.
+  var saved = 0;
+  void save(Ledger ledger) => ledger.entryCommands.add(
+    Entry(
+      id: 'saved${saved++}',
+      date: ledger.today,
+      type: EntryType.expense,
+      amount: 120,
+      account: ledger.accounts.all.first.id,
+      category: ledger.categories.forEntries(income: false).first.name,
+      merchant: '店1',
+    ),
+  );
+
+  testWidgets('記一筆 after a save counts this month again, not 90 days', (
+    tester,
+  ) async {
+    final ledger = large();
+    final today = ledger.today;
+    for (final tab in [
+      <String>[],
+      ['收入'],
+      ['轉帳'],
+    ]) {
+      await show(tester, 360, 1, height: 800, book: ledger);
+      await go(tester, ['~記一筆', ...tab]);
+    }
+    for (final tab in [
+      <String>[],
+      ['收入'],
+      ['轉帳'],
+    ]) {
+      save(ledger);
+      final month = ledger.entries.inMonth(today.year, today.month).length;
+      await show(tester, 360, 1, height: 800, book: ledger);
+      final after = await reads(
+        '記一筆 ${tab.join()} after a save ($month entries this month)',
+        () => go(tester, ['~記一筆', ...tab]),
+      );
+      // Before review 152 (R152-2): 35,987, 56,790 and 53,678, what was
+      // usual worked out again over 90 days, a pass for each tab.
+      expect(after, lessThanOrEqualTo(month * _composeAfterSave));
+    }
+  });
 }
 
 /// The entries added to the demo book.
@@ -145,3 +190,7 @@ const _moreOpened = 60000;
 /// The most reads 更多 opened again may take after a category added and
 /// an account renamed: none of the book mapped again (measured 3).
 const _moreAgain = 100;
+
+/// The most reads 記一筆 (each tab) may take after a save, an entry of
+/// this month: what is usual counted again for this month alone.
+const _composeAfterSave = 2;
