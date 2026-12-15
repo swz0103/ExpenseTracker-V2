@@ -420,22 +420,25 @@ class CategoryBlock extends StatelessWidget {
           final roomy = box.maxHeight > 70 && box.maxWidth > 70;
           final top = roomy || (change != null && box.maxHeight > 52);
           final iconSize = large ? 40.0 : 28.0;
-          final shown = change != null && box.maxWidth > 60
-              ? _changeWords(change)
-              : null;
           final changeStyle = TextStyle(
             fontSize: TextSize.caption,
             fontWeight: FontWeight.w800,
             color: change == null ? null : AppColors.ofSpendingChange(change),
           );
+          final words = change != null && box.maxWidth > 60
+              ? _changeWords(change)
+              : null;
+          final across = words == null
+              ? 0.0
+              : _unscaledWidth(context, words, changeStyle);
+          // A change wider than the block itself is left out: drawn, it
+          // would run past the block's edge (review 146 MED-2).
+          final shown = across <= box.maxWidth ? words : null;
           // On a narrow block a large change (▲ 3824517%) does not fit
           // beside the icon: it goes on a line of its own under it, never
           // shrunk and never over the icon (R111-4).
           final beside =
-              shown == null ||
-              !roomy ||
-              iconSize + _unscaledWidth(context, shown, changeStyle) <=
-                  box.maxWidth;
+              shown == null || (roomy ? iconSize : 0) + across <= box.maxWidth;
           final changeText = shown == null
               ? null
               : Text(

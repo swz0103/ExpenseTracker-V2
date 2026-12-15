@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
-import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
 import '../../../core/widgets/icons.dart';
@@ -231,10 +230,10 @@ class _RecurringEditorState extends State<_RecurringEditor> {
           _nameRow(category, color, editing: editing),
           const SizedBox(height: Space.s2),
           AmountTap(
-            label: '金額 ${_f.amount}',
+            label: Words.amount,
             onTap: _amount,
-            unit: currencyLabel(_f.currency),
-            figure: figuresIn(_f.amount, _f.currency),
+            minor: _f.amount,
+            currency: _f.currency,
             color: AppColors.ink,
           ),
           const SizedBox(height: Space.s2),

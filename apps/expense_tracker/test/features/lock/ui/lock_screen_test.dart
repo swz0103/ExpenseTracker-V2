@@ -12,7 +12,7 @@ import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:expense_tracker/src/core/messages/lock_messages.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
-import 'package:expense_tracker/src/features/backup/model/restore_sources.dart';
+import 'package:expense_tracker/src/core/platform/restore_sources.dart';
 import 'package:expense_tracker/src/features/lock/ui/lock_screen.dart';
 import 'package:expense_tracker/src/core/widgets/diagnostics_export.dart';
 import 'package:flutter/material.dart';

@@ -33,7 +33,7 @@
 
 備份格式 v5：帳本的每一筆資料（`EncryptedDatabase` 的每一列）分塊、gzip、用 keyring 的備份金鑰以 AES-256-GCM 加密，之後可附帶收據照片等檔案。v3、v4 仍可讀取（`test/ledger_backup/fixtures/v4.etbk` 是 v4 寫的備份，`fixtures/v5-whole.etbk` 是分頁讀取之前寫的 v5 備份）。
 
-- 檔案開頭是明文標頭：備份 ID、時間、帳本的 `revision`、筆數、keyring（`Keyring.exported`：不含 App 密碼與裝置的 slot，只能用救援碼或備份密碼打開；v3 還帶著密碼 slot）、備份金鑰 epoch；v5 起還有帳本版本（`book`）與 layout（`layout`）。每個版本的標頭欄位固定，多一個少一個都拒絕。每週備份用 `revision` 判斷帳本有沒有變動；`revision` 小於 0 的標頭拒絕。只讀檔案開頭的位元組時用 `LedgerBackup.headerOf`（`headerReach` 以內必含標頭），例如手機資料夾裡的備份。
+- 檔案開頭是明文標頭：備份 ID、時間、帳本的 `revision`、筆數、keyring（`Keyring.exported`：不含 App 密碼與裝置的 slot，只能用救援碼或備份密碼打開；v3 還帶著密碼 slot）、備份金鑰 epoch；v5 起還有帳本版本（`book`）與 layout（`layout`）。每個版本的標頭欄位固定，多一個少一個都拒絕。每週備份用 `revision` 判斷帳本有沒有變動；`revision` 小於 0 的標頭拒絕。只讀檔案開頭的位元組時用 `LedgerBackup.headerOf`（`headerReach` 以內必含標頭），例如手機資料夾裡的備份；分兩步讀：先讀 `headerStart`（12 bytes），`headerExtent` 從中算出標頭到哪裡，再剛好讀那麼多，不讀滿 1 MiB。
 - 寫入與讀取用同一個區塊上限（`maxFrame`）：資料依大小分塊，大檔案切成多段（`more`），寫得出來的備份一定讀得回來。
 - 每一塊的 AAD 綁定標頭雜湊與塊的順序，換塊、刪塊、截斷、改標頭都會被拒絕。
 - 擷取時用 `EncryptedDatabase.readPaged` 在背景 isolate 每次讀一頁（1,000 筆），讀一頁就分塊、壓縮、加密、寫出，再讀下一頁，所以同時只有一頁資料在記憶體裡（WP4-L10、評審 144 R144-3、PRF-05）；畫面不停頓（D41）。讀的期間不鎖住資料庫，存檔照常寫入；備份仍是同一個時間點的帳本：開始時記下連線的 `total_changes()`，每讀一頁再問一次，有任何寫入（包括不算 revision 的寫入與 rollback 的寫入）就丟掉這次、從頭再寫（最多再試一次），第三次改為鎖住資料庫讀完。標頭的筆數取開始時的筆數，最後一塊的 `rows` 是實際寫出的筆數，兩者不同就不寫出。格式與以前完全相同：同樣的標頭、同樣的分塊與塊序，任何讀得了 v5 的版本都照讀（`test/ledger_backup/backup_paged_test.dart` 與 WP4-L10 之前寫的 `fixtures/v5-whole.etbk` 比對每一塊）。

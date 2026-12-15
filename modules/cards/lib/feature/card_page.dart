@@ -271,7 +271,14 @@ class CardPage extends StatelessWidget {
                       backgroundColor: AppColors.accentTrack,
                     ),
                     const SizedBox(height: Space.s1),
-                    Text(CardWords.used(card.usedPercent), style: mutedSmall),
+                    // A large book's share of a small limit (已用 355891%)
+                    // never broken across lines (review 146 MED-2).
+                    KeepFigures(
+                      child: Text(
+                        CardWords.used(card.usedPercent),
+                        style: mutedSmall,
+                      ),
+                    ),
                   ],
                 ),
               ),

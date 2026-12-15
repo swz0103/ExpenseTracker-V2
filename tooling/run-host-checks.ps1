@@ -147,12 +147,23 @@ foreach ($check in $selected) {
         if ($check.ContainsKey('Memory')) {
             # The heap a large book keeps once open (WP4-M1): read through
             # the VM service, which only this run turns on; asked for by
-            # MEMORY_GATE, without which the gate is skipped.
+            # MEMORY_GATE, without which the gate is skipped. Its one file
+            # named: `--tags memory` alone would load and compile every test
+            # file to find it (about 19 minutes, review 147 MED-3). Written
+            # to build/memory.txt, passed or not, so the HEAP line is kept
+            # with the CI run beside the timing gates' figures.
+            $memoryArguments = @('test', 'test/perf/heap_gate_test.dart', '--reporter', 'expanded', '--enable-vmservice')
             $env:MEMORY_GATE = '1'
             try {
-                Invoke-CheckCommand $driver @('test', '--reporter', 'expanded', '--enable-vmservice', '--tags', 'memory', '--concurrency=1')
+                $memoryOutput = @(& $driver @memoryArguments | ForEach-Object { Write-Host $_; "$_" })
+                $memoryExit = $LASTEXITCODE
             } finally {
                 Remove-Item Env:MEMORY_GATE
+            }
+            New-Item -ItemType Directory -Force 'build' | Out-Null
+            $memoryOutput | Set-Content -Encoding utf8 'build/memory.txt'
+            if ($memoryExit -ne 0) {
+                throw "$driver $($memoryArguments -join ' ') failed with exit code $memoryExit."
             }
         }
     } finally {

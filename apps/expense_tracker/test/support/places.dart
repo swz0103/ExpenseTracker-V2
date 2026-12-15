@@ -232,6 +232,14 @@ final largePlaces = <Place>[
   ...reviewPlacesOn(() => withLarge(reviewLedger())),
 ];
 
+/// [largePlaces] with 隱藏金額 on: every figure is dots, far narrower than
+/// a large book's nine digits, so the cards and the mosaic may be laid
+/// out another way than with the amounts shown (review 146 MED-2).
+final largeHiddenPlaces = <Place>[
+  ...placesOn(() => largeLedger()..amounts.toggle()),
+  ...reviewPlacesOn(() => withLarge(reviewLedger())..amounts.toggle()),
+];
+
 /// The demo ledger's app, [width] wide and [height] high, with the text
 /// at [text], and motion turned off when [still]; [key] wraps it, such as
 /// to take a picture of it.

@@ -1,7 +1,10 @@
+import 'dart:ui' show Color;
+
 import 'package:core/percent/percent.dart' show ratioTenths;
 import 'package:design/display/amount.dart'
     show AmountSense, percentOf, percentSize, ratioPercent, tenthsPercent;
 import 'package:design/display/shown.dart';
+import 'package:design/components.dart' show chosenFill, chosenInk;
 import 'package:design/theme.dart' show AppColors, Shade;
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, holdingStatus;
@@ -54,9 +57,29 @@ final class InvestmentsPageBook {
   /// The colour of the book's own gain or move [value]: red up, green
   /// down (D165); ink while amounts are hidden, for the book's own
   /// direction is hidden with them (docs/product.md, review 143 MED-1).
-  /// A stock's own price move is the market's and keeps its colour.
   Shade tone(num value) =>
       view.amountsHidden ? AppColors.ink : AppColors.ofMarket(value);
+
+  /// The block a holding's move today [change] is shown on, and the ink
+  /// on it: red up, green down (D165); plain, in ink, while amounts are
+  /// hidden. Each holding's way is the book's own then, as on 總覽: with
+  /// one holding, or all moving alike, it is the book's (docs/product.md,
+  /// review 146 LOW-1).
+  ({Color fill, Color ink}) moveBlock(int change) {
+    if (view.amountsHidden) {
+      return (fill: AppColors.surface, ink: AppColors.ink);
+    }
+    final tone = AppColors.ofMarket(change);
+    return (fill: chosenFill(tone), ink: chosenInk(tone));
+  }
+
+  /// ▲ or ▼ for a holding's move today [change]; none while amounts are
+  /// hidden, as [moveBlock].
+  String arrow(int change) => view.amountsHidden
+      ? ''
+      : change >= 0
+      ? '▲'
+      : '▼';
 
   /// [part] of [whole], the book's own gain or move, as a signed percent
   /// ([percentOf]); its size alone ([percentSize]) while amounts are

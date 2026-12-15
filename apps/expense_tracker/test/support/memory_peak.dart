@@ -27,10 +27,11 @@ Future<(T, MemoryPeak)> peakOf<T>(
   final String group;
   final int heapBefore;
   try {
-    // Collected first, so what is left of earlier work is not counted.
-    final profile = await vm.getAllocationProfile(isolate, gc: true);
-    heapBefore = profile.memoryUsage!.heapUsage!;
+    // Collected first, so what is left of earlier work is not counted;
+    // then the group's own figure, as the sampler reads it (an isolate's
+    // own leaves out what a worker gone before still had in the group).
     group = await _groupOf(vm, isolate);
+    heapBefore = await _settled(vm, isolate, group);
   } finally {
     await vm.dispose();
   }
@@ -60,6 +61,22 @@ Future<(T, MemoryPeak)> peakOf<T>(
     stopping.send(null);
     answers.close();
   }
+}
+
+/// The group's heap after a full collection, once it has stopped
+/// shrinking (a worker that has just answered may still be going away):
+/// collected and read again until two reads are within 1 MB, at most
+/// twenty times.
+Future<int> _settled(VmService vm, String isolate, String group) async {
+  var last = -1;
+  for (var i = 0; i < 20; i++) {
+    await vm.getAllocationProfile(isolate, gc: true);
+    final now = (await vm.getIsolateGroupMemoryUsage(group)).heapUsage!;
+    if (last >= 0 && (last - now).abs() < 1 << 20) return now;
+    last = now;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  return last;
 }
 
 /// The id of the isolate group [isolate] is of.

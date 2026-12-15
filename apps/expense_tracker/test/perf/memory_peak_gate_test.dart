@@ -13,34 +13,38 @@ import 'package:vault/ledger_backup.dart';
 import '../support/many_entries_book.dart';
 import '../support/memory_peak.dart';
 
-/// The most memory opening a book of 100,000 entries and backing it up
+/// The most memory opening a book of 300,000 entries and backing it up
 /// take while they run (WP4-L10, PRF-04, PRF-05): the heap of the
 /// isolate group and the process's RSS, each the highest seen less the
 /// figure before (`peakOf`). Read whole, the book's rows were all alive
 /// at once on the worker, the opening's and the backup's alike; read a
 /// page at a time, only a page is (thresholds.md, "What opening and a
-/// backup take at their peak").
+/// backup take at their peak"). Gated at 300,000 entries: a heap read
+/// while work runs holds its garbage until a collection, and when one
+/// comes moves the figures by tens of MB; at 100,000 the whole book read
+/// at once is not far enough above that, at 300,000 it is.
 ///
-/// Needs the VM service, as `heap_gate_test` does: `MEMORY_GATE=1
-/// flutter test --enable-vmservice --tags memory
+/// Needs the VM service, as `heap_gate_test` does, run by its file alone
+/// (`--tags memory` without a file loads every test file first):
+/// `MEMORY_GATE=1 flutter test --enable-vmservice
 /// test/perf/memory_peak_gate_test.dart`. Without MEMORY_GATE it is
-/// skipped; with it and no service, it fails. `MEMORY_GATE_COUNT=300000`
+/// skipped; with it and no service, it fails. `MEMORY_GATE_COUNT=100000`
 /// measures another size, printed, not gated.
 void main() {
   /// The most the opening may take at its peak above where it started,
   /// in MB: heap, RSS.
-  const openLimit = (heapMb: 210, rssMb: 250);
+  const openLimit = (heapMb: 520, rssMb: 560);
 
   /// The most a backup may take at its peak, in MB: heap, RSS.
-  const backupLimit = (heapMb: 90, rssMb: 50);
+  const backupLimit = (heapMb: 180, rssMb: 170);
 
   final asked = Platform.environment['MEMORY_GATE'] != null;
   final count =
-      int.tryParse(Platform.environment['MEMORY_GATE_COUNT'] ?? '') ?? 100000;
+      int.tryParse(Platform.environment['MEMORY_GATE_COUNT'] ?? '') ?? 300000;
   final today = DateTime.utc(2026, 10, 4);
 
   test(
-    'opening and backing up 100,000 entries take no more than they did',
+    'opening and backing up 300,000 entries take no more than they did',
     () async {
       final uri = (await Service.getInfo()).serverWebSocketUri;
       expect(uri, isNotNull, reason: 'run with --enable-vmservice');
@@ -51,11 +55,17 @@ void main() {
           'a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5'
           'a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5';
       // Written on an isolate of its own, gone when done.
-      await isolates.Isolate.run(() async {
+      final valid = await isolates.Isolate.run(() async {
         final store = EncryptedDatabase.open(file, StorageKey.fromHex(key));
-        await fillManyEntries(bookSource(store, today), count, today);
+        final valid = await fillManyEntries(
+          bookSource(store, today),
+          count,
+          today,
+        );
         store.close();
+        return valid;
       });
+      expect(valid, isTrue, reason: 'the journal found the book written');
       final store = EncryptedDatabase.open(file, StorageKey.fromHex(key));
       addTearDown(() {
         store.close();
@@ -91,7 +101,7 @@ void main() {
         '+${open.rssMb} MB; backup heap +${backup.heapMb} MB, RSS '
         '+${backup.rssMb} MB',
       );
-      if (count != 100000) return;
+      if (count != 300000) return;
       expect(open.heapMb, lessThanOrEqualTo(openLimit.heapMb));
       expect(open.rssMb, lessThanOrEqualTo(openLimit.rssMb));
       expect(backup.heapMb, lessThanOrEqualTo(backupLimit.heapMb));
