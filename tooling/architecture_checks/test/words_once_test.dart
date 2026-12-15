@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -33,13 +36,30 @@ void main() {
 
   test('the reading finds plain constants, not built ones', () {
     const code = '''
+class W {
   static const a = '略過';
-const b = '再試一次';
+  static const String f = "繼續";
+  static const g = '第一' '頁';
+  static const h = "第二"
+      '頁';
   static const c = Words.retry;
   static const d = '已用 \$n%';
+  static const i = '已用 ' '\$n';
   static String e(int n) => '第 \$n 期';
+  static final j = '不是常數';
+  final k = '欄位';
+}
+const b = '再試一次';
+const String l = r'原樣';
 ''';
-    expect(plainConstants(code), [('a', '略過'), ('b', '再試一次')]);
+    expect(plainConstants(code), [
+      ('a', '略過'),
+      ('f', '繼續'),
+      ('g', '第一頁'),
+      ('h', '第二頁'),
+      ('b', '再試一次'),
+      ('l', '原樣'),
+    ]);
   });
 }
 
@@ -68,11 +88,33 @@ Iterable<File> wordFiles(String root) => [
       f,
 ];
 
-/// Each `const name = '…';` of [code] whose value is a plain string.
-List<(String, String)> plainConstants(String code) => [
-  for (final m in RegExp(
-    r"^\s*(?:static\s+)?const\s+(\w+)\s*=\s*'([^'$\\]*)';",
-    multiLine: true,
-  ).allMatches(code))
-    (m[1]!, m[2]!),
-];
+/// Each constant of [code], a top-level one or a class's, whose value is
+/// a plain string: in single or double quotes, raw or not, with a type
+/// or without, or adjacent strings joined (review 146 LOW-7). One built
+/// of other constants or with `\$` in it is not.
+List<(String, String)> plainConstants(String code) {
+  final found = <(String, String)>[];
+  final unit = parseString(content: code, throwIfDiagnostics: false).unit;
+  unit.accept(_Constants(found));
+  return found;
+}
+
+class _Constants extends RecursiveAstVisitor<void> {
+  _Constants(this.found);
+
+  final List<(String, String)> found;
+
+  @override
+  void visitVariableDeclarationList(VariableDeclarationList node) {
+    if (node.isConst) {
+      for (final v in node.variables) {
+        if (v.initializer case final StringLiteral words?) {
+          if (words.stringValue case final value?) {
+            found.add((v.name.lexeme, value));
+          }
+        }
+      }
+    }
+    super.visitVariableDeclarationList(node);
+  }
+}
