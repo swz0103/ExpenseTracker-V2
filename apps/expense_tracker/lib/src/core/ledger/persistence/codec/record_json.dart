@@ -341,10 +341,16 @@ String _same(SameValues? same, String text) =>
 String? _sameOrNone(SameValues? same, String? text) =>
     text == null || same == null ? text : same.text(text);
 
+/// The warning share a budget kept without `warning` has: a stored
+/// format's default, so it never follows `Budget.defaultWarning` if that
+/// changes (books written before would read another share). The two are
+/// the same today (record_json_test holds that, review 138 R138-3).
+const storedBudgetWarning = 80;
+
 Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
   ..._ref('category', b.category, refs),
   'limit': b.limit,
-  if (b.warning != 80) 'warning': b.warning,
+  if (b.warning != storedBudgetWarning) 'warning': b.warning,
   if (b.carry) 'carry': true,
   if (b.since case final since?) 'since': _day(since),
   if (b.earlier.isNotEmpty)
@@ -358,7 +364,7 @@ Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) => _read(
   () => Budget(
     _refName(json, 'category', refs)!,
     _int(json['limit']),
-    warning: _maybe(json['warning']) ?? 80,
+    warning: _maybe(json['warning']) ?? storedBudgetWarning,
     carry: json['carry'] == true,
     since: switch (json['since']) {
       final String day => _date(day),

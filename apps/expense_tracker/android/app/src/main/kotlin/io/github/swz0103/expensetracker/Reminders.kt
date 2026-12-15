@@ -486,10 +486,10 @@ object Reminders {
             .putExtra(EXTRA_TAG, tag)
             .putExtra(EXTRA_RECURRING, recurring)
             .putExtra(EXTRA_DAY, day)
-        // Request codes from 2000 on, apart from the alarms and taps.
+        // Apart from the alarms and taps (ReminderAlarms.CONFIRM_BASE).
         return PendingIntent.getBroadcast(
             context,
-            2000 + id,
+            ReminderAlarms.confirmCode(id),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -516,11 +516,11 @@ object Reminders {
         val alertKey = ReminderAlarms.alertKey(key, tag, recurring, day)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val postIn = channelFor(context, channel) ?: return false
-        // Request codes from 1000 on, apart from the widget's.
+        // Apart from the widget's (ReminderAlarms.TAP_BASE).
         val tap = MainActivity.opening(
             context,
             quick,
-            1000 + id,
+            ReminderAlarms.tapCode(id),
             ReminderAlarms.alertUri(ReminderAlarms.TAP, alertKey),
         )
         val notification = NotificationCompat.Builder(context, postIn)

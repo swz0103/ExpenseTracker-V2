@@ -362,7 +362,7 @@ class _VersionCardState extends State<_VersionCard> {
     if (update == null || !update.possible) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !update.busy) {
-        update.checkIfOlder(const Duration(minutes: 10)).ignore();
+        update.checkIfOlder(AppUpdate.recheckAfter).ignore();
       }
     });
   }
