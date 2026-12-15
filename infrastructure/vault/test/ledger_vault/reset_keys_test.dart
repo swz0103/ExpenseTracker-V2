@@ -58,6 +58,20 @@ void main() {
     }
   }
 
+  test('a reset asked for while the ledger writes on a worker waits for '
+      'it, and the copy holds what was written (review 143)', () async {
+    final (vault, _) = await ledger('apart');
+    final open = await vault.unlockWithPassword(password);
+    final reset = await open.keys.reset(password: password);
+    final writing = open.store.writeApart([
+      const RowChange.put('entry', 'e2', '{"amount":5}'),
+    ]);
+    final opened = await vault.resetKeys(open, reset.unlocked);
+    await writing;
+    expect(rowsOf(opened.store), contains(('entry', 'e2', '{"amount":5}')));
+    opened.close();
+  });
+
   test('a reset keeps the book\'s version and layout, so the book is not '
       'brought up again', () async {
     final (vault, _) = await ledger('versions');

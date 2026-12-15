@@ -402,9 +402,15 @@ final class LedgerVault {
     if (open._vault != this || next.keyring.id != old.keyring.id) {
       throw const VaultException(VaultProblem.otherLedger);
     }
-    final revision = open.store.revision;
     await _replace(next, (staging) async {
-      final rows = open.store.rows();
+      // A write of the ledger's own running on a worker is waited for:
+      // the store is not read under it (review 143). A read apart (a
+      // backup) lets it be read, and is not waited for. What the copy
+      // takes is read at once, with nothing awaited in between.
+      final rows = await _rowsOf(open.store);
+      final revision = open.store.revision;
+      final book = open.store.meta(EncryptedDatabase.bookVersionKey);
+      final goingOn = _goingOn(open.store);
       // Written on a worker isolate, so a large book does not hold the
       // screen still while it is copied (DAT-03).
       await staging.writeApart([
@@ -413,7 +419,7 @@ final class LedgerVault {
       // The book's version goes with its records, so the book re-keyed is
       // not brought up again, nor copied first as before an upgrade. The
       // layout needs nothing: both files are at this build's.
-      if (open.store.meta(EncryptedDatabase.bookVersionKey) case final book?) {
+      if (book != null) {
         staging.write(
           (w) => w.setMeta(EncryptedDatabase.bookVersionKey, book),
           counts: false,
@@ -421,7 +427,7 @@ final class LedgerVault {
       }
       // The same book going on: the same history ([BookLineage]), and
       // the same trash clock ([bookMeta]).
-      _keepGoingOn(staging, _goingOn(open.store));
+      _keepGoingOn(staging, goingOn);
       // The revision goes on from the ledger's, one further: the book is
       // the same, but under new keys, so every backup and delivery of it
       // as it stood (sealed with the old keys) is behind it and a new one
@@ -430,6 +436,18 @@ final class LedgerVault {
       await _sealAgain(old, next);
     }, beforeSwap: open.close);
     return _open(next);
+  }
+
+  /// Every record of [store], once no write runs apart there.
+  static Future<List<StoredRow>> _rowsOf(EncryptedDatabase store) async {
+    while (true) {
+      try {
+        return store.rows();
+      } on StateError {
+        if (!store.busyApart) rethrow;
+        await store.idle;
+      }
+    }
   }
 
   /// Whether [a] and [b] seal files alike: the same database key.

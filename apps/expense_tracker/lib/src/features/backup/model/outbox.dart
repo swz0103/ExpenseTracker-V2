@@ -11,6 +11,7 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/platform/app_files.dart';
+import '../../../core/platform/one_at_a_time.dart';
 import '../../../core/platform/replaced_files.dart';
 
 /// Backups that reach the phone's folder and Google Drive without the app
@@ -98,16 +99,20 @@ final class Outbox {
   bool get wanted =>
       _preferences.phoneFolder != null || _preferences.driveLinked;
 
-  /// The [prepare] under way: asked for again meanwhile, it is the answer,
-  /// so two never write at once (ARC-05).
+  /// The [prepare] under way or waiting its turn: asked for again
+  /// meanwhile, it is the answer, so two never write at once (ARC-05).
   Future<bool>? _preparing;
+
+  /// [prepare] and [empty] take turns: [empty] never takes away a backup
+  /// [prepare] has just named in `ready.json` (review 143 LOW-5).
+  final _inTurn = TakeTurns();
 
   /// Writes the backup for the job to deliver when the ledger changed
   /// since the one waiting and a place to deliver to does not hold this
   /// revision yet; starts or stops the job. True when one was written.
   /// Asked for while one is under way, it answers with that one.
   Future<bool> prepare() =>
-      _preparing ??= _prepare().whenComplete(() => _preparing = null);
+      _preparing ??= _inTurn(_prepare).whenComplete(() => _preparing = null);
 
   Future<bool> _prepare() async {
     final on = wanted;
@@ -203,8 +208,11 @@ final class Outbox {
   /// next [prepare] writes one with the new keys when one is wanted. One
   /// whose files [current] finds sealed with the keys of now stays, with
   /// them: written since the reset, while its code was not yet seen
-  /// (review 141 LOW-5).
-  Future<void> empty({Future<bool> Function(File file)? current}) async {
+  /// (review 141 LOW-5). In turn with [prepare].
+  Future<void> empty({Future<bool> Function(File file)? current}) =>
+      _inTurn(() => _empty(current));
+
+  Future<void> _empty(Future<bool> Function(File file)? current) async {
     final folder = _folder;
     if (!folder.existsSync()) return;
     final ready = _read(_ready);

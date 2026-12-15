@@ -296,6 +296,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
       if (mounted) await showUpdatePanel(context, update);
     },
     run: widget.run,
+    still: () => _writable,
   );
 
   /// Opening the book: load, inbox, health check, what is due.
@@ -474,12 +475,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
   /// Whether this opening of the ledger is still the open one and not
   /// being closed: only then is anything written to it.
   bool get _writable =>
-      mounted &&
-      !widget.gate.closing &&
-      switch (widget.startup.state) {
-        Ready(:final vault) => identical(vault, widget.vault),
-        _ => false,
-      };
+      mounted && !widget.gate.closing && widget.startup.isOpen(widget.vault);
 
   /// Going away leaves the backups (AppLifecycle calls this once a leave).
   @override

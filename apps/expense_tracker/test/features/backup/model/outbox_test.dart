@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -379,5 +380,24 @@ void main() {
     await box.empty(current: (file) async => false);
     expect(backups(), isEmpty);
     expect(File('${folder().path}/ready.json').existsSync(), isFalse);
+  });
+
+  test('a backup prepared while the outbox is emptied waits for it: it '
+      'stays, with what says it is ready (review 143 LOW-5)', () async {
+    preferences.phoneFolderSet('content://tree/backups', name: '備份');
+    final box = outbox();
+    expect(await box.prepare(), isTrue);
+    revision = 2;
+    final reading = Completer<bool>();
+    // The header of the waiting one is still being read when the app is
+    // left with a change.
+    final emptied = box.empty(current: (file) => reading.future);
+    final prepared = box.prepare();
+    await pumpEventQueue();
+    reading.complete(false);
+    await emptied;
+    expect(await prepared, isTrue);
+    expect(backups(), ['記帳本-2.etbk']);
+    expect(ready()['file'], '記帳本-2.etbk');
   });
 }

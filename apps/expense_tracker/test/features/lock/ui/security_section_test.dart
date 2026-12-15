@@ -110,7 +110,7 @@ final class _StubBackupManager implements BackupManager {
   var seen = 0;
 
   @override
-  Future<void> recoverySeen() async => seen++;
+  Future<void> recoverySeen(String code) async => seen++;
 
   @override
   bool get recoveryGiven => true;

@@ -8,6 +8,18 @@ import '../../../core/platform/app_files.dart';
 Directory exportsIn(Directory directory) =>
     Directory('${directory.path}/${AppFiles.exports}');
 
+/// Hands the file at [path] over on a computer: copied into the
+/// Downloads folder as [name]. False when there is no home folder.
+Future<bool> toDownloads(String path, String name) async {
+  final home =
+      Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+  if (home == null) return false;
+  final downloads = Directory('$home/Downloads');
+  await downloads.create(recursive: true);
+  await File(path).copy('${downloads.path}/$name');
+  return true;
+}
+
 /// Hands [bytes] to the person as the file [name] through [export] (the
 /// phone's save dialog), written into [folder] only until then. False
 /// when they cancel.
