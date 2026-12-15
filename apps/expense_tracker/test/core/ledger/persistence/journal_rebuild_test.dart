@@ -22,10 +22,7 @@ Future<DecodedRecords> _failing(List<StoredRow> rows) =>
 /// it is read in one piece ([decodeBook]), the journal posted from it.
 void main() {
   final today = DateTime.utc(2026, 10, 4);
-  final expiry = (
-    cut: (clock: 1, elapsed: Duration.zero),
-    goneBefore: DateTime.utc(2026, 9, 4),
-  );
+  final expiry = (clock: 1, elapsed: Duration.zero);
 
   late Directory dir;
   late EncryptedDatabase store;

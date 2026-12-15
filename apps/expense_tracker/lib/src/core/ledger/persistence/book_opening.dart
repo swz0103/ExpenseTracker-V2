@@ -1,3 +1,5 @@
+import 'dart:convert' show jsonEncode;
+
 import 'package:ledger_entries/rules.dart' show namesOnLoops;
 import 'package:core/time/calendar_day.dart' show BusinessDate;
 import 'package:storage/storage.dart';
@@ -104,8 +106,9 @@ final class DecodedBook {
 
   /// What opening drops from the file: the entries in the trash longer
   /// than it keeps them, their receipts, and the notes of deletions as
-  /// old; one write, a change of the book ([expiredCounts]) only when an
-  /// entry goes for good.
+  /// old; and the entries of the trash stamped anew (`_StampAnew`). One
+  /// write, a change of the book ([expiredCounts]) only when an entry goes
+  /// for good.
   final List<RowChange> expired;
   final bool expiredCounts;
 
@@ -124,18 +127,38 @@ Map<String, List<StoredRow>> shelvesOf(Iterable<StoredRow> rows) {
   return shelves;
 }
 
-/// What has expired as a book opens ([decodeBook]): the entries of the
-/// trash `cut` lets go of, and the notes of deletions kept before
-/// `goneBefore`.
-typedef TrashExpiry = ({TrashCut cut, DateTime goneBefore});
+/// What has expired as a book opens ([decodeBook]), by the trash's count
+/// of time as it stands: the entries of the trash it lets go of, and the
+/// notes of deletions as old ([noteGoneAt]).
+typedef TrashExpiry = TrashCut;
+
+/// Whether a note of a deletion, [note] as read, is let go by [cut]: once
+/// [TrashClock.goneAt] by the count it was written under
+/// (`BookTrashCount.note`), never by the phone's clock (review 139,
+/// LOW-2). One under another count, or none (from before the count, or
+/// a backup restored), was written before [cut]'s began, and is aged
+/// from then. One that cannot be read is left as it is.
+bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
+  {'at': num _, 'clock': final int clock, 'counted': final int counted}
+      when clock == cut.clock =>
+    // Exception to the motion scale: a kept count of time, not a movement.
+    TrashClock.goneAt(cut, (clock: clock, at: Duration(milliseconds: counted))),
+  {'at': num _} => TrashClock.goneAt(cut, (
+    clock: cut.clock,
+    at: Duration.zero,
+  )),
+  _ => false,
+};
 
 /// Reads the book from its rows by shelf, as this version reads it: each
 /// record decoded, brought up to this version and read; a row that is not
 /// a JSON object, that a later version wrote, or that cannot be read is
 /// set aside instead ([DecodedBook.aside]), and the rest of the book
-/// opens. [expiry] tells what has expired: the entries of the trash
-/// its count of time lets go of ([TrashClock.goneAt]) and the notes of
-/// deletions from before its day; none drops nothing. [entryTail], the last of the entry rows
+/// opens. [expiry], the trash's count of time, tells what has expired:
+/// the entries of the trash it lets go of ([TrashClock.goneAt],
+/// [dueOfTrash]) and the notes of deletions as old ([noteGoneAt]); and
+/// stamps the entries of the trash it has not stamped (`_StampAnew`);
+/// none drops and stamps nothing. [entryTail], the last of the entry rows
 /// already decoded elsewhere ([decodeRows], on a second worker as a large
 /// book opens), is taken as it is.
 DecodedBook decodeBook(
@@ -238,10 +261,11 @@ DecodedBook decodeBook(
     for (final row in shelves[Collection.trash.name] ?? const <StoredRow>[])
       row.id: row.seq,
   };
+  final anew = _StampAnew(expiry);
   final trash = [
     for (final t in read(
       Collection.trash,
-      (j) => trashedFromJson(j, refs, same),
+      (j) => anew.read(j, trashedFromJson(j, refs, same)),
     ))
       Trashed(
         t.entry,
@@ -252,21 +276,17 @@ DecodedBook decodeBook(
         since: t.since,
       ),
   ];
-  final expiredIds = {
-    if (expiry != null)
-      for (final t in trash)
-        if (TrashClock.goneAt(expiry.cut, t.since)) t.entry.id,
-  };
+  final expiredIds = expiry == null
+      ? const <String>{}
+      : dueOfTrash(trash, (t) => TrashClock.goneAt(expiry, t.since));
   final gone = shelves[goneShelf] ?? const <StoredRow>[];
-  final cutoff = expiry?.goneBefore.millisecondsSinceEpoch;
-  final notes = cutoff == null
+  final notes = expiry == null
       ? const <Object?>[]
       : decodeBodies([for (final row in gone) row.body]).values;
   final forgotten = [
-    if (cutoff != null)
+    if (expiry != null)
       for (final (i, row) in gone.indexed)
-        // A note that cannot be read is left as it is.
-        if (notes[i] case {'at': final num at} when at < cutoff) row.id,
+        if (noteGoneAt(expiry, notes[i])) row.id,
   ];
   // Each entry's place in the order written, beside it: its row's.
   var entryPlaces = <int>[];
@@ -360,12 +380,53 @@ DecodedBook decodeBook(
         RowChange.drop(Collection.receipt.name, id),
       ],
       for (final id in forgotten) RowChange.drop(goneShelf, id),
+      ...anew.changes(trash),
     ],
     // Only an entry gone for good is a change of the book.
     expiredCounts: expiredIds.isNotEmpty,
     holdings: holdings,
     marketFolds: (changes: folded.changes, from: folded.from),
   );
+}
+
+/// The entries of the trash with no stamp of the book's count of time
+/// ([TrashCut]), stamped anew as the book opens (review 139, LOW-4): one
+/// brought up from a version before the count, of a backup restored, or
+/// written by a version that stamps none. The count never lets such an
+/// entry go ([TrashClock.goneAt]); stamped with the count as it stands,
+/// it is kept its whole time from now, never let go at once by a count
+/// already long. Its row is written again as it was read, the stamp
+/// aside, and keeps its place. The count is kept on its own as it is
+/// read (`keptTrashClock`): a stamp ahead of the count kept, or of a count
+/// not kept, only keeps the entry longer.
+final class _StampAnew {
+  _StampAnew(this._cut);
+
+  final TrashCut? _cut;
+
+  /// The records stamped anew, by entry id.
+  final _records = <String, Map<String, Object?>>{};
+
+  /// [t], read from [record]: stamped by the count, as it stands, where
+  /// it is not.
+  Trashed read(Map<String, Object?> record, Trashed t) {
+    final cut = _cut;
+    if (cut == null || t.since?.clock == cut.clock) return t;
+    _records[t.entry.id] = {
+      ...record,
+      'clock': cut.clock,
+      'at': cut.elapsed.inMilliseconds,
+    };
+    return t.stamped((clock: cut.clock, at: cut.elapsed));
+  }
+
+  /// The rows to write again, of the entries read into [trash]: never
+  /// one set aside.
+  Iterable<RowChange> changes(List<Trashed> trash) => [
+    for (final t in trash)
+      if (_records[t.entry.id] case final record?)
+        RowChange.put(Collection.trash.name, t.entry.id, jsonEncode(record)),
+  ];
 }
 
 /// The record of each row of [shelves] but the receipts, by shelf, by

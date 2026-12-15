@@ -34,9 +34,13 @@ final class _Keys implements BackupManager {
   DateTime? exportedAt;
 
   ({int count, int bytes})? own;
+  var counted = 0;
 
   @override
-  Future<({int count, int bytes})?> ownBackups() async => own;
+  Future<({int count, int bytes})?> ownBackups() async {
+    counted++;
+    return own;
+  }
 
   @override
   Future<bool> exportBackup() async {
@@ -218,6 +222,7 @@ void main() {
       await open(tester);
       expect(find.textContaining('App 自己在手機上留了'), findsNothing);
       keys.own = (count: 20, bytes: 3 * 1024 * 1024 ~/ 2);
+      await tester.pumpWidget(const SizedBox());
       await open(tester);
       expect(
         find.textContaining('App 自己在手機上留了 20 份備份，共 1.5 MB'),
@@ -238,8 +243,28 @@ void main() {
       await tap(tester, '匯出一份');
       expect(find.textContaining('留了 3 份備份，共 2.0 MB'), findsOneWidget);
       keys.own = null;
+      await tester.pumpWidget(const SizedBox());
       await open(tester);
       expect(find.textContaining('App 自己在手機上留了'), findsNothing);
+    });
+
+    testWidgets('review 139 LOW-5: counted again as the app comes back to '
+        'the front (its own backup is made as it is left), not each time '
+        'the section is drawn anew', (tester) async {
+      keys.own = (count: 2, bytes: 1024 * 1024);
+      await open(tester);
+      expect(keys.counted, 1);
+      // Drawn anew, nothing made: not counted again.
+      await open(tester);
+      expect(keys.counted, 1);
+      // Left, its backup made meanwhile, and back.
+      keys.own = (count: 3, bytes: 2 * 1024 * 1024);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+      expect(keys.counted, 2);
+      expect(find.textContaining('留了 3 份備份，共 2.0 MB'), findsOneWidget);
     });
 
     testWidgets('with a password, no code', (tester) async {

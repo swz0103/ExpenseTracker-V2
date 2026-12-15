@@ -9,10 +9,11 @@ export 'models/trashed.dart' show TrashStamp;
 /// A look at the time: the phone's clock (`wall`, which the person may
 /// set to anything), and how long since the start of the phone named
 /// `boot` (`up`: `elapsedRealtime`, sleep included, which no setting
-/// moves). Where the phone does not tell its uptime, the app's own run
-/// stands in for its start, and `up` is a stopwatch since the run began,
-/// which only ever says less time passed.
-typedef TrashLook = ({DateTime wall, int boot, Duration up});
+/// moves). `told`: whether the phone told both, by its own count of
+/// starts (`BOOT_COUNT`). Where it does not, the app's own run stands in
+/// for its start, and `up` is a stopwatch since the run began, which only
+/// ever says less time passed.
+typedef TrashLook = ({DateTime wall, int boot, Duration up, bool told});
 
 /// A [TrashClock] as it stands, for what is worked out away from it (the
 /// book read on a worker).
@@ -25,17 +26,26 @@ typedef TrashCut = ({int clock, Duration elapsed});
 /// The book keeps one count of time ([elapsed]) that only ever grows,
 /// and grows by no more than the time that passed. At each look ([look]:
 /// the book opened, the app returned to, an entry deleted) it adds
-/// ([credit]), from the look before:
+/// ([credit]), from the look before, never more than the phone's clock
+/// moved on (a clock set back adds nothing, and loses the person only the
+/// time until the next look), and of that:
 ///
-/// - In the same start of the phone, its uptime grown: the lesser of how
-///   far the phone's clock and the uptime moved on. The uptime is the
-///   time that passed, so a clock set on, however often, gains nothing;
-///   a clock set back adds nothing (and loses the person only the time
-///   until the next look).
-/// - Otherwise (the phone started again, its uptime not told, or no look
-///   before): the lesser of how far the clock moved on and
-///   [startAllowance]. Nothing tells how long the phone was off, so each
-///   start may count up to a day more than passed.
+/// - In the same start of the phone, its uptime grown: as far as the
+///   uptime moved on. The uptime is the time that passed, so a clock set
+///   on, however often, gains nothing.
+/// - Both looks told by the phone (`told`), but not the same
+///   start (review 139, MED-1): an uptime gone back means the phone
+///   started again after the look before, so at least the uptime now has
+///   passed; one grown, under another name (the phone started again, or
+///   only its count of starts changed), at least as far as it grew. As
+///   much, or [startAllowance] where that is more.
+/// - Otherwise (the app's run standing in for the phone's start, or no
+///   look before): [startAllowance]. Nothing tells how long the phone was
+///   off.
+///
+/// So each start of the phone may count up to a day more than passed,
+/// never more; and a look a month after the last, the phone started
+/// again a week ago, counts that week, not only a day.
 ///
 /// An entry deleted keeps the count of then ([stamp]) and is let go once
 /// the count is [trashRetention] past it ([goneAt]). So an entry is never
@@ -45,10 +55,12 @@ typedef TrashCut = ({int clock, Duration elapsed});
 /// ahead at each of 30 restarts of the phone is the least that clears
 /// the trash early.
 ///
-/// The book names its count ([id], made at random when it starts one): an
+/// The book names its count ([id], made at random when it starts one). An
 /// entry kept by another count, or by none (a backup restored, a book
-/// brought up from a version before this count), is taken as deleted when
-/// this count started, at nought, as it was already in the book then.
+/// brought up from a version before this count, one a version that
+/// stamps none wrote), is not let go by it: the book gives it a stamp of
+/// this count as it opens (`decodeBook`, review 139 LOW-4), and it is
+/// kept its whole time from then.
 final class TrashClock {
   TrashClock({
     required this.id,
@@ -72,7 +84,7 @@ final class TrashClock {
     return TrashClock.started(
       look: () {
         final day = today();
-        return (wall: day, boot: 0, up: day.difference(epoch));
+        return (wall: day, boot: 0, up: day.difference(epoch), told: false);
       },
     )..observe();
   }
@@ -110,9 +122,21 @@ final class TrashClock {
     if (last == null) return Duration.zero;
     final wall = now.wall.difference(last.wall);
     if (wall <= Duration.zero) return Duration.zero;
-    final sameStart = now.boot == last.boot && now.up >= last.up;
-    final most = sameStart ? now.up - last.up : startAllowance;
+    final most = _passed(last, now);
     return wall < most ? wall : most;
+  }
+
+  /// The most that can have passed between [last] and [now], by the
+  /// uptime: a start of the phone between may count [startAllowance].
+  static Duration _passed(TrashLook last, TrashLook now) {
+    final grown = now.up - last.up;
+    final sameStart = now.told == last.told && now.boot == last.boot;
+    if (sameStart && !grown.isNegative) return grown;
+    if (!now.told || !last.told) return startAllowance;
+    // The phone's own uptime, on one isolate: it never goes back in one
+    // start of the phone, so gone back, this start began after [last].
+    final passed = grown.isNegative ? now.up : grown;
+    return passed > startAllowance ? passed : startAllowance;
   }
 
   /// Looks at the time, adds what passed since the last look, and has
@@ -146,13 +170,12 @@ final class TrashClock {
     return (left.inMicroseconds + day - 1) ~/ day;
   }
 
-  /// How long, by [cut], an entry stamped [since] has been deleted: one
-  /// of another count, or none, since [cut]'s started.
+  /// How long, by [cut], an entry stamped [since] has been deleted: none
+  /// for one of another count, or of none, until it is stamped by this
+  /// one.
   static Duration ageAt(TrashCut cut, TrashStamp? since) {
-    final at = since != null && since.clock == cut.clock
-        ? since.at
-        : Duration.zero;
-    final age = cut.elapsed - at;
+    if (since == null || since.clock != cut.clock) return Duration.zero;
+    final age = cut.elapsed - since.at;
     return age.isNegative ? Duration.zero : age;
   }
 
