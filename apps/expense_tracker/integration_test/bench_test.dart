@@ -108,7 +108,6 @@ Future<void> bench(
   // so far, in MiB.
   report[key('memory_mb')] = ProcessInfo.currentRss >> 20;
   report[key('memory_peak_mb')] = ProcessInfo.maxRss >> 20;
-  await firstScreen(tester, open.store, report, key);
   // A backup of the whole book, as 設定 › 備份 makes one.
   final backingUp = Stopwatch()..start();
   await LedgerBackup.write(
@@ -226,6 +225,9 @@ Future<void> bench(
   report[key('keep_one_p50_us')] = each[25];
   report[key('keep_one_p95_us')] = each[47];
   report[key('keep_one_max_us')] = each.last;
+  // Last: its two openings would weigh on the backup's time and the
+  // memory read after it (review 142 LOW-6).
+  await firstScreen(tester, open.store, report, key);
   open.close();
   directory.deleteSync(recursive: true);
 }
@@ -245,8 +247,11 @@ Future<void> firstScreen(
 ) async {
   Future<({int screen, int settled, int compares})> opening() async {
     final watch = Stopwatch()..start();
-    final source = SqlLedgerDataSource(store, keepsJournal: true)
-      ..journal.compared.build = 1;
+    var compares = 0;
+    final source = SqlLedgerDataSource(store, keepsJournal: true);
+    source.journal.compared
+      ..build = 1
+      ..onWhole = () => compares++;
     final book = await source.load();
     await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: book)));
     final screen = watch.elapsedMilliseconds;
@@ -254,7 +259,7 @@ Future<void> firstScreen(
     return (
       screen: screen,
       settled: watch.elapsedMilliseconds,
-      compares: source.journal.compared.count,
+      compares: compares,
     );
   }
 

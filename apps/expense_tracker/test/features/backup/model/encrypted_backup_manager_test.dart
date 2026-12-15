@@ -173,9 +173,15 @@ void main() {
     // Put right: due at once, though the ledger did not change.
     final right = DateTime.utc(2026, 10, 3, 4);
     at(right);
+    // Review 142 LOW-7: what shows the count is told once one is written
+    // (and those let go are gone), never when none was due.
+    var told = 0;
+    manager.ownBackupsChanged.addListener(() => told++);
     final first = await manager.backUpIfDue();
     expect(first, isNotNull);
+    expect(told, 1);
     expect(await manager.backUpIfDue(), isNull, reason: 'one a week');
+    expect(told, 1);
     // Each week after, once changed.
     final written = <String>[first!];
     for (var week = 1; week <= 30; week++) {

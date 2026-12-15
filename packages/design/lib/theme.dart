@@ -431,9 +431,44 @@ const darkFillContrast = 3.6;
 /// button's `textStyle` does: without them the phone draws its own font.
 /// The one place the font stack is named; the theme, canvas text and the
 /// preview's frame take it from here.
+///
+/// The language is named too ([appLocale], review 142 MED-1): a character
+/// the bundled fonts leave out (a rarer one of a name or a shop) is drawn
+/// by the phone's own font, which picks its glyph by the language. Canvas
+/// text (`layoutText`) has no language of the app to inherit, and without
+/// one the phone may pick a Simplified or Japanese glyph.
 const appFont = TextStyle(
   fontFamily: 'Nunito',
   fontFamilyFallback: ['NotoSansTC'],
+  locale: appLocale,
+);
+
+/// The app's language: Traditional Chinese, as written in Taiwan.
+const appLocale = Locale.fromSubtags(
+  languageCode: 'zh',
+  scriptCode: 'Hant',
+  countryCode: 'TW',
+);
+
+/// Every style of a theme's text, in [appLocale]: for text measured or
+/// drawn by the theme's style outside a widget that knows the language.
+const _inAppLocale = TextStyle(locale: appLocale);
+const _textInAppLocale = TextTheme(
+  displayLarge: _inAppLocale,
+  displayMedium: _inAppLocale,
+  displaySmall: _inAppLocale,
+  headlineLarge: _inAppLocale,
+  headlineMedium: _inAppLocale,
+  headlineSmall: _inAppLocale,
+  titleLarge: _inAppLocale,
+  titleMedium: _inAppLocale,
+  titleSmall: _inAppLocale,
+  bodyLarge: _inAppLocale,
+  bodyMedium: _inAppLocale,
+  bodySmall: _inAppLocale,
+  labelLarge: _inAppLocale,
+  labelMedium: _inAppLocale,
+  labelSmall: _inAppLocale,
 );
 
 /// The Material theme over [AppColors], light or dark as [Shade.dark] says.
@@ -489,10 +524,9 @@ ThemeData appTheme() {
         borderRadius: BorderRadius.circular(Radii.large),
       ),
     ),
-    textTheme: base.textTheme.apply(
-      bodyColor: AppColors.ink,
-      displayColor: AppColors.ink,
-    ),
+    textTheme: base.textTheme
+        .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink)
+        .merge(_textInAppLocale),
   );
 }
 
