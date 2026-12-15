@@ -910,6 +910,8 @@ transaction. Counted the same on any machine.
 | one record kept | 2 transactions, 23 pages | 2, 15 pages | 2 transactions, 15 pages |
 | one record taken away | 4 | 3 | 3 |
 | 20 picked and taken away | 23 | 3 | 3 |
+| first record after the book opens (review 145 R145-4) | 2, 23 pages | 2, 15 pages | 15 pages |
+| a buy of 2019 and one of weeks ago, two stocks, taken away together (R145-2) | 88 pages (1,011 intents posted) | 35 pages (21) | 40 pages |
 
 The two left for a record are the records' own and the journal's
 (ADR-0014: the journal follows the records and is posted afresh from them
@@ -917,6 +919,14 @@ should it be behind). The third when taking away is the trash's clock
 (R140-8). The pages are the record and its index, the journal's intent,
 postings, sums and mark; the journal's account table is written only when
 the tree changed (`AccountTree.changes`).
+
+Review 145: the book's opening took the account table as unknown, so the
+first record kept after it wrote the whole table again; it is now known
+as kept when the tree the journal opens with is the table's own. Taken
+away together, records of two streams were each posted again from the
+earliest of them: the second stock's 1,000 buys from a buy of 2019. Each
+stream now starts at its own change (a stream reached through another
+intent, at that intent).
 
 ## What an open book keeps (`heap_gate_test.dart`, WP4-M1, PRF-04)
 
