@@ -2,6 +2,7 @@
 /// sentence.
 library;
 
+import 'package:expense_tracker/src/core/messages/backup_messages.dart';
 import 'package:expense_tracker/src/core/platform/drive_backups.dart';
 import 'package:flutter_test/flutter_test.dart';
 
