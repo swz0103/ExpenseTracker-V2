@@ -299,10 +299,9 @@ final class EntryQueryService {
   /// an old file or an import may hold though `MissingHolding` turns one
   /// away now, is in none of it, and the account would read as never
   /// traded on (review 146 LOW-6).
+  // Exception to as-of-today: a planned trade too says the account trades.
   bool tradesOn(String account) => _entries
       .ofAccount(account)
-      // Exception to as-of-today: a planned trade too says the account
-      // trades.
       .any((e) => e.isInvestment && e.account == account);
 
   /// The spending [refund] gives back, while the book holds it; null for
