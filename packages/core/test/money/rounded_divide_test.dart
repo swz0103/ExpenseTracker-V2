@@ -54,9 +54,26 @@ void main() {
     expect(roundedDivide(big, _b(1000)), _halfUp(big, _b(1000)));
   });
 
-  test('the domain copies took a negative toward zero; the one rule does '
-      'not (no caller passed one)', () {
+  // Review 145 R145-6: the one semantic change. For a negative numerator
+  // the copies that assumed n >= 0 gave another answer: the domain's
+  // (`Lot.shares`, `reratioLots`) and postings' `sharesHeld` took -7/2
+  // toward zero, to -3; the loans' `halfUp` took -3/2 up, to -1. The one
+  // rule gives -4 and -2. It changes nothing today: no caller passes a
+  // negative (units are never below zero, a sale taking more is refused;
+  // a loan's figures are clamped at zero; a lot's cost is what was paid),
+  // and `Lot` and `reratioLots` assert it. A caller added later that may
+  // pass one gets half away from zero, as `Money.quantizeRatio` always
+  // gave.
+  test('the copies that assumed n >= 0 rounded a negative another way; '
+      'the one rule takes it half away from zero (no caller passes one)', () {
     expect(_domainCopy(_b(-7), _b(2)), _b(-3));
+    expect(_halfUp(_b(-7), _b(2)), _b(-3));
+    expect(_halfUp(_b(-3), _b(2)), _b(-1));
     expect(roundedDivide(_b(-7), _b(2)), _b(-4));
+    expect(roundedDivide(_b(-3), _b(2)), _b(-2));
+    // Below the half they agree; past it the domain's took it toward zero.
+    expect(_domainCopy(_b(-7), _b(3)), roundedDivide(_b(-7), _b(3)));
+    expect(_domainCopy(_b(-8), _b(3)), _b(-2));
+    expect(roundedDivide(_b(-8), _b(3)), _b(-3));
   });
 }
