@@ -1,3 +1,6 @@
+import 'dart:math';
+import 'dart:ui' show Paragraph;
+
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
@@ -99,24 +102,24 @@ void main() {
     expect(find.textContaining('這幾批'), findsOneWidget);
   });
 
-  testWidgets('R108-7: with 隱藏金額 on, a buy reads no shares or price', (
+  testWidgets('R108-7, review 146 MED-1: with 隱藏金額 on, a finger finds '
+      'no buy on the line, so reads no shares, price or how it stands', (
     tester,
   ) async {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
     await open(tester, prices, price: null, hidden: true);
     final box = tester.getRect(find.byType(CustomPaint).last);
-    var found = false;
-    for (var x = box.left + 2; x < box.right - 46 && !found; x += 2) {
-      for (var y = box.top; y < box.bottom && !found; y += 6) {
+    for (var x = box.left + 2; x < box.right - 46; x += 4) {
+      for (var y = box.top; y < box.bottom; y += 10) {
         await tester.tapAt(Offset(x, y));
         await tester.pump();
-        found = find.textContaining('股').evaluate().isNotEmpty;
+        for (final bought in ['股', '筆', '這批', '這幾批', '@']) {
+          expect(find.textContaining(bought), findsNothing, reason: bought);
+        }
       }
     }
-    expect(found, isTrue);
-    for (final clear in ['100 股', '200 股', '300 股', '@ 5', '@ 6']) {
-      expect(find.textContaining(clear), findsNothing, reason: clear);
-    }
+    // Nor a key for dots that are not drawn.
+    expect(find.textContaining('買進'), findsNothing);
   });
 
   testWidgets("a month's average stands in until its days are read", (
@@ -189,27 +192,108 @@ void main() {
   });
 
   testWidgets('review 143 MED-1: with 隱藏金額 on, no average cost to set the '
-      'close against, and a buy stands at a size in ink, no sign', (
+      'close against; shown, a buy stands up in red with its sign', (
     tester,
   ) async {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
     for (final hidden in [false, true]) {
       await open(tester, prices, price: null, hidden: hidden);
       expect(find.text('均價'), hidden ? findsNothing : findsOneWidget);
-      final box = tester.getRect(find.byType(CustomPaint).last);
-      final lot = find.textContaining('這');
-      for (var x = box.left + 2; x < box.right - 46; x += 2) {
-        for (var y = box.top; y < box.bottom; y += 6) {
-          await tester.tapAt(Offset(x, y));
-          await tester.pump();
-          if (lot.evaluate().isNotEmpty) break;
-        }
+    }
+    final box = tester.getRect(find.byType(CustomPaint).last);
+    await open(tester, prices, price: null);
+    final lot = find.textContaining('這');
+    for (var x = box.left + 2; x < box.right - 46; x += 2) {
+      for (var y = box.top; y < box.bottom; y += 6) {
+        await tester.tapAt(Offset(x, y));
+        await tester.pump();
         if (lot.evaluate().isNotEmpty) break;
       }
-      // Every buy is under the last close: each stands up.
-      final stands = tester.widget<Text>(lot.last);
-      expect(stands.data, hidden ? isNot(contains('+')) : contains('+'));
-      expect(stands.style?.color, hidden ? AppColors.ink : AppColors.rise);
+      if (lot.evaluate().isNotEmpty) break;
     }
+    // Every buy is under the last close: each stands up.
+    final stands = tester.widget<Text>(lot.last);
+    expect(stands.data, contains('+'));
+    expect(stands.style?.color, AppColors.rise);
   });
+
+  // Review 146 MED-1: the buys' dots sat on their closes, under or over
+  // today's: with amounts hidden they told a gain from a loss as the
+  // average's line did. A book that bought at a trough and one that
+  // bought at a crest of the same closes draw the same chart for 1年.
+  testWidgets('review 146 MED-1: hidden, a book that gained and one that '
+      'lost draw the same chart', (tester) async {
+    final start = DateTime.utc(2025, 3, 3);
+    // A wave of 120 days: crests at day 30 + 120k, troughs at 90 + 120k.
+    final waves = PriceLine([
+      for (var d = start; !d.isAfter(today); d = d.add(const Duration(days: 1)))
+        (d, 600 + 200 * sin(d.difference(start).inDays * 2 * pi / 120)),
+    ]);
+    final close = {for (final (d, c) in waves) d: c};
+    final trough = start.add(const Duration(days: 330));
+    final crest = start.add(const Duration(days: 270));
+    expect(close[trough]!, lessThan(close[today]!));
+    expect(close[crest]!, greaterThan(close[today]!));
+    Future<List<String>> drawn(DateTime bought, {required bool hidden}) async {
+      await onScreen(
+        tester,
+        ListView(
+          children: [
+            HoldingPriceChart(
+              today: today,
+              price: close[today],
+              prices: FakePrices(waves),
+              code: '2330',
+              average: close[bought]!,
+              buys: [trade('b', EntryType.buy, bought, 6000000, shares: 10000)],
+              hidden: hidden,
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('1年'));
+      await tester.pumpAndSettle();
+      final chart = find.byType(CustomPaint).last;
+      final canvas = _Drawn();
+      tester
+          .widget<CustomPaint>(chart)
+          .painter!
+          .paint(canvas, tester.getSize(chart));
+      return canvas.calls;
+    }
+
+    final gained = await drawn(trough, hidden: true);
+    expect(gained, isNotEmpty);
+    expect(await drawn(crest, hidden: true), gained);
+    // No dot at all: only a finger's draws one, and none is down.
+    expect(gained.where((c) => c.contains('drawCircle')), isEmpty);
+    expect(find.text('買進'), findsNothing);
+    // Shown, each book's buy is a dot where it was bought.
+    expect(
+      await drawn(crest, hidden: false),
+      isNot(await drawn(trough, hidden: false)),
+    );
+  });
+}
+
+/// A canvas that keeps what is drawn on it, each call with what it was
+/// given, so two charts can be set side by side.
+class _Drawn implements Canvas {
+  final calls = <String>[];
+
+  String _arg(Object? a) => switch (a) {
+    final Path path => 'path ${path.getBounds()}',
+    final Paragraph _ => 'words',
+    final Paint paint => 'paint ${paint.color} ${paint.strokeWidth}',
+    _ => '$a',
+  };
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    calls.add(
+      '${invocation.memberName} '
+      '${invocation.positionalArguments.map(_arg).join(', ')}',
+    );
+    return null;
+  }
 }

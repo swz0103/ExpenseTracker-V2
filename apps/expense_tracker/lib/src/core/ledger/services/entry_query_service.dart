@@ -294,14 +294,15 @@ final class EntryQueryService {
       _entries.ofHolding(code);
 
   /// Whether any trade or dividend, planned ones too, is on [account]:
-  /// read from each stock's index, not the whole book (review 138 R138-6).
-  bool tradesOn(String account) => _entries.holdingCodes.any(
-    // Exception to as-of-today: a planned trade too says the account
-    // trades.
-    (code) => _entries
-        .ofHolding(code)
-        .any((e) => e.isInvestment && e.account == account),
-  );
+  /// read from the account's own index, not the whole book (review 138
+  /// R138-6). Not from the stocks' index: a trade with no stock code, as
+  /// an old file or an import may hold though `MissingHolding` turns one
+  /// away now, is in none of it, and the account would read as never
+  /// traded on (review 146 LOW-6).
+  // Exception to as-of-today: a planned trade too says the account trades.
+  bool tradesOn(String account) => _entries
+      .ofAccount(account)
+      .any((e) => e.isInvestment && e.account == account);
 
   /// The spending [refund] gives back, while the book holds it; null for
   /// an entry that is not a refund, or none.

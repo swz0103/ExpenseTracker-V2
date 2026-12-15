@@ -6,12 +6,15 @@ import 'package:design/design_system.dart';
 
 import 'package:design/spacing.dart';
 
-import 'holding_page.dart';
+import 'holding_dividend_card.dart';
 
 import 'package:domain/investments.dart' show Holding;
 
 import 'investments_page_book.dart';
 import '../model/words.dart';
+
+/// An amount as it is written while amounts are hidden.
+final _dots = shownAmount(0, hidden: true);
 
 /// A block of the holding's bento: a label, a big figure and a line or
 /// two, on [color]'s tint.
@@ -32,7 +35,8 @@ class _Bento extends StatelessWidget {
   final List<String> lines;
 
   /// The amount with a sign in [value], then in each of [lines] (null
-  /// for none), read out in words ([readOut]); hidden while [hidden].
+  /// for none), read out in words ([readOut]); hidden while [hidden],
+  /// when other dots there are read 金額已隱藏 too, never as dots.
   final List<int?> amounts;
   final bool hidden;
 
@@ -41,6 +45,7 @@ class _Bento extends StatelessWidget {
 
   String? _said(String text, int i) => switch (amounts.elementAtOrNull(i)) {
     final a? => readOut(text, a, sense: sense, hidden: hidden),
+    null when hidden => text.replaceAll(_dots, hiddenSpoken),
     null => null,
   };
 

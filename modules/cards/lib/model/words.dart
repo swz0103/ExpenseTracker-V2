@@ -29,7 +29,14 @@ abstract final class CardWords {
   static const noLimit = '未設定額度';
   static String limit(String amount) => '總額度 $amount';
   static String withPending(String amount) => '含分期未繳 $amount';
-  static String used(int? percent) => '已用 $percent%';
+
+  /// The share of the limit taken; past 999%, as a book far larger than
+  /// its card's limit has (已用 355891%), only that it is over: a figure
+  /// that long says no more and does not fit a card's line (review 146
+  /// MED-2).
+  static String used(int? percent) =>
+      percent != null && percent > 999 ? overLimit : '已用 $percent%';
+  static const overLimit = '已超過額度';
 
   /// Cashback and fees this year.
   static const rewardThisYear = '今年回饋';

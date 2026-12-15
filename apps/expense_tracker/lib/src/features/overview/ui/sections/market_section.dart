@@ -75,14 +75,14 @@ class _MarketSectionState extends State<MarketSection> {
       ),
       CardRow(
         // One under the other when a large book's figure would be shrunk
-        // beside the other, with the text larger than standard (review
-        // 143); at 100% nothing is measured, as on the rest of 總覽.
-        fit: textGrowth(context) > 1
-            ? FigureCard.fitOf([
-                ledger.orDots(marketMove(change)),
-                ledger.money(ledger.holdings.marketValue),
-              ])
-            : null,
+        // beside the other (review 143), at every text size, 100% too, as
+        // for every pair of figure cards (docs/design.md): a book worth
+        // billions does not fit two to a row on a small phone even then
+        // (review 146 LOW-3). [wordsWidth] keeps each width measured.
+        fit: FigureCard.fitOf([
+          ledger.orDots(marketMove(change)),
+          ledger.money(ledger.holdings.marketValue),
+        ]),
         [
           // Before any close there is no move to tell, not a move of zero.
           if (ledger.marketData.quotedOn == null)
