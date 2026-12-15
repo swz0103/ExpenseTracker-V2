@@ -298,12 +298,13 @@ final class PagedHooks {
 /// page reached goes into native memory ([PagedStart.at]), for the next
 /// write to bring in ([reachPagedReads]): the worker only reads (review
 /// 153 R153-1), every statement it runs checked so ([pagedSelect]).
-/// The store is never held: a page is three reads (the records, those kept aside, those put
-/// since), each of the book as it is committed, never of a write still
-/// open beside it ([_PagedReader._quietly]). What is written between
-/// pages is kept aside ([PagedStart]). The attempt ends as
-/// [PagedAttempt.changed] when more was changed than it keeps aside, or
-/// the store was closed. [hooks]: tests only ([PagedHooks]).
+/// The store is never held: a page is three reads (the records, those
+/// kept aside, those put since), each of the book as it is committed,
+/// never of a write still open beside it ([_PagedReader._quietly]).
+/// What is written between pages is kept aside ([PagedStart]). The
+/// attempt ends as [PagedAttempt.changed] when more was changed than it
+/// keeps aside, or the store was closed. [hooks]: tests only
+/// ([PagedHooks]).
 Future<PagedAttempt<T>> pagedApart<T>(
   int address,
   SendPort read, {
