@@ -42,6 +42,8 @@ final class _Choosing implements BackupManager {
   @override
   Future<({int count, int bytes})?> ownBackups() => _rest.ownBackups();
   @override
+  Listenable get ownBackupsChanged => _rest.ownBackupsChanged;
+  @override
   bool get hasPassword => _rest.hasPassword;
 
   @override

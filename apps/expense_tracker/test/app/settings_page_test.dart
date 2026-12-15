@@ -29,6 +29,9 @@ final class _SavingBackupManager implements BackupManager {
   Future<({int count, int bytes})?> ownBackups() async => null;
 
   @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');
 }

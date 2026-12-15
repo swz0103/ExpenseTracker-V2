@@ -476,7 +476,9 @@ void main() {
         'entry/new',
         jsonEncode({'at': 0, 'clock': count, 'counted': 20 * day}),
       );
-      // Of no count: from before this one began.
+      // Of no count (a version before the count wrote it): stamped with
+      // the count as the book opens, kept 30 days from then (review 142
+      // LOW-2).
       w.put('gone', 'entry/before', jsonEncode({'at': at}));
       w.put('gone', 'entry/odd', 'not a note');
     });
@@ -488,6 +490,7 @@ void main() {
     await load();
     expect(store!.rows(shelf: 'gone').map((r) => r.id), [
       'entry/new',
+      'entry/before',
       'entry/odd',
     ]);
     // Letting the notes go is not a change of the book.

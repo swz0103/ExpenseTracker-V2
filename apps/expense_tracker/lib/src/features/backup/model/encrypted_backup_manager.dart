@@ -369,6 +369,7 @@ final class EncryptedBackupManager implements BackupManager {
     for (final old in gone) {
       await old.delete();
     }
+    ownBackupsChanged.changed();
     return path;
   }
 
@@ -429,6 +430,8 @@ final class EncryptedBackupManager implements BackupManager {
 
   @override
   final KeysChanged keysChanged = KeysChanged();
+  @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
 
   @override
   bool get canUseFingerprint => hasPassword && _startup.device != null;

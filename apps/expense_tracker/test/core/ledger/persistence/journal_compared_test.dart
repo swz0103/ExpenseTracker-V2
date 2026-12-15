@@ -24,6 +24,9 @@ void main() {
   });
   tearDown(() => scratch.deleteSync(recursive: true));
 
+  /// How many whole comparisons the last [open]'s source ran so far.
+  late int Function() wholes;
+
   /// The kept book opened as the app opens it, by [build] on [clock]'s
   /// day, once its journal's work is done: how many whole comparisons
   /// the opening ran.
@@ -31,15 +34,20 @@ void main() {
     int build = 7,
     Clock? clock,
   }) async {
+    var compares = 0;
     final source = SqlLedgerDataSource(
       store,
       clock: clock ?? keptClock,
       keepsJournal: true,
-    )..journal.compared.build = build;
+    );
+    source.journal.compared
+      ..build = build
+      ..onWhole = () => compares++;
     final ledger = await source.load();
     await ledger.settled;
     await source.journal.settled;
-    return (source.journal.compared.count, source, ledger);
+    wholes = () => compares;
+    return (compares, source, ledger);
   }
 
   const day = 20261004;
@@ -99,11 +107,7 @@ void main() {
     ledger.entryCommands.remove(ledger.entries.all.first.id);
     await ledger.settled;
     await source.journal.settled;
-    expect(
-      source.journal.compared.count,
-      1,
-      reason: 'the change compared in part',
-    );
+    expect(wholes(), 1, reason: 'the change compared in part');
     expect(store.revision, greaterThan(before));
     expect(store.journal.checked, isNull, reason: 'let go with the mark');
     expect((await open()).$1, 1);

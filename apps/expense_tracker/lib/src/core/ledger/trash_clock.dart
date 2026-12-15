@@ -140,18 +140,21 @@ final class TrashClock {
   }
 
   /// Looks at the time, adds what passed since the last look, and has
-  /// the count kept; the count now.
-  Duration observe() {
+  /// the count kept, unless [kept] is false; the count now.
+  Duration observe({bool kept = true}) {
     final now = look();
     _elapsed += credit(_last, now);
     _last = now;
-    keep?.call(this);
+    if (kept) keep?.call(this);
     return _elapsed;
   }
 
-  /// The stamp of an entry deleted now: the count just looked at.
+  /// The stamp of an entry deleted now: the count just looked at. Not
+  /// kept on its own (review 140 R140-8): the entry goes to the trash
+  /// with the count written in the same write (`BookTrashCount.keepWith`),
+  /// one write, not two.
   TrashStamp stamp() {
-    observe();
+    observe(kept: false);
     return (clock: id, at: _elapsed);
   }
 
