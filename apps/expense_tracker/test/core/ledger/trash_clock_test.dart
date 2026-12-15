@@ -18,8 +18,12 @@ const _day = Duration(days: 1);
 /// the phone's clock says.
 void main() {
   final oct20 = DateTime.utc(2026, 10, 20, 9);
-  TrashLook look(Duration wall, {int boot = 1, Duration? up}) =>
-      (wall: oct20.add(wall), boot: boot, up: up ?? wall);
+  TrashLook look(
+    Duration wall, {
+    int boot = 1,
+    Duration? up,
+    bool told = true,
+  }) => (wall: oct20.add(wall), boot: boot, up: up ?? wall, told: told);
 
   group('credit', () {
     test('in one start of the phone: the lesser of the clock and the '
@@ -48,18 +52,67 @@ void main() {
       );
     });
 
-    test('across a start of the phone, an uptime gone back or none told: '
-        'at most a day', () {
-      final last = look(Duration.zero, up: _day * 50);
+    test("the app's run standing in for the phone's start: at most a day", () {
+      final last = look(Duration.zero, up: _day * 50, told: false);
       for (final now in [
+        look(_day * 365, boot: 2, up: _day * 80, told: false),
+        look(_day * 365, up: _day, told: false),
         look(_day * 365, boot: 2, up: _day * 80),
-        look(_day * 365, up: _day),
       ]) {
         expect(TrashClock.credit(last, now), TrashClock.startAllowance);
       }
       expect(
         TrashClock.credit(last, look(_minute * 30, boot: 2, up: _day)),
         _minute * 30,
+      );
+    });
+
+    test('review 139 MED-1: the phone started again since the last look, '
+        'both told: the uptime now, or a day where that is less', () {
+      // A month between looks, the phone started again a week ago.
+      final last = look(Duration.zero, boot: 4, up: _day * 20);
+      expect(
+        TrashClock.credit(last, look(_day * 30, boot: 5, up: _day * 7)),
+        _day * 7,
+      );
+      // Its count of starts unchanged, as some phones keep it: the same.
+      expect(
+        TrashClock.credit(last, look(_day * 30, boot: 4, up: _day * 7)),
+        _day * 7,
+      );
+      // Started again an hour ago: a day.
+      expect(
+        TrashClock.credit(last, look(_day * 30, boot: 5, up: _minute * 60)),
+        TrashClock.startAllowance,
+      );
+      // Never more than the clock moved on.
+      expect(
+        TrashClock.credit(last, look(_day * 3, boot: 5, up: _day * 7)),
+        _day * 3,
+      );
+    });
+
+    test('review 139 MED-1: another start, by its name only, the uptime '
+        'grown (the count of starts changed, the phone not started again): '
+        'as far as the uptime grew, or a day', () {
+      final last = look(Duration.zero, boot: 4, up: _day * 99);
+      expect(
+        TrashClock.credit(last, look(_day * 365, boot: 5, up: _day * 100)),
+        TrashClock.startAllowance,
+      );
+      expect(
+        TrashClock.credit(last, look(_day * 365, boot: 5, up: _day * 109)),
+        _day * 10,
+      );
+    });
+
+    test("review 139 LOW-3: a look of the app's run and one of the phone "
+        'are never one start, whatever their numbers', () {
+      final run = bootNumber('run-1');
+      final last = look(Duration.zero, boot: run, up: _minute, told: false);
+      expect(
+        TrashClock.credit(last, look(_day * 365, boot: run, up: _day * 40)),
+        TrashClock.startAllowance,
       );
     });
 
@@ -86,15 +139,19 @@ void main() {
       expect(clock.daysLeft(stamp), 0);
     });
 
-    test('one of another count, or none, counts from when this one began', () {
+    test('review 139 LOW-4: one of another count, or none, is never let '
+        'go by this one (stamped anew as the book opens)', () {
       var now = look(Duration.zero);
       final clock = TrashClock(id: 7, look: () => now)..observe();
-      now = look(_day * 10);
+      now = look(_day * 40);
       clock.observe();
-      expect(clock.ageOf(null), _day * 10);
-      expect(clock.ageOf((clock: 8, at: _day * 400)), _day * 10);
+      expect(clock.ageOf(null), Duration.zero);
+      expect(clock.letsGo(null), isFalse);
+      expect(clock.daysLeft(null), trashRetentionDays);
+      expect(clock.ageOf((clock: 8, at: _day * 400)), Duration.zero);
+      expect(clock.letsGo((clock: 8, at: Duration.zero)), isFalse);
       // One ahead of the count (kept, the count not): none yet.
-      expect(clock.ageOf((clock: 7, at: _day * 11)), Duration.zero);
+      expect(clock.ageOf((clock: 7, at: _day * 41)), Duration.zero);
     });
 
     test('a count is named at random, never 0', () {
@@ -105,6 +162,20 @@ void main() {
   });
 
   group('kept as meta', () {
+    test('review 139 LOW-3: whether the phone told the last look is kept; '
+        'a count kept without it reads as not told', () {
+      for (final told in [true, false]) {
+        final now = look(_day, boot: 3, told: told);
+        final clock = TrashClock(id: 42, look: () => now)..observe();
+        final meta = trashClockMeta(clock);
+        expect(meta[trashLookToldKey], told ? 1 : 0);
+        final back = trashClockOf((k) => meta[k], look: () => now);
+        expect(back.last?.told, told);
+        meta.remove(trashLookToldKey);
+        expect(trashClockOf((k) => meta[k], look: () => now).last?.told, false);
+      }
+    });
+
     test('read back as kept, the old keys ignored', () {
       var now = look(_day, boot: 3);
       final clock = TrashClock(id: 42, look: () => now)..observe();
@@ -154,7 +225,7 @@ void _keptWithTheBook() {
       SqlLedgerDataSource(store, clock: FixedClock(UtcInstant(wall)));
 
   setUp(() {
-    TrashUptime.phone = () => (wall: wall, boot: boot, up: up);
+    TrashUptime.phone = () => (wall: wall, boot: boot, up: up, told: true);
     addTearDown(() => TrashUptime.phone = null);
     directory = Directory.systemTemp.createTempSync('trash-count-');
     store = EncryptedDatabase.open(File('${directory.path}/l.db'), key);
@@ -278,4 +349,62 @@ void _keptWithTheBook() {
       expect(ledger.trash.all, isEmpty);
     },
   );
+
+  test('review 139 LOW-4: an entry with no stamp written into a book '
+      'counted past 30 days is kept 30 days from the opening', () async {
+    var ledger = await source().load();
+    final id = await deleteOne(ledger);
+    pass(_day * 40);
+    ledger = await source().load();
+    expect(ledger.trash.all, isEmpty);
+    // As a version that stamps none writes it (installed over this one,
+    // then this one again).
+    store.write((w) {
+      w.put(
+        'trash',
+        id,
+        jsonEncode({
+          'on': '2026-11-29',
+          'entry': {
+            'id': id,
+            'date': '2026-10-02',
+            'type': 'expense',
+            'amount': 50,
+            'account': ledger.accounts.all.first.id,
+            'category': '飲食日常',
+          },
+          '_v': 2,
+        }),
+      );
+    }, counts: false);
+    pass(_minute);
+    ledger = await source().load();
+    expect(ledger.trashDaysLeft(ledger.trash.all.single), 30);
+    final row = jsonDecode(store.row('trash', id)!.body) as Map;
+    expect(row['clock'], store.meta(trashClockKey));
+    pass(_day * 29);
+    ledger = await source().load();
+    expect(ledger.trash.all, hasLength(1));
+    pass(_day);
+    ledger = await source().load();
+    expect(ledger.trash.all, isEmpty);
+  });
+
+  test('review 139 LOW-2: the note of a deletion is kept 30 days by the '
+      "count, the phone's clock a year on or not", () async {
+    var ledger = await source().load();
+    final id = await deleteOne(ledger);
+    String? note() => store.row('gone', 'entry/$id')?.body;
+    expect(
+      jsonDecode(note()!),
+      containsPair('clock', store.meta(trashClockKey)),
+    );
+    wall = wall.add(_day * 365);
+    up += _minute * 2;
+    ledger = await source().load();
+    expect(note(), isNotNull);
+    pass(_day * 30);
+    ledger = await source().load();
+    expect(note(), isNull);
+  });
 }

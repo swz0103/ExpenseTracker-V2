@@ -86,9 +86,10 @@ final class TrashWorld {
 
   var _ids = 0;
 
-  /// Each look the trash took: when, for real, and in which start (of
-  /// the phone, or of the app where the phone does not tell its uptime).
-  final looks = <({Duration real, String start})>[];
+  /// Each look the trash took: when, for real, in which start (of the
+  /// phone, `boot-…`, or of the app where the phone does not tell its
+  /// uptime, `run-…`), and how long that start had run for real.
+  final looks = <({Duration real, String start, Duration up})>[];
 
   /// The look each entry was stamped at, and the look it was let go at.
   final stampLook = <String, int>{};
@@ -133,7 +134,11 @@ final class TrashWorld {
   /// The uptime as `AppUptime` tells it: read again ([read]) as the book
   /// opens and the app comes back; between, a stopwatch since.
   TrashLook _look({bool read = false}) {
-    looks.add((real: real, start: uptimeTold ? 'boot-$boot' : 'run-$run'));
+    looks.add((
+      real: real,
+      start: uptimeTold ? 'boot-$boot' : 'run-$run',
+      up: real - bootAt,
+    ));
     if (read && uptimeTold) {
       _readUp = real - bootAt;
       _awakeSinceRead = Duration.zero;
@@ -143,8 +148,9 @@ final class TrashWorld {
             wall: wall,
             boot: bootNumber('boot-$boot'),
             up: _readUp + _awakeSinceRead,
+            told: true,
           )
-        : (wall: wall, boot: bootNumber('run-$run'), up: runAwake);
+        : (wall: wall, boot: bootNumber('run-$run'), up: runAwake, told: false);
   }
 
   var _read = false;
@@ -190,6 +196,11 @@ final class TrashWorld {
       if (TrashClock.goneAt(cut, value)) {
         _gone(key);
         _write(() => disk.remove(key));
+      } else if (value?.clock != cut.clock) {
+        // Stamped anew as the book opens (`decodeBook`, review 139 LOW-4).
+        final fresh = (clock: cut.clock, at: cut.elapsed);
+        memory[key] = fresh;
+        _write(() => disk[key] = fresh);
       } else {
         memory[key] = value;
       }

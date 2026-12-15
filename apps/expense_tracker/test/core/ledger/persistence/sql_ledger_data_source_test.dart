@@ -380,10 +380,14 @@ void main() {
         await s.keep(batch);
       }
     }
+    // A note of a deletion names its book's count of time, of its own.
+    String same(String shelf, String body) => shelf == 'gone'
+        ? jsonEncode((jsonDecode(body) as Map)..remove('clock'))
+        : body;
     List<(String, String, String)> rows(EncryptedDatabase db) => [
       for (final r in db.rows())
         if (r.shelf != 'category' && (r.shelf != 'account' || r.id == 'wallet'))
-          (r.shelf, r.id, r.body),
+          (r.shelf, r.id, same(r.shelf, r.body)),
     ];
     expect(rows(apart), rows(other));
     // The wallet, e0 and e1, e2 in the trash and the note of its going;

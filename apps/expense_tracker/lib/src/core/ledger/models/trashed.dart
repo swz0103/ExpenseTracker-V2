@@ -42,4 +42,30 @@ final class Trashed {
   /// (review 65 #1); one the spending has since moved past may not
   /// (review 68 #1).
   final DateTime? spentOn;
+
+  /// This entry deleted, stamped [since] in place of its own.
+  Trashed stamped(TrashStamp since) => Trashed(
+    entry,
+    on,
+    order: order,
+    letGo: letGo,
+    spentOn: spentOn,
+    since: since,
+  );
+}
+
+/// The ids of the entries of [trash] to let go, of those [due] (D141,
+/// review 139 LOW-1): a purchase waits for its refunds still in the
+/// trash, and goes with them once they are due too. So no entry goes
+/// before its own time, and no refund is left with its purchase gone,
+/// which it could not come back without (D127).
+Set<String> dueOfTrash(Iterable<Trashed> trash, bool Function(Trashed t) due) {
+  final waiting = {
+    for (final t in trash)
+      if (t.entry.refundOf case final of? when !due(t)) of,
+  };
+  return {
+    for (final t in trash)
+      if (due(t) && !waiting.contains(t.entry.id)) t.entry.id,
+  };
 }
