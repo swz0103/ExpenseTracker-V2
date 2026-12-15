@@ -33,9 +33,15 @@ final class FolderDenied implements AppFault {
 typedef FolderFile = ({String id, String name, DateTime modified});
 
 /// How a backup's key epoch is read from its first bytes: how many to
-/// read (`reach`), and the epoch they name (`epochIn`, which throws when
-/// they are not a backup's start). `EncryptedBackupManager.head`.
-typedef BackupHead = ({int reach, int Function(List<int> leading) epochIn});
+/// read first (`start`), how many of them hold the header (`extent`, from
+/// those first ones), and the epoch they name (`epochIn`); the last two
+/// throw when they are not a backup's start ([headerBytes]).
+/// `EncryptedBackupManager.head`.
+typedef BackupHead = ({
+  int start,
+  int Function(List<int> first) extent,
+  int Function(List<int> leading) epochIn,
+});
 
 /// Whether a backup marked with the key epoch [sealed] was sealed with
 /// keys before those of [now]: the one rule for the outbox, the folder
@@ -48,13 +54,46 @@ bool sealedBefore(int? sealed, int now) => sealed == null || sealed < now;
 /// before backups carried it (`BackupHeader.lineage`, WP4-B3).
 typedef BackupMark = ({int revision, String? lineage});
 
-/// How a backup's [BackupMark] is read from its first bytes: how many to
-/// read, and what they say (throws when they are not a backup's start).
-/// `EncryptedBackupManager.facts`.
+/// How a backup's [BackupMark] is read from its first bytes, as a
+/// [BackupHead] reads its epoch: `start` and `extent` say how many, and
+/// `markIn` what they say. `EncryptedBackupManager.facts`.
 typedef BackupFacts = ({
-  int reach,
+  int start,
+  int Function(List<int> first) extent,
   BackupMark Function(List<int> leading) markIn,
 });
+
+/// The leading bytes of a backup that hold its header, read by [read]
+/// (a file's first that many bytes) in two steps: [start] of them, then
+/// as many as [extent] finds they say, when that is more (review 145
+/// R145-1). A header is a few KB; its most is 1 MiB, never read whole
+/// for one that is not.
+Future<List<int>> headerBytes(
+  int start,
+  int Function(List<int> first) extent,
+  Future<List<int>> Function(int bytes) read,
+) async {
+  final first = await read(start);
+  final end = extent(first);
+  return end <= first.length ? first : read(end);
+}
+
+/// [file]'s leading bytes that hold its header ([headerBytes]).
+Future<List<int>> _headerOfFile(
+  File file,
+  int start,
+  int Function(List<int> first) extent,
+) async {
+  final read = await file.open();
+  try {
+    return await headerBytes(start, extent, (bytes) async {
+      await read.setPosition(0);
+      return read.read(bytes);
+    });
+  } finally {
+    await read.close();
+  }
+}
 
 /// What [file], a backup about to be copied, says in its header, read by
 /// [facts]; null without them, or when it cannot be read (logged as
@@ -66,12 +105,7 @@ Future<BackupMark?> markOfFile(
 }) async {
   if (facts == null) return null;
   try {
-    final read = await file.open();
-    try {
-      return facts.markIn(await read.read(facts.reach));
-    } finally {
-      await read.close();
-    }
+    return facts.markIn(await _headerOfFile(file, facts.start, facts.extent));
   } on Object catch (error, stack) {
     ErrorLog.instance.record(step, error, stack);
     return null;
@@ -89,12 +123,8 @@ Future<bool> sealedWith(
   required String step,
 }) async {
   try {
-    final read = await file.open();
-    try {
-      return !sealedBefore(head.epochIn(await read.read(head.reach)), epoch);
-    } finally {
-      await read.close();
-    }
+    final leading = await _headerOfFile(file, head.start, head.extent);
+    return !sealedBefore(head.epochIn(leading), epoch);
   } on Object catch (error, stack) {
     ErrorLog.instance.record(step, error, stack);
     return false;
@@ -334,7 +364,7 @@ final class PhoneBackup extends ChangeNotifier {
   /// The key epoch [file]'s header names; null when it cannot be read.
   Future<int?> _epochOf(String uri, FolderFile file, BackupHead head) async {
     try {
-      return head.epochIn(await _folder.head(uri, file.id, head.reach));
+      return head.epochIn(await _headOf(uri, file, head.start, head.extent));
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
       return null;
@@ -376,12 +406,21 @@ final class PhoneBackup extends ChangeNotifier {
     }
   }
 
+  /// [file]'s leading bytes that hold its header, two asks of the folder
+  /// ([headerBytes]).
+  Future<List<int>> _headOf(
+    String uri,
+    FolderFile file,
+    int start,
+    int Function(List<int> first) extent,
+  ) => headerBytes(start, extent, (bytes) => _folder.head(uri, file.id, bytes));
+
   /// What [file]'s header says; null when it cannot be read.
   Future<BackupMark?> _markOf(String uri, FolderFile file) async {
     final facts = _facts;
     if (facts == null) return null;
     try {
-      return facts.markIn(await _folder.head(uri, file.id, facts.reach));
+      return facts.markIn(await _headOf(uri, file, facts.start, facts.extent));
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
       return null;

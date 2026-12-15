@@ -280,6 +280,26 @@ void main() {
     );
   });
 
+  test('R145-1: the first 12 bytes say exactly how far the header goes, '
+      'and one longer than mostHeader is refused', () async {
+    final file = await backup();
+    final bytes = file.readAsBytesSync();
+    final end = LedgerBackup.headerExtent(
+      bytes.sublist(0, LedgerBackup.headerStart),
+    );
+    expect(end, 8 + 4 + frames(file)[1].length);
+    expect(LedgerBackup.headerOf(bytes.sublist(0, end)).backupEpoch, 1);
+    expect(
+      () => LedgerBackup.headerExtent(bytes.sublist(0, 11)),
+      fails(BackupProblem.invalidFormat),
+    );
+    final long = [...bytes.sublist(0, 8), 0, 0x10, 0, 1];
+    expect(
+      () => LedgerBackup.headerExtent(long),
+      fails(BackupProblem.invalidFormat),
+    );
+  });
+
   test('altered, reordered or truncated backups are refused', () async {
     final file = await backup();
     final original = frames(file);
