@@ -54,14 +54,19 @@ void main() {
   testWidgets('a wide change goes under the icon on a narrow block', (
     tester,
   ) async {
-    await show(tester, change: 3824517, width: 96);
+    await show(tester, change: 3824517, width: 150);
     expect(tester.takeException(), isNull);
     final change = tester.getRect(find.text('▲ 3824517%'));
     final icon = tester.getRect(
       find.byWidgetPredicate((w) => w.runtimeType.toString() == 'SquareIcon'),
     );
     expect(change.top, greaterThanOrEqualTo(icon.bottom));
-    expect(change.right, lessThanOrEqualTo(96));
+    expect(change.right, lessThanOrEqualTo(150));
+    // Review 146 MED-2: wider than the block itself, it is left out, not
+    // run past the block's edge (it is said with the block all the same).
+    await show(tester, change: 3824517, width: 96);
+    expect(tester.takeException(), isNull);
+    expect(find.text('▲ 3824517%'), findsNothing);
     // Beside it while it fits.
     await show(tester, change: 5);
     expect(

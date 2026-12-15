@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/core/charts/bar_scale.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/market_section.dart';
-import 'package:design/components.dart' show Unbroken;
+import 'package:design/components.dart' show FigureCard, Unbroken;
 import 'package:design/spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -154,6 +154,43 @@ void main() {
     await show(tester, 360, 1, book: ledger);
     expect(find.textContaining(RegExp(r'^[▲▼]\s')), findsNothing);
     expect(find.byType(Scaffold), findsWidgets);
+  });
+
+  // Review 146 LOW-3: the two cards were measured only above 100%, so at
+  // 100% a book worth billions kept them side by side on a small phone,
+  // its figure shrunk to fit half the row.
+  testWidgets('LOW-3: at 320 dp and 100% a book worth billions puts its two '
+      'cards one under the other', (tester) async {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 20),
+      accounts: const [],
+      categories: [],
+      entries: const [],
+      holdings: const [
+        Holding(
+          '2330',
+          '台積電',
+          shares: 3000000,
+          price: 1000,
+          cost: 2000000000,
+          change: 0,
+        ),
+      ],
+      budgets: const [],
+      recurring: const [],
+      moves: {'2330': 8},
+      quotedOn: DateTime.utc(2026, 10, 17),
+    );
+    await _showMarket(tester, ledger, width: 320, scaler: TextScaler.noScaling);
+    final cards = find.descendant(
+      of: find.byType(MarketSection),
+      matching: find.byType(FigureCard),
+    );
+    expect(cards, findsNWidgets(2));
+    expect(
+      tester.getTopLeft(cards.last).dy,
+      greaterThan(tester.getBottomLeft(cards.first).dy - 1),
+    );
   });
 
   // Review 143 MED-2: each holding's move sat in a column of a fixed 50 dp,

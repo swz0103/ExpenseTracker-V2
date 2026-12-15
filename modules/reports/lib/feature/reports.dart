@@ -20,6 +20,7 @@ import 'dart:math';
 import 'package:design/charts/treemap.dart';
 
 import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 
 import 'report_blocks.dart';
 
@@ -86,20 +87,8 @@ Widget reportTreemap(
   final minWidth = 84 * scale;
   final minHeight = 56 * scale;
   final base = width * 0.82;
-  // And its amount whole on a line, which a large book's nine digits
-  // need more room for than the name does (R111-4). [spent] is a total
-  // in the home currency, as the block shows it. Each amount is measured
-  // once a build, whatever the layouts tried (R116-3): a text layout for
-  // each block of each try took 1–1.6 ms a build against 30–40 µs. The
-  // text scale is the build's own, so the words and their size are the
-  // key.
-  final widths = <(String, bool), double>{};
-  double amountWidth(int spent, {required bool large}) {
-    final words = book.money(spent);
-    return widths[(words, large)] ??=
-        wordsWidth(context, words, CategoryBlock.amountStyle(large: large)) +
-        CategoryBlock.padding.horizontal;
-  }
+  // And its amount whole on a line ([_AmountRoom]).
+  final amountWidth = _AmountRoom(context, book).of;
 
   // Whether each of [rects] holds its block of [blocks] with the room it
   // needs, of those [counted] (all unless given). Its height is asked
@@ -171,6 +160,37 @@ Widget reportTreemap(
 }
 
 bool _every(ReportShare block) => true;
+
+/// What a block of the mosaic needs across for its amount whole on a
+/// line, which a large book's nine digits need more room for than the
+/// name does (R111-4); the amount is a total in the home currency, as
+/// the block shows it. Each amount is measured once a build, whatever
+/// the layouts tried (R116-3): a text layout for each block of each try
+/// took 1–1.6 ms a build against 30–40 µs. The text scale is the build's
+/// own, so the words and their size are the key. While amounts are
+/// hidden a block still makes room for its amount as written, not only
+/// for the narrower dots: the mosaic is laid out as with the amounts
+/// shown, so hiding them neither crams the blocks (review 146 MED-2) nor
+/// tells their sizes by a layout of its own.
+final class _AmountRoom {
+  _AmountRoom(this.context, this.book);
+
+  final BuildContext context;
+  final ReportBook book;
+  final _widths = <(String, bool), double>{};
+
+  /// The room for [spent] on a block, the [large] one or another.
+  double of(int spent, {required bool large}) {
+    final style = CategoryBlock.amountStyle(large: large);
+    double measured(String words) =>
+        _widths[(words, large)] ??= wordsWidth(context, words, style);
+    return max(
+          measured(const Shown(false).money(spent)),
+          measured(book.money(spent)),
+        ) +
+        CategoryBlock.padding.horizontal;
+  }
+}
 
 /// [blocks] drawn in [rects], [height] high.
 Widget _treemap(
