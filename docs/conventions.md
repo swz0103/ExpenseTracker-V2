@@ -30,7 +30,9 @@
 - 不把例外原樣放進給人看的訊息；要附上原因時用 `ErrorLog.describe(error)`，它去掉路徑、引號內的字和數字。
 - 錯誤的文字不夾帶帳本資料（SEC-04，`error_rules_test`）。規則掃 App、各模組、`packages/`、`infrastructure/` 的 `lib`，「保留文字的型別」指 `ErrorLog.describe` 保留的那些、`_ownPackages` 的，以及原始碼裡在它們、`AppFault`、`Error` 底下的所有類別（不論名稱）。它檢查的是：
   - 建構任何 `…Error(`（含 `completeError(`）、`Future.error(`、保留文字的型別，以及 `throw '…'` 時：字串裡的 `$x`、`${…}`，和字串用 `+` 接上別的東西；`r'…'` 不算。
-  - `…Error(` 與「文字來自建構參數」的保留型別（SDK 等原始碼外的型別、`CarriedFault`、`toString` 放進 `String`/`Object` 欄位的型別，如 `DriveException`）的每個參數，都要是固定的：字串字面值、數字、`true/false/null`、列舉值或其 `.name`、`.length`、`.runtimeType`、兩個字串的二選一、`ErrorLog.describe(…)`、接住的錯誤本身（`error`、`cause`、`e`、`err`），或同樣固定的建構；建構子自己的參數與 pattern 不算。
+  - `…Error(` 與「文字來自建構參數」的保留型別（SDK 等原始碼外的型別、`CarriedFault`、`toString` 放進 `String`/`Object` 欄位的型別，如 `DriveException`）的每個參數，都要是固定的：字串字面值、數字、`true/false/null`、列舉值或其 `.name`、`.length`、`.runtimeType`、兩個字串的二選一、`ErrorLog.describe(…)`、接住的錯誤本身（`error`、`cause`、`e`、`err`，`…Error(` 除外），或同樣固定的建構；建構子自己的參數與 pattern 不算。
+  - `completeError(…)` 與 `Future.error(…)` 的第一個參數（錯誤本身；後面的堆疊不看）同上檢查。
+  - 「接住的錯誤」是靠名稱認的：規則不讀型別，所以 `error`、`cause`、`e`、`err` 這四個名稱只能用在 `catch` 接住的錯誤，不要拿來裝字串。`…Error(` 是用文字建構的，傳給它的這四個名稱一樣當成文字檢查（例如 `StateError(error)` 會被抓到）。
   - `throw 變數;` 與 `throw (變數);`。
   - `record(step, '…')`：第二個參數是字串字面值時，同上檢查（`describe` 會原樣保留 `String`）。
   - 保留型別 `toString` 裡的 `$欄位`：要是數字、布林、列舉、列舉名稱或保留型別。

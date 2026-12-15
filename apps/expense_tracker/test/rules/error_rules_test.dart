@@ -308,6 +308,32 @@ void main() {
     ]);
   });
 
+  test('the finder sees an error handed to completeError or Future.error '
+      'in a variable, and a caught error\'s name given to an Error as its '
+      'words (review 141 LOW-6)', () {
+    final dir = Directory.systemTemp.createTempSync('r141');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/x.dart')
+      ..writeAsStringSync(
+        '  completer.completeError(account.name);\n'
+        '  return Future.error(account.name);\n'
+        '  return Future<void>.error(name, stack);\n'
+        '  throw StateError(error);\n'
+        '  return Future.error(StateError(e));\n'
+        // A caught error handed on, with its stack, fixed words, and
+        // words marked, are not.
+        '  completer.completeError(error, stack);\n'
+        '  return Future<void>.error(e, s);\n'
+        "  completer.completeError(StateError('fixed'), stack);\n"
+        '  throw KeepFailed(cause: error);\n'
+        '  // Exception to error data: what ErrorLog.describe kept.\n'
+        '  completer.completeError(kept);\n',
+      );
+    expect(carried([file]), [
+      for (final line in [1, 2, 3, 4, 5]) '${file.path}:$line',
+    ]);
+  });
+
   test('the rule reads the packages too, not only the app', () {
     expect(
       _allSource().where((f) => f.path.contains('/infrastructure/vault/')),
@@ -615,7 +641,7 @@ List<String> _arguments(String inside) {
 /// (what they put in is read apart), a number, a yes/no or null, an
 /// enum's value or its name, a count or a type, a choice between strings,
 /// or what `ErrorLog.describe` keeps (already cleaned).
-bool _fixedArgument(String argument) {
+bool _fixedArgument(String argument, {bool caught = true}) {
   // A constructor's own parameters, and a pattern's (`:final x`), build
   // nothing.
   if (RegExp(
@@ -624,13 +650,23 @@ bool _fixedArgument(String argument) {
     return true;
   }
   final value = argument.replaceFirst(RegExp(r'^\w+\s*:\s*'), '');
-  // A caught error handed on as the cause: the log reads its words by
-  // its own type.
-  if (RegExp(r'^(?:error|cause|e|err)$').hasMatch(value)) return true;
+  // A caught error handed on as the cause, or to `completeError` and
+  // `Future.error`: the log reads its words by its own type. Known by its
+  // name alone (the rule reads no types): one of these names holding a
+  // String would pass, so they are kept for caught errors
+  // (docs/conventions.md). An Error is built with words, never with a
+  // caught error: there it counts as words (review 141 LOW-6).
+  if (caught && RegExp(r'^(?:error|cause|e|err)$').hasMatch(value)) {
+    return true;
+  }
   // A fault built of fixed words.
-  final built = RegExp(r'^(?:const\s+)?[A-Z]\w*(?:\.\w+)?\((.*)\)$')
+  final built = RegExp(r'^(?:const\s+)?([A-Z]\w*)(?:\.\w+)?\((.*)\)$')
       .firstMatch(value);
-  if (built != null) return _arguments(built[1]!).every(_fixedArgument);
+  if (built != null) {
+    final words = built[1]!.endsWith('Error');
+    return _arguments(built[2]!)
+        .every((a) => _fixedArgument(a, caught: !words));
+  }
   if (RegExp('^\u0001(?:\\s*\\+?\\s*\u0001)*\$').hasMatch(value)) {
     return true;
   }
@@ -671,10 +707,7 @@ Iterable<int> _carriedIn(String source) sync* {
   for (final m in _passed.allMatches(text)) {
     final start = text.lastIndexOf('\n', m.start) + 1;
     if (text.substring(start, m.start).trimLeft().startsWith('//')) continue;
-    if (!m[0]!.startsWith('throw') &&
-        _arguments(_argumentsAt(text, m.end)).every(_fixedArgument)) {
-      continue;
-    }
+    if (!m[0]!.startsWith('throw') && _handsFixed(m, text)) continue;
     yield '\n'.allMatches(text.substring(0, m.start)).length + 1;
   }
   // A string handed to the log as the error: it keeps a String whole.
@@ -693,13 +726,26 @@ Iterable<int> _carriedIn(String source) sync* {
 
 /// Words handed over in a variable or a call: an Error (`…Error(`) or a
 /// kept type that takes words ([_takesWords]) built with anything but
-/// fixed words ([_fixedArgument]), and a thrown variable (`throw
+/// fixed words ([_fixedArgument]), the error handed to `completeError` or
+/// `Future.error` (review 141 LOW-6), and a thrown variable (`throw
 /// message;`, `throw (message);`).
 final RegExp _passed = RegExp(
-  r'''(?<![\w.'"$])(?:[A-Z]\w*Error|'''
+  r'''(?<![\w.'"$])(?:(?<error>[A-Z]\w*Error)|'''
   '${(_takesWords.toList()..sort()).join('|')}'
-  r''')\s*\(|\bthrow\s+\(*\s*[a-z_][\w.]*\s*\)*\s*;''',
+  r''')\s*\(|(?<hand>\.\s*completeError|(?<![\w.'"$])'''
+  r'''Future(?:<[^>]*>)?\s*\.\s*error)\s*\('''
+  r'''|\bthrow\s+\(*\s*[a-z_][\w.]*\s*\)*\s*;''',
 );
+
+/// Whether the call [m] of [_passed] is given fixed words: every
+/// argument, or for `completeError` and `Future.error` the error alone
+/// (the stack follows it); an Error's never a caught error by its name.
+bool _handsFixed(RegExpMatch m, String text) {
+  final arguments = _arguments(_argumentsAt(text, m.end));
+  final given = m.namedGroup('hand') != null ? arguments.take(1) : arguments;
+  final caught = m.namedGroup('error') == null;
+  return given.every((a) => _fixedArgument(a, caught: caught));
+}
 
 /// The kept types whose words come from what they are built with: one
 /// from outside the source (the SDK's, Flutter's), a fault whose cause
