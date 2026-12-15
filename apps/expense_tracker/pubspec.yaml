@@ -56,6 +56,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  # The heap the open book keeps, read by test/perf/heap_gate_test.dart.
+  vm_service: 15.4.0
 
 hooks:
   user_defines:

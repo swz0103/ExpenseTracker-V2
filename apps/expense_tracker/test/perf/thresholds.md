@@ -894,3 +894,37 @@ now: three runs of the gate):
 | --- | --- | --- | --- |
 | `markSeen` | 2,625 ms | 5–7 ms | 500 ms |
 | `autoFixesSeenBody` (the row read and written whole) | 1,430 ms | 110–117 ms | 500 ms |
+
+## What an open book keeps (`heap_gate_test.dart`, WP4-M1, PRF-04)
+
+The heap a book of 100,000 entries adds once open as the app opens it
+(the journal kept and posted, the search's words worked out), read
+through the VM service after a full collection: the same book gives the
+same figure to within a few hundred KB on every run, whatever the host's
+load. It runs only when asked (`MEMORY_GATE=1 flutter test
+--enable-vmservice --tags memory`), as `tooling/run-host-checks.ps1` does
+for the app; `MEMORY_GATE_COUNT=300000` measures another size, printed,
+not gated. The book is written on an isolate of its own first, so what
+the writing made is not counted.
+
+RSS is printed beside it, as information only: the same 300,000-entry
+book opened twice read 587 and 924 MB after opening (PRF-04 probe,
+2026-12-15), as much as a collection has or has not run, and the
+opening's garbage (decoded on workers of the same isolate group) is most
+of it; after a collection the same books read 567 and 715 MB.
+
+| | before (3ed0f03) | after (WP4-M1) | limit |
+|---|---|---|---|
+| book at 100k, KB per 1,000 entries | 516 (50 MB; twice the same) | 377 (36 MB) | 400 |
+| book at 300k, KB per 1,000 entries | 506 (148 MB) | 367 (107 MB) | — |
+| an `Entry` with every field its default | 240 B | 96 B | 96 B |
+| RSS after opening 100k / 300k (information) | 434–503 / 1,158 MB | 460 / 1,073 MB | — |
+
+Measured on the development host (x64 JIT, no compressed pointers;
+arm64 release builds hold references in 4 bytes, so a phone's figures
+are smaller, in the same proportion). What the book keeps after the
+change, by class: `Entry` and its `_More` 98 B on average, the
+search's words per entry (`EntryQueryService._words`, kept per PRF-03),
+the indexes' lists and the entries' ids. The limit is the figure after
+the change with about 6% to spare: an entry back to every field its own
+(516) fails it, and so does the plain entry growing by one field (104 B).

@@ -187,6 +187,8 @@ flowchart LR
 
 **一次讀取怎麼走**：`balanceService.balance(id)` 先查 `QueryCache`；沒有時計算，計算中讀過的 `Reader` 自動回報主題（`entries`、`accounts`）。之後只有這些主題變動才重算；改預算不會讓餘額重算。
 
+**帳本在記憶體裡（WP4-M1，PRF-04）**：打開的帳本整本放在記憶體。每筆 `Entry` 只把多數紀錄都有的欄位（日期、類型、金額、帳戶、分類、備註、轉入帳戶、商家、標籤）放在自己身上，其餘十八個（股票、手續費、退款、分期、群組、標記…）收在旁邊一個 `_More`，只有其中一個有值才建立；欄位照舊由 getter 讀，金額、JSON、比較方式都不變（`entry_layout_test.dart` 以改版前的答案逐批比對）。一般支出從 240 B 降到 96 B；10 萬筆帳本開好後（分錄、搜尋字都算好）GC 後的 heap 從每千筆 516 KB 降到 377 KB（30 萬筆 506 → 367 KB）。由 `test/perf/heap_gate_test.dart` 守住（VM service 讀 GC 後的 heap，結果穩定；RSS 同一本帳兩次能差數百 MB，只列為參考，見 thresholds.md「What an open book keeps」）。
+
 ## 資料格式與升級
 
 - 每列 JSON 帶 `_v`；新欄位一律選填、有預設值。改存法時寫升級函式，開帳時在**一個交易**裡完成，失敗整個還原。
