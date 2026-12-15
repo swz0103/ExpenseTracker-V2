@@ -314,6 +314,15 @@ internal object BackupPlan {
     val V4_READABLE = setOf(3, 4, 5)
 
     /**
+     * The header versions to read, from those ready.json [handed] over:
+     * none (a ready.json of v4 or before) or an empty set (damaged, or
+     * handed over wrong) read as [V4_READABLE]. Read as nothing readable,
+     * every copy just written would be taken for one that does not read
+     * back and deleted, and every old one kept for good (R145-3).
+     */
+    fun readableOf(handed: Set<Int>?): Set<Int> = if (handed.isNullOrEmpty()) V4_READABLE else handed
+
+    /**
      * The lineage a backup's first bytes, [leading], name at the end of its
      * header's backupId (`BookLineage.inId`); null when they name none.
      */

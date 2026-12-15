@@ -36,7 +36,8 @@ final class Outbox {
     this._schedule,
     this._facts,
     DateTime Function()? clock,
-  }) : _clock = clock ?? AppClock.now;
+  }) : assert(_readable.isNotEmpty, 'no version handed over (R145-3)'),
+       _clock = clock ?? AppClock.now;
 
   /// How the backup written tells the revision it holds: handed over as
   /// that, a change kept while it was written is never taken for a copy
