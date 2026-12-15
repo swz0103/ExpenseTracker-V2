@@ -139,6 +139,21 @@ abstract final class Words {
   static const discard = '捨棄';
   static const keepEditing = '繼續編輯';
 
+  /// Every one, as a filter's choice (a period, a list); and one picked by
+  /// hand (review 138 R138-7: each was written in two modules).
+  static const all = '全部';
+  static const custom = '自訂';
+
+  /// A list with nothing in it yet (the app's 紀錄, a loan's payments, an
+  /// account a file names).
+  static const noRecords = '還沒有紀錄';
+
+  /// A file that could not be written out.
+  static const exportFailed = '匯出失敗';
+
+  /// What tries again what failed (opening the book, an upgrade).
+  static const retry = '再試一次';
+
   // Days and months.
   static const today = '今天';
   static const previousMonth = '上個月';
