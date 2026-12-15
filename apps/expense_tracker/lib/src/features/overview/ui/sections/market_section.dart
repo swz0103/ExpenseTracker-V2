@@ -109,37 +109,47 @@ class _MarketSectionState extends State<MarketSection> {
       const SizedBox(height: Space.s2),
       for (final h in held)
         _moveRow(h, largest, anyLoss ? 0.5 : 0, bar: held.length > 1),
-      if (picked != null)
-        Padding(
-          padding: const EdgeInsets.only(top: Space.s2),
-          child: Text.rich(
-            TextSpan(
-              style: mutedSmall,
-              children: [
-                TextSpan(
-                  text: '${holdingLabel(picked)}　',
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                TextSpan(text: '市值 ${ledger.money(picked.value)}　累計 '),
-                TextSpan(
-                  text: ledger.orDots(
-                    '${marketMove(picked.gain)}'
-                    '（${percentOf(picked.gain, picked.cost)}）',
-                  ),
-                  semanticsLabel: ledger.amounts.hidden
-                      ? hiddenSpoken
-                      : '${ledger.spoken(picked.gain, sense: AmountSense.gain)}'
-                            '（${percentOf(picked.gain, picked.cost)}）',
-                  style: TextStyle(color: AppColors.ofMarket(picked.gain)),
-                ),
-              ],
-            ),
-          ),
-        ),
+      if (picked != null) _pickedLine(picked),
     ];
+  }
+
+  /// The line under the rows for the holding picked: its value, and
+  /// what it gained or lost in all.
+  Widget _pickedLine(Holding picked) {
+    final ledger = widget.ledger;
+    final hidden = ledger.amounts.hidden;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s2),
+      child: Text.rich(
+        TextSpan(
+          style: mutedSmall,
+          children: [
+            TextSpan(
+              text: '${holdingLabel(picked)}　',
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextSpan(text: '市值 ${ledger.money(picked.value)}　累計 '),
+            TextSpan(
+              text: ledger.orDots(
+                '${marketMove(picked.gain)}'
+                '（${percentOf(picked.gain, picked.cost)}）',
+              ),
+              semanticsLabel: hidden
+                  ? hiddenSpoken
+                  : '${ledger.spoken(picked.gain, sense: AmountSense.gain)}'
+                        '（${percentOf(picked.gain, picked.cost)}）',
+              // Dots in the gain's colour would tell it (R140-3).
+              style: TextStyle(
+                color: hidden ? AppColors.ink : AppColors.ofMarket(picked.gain),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// One holding as a row of a bar chart: its name, today's move as a bar
@@ -172,9 +182,11 @@ class _MarketSectionState extends State<MarketSection> {
                 style: const TextStyle(fontSize: TextSize.small),
               ),
             ),
-            // A single holding's bar would only ever be full.
+            // A single holding's bar would only ever be full; with the
+            // amounts hidden, its side, colour and length would tell which
+            // way each moved, and by how much against the others (R140-3).
             Expanded(
-              child: bar && quoted
+              child: bar && quoted && !widget.ledger.amounts.hidden
                   ? AxisBar(
                       value: h.change,
                       largest: largest,

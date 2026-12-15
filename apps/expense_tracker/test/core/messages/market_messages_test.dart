@@ -38,7 +38,7 @@ void main() {
     expect(marketDayMove(800, 100000), '當日漲 0.8%');
     expect(marketDayMove(-800, 100000), '當日跌 0.8%');
     expect(marketDayMove(0, 100000), '當日 0.0%');
-    expect(marketDayMove(-800, 0), '當日跌 0%');
+    expect(marketDayMove(-800, 0), '當日跌 0.0%');
   });
 
   // R136-4: with amounts hidden the line gives no direction.
