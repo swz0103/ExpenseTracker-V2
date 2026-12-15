@@ -89,12 +89,22 @@ class StartSteps extends StatelessWidget {
     return first == null || ledger.today.difference(first) < newFor;
   }
 
-  /// Every account of money held still starts at 0: no balance was set
-  /// (帳戶 sets what an account starts at). Entries recorded do not set
-  /// one; the step once went with the first of them (R136-5).
-  static bool balancesDue(Ledger ledger) => ledger.accounts.open
-      .where((a) => !a.kind.isDebt && a.kind != AccountKind.receivable)
-      .every((a) => a.opening == 0);
+  /// No account of money held has had its balance set: each still
+  /// starts at 0, and none has a 對帳調整. 帳戶 sets what an account
+  /// starts at while it has no records, and past them writes a 對帳調整
+  /// dated today instead (D130), so either is a balance set (R140-2).
+  /// Entries recorded do not set one; the step once went with the first
+  /// of them (R136-5).
+  static bool balancesDue(Ledger ledger) {
+    final held = ledger.accounts.open.where(
+      (a) => !a.kind.isDebt && a.kind != AccountKind.receivable,
+    );
+    return held.every(
+      (a) =>
+          a.opening == 0 &&
+          !ledger.entries.ofAccount(a.id).any((e) => e.isReconciliation),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
