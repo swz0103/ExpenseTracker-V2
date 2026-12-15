@@ -19,6 +19,7 @@ void main() {
   late List<bool> scheduled;
   var revision = 1;
   var written = 0;
+  var reads = 0;
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('outbox-');
@@ -26,6 +27,7 @@ void main() {
     scheduled = [];
     revision = 1;
     written = 0;
+    reads = 0;
   });
   tearDown(() => directory.deleteSync(recursive: true));
 
@@ -36,12 +38,16 @@ void main() {
   Outbox outbox({String ledger = 'ledger-one', List<int>? readable}) => Outbox(
     directory,
     preferences,
-    write: (folder, {withPhotos = true}) async {
-      folder.createSync(recursive: true);
-      written++;
-      return File('${folder.path}/記帳本-$written.etbk')..writeAsStringSync(
-        'backup $revision${withPhotos ? ' with photos' : ''}',
-      );
+    write: (places) async {
+      reads++;
+      return [
+        for (final (:folder, :withPhotos) in places)
+          (File('${folder.path}/記帳本-${++written}.etbk')
+              ..parent.createSync(recursive: true))
+            ..writeAsStringSync(
+              'backup $revision${withPhotos ? ' with photos' : ''}',
+            ),
+      ];
     },
     revision: () => revision,
     ledger: ledger,
@@ -143,12 +149,14 @@ void main() {
     final box = Outbox(
       directory,
       preferences,
-      write: (folder, {withPhotos = true}) async {
-        folder.createSync(recursive: true);
+      write: (places) async {
+        final folder = places.single.folder..createSync(recursive: true);
         // An edit kept between asking the revision and writing.
         revision++;
-        return File('${folder.path}/記帳本-$revision.etbk')
-          ..writeAsStringSync('backup $revision');
+        return [
+          File('${folder.path}/記帳本-$revision.etbk')
+            ..writeAsStringSync('backup $revision'),
+        ];
       },
       revision: () => revision,
       ledger: 'ledger-one',
@@ -329,6 +337,8 @@ void main() {
     expect(phone.readAsStringSync(), 'backup 1 with photos');
     expect(json['drivePhotos'], isFalse);
     expect(backups(), hasLength(2));
+    // Both from one read of the book (review 144 R144-2).
+    expect(reads, 1);
 
     revision = 2;
     preferences.update(drivePhotos: true);

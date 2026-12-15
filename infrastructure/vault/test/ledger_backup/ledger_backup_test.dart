@@ -452,11 +452,20 @@ void main() {
     // The backup is settled before it is handed back to be renamed.
     final source = File('lib/src/ledger_backup/ledger_backup.dart')
         .readAsStringSync();
-    final writing = source.substring(
-      source.indexOf('static Future<void> _writeFrames('),
-      source.indexOf('static Future<void> settle('),
+    final settling = source.substring(
+      source.indexOf('  Future<void> settled() async {'),
+      source.indexOf('/// Reads length-prefixed frames'),
     );
-    expect(writing, contains('    await settle(written);\n  }\n'));
+    expect(settling, contains('    await LedgerBackup.settle(written);\n'));
+    // Every file written is settled before the headers are handed back.
+    final writing = source.substring(
+      source.indexOf(' _framesOf({'),
+      source.indexOf('static Future<int> _sealRows('),
+    );
+    expect(
+      writing,
+      contains('      await sealer.settled();\n    }\n    return headers;'),
+    );
   });
 }
 
