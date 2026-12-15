@@ -1020,19 +1020,32 @@ sampled every 5 ms on an isolate of their own, less the figure before
 `many_entries_book.dart`, the same book `heap_gate_test` opens, written
 on an isolate of its own first. The backup runs first, because the
 opening's garbage would lift the RSS the backup starts from and hide
-its peak. The gate is opt-in and run by its file alone, like
+its peak. The gate runs only when asked and by its file alone, like
 `heap_gate_test`: `MEMORY_GATE=1 flutter test --enable-vmservice
-test/perf/memory_peak_gate_test.dart`. The host checks run only the
-heap gate; this one is run by hand when a change touches how the book
-is read. `MEMORY_GATE_COUNT=300000`
+test/perf/memory_peak_gate_test.dart`. `tooling/run-host-checks.ps1`
+asks for it for the app, and so CI's `flutter-host` job runs it (review
+149 R149-3): right after the heap gate, in a `flutter test` run of its
+own, so neither gate's book or garbage is in the other's figures. Its
+PEAK line goes to `build/memory.txt` with the heap gate's HEAP line,
+kept as the `memory` artifact whether it passed or not. It takes about
+70–90 s on the development host (the 300,000-entry book written, then
+measured), the heap gate about 25 s: about two minutes more of the
+job's 40, whose app suite takes 8.5–12. `MEMORY_GATE_COUNT=100000`
 measures another size, printed, not gated.
 
 Before the change, both read the store whole on a worker: every row
 (and, for the opening, every decoded map) was alive at once. After it,
 the backup reads the store a page of 1,000 rows at a time
-(`EncryptedDatabase.readPaged`). Each page is checked against
-`total_changes()` and sealed as it is read: the gzipped chunk for each
-target, then the plain rows are dropped. The opening reads the small
+(`EncryptedDatabase.readPaged`), sealed as it is read: the gzipped
+chunk for each target, then the plain rows are dropped. The store is
+never held meanwhile (review 149 R149-1): a record changed or dropped
+while the backup reads is kept aside, as it was, in a table of the
+connection's own in memory, and read so; at most 2,000 of them
+(`pagedReadAside`) before the attempt is made again, except on the
+last attempt. What a backup takes therefore grows with what is written
+while it runs, never with the book; the gate writes nothing meanwhile. With this (2026-12-15, two runs) the 300,000-entry
+backup read +17 and +48 MB heap, +8 and +32 MB RSS, and the opening
++372 and +457 MB heap, +455 and +481 MB RSS: all under their limits. The opening reads the small
 shelves whole and the entries a page at a time (`ApartStore.pagedOn`).
 The helper's tail of a split opening is read by the helper itself
 through the same connection (`ApartStore.beside`), so its rows are not
