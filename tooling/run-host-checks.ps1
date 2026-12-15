@@ -46,7 +46,8 @@ $checks = @(
     @{ Path = 'infrastructure/storage'; Dirs = @('lib', 'bin', 'test'); Workers = @('bin/crash_worker.dart'); Coverage = $true },
     @{ Path = 'infrastructure/vault'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'infrastructure/market'; Dirs = @('lib', 'test'); Coverage = $true },
-    @{ Path = 'apps/expense_tracker'; Dirs = @('lib', 'test'); Flutter = $true }
+    # Memory: the heap gate (test/perf/heap_gate_test.dart), on its own.
+    @{ Path = 'apps/expense_tracker'; Dirs = @('lib', 'test'); Flutter = $true; Memory = $true }
 )
 
 if ($Package.Count -eq 0) { throw 'Select at least one package, or all.' }
@@ -141,6 +142,17 @@ foreach ($check in $selected) {
             }
             if (@($timingOutput | Where-Object { $_ -match 'INCONCLUSIVE' }).Count -gt 0) {
                 $inconclusive += $check.Path
+            }
+        }
+        if ($check.ContainsKey('Memory')) {
+            # The heap a large book keeps once open (WP4-M1): read through
+            # the VM service, which only this run turns on; asked for by
+            # MEMORY_GATE, without which the gate is skipped.
+            $env:MEMORY_GATE = '1'
+            try {
+                Invoke-CheckCommand $driver @('test', '--reporter', 'expanded', '--enable-vmservice', '--tags', 'memory', '--concurrency=1')
+            } finally {
+                Remove-Item Env:MEMORY_GATE
             }
         }
     } finally {
