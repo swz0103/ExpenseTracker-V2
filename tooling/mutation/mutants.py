@@ -622,7 +622,7 @@ KQ = 'packages/kernel/lib/model/quantity.dart'
 KB = 'packages/kernel/lib/read/book_reader.dart'
 M('kernel',KJ,'if (value != 0) throw _Abort(Unbalanced(row.id, key, value));','if (value > 0) throw _Abort(Unbalanced(row.id, key, value));')  # 01 unbalanced either way
 M('kernel',KJ,'if ((was ^ sum) & (line.amount ^ sum) < 0) {','if ((was ^ sum) & (line.amount ^ sum) > 0) {')  # 02 a sum past 64 bits
-M('kernel',KJ,'if (from == null || comparePositions(p, from!) < 0) from = p;','if (from == null || comparePositions(p, from!) > 0) from = p;')  # 03 the earliest place a batch touches
+M('kernel',KJ,'if (was == null || comparePositions(place, was) < 0) {','if (was == null || comparePositions(place, was) > 0) {')  # 03 the earliest place each stream is touched
 M('kernel',KJ,'return byPlace != 0 ? byPlace : a.id.value.compareTo(b.id.value);','return byPlace != 0 ? byPlace : 0;')  # 04 same place: by id
 M('kernel',KD,'? a.date.ymd.compareTo(b.date.ymd)\n    : a.seq.compareTo(b.seq);','? a.date.ymd.compareTo(b.date.ymd)\n    : b.seq.compareTo(a.seq);')  # 05 the order kept within a day
 M('kernel',KQ,'bool keepable(BigInt quantity) => quantity.abs() <= maxQuantity;','bool keepable(BigInt quantity) => quantity.abs() < maxQuantity;')  # 06 the most a quantity holds

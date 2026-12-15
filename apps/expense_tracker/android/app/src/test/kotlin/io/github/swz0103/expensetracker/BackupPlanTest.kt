@@ -313,6 +313,18 @@ class BackupPlanTest {
     }
 
     @Test
+    fun noVersionHandedOverReadsAsV4NeverAsNone() {
+        // R145-3: an empty `readable` (damaged, or handed over wrong) read
+        // as is took every backup for unreadable: the copy just written
+        // deleted, the old ones kept for good.
+        val five = leading("{\"format\":\"ExpenseTracker-backup\",\"version\":5,\"backupId\":\"a~k1\",\"revision\":7}")
+        assertEquals(BackupPlan.V4_READABLE, BackupPlan.readableOf(emptySet()))
+        assertEquals(BackupPlan.V4_READABLE, BackupPlan.readableOf(null))
+        assertEquals(setOf(3, 4, 5, 6), BackupPlan.readableOf(setOf(3, 4, 5, 6)))
+        assertEquals(7 to "k1", BackupPlan.markIn(five, BackupPlan.readableOf(emptySet())))
+    }
+
+    @Test
     fun theLineageIsReadFromTheEndOfABackupsId() {
         // WP4-B3: as BookLineage.inId; one quoted in the keyring is not the header's.
         assertEquals("3k9z", BackupPlan.lineageIn(leading("{\"backupId\":\"0190-ab~3k9z\",\"revision\":1}")))
