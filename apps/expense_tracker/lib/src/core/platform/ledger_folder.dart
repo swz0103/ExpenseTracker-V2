@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:vault/backup_security.dart' show Keyring;
 import 'package:vault/ledger_backup.dart';
 
 import '../diagnostics/error_log.dart';
@@ -16,6 +17,18 @@ final class LedgerFolder {
 
   /// Where the ledger's files are kept.
   final Directory directory;
+
+  /// The keyring kept in [file] (`LedgerVault.keyringFile`), to say what
+  /// the lock screen offers; null when it cannot be read.
+  static Keyring? keyringIn(File file) {
+    try {
+      return Keyring.parse(file.readAsStringSync());
+    } on Object catch (error, stack) {
+      // Read again by the unlock, which says what is wrong.
+      ErrorLog.instance.record(ErrorSteps.keyringRead, error, stack);
+      return null;
+    }
+  }
 
   /// Kept once this ledger's recovery code has been shown, so a backup
   /// leaving the phone does not make a new one (encrypted_backup_manager.dart).
