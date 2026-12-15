@@ -323,12 +323,23 @@ jobs:
       - uses: ./.github/actions/sqlite3-prebuilt
       - name: Build the App Bundle
         working-directory: apps/expense_tracker
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
+          # The same build number in the app as in Android's versionCode,
+          # as the sideload APK has it: 設定 › 關於 shows it, and the
+          # journal's check is skipped only within one build (review 142
+          # LOW-3).
+          build=$((BUILD_BASE + GITHUB_RUN_NUMBER))
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
           flutter build appbundle --release --flavor play \
             -PallowDebugSignedRelease=true \
-            --build-number=$((BUILD_BASE + GITHUB_RUN_NUMBER)) \
+            --build-number="$build" \
+            --dart-define=APP_VERSION="$version" \
+            --dart-define=APP_BUILD="$build" \
+            --dart-define=APP_COMMIT="${SOURCE_SHA:0:7}" \
             --target-platform android-arm64
       - name: The play flavor cannot update itself
         # No aapt2 on a bundle: the merged manifest Gradle made (text) and

@@ -108,18 +108,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
         debugShowCheckedModeBanner: false,
         // Every word the framework shows is Traditional Chinese, as the
         // app's own are.
-        locale: const Locale.fromSubtags(
-          languageCode: 'zh',
-          scriptCode: 'Hant',
-          countryCode: 'TW',
-        ),
-        supportedLocales: const [
-          Locale.fromSubtags(
-            languageCode: 'zh',
-            scriptCode: 'Hant',
-            countryCode: 'TW',
-          ),
-        ],
+        locale: appLocale,
+        supportedLocales: const [appLocale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: appTheme(),
         // No scroll bar (on the web one would cover the amounts), and a

@@ -334,21 +334,23 @@ final class SqlPostingStore implements PostingStore {
     return account;
   }
 
-  /// The number kept in meta under [key]; null when none is.
-  int? _meta(String key) =>
-      switch (_sql('SELECT value FROM meta WHERE key = ?').select([key])) {
-        final rows when rows.isNotEmpty => rows.single['value'] as int,
-        _ => null,
-      };
+  /// The numbers kept in meta under [keys], by key, read at once: a key
+  /// with none kept is not in it.
+  Map<String, int> _metas(List<String> keys) => {
+    for (final row in _sql(
+      'SELECT key, value FROM meta WHERE key IN '
+      '(${List.filled(keys.length, '?').join(', ')})',
+    ).select(keys))
+      row['key'] as String: row['value'] as int,
+  };
 
   @override
   JournalMark? get mark {
-    final read = _meta;
-    final rules = read(_rulesKey);
-    final revision = read(_revisionKey);
-    return rules == null || revision == null
-        ? null
-        : (rules: rules, revision: revision);
+    final read = _metas(const [_rulesKey, _revisionKey]);
+    return switch ((read[_rulesKey], read[_revisionKey])) {
+      (final rules?, final revision?) => (rules: rules, revision: revision),
+      _ => null,
+    };
   }
 
   @override
@@ -367,7 +369,8 @@ final class SqlPostingStore implements PostingStore {
   @override
   JournalCheck? get checked {
     final (:rules, :revision, :build, :day) = _checkedKeys;
-    return switch ((_meta(rules), _meta(revision), _meta(build), _meta(day))) {
+    final read = _metas(_checkedList);
+    return switch ((read[rules], read[revision], read[build], read[day])) {
       (final r?, final v?, final b?, final d?) => (
         rules: r,
         revision: v,

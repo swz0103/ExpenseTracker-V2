@@ -61,6 +61,9 @@ final class _StubBackupManager implements BackupManager {
   Future<({int count, int bytes})?> ownBackups() async => null;
 
   @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
+
+  @override
   bool get hasPassword => password.isNotEmpty;
 
   @override

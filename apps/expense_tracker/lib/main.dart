@@ -58,8 +58,7 @@ Future<void> main() async {
     // app does not reset (review 134 #1).
     AppUptime.use(androidUptime);
   }
-  TrashUptime.refresh = AppUptime.read;
-  TrashUptime.now = AppUptime.told;
+  TrashUptime.phone = const _AppUptime();
   await _start();
 }
 
@@ -142,4 +141,16 @@ Future<void> _clearLeftovers(Directory directory) async {
     ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
   }
   await clearHalfWritten(directory);
+}
+
+/// The phone's uptime ([AppUptime]) as the trash reads it: one hook
+/// (review 142), read again as a book opens.
+final class _AppUptime implements PhoneUptime {
+  const _AppUptime();
+
+  @override
+  Future<void> refresh() => AppUptime.read();
+
+  @override
+  ({String boot, Duration up, bool told}) now() => AppUptime.told();
 }

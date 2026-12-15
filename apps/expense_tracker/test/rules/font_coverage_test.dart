@@ -79,8 +79,9 @@ bool _chinese(int rune) =>
 
 void main() {
   // The fonts are subsets (tool/subset_fonts.py, PRF-09): Big5's first
-  // level and every character of the app's code. A rare character typed
-  // in a note is drawn by the phone's own CJK font.
+  // level, the most used of its second (tool/subset_extra_chars.txt,
+  // review 142 MED-1) and every character of the app's code. A rarer
+  // character typed in a note is drawn by the phone's own Chinese font.
   Map<String, Set<int>> weights() => {
     for (final weight in ['Regular', 'Bold'])
       weight: _coverage(File('fonts/NotoSansTC-$weight.ttf').readAsBytesSync()),
@@ -109,5 +110,24 @@ void main() {
     );
     // Big5's first level: 5,401 常用字 (tool/subset_fonts.py).
     expect(ideographs.length, greaterThanOrEqualTo(5401));
+  });
+
+  test('review 142 MED-1: the most used of Big5\'s second level are drawn, '
+      'names of people and shops and food among them', () {
+    final listed = {
+      for (final line in File('tool/subset_extra_chars.txt').readAsLinesSync())
+        if (!line.startsWith('#')) ...line.runes,
+    };
+    expect(listed.length, greaterThanOrEqualTo(1000));
+    for (final MapEntry(key: weight, value: covered) in weights().entries) {
+      expect(listed.difference(covered), isEmpty, reason: weight);
+      for (final c in '瑋鑫翊鈺婕旻蓁燁煒粿粄焗鱈蔘夯'.runes) {
+        expect(
+          covered,
+          contains(c),
+          reason: '$weight ${String.fromCharCode(c)}',
+        );
+      }
+    }
   });
 }

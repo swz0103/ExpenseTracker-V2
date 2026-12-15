@@ -1,0 +1,34 @@
+# The ideographs of Big5's second level (次常用字) most used in text
+# written in Taiwan, kept in the app's Noto Sans TC beside the first
+# level (tool/subset_fonts.py; review 142 MED-1): the first 1,000 of the
+# second level by frequency in Huang and Tsai's Big5 count of Usenet
+# text (Chih-Hao Tsai, "Frequency and Stroke Counts of Chinese
+# Characters", technology.chtsai.org/charfreq), most often names of
+# people and shops (瑋 鑫 翊 鈺 婕) and food (粿 粄 焗 鱈); then, under
+# "extra", characters of names and food the count ranks lower or Big5
+# lacks (伃, 堃, 喆, 峯 are outside Big5). 焿 (肉焿) is in neither Big5
+# nor Noto Sans TC: the phone's font draws it. Only the characters are
+# kept here, not the count. Lines starting with # are notes.
+
+啥喵丌呦噁祂叡飆体斌瑋詗涂掰嘸胏鵰佮荳迋鑫闇鈺庄囡瑄饋筱琮茍糗郤茜佫菇旻蟄鎧胺煚璇霈昶屌淼偈憨恁煒摳
+珈酹舖堇憋枷硨蒹笈騏葔艸墉瘖殭傌欒佼埸嗈抴粘眛机琇閹釷葳踅佢踮罣褔洒碴翊璁滸燿吽尪靚仝暐鸝椏搧竑嗔蜍
+葾謾垚崚旄紓劭喈雱跩隼箍掐蓁欸媄睭万鬩烜銃衿梖烷賏卍贔驂潢捅垛町鯰厘哞潞琬峘鏞忡逑鱈邰攢碇冇傜咁搥蔫
+鈦唄嗩浣鉦踼驤洄嗖煇芮鼐狒儺妲伎愫裱鐽玠噠齁悱旳緋歛躄蒨謔薏逄巿嗙烸毘覷浯燊徛脕鯤啐瀅埵獃燁夯酯摃葯
+鄺繾萏詒鷸芎嗝菡眈謅埕甯綣槙薈菈樕豨瀧鷲怦昴嵋詡甡痧璉衲彧栱忑忐嬿炘鰣癈驊淂姝堐据椿蜒嶙蝟猝啵爿峋涘
+潁獠坻暾鮀舴袓鈃澍沚珣蛢褉伝芩膫璐鑞挓唰蕤晡豊倜焢珂摀佶挹菀獼洐酮蹛坵矬蔻恚菫雎哆苳踽謳沝氰呣幄睇臊
+尻捀羡銂轆啷蠋兀夆淩蝎忉芊矕揶鄔靳蔘蹧湠謢贀宕苹詘嗄粼硐圜岍坳葄熏拺昝桎頇愔揄壼趐墬稹沓砉罡褟屄迵欉
+脛筌礡柜柰崽筊蓼蝣晟椆昃撂鬟婬婓瘐鴝囍玎堀掔滮熇虌畀葚鶩宓倬綩誏軂嗲鰲忒忻萩凊紘卬芴蕎鴞唅栲毐埼梏琱
+豋擤齰囥玹桹詄鋃偆搵漉粿儆槤紈皕蜉鴇湳鍶懟璠憭懌蕁鎯纇衊焗瞅熠嚓黧戇鮆囓戽渟秝蕘奲扺珗焂瑀萹踉圴侄俵
+凈哧頎嶠顢灝种惙黽瑮闥咭畬綪蹓汔佘媞揕榚鄢翦鵒荇喢寑酢殞踰醛鱧欷豝酚痾皙慳攷咈肏摽醚旡峈洍焯殛裾撽橞
+嬲乜偀廌嫭柪纍昉珩茪茯淖屣慬犘蹌亍柎柺盻衾晢喑喏噉鋏璗鍘阯岬庛荎嗐瑗忤舺袪碥砒掂跏煢艄葑壆遶錩瞴螯鯁
+瓃蠑彳扡厎柘悀砪掇嗒媺粲懨蹔蹭麤掤笳脢蛂戭蟘孥殂苠党凄剮豜憍囔卌惼晹裎瑧儰撜汜岦衪郅旂茼雃犍竫摶榖儌
+獒闍騄糬鬘怙琣腊痹樨濋洁庳馗絣傱畹潀斲貘咂坨掞摠盦鋹鴟顴峗挴窆琚竤跫撘獪鱒扦哖悒揃稗触璊閰鍺瞱蹇蹩鵟
+饌怜邯苻雰祼艉餬燹櫸芃妺怢怍芫苤痒螈鍇櫪网孢喎琡嶂噌澔諴橿襁鞥卲氡迣凎揠琰綃裐鉞鶻矘粄荖埥堎蛁媜菾軫
+瑢踊勱謮讎轤灠炅俛婕屙庹掅琲遄嫚摰憸擗魽峓殄琁荺逋棓棱閞噘熵蓳鴗篳訄捋蛘暋駖諡薾鶚鰡忮冼囹芵虯咾衁浼
+茬眭椄琤搐絻裞綷窳醍闃隬灕躝芡剉嵎嫄溟鞞醯鐐攥纛奼柸枵洘圇祤菘嫋煲煐睒蒔嘳鄲薙鍠鶡扙妗沏玓坯苺栴烔蚋
+凐畯詎嫈廕漼璆諅澪曛顗鶇鶖讌灩优冱泫呲怹苾苡砢祜茩痟痼誒諢擣闓韙蠓臠豸芼倢砵悾捵珽蚼傒棑硞寘楂稙暪懃
+謖嚙櫫蘶氶俇姽彘萁亄葥潳魠獞磲鴽鐿鶼吨柀枳秏淯狺婐掮莪堸渼楙篫諤懮艟龕巟氘阨俓茦娸痐紺焱猢廋椳赨靸僯
+熞瘜蝮歕鵂嚝騅譠鷈驒鷿呅俅挎挳唪淍珺笘訧揂蛺蕓魈懰禰翾舋囗忯佸呤挀柷炷盷荂郜眥摡搕腩撗諗嬛骿旛襌齀鐙
+鰈鱆鷦魙佷侗怞矸珅尃涗迾偑啍挻捰搰楜溏睕羥葀趒慓蜚嬅禛醐璫隰蘄罍氻杇汱呴姵峇旆祛茷唵砦笥婽徥鈜歆瑒漭
+# extra
+伃堃喆峯蟳炆
