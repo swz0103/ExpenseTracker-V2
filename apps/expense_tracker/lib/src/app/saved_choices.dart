@@ -117,6 +117,8 @@ final class SavedChoices {
             .then<Object>(
               (again) => again,
               onError: (Object error, StackTrace stack) =>
+                  // Exception to error data: the part's own error, held
+                  // as it came until it is noted, nothing put into it.
                   AsyncError(error, stack),
             ),
     ].wait;
