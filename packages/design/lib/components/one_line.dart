@@ -270,7 +270,7 @@ class OneLine extends StatelessWidget {
     this.style,
     this.textAlign,
     this.alignment = AlignmentDirectional.centerStart,
-    this.least = 0.75,
+    this.least = FigureScale.beside,
     this.semanticsLabel,
   });
 
@@ -359,7 +359,7 @@ class _RenderFit extends RenderProxyBox {
   /// The least a figure or a date is scaled to keep it on one line: as
   /// the layout checks of the app hold every screen to
   /// (test/support/layout_checks.dart).
-  static const _floor = 0.6;
+  static const _floor = FigureScale.least;
 
   Alignment _alignment;
   set alignment(Alignment value) {

@@ -22,6 +22,12 @@ void main() {
   // since R140-3: 投資行情 draws no bars then, as they told the moves.
   const most = {'nothing': 0, 'a budget': 78, 'an entry': 874, 'amounts': 850};
 
+  // The app's own fonts, as on a phone: 總覽's cards of figures choose
+  // their layout by how wide the figures are (`FigureFit`, at every text
+  // size since review 140), and the test font's square glyphs would make
+  // the demo's 14,481 too wide for its card, a layout no phone shows.
+  setUpAll(loadFonts);
+
   testWidgets('a change builds no more of 總覽 than it did', (tester) async {
     final ledger = demoLedger();
     await show(tester, 360, 1, height: 800, book: ledger);

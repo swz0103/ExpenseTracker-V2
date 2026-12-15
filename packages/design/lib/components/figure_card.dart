@@ -488,8 +488,9 @@ class FormGroup extends StatelessWidget {
 /// if even then the figure would be shrunk below six tenths, what the
 /// layout checks call too small to read, it is set a size smaller
 /// ([TextSize.big]): the hero's 66 dp at 150% are wider than a small
-/// phone at six tenths (review 132). Measured each time it is built: it
-/// stands in an editor, not on a page that a save builds again.
+/// phone at six tenths (review 132). Measured with [wordsWidth], which
+/// keeps each width: built again with the same amount, it measures
+/// nothing (review 140).
 class AmountFigure extends StatelessWidget {
   const AmountFigure({
     super.key,
@@ -503,10 +504,10 @@ class AmountFigure extends StatelessWidget {
   final Color? color;
 
   /// How far the unit and figure shrink side by side, as [OneLine].
-  static const _beside = 0.75;
+  static const _beside = FigureScale.beside;
 
   /// Six tenths: what the layout checks call too small to read.
-  static const _least = 0.6;
+  static const _least = FigureScale.least;
 
   static const _unitStyle = TextStyle(
     fontSize: TextSize.heading,

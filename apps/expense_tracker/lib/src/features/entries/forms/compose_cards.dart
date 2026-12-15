@@ -26,10 +26,8 @@ import '../../../core/widgets/shown_amounts.dart';
 ///
 /// Unlike [OneLine], it measures at the standard sizes too: to choose
 /// between the bar and a row each, each part's figure is laid out once
-/// ([wordsWidth]) on every build, as a [FigureFit] of cards does. It
-/// stands only in 記一筆's split, of two to five parts, which a save on
-/// 紀錄 does not build (test/perf/save_frame_gate_test.dart), so the cost
-/// is a handful of short words a build; not cached (review 132, LOW-2).
+/// ([wordsWidth]), as a [FigureFit] of cards does, and kept there: a
+/// build with the same figures measures nothing (review 140, R140-7).
 class AllocationBar extends StatelessWidget {
   const AllocationBar({super.key, required this.parts, required this.onTap});
 
@@ -94,7 +92,7 @@ class AllocationBar extends StatelessWidget {
   );
 
   /// How far a part's figure may shrink in the bar ([OneLine]'s own).
-  static const _least = 0.75;
+  static const _least = FigureScale.beside;
 
   /// How wide each part of [amounts] is in [room]: as its share, but
   /// never narrower than a finger ([Space.target]), the others giving up
