@@ -47,6 +47,20 @@ void main() {
     );
   });
 
+  test('R145-6: a lot of cost or units below zero is a mistake of the '
+      'caller, caught where it is made (rounded half away from zero, it '
+      'would round otherwise than before)', () {
+    expect(
+      () => reratioLots(
+        [LotPosition(shares(1), BigInt.from(-7))],
+        newShares: 2,
+        oldShares: 1,
+        currency: twd,
+      ),
+      throwsA(isA<AssertionError>()),
+    );
+  });
+
   test('a stock dividend grows each lot and keeps its cost', () {
     final after = reratioLots(
       [lot(1000, 500000), lot(1000, 600000)],

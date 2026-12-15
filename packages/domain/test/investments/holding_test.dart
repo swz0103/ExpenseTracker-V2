@@ -55,4 +55,15 @@ void main() {
     expect(Lot(day, 1, 1).isOpening, isFalse);
     expect(Lot(Lot.opening, 1, 1).isOpening, isTrue);
   });
+
+  test('R145-6: a lot holds no shares and costs nothing below zero', () {
+    final day = DateTime.utc(2026, 1, 5);
+    expect(() => Lot(day, 1, -1), throwsA(isA<AssertionError>()));
+    expect(() => Lot(day, -1, 1), throwsA(isA<AssertionError>()));
+    expect(
+      () => Lot.units(day, BigInt.from(-1), 0),
+      throwsA(isA<AssertionError>()),
+    );
+    expect(Lot(day, 0, 0).shares, 0);
+  });
 }
