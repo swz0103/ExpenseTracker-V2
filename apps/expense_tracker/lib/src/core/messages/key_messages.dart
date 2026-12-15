@@ -68,6 +68,10 @@ abstract final class KeyWords {
       '完成後會列出這支手機與雲端硬碟上的舊備份，確認後可刪除；其他地方的請自行刪除。生物辨識解鎖與備份密碼需要重新設定。';
   static const resetDone = '金鑰已重設。舊的救援碼不再適用，請抄下新的';
 
+  /// Under the lock cover while a lock waits for a reset of the keys:
+  /// the ledger stays open until the reset is done (review 141 LOW-4).
+  static const resettingKeys = '正在重設金鑰，完成後才會鎖上';
+
   /// A reset of the keys failed while the ledger locked during it: told
   /// at the next unlock, the screen that asked being gone.
   static const resetUndone =
