@@ -17,8 +17,8 @@ import '../support/layout.dart';
 /// A part of the ledger handed on as a `Listenable` of its own (a
 /// `ReminderBook`, a `WidgetBook`, followed with `book.addListener`) is
 /// judged where it is made: `reminderBookOf` gives it
-/// `ledger.watch(reminderTopics)`, `widgetBookOf` (overview.dart, in
-/// [_allowed]) the whole ledger.
+/// `ledger.watch(reminderTopics)`, `widgetBookOf`
+/// `ledger.watch(widgetTopics)` (review 138 R138-6).
 void main() {
   test('the scanner finds each way of following the whole ledger', () {
     expect(wholeLedger('      listenable: ledger,'), [1]);
@@ -156,9 +156,6 @@ const _allowed = {
   'lib/src/app/lifecycle_services.dart':
       'The market feed: asks for the prices of what is held after any '
       'change, and does nothing when the holdings are the same.',
-  'lib/src/features/overview/ui/overview.dart':
-      'The home-screen widget (widgetBookOf): written again a moment '
-      'after any change, as one file of sums from several topics.',
 };
 
 /// The ledger itself as a value: `ledger`, `_ledger`, `widget.ledger`,
