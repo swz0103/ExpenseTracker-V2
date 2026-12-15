@@ -578,6 +578,14 @@ An entry written long ago also moves every later one along the list, a
 copy that grows with the book: 1.5–2.7 ms at 100k on the host (`BENCH=1`
 prints it), not gated.
 
+Since review 148 (WP6-A) the month index is no longer sorted: each entry
+goes into a bucket by its day as written, and a month is read out from
+its last day to its first, each day backwards, the same order as the sort
+gave (`month_buckets_test` holds it to the old sort on random books). Its
+date is read once, not about twenty times. Afresh is 151–189 ms against
+259–287 ms before, the same host in the same run (load 5–7, 2026-12-15);
+the reads are gated by count in `entry_reads_gate_test.dart` (below).
+
 `records_page_gate_test.dart` opens 紀錄 at 360 dp on the demo book and on
 it with 100,000 entries more over three years (about 2,800 a month, as
 the page bench of review 10), and compares the widgets built again on
@@ -974,3 +982,14 @@ entries with a rarely set field (the book's instalment purchases, about
 1%). Both classes are matched by name and by `package:ledger_entries`.
 With the book made valid (review 147) it reads 380 KB per 1,000 entries
 (2026-12-15).
+
+## Review 148: entry reads per action (`entry_reads_gate_test.dart`)
+
+Not a timing gate: each read of an entry's date or amount is counted
+(`EntryReads`, only while asserts run), the same on every machine. The
+book is the demo book with 100,000 entries more over three years (100,448
+in all), as review 148's probe had it.
+
+| action | before | after | limit |
+|---|---|---|---|
+| the first 總覽 of a book just put together (WP6-A: the month index by day, the first day read from it) | 2,116,562 (21.07 an entry) | 104,981 (1.05 an entry) | 1.2 an entry |
