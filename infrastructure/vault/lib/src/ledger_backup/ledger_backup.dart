@@ -182,15 +182,7 @@ abstract final class LedgerBackup {
   static const chunkBytes = 8 * 1024 * 1024;
   static final _cipher = AesGcm.with256bits();
 
-  /// Writes a backup of [store] to [file]. The records are read in one
-  /// read of the store, so the backup is one consistent state.
-  ///
-  /// Reading every record, then hashing, compressing and sealing them and
-  /// the photos, is seconds of work for a large book: all of it runs on a
-  /// worker isolate ([EncryptedDatabase.readApart]), so the screen keeps
-  /// moving and the records never come back to the caller's isolate
-  /// (D41). The store is busy only while the records are read; a write
-  /// asked for meanwhile waits for [EncryptedDatabase.idle].
+  /// Writes a backup of [store] to [file]: [writeAll] with one target.
   static Future<BackupHeader> write({
     required EncryptedDatabase store,
     required UnlockedKeyring keys,
@@ -201,156 +193,161 @@ abstract final class LedgerBackup {
     Map<String, File> files = const {},
     int pieceBytes = pieceBytes,
     int chunkBytes = chunkBytes,
+  }) async => (await writeAll(
+    store: store,
+    keys: keys,
+    targets: [BackupTarget(file: file, backupId: backupId, files: files)],
+    createdAt: createdAt,
+    chunkSize: chunkSize,
+    pieceBytes: pieceBytes,
+    chunkBytes: chunkBytes,
+  )).single;
+
+  /// Writes a backup of [store] to each of [targets] from one read of
+  /// it (review 144 R144-2): the records are read, made into chunks and
+  /// compressed once; each file is sealed under a header of its own
+  /// (its own id, the chunks bound to it), and carries its own photos.
+  /// The headers, in the order of [targets].
+  ///
+  /// The records are read a page at a time, each page made into chunks,
+  /// compressed, sealed and written before the next is read, so only a
+  /// page of them is alive at once (review 144 R144-3, PRF-05), all of
+  /// it on a worker isolate ([EncryptedDatabase.readPaged]): the screen
+  /// keeps moving and the records never come back to the caller's
+  /// isolate (D41). The store is not held meanwhile: a save goes in at
+  /// once, and the backup, which must be one state of the book, is
+  /// written again from the start (the last time with the store held
+  /// while it reads). The format is the one this version always wrote:
+  /// the header first, its count of records the book's as the read
+  /// began, and a reader of any version since 5 reads it as before.
+  static Future<List<BackupHeader>> writeAll({
+    required EncryptedDatabase store,
+    required UnlockedKeyring keys,
+    required List<BackupTarget> targets,
+    required DateTime createdAt,
+    int chunkSize = 1000,
+    int pieceBytes = pieceBytes,
+    int chunkBytes = chunkBytes,
   }) async {
     final epoch = keys.currentBackupEpoch;
     // A book made, or kept by a version before lineages, gets one with
-    // its first backup; read as the records are, before anything else
-    // may write (the store is not busy, or the read below throws).
+    // its first backup; read before the records are.
     BookLineage.ensure(store);
     final lineage = BookLineage.of(store);
-    return store.readApart(
+    return store.readPaged(
       _framesOf(
-        path: file.path,
-        backupId: BookLineage.idWith(backupId, lineage),
+        targets: [
+          for (final t in targets)
+            (
+              path: t.file.path,
+              backupId: BookLineage.idWith(t.backupId, lineage),
+              files: {
+                for (final MapEntry(key: name, value: source)
+                    in t.files.entries)
+                  name: source.path,
+              },
+            ),
+        ],
         createdAt: createdAt,
         keyring: keys.keyring.exported,
         epoch: epoch,
         keyBytes: List<int>.of(keys.backupKey(epoch)),
         sizes: (count: chunkSize, piece: pieceBytes, text: chunkBytes),
-        files: {
-          for (final MapEntry(key: name, value: source) in files.entries)
-            name: source.path,
-        },
       ),
     );
   }
 
-  /// What the worker does with the records read ([write]): the header,
-  /// then every frame. Built from plain values only (no store, no
-  /// unlocked keys), so the closure sent to the worker carries nothing
-  /// else.
-  static Future<BackupHeader> Function(StoreSnapshot snapshot) _framesOf({
-    required String path,
-    required String backupId,
+  /// What the worker does with the book read ([writeAll]): each header,
+  /// then every frame of each file. Built from plain values only (no
+  /// store, no unlocked keys), so the closure sent to the worker carries
+  /// nothing else. Run again from the start should the book change while
+  /// it is read: each file is written anew.
+  static Future<List<BackupHeader>> Function(PagedSnapshot snapshot) _framesOf({
+    required List<_Target> targets,
     required DateTime createdAt,
     required Keyring keyring,
     required int epoch,
     required List<int> keyBytes,
-    required ({int count, int piece, int text}) sizes,
-    required Map<String, String> files,
+    required _Sizes sizes,
   }) => (snapshot) async {
-    final header = BackupHeader(
-      backupId: backupId,
-      createdAt: createdAt,
-      keyring: keyring,
-      backupEpoch: epoch,
-      revision: snapshot.revision,
-      rows: snapshot.rows.length,
-      book: snapshot.book,
-      layout: snapshot.layout,
-    );
-    final headerBytes = utf8.encode(jsonEncode(header.toJson()));
-    await _writeFrames(
-      path,
-      headerBytes,
-      keyBytes,
-      snapshot.rows,
-      sizes,
-      files,
-    );
-    return header;
+    final headers = [
+      for (final t in targets)
+        BackupHeader(
+          backupId: t.backupId,
+          createdAt: createdAt,
+          keyring: keyring,
+          backupEpoch: epoch,
+          revision: snapshot.revision,
+          rows: snapshot.count,
+          book: snapshot.book,
+          layout: snapshot.layout,
+        ),
+    ];
+    final sealers = [
+      for (final (i, t) in targets.indexed)
+        await _Sealer.open(t, headers[i], SecretKey(keyBytes)),
+    ];
+    try {
+      final rows = await _sealRows(snapshot.pages, sealers, sizes);
+      // Never a backup whose records are not those its header counts.
+      if (rows != snapshot.count) {
+        throw StateError('read other records than the header counts');
+      }
+      for (final sealer in sealers) {
+        await sealer.sealFiles(sizes.piece);
+        await sealer.end(rows);
+      }
+    } finally {
+      for (final sealer in sealers) {
+        await sealer.close();
+      }
+    }
+    for (final sealer in sealers) {
+      await sealer.settled();
+    }
+    return headers;
   };
 
-  static Future<void> _writeFrames(
-    String path,
-    List<int> headerBytes,
-    List<int> keyBytes,
-    List<StoredRow> rows,
-    ({int count, int piece, int text}) sizes,
-    Map<String, String> files,
+  /// Makes [pages] into chunks of at most `sizes.count` records and
+  /// `sizes.text` of their text, each compressed once and sealed into
+  /// every one of [sealers], as each fills: a page is let go as soon as
+  /// it is gone through. How many records there were.
+  static Future<int> _sealRows(
+    Iterable<List<StoredRow>> pages,
+    List<_Sealer> sealers,
+    _Sizes sizes,
   ) async {
-    final key = SecretKey(keyBytes);
-    final digest = (await Sha256().hash(headerBytes)).bytes;
-    final sink = File(path).openWrite();
-    var index = 0;
-    try {
-      sink.add(_magic);
-      _frame(sink, headerBytes);
-      Future<void> seal(Map<String, Object?> chunk) async {
-        index++;
-        final plain = gzip.encode(utf8.encode(jsonEncode(chunk)));
-        final box = await _cipher.encrypt(
-          plain,
-          secretKey: key,
-          aad: _aad(digest, index),
-        );
-        // One typed buffer: a frame of boxed ints would be eight times
-        // its size, and garbage the screen's isolate pays for too.
-        final nonce = box.nonce.length;
-        final sealed = box.cipherText.length;
-        _frame(
-          sink,
-          Uint8List(nonce + sealed + box.mac.bytes.length)
-            ..setAll(0, box.nonce)
-            ..setAll(nonce, box.cipherText)
-            ..setAll(nonce + sealed, box.mac.bytes),
-        );
+    var chunk = <List<String>>[];
+    var text = 0;
+    var rows = 0;
+    Future<void> seal() async {
+      final plain = _compressed({'type': 'rows', 'items': chunk});
+      for (final sealer in sealers) {
+        await sealer.seal(plain);
       }
+      chunk = [];
+      text = 0;
+    }
 
-      // Records: at most sizes.count of them, and sizes.text of their
-      // text, a chunk.
-      var chunk = <List<String>>[];
-      var text = 0;
-      for (final row in rows) {
-        final item = [row.shelf, row.id, row.body];
+    for (final page in pages) {
+      for (final row in page) {
         final size = row.shelf.length + row.id.length + row.body.length;
         if (chunk.isNotEmpty &&
             (chunk.length >= sizes.count || text + size > sizes.text)) {
-          await seal({'type': 'rows', 'items': chunk});
-          chunk = [];
-          text = 0;
+          await seal();
         }
-        chunk.add(item);
+        chunk.add([row.shelf, row.id, row.body]);
         text += size;
+        rows++;
       }
-      if (chunk.isNotEmpty) await seal({'type': 'rows', 'items': chunk});
-      // Each file in pieces, read one piece at a time.
-      for (final MapEntry(key: name, value: source) in files.entries) {
-        final handle = await File(source).open();
-        try {
-          final length = await handle.length();
-          var at = 0;
-          do {
-            final piece = await handle.read(sizes.piece);
-            at += piece.length;
-            await seal({
-              'type': 'file',
-              'name': name,
-              'data': base64Encode(piece),
-              if (at < length) 'more': true,
-            });
-          } while (at < length);
-        } finally {
-          await handle.close();
-        }
-      }
-      await seal({
-        'type': 'end',
-        'chunks': index,
-        'rows': rows.length,
-        if (files.isNotEmpty) 'files': files.length,
-      });
-      await sink.flush();
-    } finally {
-      await sink.close();
     }
-    final written = File(path);
-    if (await written.length() > maxBackupBytes) {
-      await written.delete();
-      throw const BackupException(BackupProblem.tooLarge);
-    }
-    await settle(written);
+    if (chunk.isNotEmpty) await seal();
+    return rows;
   }
+
+  /// [chunk] as a sealed frame holds it before sealing: JSON, gzipped.
+  static List<int> _compressed(Map<String, Object?> chunk) =>
+      gzip.encode(utf8.encode(jsonEncode(chunk)));
 
   /// Waits until [file] is on the disk, not only handed to the phone's
   /// system (PRF-07): a backup is renamed into place right after it is
@@ -671,6 +668,130 @@ abstract final class LedgerBackup {
         else
           throw const BackupException(BackupProblem.invalidFormat, 'item'),
     ];
+  }
+}
+
+/// One file a backup is written to ([LedgerBackup.writeAll]): its
+/// [backupId] (the book's lineage is added to it) and the [files] it
+/// carries beside the records, by name.
+final class BackupTarget {
+  const BackupTarget({
+    required this.file,
+    required this.backupId,
+    this.files = const {},
+  });
+
+  final File file;
+  final String backupId;
+  final Map<String, File> files;
+}
+
+/// A [BackupTarget] as the worker is handed it: plain values only.
+typedef _Target = ({String path, String backupId, Map<String, String> files});
+
+/// How large the chunks of a backup are: records, a file's piece, text.
+typedef _Sizes = ({int count, int piece, int text});
+
+/// One file of a backup being written, on the worker: its header's frame
+/// first, then each chunk sealed under the header's digest and its place.
+final class _Sealer {
+  _Sealer._(this._target, this._sink, this._digest, this._key);
+
+  final _Target _target;
+  final IOSink _sink;
+  final List<int> _digest;
+  final SecretKey _key;
+  var _index = 0;
+  var _closed = false;
+
+  static Future<_Sealer> open(
+    _Target target,
+    BackupHeader header,
+    SecretKey key,
+  ) async {
+    final headerBytes = utf8.encode(jsonEncode(header.toJson()));
+    final digest = (await Sha256().hash(headerBytes)).bytes;
+    final sink = File(target.path).openWrite();
+    sink.add(LedgerBackup._magic);
+    LedgerBackup._frame(sink, headerBytes);
+    return _Sealer._(target, sink, digest, key);
+  }
+
+  /// Seals [plain], a chunk compressed, as the next frame.
+  Future<void> seal(List<int> plain) async {
+    _index++;
+    final box = await LedgerBackup._cipher.encrypt(
+      plain,
+      secretKey: _key,
+      aad: LedgerBackup._aad(_digest, _index),
+    );
+    // One typed buffer: a frame of boxed ints would be eight times its
+    // size, and garbage the screen's isolate pays for too.
+    final nonce = box.nonce.length;
+    final sealed = box.cipherText.length;
+    LedgerBackup._frame(
+      _sink,
+      Uint8List(nonce + sealed + box.mac.bytes.length)
+        ..setAll(0, box.nonce)
+        ..setAll(nonce, box.cipherText)
+        ..setAll(nonce + sealed, box.mac.bytes),
+    );
+  }
+
+  /// Each file this one carries, in pieces of at most [piece] bytes, read
+  /// one piece at a time.
+  Future<void> sealFiles(int piece) async {
+    for (final MapEntry(key: name, value: source) in _target.files.entries) {
+      final handle = await File(source).open();
+      try {
+        final length = await handle.length();
+        var at = 0;
+        do {
+          final bytes = await handle.read(piece);
+          at += bytes.length;
+          await seal(
+            LedgerBackup._compressed({
+              'type': 'file',
+              'name': name,
+              'data': base64Encode(bytes),
+              if (at < length) 'more': true,
+            }),
+          );
+        } while (at < length);
+      } finally {
+        await handle.close();
+      }
+    }
+  }
+
+  /// The last chunk: the totals, so a file cut short is told.
+  Future<void> end(int rows) async {
+    await seal(
+      LedgerBackup._compressed({
+        'type': 'end',
+        'chunks': _index,
+        'rows': rows,
+        if (_target.files.isNotEmpty) 'files': _target.files.length,
+      }),
+    );
+    await _sink.flush();
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _sink.close();
+  }
+
+  /// Refuses a file past [LedgerBackup.maxBackupBytes], else waits until
+  /// it is on the disk ([LedgerBackup.settle]).
+  Future<void> settled() async {
+    final written = File(_target.path);
+    if (await written.length() > LedgerBackup.maxBackupBytes) {
+      await written.delete();
+      throw const BackupException(BackupProblem.tooLarge);
+    }
+    await LedgerBackup.settle(written);
   }
 }
 
