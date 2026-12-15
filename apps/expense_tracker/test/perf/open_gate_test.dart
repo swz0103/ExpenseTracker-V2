@@ -46,7 +46,9 @@ import '../support/timing_gate.dart';
 /// journal kept: sent to this isolate as soon as it is read, and posted
 /// afresh on the worker. Pinned to two cores (`taskset -c 0,1 flutter
 /// test test/perf/open_gate_test.dart`) it is the host's stand-in for the
-/// emulator bench's `100k_load_ms`.
+/// emulator bench's `100k_load_ms`. Opened twice more by one build, the
+/// second opening compares nothing: the first kept that the whole book
+/// was compared and found the same (R138-1).
 void main() {
   /// The longest the screen's isolate may be held, as a share of the
   /// opening.
@@ -155,13 +157,37 @@ void main() {
     expect(store.journal.mark, (rules: journalRules, revision: store.revision));
     expect(store.journal.intentCount, count, reason: 'every entry posted');
 
+    // Review 138 R138-1: the whole comparison after an opening, which
+    // runs on this isolate in slices, is kept as made by this build; the
+    // next opening of the book as it is compares nothing. Counted, not
+    // timed; the time from the opening until the journal's work is done
+    // is printed for both.
+    Future<(int, int)> openCompared() async {
+      final watch = Stopwatch()..start();
+      final source = SqlLedgerDataSource(
+        store,
+        clock: FixedClock(UtcInstant(today)),
+        keepsJournal: true,
+        build: 1,
+      );
+      await source.load();
+      await source.journal.settled;
+      return (source.journal.wholeCompares, watch.elapsedMilliseconds);
+    }
+
+    final (compared, comparedMs) = await openCompared();
+    final (again, againMs) = await openCompared();
+    expect(compared, 1, reason: 'the first opening by a build compares');
+    expect(again, 0, reason: 'the book compared as it is (R138-1)');
+
     // ignore: avoid_print
     print(
       'OPEN 100k ${[for (final o in openings) o.us ~/ 1000]} ms, worker '
       '${[for (final o in openings) o.workerUs ~/ 1000]} ms, held '
       '${[for (final o in openings) o.heldUs ~/ 1000]} ms; split $splits; '
       'with the journal ${keptOpening.us ~/ 1000} ms, worker '
-      '${keptOpening.workerUs! ~/ 1000} ms',
+      '${keptOpening.workerUs! ~/ 1000} ms; until the journal settled '
+      '$comparedMs ms compared whole, $againMs ms compared as it was',
     );
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

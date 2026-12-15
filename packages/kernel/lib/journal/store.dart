@@ -44,6 +44,12 @@ typedef AccountSums = Map<(AccountId, CurrencyCode), AccountSum>;
 /// rules' and the records' own says the postings are to be posted again.
 typedef JournalMark = ({int rules, int revision});
 
+/// A comparison of the whole journal with the figures the records give
+/// that found them the same: under which rules, at which revision, by
+/// which build of the app and on which day (`Day.ymd`). An opening with
+/// all four the same has nothing new to compare (review 138 R138-1).
+typedef JournalCheck = ({int rules, int revision, int build, int day});
+
 /// Where the journal keeps intents' places, their postings, the sum of
 /// each month and the account tree. All of it can be thrown away and
 /// posted again from the records ([clear]).
@@ -51,8 +57,15 @@ abstract interface class PostingStore {
   /// The mark kept with the postings; null before any were posted.
   JournalMark? get mark;
 
-  /// Keeps [mark], in the transaction under way when there is one.
+  /// Keeps [mark], in the transaction under way when there is one; the
+  /// [checked] comparison is let go with the mark it was of.
   void keepMark(JournalMark mark);
+
+  /// The whole comparison kept since the [mark] was; null when none was.
+  JournalCheck? get checked;
+
+  /// Keeps [check], in the transaction under way when there is one.
+  void keepChecked(JournalCheck check);
 
   /// Runs [body]; whatever it wrote is undone when it throws.
   T transaction<T>(T Function() body);
