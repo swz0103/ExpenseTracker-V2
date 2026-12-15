@@ -8,10 +8,13 @@ import '../../../core/formatting/json_fields.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'backup_keeping.dart';
 import 'backup_rules.dart';
-import '../../../core/diagnostics/app_fault.dart';
+import '../../../core/platform/drive_backups.dart';
 import 'drive_file.dart';
 
-export 'drive_file.dart' show DriveFile, DriveResponse;
+export '../../../core/platform/drive_backups.dart'
+    show DriveBackups, DriveException, DriveFile, DriveProblem;
+
+export 'drive_file.dart' show DriveResponse;
 
 /// Sends requests to Google; [IoDriveHttp] on the phone, a fake in tests.
 abstract interface class DriveHttp {
@@ -128,47 +131,10 @@ final class IoDriveHttp implements DriveHttp {
   }
 }
 
-/// Why talking to Google Drive stopped.
-enum DriveProblem {
-  /// The person closed Google's sign-in or did not allow access.
-  notAllowed,
-
-  /// Google did not answer, or the phone is offline.
-  offline,
-
-  /// Google's sign-in gave no answer at all within [DriveBackup.signInWait]
-  /// (its screen closed without a word, or Android paused the app).
-  noAnswer,
-
-  /// Drive refused or failed the request.
-  refused,
-}
-
-/// A Drive request that failed: [problem] says how, for the words a
-/// screen shows (`driveNote`); [detail] is what the app can say of it for
-/// the error log, never shown: Drive's status and its reason's code, a
-/// field missing, the type of what failed; never Drive's own sentence,
-/// which can name the account or a file.
-final class DriveException implements AppFault {
-  const DriveException(this.problem, [this.detail, this.status]);
-
-  final DriveProblem problem;
-  final String? detail;
-
-  /// Drive's HTTP status, when it answered.
-  final int? status;
-
-  @override
-  // Exception to error data: [detail] is what the app says of the
-  // failure (see above), never Drive's own sentence.
-  String toString() =>
-      'DriveException(${problem.name}${detail == null ? '' : ', $detail'})';
-}
-
 /// The backups in the folder 記帳本備份 on the person's Google Drive,
 /// through the Drive REST API with the `drive.file` scope: the app sees
 /// only the files it made.
-final class DriveBackup {
+final class DriveBackup implements DriveBackups {
   DriveBackup(this._http, {required this._token, required this._forget});
 
   final DriveHttp _http;
@@ -382,6 +348,7 @@ final class DriveBackup {
 
   /// The backups in the folder, newest first, every page of them; with
   /// [ledger], only those of that ledger.
+  @override
   Future<List<DriveFile>> list({
     bool interactive = true,
     String? ledger,
@@ -558,6 +525,7 @@ final class DriveBackup {
   /// [size] already known, as the listing gives it ([DriveFile.size]), is
   /// that bound; Drive is asked only when it is not known or nothing
   /// (review 29).
+  @override
   Future<void> download(
     String id,
     File into, {

@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:design/dialogs.dart';
 
-import '../../backup/model/drive_backup.dart';
-import '../../backup/model/restore_sources.dart';
+import '../../../core/messages/backup_messages.dart';
+import '../../../core/platform/drive_backups.dart';
+import '../../../core/platform/restore_sources.dart';
 import '../../../core/platform/startup.dart';
 import '../../../core/platform/startup_state.dart';
 import '../../../core/messages/key_failures.dart';
@@ -76,7 +77,7 @@ class _LockScreenState extends State<LockScreen> {
   String? _picked;
 
   /// Google Drive, once a backup is looked for there.
-  DriveBackup? _drive;
+  DriveBackups? _drive;
 
   /// The first screen of a new ledger, before any choice.
   bool get _welcome => widget.startup.state is NeedsSetup && !_restoring;
@@ -372,7 +373,7 @@ class _LockScreenState extends State<LockScreen> {
       final files = await drive.list();
       if (!mounted) return;
       if (files.isEmpty) {
-        _fail('Google 雲端硬碟的「${DriveBackup.folderName}」裡沒有備份');
+        _fail('Google 雲端硬碟的「${BackupWords.driveFolder}」裡沒有備份');
         return;
       }
       setState(() => _busy = false);

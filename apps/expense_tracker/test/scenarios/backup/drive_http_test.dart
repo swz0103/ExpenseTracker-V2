@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_tracker/src/core/platform/bounded_https.dart';
-import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
-import 'package:expense_tracker/src/features/backup/model/restore_sources.dart'
+import 'package:expense_tracker/src/core/platform/drive_backups.dart'
     show driveNote;
+import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_drive.dart';

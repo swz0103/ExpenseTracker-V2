@@ -318,7 +318,7 @@ class SettingsPage extends StatelessWidget {
       ],
       SettingsDestination.security => [
         SecuritySection(
-          backupManager: backupManager,
+          keys: backupManager,
           privacy: services.privacy,
           preferences: preferences?.lock,
         ),

@@ -347,7 +347,7 @@ Future<void> _security(WidgetTester tester, Look look, {Key? panel}) async {
         padding: const EdgeInsets.all(16),
         children: [
           SecuritySection(
-            backupManager: ReviewKeys(),
+            keys: ReviewKeys(),
             preferences: LockSettings(),
             privacy: null,
           ),
