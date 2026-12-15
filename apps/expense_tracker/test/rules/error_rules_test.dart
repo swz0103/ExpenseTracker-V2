@@ -354,6 +354,34 @@ void main() {
     ]);
   });
 
+  test('the finder sees an error handed to Stream.error or a zone\'s '
+      'handleUncaughtError in a variable (review 147 LOW-3)', () {
+    final dir = Directory.systemTemp.createTempSync('r147');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/x.dart')
+      ..writeAsStringSync(
+        '  return Stream<int>.error(account.name);\n'
+        '  yield* Stream.error(name);\n'
+        "  return Stream.error('no \$name');\n"
+        '  zone.handleUncaughtError(name, stack);\n'
+        '  Zone.current.handleUncaughtError(account.name, s);\n'
+        '  parent.handleUncaughtError(zone, name, stack);\n'
+        // A caught error handed on, with its stack, fixed words, and
+        // words marked, are not; nor a zone's handler declared.
+        '  return Stream<void>.error(error, stack);\n'
+        '  yield* Stream.error(e, s);\n'
+        "  return Stream.error(StateError('fixed'));\n"
+        '  zone.handleUncaughtError(error, stack);\n'
+        '  parent.handleUncaughtError(zone, error, stack);\n'
+        '  ZoneSpecification(handleUncaughtError: (s, p, z, e, t) {});\n'
+        '  // Exception to error data: what ErrorLog.describe kept.\n'
+        '  Zone.current.handleUncaughtError(kept, s);\n',
+      );
+    expect(carried([file]), [
+      for (final line in [1, 2, 3, 4, 5, 6]) '${file.path}:$line',
+    ]);
+  });
+
   test('the rule reads the packages too, not only the app', () {
     expect(
       _allSource().where((f) => f.path.contains('/infrastructure/vault/')),
@@ -466,7 +494,8 @@ final Set<String> _keptTypes = () {
 final Set<String> _ownWords = _keptTypes.difference(_beneath({'CarriedFault'}));
 
 /// What builds an error whose words the log keeps: any `…Error` (the
-/// SDK's among them, and `completeError`), `Future.error`, a type the log
+/// SDK's among them, and `completeError`), `Future.error` and
+/// `Stream.error`, a type the log
 /// keeps the words of ([_keptTypes]), and a string thrown as it is.
 ///
 /// It reads the words written there: what a string puts in (`$x`), and
@@ -475,7 +504,7 @@ final Set<String> _ownWords = _keptTypes.difference(_beneath({'CarriedFault'}));
 /// and a thrown variable, are seen instead ([_passed]), to be marked
 /// where what they carry is fixed.
 final RegExp _builds = RegExp(
-  r'''(?<!['"])\b(?:\w*Error|Future(?:<[^>]*>)?\s*\.\s*error|'''
+  r'''(?<!['"])\b(?:\w*Error|(?:Future|Stream)(?:<[^>]*>)?\s*\.\s*error|'''
   '${(_keptTypes.toList()..sort()).join('|')}'
   r''')\s*(?:\.\w+)?\s*\(|\bthrow\s+(?=['"])''',
 );
@@ -747,24 +776,28 @@ Iterable<int> _carriedIn(String source) sync* {
 /// Words handed over in a variable or a call: an Error (`…Error(`) or a
 /// kept type that takes words ([_takesWords]) built with anything but
 /// fixed words ([_fixedArgument]), the error handed to `completeError`,
-/// a stream's `addError` (review 143 LOW-6) or `Future.error` (review 141
-/// LOW-6), and a thrown variable (`throw
-/// message;`, `throw (message);`).
+/// a stream's `addError` (review 143 LOW-6), `Future.error` (review 141
+/// LOW-6), `Stream.error` or a zone's `handleUncaughtError` (review 147
+/// LOW-3), and a thrown variable (`throw message;`, `throw (message);`).
 final RegExp _passed = RegExp(
   r'''(?<![\w.'"$])(?:(?<error>[A-Z]\w*Error)|'''
   '${(_takesWords.toList()..sort()).join('|')}'
-  r''')\s*\(|(?<hand>\.\s*(?:completeError|addError)|(?<![\w.'"$])'''
-  r'''Future(?:<[^>]*>)?\s*\.\s*error)\s*\('''
+  r''')\s*\(|(?<hand>\.\s*(?:completeError|addError|(?<zone>handleUncaughtError))'''
+  r'''|(?<![\w.'"$])(?:Future|Stream)(?:<[^>]*>)?\s*\.\s*error)\s*\('''
   r'''|\bthrow\s+\(*\s*[a-z_][\w.]*\s*\)*\s*;''',
 );
 
 /// Whether the call [m] of [_passed] is given fixed words: every
-/// argument, or for `completeError`, `addError` and `Future.error` the
-/// error alone (the stack follows it); an Error's never a caught error by
-/// its name.
+/// argument, or for `completeError`, `addError`, `Future.error`,
+/// `Stream.error` and `handleUncaughtError` the error alone (the stack
+/// follows it; a `ZoneDelegate`'s zone comes before it); an Error's never
+/// a caught error by its name.
 bool _handsFixed(RegExpMatch m, String text) {
   final arguments = _arguments(_argumentsAt(text, m.end));
-  final given = m.namedGroup('hand') != null ? arguments.take(1) : arguments;
+  final skip = m.namedGroup('zone') != null && arguments.length > 2 ? 1 : 0;
+  final given = m.namedGroup('hand') != null
+      ? arguments.skip(skip).take(1)
+      : arguments;
   final caught = m.namedGroup('error') == null;
   return given.every((a) => _fixedArgument(a, caught: caught));
 }

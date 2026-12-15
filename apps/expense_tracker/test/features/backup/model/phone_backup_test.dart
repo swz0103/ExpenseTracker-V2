@@ -390,4 +390,29 @@ void main() {
       isEmpty,
     );
   });
+
+  test('a backup is sealed with the keys of now only at their own epoch: '
+      'not before it, and not after it, which another keyring sealed '
+      '(review 147 LOW-4)', () async {
+    // The epoch in a backup's first byte, as the header names it.
+    final head = (reach: 1, epochIn: (List<int> leading) => leading.first);
+    Future<bool> sealed(int written, int now) async {
+      final file = File('${directory.path}/epoch-$written.etbk')
+        ..writeAsBytesSync([written, 0, 0]);
+      return sealedWith(head, now, file, step: 'test');
+    }
+
+    expect(await sealed(2, 3), isFalse, reason: 'earlier: the old keys');
+    expect(await sealed(3, 3), isTrue, reason: 'equal: the keys of now');
+    // A book restored from an older backup holds fewer backup keys than
+    // the one it replaced: a backup of that one, still in the outbox,
+    // names a later epoch and is not this book's to send.
+    expect(await sealed(4, 3), isFalse, reason: 'later: another keyring');
+    final unread = File('${directory.path}/empty.etbk')..writeAsBytesSync([]);
+    expect(await sealedWith(head, 3, unread, step: 'test'), isFalse);
+    // Which backups are old is the other side, and keeps its own rule.
+    expect(sealedBefore(2, 3), isTrue);
+    expect(sealedBefore(3, 3), isFalse);
+    expect(sealedBefore(4, 3), isFalse);
+  });
 }
