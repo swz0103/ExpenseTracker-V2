@@ -23,7 +23,7 @@ import 'package:core/time/utc_days.dart';
 
 /// Kinds the record list can be narrowed to.
 enum KindFilter {
-  all('全部'),
+  all(Words.all),
   expense(Words.expense),
   income(Words.income),
   transfer(Words.transfer),
@@ -185,7 +185,7 @@ enum _Span {
   month('依月份', null),
   week('近 7 天', 7),
   thirty('近 30 天', 30),
-  custom('自訂', null);
+  custom(Words.custom, null);
 
   const _Span(this.label, this.days);
 
@@ -409,7 +409,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         glyph: Glyph.wallet,
         color: Palette.teal,
         label: Words.account,
-        value: account == null ? '全部' : ledger.account(account).name,
+        value: account == null ? Words.all : ledger.account(account).name,
         onTap: _pickAccount,
         onClear: account == null ? null : () => setState(() => _account = null),
       ),
@@ -418,7 +418,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         glyph: Glyph.categories,
         color: Palette.orange,
         label: Words.category,
-        value: category ?? '全部',
+        value: category ?? Words.all,
         onTap: _pickCategory,
         onClear: category == null
             ? null
