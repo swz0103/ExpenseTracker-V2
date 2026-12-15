@@ -2,6 +2,7 @@ import 'package:core/time/utc_days.dart' show monthStarts;
 
 import '../models/models.dart';
 import '../repositories/entry_repository.dart';
+import 'month_groups.dart';
 
 /// A month's income (dividends included), spending and dividends.
 typedef MonthSums = ({int income, int expense, int dividends});
@@ -33,12 +34,19 @@ final class MonthTallies {
   ].reversed.toList();
 
   _Tally _tallyOf(List<Entry> month, DateTime today) {
-    // A month is newest first: its first entry is its latest. A month
-    // with none later than today counts the same on any day since.
-    final planned = month.first.date.isAfter(today);
+    // A month is newest first: its first entry is its latest, its day
+    // read once and kept with the month's counts (review 152 R152-2). A
+    // month with none later than today counts the same on any day since.
     final kept = _kept[month];
+    final newest = kept?.newest ?? month.first.date;
+    final planned = newest.isAfter(today);
     if (kept != null && kept.today == (planned ? today : null)) return kept;
-    return _kept[month] = _Tally(month, planned ? today : null, _entries);
+    return _kept[month] = _Tally(
+      month,
+      newest,
+      planned ? today : null,
+      _entries,
+    );
   }
 
   /// The income, spending and dividends of [year]/[month], of its entries
@@ -53,21 +61,53 @@ final class MonthTallies {
     return _tallyOf(list, today).sums;
   }
 
-  /// The entries that count [today] from [since] on, each with its place
-  /// in the order written: read from the months they fall in.
-  Iterable<(Entry, int)> lately(DateTime since, DateTime today) sync* {
+  /// The categories of [year]/[month]'s spending, or [income], with how
+  /// many of its entries that count [today] are of each: kept with the
+  /// month's list, so a save counts its month again, not the month before
+  /// (review 152 R152-2).
+  Map<String, int> usesOf(
+    int year,
+    int month,
+    DateTime today, {
+    required bool income,
+  }) {
+    // Exception to as-of-today: the tally takes its entries through
+    // countsOn.
+    final list = _entries.inMonth(year, month);
+    if (list.isEmpty) return const {};
+    return _tallyOf(list, today).uses[income ? 1 : 0];
+  }
+
+  /// The entries alike under [kind] (its [Alike.keyOf]) among those that
+  /// count [today] from [since] on, each key with how many, the latest
+  /// and where the first was written; the keys in the order first met
+  /// going through the months oldest first, each in its own order. Put
+  /// together from each month's groups, kept with the month's list (the
+  /// month [since] falls in from [since] on, kept for that day), so a
+  /// save groups its month again, not 90 days (review 152 R152-2).
+  Map<Object, AlikeGroup> alikeSince(
+    Alike kind,
+    DateTime since,
+    DateTime today,
+  ) {
+    final merged = <Object, AlikeGroup>{};
     for (final m in monthStarts(since, today)) {
-      // Exception to as-of-today: taken through countsOn just below.
+      // Exception to as-of-today: the tally takes its entries through
+      // countsOn.
       final month = _entries.inMonth(m.year, m.month);
       if (month.isEmpty) continue;
-      final places = _tallyOf(month, today)._places;
-      for (var i = 0; i < month.length; i++) {
-        final e = month[i];
-        if (countsOn(e.date, today) && !e.date.isBefore(since)) {
-          yield (e, places[i]);
+      final tally = _tallyOf(month, today);
+      final groups = m.isBefore(since) ? tally.alikeSince(since) : tally.alike;
+      for (final MapEntry(:key, :value) in groups[kind.index].entries) {
+        final had = merged[key];
+        if (had == null) {
+          merged[key] = value.copy();
+        } else {
+          had.join(value);
         }
       }
     }
+    return merged;
   }
 
   /// [part] of each month's counts as of [today] put together, by name.
@@ -152,6 +192,20 @@ final class MonthTallies {
     for (final tally in _months(today).reversed) {
       yield* tally.tagged[tag] ?? const <Entry>[];
     }
+  }
+
+  /// The sums of [tag] as a project, of its entries that count [today]
+  /// ([TagSums]); null when none carries it. Each month's kept with the
+  /// month's list and put together newest month first, so a save sums its
+  /// month again, not the whole tag (review 152 R152-3).
+  TagSums? tagSums(String tag, DateTime today) {
+    TagSums? merged;
+    for (final tally in _months(today).reversed) {
+      final sums = tally.tagSums(tag);
+      if (sums == null) continue;
+      merged == null ? merged = sums.copy() : merged.join(sums);
+    }
+    return merged;
   }
 
   /// Every entry naming [merchant], 預定 ones too, the newest months
@@ -252,9 +306,12 @@ final class _Seen {
 /// that count on [today], or of all of them when none is later than any
 /// day it is read on (null).
 final class _Tally {
-  _Tally(this._month, this.today, this._entries);
+  _Tally(this._month, this.newest, this.today, this._entries);
 
   final List<Entry> _month;
+
+  /// The day of the month's latest entry, its first.
+  final DateTime newest;
   final DateTime? today;
   final EntryReader _entries;
 
@@ -361,6 +418,17 @@ final class _Tally {
     return found;
   }();
 
+  /// Each tag's sums as a project ([TagSums]), worked out on first ask.
+  final _tagSums = <String, TagSums>{};
+
+  /// [tag]'s sums as a project in the month; null when no entry carries
+  /// it.
+  TagSums? tagSums(String tag) {
+    final entries = tagged[tag];
+    if (entries == null) return null;
+    return _tagSums[tag] ??= TagSums.of(entries, _counts);
+  }
+
   /// The entries naming each merchant, of every entry, in the month's
   /// order.
   late final Map<String, List<Entry>> visits = () {
@@ -376,18 +444,75 @@ final class _Tally {
   /// day, the first written.
   late final Entry? latestTagged = () {
     Entry? latest;
+    DateTime? latestDay;
     var place = 0;
     for (var i = 0; i < _month.length; i++) {
       final e = _month[i];
-      if (e.tags.isEmpty || e.isRefund || !_counts(e)) continue;
-      final later = latest == null ? 1 : e.date.compareTo(latest.date);
+      if (e.tags.isEmpty || e.isRefund) continue;
+      // Its date read once (review 152 R152-3).
+      final day = e.date;
+      if (today case final on? when !countsOn(day, on)) continue;
+      final later = latestDay == null ? 1 : day.compareTo(latestDay);
       if (later > 0 || (later == 0 && _places[i] < place)) {
         latest = e;
+        latestDay = day;
         place = _places[i];
       }
     }
     return latest;
   }();
+
+  /// How many of the entries counted are of each category: spending
+  /// first, then income.
+  late final List<Map<String, int>> uses = () {
+    final found = [<String, int>{}, <String, int>{}];
+    for (final e in _month) {
+      final side = switch (e.type) {
+        EntryType.expense => 0,
+        EntryType.income => 1,
+        _ => null,
+      };
+      if (side == null || !_counts(e)) continue;
+      found[side][e.category] = (found[side][e.category] ?? 0) + 1;
+    }
+    return found;
+  }();
+
+  /// The entries counted grouped as alike, each [Alike] by its key.
+  late final List<Map<Object, AlikeGroup>> alike = _alikeFrom(null);
+
+  /// The groups from a day on, and the day.
+  (DateTime, List<Map<Object, AlikeGroup>>)? _since;
+
+  /// The entries counted from [since] on grouped as alike: kept for the
+  /// day, which moves once a day.
+  List<Map<Object, AlikeGroup>> alikeSince(DateTime since) {
+    if (_since case (final day, final groups) when day == since) return groups;
+    final groups = _alikeFrom(since);
+    _since = (since, groups);
+    return groups;
+  }
+
+  List<Map<Object, AlikeGroup>> _alikeFrom(DateTime? since) {
+    final found = [for (final _ in Alike.values) <Object, AlikeGroup>{}];
+    for (var i = 0; i < _month.length; i++) {
+      final e = _month[i];
+      final (kind, key) = Alike.keyOf(e) ?? (null, null);
+      if (kind == null || key == null) continue;
+      // Its date read once, for whether it counts and how late it is.
+      final day = e.date;
+      if (today case final on? when !countsOn(day, on)) continue;
+      if (since != null && day.isBefore(since)) continue;
+      final groups = found[kind.index];
+      final had = groups[key];
+      if (had == null) {
+        groups[key] = AlikeGroup(e, day, _places[i]);
+      } else {
+        had.add(e, day, _places[i]);
+      }
+    }
+    return found;
+  }
 
   /// Spending and payments at each merchant, of the entries counted, in
   /// the order the month lists them.
