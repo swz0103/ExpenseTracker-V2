@@ -77,7 +77,7 @@ List<SettingTopic> offeredOn(
     calendar: services.calendar,
   ),
   SettingsDestination.security => SecuritySection.offered(
-    backupManager: services.backupManager,
+    keys: services.backupManager,
     privacy: services.privacy,
     preferences: services.preferences?.lock,
   ),

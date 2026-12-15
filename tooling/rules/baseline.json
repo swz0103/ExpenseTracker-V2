@@ -1,8 +1,5 @@
 {
-  "A2-feature-isolation": {
-    "apps/expense_tracker/lib/src/features/lock/ui/lock_screen.dart": 2,
-    "apps/expense_tracker/lib/src/features/lock/ui/security_section.dart": 1
-  },
+  "A2-feature-isolation": {},
   "A3-ui-no-data": {
     "apps/expense_tracker/lib/src/features/backup/model/encrypted_backup_manager.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/model/compose_draft.dart": 1,
