@@ -26,6 +26,7 @@ void main() {
         },
         revision: () => 1,
         ledger: 'l',
+        readable: const [3, 4, 5],
         schedule: ({required on}) =>
             Future<void>.delayed(const Duration(milliseconds: 5)),
       );

@@ -1,5 +1,6 @@
 import 'dart:math' show min;
 
+import 'package:core/money/rounded_divide.dart';
 import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
 import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 import 'package:ledger_accounts/model/loan_terms.dart'
@@ -34,13 +35,18 @@ BigInt roundedQuotient(
   LoanRounding rounding,
 ) => switch (rounding) {
   LoanRounding.down => numerator ~/ denominator,
-  LoanRounding.halfUp =>
-    (numerator * BigInt.two + denominator) ~/ (denominator * BigInt.two),
+  LoanRounding.halfUp => roundedDivide(numerator, denominator),
 };
 
 /// A year's rate in hundredths of a percent, over twelve months, as the
-/// divisor of `amount x rate`: 100 x 100 x 12.
-final _monthly = BigInt.from(120000);
+/// divisor of `amount x rate`: 100 x 100 x 12. A month's interest is
+/// `owed x rate / monthlyRateDivisor` wherever it is worked out.
+final monthlyRateDivisor = BigInt.from(120000);
+
+/// The most months a shortened term runs (縮短年限): one whose payment
+/// kept no longer pays its interest would never end, so the payment kept
+/// is spread over at least this many when the term is worked out again.
+const longestKeptTerm = 600;
 
 /// Every month of [amount] borrowed at [rate] (hundredths of a percent a
 /// year) over [months], paid back by [repay]: the one schedule every loan
@@ -82,7 +88,7 @@ List<LoanPeriod>? loanSchedule({
   final yearly = BigInt.from(rate ?? 0);
   int interestOn(int owed, [int forMonths = 1]) => roundedQuotient(
     BigInt.from(owed) * yearly * BigInt.from(forMonths),
-    _monthly,
+    monthlyRateDivisor,
     loanInterestRounding,
   ).toInt();
 
@@ -134,7 +140,7 @@ LoanPeriod? loanFirstPeriod({
   final yearly = BigInt.from(rate ?? 0);
   final interest = roundedQuotient(
     BigInt.from(amount) * yearly,
-    _monthly,
+    monthlyRateDivisor,
     loanInterestRounding,
   ).toInt();
   final wanted = switch (repay) {
@@ -192,10 +198,10 @@ int _levelPayment(int amount, BigInt yearly, int months) {
       loanInterestRounding,
     ).toInt();
   }
-  final grown = (_monthly + yearly).pow(months);
+  final grown = (monthlyRateDivisor + yearly).pow(months);
   return roundedQuotient(
     principal * yearly * grown,
-    _monthly * (grown - _monthly.pow(months)),
+    monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months)),
     loanInterestRounding,
   ).toInt();
 }

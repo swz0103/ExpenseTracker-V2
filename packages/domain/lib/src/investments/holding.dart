@@ -1,4 +1,5 @@
 import 'package:core/money/price.dart' show timesPrice;
+import 'package:core/money/rounded_divide.dart';
 
 import 'lot_math.dart' show unitsPerShare;
 
@@ -95,15 +96,8 @@ final class Lot {
   final int cost;
 
   /// Whole shares, rounded.
-  int get shares => _divideRounded(units, unitsPerShare).toInt();
+  int get shares => roundedDivide(units, unitsPerShare).toInt();
 
   /// Whether this lot is part of a starting position.
   bool get isOpening => date == opening;
-}
-
-BigInt _divideRounded(BigInt numerator, BigInt denominator) {
-  final quotient = numerator ~/ denominator;
-  return numerator.remainder(denominator) * BigInt.two >= denominator
-      ? quotient + BigInt.one
-      : quotient;
 }

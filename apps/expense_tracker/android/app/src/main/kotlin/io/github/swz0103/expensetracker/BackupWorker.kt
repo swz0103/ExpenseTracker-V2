@@ -10,6 +10,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -89,11 +90,16 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 phonePrefix = it.getString("phonePrefix"),
                 suffix = it.getString("suffix"),
                 driveFolder = it.getString("driveFolder"),
+                // From a ready.json of v5 on (R138-2).
+                readable = if (it.has("readable")) versions(it.getJSONArray("readable")) else BackupPlan.V4_READABLE,
             )
         }
     } catch (e: Exception) {
         null
     }
+
+    /** The versions of [array]: whole numbers, or it throws. */
+    private fun versions(array: JSONArray): Set<Int> = (0 until array.length()).map { array.getInt(it) }.toSet()
 
     private fun read(file: File): JSONObject? = try {
         if (file.exists()) JSONObject(file.readText()) else null
@@ -248,13 +254,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
         val written = FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
-        BackupPlan.readBack(written, revision to lineage, { markOf(resolver, tree, it) }) {
+        BackupPlan.readBack(written, revision to lineage, { markOf(resolver, tree, it, plan.readable) }) {
             FolderFiles.delete(resolver, tree, it)
         }
         val ours = FolderFiles.list(resolver, tree).filter { BackupPlan.isOurs(it["name"] as String, plan) }
         val files = ours.map {
             val id = it["id"] as String
-            val mark = if (id == written) revision to lineage else markOf(resolver, tree, id)
+            val mark = if (id == written) revision to lineage else markOf(resolver, tree, id, plan.readable)
             BackupPlan.FolderBackup(
                 id,
                 it["name"] as String,
@@ -269,15 +275,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
     }
 
     /**
-     * The revision and lineage the header of the folder's file [id] names;
-     * null when it is not read (the lineage null for one written before
-     * backups carried it).
+     * The revision and lineage the header of the folder's file [id] names,
+     * of a version in [readable]; null when it is not read (the lineage
+     * null for one written before backups carried it).
      */
-    private fun markOf(resolver: ContentResolver, tree: Uri, id: String): Pair<Int, String?>? = try {
+    private fun markOf(resolver: ContentResolver, tree: Uri, id: String, readable: Set<Int>): Pair<Int, String?>? = try {
         val start = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START)
         BackupPlan.headerLength(start)?.let {
             val leading = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START + it)
-            BackupPlan.markIn(leading)
+            BackupPlan.markIn(leading, readable)
         }
     } catch (e: Exception) {
         // Unread: never let go for it (review 130 #4).

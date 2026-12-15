@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:market/market_adapters.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/backup_security.dart';
+import 'package:vault/ledger_backup.dart' show BackupHeader;
 import 'package:vault/ledger_vault.dart';
 
 import 'android/background_backup_adapter.dart';
@@ -190,6 +191,7 @@ final class LifecycleServices {
           write: backupManager.writeInto,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
+          readable: [...BackupHeader.readable]..sort(),
           schedule: androidBackgroundBackups,
           facts: EncryptedBackupManager.facts,
         )

@@ -31,6 +31,7 @@ final class Outbox {
     required this._write,
     required this._revision,
     required this._ledger,
+    required this._readable,
     this._schedule,
     this._facts,
     DateTime Function()? clock,
@@ -51,6 +52,10 @@ final class Outbox {
   final Future<File> Function(Directory folder, {bool withPhotos}) _write;
   final int Function() _revision;
   final String _ledger;
+
+  /// The header versions of a backup the app reads, lowest first
+  /// (`BackupHeader.readable`): handed to the job with each backup.
+  final List<int> _readable;
 
   /// Starts the background job, or stops it with `on: false`.
   final Future<void> Function({required bool on})? _schedule;
@@ -149,7 +154,11 @@ final class Outbox {
       'at': at.toUtc().millisecondsSinceEpoch,
       // The job keeps no rule of its own; the file is named by the
       // phone's clock, as the app's own backups there are.
-      'plan': BackupRules.handover(BackupRules.markOf(_ledger), at),
+      'plan': BackupRules.handover(
+        BackupRules.markOf(_ledger),
+        at,
+        readable: _readable,
+      ),
     });
     // The one waiting before is replaced: only the newest is delivered.
     for (final old in _folder.listSync()) {
@@ -166,8 +175,9 @@ final class Outbox {
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
   /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
   /// (COR-06) in place of a count; from 4 on, how many lineages keep
-  /// theirs, and the lineage of the backup waiting (WP4-B3).
-  static const _version = 4;
+  /// theirs, and the lineage of the backup waiting (WP4-B3); from 5 on,
+  /// the header versions the app reads (review 138 R138-2).
+  static const _version = 5;
 
   /// Writes [ready] again with this version's plan, taken for the time
   /// its backup was written.
@@ -180,7 +190,11 @@ final class Outbox {
     await _save(_ready, {
       ...ready,
       'v': _version,
-      'plan': BackupRules.handover(BackupRules.markOf(_ledger), at),
+      'plan': BackupRules.handover(
+        BackupRules.markOf(_ledger),
+        at,
+        readable: _readable,
+      ),
     });
   }
 
