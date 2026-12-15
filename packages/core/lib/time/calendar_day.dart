@@ -43,6 +43,15 @@ final class BusinessDate implements Comparable<BusinessDate> {
   BusinessDate addDays(int days) =>
       BusinessDate.of(DateTime.utc(year, month, day + days));
 
+  /// The first day of its month.
+  BusinessDate get monthStart => BusinessDate(year, month, 1);
+
+  /// The first day of the month after its own (1 January after a
+  /// December).
+  BusinessDate get nextMonthStart => month == 12
+      ? BusinessDate(year + 1, 1, 1)
+      : BusinessDate(year, month + 1, 1);
+
   /// How many days from this date to [other] (negative when earlier).
   int daysUntil(BusinessDate other) =>
       other.asUtcMidnight.difference(asUtcMidnight).inDays;

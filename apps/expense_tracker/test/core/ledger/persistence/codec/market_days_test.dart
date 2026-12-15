@@ -21,6 +21,21 @@ MarketHistory datedOf(Market market) => datedMarket(
 void main() {
   BusinessDate d(int m, int day) => BusinessDate(2026, m, day);
 
+  test('R138-5: a month is folded once it ended more than '
+      'marketDaysKeptWhole days before today, into its first day', () {
+    final today = BusinessDate(2026, 3, 10);
+    final folded = foldedMonthBy(today);
+    // The cutoff is 2025-02-03: January ended before it, February not.
+    expect(today.addDays(-marketDaysKeptWhole), BusinessDate(2025, 2, 3));
+    expect(folded(BusinessDate(2025, 1, 31)), BusinessDate(2025, 1, 1));
+    expect(folded(BusinessDate(2024, 12, 15)), BusinessDate(2024, 12, 1));
+    expect(folded(BusinessDate(2025, 2, 1)), isNull);
+    // A month whose next first day is the cutoff itself is folded.
+    final edge = foldedMonthBy(BusinessDate(2026, 3, 8));
+    expect(edge(BusinessDate(2025, 1, 20)), BusinessDate(2025, 1, 1));
+    expect(edge(BusinessDate(2025, 2, 1)), isNull);
+  });
+
   test('a day row is named by its day, and only a day row is', () {
     expect(marketDayId(d(3, 9)), 'day:2026-03-09');
     expect(marketDayOf('day:2026-03-09'), d(3, 9));

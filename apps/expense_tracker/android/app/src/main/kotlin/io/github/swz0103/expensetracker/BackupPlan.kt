@@ -18,7 +18,8 @@ internal object BackupPlan {
      * months, COR-06, in each lineage, WP4-B3), the
      * phone folder's two rhythms and Drive's (milliseconds), the name this
      * backup takes in the phone's folder and how this ledger's names start
-     * and end there, and the Drive folder's name.
+     * and end there, the Drive folder's name, and the header versions the
+     * app reads ([readable], `BackupHeader.readable`, review 138 R138-2).
      */
     data class Handed(
         val keepDays: Int,
@@ -31,6 +32,7 @@ internal object BackupPlan {
         val phonePrefix: String,
         val suffix: String,
         val driveFolder: String,
+        val readable: Set<Int> = V4_READABLE,
     ) {
         /** The phone folder's rhythm the person chose. */
         fun phoneEvery(daily: Boolean): Long = if (daily) this.daily else weekly
@@ -265,7 +267,11 @@ internal object BackupPlan {
     /** How many of a backup's first bytes say how long its header is: an 8-byte mark, then the length in 4. */
     const val HEAD_START = 12
 
-    /** The most a header may be read of, 1 MiB: past any keyring's. */
+    /**
+     * The most a header may be read of, 1 MiB (`LedgerBackup.mostHeader`,
+     * held to it by kotlin_mirrors_test): past the longest a valid one can
+     * be, a keyring of 256 Ki characters at most 2 bytes each once quoted.
+     */
     private const val MOST_HEADER = 1_048_576
 
     /**
@@ -284,23 +290,28 @@ internal object BackupPlan {
      * The revision and lineage ([lineageIn]) a backup's first bytes,
      * [leading], name in its header; null when they are not the header of
      * a backup the app reads: of its format, of a version it reads
-     * (`LedgerBackup.readable`), as `BackupHeader.parse` asks (review 130
-     * #9), so both sides read alike the backups of a later version.
+     * ([readable], handed over: `BackupHeader.readable`), as
+     * `BackupHeader.parse` asks (review 130 #9), so both sides read alike
+     * the backups of a later version.
      */
-    fun markIn(leading: ByteArray): Pair<Int, String?>? {
+    fun markIn(leading: ByteArray, readable: Set<Int>): Pair<Int, String?>? {
         val header = headerIn(leading) ?: return null
         if (Regex("\"format\":\"([^\"]*)\"").find(header)?.groupValues?.get(1) != FORMAT) return null
         val version = Regex("\"version\":(\\d+)").find(header)?.groupValues?.get(1)?.toIntOrNull()
-        if (version !in READABLE) return null
+        if (version !in readable) return null
         val revision = Regex("\"revision\":(\\d+)").find(header)?.groupValues?.get(1)?.toIntOrNull() ?: return null
         return revision to lineageIn(leading)
     }
 
-    /** What a backup's header names as its format (`LedgerBackup.format`). */
+    /** What a backup's header names as its format (`BackupHeader.format`). */
     private const val FORMAT = "ExpenseTracker-backup"
 
-    /** The header versions the app reads (`LedgerBackup.readable`). */
-    private val READABLE = setOf(3, 4, 5)
+    /**
+     * The header versions read for a ready.json of v4 or before, which
+     * handed none over: the app's when ready.json v5 came. Such a
+     * ready.json was left by that app, of a backup it wrote (R138-2).
+     */
+    val V4_READABLE = setOf(3, 4, 5)
 
     /**
      * The lineage a backup's first bytes, [leading], name at the end of its

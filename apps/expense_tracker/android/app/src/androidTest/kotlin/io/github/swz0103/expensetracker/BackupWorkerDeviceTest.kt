@@ -60,6 +60,7 @@ class BackupWorkerDeviceTest {
         .put("phonePrefix", "記帳本-abc123-")
         .put("suffix", ".etbk")
         .put("driveFolder", "記帳本備份")
+        .put("readable", org.json.JSONArray(listOf(3, 4, 5)))
 
     /**
      * The settings as the app hands them over (BackgroundPlan.plan):

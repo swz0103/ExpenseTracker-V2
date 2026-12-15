@@ -46,13 +46,31 @@ class ReminderAlarmsTest {
         val last = ReminderAlarms.MOST_ALERTS - 1
         // Alarms 0..248, the test's 990, taps 1000..1248, 「確認入帳」
         // 2000..2248, twins 3000..3248: no two the same.
+        assertEquals(1000, ReminderAlarms.tapCode(0))
+        assertEquals(2248, ReminderAlarms.confirmCode(248))
         val codes = (0..last).toList() +
             ReminderAlarms.TEST_CODE +
-            (0..last).map { 1000 + it } +
-            (0..last).map { 2000 + it } +
+            (0..last).map { ReminderAlarms.tapCode(it) } +
+            (0..last).map { ReminderAlarms.confirmCode(it) } +
             (0..last).map { ReminderAlarms.twinCode(it) }
         // 249 * 4 + 1 = 997.
         assertEquals(997, codes.toSet().size)
+    }
+
+    @Test
+    fun theRequestCodeRangesNeverMeet() {
+        // R138-7: each range ends before the next begins, in order:
+        // alarms, the test's, taps, 「確認入帳」, twins.
+        val ranges = listOf(
+            0 until ReminderAlarms.MOST_ALERTS,
+            ReminderAlarms.TEST_CODE..ReminderAlarms.TEST_CODE,
+            ReminderAlarms.TAP_BASE until ReminderAlarms.tapCode(ReminderAlarms.MOST_ALERTS),
+            ReminderAlarms.CONFIRM_BASE until ReminderAlarms.confirmCode(ReminderAlarms.MOST_ALERTS),
+            ReminderAlarms.TWIN_BASE until ReminderAlarms.twinCode(ReminderAlarms.MOST_ALERTS),
+        )
+        for ((before, after) in ranges.zipWithNext()) {
+            assertTrue("$before meets $after", before.last < after.first)
+        }
     }
 
     @Test

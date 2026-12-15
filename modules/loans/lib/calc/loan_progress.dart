@@ -340,7 +340,7 @@ final class LoanProgress extends LoanStanding {
           group = day;
           interestLeft = roundedQuotient(
             BigInt.from(max(0, balance)) * yearly,
-            BigInt.from(120000),
+            monthlyRateDivisor,
             loanInterestRounding,
           ).toInt();
         }
@@ -389,7 +389,7 @@ final class LoanProgress extends LoanStanding {
     return loanSchedule(
       amount: owing == null ? null : owing + plus,
       rate: rate,
-      months: short ? max(term - paid, _longest) : term - paid,
+      months: short ? max(term - paid, longestKeptTerm) : term - paid,
       repay: repay,
       keep: short ? prepay!.keep : null,
     );
@@ -453,10 +453,6 @@ final class LoanProgress extends LoanStanding {
     return (kind: kind, on: day, keep: keep);
   }
 }
-
-/// The most months a shortened term runs: one whose payment kept no
-/// longer pays its interest would never end.
-const _longest = 600;
 
 /// [repayments] by day, on one day those that say a period first, else
 /// in the order given.

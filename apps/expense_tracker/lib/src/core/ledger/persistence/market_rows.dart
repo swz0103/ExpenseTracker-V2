@@ -262,7 +262,7 @@ Map<BusinessDate, List<(BusinessDate, StoredRow)>> _foldedMonths(
   BusinessDate today,
   void Function(Object error, StackTrace stack) report,
 ) {
-  final cutoff = today.addDays(-marketDaysKeptWhole);
+  final folded = foldedMonthBy(today);
   final months = <BusinessDate, List<(BusinessDate, StoredRow)>>{};
   for (final row in rows) {
     if (!row.id.startsWith(marketDayPrefix)) continue;
@@ -274,11 +274,8 @@ Map<BusinessDate, List<(BusinessDate, StoredRow)>> _foldedMonths(
       report(error, stack);
       continue;
     }
-    final first = BusinessDate(day.year, day.month, 1);
-    final next = day.month == 12
-        ? BusinessDate(day.year + 1, 1, 1)
-        : BusinessDate(day.year, day.month + 1, 1);
-    if (!next.isAfter(cutoff)) (months[first] ??= []).add((day, row));
+    final first = folded(day);
+    if (first != null) (months[first] ??= []).add((day, row));
   }
   months.removeWhere(
     (first, kept) => kept.length == 1 && kept.single.$1 == first,

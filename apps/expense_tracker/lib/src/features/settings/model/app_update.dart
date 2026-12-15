@@ -271,11 +271,16 @@ final class AppUpdate extends ChangeNotifier {
   }
 
   /// Looks by itself each time the app is opened or come back to (not
-  /// again within ten minutes), when allowed. One small file from GitHub.
+  /// again within [recheckAfter]), when allowed. One small file from
+  /// GitHub.
   Future<UpdateInfo?> checkIfDue() async {
     if (!possible || !_preferences.updateChecks) return null;
-    return checkIfOlder(const Duration(minutes: 10));
+    return checkIfOlder(recheckAfter);
   }
+
+  /// How long a look is taken as the one there is now: not looked again
+  /// within it, on coming back to the app or on opening 關於.
+  static const recheckAfter = Duration(minutes: 10);
 
   /// Looks unless it did within [age], as on opening 設定 › 關於, where the
   /// version shown should be the one there is now.
