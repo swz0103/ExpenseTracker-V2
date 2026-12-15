@@ -83,6 +83,12 @@ void main() {
 
   bool shown(Finder finder) => finder.evaluate().isNotEmpty;
 
+  /// Until the open ledger runs no write of its own on a worker (the
+  /// opening's work, finished by pumping): a reset of the keys started
+  /// on the real event loop would wait for it there, where nothing pumps.
+  Future<void> untilStoreFree(WidgetTester tester) =>
+      until(tester, () => !(startup.state as Ready).vault.store.busyApart);
+
   Future<void> untilBook(WidgetTester tester) =>
       until(tester, () => shown(find.byType(AppShell)));
 
@@ -600,6 +606,7 @@ void main() {
       expect(find.text(note), findsNothing);
     }
 
+    await untilStoreFree(tester);
     await tester.runAsync(() => startup.resetKeys(password: _password));
     final code = startup.takeRecoveryCode()!;
     startup.takeKeysReset();
@@ -653,6 +660,7 @@ void main() {
         tester,
         () => backups.existsSync() && backups.listSync().isNotEmpty,
       );
+      await untilStoreFree(tester);
       await tester.runAsync(() async {
         await startup.resetKeys(password: _password);
         startup.lock();
@@ -677,6 +685,7 @@ void main() {
       await root(tester);
       await untilBook(tester);
       preferences.lock.update(autoLock: AutoLock.immediately);
+      await untilStoreFree(tester);
       // Started on the real event loop, which runs only within runAsync:
       // held there meanwhile.
       late Future<void> resetting;
