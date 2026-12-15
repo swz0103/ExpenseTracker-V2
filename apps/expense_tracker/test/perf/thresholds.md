@@ -992,3 +992,65 @@ entries with a rarely set field (the book's instalment purchases, about
 1%). Both classes are matched by name and by `package:ledger_entries`.
 With the book made valid (review 147) it reads 380 KB per 1,000 entries
 (2026-12-15).
+
+## What opening and a backup take at their peak (`memory_peak_gate_test.dart`, WP4-L10, PRF-04, PRF-05)
+
+`heap_gate_test` measures what an open book keeps. This gate measures
+the most memory two whole-book reads take while they run: a backup
+(`LedgerBackup.write`) and the opening (`load`, then the journal
+settled). Each figure is the highest heap of the isolate group (VM
+service `getIsolateGroupMemoryUsage`) and the highest process RSS,
+sampled every 5 ms on an isolate of their own, less the figure before
+(after a full collection) (`test/support/memory_peak.dart`). The book is
+`many_entries_book.dart`, the same book `heap_gate_test` opens, written
+on an isolate of its own first. The backup runs first, because the
+opening's garbage would lift the RSS the backup starts from and hide
+its peak. The gate is opt-in and run by its file alone, like
+`heap_gate_test`: `MEMORY_GATE=1 flutter test --enable-vmservice
+test/perf/memory_peak_gate_test.dart`. The host checks run only the
+heap gate; this one is run by hand when a change touches how the book
+is read. `MEMORY_GATE_COUNT=300000`
+measures another size, printed, not gated.
+
+Before the change, both read the store whole on a worker: every row
+(and, for the opening, every decoded map) was alive at once. After it,
+the backup reads the store a page of 1,000 rows at a time
+(`EncryptedDatabase.readPaged`). Each page is checked against
+`total_changes()` and sealed as it is read: the gzipped chunk for each
+target, then the plain rows are dropped. The opening reads the small
+shelves whole and the entries a page at a time (`ApartStore.pagedOn`).
+The helper's tail of a split opening is read by the helper itself
+through the same connection (`ApartStore.beside`), so its rows are not
+copied between isolates.
+
+Measured with the book made valid (review 147) and the baseline read
+once the group's heap has stopped shrinking (2026-12-15):
+
+| (MB above the start, development host, x64 JIT) | before (9f4e6c0) | after (WP4-L10) | limit |
+|---|---|---|---|
+| opening 300k, heap | 600–643 (3 runs) | 412–454 (5 runs) | 520 |
+| opening 300k, RSS | 612–663 | 468–492 | 560 |
+| backup 300k, heap | 226–279 | 22–156 | 180 |
+| backup 300k, RSS | 231–248 | 18–112 | 170 |
+| opening 100k, heap / RSS (information) | 188–191 / 202–218 | 147–150 / 169–174 | — |
+| backup 100k, heap / RSS (information) | 69–72 / 64–68 | 0–26 / 0–19 | — |
+
+The gate is at 300,000 entries. A heap read while work runs counts its
+garbage until a collection comes, and when one comes moves the figures
+by tens of MB: the same backup of 300,000 entries read 22 and 156 MB.
+At 100,000 entries a whole-book read is not far enough above that
+noise (a paged backup read 0–77 MB over the runs, the whole read about
+70). At 300,000 entries every figure read before the change is above
+its limit and every one after is below it, and the gate takes about a
+minute.
+
+The backup's peak no longer grows with the book: what it holds is one
+page and one chunk being sealed for each target. The opening's peak
+still grows. A book large enough to split its opening (`splitOpeningAt`)
+decodes both halves into maps (`DecodedRecords`) before any record is
+built, and those maps are most of what is left. With the split turned
+off for a probe (the book before review 147), the 300,000-entry
+opening peaked at +153 MB heap and +252 MB RSS, but took longer. Building the records on the workers
+instead of the maps is the next step, not taken here. Each limit sits
+between the highest figure after and the lowest before. Going back to
+reading the store whole fails all four.

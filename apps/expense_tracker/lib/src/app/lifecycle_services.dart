@@ -31,6 +31,7 @@ import '../features/backup/model/drive_backup.dart';
 import '../features/backup/model/drive_sync.dart';
 import '../features/backup/model/encrypted_backup_manager.dart';
 import '../features/backup/model/file_cleanup.dart';
+import '../features/backup/model/leaving_backups.dart';
 import '../features/backup/model/outbox.dart';
 import '../features/investments/model/price_months.dart';
 import '../features/backup/model/phone_backup.dart';
@@ -447,25 +448,25 @@ final class LifecycleServices {
     final ledger = _ledger;
     if (ledger == null) return;
     await _followMarket();
+    var settled = true;
     try {
       await ledger.settled;
-      // Android's own backup takes this copy, so a new phone can restore
-      // the ledger from the welcome page.
-      if (android) await backupManager.keepCloudCopy();
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.cloudCopy, error, stack);
       run.backupFailed = true;
+      settled = false;
     }
-    final outbox = _outbox;
-    if (outbox == null) return;
-    try {
+    // Android's own backup takes the copy, so a new phone can restore the
+    // ledger from the welcome page; it is written with the outbox's
+    // backups, from one read of the book (review 144 R144-2).
+    final failed = await keepOnLeaving(
+      backupManager,
+      cloud: android && settled,
+      outbox: _outbox,
       // The settings the job is handed are written before it is started.
-      await preferences.saved;
-      await outbox.prepare();
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error, stack);
-      run.backupFailed = true;
-    }
+      beforeOutbox: () => preferences.saved,
+    );
+    if (failed) run.backupFailed = true;
   }
 
   /// After a reset of the keys: the backup waiting for the background

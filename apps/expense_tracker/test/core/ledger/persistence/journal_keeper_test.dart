@@ -409,12 +409,13 @@ void main() {
       await bothWhole(open, source, backup);
     });
 
-    test('a posting afresh asked for while a backup reads waits for it; '
-        'both end whole', () async {
+    test('a book opened and posted afresh while a backup reads: both end '
+        'whole (WP4-L10)', () async {
       final open = await vaultBook();
       final backingUp = backUp(open);
-      // The backup's read holds the store as the book opens.
-      expect(open.store.busyApart, isTrue);
+      // The backup reads a page at a time without holding the store
+      // (`readPaged`), so the opening and its posting afresh go on beside
+      // it; a change between its pages would have it read again.
       final source = SqlLedgerDataSource(
         open.store,
         clock: keptClock,

@@ -175,9 +175,13 @@ Map<String, Object?>? noteStampedAnew(TrashCut cut, Object? note) =>
 /// the entries of the trash it lets go of ([TrashClock.goneAt],
 /// [dueOfTrash]) and the notes of deletions as old ([noteGoneAt]); and
 /// stamps the entries of the trash it has not stamped (`_StampAnew`);
-/// none drops and stamps nothing. [entryTail], the last of the entry rows
-/// already decoded elsewhere ([decodeRows], on a second worker as a large
-/// book opens), is taken as it is.
+/// none drops and stamps nothing. [entryRows], the entries' rows, are
+/// gone through once, as they are decoded, in place of the entry shelf
+/// of [shelves]: a page at a time as a book opens (WP4-L10). [entryTail],
+/// the last of the entry rows already decoded elsewhere ([decodeRows], on
+/// a second worker as a large book opens), is taken as it is, each
+/// record let go once read; with it, [entryRows] are a list, and a row
+/// of the tail needs no body.
 DecodedBook decodeBook(
   Map<String, List<StoredRow>> shelves, {
   TrashExpiry? expiry,
@@ -185,10 +189,9 @@ DecodedBook decodeBook(
   DecodedRecords? entryTail,
   Iterable<StoredRow>? entryRows,
 }) {
-  assert(entryTail == null || entryRows == null, 'one or the other');
   final aside = Quarantine();
   final unreadable = {for (final c in Collection.values) c: Quarantine()};
-  final json = _records(shelves, unreadable, entryTail);
+  final json = _records(shelves, unreadable, entryTail, entryRows);
   // One copy of what entries repeat, for the whole book.
   final same = SameValues();
   final namesOf = <String, Set<String>>{};
@@ -470,6 +473,7 @@ Map<Collection, _RecordAt> _records(
   Map<String, List<StoredRow>> shelves,
   Map<Collection, Quarantine> unreadable,
   DecodedRecords? entryTail,
+  Iterable<StoredRow>? entryRows,
 ) {
   final records = <Collection, _RecordAt>{};
   for (final collection in Collection.values) {
@@ -478,9 +482,19 @@ Map<Collection, _RecordAt> _records(
     final aside = unreadable[collection]!;
     if (collection == Collection.entry) {
       final tail = entryTail?.records;
-      final head = rows.length - (tail?.length ?? 0);
-      records[collection] = (i, row) =>
-          tail == null || i < head ? _recordOf(row, aside) : tail[i - head];
+      if (tail == null) {
+        records[collection] = (_, row) => _recordOf(row, aside);
+        continue;
+      }
+      assert(entryRows == null || entryRows is List, 'counted, not read');
+      final head = (entryRows ?? rows).length - tail.length;
+      records[collection] = (i, row) {
+        if (i < head) return _recordOf(row, aside);
+        // Let go once read: the entry made of it is what stays.
+        final record = tail[i - head];
+        tail[i - head] = null;
+        return record;
+      };
     } else {
       final decoded = _shelfRecords(rows, aside);
       records[collection] = (i, _) => decoded[i];
