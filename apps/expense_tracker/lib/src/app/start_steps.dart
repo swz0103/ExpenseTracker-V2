@@ -99,11 +99,11 @@ class StartSteps extends StatelessWidget {
     final held = ledger.accounts.open.where(
       (a) => !a.kind.isDebt && a.kind != AccountKind.receivable,
     );
-    return held.every(
-      (a) =>
-          a.opening == 0 &&
-          !ledger.entries.ofAccount(a.id).any((e) => e.isReconciliation),
-    );
+    bool reconciled(Account a) =>
+        // Exception to as-of-today: a 對帳調整 is dated the day it is
+        // written, and any one, whatever its day, is a balance set.
+        ledger.entries.ofAccount(a.id).any((e) => e.isReconciliation);
+    return held.every((a) => a.opening == 0 && !reconciled(a));
   }
 
   @override

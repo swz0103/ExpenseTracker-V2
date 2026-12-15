@@ -88,12 +88,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await _showMarket(tester, ledger);
       expect(find.textContaining(RegExp(r'^當日 \d')), findsOneWidget);
-      for (final name in [null, '台積電', '元大台灣50']) {
-        if (name != null) {
-          await tester.tap(find.text(name));
-          await tester.pumpAndSettle();
-          expect(find.textContaining('累計 '), findsOneWidget);
-        }
+      void noDirection() {
         expect(find.byType(AxisBar), findsNothing);
         expect(find.textContaining(RegExp('[漲跌▲▼]')), findsNothing);
         for (final (words, color) in _coloured(tester)) {
@@ -112,6 +107,17 @@ void main() {
           expect(label, isNot(contains(RegExp('[漲跌]'))), reason: label);
         }
       }
+
+      noDirection();
+      // Each holding picked in turn: the line under the rows for it.
+      await tester.tap(find.text('台積電'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('累計 '), findsOneWidget);
+      noDirection();
+      await tester.tap(find.text('元大台灣50'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('累計 '), findsOneWidget);
+      noDirection();
       semantics.dispose();
     });
   }
