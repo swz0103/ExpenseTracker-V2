@@ -174,7 +174,8 @@ class _AssetsSectionState extends State<AssetsSection> {
           ),
         ),
         const Spacer(),
-        if (tile != null) SmallLink('全部', () => setState(() => _tile = null)),
+        if (tile != null)
+          SmallLink(Words.all, () => setState(() => _tile = null)),
         if (group != null) SmallLink('返回資產', () => _openAssets(null)),
       ],
     ),
