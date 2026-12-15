@@ -214,10 +214,11 @@ abstract final class LedgerBackup {
   /// page of them is alive at once (review 144 R144-3, PRF-05), all of
   /// it on a worker isolate ([EncryptedDatabase.readPaged]): the screen
   /// keeps moving and the records never come back to the caller's
-  /// isolate (D41). The store is not held meanwhile: a save goes in at
-  /// once, and the backup, which must be one state of the book, is
-  /// written again from the start (the last time with the store held
-  /// while it reads). The format is the one this version always wrote:
+  /// isolate (D41). The store is never held: a save goes in at once,
+  /// and the backup is still one state of the book, the one the read
+  /// began at (a record changed meanwhile is read as it was; review 149
+  /// R149-1). Only a large change made meanwhile has it written again
+  /// from the start. The format is the one this version always wrote:
   /// the header first, its count of records the book's as the read
   /// began, and a reader of any version since 5 reads it as before.
   static Future<List<BackupHeader>> writeAll({
