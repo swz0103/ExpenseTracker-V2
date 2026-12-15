@@ -4,8 +4,6 @@ import 'package:design/display/amount.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import 'investments.dart' show yearlyRate;
-
 import 'package:design/spacing.dart';
 
 import 'holding_page.dart';
@@ -101,7 +99,10 @@ Widget holdingBento(
   Holding held,
   bool quoted,
 ) {
-  final tone = AppColors.ofMarket(held.gain);
+  // While amounts are hidden, neither the tint, the label nor a sign
+  // tells whether the holding gained or lost (review 143 MED-1).
+  final hidden = book.view.amountsHidden;
+  final tone = hidden ? AppColors.faint : AppColors.ofMarket(held.gain);
   final returns = book.reads.returns;
   final rate = returns.rate(code: code);
   final next = returns.nextDividend(code);
@@ -111,14 +112,18 @@ Widget holdingBento(
       CardGrid(gap: 10, [
         _Bento(
           color: tone,
-          label: held.gain < 0 ? InvestWords.lost : InvestWords.made,
+          label: hidden
+              ? InvestWords.gainOrLoss
+              : held.gain < 0
+              ? InvestWords.lost
+              : InvestWords.made,
           value: book.orDots(signed(held.gain)),
           amounts: [held.gain],
           sense: AmountSense.gain,
-          hidden: book.view.amountsHidden,
+          hidden: hidden,
           lines: [
-            '${percentOf(held.gain, held.cost)}'
-                '${rate == null ? '' : InvestWords.yearlyAfter(yearlyRate(rate))}',
+            '${book.percent(held.gain, held.cost)}'
+                '${rate == null ? '' : InvestWords.yearlyAfter(book.yearly(rate))}',
           ],
         ),
         _Bento(

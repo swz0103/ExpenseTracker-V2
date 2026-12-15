@@ -497,7 +497,7 @@ class _SoldOut extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.big,
               fontWeight: FontWeight.w800,
-              color: AppColors.ofMarket(made),
+              color: book.tone(made),
             ),
           ),
           Text(

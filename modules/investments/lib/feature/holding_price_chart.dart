@@ -3,6 +3,7 @@
 // load; split, each part would carry the others' state.
 import 'dart:math';
 
+import 'package:core/percent/percent.dart' show ratioTenths;
 import 'package:core/time/utc_days.dart';
 import 'package:flutter/material.dart';
 
@@ -43,7 +44,10 @@ class HoldingPriceChart extends StatefulWidget {
   });
 
   /// Whether amounts are dotted (隱藏金額): a buy's shares and price are
-  /// read as dots, as everywhere on the page (review 108, R108-7).
+  /// read as dots, as everywhere on the page (review 108, R108-7), and
+  /// the book's own direction is hidden: no average cost to set the
+  /// close against, and how a buy stands now in ink, without a sign
+  /// (review 143 MED-1). The stock's own line keeps its colour.
   final bool hidden;
 
   /// The book's today, the end of every span.
@@ -56,6 +60,9 @@ class HoldingPriceChart extends StatefulWidget {
   final String code;
   final double average;
   final List<Entry> buys;
+
+  /// [average] as the chart draws it: none while amounts are hidden.
+  double get _average => hidden ? 0 : average;
 
   @override
   State<HoldingPriceChart> createState() => _PriceChartState();
@@ -183,7 +190,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
   ) => LayoutBuilder(
     builder: (context, box) {
       final axis = _Axis(closes, box.maxWidth - _gutter);
-      final scale = _Scale.of(closes, widget.average, _height);
+      final scale = _Scale.of(closes, widget._average, _height);
       final days = {for (final c in closes) c.$1};
       // Buys on one month's average share its point (review 74 #2).
       final buys = <DateTime, List<Entry>>{};
@@ -231,7 +238,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
               axis: axis,
               scale: scale,
               gutter: _gutter,
-              average: widget.average,
+              average: widget._average,
               price: price,
               buys: buys.keys.toSet(),
               chosen: buy == null ? null : _dotOf(buy.first, days),
@@ -249,15 +256,29 @@ class _PriceChartState extends State<HoldingPriceChart> {
   );
 
   /// How far the price moved from [from] to [to], in per cent, red up and
-  /// green down, after [prefix]; marked rough when [rough].
-  Widget _change(double from, double to, String prefix, {bool rough = false}) {
+  /// green down, after [prefix]; marked rough when [rough]. How the
+  /// book's own buys stand ([own]) is its size alone in ink while amounts
+  /// are hidden.
+  Widget _change(
+    double from,
+    double to,
+    String prefix, {
+    bool rough = false,
+    bool own = false,
+  }) {
     final up = to >= from;
+    final ratio = (to - from) / from;
+    final quiet = own && widget.hidden;
     return Text(
       '$prefix${rough ? ChartWords.roughly : ''}'
-      '${ratioPercent((to - from) / from)}',
+      '${quiet ? tenthsPercent(ratioTenths(ratio).abs()) : ratioPercent(ratio)}',
       style: TextStyle(
         fontWeight: FontWeight.w800,
-        color: up ? AppColors.rise : AppColors.fall,
+        color: quiet
+            ? AppColors.ink
+            : up
+            ? AppColors.rise
+            : AppColors.fall,
       ),
     );
   }
@@ -338,6 +359,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
             buyPrice,
             price,
             many ? ChartWords.theseLots : ChartWords.thisLot,
+            own: true,
           )
         else if (first != null && last != null && first.$2 > 0)
           _change(first.$2, last.$2, '', rough: rough),
@@ -411,11 +433,12 @@ class _PriceChartState extends State<HoldingPriceChart> {
               AppColors.investment,
               widget.buys.isEmpty ? ChartWords.bought0 : ChartWords.boughtTap,
             ),
-            const LegendKey(
-              AppColors.investment,
-              ChartWords.average,
-              line: true,
-            ),
+            if (!widget.hidden)
+              const LegendKey(
+                AppColors.investment,
+                ChartWords.average,
+                line: true,
+              ),
           ],
         ),
       ],
