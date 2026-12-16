@@ -153,23 +153,11 @@ int? oldConverted(
   );
 }
 
-int? oldToHome(MarketDataReader m, int minor, String currency) =>
-    oldAtRate(minor, currency, m.rates[currency]);
-
 int? oldValueAtHome(MarketDataReader m, int balance, String currency) =>
     oldAtRate(balance, currency, switch (valuationSide(balance)) {
       BoardSide.buying => m.rates[currency],
       BoardSide.selling => m.sellRates[currency] ?? m.rates[currency],
     });
-
-int? oldConvert(MarketDataReader m, int amount, String from, String to) =>
-    oldConverted(
-      amount,
-      from,
-      to,
-      (c) => m.rates[c],
-      into: (c) => m.sellRates[c] ?? m.rates[c],
-    );
 
 int? oldToHomeOn(
   MarketDataReader m,

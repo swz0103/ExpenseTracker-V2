@@ -86,6 +86,19 @@ void main() {
     );
   });
 
+  test('the market data converts at a day\'s rate only (D58)', () {
+    // An undated toHome / valueAtHome / convert read the rates map alone:
+    // a currency only the dated table still kept was valued apart from
+    // net worth (recurring's worth, WP9-E2). Every conversion it answers
+    // takes a day, and the rate of that day by rateOn.
+    final market = code['${app}repositories/market_data_repository.dart']!;
+    expect(
+      RegExp(r'\bint\? (toHome|valueAtHome|convert)\(').hasMatch(market),
+      isFalse,
+    );
+    expect(market, contains('int? toHomeOn('));
+  });
+
   test('shares held on a day are valued in one place (balance-net-worth)', () {
     // sharesWorth: the net worth's and the journal's.
     expect(
