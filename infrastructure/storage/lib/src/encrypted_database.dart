@@ -116,11 +116,37 @@ final class RowChange {
 }
 
 /// The changes of one write, applied together.
+///
+/// Each statement it runs is prepared once a write, the first time it is
+/// asked for, and kept until the write ends ([_finish]): a write of a
+/// hundred thousand records prepares a handful, not one a record (review
+/// 156 R156-1). Its statements are its own: made, run and let go on the
+/// one isolate that writes, within the one transaction.
 final class RowWriter {
   RowWriter._(this._db);
 
   final Database _db;
   bool _open = true;
+
+  /// The statements prepared so far, by their SQL.
+  final Map<String, PreparedStatement> _statements = {};
+
+  /// How many statements this write prepared (tests only): one for each
+  /// that it ran, however often.
+  @visibleForTesting
+  int get prepared => _statements.length;
+
+  PreparedStatement _sql(String sql) =>
+      _statements[sql] ??= _db.prepare(sql, persistent: true);
+
+  /// Lets the statements go, once the transaction has ended.
+  void _finish() {
+    _open = false;
+    for (final statement in _statements.values) {
+      statement.close();
+    }
+    _statements.clear();
+  }
 
   /// Whether the places the paged reads under way have read up to were
   /// brought in ([reachPagedReads]): once, before the first record this
@@ -138,11 +164,10 @@ final class RowWriter {
   /// Keeps [body] as the record [id] on [shelf], in place of any before.
   void put(String shelf, String id, String body) {
     _changing();
-    _db.execute(
+    _sql(
       'INSERT INTO rows (shelf, id, body) VALUES (?, ?, ?) '
       'ON CONFLICT (shelf, id) DO UPDATE SET body = excluded.body',
-      [shelf, id, body],
-    );
+    ).execute([shelf, id, body]);
   }
 
   /// Keeps [body] as the record [id] on [shelf] at the place [seq] in the
@@ -152,17 +177,12 @@ final class RowWriter {
   /// record, it is put in place as new, last.
   void putAt(String shelf, String id, String body, int seq) {
     _changing();
-    final taken = _db.select(
+    final taken = _sql(
       'SELECT 1 FROM rows WHERE (shelf = ? AND id = ?) OR seq = ?',
-      [shelf, id, seq],
-    );
+    ).select([shelf, id, seq]);
     if (taken.isNotEmpty) return put(shelf, id, body);
-    _db.execute('INSERT INTO rows (seq, shelf, id, body) VALUES (?, ?, ?, ?)', [
-      seq,
-      shelf,
-      id,
-      body,
-    ]);
+    _sql('INSERT INTO rows (seq, shelf, id, body) VALUES (?, ?, ?, ?)')
+        .execute([seq, shelf, id, body]);
   }
 
   /// Keeps [body] as the record [id] on [to], taken off [from] where it
@@ -177,16 +197,12 @@ final class RowWriter {
   /// the record was kept on neither shelf (review 153 R153-1).
   void move(String from, String to, String id, String body) {
     _changing();
-    _db.execute('DELETE FROM rows WHERE shelf = ? AND id = ?', [to, id]);
-    final there = _db.select('SELECT 1 FROM rows WHERE shelf = ? AND id = ?', [
-      from,
-      id,
-    ]);
+    _sql(_dropRow).execute([to, id]);
+    final there = _sql('SELECT 1 FROM rows WHERE shelf = ? AND id = ?')
+        .select([from, id]);
     if (there.isEmpty) return put(to, id, body);
-    _db.execute(
-      'UPDATE rows SET shelf = ?, body = ? WHERE shelf = ? AND id = ?',
-      [to, body, from, id],
-    );
+    _sql('UPDATE rows SET shelf = ?, body = ? WHERE shelf = ? AND id = ?')
+        .execute([to, body, from, id]);
   }
 
   /// Makes [change].
@@ -208,8 +224,10 @@ final class RowWriter {
   /// Forgets the record [id] on [shelf]; nothing when there is none.
   void drop(String shelf, String id) {
     _changing();
-    _db.execute('DELETE FROM rows WHERE shelf = ? AND id = ?', [shelf, id]);
+    _sql(_dropRow).execute([shelf, id]);
   }
+
+  static const _dropRow = 'DELETE FROM rows WHERE shelf = ? AND id = ?';
 
   /// Notes that this change keeps the record [id] of [shelf] (puts it in
   /// place or takes it away), under the revision the change moves the
@@ -220,11 +238,10 @@ final class RowWriter {
   /// [id] note that the change kept nothing the journal reads.
   void owe(String shelf, String id) {
     _requireOpen();
-    _db.execute(
+    _sql(
       'INSERT OR IGNORE INTO journal_owed (revision, shelf, id) '
       "SELECT value + 1, ?, ? FROM meta WHERE key = 'revision'",
-      [shelf, id],
-    );
+    ).execute([shelf, id]);
   }
 
   /// Keeps [value] under [key] beside the records, such as the version
@@ -234,11 +251,10 @@ final class RowWriter {
     if (key == EncryptedDatabase._revision) {
       throw ArgumentError.value(key, 'key', 'kept by the store itself');
     }
-    _db.execute(
+    _sql(
       'INSERT INTO meta (key, value) VALUES (?, ?) '
       'ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-      [key, value],
-    );
+    ).execute([key, value]);
   }
 
   /// Puts the [EncryptedDatabase.revision] of a copy of a ledger made
@@ -252,7 +268,8 @@ final class RowWriter {
     if (revision < 0) {
       throw ArgumentError.value(revision, 'revision', 'never below 0');
     }
-    _db.execute("UPDATE meta SET value = ? WHERE key = 'revision'", [revision]);
+    _sql("UPDATE meta SET value = ? WHERE key = 'revision'")
+        .execute([revision]);
   }
 
   void _requireOpen() {
@@ -340,7 +357,8 @@ final class EncryptedDatabase implements RowStore {
       _guarded(() => _create(db));
       // Here, with nothing else using the connection: every write brings
       // in where the paged reads are ([RowWriter]), so the tables are
-      // there before the first.
+      // there before the first. Their triggers come with the first read
+      // and go with the last (review 156 R156-1).
       _guarded(() => preparePagedReads(db));
       // Never below what the file already holds (SQLite's own rule).
       if (pageLimit != null) {
@@ -629,10 +647,13 @@ final class EncryptedDatabase implements RowStore {
       }
       db.execute('COMMIT');
     } catch (_) {
+      // Its statements let go first: none is left half run as it rolls
+      // back.
+      writer._finish();
       if (!db.autocommit) db.execute('ROLLBACK');
       rethrow;
     } finally {
-      writer._open = false;
+      writer._finish();
     }
   }
 
@@ -1143,6 +1164,16 @@ Future<T> readPagedWith<T>(
   aside: aside,
   hooks: hooks,
 );
+
+/// The triggers on the records of [store]'s connection (tests only): none
+/// while no paged read is registered (review 156 R156-1).
+@visibleForTesting
+List<String> triggersOf(EncryptedDatabase store) => [
+  for (final row in store._db.select(
+    "SELECT name FROM sqlite_temp_master WHERE type = 'trigger' ORDER BY name",
+  ))
+    row['name'] as String,
+];
 
 /// How the work of posting afresh reads the records kept
 /// ([ApartStore.kept]): those on the shelves it names, in the order kept;
