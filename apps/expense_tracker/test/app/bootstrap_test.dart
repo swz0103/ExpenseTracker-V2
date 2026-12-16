@@ -70,13 +70,16 @@ void main() {
 
   /// Lets real work (files, key derivation, the book loading) finish:
   /// polled until [done] holds and no longer (review 54 #10), then the
-  /// screen given its moment to draw what came of it.
+  /// screen given its moment to draw what came of it. The made-up clock
+  /// moves on a millisecond at each poll: a lock as the app leaves runs
+  /// on a timer of it, which a poll that never moved it left waiting the
+  /// whole 4 s, its condition never met.
   Future<void> until(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 80 && !done(); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
     }
     await tester.pump(const Duration(milliseconds: 300));
   }
