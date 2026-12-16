@@ -2,7 +2,12 @@
 
 > 把帳本的計算一次改壞一個小地方（`>=` 改成 `>`、少一天、拿掉「以今日為準」的過濾…），看測試有沒有抓到。沒抓到的（SURVIVED）就是測試的缺口。
 
-最早是審查 11 的一次性腳本，這裡是可以重跑的版本；每晚由 `.github/workflows/mutation.yml` 跑一次。夜間執行失敗時，`alarm` 工作（`.github/scripts/mutation-alarm.sh`，只用 `GITHUB_TOKEN`）會開一個 issue「Nightly mutation score failed」，已經開著就留言，列出失敗的區與執行連結；之後第一個通過的晚上留言並關閉它（TST-03：之前連續六晚失敗沒人發現）。
+最早是一次性的腳本，這裡是可以重跑的版本。
+
+- 每晚由 `.github/workflows/mutation.yml` 跑一次。
+- 夜間執行失敗時，`alarm` 工作（`.github/scripts/mutation-alarm.sh`，只用 `GITHUB_TOKEN`）會開一個 issue「Nightly mutation score failed」，列出失敗的區與執行連結；已經開著就留言。
+- 之後第一個通過的晚上，留言並關閉它。
+- 為什麼要有：之前曾連續六晚失敗沒人發現。
 
 ## 檔案
 
@@ -50,7 +55,7 @@ python3 "$copy/tooling/mutation/mutate.py" --areas report,budget --out /tmp/repo
 一個變異存活時，先判斷：
 
 1. 真的缺測試 → 補一個行為測試（字面期望值，算式寫在註解）。
-2. 改了也不會改變行為 → 加進 `EQUIVALENT`，寫清楚為什麼，理由以它所在的函式或成員名稱開頭（`forecast: …`、`CardSchedule._closesAround: …`、`statementDue's cache key: …`）。`test_mutate.py` 會核對這個名稱真的包住那段原文：編號移位時理由不會默默套到別的變異上（TST-03：core-42/43、domain-28/49 曾因此整個沒跑）。
+2. 改了也不會改變行為 → 加進 `EQUIVALENT`，寫清楚為什麼，理由以它所在的函式或成員名稱開頭（`forecast: …`、`CardSchedule._closesAround: …`、`statementDue's cache key: …`）。`test_mutate.py` 會核對這個名稱真的包住那段原文：編號移位時理由不會默默套到別的變異上（core-42/43、domain-28/49 曾因此整個沒跑）。
 3. 在別處的測試抓得到（`--wide` 才 KILLED）→ 最好還是在那一區補一個測試。
 4. 其實是程式算錯 → 修程式並補測試（例如 budget-03 揭露月底最後一天的預估可以是負的）。
 
