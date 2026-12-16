@@ -406,13 +406,17 @@ class _StackPainter extends CustomPainter {
         var text = layoutText(_short(sums[k]), style(TextSize.tiny));
         final room = column - 6;
         if (text.width > room) {
+          final wide = text.width;
+          text.dispose();
           text = layoutText(
             _short(sums[k]),
-            style(TextSize.tiny * room / text.width),
+            style(TextSize.tiny * room / wide),
           );
         }
         final ty = max(2.0, y - text.height - 2);
-        text.paint(canvas, Offset(cx - text.width / 2, ty));
+        text
+          ..paint(canvas, Offset(cx - text.width / 2, ty))
+          ..dispose();
       }
     }
     final ay = size.height - h(average.round());
