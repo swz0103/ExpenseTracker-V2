@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_budgets/calc/budget_month.dart';
+import 'package:ledger_budgets/calc/budget_service.dart' show BudgetLine;
 import 'package:ledger_budgets/calc/budget_status.dart';
 import 'package:ledger_entries/model/budget.dart';
 

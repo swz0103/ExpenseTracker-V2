@@ -495,6 +495,9 @@ void _onePass() {
     for (final budgets in [
       const [Budget(allSpending, 20000)],
       const [Budget(allSpending, 15000)],
+      // A carry from September (review 158, R158-7): the widget reads
+      // the whole budget as wholeBudget does, a carry in included.
+      const [Budget(allSpending, 4000, carry: true)],
       const <Budget>[],
     ]) {
       for (final month in [10, 11]) {
@@ -504,7 +507,7 @@ void _onePass() {
           for (final figures in WidgetFigures.values) {
             expect(
               widgetSnapshot(book, figures),
-              _before(book, figures),
+              _before(book, budgets, figures),
               reason: '2026-$month-$d, $figures, $budgets',
             );
             compared++;
@@ -512,17 +515,21 @@ void _onePass() {
         }
       }
     }
-    expect(compared, 3 * (31 + 30) * WidgetFigures.values.length);
+    expect(compared, 4 * (31 + 30) * WidgetFigures.values.length);
   });
 }
 
-Map<String, Object?>? _before(WidgetBook book, WidgetFigures figures) {
+Map<String, Object?>? _before(
+  WidgetBook book,
+  List<Budget> budgets,
+  WidgetFigures figures,
+) {
   if (figures == WidgetFigures.off) return null;
   if (figures == WidgetFigures.amounts && book.amountsHidden) return null;
   final today = book.today;
   final m = today.month;
   final written = BusinessDate.of(today);
-  final whole = _wholeBudget(book);
+  final whole = _wholeBudget(budgets);
   final allowance = whole == null
       ? null
       : book.budgetService.allowance(whole, today.year, today.month);
@@ -630,9 +637,9 @@ Map<String, Object?>? _before(WidgetBook book, WidgetFigures figures) {
 }
 
 /// The budget for all spending, or null when no total budget is set.
-Budget? _wholeBudget(WidgetBook book) {
+Budget? _wholeBudget(List<Budget> budgets) {
   Budget? total;
-  for (final b in book.budgets.all) {
+  for (final b in budgets) {
     if (b.category == allSpending && b.limit > 0) total = b;
   }
   return total;
