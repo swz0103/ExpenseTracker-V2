@@ -386,10 +386,15 @@ class _Main extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final left = total - spent;
-    final carried = total - whole.limitIn(year, month);
-    final (passed, days) = book.reads.service.daysGone(year, month);
-    final next = month == 12 ? 1 : month + 1;
+    final service = book.reads.service;
+    final carried = service.carriedIn(whole, year, month);
+    final (passed, days) = service.daysGone(year, month);
+    final next = YearMonth(year, month).addMonths(1);
+    // What the month after was given of this one's (review 158, R158-7):
+    // what is left of this month's own limit, not of what came over.
+    final carriedOn = current
+        ? 0
+        : service.carriedIn(whole, next.year, next.month);
     return HeroCard(
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
@@ -430,9 +435,9 @@ class _Main extends StatelessWidget {
           const SizedBox(height: Space.s2),
           if (current)
             _dayMarks(passed, days)
-          else if (whole.carry && left > 0)
+          else if (carriedOn > 0)
             Text(
-              BudgetWords.carriedTo(book.money(left), next),
+              BudgetWords.carriedTo(book.money(carriedOn), next.month),
               style: mutedSmall,
             ),
         ],

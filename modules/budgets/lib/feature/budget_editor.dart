@@ -7,6 +7,7 @@ import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_entries/model.dart' show homeCode;
 
 import '../calc/budget_month.dart';
+import '../calc/budget_service.dart' show barShare;
 
 import 'package:ledger_entries/model/budget.dart';
 
@@ -77,6 +78,15 @@ class _BudgetEditorState extends State<_BudgetEditor> {
       book,
       YearMonth.of(today),
     ).spentOn(widget.budget);
+    // What the budget allows this month as set here, a carry in included:
+    // what 預算管理's square holds the month against (review 158, R158-7).
+    final allowed = book.reads.service.allowanceAsSet(
+      widget.budget,
+      today.year,
+      today.month,
+      limit: _limit,
+      carry: _carry,
+    );
     final ink = deepOf(color);
     final budget = widget.budget;
     return EditGuard(
@@ -105,7 +115,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                   const SizedBox(height: Space.s2),
                   _UsageBar(
                     used: used,
-                    limit: _limit,
+                    allowed: allowed,
                     warning: _warning,
                     color: color,
                   ),
@@ -342,18 +352,19 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   );
 }
 
-/// This month's use of a budget on a bar, filled up to [limit], with a
-/// line where [warning] (a percentage) falls.
+/// This month's use of a budget on a bar, filled up to [allowed] (its
+/// limit with what was carried in, [barShare]), with a line where
+/// [warning] (a percentage) falls.
 class _UsageBar extends StatelessWidget {
   const _UsageBar({
     required this.used,
-    required this.limit,
+    required this.allowed,
     required this.warning,
     required this.color,
   });
 
   final int used;
-  final int limit;
+  final int allowed;
   final int warning;
   final Color color;
 
@@ -361,7 +372,7 @@ class _UsageBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final share = limit == 0 ? 0.0 : (used / limit).clamp(0.0, 1.0);
+        final share = barShare(used, allowed);
         final line = box.maxWidth * warning / 100;
         return SizedBox(
           height: 18,

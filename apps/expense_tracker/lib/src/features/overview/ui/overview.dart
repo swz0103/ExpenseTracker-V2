@@ -158,6 +158,5 @@ WidgetBook widgetBookOf(Ledger ledger) => WidgetBook(
   amountsHidden: () => ledger.amounts.hidden,
   clock: () => ledger.today,
   reportService: ledger.reportService,
-  budgets: ledger.budgets,
   budgetService: ledger.budgetSpending.budgetService,
 );

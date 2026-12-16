@@ -2,7 +2,7 @@ import 'dart:math' show max;
 
 import 'package:core/time/utc_days.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_entries/rules.dart' show entryIsUnder, spendingUnder;
+import 'package:ledger_entries/rules.dart' show spendingUnder;
 
 import 'package:ledger_entries/model/budget.dart';
 import 'package:ledger_entries/model/budget_reads.dart';
@@ -153,19 +153,25 @@ final class BudgetService {
     return total;
   }
 
-  /// Whether [entry]'s spending counts against [budget] ([spentAgainst]):
-  /// any for the total, one carrying its tag for a tag budget, and one
-  /// with a part under its category, subcategories included (D54).
+  /// Whether [entry]'s spending counts against [budget]: what
+  /// [spentAgainst] adds of it is not nothing (review 158, R158-5). The
+  /// same rule: any spending for the total, a transfer's fee included;
+  /// spending carrying its tag for a tag budget; a part of its spending
+  /// ([Entry.spendingParts]) under its category, subcategories included
+  /// (D54), a fee under the fee's category. A reconciliation, an income
+  /// or a trade spends nothing and touches none.
   bool touches(Budget budget, Entry entry) {
-    if (entry.type != EntryType.expense) return false;
+    if (entry.spending == 0) return false;
     if (budget.category == allSpending) return true;
     if (budget.tag case final tag?) return entry.tags.contains(tag);
-    return entryIsUnder(entry, budget.category, _book.parentOf);
+    return spendingUnder(entry, budget.category, _book.parentOf) != 0;
   }
 
   /// Whether [entry], just saved, left a budget it counts against
-  /// ([touches]) over its allowance for its month.
+  /// ([touches]) over its allowance for its month. A refund gives back
+  /// what was spent and puts none over, whatever it leaves.
   bool overAfter(Entry entry) {
+    if (entry.spending <= 0) return false;
     final (year, month) = (entry.date.year, entry.date.month);
     for (final budget in _book.budgets) {
       if (!touches(budget, entry)) continue;
@@ -176,6 +182,16 @@ final class BudgetService {
     }
     return false;
   }
+
+  /// Each budget that allows something in [year]/[month] ([allowance]),
+  /// the whole budget too, in the order set, with what was spent against
+  /// it: the one answer to "does this budget allow anything" (review 158,
+  /// R158-7) that 預算管理, the reminders and their list all read.
+  List<BudgetLine> lines(int year, int month) => [
+    for (final b in _book.budgets)
+      if (allowance(b, year, month) case final allowed when allowed > 0)
+        BudgetLine(b, spentAgainst(b, year, month), allowed),
+  ];
 
   /// All spending of [year]/[month], what the whole budget allows it and
   /// its warning share; null when it allows nothing (none set): what
@@ -215,15 +231,77 @@ final class BudgetService {
   /// limit, not more (review 48 #5).
   int allowance(Budget budget, int year, int month) {
     if (!budget.countsIn(year, month)) return 0;
-    final limit = budget.limitIn(year, month);
-    if (!budget.carry || limit == 0) return limit;
+    return allowanceAsSet(
+      budget,
+      year,
+      month,
+      limit: budget.limitIn(year, month),
+      carry: budget.carry,
+    );
+  }
+
+  /// What [budget] would allow in [year]/[month] with [limit] that month
+  /// and [carry] on or off: [allowance] as it reads once they are saved.
+  /// The budget form's bar reads it while they are changed, so it is held
+  /// against what 預算管理 will show, a carry in included (review 158,
+  /// R158-7).
+  int allowanceAsSet(
+    Budget budget,
+    int year,
+    int month, {
+    required int limit,
+    required bool carry,
+  }) {
+    if (!carry || limit == 0) return limit;
     final last = monthStart(DateTime.utc(year, month), -1);
     if (!budget.countsIn(last.year, last.month)) return limit;
     final before = budget.limitIn(last.year, last.month);
     final left = before - spentAgainst(budget, last.year, last.month);
     return limit + left.clamp(0, before);
   }
+
+  /// What a carry adds to [budget]'s limit of [year]/[month]: what the
+  /// month before left of its own ([allowance]); 0 without a carry or in a
+  /// month it does not count. What 預算管理 writes as 含結轉, and, read for
+  /// the month after, what a month gone by carries on.
+  int carriedIn(Budget budget, int year, int month) =>
+      budget.countsIn(year, month)
+      ? allowance(budget, year, month) - budget.limitIn(year, month)
+      : 0;
 }
+
+/// One budget in a month: what counts against it and what it allows
+/// ([BudgetService.lines]).
+final class BudgetLine {
+  const BudgetLine(this.budget, this.spent, this.allowance);
+
+  final Budget budget;
+  final int spent;
+
+  /// The limit for the month, with what was carried in.
+  final int allowance;
+
+  /// The share used; 0 for a budget that allows nothing. Over 1 when
+  /// overspent: what the lines are ordered by.
+  double get share => allowance == 0 ? 0 : spent / allowance;
+
+  /// The share a bar or a ring fills ([barShare]).
+  double get filled => barShare(spent, allowance);
+
+  /// Within, near its warning share, or over.
+  BudgetStatus get status => budgetStatus(
+    spent: spent,
+    limit: allowance,
+    warningPercent: budget.warning,
+  );
+}
+
+/// How much of a bar or ring [spent] fills against [allowance]: from 0
+/// (nothing allowed, or refunds above spending) to 1 (all of it or over).
+/// The one reading of 預算管理's squares and the budget form's bar
+/// (review 158, R158-7).
+double barShare(int spent, int allowance) =>
+    allowance <= 0 ? 0.0 : (spent / allowance).clamp(0.0, 1.0);
 
 /// What 預算's two cards show of a month's spending against the whole
 /// budget ([BudgetService.pace]).

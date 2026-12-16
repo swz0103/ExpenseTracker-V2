@@ -257,4 +257,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(book.budgetFor('飲食').limit, 1000);
   });
+
+  testWidgets("the form's bar holds this month against what the page does, "
+      'a carry in included (review 158, R158-7)', (tester) async {
+    // September left 500 of 飲食's 1,000; October spent 1,200 of 1,500.
+    final book = FakeBook(
+      today: DateTime.utc(2026, 10, 10),
+      entries: [spend('s', 500, month: 9), spend('o', 1200)],
+      budgets: const [Budget('飲食', 1000, carry: true)],
+    );
+    await _show(tester, book);
+    expect(find.textContaining('300'), findsWidgets);
+    await tester.tap(find.text('飲食'));
+    await tester.pumpAndSettle();
+    double filled() => tester
+        .widget<FractionallySizedBox>(
+          find.descendant(
+            of: find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == '_UsageBar',
+            ),
+            matching: find.byType(FractionallySizedBox),
+          ),
+        )
+        .widthFactor!;
+    expect(filled(), closeTo(0.8, 1e-9));
+    // Without the carry the month is over its limit: the bar is full.
+    await tester.tap(find.text('沒用完的留到下個月'));
+    await tester.pumpAndSettle();
+    expect(filled(), 1.0);
+  });
+
+  testWidgets('a month gone by says what it carried on: what was left of '
+      'its own limit (review 158, R158-7)', (tester) async {
+    // August spent 100 of 3,000: September allowed 5,900 and spent 2,000;
+    // what it carries to October is 3,000 - 2,000, not 5,900 - 2,000.
+    final book = _book();
+    expect(book.service.allowance(book.budgetFor(allSpending), 2026, 10), 4000);
+    await _show(tester, book);
+    await tester.tap(find.byTooltip(Words.previousMonth).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1,000 已加到 10 月'), findsOneWidget);
+    expect(find.textContaining('3,900 已加到'), findsNothing);
+  });
 }
