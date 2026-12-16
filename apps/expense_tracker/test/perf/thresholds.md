@@ -1159,3 +1159,38 @@ unchanged by it (2026-12-15, after): `heap_gate_test` 380 KB per 1,000
 entries (limit 400); `memory_peak_gate_test` opening 300k +427 MB heap,
 +487 MB RSS (limits 520 / 560, 412–454 / 468–492 before), backup +2 /
 +2 MB.
+
+## Review 155: work per touch and per frame on the charts (counts)
+
+Not timing gates: each figure is counted in a widget test on the host, the
+same on every machine. A chart's text layouts are those `layoutText`
+records while `debugLaidOutText` is set (`packages/design/lib/paint.dart`);
+a rebuild is an element built again (`debugOnRebuildDirtyWidget`).
+
+| action | before | after | limit (test) |
+|---|---|---|---|
+| 個股走勢圖: a drag of 30 moves over ten years of closes (2,610) with a buy each month (120): buys read (WP8-B: the first buy's day read once per list of buys, not by `_from` in each `_dotOf`) | 392,760 (13,092 a move) | 0 | 0 (`holding_price_chart_touch_test`) |
+| the same, 1年 picked after it: buys read | 14,640 | 120 | 2 a buy |
+| the same drag: elements built again (WP8-B: what the finger reads is a `ValueNotifier` heard by the reading and the line alone) | 1,167 (`Segments` 27, `LegendKey` 27: the whole card each move) | 141 (the reading and the line) | `Segments`, `LegendKey` 0 |
+| the same drag: price labels laid out / left undisposed | 108 / 108 | 108 / 0 | 5 a paint / 0 |
+| 財務報表 › 收支 bars growing in (8 frames on the host; 36–72 on a phone): labels laid out, 12 bars (WP8-C: each label laid out once in `PeriodBars`' state, let go of when the stretches' words change, the theme turns or the fonts change) | 96 (12 a frame) | 12 (the first frame) | the bars, once (`period_charts_test`) |
+| the same, 60 / 120 bars (自訂 5 / 10 years; labels `1月`–`12月`, kept by their words) | 480 / 960 | 12 / 12 | — |
+| a drag of 40 moves across 12 / 60 / 120 bars: labels laid out | 144 / 2,400 / 4,800 | 12 / 12 / 8 (each month's label in bold, once) | 2 a bar |
+| 財務報表 › 收支, a year's bars dragged across, 9 picks: elements built again (WP8-C: the stretch picked a `ValueNotifier` heard by `PeriodBars` and `ReportReadout` alone; the buckets kept with the report) | 3,411 (about 379 a pick: hero, span switch, steps, cards, tabs) | 153 (17 a pick) | 60 a pick; `ReportHero`, `Segments`, `StepSwitch`, `CardGrid` 0 (`reports_page_state_test`) |
+
+Where the bars are narrower than their widest label (自訂 has no cap on
+its months: ten years is 120 bars, 2–7 px each), only every k-th label is
+drawn, k = ⌈widest ÷ bar⌉, with the one picked always and those it would
+run into left out (`period_charts_test`: 120 bars at 360 px draw no more
+than fit, none over another). Where every label fits, as a year's twelve
+do, all are drawn as before. Each stretch still reads out under the chart
+when tapped or dragged over.
+
+財務報表 › 分類's blocks (WP8-F, R155-9): the change on last year (▲ 12%)
+is measured by the design system's `wordsWidth`, unscaled as it is drawn
+(`scaler: TextScaler.noScaling`), kept with the other widths, where
+`report_blocks.dart` laid out a `TextPainter` of its own on every layout
+of every block. A block built again measures nothing (`wordsLaidOut`
+unchanged, `report_blocks_test`); a new change is measured once. Where
+the phone draws text bold it is now measured in bold as `Text` draws it
+(w700), not at w800, so it is no longer measured wider than drawn.

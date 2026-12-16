@@ -229,6 +229,38 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('R155-4: a drag across the bars builds only the chart and its '
+      'reading', (tester) async {
+    await show(tester, year());
+    final rebuilt = <String, int>{};
+    var all = 0;
+    debugOnRebuildDirtyWidget = (e, _) {
+      all++;
+      final type = e.widget.runtimeType.toString();
+      rebuilt[type] = (rebuilt[type] ?? 0) + 1;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final box = tester.getRect(find.byType(PeriodBars).first);
+    final finger = await tester.startGesture(
+      Offset(box.left + 4, box.center.dy),
+    );
+    for (var i = 0; i < 40; i++) {
+      await finger.moveBy(Offset((box.width - 8) / 40, 0));
+      await tester.pump();
+    }
+    await finger.up();
+    await tester.pump();
+    debugOnRebuildDirtyWidget = null;
+    // Ten months behind today, each picked once on the way across.
+    final picks = rebuilt['ReportReadout'] ?? 0;
+    expect(picks, inInclusiveRange(9, 10));
+    expect(all, lessThanOrEqualTo(60 * picks));
+    for (final still in ['ReportHero', 'Segments', 'StepSwitch', 'CardGrid']) {
+      expect(rebuilt[still] ?? 0, 0, reason: still);
+    }
+    expect(find.textContaining('10 月'), findsWidgets);
+  });
+
   testWidgets('a category of refunds only stands as its own row', (
     tester,
   ) async {

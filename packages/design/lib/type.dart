@@ -92,7 +92,17 @@ abstract final class FigureScale {
 /// is on ([MediaQuery.boldTextOf]), and kept by what sets the width
 /// alone, so the same words in red and in green are one width (review
 /// 146 LOW-2).
-double wordsWidth(BuildContext context, String words, TextStyle style) {
+///
+/// [scaler] is for words drawn at a size of their own rather than the
+/// phone's (a `Text` given its own `textScaler`, such as a report block's
+/// change, `TextScaler.noScaling`); kept apart from the same words scaled
+/// (review 155 R155-9).
+double wordsWidth(
+  BuildContext context,
+  String words,
+  TextStyle style, {
+  TextScaler? scaler,
+}) {
   var drawn = DefaultTextStyle.of(context).style.merge(style);
   if (MediaQuery.boldTextOf(context)) {
     drawn = drawn.merge(const TextStyle(fontWeight: FontWeight.bold));
@@ -100,7 +110,7 @@ double wordsWidth(BuildContext context, String words, TextStyle style) {
   final key = (
     words,
     _widthOnly(drawn),
-    MediaQuery.textScalerOf(context),
+    scaler ?? MediaQuery.textScalerOf(context),
     Directionality.of(context),
   );
   final kept = _widths.remove(key);

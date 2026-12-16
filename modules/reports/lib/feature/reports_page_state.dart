@@ -29,7 +29,16 @@ import 'reports.dart';
 
 class ReportsPageState extends State<ReportsPage> {
   late var _period = ReportPeriod.of(ReportSpan.year, widget.book.view.today);
-  int? _stretch;
+
+  /// The stretch picked on the chart: heard by the chart and its reading
+  /// alone, so a pick builds nothing else of the page (review 155 R155-4).
+  final _stretch = ValueNotifier<int?>(null);
+
+  @override
+  void dispose() {
+    _stretch.dispose();
+    super.dispose();
+  }
 
   /// The tab shown: 收支, 分類, 比較 or 習慣.
   var _tab = 0;
@@ -96,7 +105,7 @@ class ReportsPageState extends State<ReportsPage> {
   /// mean nothing in it.
   void _show(ReportPeriod period) {
     setState(() {
-      _stretch = null;
+      _stretch.value = null;
       _period = period;
     });
   }
@@ -220,21 +229,10 @@ class ReportsPageState extends State<ReportsPage> {
     final buckets = _bars(report);
     final byMonth = period.span != ReportSpan.month;
     final biggest = report.names.isEmpty ? null : report.names.first;
-    final selected = _stretch;
-    final readout = selected == null || selected >= buckets.length
-        ? null
-        : buckets[selected];
     return switch (_tab) {
       0 => Sections([
         ?reportPlannedRow(book, report),
-        for (final w in _flow(
-          report,
-          buckets,
-          report.peak,
-          byMonth,
-          readout,
-          selected,
-        ))
+        for (final w in _flow(report, buckets, report.peak, byMonth))
           if (w is! SizedBox) w,
         // Not only a page of zeros (UX-04).
         if (report.count == 0) _nothing,
@@ -284,8 +282,6 @@ class ReportsPageState extends State<ReportsPage> {
     List<PeriodBucket> buckets,
     int? peak,
     bool byMonth,
-    PeriodBucket? readout,
-    int? selected,
   ) {
     final book = widget.book;
     final average = book.money(report.perStretch);
@@ -310,18 +306,13 @@ class ReportsPageState extends State<ReportsPage> {
         ),
       ]),
       const SizedBox(height: Space.s3),
-      _flowChart(report, buckets, readout, selected),
+      _flowChart(report, buckets),
     ];
   }
 
   /// 收支與淨資產: spending, income and net worth stretch by stretch, the
   /// figures of the stretch picked, and what the period's net worth did.
-  Widget _flowChart(
-    Report report,
-    List<PeriodBucket> buckets,
-    PeriodBucket? readout,
-    int? selected,
-  ) {
+  Widget _flowChart(Report report, List<PeriodBucket> buckets) {
     final book = widget.book;
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -339,23 +330,36 @@ class ReportsPageState extends State<ReportsPage> {
         children: [
           _flowKeys,
           const SizedBox(height: Space.s2),
-          PeriodBars(
-            buckets: buckets,
-            worth: report.worth,
-            selected: selected,
-            onSelect: (i) => setState(() => _stretch = i),
-          ),
-          const SizedBox(height: Space.s2),
-          ReportReadout(
-            book: book,
-            label: readout == null
-                ? ReportWords.wholePeriod
-                : _stretchName(readout),
-            income: readout?.income ?? report.income,
-            expense: readout?.expense ?? report.expense,
-            worth: readout == null || selected == null
-                ? report.worthNow
-                : report.worth.elementAtOrNull(selected),
+          ValueListenableBuilder(
+            valueListenable: _stretch,
+            builder: (context, selected, _) {
+              final readout = selected == null || selected >= buckets.length
+                  ? null
+                  : buckets[selected];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PeriodBars(
+                    buckets: buckets,
+                    worth: report.worth,
+                    selected: selected,
+                    onSelect: (i) => _stretch.value = i,
+                  ),
+                  const SizedBox(height: Space.s2),
+                  ReportReadout(
+                    book: book,
+                    label: readout == null
+                        ? ReportWords.wholePeriod
+                        : _stretchName(readout),
+                    income: readout?.income ?? report.income,
+                    expense: readout?.expense ?? report.expense,
+                    worth: readout == null || selected == null
+                        ? report.worthNow
+                        : report.worth.elementAtOrNull(selected),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: Space.s2),
           ..._worthChange(report),
@@ -433,11 +437,19 @@ class ReportsPageState extends State<ReportsPage> {
     ];
   }
 
-  /// The report's stretches as the chart takes them.
-  static List<PeriodBucket> _bars(Report report) => [
-    for (final b in report.buckets)
-      PeriodBucket(b.label, b.income, b.expense, ahead: b.ahead),
-  ];
+  /// The report's stretches as the chart takes them, kept with the
+  /// report, so its painter tells the same bars from others.
+  List<PeriodBucket> _bars(Report report) {
+    if (identical(report, _barsOf)) return _buckets;
+    _barsOf = report;
+    return _buckets = [
+      for (final b in report.buckets)
+        PeriodBucket(b.label, b.income, b.expense, ahead: b.ahead),
+    ];
+  }
+
+  Report? _barsOf;
+  var _buckets = const <PeriodBucket>[];
 
   String _stretchName(PeriodBucket b) =>
       _period.span == ReportSpan.year ? ReportWords.monthOf(b.label) : b.label;
