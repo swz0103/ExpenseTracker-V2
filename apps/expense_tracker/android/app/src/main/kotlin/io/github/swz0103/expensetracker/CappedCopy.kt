@@ -23,14 +23,27 @@ object CappedCopy {
     }
 
     /** Copies [input] to [output]; throws [FileTooLarge] once past [maxBytes]. */
-    fun copy(input: InputStream, output: OutputStream, maxBytes: Long): Long {
-        val buffer = ByteArray(64 * 1024)
+    fun copy(input: InputStream, output: OutputStream, maxBytes: Long): Long =
+        capped(input, output, maxBytes) { FileTooLarge(maxBytes) }
+
+    /** How much [capped] reads at a time. */
+    const val PIECE = 64 * 1024
+
+    /**
+     * The one capped read of the app's native side (review 155, R155-8):
+     * [input] to [output] a piece ([PIECE]) at a time, counted in bytes,
+     * as the app counts its own caps; what [tooLarge] makes is thrown,
+     * before writing it, once a piece would take it past [maxBytes].
+     * Returns the bytes copied.
+     */
+    fun capped(input: InputStream, output: OutputStream, maxBytes: Long, tooLarge: () -> Exception): Long {
+        val buffer = ByteArray(PIECE)
         var total = 0L
         while (true) {
             val read = input.read(buffer)
             if (read < 0) return total
+            if (total + read > maxBytes) throw tooLarge()
             total += read
-            if (total > maxBytes) throw FileTooLarge(maxBytes)
             output.write(buffer, 0, read)
         }
     }
@@ -42,13 +55,8 @@ object CappedCopy {
      */
     fun answer(input: InputStream, maxBytes: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(16 * 1024)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) return out.toByteArray()
-            if (out.size() + read > maxBytes) throw AnswerTooLarge(maxBytes)
-            out.write(buffer, 0, read)
-        }
+        capped(input, out, maxBytes.toLong()) { AnswerTooLarge(maxBytes) }
+        return out.toByteArray()
     }
 }
 
