@@ -14,6 +14,7 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
+import '../model/record_rows.dart';
 import 'entries_filter_sheet.dart';
 import 'entries_search.dart';
 import '../../../core/navigation/nav.dart';
@@ -26,7 +27,6 @@ import 'package:design/words/words.dart';
 
 import '../../../core/messages/flow_messages.dart';
 
-import 'package:core/time/utc_days.dart';
 import 'package:core/time/month_arithmetic.dart';
 
 /// How long the search waits after the last letter typed before the list
@@ -184,42 +184,29 @@ class _EntriesPageState extends State<EntriesPage> {
     final kept = _kept;
     if (kept != null && kept.key == key) return kept;
     final shown = _shown();
-    return _kept = _Shown(key, shown, ledger.reportService.totalsOf(shown));
+    return _kept = _Shown(key, shown.rows, shown.sums(ledger, _filter.account));
   }
 
   /// The month's entries, the chosen days', or every month's that match
-  /// the search; newest first. Entries are read from the ledger's months,
-  /// only those the month or the chosen days cover.
-  List<Entry> _shown() {
-    final (year, month) = _month;
-    final words = _words;
+  /// the search, that the filters let through; newest first. Entries are
+  /// read from the ledger's months, only those the month or the chosen
+  /// days cover. A group shows as one row by its spending, or its members
+  /// that match one by one when the spending does not ([recordRows]).
+  RecordRows _shown() {
     final ledger = widget.ledger;
     final filter = _filter;
     final range = filter.range;
-    final Iterable<Entry> source;
-    if (words.isNotEmpty) {
-      source = ledger.entryQueryService.search(words);
-    } else if (range != null) {
-      source = [
-        for (final m in monthStarts(
-          range.start,
-          monthStart(range.end),
-        ).toList().reversed)
-          // Exception to as-of-today: the list shows 預定 entries marked; its
-          // totals go through countedOn.
-          ...ledger.entries.inMonth(m.year, m.month),
-      ];
-    } else {
-      // Exception to as-of-today: the list shows 預定 entries marked; its totals
-      // go through countedOn.
-      source = ledger.entries.inMonth(year, month);
-    }
-    return [
-      // Entries written as one are shown as one, by the spending.
-      for (final e in source)
-        if (filter.shows(ledger, e) && !ledger.entryQueryService.isGroupTail(e))
-          e,
-    ];
+    return recordRows(
+      recordSource(
+        ledger,
+        month: _month,
+        words: _words,
+        from: range?.start,
+        to: range?.end,
+      ),
+      (e) => filter.shows(ledger, e),
+      ledger.entryQueryService,
+    );
   }
 
   Future<void> _openFilter() async {
@@ -352,6 +339,10 @@ class _EntriesPageState extends State<EntriesPage> {
                 },
           income: shown.income,
           expense: shown.expense,
+          // One account's: the money into and out of it, in its currency.
+          inLabel: account == null ? Words.income : FlowWords.inflow,
+          outLabel: account == null ? Words.expense : FlowWords.outflow,
+          currency: account == null ? null : ledger.account(account).currency,
           rate: false,
           size: 28,
         ),
@@ -407,12 +398,12 @@ class _EntriesPageState extends State<EntriesPage> {
   /// the day's entries, a slice of the day's card.
   Widget _line(_Line line) => switch (line) {
     _Heading(:final day) => _heading(day),
-    _Row(:final entry, :final first, :final last) => GroupBox(
+    _Row(:final entry, :final merge, :final first, :final last) => GroupBox(
       // None: a row's 編輯 and 刪除 reach the card's edges.
       padding: EdgeInsets.zero,
       top: first,
       bottom: last,
-      child: _tile(entry, last: last),
+      child: _tile(entry, merge: merge, last: last),
     ),
   };
 
@@ -425,7 +416,7 @@ class _EntriesPageState extends State<EntriesPage> {
     );
   }
 
-  Widget _tile(Entry e, {required bool last}) {
+  Widget _tile(Entry e, {required bool merge, required bool last}) {
     final ledger = widget.ledger;
     if (_picked.isNotEmpty) {
       return Container(
@@ -436,7 +427,7 @@ class _EntriesPageState extends State<EntriesPage> {
           ledger: ledger,
           entry: e,
           divider: !last,
-          merge: true,
+          merge: merge,
           onTap: () => _toggle(e),
         ),
       );
@@ -445,7 +436,7 @@ class _EntriesPageState extends State<EntriesPage> {
       ledger: ledger,
       entry: e,
       divider: !last,
-      merge: true,
+      merge: merge,
       onOpen: widget.nav.showEntry,
       onLongPress: () => _toggle(e),
     );
@@ -453,9 +444,9 @@ class _EntriesPageState extends State<EntriesPage> {
 }
 
 /// What the record list shows for one month, filter, search and day,
-/// with the [key] they make: the entries, as lines, and their sums.
+/// with the [key] they make: the rows, as lines, and their sums.
 final class _Shown {
-  _Shown(this.key, List<Entry> shown, ({int income, int expense}) totals)
+  _Shown(this.key, List<RecordRow> shown, ({int income, int expense}) totals)
     : lines = _linesOf(shown),
       income = totals.income,
       expense = totals.expense;
@@ -465,14 +456,15 @@ final class _Shown {
   final int income;
   final int expense;
 
-  /// Each day's heading, then its entries, newest first, one line each.
-  static List<_Line> _linesOf(List<Entry> shown) => [
-    for (final (i, e) in shown.indexed) ...[
-      if (i == 0 || shown[i - 1].date != e.date) _Heading(e.date),
+  /// Each day's heading, then its rows, newest first, one line each.
+  static List<_Line> _linesOf(List<RecordRow> shown) => [
+    for (final (i, (:entry, :merge)) in shown.indexed) ...[
+      if (i == 0 || shown[i - 1].entry.date != entry.date) _Heading(entry.date),
       _Row(
-        e,
-        first: i == 0 || shown[i - 1].date != e.date,
-        last: i == shown.length - 1 || shown[i + 1].date != e.date,
+        entry,
+        merge: merge,
+        first: i == 0 || shown[i - 1].entry.date != entry.date,
+        last: i == shown.length - 1 || shown[i + 1].entry.date != entry.date,
       ),
     ],
   ];
@@ -488,12 +480,19 @@ final class _Heading extends _Line {
   final DateTime day;
 }
 
-/// One of a day's entries: a slice of the day's card, the [first] with
-/// its top corners and the [last] with its bottom ones.
+/// One of a day's rows: a slice of the day's card, the [first] with
+/// its top corners and the [last] with its bottom ones; [merge] as
+/// `RecordRow`'s `merge`.
 final class _Row extends _Line {
-  _Row(this.entry, {required this.first, required this.last});
+  _Row(
+    this.entry, {
+    required this.merge,
+    required this.first,
+    required this.last,
+  });
 
   final Entry entry;
+  final bool merge;
   final bool first;
   final bool last;
 }
