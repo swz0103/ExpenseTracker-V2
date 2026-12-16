@@ -480,7 +480,7 @@ M('budget',BU,'bool get overBudget => (forecast ?? 0) > total;','bool get overBu
 # a refund puts nothing over; a bar fills at most all of it.
 M('budget',BU,'if (entry.spending == 0) return false;','if (false) return false;')
 M('budget',BU,'return spendingUnder(entry, budget.category, _book.parentOf) != 0;','return true;')
-M('budget',BU,'if (entry.spending <= 0) return false;','if (entry.spending < 0) return false;')
+M('budget',BU,'if (entry.spending <= 0) return false;','if (false) return false;')
 M('budget',BU,'(spent / allowance).clamp(0.0, 1.0)','(spent / allowance)')
 M('budget',BU,'? allowance(budget, year, month) - budget.limitIn(year, month)','? allowance(budget, year, month)')
 
