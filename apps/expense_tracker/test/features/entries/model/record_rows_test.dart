@@ -63,7 +63,8 @@ void main() {
 
     RecordRows rowsOf(EntryFilter filter, {String words = ''}) => recordRows(
       recordSource(
-        ledger,
+        ledger.entries,
+        ledger.entryQueryService,
         month: (ledger.today.year, ledger.today.month),
         words: words,
       ),
@@ -86,9 +87,9 @@ void main() {
         contains('p159-lent'),
         reason: '代墊與借貸 counts it',
       );
-      final before = rows.sums(ledger, person.id);
+      final before = rows.sums(ledger.reportService, person.id);
       ledger.entryCommands.removeAll({'p159-paid', 'p159-lent'});
-      final without = rowsOf(filter).sums(ledger, person.id);
+      final without = rowsOf(filter).sums(ledger.reportService, person.id);
       expect(before.income - without.income, 400);
       expect(before.expense, without.expense);
     });
@@ -117,9 +118,10 @@ void main() {
     test('the sums with no account are still income and spending', () {
       final all = rowsOf(const EntryFilter());
       final listed = ledger.reportService.totalsOf(all.counted);
-      expect(all.sums(ledger, null), listed);
+      expect(all.sums(ledger.reportService, null), listed);
       ledger.entryCommands.removeAll({'p159-paid', 'p159-lent'});
-      final without = rowsOf(const EntryFilter()).sums(ledger, null);
+      final without = rowsOf(const EntryFilter())
+          .sums(ledger.reportService, null);
       expect(listed.expense - without.expense, 600);
       expect(listed.income, without.income);
     });
@@ -150,16 +152,22 @@ void main() {
           for (var m = 0; m < 9; m++) {
             final month = DateTime.utc(2026, 4 + m);
             final sums = recordRows(
-              recordSource(ledger, month: (month.year, month.month), words: ''),
+              recordSource(
+                ledger.entries,
+                ledger.entryQueryService,
+                month: (month.year, month.month),
+                words: '',
+              ),
               shows,
               ledger.entryQueryService,
-            ).sums(ledger, person.id);
+            ).sums(ledger.reportService, person.id);
             net += sums.income - sums.expense;
           }
           // All at once, as days chosen across the whole book.
           final whole = recordRows(
             recordSource(
-              ledger,
+              ledger.entries,
+              ledger.entryQueryService,
               month: (today.year, today.month),
               words: '',
               from: DateTime.utc(2026, 4),
@@ -167,7 +175,7 @@ void main() {
             ),
             shows,
             ledger.entryQueryService,
-          ).sums(ledger, person.id);
+          ).sums(ledger.reportService, person.id);
           final balance = ledger.balanceService.balance(person.id);
           final why = '${person.id}, seed $seed';
           expect(whole.income - whole.expense, net, reason: why);
