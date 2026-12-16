@@ -452,8 +452,8 @@ M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (pa
 M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed >= days) return max(0, spent);')
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * days ~/ passed;')  # 05
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * passed ~/ days + _roundsUp(own * days, passed);')  # 06
-M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (!budget.carry) return limit;')
-M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (budget.carry || limit == 0) return limit;')
+M('budget',BU,'if (!carry || limit == 0) return limit;','if (!carry) return limit;')
+M('budget',BU,'if (!carry || limit == 0) return limit;','if (carry || limit == 0) return limit;')
 M('budget',BU,'if (!budget.countsIn(last.year, last.month)) return limit;','if (budget.countsIn(last.year, last.month)) return limit;')
 M('budget',BU,'if (!budget.countsIn(year, month)) return 0;','if (false) return 0;')
 M('budget',BU,'left.clamp(0, before)','left')
@@ -476,6 +476,13 @@ M('budget',BU,'perDay: left > 0 ? left ~/ remaining : 0,','perDay: left ~/ remai
 M('budget',BU,'forecast: passed >= forecastFrom ?','forecast: passed > forecastFrom ?')
 M('budget',BU,'saved: total - spent','saved: spent - total')
 M('budget',BU,'bool get overBudget => (forecast ?? 0) > total;','bool get overBudget => (forecast ?? 0) >= total;')
+# Review 158, R158-5/7: what an entry touches is what spentAgainst counts;
+# a refund puts nothing over; a bar fills at most all of it.
+M('budget',BU,'if (entry.spending == 0) return false;','if (false) return false;')
+M('budget',BU,'return spendingUnder(entry, budget.category, _book.parentOf) != 0;','return true;')
+M('budget',BU,'if (entry.spending <= 0) return false;','if (false) return false;')
+M('budget',BU,'(spent / allowance).clamp(0.0, 1.0)','(spent / allowance)')
+M('budget',BU,'? allowance(budget, year, month) - budget.limitIn(year, month)','? allowance(budget, year, month)')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'
@@ -663,9 +670,9 @@ MUTANTS = [x for x in MUTANTS if x is not None]
 # Mutants that cannot change what the code does, with why: left out of the
 # score. Each was checked by hand; a code change can make one live again.
 EQUIVALENT = {
-    'budget-07': 'allowance: with a limit of 0 every path returns 0, '
-                 'since what is left is clamped to 0..limit = 0..0 '
-                 '(review 48 #5), so the early return changes nothing',
+    # budget-07 (the limit-of-0 return) is live since review 158, R158-7:
+    # allowanceAsSet takes a limit other than the budget's own, and the
+    # month before's leftover is held to that month's limit, not this one.
     # core-45/46 were core-42/43 until three mutants were put before them;
     # the reasons stayed on the old ids, and the rounding mutants now there
     # went unrun (TST-03). test_mutate.py now checks each reason names the

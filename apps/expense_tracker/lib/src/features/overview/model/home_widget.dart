@@ -45,7 +45,6 @@ final class WidgetBook implements Listenable {
     required this._changes,
     required this._clock,
     required this.reportService,
-    required this.budgets,
     required this.budgetService,
     this._amountsHidden,
   });
@@ -60,7 +59,6 @@ final class WidgetBook implements Listenable {
   /// none either.
   bool get amountsHidden => _amountsHidden?.call() ?? false;
   final ReportService reportService;
-  final BudgetReader budgets;
   final BudgetService budgetService;
 
   /// The ledger's today, read each time.
@@ -106,16 +104,13 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   final today = book.today;
   final m = today.month;
   final written = BusinessDate.of(today);
-  final whole = _wholeBudget(book);
-  final allowance = whole == null
-      ? null
-      : book.budgetService.allowance(whole, today.year, today.month);
-  final hasBudget = allowance != null && allowance > 0;
   // What the whole budget's status is decided on (wholeStatus), held
-  // against the month's spending as it stands on the day shown.
-  final limits = hasBudget
-      ? book.budgetService.wholeBudget(today.year, today.month)
-      : null;
+  // against the month's spending as it stands on the day shown; null when
+  // it allows nothing: the one reading of whether there is one (review
+  // 158, R158-7).
+  final limits = book.budgetService.wholeBudget(today.year, today.month);
+  final hasBudget = limits != null;
+  final allowance = limits?.allowed ?? 0;
   final days = monthEnd(today.year, m).day;
   const noBudget = '沒有設定每月總預算';
 
@@ -221,15 +216,6 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
     'ahead': ahead,
     'stale': widgetStaleFace,
   };
-}
-
-/// The budget for all spending, or null when no total budget is set.
-Budget? _wholeBudget(WidgetBook book) {
-  Budget? total;
-  for (final b in book.budgets.all) {
-    if (b.category == allSpending && b.limit > 0) total = b;
-  }
-  return total;
 }
 
 /// Each day of [daySpent] as a share of the week's largest day, -1 for

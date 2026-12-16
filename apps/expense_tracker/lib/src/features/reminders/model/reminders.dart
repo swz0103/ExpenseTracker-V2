@@ -77,7 +77,6 @@ final class ReminderBook implements Listenable {
     required this.accounts,
     required this.statementService,
     required this.entries,
-    required this.budgets,
     required this.budgetService,
     required this.categories,
     this._amountsHidden,
@@ -96,7 +95,6 @@ final class ReminderBook implements Listenable {
   final AccountReader accounts;
   final StatementService statementService;
   final EntryReader entries;
-  final BudgetReader budgets;
   final BudgetService budgetService;
 
   /// The categories, for the id a budget is known by (`budgetIdOf`).

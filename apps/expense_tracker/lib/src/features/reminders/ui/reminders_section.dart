@@ -293,7 +293,16 @@ class _RemindersSectionState extends State<RemindersSection>
       value: () => _shownOn(preferences.budgetAlerts),
       onChanged: (on) => _notify(notifier, budget: on),
       body: (context) {
-        final budgets = _ledger.budgets.all.where((b) => b.limit > 0).toList();
+        // Those that allow something this month, as the alerts read them
+        // (review 158, R158-7).
+        final today = _ledger.today;
+        final budgets = [
+          for (final line in _ledger.budgetSpending.budgetService.lines(
+            today.year,
+            today.month,
+          ))
+            line.budget,
+        ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -504,7 +513,6 @@ ReminderBook _reminderBookOf(Ledger ledger) => ReminderBook(
   accounts: ledger.accounts,
   statementService: ledger.statementService,
   entries: ledger.entries,
-  budgets: ledger.budgets,
   budgetService: ledger.budgetSpending.budgetService,
   categories: ledger.categories,
   amountsHidden: () => ledger.amounts.hidden,
