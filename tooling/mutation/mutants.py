@@ -19,7 +19,11 @@ AREAS = {
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
- 'cardsummary': flt('test/scenarios/cards/card_summary_test.dart', ASOF),
+ # The card page's sums, in the cards module: its own tests (a book and a
+ # billing policy that answer what the app's cannot, TST-03) and the app's
+ # on the real ledger.
+ 'cardsummary': [('modules/cards', 'flutter test test/calc'),
+                 flt('test/scenarios/cards/card_summary_test.dart', ASOF)],
  'amount':  ('packages/design', 'flutter test test/display'),
  # What falls due, kept per change and day for the notifications and the
  # calendar (review 113, R113-4): kept no longer than the change and day.
@@ -338,7 +342,7 @@ M('domain',CR,'if (left == 0) return BillDueToday(dueOn);','if (left == 1) retur
 M('domain',CR,'if (owed <= 0) return const BillPaid();','if (owed < 0) return const BillPaid();')
 M('domain',CR,'return BillOverdue(dueOn, -left);','return BillOverdue(dueOn, left);')
 M('domain',CR,'final last = payBy ?? dueOn;','final last = dueOn;')
-M('domain',CR,'if (dueOn == null) return const BillNotYetBilled();','')
+M('domain',CR,'if (dueOn == null) return const BillNotYetBilled();','if (dueOn == null) return const BillPaid();')  # 36: dropping the line left dueOn nullable below, which does not compile (TST-03)
 M('domain',CR,'final left = today.daysUntil(last);','final left = today.daysUntil(last) - 1;')  # 38: retargeted
 M('domain',CB,'static const maxShiftDays = 7;','static const maxShiftDays = 6;')
 M('domain',CB,'static const maxJoinedShiftDays = 14;','static const maxJoinedShiftDays = 13;')
@@ -444,8 +448,8 @@ M('report',RC+'comparison.dart','int get left => income - expense;','int get lef
 BU = 'modules/budgets/lib/calc/budget_service.dart'
 M('budget',BU,'(current ? _today().day : days, days)','(days, days)')
 M('budget',BU,'final current = year == _today().year && month == _today().month;\n    return (current','final current = year == _today().year || month == _today().month;\n    return (current')  # 02
-M('budget',BU,'if (passed >= days || passed == 0) return spent;','if (passed > days || passed == 0) return spent;')
-M('budget',BU,'if (passed >= days || passed == 0) return spent;','if (passed >= days) return spent;')
+M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed > days || passed == 0) return max(0, spent);')
+M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed >= days) return max(0, spent);')
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * days ~/ passed;')  # 05
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * passed ~/ days + _roundsUp(own * days, passed);')  # 06
 M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (!budget.carry) return limit;')
@@ -659,10 +663,19 @@ EQUIVALENT = {
     'budget-07': 'allowance: with a limit of 0 every path returns 0, '
                  'since what is left is clamped to 0..limit = 0..0 '
                  '(review 48 #5), so the early return changes nothing',
-    'core-42': "trimmedDecimals: figures() never writes '-0' (a negative "
-               "minor keeps a non-zero digit after trimming)",
-    'core-43': "fixedDecimals: figures() never writes '-0.00' for the same "
-               "reason; the guard is defensive",
+    # core-45/46 were core-42/43 until three mutants were put before them;
+    # the reasons stayed on the old ids, and the rounding mutants now there
+    # went unrun (TST-03). test_mutate.py now checks each reason names the
+    # code its mutant changes.
+    'core-45': "trimmedDecimals: figures() writes '-' only for a minor "
+               "below 0, whose digits keep one that is not 0 (|minor| >= 1), "
+               "and trimming takes only zeros after the point and the point "
+               "itself; roundHalfAwayFromZero gives the int 0, never -0, for "
+               "what rounds to nothing. So text is never '-0'",
+    'core-46': "fixedDecimals: figures() writes '-' only for a minor below "
+               "0, whose digits keep one that is not 0, so its text never "
+               "matches ^-[0.,]+$; a value that rounds to nothing is the "
+               "int 0 and written without a sign",
     'core-57': 'Fraction: the gcd of a non-zero denominator is at least 1, '
                'so dividing by a gcd of 1 changes nothing',
     'trade-45': 'readBrokerDiscount: three whole digits (100 and up) are '
@@ -671,22 +684,33 @@ EQUIVALENT = {
     'loans-21': '_levelPayment: no rate below nothing reaches it, since '
                  'loanSchedule gives none for one (D116, tested), so '
                  '<= 0 and == 0 choose alike',
-    'domain-28': 'installmentCloses: closingDay == lastDay picks the same '
-                 'day either way',
-    'domain-49': 'CardSchedule._closesAround: every month has a close (a '
-                 'day past the month end clamps to it), so the cycle of a '
-                 'date is always found within a month either side; the '
-                 'third month out is never reached',
+    # domain-28's reason was installmentCloses', gone in review 106, and
+    # domain-49's was domain-50's (TST-03): both are run again, and killed.
+    'domain-50': 'CardSchedule._closesAround: every month has a scheduled '
+                 'close (a day past the month end clamps to it, and each '
+                 'change of days starts on a close of its own), and a close '
+                 'moves 14 days at most, so the close of the month two after '
+                 "a date's is always after the date and cycleFor stops there; "
+                 'the third month after is never chosen. The windows differ '
+                 'only at the end of the calendar (a date of September or '
+                 'October 9999, whose window holds a close due in 10000), '
+                 'which no entry reaches: an entry is dated a year after '
+                 'today at most (latestEntryDay)',
     'balance-06': 'flowOf: a change of 0 adds 0 to the inflow or the '
                   'outflow alike',
     'balance-09': '_buildRunning: a change and an instalment step on the '
                   'same day are merged in either order; balances count a '
                   'whole day, and flows sum each side apart',
+    'budget-03': 'forecast: on the last day (passed == days) the pace path '
+                 'gives own * days ~/ days = own with nothing left to round, '
+                 'so max(0, own + earlier) = max(0, spent), what the guard '
+                 'returns; passed is never above days',
     'budget-04': 'forecast: no day of a month leaves 0 days gone (daysGone '
                  'is at least 1), so the guard is never reached',
-    'budget-21': 'forecast: own spending below nothing has a heading below '
-                 'nothing however it rounds, and earlier refunds only lower '
-                 'it, so max(0, ...) gives 0 either way',
+    'budget-21': '_roundsUp, as forecast asks it: own spending below '
+                 'nothing has a heading below nothing however it rounds, '
+                 'and earlier refunds only lower it, so max(0, ...) gives 0 '
+                 'either way',
     'statement-13': 'unbilled: of the entries kept by the card, only a '
                     'transfer into it is not its own, and posted() leaves '
                     'transfers out already',

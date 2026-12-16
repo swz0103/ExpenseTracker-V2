@@ -229,6 +229,63 @@ void main() {
       );
     });
 
+    test('the closes in a row are each the one cycleFor gives the day '
+        'after the one before, from a close day itself (TST-03)', () {
+      final terms = CardSchedule(closingDay: 20, dueDay: 5);
+      List<BusinessDate> walked(BusinessDate from, int count) {
+        final out = <BusinessDate>[];
+        var day = from;
+        while (out.length < count) {
+          final close = terms.cycleFor(day).closesOn;
+          out.add(close);
+          day = close.addDays(1);
+        }
+        return out;
+      }
+
+      for (final from in [
+        BusinessDate(2028, 3, 20),
+        BusinessDate(2028, 3, 19),
+        BusinessDate(2028, 3, 21),
+      ]) {
+        expect(
+          terms.statementCloses(from, 3),
+          walked(from, 3),
+          reason: '$from',
+        );
+      }
+      // On a close day, that close is the first.
+      expect(terms.statementCloses(BusinessDate(2028, 3, 20), 2), [
+        BusinessDate(2028, 3, 20),
+        BusinessDate(2028, 4, 20),
+      ]);
+    });
+
+    test('a statement of one day, as a closing day moved one later makes, '
+        'is one of the closes in a row (TST-03)', () {
+      final changed = CardSchedule(
+        closingDay: 21,
+        dueDay: 5,
+        history: [
+          CardScheduleChange(
+            until: BusinessDate(2028, 4, 21),
+            closingDay: 20,
+            dueDay: 5,
+          ),
+        ],
+      );
+      final short = changed.cycleFor(BusinessDate(2028, 4, 21));
+      expect(
+        (short.startsAfter, short.closesOn),
+        (BusinessDate(2028, 4, 20), BusinessDate(2028, 4, 21)),
+      );
+      expect(changed.statementCloses(BusinessDate(2028, 4, 1), 3), [
+        BusinessDate(2028, 4, 20),
+        BusinessDate(2028, 4, 21),
+        BusinessDate(2028, 5, 21),
+      ]);
+    });
+
     test('two changes of billing days on the same close are refused', () {
       expect(
         () => CardSchedule(

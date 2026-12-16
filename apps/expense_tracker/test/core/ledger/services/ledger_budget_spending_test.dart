@@ -223,8 +223,11 @@ void main() {
     test('on the month\'s last day the forecast is what was spent', () {
       final book = Book()..today = DateTime.utc(2026, 10, 31);
       expect(book.budgets.forecast(400, 2026, 10), 400);
-      // Refunds past the spending: what was spent, not floored at 0.
-      expect(book.budgets.forecast(-100, 2026, 10), -100);
+      // Refunds past the spending: nothing, as on every other day (D64,
+      // TST-03; this read -100 here and 0 the day before).
+      expect(book.budgets.forecast(-100, 2026, 10), 0);
+      book.today = DateTime.utc(2026, 10, 30);
+      expect(book.budgets.forecast(-100, 2026, 10), 0);
     });
 
     test('an overspent last month carries nothing, a refund-only one '
