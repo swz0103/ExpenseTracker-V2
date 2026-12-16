@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/book.dart';
 import '../../support/book_cards.dart';
+import '../../support/worth_today.dart';
 
 // As of today (D25): an entry dated tomorrow is 預定 and changes no figure
 // any read method shows today. Each kind of entry below is added, dated
@@ -222,8 +223,11 @@ final _readers = <String, Object? Function(Book)>{
     final w = b.balances.netWorth(day);
     return (w.saved, w.invested, w.lent, w.owed);
   },
-  'assets, cardDebt, loanDebt': (b) =>
-      (b.balances.assets, b.balances.cardDebt, b.balances.loanDebt),
+  'held today, owed on cards and loans': (b) => (
+    b.balances.heldOn(b.today),
+    b.balances.owedOnKind(b.today, AccountKind.card, b.accounts),
+    b.balances.owedOnKind(b.today, AccountKind.loan, b.accounts),
+  ),
   'stillToBill': (b) => b.balances.stillToBill(b.entries.byId('plan')!),
   // StatementService.
   'statement': (b) => b.statements.statement(_card),

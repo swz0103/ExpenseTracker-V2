@@ -1,8 +1,11 @@
+import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/book.dart';
+import '../../../support/worth_today.dart';
 
 void main() {
   test('a balance is the opening sum and every entry up to the day', () {
@@ -143,7 +146,7 @@ void main() {
       ],
     );
     expect(book.balances.unrated.map((a) => a.id), ['usd']);
-    expect(book.balances.assets, 1000);
+    expect(book.balances.heldOn(book.today), 1000);
   });
 
   test('review 51 5: an archived foreign account holding nothing is not '
@@ -171,6 +174,28 @@ void main() {
     expect(book.balances.unrated.map((a) => a.id), ['kept']);
   });
 
+  test('ARC-06: an account is worth today what the net worth counts it '
+      'at, a rate only the dated table keeps included', () {
+    // GBP is on no board today; a board of 40 days ago kept it at 40.
+    final book = Book(
+      accounts: const [
+        Account('gbp', '英鎊', AccountKind.bank, 10000, currency: 'GBP'),
+      ],
+      history: MarketHistory(
+        buying: DatedFigures({
+          'GBP': {BusinessDate(2026, 8, 25): 40.0},
+        }),
+      ),
+    );
+    final gbp = book.accounts.byId('gbp')!;
+    // £100.00 x 40 = 4,000, in the total and in the account's own worth;
+    // not named as left out of the total.
+    expect(book.balances.netWorth(book.today).saved, 4000);
+    expect(book.balances.worthOf(gbp), 4000);
+    expect(book.balances.ratedWorthOf(gbp), 4000);
+    expect(book.balances.unrated, isEmpty);
+  });
+
   test('a foreign account counts at its rate once there is one', () {
     final book = Book(
       accounts: const [
@@ -180,7 +205,7 @@ void main() {
     );
     expect(book.balances.unrated, isEmpty);
     // 10000 cents is 100 dollars.
-    expect(book.balances.assets, 3200);
+    expect(book.balances.heldOn(book.today), 3200);
   });
 
   test('what is owed on cards and loans is told apart from assets', () {
@@ -191,9 +216,15 @@ void main() {
         Account('loan', '房貸', AccountKind.loan, -5000),
       ],
     );
-    expect(book.balances.assets, 1000);
-    expect(book.balances.cardDebt, 300);
-    expect(book.balances.loanDebt, 5000);
+    expect(book.balances.heldOn(book.today), 1000);
+    expect(
+      book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
+      300,
+    );
+    expect(
+      book.balances.owedOnKind(book.today, AccountKind.loan, book.accounts),
+      5000,
+    );
     expect(book.balances.netWorthAt(day), 1000 - 300 - 5000);
   });
 
@@ -228,8 +259,11 @@ void main() {
       expect(worth.owed, 0);
       expect(worth.net, 6000);
       expect(book.balances.netWorthAt(day), 6000);
-      expect(book.balances.assets, 6000);
-      expect(book.balances.cardDebt, 0);
+      expect(book.balances.heldOn(book.today), 6000);
+      expect(
+        book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
+        0,
+      );
     });
 
     test('one card in credit and one in debt each stand on their side', () {
@@ -243,7 +277,10 @@ void main() {
       final worth = book.balances.netWorth(day);
       // Held 1000 + 5000 = 6000, owed 3000: 3000.
       expect((worth.held, worth.owed, worth.net), (6000, 3000, 3000));
-      expect(book.balances.cardDebt, 3000);
+      expect(
+        book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
+        3000,
+      );
     });
 
     test('nothing happened this month: the change since last month is 0', () {
@@ -301,7 +338,10 @@ void main() {
       // US$100 held x 32 = 3200; US$100 owed x 32.5 = 3250.
       expect(book.balances.worthOf(book.accounts.resolve('usd')), 3200);
       expect(book.balances.worthOf(book.accounts.resolve('uc')), -3250);
-      expect(book.balances.cardDebt, 3250);
+      expect(
+        book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
+        3250,
+      );
       // 3200 - 3250 = -50: the spread is owed too.
       expect(book.balances.netWorthAt(day), -50);
     });
@@ -466,7 +506,10 @@ void main() {
       );
       final worth = book.balances.netWorth(day);
       expect((worth.saved, worth.owed), (1000, 300));
-      expect(book.balances.cardDebt, 300);
+      expect(
+        book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
+        300,
+      );
     });
 
     test('the worth of a day gone by counts what was then', () {
@@ -595,7 +638,13 @@ void main() {
     expect(w.heldBy, {'bank': 10000, 'card': 3000, 'loan': 2000, 'old': 4000});
     expect(w.owedBy, {'card2': 700});
     expect(w.heldBy.values.fold(0, (a, b) => a + b), w.saved + w.lent);
-    expect(book.balances.cardDebt, 700);
-    expect(book.balances.loanDebt, 0);
+    expect(
+      book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
+      700,
+    );
+    expect(
+      book.balances.owedOnKind(book.today, AccountKind.loan, book.accounts),
+      0,
+    );
   });
 }

@@ -79,12 +79,14 @@ void main() {
 
     test('assets leave debts out and the accounts marked not counted', () {
       // 1000 + 50 = 1050; the card and loan are debts, hidden is left out.
-      expect(book().balanceService.assets, 1050);
+      final ledger = book();
+      expect(ledger.balanceService.netWorth(ledger.today).held, 1050);
     });
     test('debts are owed as positive amounts', () {
-      final b = book().balanceService;
-      expect(b.cardDebt, 300);
-      expect(b.loanDebt, 2000);
+      final ledger = book();
+      final worth = ledger.balanceService.netWorth(ledger.today);
+      expect(worth.owedBy, {'card': 300, 'loan': 2000});
+      expect(worth.owed, 2300);
     });
     test('net worth = 1050 - 300 - 2000 = -1250', () {
       expect(book().balanceService.netWorthAt(day(2026, 10, 10)), -1250);
@@ -112,7 +114,7 @@ void main() {
         entryOf('x', day(2026, 10, 10), EntryType.expense, 400, 'card'),
       );
       // Card -300 - 400 = -700; net worth -1250 - 400 = -1650.
-      expect(ledger.balanceService.cardDebt, 700);
+      expect(ledger.balanceService.netWorth(ledger.today).owedBy['card'], 700);
       expect(ledger.balanceService.netWorthAt(day(2026, 10, 10)), -1650);
     });
   });
@@ -132,12 +134,12 @@ void main() {
       // 10000 cents / 100 x 32 = 3200.
       final ledger = book();
       expect(ledger.balanceService.worthOf(ledger.account('usd')), 3200);
-      expect(ledger.balanceService.assets, 103200);
+      expect(ledger.balanceService.netWorth(ledger.today).held, 103200);
     });
     test('without a rate the account is not counted and is listed', () {
       final ledger = book(rates: const {});
       expect(ledger.balanceService.worthOf(ledger.account('usd')), 0);
-      expect(ledger.balanceService.assets, 100000);
+      expect(ledger.balanceService.netWorth(ledger.today).held, 100000);
       expect(ledger.balanceService.unrated.map((a) => a.id), ['usd']);
     });
     test('a transfer in carries the amount received, not a conversion', () {
