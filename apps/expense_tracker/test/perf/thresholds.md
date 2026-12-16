@@ -1173,3 +1173,15 @@ a rebuild is an element built again (`debugOnRebuildDirtyWidget`).
 | the same, 1年 picked after it: buys read | 14,640 | 120 | 2 a buy |
 | the same drag: elements built again (WP8-B: what the finger reads is a `ValueNotifier` heard by the reading and the line alone) | 1,167 (`Segments` 27, `LegendKey` 27: the whole card each move) | 141 (the reading and the line) | `Segments`, `LegendKey` 0 |
 | the same drag: price labels laid out / left undisposed | 108 / 108 | 108 / 0 | 5 a paint / 0 |
+| 財務報表 › 收支 bars growing in (8 frames on the host; 36–72 on a phone): labels laid out, 12 bars (WP8-C: each label laid out once in `PeriodBars`' state, let go of when the stretches' words change, the theme turns or the fonts change) | 96 (12 a frame) | 12 (the first frame) | the bars, once (`period_charts_test`) |
+| the same, 60 / 120 bars (自訂 5 / 10 years; labels `1月`–`12月`, kept by their words) | 480 / 960 | 12 / 12 | — |
+| a drag of 40 moves across 12 / 60 / 120 bars: labels laid out | 144 / 2,400 / 4,800 | 12 / 12 / 8 (each month's label in bold, once) | 2 a bar |
+| 財務報表 › 收支, a year's bars dragged across, 9 picks: elements built again (WP8-C: the stretch picked a `ValueNotifier` heard by `PeriodBars` and `ReportReadout` alone; the buckets kept with the report) | 3,411 (about 379 a pick: hero, span switch, steps, cards, tabs) | 153 (17 a pick) | 60 a pick; `ReportHero`, `Segments`, `StepSwitch`, `CardGrid` 0 (`reports_page_state_test`) |
+
+Where the bars are narrower than their widest label (自訂 has no cap on
+its months: ten years is 120 bars, 2–7 px each), only every k-th label is
+drawn, k = ⌈widest ÷ bar⌉, with the one picked always and those it would
+run into left out (`period_charts_test`: 120 bars at 360 px draw no more
+than fit, none over another). Where every label fits, as a year's twelve
+do, all are drawn as before. Each stretch still reads out under the chart
+when tapped or dragged over.
