@@ -21,27 +21,6 @@ enum BudgetScope {
       : category;
 }
 
-/// One budget in a month: what counts against it and what it allows.
-final class BudgetLine {
-  const BudgetLine(this.budget, this.spent, this.allowance);
-
-  final Budget budget;
-  final int spent;
-
-  /// The limit for the month, with what was carried in.
-  final int allowance;
-
-  /// The share used; 0 for a budget that allows nothing.
-  double get share => allowance == 0 ? 0 : spent / allowance;
-
-  /// Within, near its warning share, or over.
-  BudgetStatus get status => budgetStatus(
-    spent: spent,
-    limit: allowance,
-    warningPercent: budget.warning,
-  );
-}
-
 /// What 預算管理 shows for one month: all spending against the whole
 /// budget, and each category's and tag's budget, the most used first.
 final class BudgetMonth {
@@ -78,11 +57,8 @@ final class BudgetMonth {
   /// the limit it had then (review 81 #3), from the month it counts on
   /// ([Budget.countsIn]); overspent first, then by the share used.
   late final List<BudgetLine> lines = [
-    for (final b in _book.budgets)
-      if (b.category != allSpending)
-        if (_service.allowance(b, _year, _month) case final allowed
-            when allowed > 0)
-          BudgetLine(b, _service.spentAgainst(b, _year, _month), allowed),
+    for (final line in _service.lines(_year, _month))
+      if (line.budget.category != allSpending) line,
   ]..sort((a, b) => b.share.compareTo(a.share));
 }
 

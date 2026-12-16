@@ -254,7 +254,7 @@ class BudgetLimit extends StatelessWidget {
       warningPercent: budget.warning,
     );
     final look = book.looks.statusLook(status);
-    final share = limit == 0 ? 0.0 : (used / limit).clamp(0.0, 1.0);
+    final share = barShare(used, limit);
     final ink = deepOf(color);
     // The badge is the one mark of 快用完 and 超支: the square keeps its
     // category's colour and the figure is written as it is.

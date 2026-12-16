@@ -76,6 +76,33 @@ void main() {
       final b = book(const [Budget('飲食', 0)]);
       expect(b.budgets.overAfter(b.entries.byId('a')!), isFalse);
     });
+
+    test("a transfer's fee that puts the total over is over, as the "
+        'reports count it (review 158, R158-5)', () {
+      final b = Book(
+        budgets: const [Budget(allSpending, 1000)],
+        entries: [
+          entry('a', amount: 900),
+          Entry(
+            id: 't',
+            date: day,
+            type: EntryType.transfer,
+            amount: 500,
+            account: 'bank',
+            to: 'cash',
+            fee: 300,
+          ),
+        ],
+      );
+      final fee = b.entries.byId('t')!;
+      // 900 and the fee's 300 against 1000.
+      expect(
+        b.budgets.spentAgainst(const Budget(allSpending, 1), 2026, 10),
+        1200,
+      );
+      expect(b.budgets.touches(const Budget(allSpending, 1), fee), isTrue);
+      expect(b.budgets.overAfter(fee), isTrue);
+    });
   });
 
   test("a carried budget adds last month's leftover, never more", () {

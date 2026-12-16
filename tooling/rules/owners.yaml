@@ -434,6 +434,9 @@ items:
     guard:
       - modules/budgets/test/calc/budget_service_test.dart
       - packages/ledger/entries/test/model/budget_test.dart
+      # Review 158, R158-7: the form's bar and the page's carry read the
+      # service's allowance, not their own.
+      - modules/budgets/test/feature/budgets_page_test.dart
   - id: recurring-due
     what: 定期項目哪幾期到期
     layer: ledger
@@ -731,7 +734,9 @@ items:
     guard:
       - apps/expense_tracker/test/rules/undo_rules_test.dart
   # Review 32 finding 8: which budgets an entry counts against (D54
-  # subcategories, #tag) and whether a save put one over.
+  # subcategories, #tag) and whether a save put one over. Review 158,
+  # R158-5: touches is what spentAgainst counts (Entry.spending and its
+  # parts, a transfer's fee too), one rule, held by a property test.
   - id: budget-touched
     what: 一筆紀錄算進哪些預算、存檔後是否超支
     layer: ledger
@@ -741,6 +746,7 @@ items:
     status: owned
     guard:
       - modules/budgets/test/calc/budget_service_test.dart
+      - apps/expense_tracker/test/core/ledger/services/ledger_budget_spending_test.dart
   # D75/D76: each entry's place in the order written, kept while it is in
   # the trash, and the one tie-break of every list (newestFirst).
   - id: entry-order
