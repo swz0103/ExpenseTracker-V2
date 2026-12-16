@@ -326,15 +326,21 @@ final class RecurringService {
   }
 
   /// Whether [item] has a rate to count it in NT$ by: one kept in NT$,
-  /// or in a currency with today's rate (review 67 5).
-  bool rated(Recurring item) =>
-      _market.toHome(item.amount, _accounts.resolve(item.account).currency) !=
-      null;
+  /// or in a currency with a rate for today (review 67 5, [worth]).
+  bool rated(Recurring item) => _atHomeToday(item) != null;
 
-  /// [item]'s amount in whole NT$ at today's rate; 0 without one.
-  int worth(Recurring item) =>
-      _market.toHome(item.amount, _accounts.resolve(item.account).currency) ??
-      0;
+  /// [item]'s amount in whole NT$ at today's rate; 0 without one. The
+  /// rate is the one net worth counts a balance of it at today
+  /// (`MarketDataReader.rateOn`, D58): today's board, else the nearest
+  /// earlier day's kept, else the last kept, so a currency only the
+  /// dated table still keeps is counted here as it is there (ARC-06).
+  int worth(Recurring item) => _atHomeToday(item) ?? 0;
+
+  int? _atHomeToday(Recurring item) => _market.toHomeOn(
+    item.amount,
+    _accounts.resolve(item.account).currency,
+    _today(),
+  );
 
   /// The entry that books [item] on [day] (D66: the day 入帳 was
   /// pressed for on the calendar), else on its pending day, or today if
