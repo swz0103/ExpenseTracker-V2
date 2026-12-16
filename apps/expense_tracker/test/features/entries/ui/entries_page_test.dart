@@ -100,4 +100,74 @@ void main() {
     expect(find.text('沒有符合篩選的紀錄'), findsNothing);
     expect(find.textContaining('搜尋「'), findsNothing);
   });
+
+  /// The demo book with [count] spendings of today, each of 600 from the
+  /// bank written with 400 paid in it for 代墊朋友 (review 159's probe).
+  Ledger shared({int count = 1}) {
+    final ledger = demoLedger();
+    final today = ledger.today;
+    for (var i = 0; i < count; i++) {
+      ledger.entryCommands.addAll([
+        Entry(
+          id: 'paid$i',
+          date: today,
+          type: EntryType.expense,
+          amount: 600,
+          account: 'bank',
+          category: ledger.categories.forEntries(income: false).first.name,
+          note: '聚餐$i',
+          group: 'g$i',
+        ),
+        Entry(
+          id: 'lent$i',
+          date: today,
+          type: EntryType.transfer,
+          amount: 400,
+          account: 'bank',
+          to: 'lent',
+          category: '',
+          note: '幫朋友付$i',
+          group: 'g$i',
+        ),
+      ]);
+    }
+    return ledger;
+  }
+
+  testWidgets('R159-1: narrowed to a person, the share paid for them in a '
+      'spending is listed and the sums are what they came to owe', (
+    tester,
+  ) async {
+    final ledger = shared();
+    await show(tester, 360, 1, height: 800, book: ledger);
+    await go(tester, ['紀錄']);
+    expect(find.text('幫朋友付0'), findsNothing, reason: 'one row, by 聚餐0');
+    expect(find.text('聚餐0'), findsOneWidget);
+    await tester.tap(find.byTooltip('篩選'));
+    await tester.pumpAndSettle();
+    await go(tester, ['帳戶', '代墊朋友', '套用']);
+    expect(find.text('沒有符合篩選的紀錄'), findsNothing);
+    expect(find.text('幫朋友付0'), findsOneWidget);
+    expect(find.text('聚餐0'), findsNothing);
+    // The sums are the person's money in and out: 400 more owed.
+    expect(find.text('流入'), findsOneWidget);
+    expect(find.text('流出'), findsOneWidget);
+    expect(find.text('400'), findsWidgets);
+  });
+
+  testWidgets('R159-2: deleting picked spendings written with shares tells '
+      'how many rows went, not how many entries', (tester) async {
+    final ledger = shared(count: 2);
+    await show(tester, 360, 1, height: 800, book: ledger);
+    await go(tester, ['紀錄']);
+    await tester.longPress(find.text('聚餐0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('聚餐1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已選 2 筆'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.deletePicked));
+    await tester.pumpAndSettle();
+    expect(ledger.entries.byId('lent1'), isNull);
+    expect(find.text('已刪除 2 筆'), findsOneWidget);
+  });
 }
