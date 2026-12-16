@@ -408,7 +408,7 @@ the app's line floor) misses nothing, what only these files reached has
 a test of its own in the ordinary suite (review 27): the journal posted
 here a chunk at a time (`journal_keeper_test`), a large book opened on
 two workers (`journal_rebuild_test`), a long CSV read on a worker and
-the import's apart/at-once agreement (`import_export_test`), and the
+the import's apart/at-once agreement (`import_file_test`), and the
 records page's search (`entries_page_test`).
 
 A share gate (`journal_rebuild_block`, `batch_write_block`,

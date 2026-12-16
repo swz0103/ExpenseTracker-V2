@@ -36,6 +36,11 @@ const _variants = <String, String>{
   "^['\"]好了": '完成 (Words.done)',
   // A number and its unit have a space between (D81).
   '\\d折': 'a space between the number and 折, as 6 折',
+  // Records deleted wait in 最近刪除, one name for the place (DOC-09).
+  // Google Drive's own 垃圾桶 is Google's word for its folder and stays,
+  // written as the Drive's (雲端硬碟的垃圾桶, Drive 的垃圾桶).
+  '回收區|資源回收筒|回收筒': '最近刪除 (the records deleted)',
+  '(?<!(雲端硬碟|Drive)\\s?的?)垃圾桶': '最近刪除 (the records deleted)',
 };
 
 /// The Chinese strings of a line: single- or double-quoted, as written.
@@ -108,6 +113,18 @@ void main() {
       '1: 6折 → a space between the number and 折, as 6 折',
     ]);
     expect(variantsIn(["  t: '無法開啟相機',"]), isEmpty);
+    expect(variantsIn(["  t: '從垃圾桶還原',"]), [
+      '1: 垃圾桶 → 最近刪除 (the records deleted)',
+    ]);
+    expect(variantsIn(["  t: '移到回收區',"]), [
+      '1: 回收區 → 最近刪除 (the records deleted)',
+    ]);
+    expect(variantsIn(["  t: '資源回收筒',"]), [
+      '1: 資源回收筒 → 最近刪除 (the records deleted)',
+    ]);
+    expect(variantsIn(["  t: '移到雲端硬碟的垃圾桶',"]), isEmpty);
+    expect(variantsIn(["  t: '在 Drive 的垃圾桶',"]), isEmpty);
+    expect(variantsIn(["  t: '從最近刪除放回',"]), isEmpty);
     expect(variantsIn(["  PanelButton('確定',"]), [
       '1: \'確定\' → 完成 (Words.done)',
     ]);
