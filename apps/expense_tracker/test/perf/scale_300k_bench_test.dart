@@ -1,6 +1,3 @@
-@Tags(['timing'])
-library;
-
 import 'dart:io';
 import 'dart:isolate' as isolates show Isolate;
 
