@@ -35,9 +35,7 @@ internal data class UploadSession(val location: String, val name: String, val si
         }
 
         override fun write(session: UploadSession) {
-            val next = File(file.parentFile, "${file.name}.new")
-            next.writeTextSynced(session.encode())
-            if (!next.renameTo(file)) next.delete()
+            file.replaceSynced(session.encode(), File(file.parentFile, "${file.name}.new"))
         }
 
         override fun clear() {
