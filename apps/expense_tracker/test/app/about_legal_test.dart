@@ -200,8 +200,14 @@ void main() {
       );
       final texts = {
         'docs/privacy.md': privacy,
-        'docs/architecture.md': File('../../docs/architecture.md')
-            .readAsStringSync(),
+        for (final file in [
+          File('../../docs/architecture.md'),
+          ...Directory('../../docs/architecture')
+              .listSync()
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.md')),
+        ])
+          file.path.replaceFirst('../../', ''): file.readAsStringSync(),
         'README.md': File('../../README.md').readAsStringSync(),
         'PrivacyWords': [
           for (final (heading, lines) in PrivacyWords.sections) ...[

@@ -10,7 +10,7 @@
 /// once declared ahead of one (overview blocks, the composer's kinds and
 /// fields, entry marks, editors, import columns, form defaults,
 /// reminders, integrity checks, backup sections, budget scopes) are
-/// recorded in docs/architecture.md (模組) as the design to restore when
+/// recorded in docs/architecture/modules.md as the design to restore when
 /// a first user appears (review 101, R101-4).
 ///
 /// Every point keys its items, so a module installed twice, or two

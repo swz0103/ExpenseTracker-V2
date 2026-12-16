@@ -12,9 +12,10 @@ import java.io.File
  * Android's own backup, as before: the rules in res/xml take only
  * files/cloud/ (the encrypted ledger without its photos). It also writes
  * down when Android took that copy for the person's Google account, in
- * files/google-backup-taken (not itself backed up), so 設定 › 備份與還原
- * shows when the backup really happened rather than when the app wrote
- * its copy. A copy moved to a new phone by cable or Wi-Fi does not count.
+ * files/google-backup-taken (not itself backed up). No screen shows that
+ * time since 備份與還原 dropped its Google 備份 card (0.13.0); the record is
+ * still written. A copy moved to a new phone by cable or Wi-Fi does not
+ * count.
  */
 class LedgerBackupAgent : BackupAgent() {
     override fun onFullBackup(data: FullBackupDataOutput) {
