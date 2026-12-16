@@ -440,6 +440,44 @@ void main() {
       expect(opened.store.count, 200);
     });
 
+    test(
+      'making the book again as it opens, failed for want of room, is '
+      'told to salvageFailed each time, the opening failing (WP11-E)',
+      () async {
+        // The staging database may hold 16 pages of 4096 bytes; the book
+        // holds 200 records of 1000 characters, about 50 pages.
+        final told = <Object>[];
+        final capped = LedgerVault(
+          vault.directory,
+          codec: codec,
+          stagingPageLimit: 16,
+          salvageFailed: (error, _) => told.add(error),
+        );
+        final (open, _) = await capped.create(password);
+        for (var i = 0; i < 200; i++) {
+          open.store.write((w) => w.put('note', '$i', 'x' * 1000));
+        }
+        open.close();
+        await capped.noteJournalDamaged();
+        for (var i = 1; i <= 2; i++) {
+          await expectLater(
+            capped.unlockWithPassword(password),
+            throwsA(predicate<Object>(isNoSpace, 'no space')),
+          );
+          expect(told, hasLength(i));
+          expect(isNoSpace(told.last), isTrue);
+        }
+        // Made again with room: nothing more told.
+        final opened = await LedgerVault(
+          vault.directory,
+          codec: codec,
+          salvageFailed: (error, _) => told.add(error),
+        ).unlockWithPassword(password);
+        addTearDown(opened.close);
+        expect(told, hasLength(2));
+      },
+    );
+
     test('a note that cannot be let go of on opening is told to '
         'noteFailed, and the book opens (review 29)', () async {
       await withJournal();
