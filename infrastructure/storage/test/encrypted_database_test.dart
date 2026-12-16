@@ -226,6 +226,52 @@ void main() {
     store.close();
   });
 
+  test('records written by any work apart are refused while frozen and '
+      'tell the first write kept; work that writes none tells nothing '
+      '(review 160 R160-3: the opening drops what expired that way)', () async {
+    open()
+      ..write((w) {
+        w.put('entry', 'e1', '{}');
+        w.put('entry', 'e2', '{}');
+      })
+      ..close();
+    var told = 0;
+    final store = EncryptedDatabase.open(file, key, written: () => told++);
+    opened.add(store);
+    // Frozen: the write there is refused, the records left as they were;
+    // a work that only reads goes on.
+    store.freeze();
+    await expectLater(store.workApart(_dropsE1), throwsStateError);
+    expect([for (final r in store.rows()) r.id], ['e1', 'e2']);
+    expect(await store.workApart(_countsRows), 2);
+    expect(told, 0);
+    store.thaw();
+    // Reading only: nothing written, nothing told.
+    expect(await store.workApart(_countsRows), 2);
+    expect(told, 0);
+    // A write that is kept, then a fault: the fault as it was, the write
+    // told.
+    await expectLater(
+      store.workApart(_dropsE1ThenFails),
+      throwsA(isA<FormatException>()),
+    );
+    expect([for (final r in store.rows()) r.id], ['e2']);
+    expect(told, 1);
+  });
+
+  test('a work apart that writes records tells the first write kept, as a '
+      'write here does (review 160 R160-3)', () async {
+    open()
+      ..write((w) => w.put('entry', 'e1', '{}'))
+      ..close();
+    var told = 0;
+    final store = EncryptedDatabase.open(file, key, written: () => told++);
+    opened.add(store);
+    await store.workApart(_dropsE1);
+    expect(store.count, 0);
+    expect(told, 1);
+  });
+
   test('the first write kept is told once (D102)', () async {
     var told = 0;
     final store = EncryptedDatabase.open(file, key, written: () => told++);
@@ -1136,4 +1182,14 @@ Future<String> _keptInTwos(ApartStore store) async {
     if (seqs[i] <= seqs[i - 1]) return 'out of order';
   }
   return '${[for (final r in rows) r.id].join(' ')}; ${rows.length}';
+}
+
+Future<void> _dropsE1(ApartStore store) async =>
+    store.writeWith((w) => w.drop('entry', 'e1'));
+
+Future<int> _countsRows(ApartStore store) async => store.rows().length;
+
+Future<void> _dropsE1ThenFails(ApartStore store) async {
+  store.writeWith((w) => w.drop('entry', 'e1'));
+  throw const FormatException('a later step fails');
 }
