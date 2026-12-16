@@ -1159,3 +1159,43 @@ unchanged by it (2026-12-15, after): `heap_gate_test` 380 KB per 1,000
 entries (limit 400); `memory_peak_gate_test` opening 300k +427 MB heap,
 +487 MB RSS (limits 520 / 560, 412–454 / 468–492 before), backup +2 /
 +2 MB.
+
+## Review 156: large writes beside the paged reads (`row_writes_cost_test.dart`, R156-1)
+
+Since WP4-L18 the paged reads' TEMP triggers on `rows` were made as the
+store opened, and SQLite builds a table's triggers into every statement
+that changes it as it is prepared (one upsert: 4.5 µs, 66–82 µs with
+them, review 156 p20); `RowWriter` prepared each statement afresh for
+each record. So every large write, with no backup anywhere near, was
+five to nine times slower. Now the triggers are made as the first paged
+read starts and dropped once none is registered (`startPagedRead`,
+`endPagedReads`), and a write prepares each statement once
+(`RowWriter._sql`, let go as its transaction ends).
+
+Two gates, in `infrastructure/storage/test`, neither a time:
+`paged_read_triggers_test` checks as facts that a store opened, and one
+whose last read ended, keeps no trigger on `rows`, and that a write of
+5,000 changes of every kind prepares 8 statements
+(`RowWriter.prepared`). `row_writes_cost_test` writes 20,000 records
+in one write and judges it as a share of the same records written
+through a bare in-memory connection in the same process (each statement
+prepared afresh, no triggers), the least of three, with no read, after
+one and beside one (a read waiting at its second page); over the limit
+once, measured again (TST-01).
+
+| (host, load 8–10 on 4 cores, 2026-12-16) | before (579abb4) | after | limit |
+|---|---|---|---|
+| share of the bare write, no read | 4.5–6.6 | 0.18–0.20 | 3 |
+| share, after a read | 7.5–8.4 | 0.25–0.36 | 3 |
+| share, beside a read | 10.3–12.0 | 1.25–1.44 | 3 |
+| statements a write of 5,000 changes prepares | 8,002 (one a statement run) | 8 | 8 (exact) |
+| 100,000 records put in one write (review 156 p17, no read / after one) | 9,132 / 8,981 ms | 346–455 / 347–394 ms | — |
+| the same 100,000 changed | 9,191 / 8,809 ms | 410–459 / 376–447 ms | — |
+| `writeApart` dropping 50,000 | 2,697 / 2,441 ms | 365–371 / 215–301 ms | — |
+| one record a write, median (3,000 writes) | 352 / 321 µs | 189–225 / 158–165 µs | — |
+
+L17 (before the triggers came at the opening), on review 156's machine:
+100,000 put 908–993 ms with no read, 8,466–8,590 ms after one; the
+writes are now faster than L17's with no read as well, since a write no
+longer prepares a statement per record.
+

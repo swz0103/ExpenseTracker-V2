@@ -85,7 +85,7 @@ typedef PagedAttempt<T> = ({bool changed, T? value});
 /// It is registered (`paged_read`) in the same turn as the facts are
 /// read, with nothing else using the connection: from then on a change
 /// of a record it is to read keeps the record as it was aside
-/// (`paged_before`, the triggers of [preparePagedReads]), and a record
+/// (`paged_before`, the triggers of [startPagedRead]), and a record
 /// put at a place it is to read is noted (`paged_since`), so its pages
 /// are of the state it started at although the store is never held
 /// (review 149 R149-1).
@@ -98,9 +98,12 @@ typedef PagedStart = ({
   int at,
 });
 
-/// Makes the tables and triggers paged reads keep records aside with, on
-/// the connection itself (`temp`: in memory, never in the file), once.
-/// To be run with nothing else using the connection.
+/// Makes the tables paged reads are registered in and keep records aside
+/// in, on the connection itself (`temp`: in memory, never in the file),
+/// once, as the store opens: every write looks there for where the reads
+/// are ([reachPagedReads]). Tables only: the triggers that keep records
+/// aside are there only while a read is ([startPagedRead]). To be run
+/// with nothing else using the connection.
 void preparePagedReads(Database db) {
   db.execute('''
     CREATE TEMP TABLE IF NOT EXISTS paged_read (
@@ -128,6 +131,21 @@ void preparePagedReads(Database db) {
       seq INTEGER NOT NULL,
       PRIMARY KEY (read, seq)
     ) WITHOUT ROWID''');
+}
+
+/// The triggers on `rows` that keep a record aside for the paged reads
+/// under way ([_watchRows]).
+const _triggers = ['paged_update', 'paged_delete', 'paged_insert'];
+
+/// Makes the triggers that keep records aside for paged reads, unless
+/// they are there. Made as a read starts and dropped once none is
+/// registered ([endPagedReads]): SQLite builds a table's triggers into
+/// every statement that changes it as the statement is prepared (about
+/// 70 µs where 4.5 µs does without), whether a read is under way or not,
+/// so a store with no read keeps none (review 156 R156-1). A statement
+/// prepared before is prepared again as the triggers come or go (SQLite
+/// expires it): never run without them while a read is registered.
+void _watchRows(Database db) {
   // A record a read is still to read, as it was when the read started:
   // kept aside the first time it is changed or dropped; one put at a
   // place the read is still to read (an undo, D119) is noted, never
@@ -137,9 +155,9 @@ void preparePagedReads(Database db) {
   // R151-2, review 154 R154-1). Past the most a read keeps aside,
   // nothing more is kept and the read is lost.
   for (final (name, timing, row) in [
-    ('paged_update', 'BEFORE UPDATE', 'old'),
-    ('paged_delete', 'BEFORE DELETE', 'old'),
-    ('paged_insert', 'AFTER INSERT', 'new'),
+    (_triggers[0], 'BEFORE UPDATE', 'old'),
+    (_triggers[1], 'BEFORE DELETE', 'old'),
+    (_triggers[2], 'AFTER INSERT', 'new'),
   ]) {
     final fresh =
         '$row.seq > p.reached AND $row.seq <= p.top '
@@ -168,37 +186,62 @@ void preparePagedReads(Database db) {
   }
 }
 
-/// Starts paged read number [read] on the caller's isolate: registers it
-/// and reads the facts of the book, in one turn, with nothing else using
-/// the connection ([PagedStart]). [most]: how many records it keeps
-/// aside at most ([pagedReadAside]); null, as many as are changed.
+/// Drops the triggers of [_watchRows] once no paged read is registered:
+/// none is reading then (a read is forgotten only once its worker is done
+/// with the records), so none needs them.
+void _unwatchRowsIdle(Database db) {
+  if (db.select('SELECT 1 FROM paged_read LIMIT 1').isNotEmpty) return;
+  for (final name in _triggers) {
+    db.execute('DROP TRIGGER IF EXISTS temp.$name');
+  }
+}
+
+/// Starts paged read number [read] on the caller's isolate: reads the
+/// facts of the book, makes the triggers ([_watchRows]) and registers it,
+/// in one turn, with nothing else using the connection ([PagedStart]).
+/// [most]: how many records it keeps aside at most ([pagedReadAside]);
+/// null, as many as are changed.
 ///
 /// The place its worker has read up to is kept in native memory made
 /// here ([PagedStart.at]), its address beside the read in `paged_read`:
-/// freed by [endPagedReads] once the read is forgotten.
+/// freed by [endPagedReads] once the read is forgotten. All or nothing:
+/// the facts are read before anything is made, and should the triggers
+/// or the registration fail, the place is freed and the triggers dropped
+/// again, so a read that never started holds nothing until the store
+/// closes (review 156 R156-3).
 PagedStart startPagedRead(Database db, int read, {required int? most}) {
   int? kept(String key) {
     final found = db.select('SELECT value FROM meta WHERE key = ?', [key]);
     return found.isEmpty ? null : found.single['value'] as int;
   }
 
+  // Nothing writes in this turn: read first or last, the same state.
+  final revision = kept('revision') ?? 0;
+  final book = kept(EncryptedDatabase.bookVersionKey);
+  final layout = db.userVersion;
   final top =
       db.select('SELECT max(seq) AS top FROM rows').single['top'] as int? ?? 0;
   final at = calloc<Int64>();
   try {
+    _watchRows(db);
     db.execute(
       'INSERT INTO paged_read (read, top, at, most) VALUES (?, ?, ?, ?)',
       [read, top, at.address, most],
     );
   } catch (_) {
     calloc.free(at);
+    try {
+      _unwatchRowsIdle(db);
+    } on SqliteException {
+      // Kept until the next read ends: slower writes, nothing wrong.
+    }
     rethrow;
   }
   return (
     read: read,
-    revision: kept('revision') ?? 0,
-    book: kept(EncryptedDatabase.bookVersionKey),
-    layout: db.userVersion,
+    revision: revision,
+    book: book,
+    layout: layout,
     top: top,
     at: at.address,
   );
@@ -206,7 +249,8 @@ PagedStart startPagedRead(Database db, int read, {required int? most}) {
 
 /// Forgets the paged reads [reads], and what they kept aside, and frees
 /// the place each had read up to ([PagedStart.at]): its worker is done
-/// with it (it said so, or ended). To be run with nothing else using the
+/// with it (it said so, or ended). The triggers go once none is left
+/// ([_unwatchRowsIdle]). To be run with nothing else using the
 /// connection, so no write is looking at the place as it goes.
 void endPagedReads(Database db, Iterable<int> reads) {
   for (final read in reads) {
@@ -219,6 +263,7 @@ void endPagedReads(Database db, Iterable<int> reads) {
       calloc.free(Pointer<Int64>.fromAddress(row['at'] as int));
     }
   }
+  _unwatchRowsIdle(db);
 }
 
 /// Tells every paged read to stop at its next page (the store closes).
@@ -578,14 +623,21 @@ final class _PagedReader {
   }
 }
 
-/// Runs [sql] on a paged read's worker: only a statement that changes
-/// nothing (`sqlite3_stmt_readonly`), or a [StateError] before it runs.
-/// The worker only reads (review 153 R153-1, R153-4; review 154 R154-4).
+/// Runs [sql] on a paged read's worker: only a query (`SELECT`, or
+/// `WITH` before one, past any comments) that changes nothing
+/// (`sqlite3_stmt_readonly`), or a [StateError] before it runs. SQLite
+/// counts as read-only what writes no page but changes the connection
+/// all the others use: `BEGIN` and `SAVEPOINT` (a write of another
+/// thread, or the store forgetting a read, would fall into its
+/// transaction), `ATTACH`, a `PRAGMA` that sets (`synchronous = OFF`):
+/// none of them a query (review 156 R156-2). The worker only reads
+/// (review 153 R153-1, R153-4; review 154 R154-4).
 ResultSet pagedSelect(
   Database db,
   String sql, [
   List<Object?> parameters = const [],
 ]) {
+  if (!_query.hasMatch(sql)) throw StateError('A paged read only reads.');
   final statement = db.prepare(sql, checkNoTail: true);
   try {
     if (!statement.isReadOnly) {
@@ -596,3 +648,10 @@ ResultSet pagedSelect(
     statement.close();
   }
 }
+
+/// A statement that is a query: `SELECT` or `WITH` first, past blanks and
+/// comments.
+final _query = RegExp(
+  r'^(?:\s+|--[^\n]*(?:\n|$)|/\*[\s\S]*?\*/)*(?:SELECT|WITH)\b',
+  caseSensitive: false,
+);
