@@ -1,13 +1,13 @@
 # ADR-0014：分錄是紀錄算出的索引，畫面切換前有期限
 
-- 狀態：採用（2026-12-10，ARC-01；期限照第 4 點，D169）
+- 狀態：採用（2026-12-10；期限照第 4 點，[D169](../decisions.md#d169)）
 - 相關：ADR-0001 第 2 節（單一模型）、ADR-0008（帳本聚合）、ADR-0012（帳本留在 App）；現況在 [帳本](../architecture/ledger.md#分錄跟著紀錄)
 
 ## 背景
 
-工作包 2.0 起，App 每次存檔後在背景把動到的紀錄記成分錄（`packages/kernel`、`packages/ledger/postings`、`infrastructure/storage` 的 `journal_store.dart`、App 的 `core/ledger/journal/` 與 `JournalKeeper`），再拿分錄算出的數字和畫面上的數字比對（`checkParity`），不同就寫進診斷紀錄。開帳時分錄若不是這一版規則、這一個 `revision` 算的，就在 worker isolate 整本重放（D49、D51）。
+工作包 2.0 起，App 每次存檔後在背景把動到的紀錄記成分錄（`packages/kernel`、`packages/ledger/postings`、`infrastructure/storage` 的 `journal_store.dart`、App 的 `core/ledger/journal/` 與 `JournalKeeper`），再拿分錄算出的數字和畫面上的數字比對（`checkParity`），不同就寫進診斷紀錄。開帳時分錄若不是這一版規則、這一個 `revision` 算的，就在 worker isolate 整本重放（[D49](../decisions.md#d49)、[D51](../decisions.md#d51)）。
 
-這些決定散在 D47、D49、D51、D87、D88 等決策編號，repo 裡沒有一份寫「為什麼要有分錄、什麼時候畫面改讀它、做不到時怎麼辦」。第四版審查（ARC-01）量到：
+這些決定散在 [D47](../decisions.md#d47)、[D49](../decisions.md#d49)、[D51](../decisions.md#d51)、[D87](../decisions.md#d87)、[D88](../decisions.md#d88) 等決策，repo 裡沒有一份寫「為什麼要有分錄、什麼時候畫面改讀它、做不到時怎麼辦」。2026-12 的檢查量到：
 
 | 項目 | 量測（2026-12，eb7bd9d） |
 | --- | --- |
