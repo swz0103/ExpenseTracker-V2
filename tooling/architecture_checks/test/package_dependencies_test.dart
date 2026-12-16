@@ -17,7 +17,6 @@ const corePackages = {
   // The screens' contribution points, on the design system (its
   // SettingTopic, ARC-02).
   'packages/shell': {
-    'packages/core',
     'packages/design',
     'packages/kernel',
     'packages/ledger/entries',
@@ -162,6 +161,41 @@ List<String> packagesUnder(List<String> dirs) => [
   return (yaml['name'] as String, deps);
 }
 
+/// The package's path dependencies by name, each with whether it is a
+/// dev dependency.
+Map<String, bool> pathDependenciesOf(String package) {
+  final yaml = loadYaml(
+    File(p.join(root, package, 'pubspec.yaml')).readAsStringSync(),
+  ) as YamlMap;
+  return {
+    for (final (section, dev) in [
+      ('dependencies', false),
+      ('dev_dependencies', true),
+    ])
+      if (yaml[section] case final YamlMap map)
+        for (final MapEntry(:key, :value) in map.entries)
+          if (value is YamlMap && value['path'] is String) key as String: dev,
+  };
+}
+
+/// Whether a Dart file under [dirs] of [package] imports or exports
+/// `package:<name>/`.
+bool importsUnder(String package, List<String> dirs, String name) {
+  final uri = RegExp('[\'"]package:$name/');
+  for (final dir in dirs) {
+    final folder = Directory(p.join(root, package, dir));
+    if (!folder.existsSync()) continue;
+    for (final f in folder.listSync(recursive: true)) {
+      if (f is File &&
+          f.path.endsWith('.dart') &&
+          uri.hasMatch(f.readAsStringSync())) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 void main() {
   final modules = packagesUnder(['modules']);
 
@@ -187,6 +221,35 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  test('every path dependency a package lists, it imports', () {
+    // A dependency nothing imports still rebuilds and retests the package
+    // when it changes, and draws an arrow in docs/architecture.md that
+    // the code does not have (review 158: the shell listed core). A
+    // dependency is imported from lib/ or bin/; a dev dependency from
+    // anywhere the package's Dart is.
+    final unused = <String>[
+      for (final package in packagesUnder([
+        'packages',
+        'infrastructure',
+        'modules',
+        'apps',
+        'tooling',
+      ]))
+        for (final MapEntry(key: name, value: dev) in pathDependenciesOf(
+          package,
+        ).entries)
+          if (!importsUnder(
+            package,
+            dev
+                ? ['lib', 'bin', 'test', 'integration_test', 'test_driver']
+                : ['lib', 'bin'],
+            name,
+          ))
+            '$package -> $name',
+    ];
+    expect(unused, isEmpty, reason: 'take it off the pubspec and the graph');
   });
 
   test('the design system reaches no ledger, however far down', () {

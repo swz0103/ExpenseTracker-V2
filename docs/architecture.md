@@ -35,7 +35,7 @@ flowchart TB
   cards --> kernel & shell & design & accounts & domain & entries & core
   investments --> kernel & shell & design & domain & entries & core
   importexport --> kernel & shell & design & accounts & domain & entries & core
-  shell --> kernel & design & entries & core
+  shell --> kernel & design & entries
   vault --> storage
   storage --> kernel
   postings --> kernel & domain & entries & tradecosts & core
