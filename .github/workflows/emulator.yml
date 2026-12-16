@@ -100,6 +100,10 @@ jobs:
           restore-keys: |
             gradle-emulator-${{ runner.os }}-
             gradle-${{ runner.os }}-
+      # Six tries a download, about a minute in all, before Gradle gives up
+      # on Maven Central or Google's repository (HTTP 429 once failed a
+      # build); only on this runner.
+      - uses: ./.github/actions/gradle-retries
       # The revisions of the system image and the emulator the runner
       # action installs (the newest), for the snapshot's key: a snapshot
       # made by another one may not load, and the emulator would then
