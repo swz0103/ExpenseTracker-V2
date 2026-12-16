@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Flutter（Dart 跟著它） | Flutter 3.47.5 | App、`packages/`、`modules/`、`infrastructure/`、`tooling/` 的建置與測試；純 Dart 套件在 CI 用 Dart 3.13.4 |
 | Android SDK 與 JDK 17 | compileSdk 36.1、targetSdk 36、minSdk 24 | Android 建置與 Kotlin 單元測試 |
-| PowerShell 7（`pwsh`） | 7 以上 | `tooling/run-host-checks.ps1`：一次跑每個模組的 pub get、格式、analyze、測試與覆蓋率；CI 的 `dart`、`flutter-host` 工作也用它 |
+| PowerShell 7（`pwsh`） | 7 以上 | `tooling/run-host-checks.ps1`：一次跑每個模組的 pub get、格式、analyze、測試與覆蓋率；CI 的 `dart`、`flutter-modules`、`flutter-app` 工作也用它 |
 | Python 3 | 3（CI 用 ubuntu-latest 內建的），只用標準程式庫；`subset_fonts.py` 另需 `fontTools` | 文件檢查 `tooling/docs/`、變異測試 `tooling/mutation/`、開源授權聲明 `tool/google_notices.py`、`tool/notice_files.py`，以及下面「工具」表裡的 Python 腳本 |
 
 - 每個模組各有 `pubspec.lock`，一律 `pub get --enforce-lockfile`；Android 的相依由 Gradle lockfile 鎖住（`Gradle locks` 工作流程產生）。
@@ -72,7 +72,7 @@
 
 | 工作流程（檔案） | 什麼時候 | 做什麼 |
 | --- | --- | --- |
-| `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試、覆蓋率下限、規則檢查器、變異測試錨點；`flutter-host`：基線與已知缺陷、其他時區、`design`、`shell`、每個模組與 App 的檢查與計時關卡、狀態摘要（`status.dart`）、截圖；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
+| `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試（含 `tooling/rules` 的 `repo_test.dart`：規則檢查器對整個 repo）、覆蓋率下限、變異測試錨點；`flutter-modules`：`shell`、`design`、每個模組的檢查與覆蓋率下限；`flutter-app`（與 `flutter-modules` 同時跑）：已知缺陷（有略過的才開旗標重跑）、其他時區、App 的檢查與計時關卡、記憶體關卡、狀態摘要與宣告覆蓋率與 App 的覆蓋率下限（`after_app_tests.dart`，一個行程）、截圖；`flutter-host`：兩者都通過才通過（分支規則要的必過檢查）；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
 | `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
 | `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | 建網頁預覽 |
 | `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
@@ -87,6 +87,13 @@
 - 只改文件（`docs/` 或根目錄的 Markdown）：只跑 `Docs`。
 - 改到 `apps/`、`modules/`、`packages/` 或 `infrastructure/`（套件裡的 README 也算）：`V2 integration validation`、`Android APK` 與 `V2 web preview`，另加 `Docs`；改到 Android 端或帳本的儲存時也跑 `Emulator timings`。
 - 只改 `tooling/`：只跑 `V2 integration validation`（與 `Docs`）。
+
+`V2 integration validation` 的 job 由 `tooling/architecture_checks/test/validation_jobs_test.dart` 檢查：
+
+- `flutter-host` 要等 `flutter-modules` 與 `flutter-app`，兩者都成功才算過（`if: always()`，否則一個失敗時它被略過，分支規則會當成通過）。
+- 每個套件只在一個 job 裡測，覆蓋率下限在寫出 `lcov.info` 的同一個 job 裡讀。
+
+Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時，CI 的 Gradle job 先跑 `.github/actions/gradle-retries`：每個檔最多試 6 次，間隔 2、4、8、16、32 秒（Gradle 預設 3 次、1 與 2 秒）。設定只寫在跑者的 `~/.gradle/gradle.properties`，不改專案設定，也不改 Gradle 快取的 key。
 
 這些觸發條件由 `tooling/architecture_checks/test/workflow_paths_test.dart` 檢查：它從磁碟上找出每個有 `pubspec.yaml` 或 Gradle 建置檔的頂層資料夾，確認都在驗證的 `paths` 裡，App 經由路徑相依用到的頂層資料夾也都在 Android 建置與網頁預覽的 `paths` 裡，新增的頂層資料夾不會被漏掉。分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
 

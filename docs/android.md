@@ -174,7 +174,7 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 4. **Rules** 勾選：
    - Restrict deletions、Block force pushes（預設已勾）。
    - Require a pull request before merging：Required approvals 設 0（只有一個人時，作者不能核准自己的 PR），其餘子選項不勾。
-   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`（名字要 CI 跑過才搜得到；`build` 有 App 與網頁預覽兩個，都要過）。
+   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`（名字要 CI 跑過才搜得到；`build` 有 App 與網頁預覽兩個，都要過；`flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過，所以這兩個不必另加）。
 5. 不要勾 Restrict creations／updates（會擋到 CI 與工作分支）、Require linear history（合併 commit 會被擋）、Require signed commits、Require deployments、code scanning 與 Copilot 審查。
 6. 按 Create。之後 PR 頁會列出這幾項必過的檢查，沒全綠前合併按鈕不能按。
 
