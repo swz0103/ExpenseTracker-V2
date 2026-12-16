@@ -120,7 +120,7 @@ CH = 'packages/ledger/trade_costs/lib/calc/charges.dart'
 M('trade',CH,'const fullFeePerMillion = 1425;','const fullFeePerMillion = 1424;')
 M('trade',CH,'BigInt.from(_million * BrokerDiscountRange.highest)','BigInt.from(_million ~/ 10 * BrokerDiscountRange.highest)')
 M('trade',CH,'oddLot ? oddLotMinimumFee : minimumFee','oddLot ? minimumFee : oddLotMinimumFee')
-M('trade',CH,'quantity.coefficient < BigInt.from(1000)','quantity.coefficient <= BigInt.from(1000)')
+M('trade',CH,'quantity.coefficient < BigInt.from(boardLotShares)','quantity.coefficient <= BigInt.from(boardLotShares)')
 M('trade',CH,'if (gross.minorUnits == BigInt.zero) return gross;','if (gross.minorUnits == BigInt.one) return gross;')
 M('trade',CH,'const defaultMinimumFee = 20;','const defaultMinimumFee = 21;')
 M('trade',CH,'const defaultOddLotMinimumFee = 1;','const defaultOddLotMinimumFee = 2;')
@@ -131,7 +131,7 @@ M('trade',CH,'InstrumentKind.etf => rates.etfTax,','InstrumentKind.etf => rates.
 M('trade',CH,'InstrumentKind.bondEtf => rates.bondEtfTax,','InstrumentKind.bondEtf => rates.etfTax,')
 M('trade',CH,'BigInt.from(perTenThousand) ~/ BigInt.from(10000)','BigInt.from(perTenThousand) ~/ BigInt.from(1000)')
 M('trade',CH,'gross.minorUnits < BigInt.from(rates.premiumThreshold)','gross.minorUnits <= BigInt.from(rates.premiumThreshold)')
-M('trade',CH,'final cap = BigInt.from(10000000);','final cap = BigInt.from(1000000);')
+M('trade',CH,'final cap = BigInt.from(rates.premiumCap);','final cap = BigInt.from(rates.premiumCap ~/ 10);')
 M('trade',CH,'base * BigInt.from(rates.premiumBasisPoints)','base * BigInt.from(rates.premiumBasisPoints + 1)')
 M('trade',CH,'if (!quantity.isWhole) {','if (false) {')
 M('trade',CH,'if (gross.currency != _twd) {\n      throw const InvestmentException(InvestmentError.currencyMismatch);\n    }\n    if (gross.minorUnits.isNegative) {\n      throw const InvestmentException(InvestmentError.invalidInput);\n    }\n    if (!quantity','if (gross.currency != _twd) {\n      throw const InvestmentException(InvestmentError.currencyMismatch);\n    }\n    if (false) {\n      throw const InvestmentException(InvestmentError.invalidInput);\n    }\n    if (!quantity')
@@ -144,7 +144,7 @@ M('trade',RT,'BusinessDate(2017, 4, 28)','BusinessDate(2017, 4, 29)')
 M('trade',RT,'BusinessDate(2017, 1, 1)','BusinessDate(2017, 1, 2)')
 M('trade',RT,'BusinessDate(2027, 1, 1)','BusinessDate(2027, 1, 2)')
 M('trade',RT,'BusinessDate(2028, 1, 1)','BusinessDate(2028, 1, 2)')
-M('trade',RT,'premiumBasisPoints: 211,\n      premiumThreshold: 20000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027','premiumBasisPoints: 191,\n      premiumThreshold: 20000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027')
+M('trade',RT,'premiumBasisPoints: 211,\n      premiumThreshold: 20000,\n      premiumCap: 10000000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027','premiumBasisPoints: 191,\n      premiumThreshold: 20000,\n      premiumCap: 10000000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027')
 M('trade',RT,'stockTax: 30,\n      dayTradeTax: 30,\n      etfTax: 10,\n      bondEtfTax: 10,\n      premiumBasisPoints: 211,','stockTax: 30,\n      dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 10,\n      premiumBasisPoints: 211,')
 ST = 'packages/ledger/trade_costs/lib/calc/settlement.dart'
 M('trade',ST,'TradeKind.buy => -(gross + fee)','TradeKind.buy => -(gross - fee)')
@@ -169,6 +169,8 @@ M('trade',BD,".length > 2) {\n    return const DiscountOutOfRange","  .length > 
 M('trade',BD,"number == '.')","number == '..')")
 M('trade',BD,'basisPoints.clamp(lowest, highest)','basisPoints.clamp(lowest + 1, highest)')
 M('trade',BD,"number.isEmpty ||","false ||")
+# R160-6: the board lot is one constant the fee reads.
+M('trade',CH,'const boardLotShares = 1000;','const boardLotShares = 100;')
 
 # ---------------- loans ----------------
 LP = 'modules/loans/lib/calc/loan_plan.dart'
