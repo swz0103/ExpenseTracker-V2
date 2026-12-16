@@ -50,6 +50,7 @@ final class LedgerVault {
     required this.codec,
     this.now = DateTime.now,
     this.noteFailed,
+    this.salvageFailed,
     this.stagingPageLimit,
     this.bookMeta = const [],
   });
@@ -92,6 +93,13 @@ final class LedgerVault {
   /// review 29).
   final void Function(KeptNote note, Object error, StackTrace stack)?
   noteFailed;
+
+  /// Told when making the book again as it opens ([salvage]) failed
+  /// before the copy was put in place ([SalvageNotMade]), with why: the
+  /// opening fails with that error, which says nothing of the book being
+  /// made again, so the app notes it as it notes the same failure from
+  /// its damage report (review 29, WP11-E).
+  final void Function(Object error, StackTrace stack)? salvageFailed;
 
   /// The most pages a staging database ([_replace]) may grow to: a write
   /// past it is refused as on a full device (SQLITE_FULL). Tests use it to
@@ -633,6 +641,7 @@ final class LedgerVault {
       // makes the book again without a word of why.
       switch (await salvage(keys)) {
         case SalvageNotMade(:final error, :final stack, :final gaveUp):
+          salvageFailed?.call(error, stack);
           if (!gaveUp) Error.throwWithStackTrace(error, stack);
           await setAsideDamaged();
           Error.throwWithStackTrace(

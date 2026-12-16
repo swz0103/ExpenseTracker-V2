@@ -39,6 +39,7 @@ Startup productionStartup(
       error,
       stack,
     ),
+    salvageFailed: noteSalvageFailed,
     // Made again or sealed anew, the book keeps its trash clock.
     bookMeta: trashClockKeys,
   ),
@@ -50,6 +51,13 @@ Startup productionStartup(
       : MemoryKeystore.instance,
   uptime: uptime,
 );
+
+/// Notes that making the book again as it opened failed
+/// ([LedgerVault.salvageFailed]), under the step its damage report notes
+/// it under: else an opening that found the phone full left no word of
+/// why in the diagnostics (WP11-E).
+void noteSalvageFailed(Object error, StackTrace stack) =>
+    ErrorLog.instance.record(ErrorSteps.salvageNotMade, error, stack);
 
 /// Where this device keeps the ledger: the app's private folder on
 /// Android, a folder in the home directory on desktop development builds.
