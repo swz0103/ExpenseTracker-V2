@@ -1159,3 +1159,28 @@ unchanged by it (2026-12-15, after): `heap_gate_test` 380 KB per 1,000
 entries (limit 400); `memory_peak_gate_test` opening 300k +427 MB heap,
 +487 MB RSS (limits 520 / 560, 412–454 / 468–492 before), backup +2 /
 +2 MB.
+
+## Review 155: an import's duplicate check (`modules/import_export/test/calc/import_matching_index_test.dart`, R155-5)
+
+Rule 2 of the matching (an entry of the book stands for one line of a
+file with no 編號) looked a line up by walking its month and making
+every entry's `sameEntryKey` again, once for `_heldAs` (twice for a
+line marked 改記支出), once for a positive 支出 of a signed file
+(`_claimBookedAsSpending`) and once for a line with no 類型 held the
+other way round (`_heldTheOtherWay`). `SameEntries` makes each month's
+keys once, when a line of it is first looked for, and hands the
+entries the same as a key in the month's order: whichever the walk
+stopped at, the look stops at. The gate counts `sameEntryKeysMade`.
+
+| (one month, a CSV of the bank's) | before | after | limit |
+|---|---|---|---|
+| keys made, 3,000 entries, 500 lines none in the book | 1,500,500 | 3,500 | M + 2L = 4,000 |
+| keys made, 3,000 entries, 500 lines all in the book | 657,132 | 3,500 | 4,000 |
+| keys made, 300 entries, 100 lines (either) | 30,100 / 11,162 | 400 | 500 |
+| time, 3,000 / 500 (information, one run on a busy host) | 656 / 624 ms | 57 / 40 ms | — |
+
+The outcome is the scan's to the line: 1,000 random books and files
+(marks of 改記支出, refunds, two the same in the book or the file,
+signed and plain 支出, lines with no 類型 read either way, two months)
+read as the build before the index read them
+(`import_matching_index.golden.txt`, written by it).

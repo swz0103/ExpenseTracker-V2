@@ -143,5 +143,23 @@ enum SpendingSigns {
 }
 
 /// What makes two entries the same for an import's duplicate check.
-Object sameEntryKey(Entry e) =>
-    (e.date, e.type, e.amount, e.account, e.note, e.to, e.holding, e.shares);
+Object sameEntryKey(Entry e) {
+  _keysMade++;
+  return (
+    e.date,
+    e.type,
+    e.amount,
+    e.account,
+    e.note,
+    e.to,
+    e.holding,
+    e.shares,
+  );
+}
+
+var _keysMade = 0;
+
+/// How many [sameEntryKey]s were made since the program began: the
+/// duplicate check's work, counted for its gate (each book entry's key
+/// made once per import, each line's once or twice; review 155, R155-5).
+int get sameEntryKeysMade => _keysMade;
