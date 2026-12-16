@@ -135,7 +135,7 @@ flowchart TB
 | 架構規則（A、B、C、D、E 家族）：每個檔案幾處違規記在基線，只准變少；函式超過 80 行是規則 D3 | `tooling/rules`（`dart run tooling/rules/bin/check.dart`，基線 `tooling/rules/baseline.json`，見 [它的 README](../tooling/rules/README.md)） |
 | 色碼、字級數字、轉型、依賴整本帳本的檔數（模型為 0） | `tooling/architecture_checks/test/app_syntax_test.dart` |
 | 設計系統：按鈕、退場元件、字級縮放、圓角與間距、動畫、共用詞 | `tooling/architecture_checks/test/app_design_syntax_test.dart` |
-| 每頁 48 dp、有名稱、念成按鈕就按得下；200% 字級不溢出 | `test/rules/accessibility_test.dart`、`layout_*_test.dart` |
+| 每頁 48 dp、有名稱、念成按鈕就按得下；文字 4.5:1；200% 字級不溢出 | `test/rules/accessibility_test.dart`（400 dp）、`layout_*_test.dart`（320／360 dp 的 100% 那輪同時檢查點擊範圍與對比） |
 | 捕捉的錯誤要記錄或說明；訊息不含原始例外與帳本資料 | `test/rules/error_rules_test.dart` |
 | 同一件事全 App 同一個說法（用詞表） | `test/rules/glossary_rules_test.dart` |
 | `Ledger` 的直接成員不超過 [ADR-0008](adr/0008-ledger-aggregates.md) 列的那些 | `test/rules/ledger_members_test.dart` |

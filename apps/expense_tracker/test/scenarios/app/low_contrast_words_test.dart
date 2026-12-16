@@ -1,7 +1,8 @@
 /// Review 68 #4 (probe R68-5), as regression tests: the seven places the
 /// pixel contrast check once skipped. Each word it flagged, in its own
 /// colour on its own ground, reads at 4.5:1, so the places now run the
-/// check in accessibility_test.dart with nothing skipped.
+/// check (contrastFaults, in layout_common_test.dart and
+/// layout_common_dark_test.dart) with nothing skipped.
 library;
 
 import 'package:design/theme.dart';
