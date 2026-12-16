@@ -160,10 +160,11 @@ void main() {
     final ledger = shared(count: 2);
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['紀錄']);
-    await tester.longPress(find.text('聚餐0'));
+    // A row is the entry's, keyed by its id; once picking, as a screen
+    // reader presses it.
+    await tester.longPress(find.byKey(const ValueKey('paid0')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('聚餐1'));
-    await tester.pumpAndSettle();
+    await go(tester, ['聚餐1']);
     expect(find.textContaining('已選 2 筆'), findsOneWidget);
     await tester.tap(find.byKey(Keys.deletePicked));
     await tester.pumpAndSettle();
