@@ -670,7 +670,8 @@ final class EncryptedDatabase implements RowStore {
 
   /// The records were read to be copied into another file (a reset of
   /// the keys, `LedgerVault.resetKeys`): until [thaw], or [close], a
-  /// write of records ([write], [writeApart], [writingApart]) throws a
+  /// write of records ([write], [writeApart], [writingApart], or one in
+  /// any [workApart]) throws a
   /// [StateError] here rather than land where the copy no longer looks,
   /// and be lost without a word (review 147 MED-2). Reads go on.
   void freeze() => _frozen = true;
@@ -679,8 +680,10 @@ final class EncryptedDatabase implements RowStore {
   void thaw() => _frozen = false;
 
   void _requireUnfrozen() {
-    if (_frozen) throw StateError('Store is frozen while it is copied.');
+    if (_frozen) throw StateError(_frozenWhy);
   }
+
+  static const _frozenWhy = 'Store is frozen while it is copied.';
 
   /// Whether the file can still be read and written: not [close]d, nor
   /// to be closed once a write apart is done.
@@ -759,32 +762,67 @@ final class EncryptedDatabase implements RowStore {
   /// throw a [StateError] meanwhile). [work] is sent to the worker, so it
   /// must carry only what can be sent: plain values, ports, never this
   /// store.
+  ///
+  /// Records it writes there ([ApartStore.writeWith], [ApartStore.write])
+  /// keep the rules of a [write] here, whatever work it is (review 160
+  /// R160-3: the opening drops what expired this way): refused with a
+  /// [StateError] while the store is [frozen], and `written`
+  /// ([EncryptedDatabase.open]) told once one is kept, even when the work
+  /// fails after it. A work that writes none tells nothing.
   Future<T> workApart<T>(Future<T> Function(ApartStore store) work) async {
     _requireOpen();
     _revisionBefore = revision;
     final done = _apart = Completer<void>();
+    var wrote = false;
     try {
-      return await _guardedApart(() => _workApart(_db.handle.address, work));
+      final worked = await _guardedApart(() async {
+        try {
+          return await _workApartWriting(_db.handle.address, _frozen, work);
+        } on _WroteThenFailed catch (failed) {
+          wrote = true;
+          Error.throwWithStackTrace(failed.error, failed.stack);
+        }
+      });
+      wrote = worked.wrote;
+      return worked.value;
     } finally {
       _apart = null;
       done.complete();
       _settlePaged();
+      if (wrote) _noteWritten();
       if (_closeAfter) close();
     }
   }
+
+  /// [_workApart] for [workApart]: the worker's store [frozen] as this
+  /// one is, and whether [work] kept a write of records there answered
+  /// with its value, or with its fault ([_WroteThenFailed]).
+  static Future<({T value, bool wrote})> _workApartWriting<T>(
+    int address,
+    bool frozen,
+    Future<T> Function(ApartStore store) work,
+  ) => _workApart(address, frozen: frozen, (store) async {
+    try {
+      return (value: await work(store), wrote: store._wrote);
+    } catch (error, stack) {
+      if (!store._wrote) rethrow;
+      throw _WroteThenFailed(error, stack);
+    }
+  });
 
   /// Kept apart from the instance, so the closure sent to the worker
   /// carries the connection's address and [work], never `this`.
   static Future<T> _workApart<T>(
     int address,
-    Future<T> Function(ApartStore store) work,
-  ) => Isolate.run(() async {
+    Future<T> Function(ApartStore store) work, {
+    bool frozen = false,
+  }) => Isolate.run(() async {
     // A view of the connection this isolate opened: not closed here.
     final db = sqlite3.fromPointer(
       Pointer.fromAddress(address),
       borrowed: true,
     );
-    final store = ApartStore._(db);
+    final store = ApartStore._(db, frozen);
     try {
       return await work(store);
     } finally {
@@ -1282,9 +1320,23 @@ const lastPlaceQuery = 'SELECT max(seq) AS seq FROM rows';
 /// The store as work apart ([EncryptedDatabase.workApart]) has it, on its
 /// worker: the same connection, and nothing else using it meanwhile.
 final class ApartStore implements RowStore {
-  ApartStore._(this._db);
+  ApartStore._(this._db, [this._frozen = false]);
 
   final Database _db;
+
+  /// The store this works for was [EncryptedDatabase.frozen] as it
+  /// began: records are not written here.
+  final bool _frozen;
+
+  /// Whether a write of records was kept here, for `written`
+  /// ([EncryptedDatabase.workApart]).
+  bool _wrote = false;
+
+  void _writing(void Function(RowWriter writer) changes, bool counts) {
+    if (_frozen) throw StateError(EncryptedDatabase._frozenWhy);
+    EncryptedDatabase._transaction(_db, changes, counts: counts);
+    _wrote = true;
+  }
 
   /// The journal of postings, through this connection.
   @override
@@ -1304,7 +1356,7 @@ final class ApartStore implements RowStore {
   void writeWith(
     void Function(RowWriter writer) changes, {
     bool counts = true,
-  }) => EncryptedDatabase._transaction(_db, changes, counts: counts);
+  }) => _writing(changes, counts);
 
   /// Every record, the revision, the book's version and the layout, as
   /// one read finds them.
@@ -1418,7 +1470,7 @@ final class ApartStore implements RowStore {
   /// writes nothing (SQLite serializes the two on the one connection).
   /// [work] must be sendable, as for [EncryptedDatabase.workApart].
   Future<T> beside<T>(Future<T> Function(ApartStore store) work) =>
-      EncryptedDatabase._workApart(_db.handle.address, work);
+      EncryptedDatabase._workApart(_db.handle.address, work, frozen: _frozen);
 
   /// `ok` when SQLite and SQLCipher find no damage, as
   /// [EncryptedDatabase.integrityCheck], read on the worker.
@@ -1434,9 +1486,7 @@ final class ApartStore implements RowStore {
 
   /// Applies [changes] in one transaction, as [EncryptedDatabase.write].
   void write(List<RowChange> changes, {bool counts = true}) =>
-      EncryptedDatabase._transaction(_db, (w) {
-        changes.forEach(w.apply);
-      }, counts: counts);
+      _writing((w) => changes.forEach(w.apply), counts);
 
   /// Posts the whole journal afresh in one transaction
   /// ([SqlPostingStore.begin]): [work] posts, handing each part to `add`
@@ -1456,4 +1506,14 @@ final class ApartStore implements RowStore {
       fill.abandon();
     }
   }
+}
+
+/// What a work apart threw after a write of records it kept there
+/// ([EncryptedDatabase.workApart]): [error] is thrown on as it was, once
+/// the write is told.
+final class _WroteThenFailed implements Exception {
+  const _WroteThenFailed(this.error, this.stack);
+
+  final Object error;
+  final StackTrace stack;
 }
