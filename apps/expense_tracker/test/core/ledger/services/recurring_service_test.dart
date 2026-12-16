@@ -71,6 +71,64 @@ void main() {
     expect(rated.recurringService.booking(usd).home, 150);
   });
 
+  test('ARC-06: a currency only the dated table still keeps is rated, at '
+      'its last board', () {
+    // The last board dropped USD: the rates map has none, the dated
+    // table kept 9/28's. Net worth counts it there; so does recurring.
+    final usd = _phone.copyWith(account: 'usd');
+    final book = Book(
+      accounts: const [
+        Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+      ],
+      history: MarketHistory(
+        buying: DatedFigures({
+          'USD': {BusinessDate(2026, 9, 28): 31.5},
+        }),
+      ),
+    );
+    expect(book.recurringService.rated(usd), isTrue);
+    // 5 dollars x 31.5 = 157.5, rounded half away from zero.
+    expect(book.recurringService.worth(usd), 158);
+  });
+
+  test('ARC-06: recurring and net worth value one amount alike', () {
+    final history = MarketHistory(
+      buying: DatedFigures({
+        'USD': {BusinessDate(2026, 9, 28): 31.5, BusinessDate(2026, 10, 4): 32},
+        'JPY': {BusinessDate(2026, 9, 30): 0.2117},
+      }),
+      selling: DatedFigures({
+        'USD': {BusinessDate(2026, 10, 4): 32.5},
+      }),
+    );
+    for (final (currency, rates) in [
+      ('USD', {'USD': 30.0}),
+      ('USD', <String, double>{}),
+      ('JPY', <String, double>{}),
+      ('JPY', {'JPY': 0.25}),
+    ]) {
+      for (final amount in [1, 49, 500, 12345, 9220000]) {
+        final account = Account(
+          'fx',
+          currency,
+          AccountKind.bank,
+          amount,
+          currency: currency,
+        );
+        final book = Book(accounts: [account], rates: rates, history: history);
+        final item = _phone.copyWith(account: 'fx', amount: amount);
+        final net = book.balances.netWorth(book.today).net;
+        expect(net, book.balances.worthOf(account));
+        expect(
+          book.recurringService.worth(item),
+          net,
+          reason: '$amount $currency at $rates',
+        );
+        expect(book.recurringService.rated(item), isTrue);
+      }
+    }
+  });
+
   test('an item paused has nothing pending', () {
     final paused = _rent.copyWith(active: false);
     expect(
