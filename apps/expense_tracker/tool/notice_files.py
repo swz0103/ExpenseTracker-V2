@@ -8,7 +8,8 @@ AAR or the jars it packages (classes.jar, libs/*.jar); Android's build
 leaves META-INF/NOTICE* out of the APK, so the license page
 (lib/src/app/bundled_licenses.dart) shows them instead. This script reads every library of the release classpaths
 (android/app/gradle.lockfile), from Gradle's cache when it is there and
-otherwise from Google's Maven or Maven Central, and writes:
+otherwise from Google's Maven or Maven Central (its POM too: from the
+cache first; Central's mirror when Central stays busy), and writes:
 
     assets/licenses/notice-files.json
       {"checked": ["group:artifact:version", ...],
@@ -26,6 +27,7 @@ Standard library only.
 """
 
 import email.utils
+import hashlib
 import http.client
 import io
 import json
@@ -44,6 +46,12 @@ REPOSITORIES = (
     'https://dl.google.com/android/maven2',
     'https://repo1.maven.org/maven2',
 )
+# Maven Central's mirror on Google Cloud Storage, the same files: asked
+# only when Central stays busy (429) past _get's bounds.
+MIRRORS = {
+    'https://repo1.maven.org/maven2':
+        'https://maven-central.storage-download.googleapis.com/maven2',
+}
 CACHE = pathlib.Path.home() / '.gradle' / 'caches' / 'modules-2' / 'files-2.1'
 RELEASE = ('sideloadReleaseRuntimeClasspath', 'playReleaseRuntimeClasspath')
 
@@ -60,14 +68,29 @@ def release_libraries(lockfile):
     return sorted(found)
 
 
-def _cached(coordinate):
+def _cached_file(coordinate, kind):
+    """The library's [kind] file (pom, aar, jar) from Gradle's cache, or
+    None. Gradle keeps each file in a folder named for its SHA-1, so a
+    file whose bytes do not match that name (cut short, altered) is not
+    used: what is read here is byte for byte what the repository serves."""
     group, artifact, version = coordinate.split(':')
     folder = CACHE / group / artifact / version
     if not folder.is_dir():
         return None
+    for path in sorted(folder.glob(f'*/{artifact}-{version}.{kind}')):
+        data = path.read_bytes()
+        # Gradle writes the hash without its leading zeros.
+        if hashlib.sha1(data).hexdigest().lstrip('0') == path.parent.name.lstrip('0'):
+            return data
+    return None
+
+
+def _cached(coordinate):
+    """The library's aar or jar from Gradle's cache, or None."""
     for kind in ('aar', 'jar'):
-        for path in folder.glob(f'*/{artifact}-{version}.{kind}'):
-            return path.read_bytes()
+        found = _cached_file(coordinate, kind)
+        if found is not None:
+            return found
     return None
 
 
@@ -157,32 +180,66 @@ def packaging(pom):
     return text[start + len('<packaging>'):end].strip() or 'jar'
 
 
+def _ask(get, url):
+    """[get] of [url]; when it is Maven Central's and Central stays busy
+    past [_get]'s bounds, the same path on its Google-hosted mirror
+    (MIRRORS). Only a file the mirror has is taken from it: when it has
+    none, or is unreachable too, Central's failure stands, so a file is
+    never taken as missing because the mirror lags."""
+    try:
+        return get(url)
+    except Unreachable as busy:
+        for repository, mirror in MIRRORS.items():
+            if url.startswith(repository + '/'):
+                print(f'{busy}; asking {mirror}', file=sys.stderr, flush=True)
+                try:
+                    found = get(mirror + url[len(repository):])
+                except Unreachable as e:
+                    raise Unreachable(f'{busy}; the mirror too: {e}') from e
+                if found is not None:
+                    return found
+        raise
+
+
 def fetch(coordinate, get=None):
     """The library's aar or jar; None for one that has none (a Kotlin
     Multiplatform root, whose platform library is locked on its own, or a
     bill of materials). The POM is read first and only the archive it
     names is asked for: asking for files that are not there is what Maven
-    Central answers with 429 (CI locks job, 2026-12-10)."""
+    Central answers with 429 (CI locks job, 2026-12-10). The archive and
+    the POM are read from Gradle's cache when they are there (the locks
+    job has just resolved every POM into it): Maven Central answered 429
+    for kotlinx-coroutines-bom-1.8.0.pom three times in two days."""
     get = get or _get
     cached = _cached(coordinate)
     if cached is not None:
         return cached
     group, artifact, version = coordinate.split(':')
     path = f"{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}"
-    for repository in REPOSITORIES:
-        pom = get(f'{repository}/{path}.pom')
-        if pom is None:
-            continue
-        kind = packaging(pom)
-        if kind == 'pom':
-            return None
-        kinds = ('aar', 'jar') if kind == 'aar' else ('jar', 'aar')
+    # From the cache, the POM names no repository: the archive is asked
+    # of each in turn. From the network, of the one that gave the POM.
+    pom = _cached_file(coordinate, 'pom')
+    repositories = REPOSITORIES
+    if pom is None:
+        for repository in REPOSITORIES:
+            pom = _ask(get, f'{repository}/{path}.pom')
+            if pom is not None:
+                repositories = (repository,)
+                break
+        else:
+            raise Failed(
+                f"{coordinate}: no pom in Gradle's cache nor on {', '.join(REPOSITORIES)}"
+            )
+    kind = packaging(pom)
+    if kind == 'pom':
+        return None
+    kinds = ('aar', 'jar') if kind == 'aar' else ('jar', 'aar')
+    for repository in repositories:
         for k in kinds:
-            archive = get(f'{repository}/{path}.{k}')
+            archive = _ask(get, f'{repository}/{path}.{k}')
             if archive is not None:
                 return archive
-        return None
-    raise Failed(f'{coordinate}: no pom on {", ".join(REPOSITORIES)}')
+    return None
 
 
 def is_notice(name):

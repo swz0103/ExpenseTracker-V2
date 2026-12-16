@@ -298,4 +298,191 @@ except urllib.error.HTTPError:
 ''');
     expect('${refused.stdout}'.trim(), '1');
   });
+
+  test('a busy Maven Central cannot fail the run: the POMs Gradle has '
+      'cached are read first, then Central\'s mirror; the file written is '
+      'byte for byte the one the network gives, and a POM missing '
+      'everywhere still fails (CI locks job, 429 on '
+      'kotlinx-coroutines-bom-1.8.0.pom)', () async {
+    const script = r"""
+import hashlib, io, json, pathlib, sys, tempfile, urllib.error, zipfile
+sys.path.insert(0, 'tool')
+import notice_files as nf
+import google_notices as gn
+
+google, central = nf.REPOSITORIES
+mirror = nf.MIRRORS[central]
+
+def archive(files):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w') as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    return out.getvalue()
+
+def pom(packaging):
+    body = f'<packaging>{packaging}</packaging>' if packaging else ''
+    return f'<project>{body}</project>'.encode()
+
+# repository -> path -> bytes: a bill of materials and two jars on
+# Central, an aar on Google's Maven.
+served = {
+    google: {
+        'a/lib/1/lib-1.pom': pom('aar'),
+        'a/lib/1/lib-1.aar': archive({'META-INF/NOTICE': 'aar notice'}),
+    },
+    central: {
+        'b/bom/1/bom-1.pom': pom('pom'),
+        'j/lib/1/lib-1.pom': pom(None),
+        'j/lib/1/lib-1.jar': archive({'META-INF/NOTICE.txt': 'jar notice'}),
+        'n/lib/1/lib-1.pom': pom('jar'),
+        'n/lib/1/lib-1.jar': archive({'a.class': 'x'}),
+    },
+}
+served[mirror] = served[central]
+LOCK = ''.join(f'{c}=sideloadReleaseRuntimeClasspath\n'
+               for c in ('b:bom:1', 'a:lib:1', 'j:lib:1', 'n:lib:1'))
+
+class Body(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+def refusal(code):
+    return urllib.error.HTTPError('u', code, 'no', {}, io.BytesIO())
+
+def network(busy=(), down=()):
+    asked = []
+    def urlopen(url, timeout):
+        asked.append(url)
+        for repository, files in served.items():
+            if url.startswith(repository + '/'):
+                if repository in busy: raise refusal(429)
+                path = url[len(repository) + 1:]
+                if repository in down or path not in files: raise refusal(404)
+                return Body(files[path])
+        raise AssertionError(url)
+    return urlopen, asked
+
+def gradle_cache(folder, entries):
+    # Gradle's layout: group/artifact/version/<sha1 of the file>/name.
+    for coordinate, kind, data in entries:
+        group, artifact, version = coordinate.split(':')
+        digest = hashlib.sha1(data).hexdigest()
+        where = folder / group / artifact / version / digest
+        where.mkdir(parents=True, exist_ok=True)
+        (where / f'{artifact}-{version}.{kind}').write_bytes(data)
+
+def run(urlopen, cache=(), lock=LOCK):
+    folder = pathlib.Path(tempfile.mkdtemp())
+    nf.HERE = folder
+    nf.LOCKFILE = folder / 'gradle.lockfile'
+    nf.LOCKFILE.write_text(lock)
+    nf.OUT = folder / 'notice-files.json'
+    nf.OUT.write_bytes(b'before')
+    nf.CACHE = folder / 'cache'
+    gradle_cache(nf.CACHE, cache)
+    nf.urllib.request.urlopen = urlopen
+    nf.time.sleep = lambda s: None
+    try:
+        nf.main()
+        outcome = 'written'
+    except nf.Unreachable as e:
+        outcome = 'unreachable'
+    except nf.Failed as e:
+        outcome = f'failed: {e}'
+    return outcome, nf.OUT.read_bytes()
+
+result = {}
+urlopen, asked = network()
+outcome, plain = run(urlopen)
+result['plain'] = {'outcome': outcome, 'out': json.loads(plain)}
+
+# Central answers 429 to everything; the POMs are in Gradle's cache (the
+# locks job has just resolved them), the jars too.
+poms = [(c, 'pom', served[r][p]) for r, c, p in [
+    (central, 'b:bom:1', 'b/bom/1/bom-1.pom'),
+    (google, 'a:lib:1', 'a/lib/1/lib-1.pom'),
+    (central, 'j:lib:1', 'j/lib/1/lib-1.pom'),
+    (central, 'n:lib:1', 'n/lib/1/lib-1.pom'),
+]]
+jars = [('j:lib:1', 'jar', served[central]['j/lib/1/lib-1.jar']),
+        ('n:lib:1', 'jar', served[central]['n/lib/1/lib-1.jar'])]
+urlopen, asked = network(busy=(central, mirror))
+outcome, out = run(urlopen, poms + jars)
+result['cached'] = {'outcome': outcome, 'same': out == plain,
+                    'central': [u for u in asked if u.startswith(central)]}
+
+# Nothing cached, Central busy throughout: its mirror gives the files.
+urlopen, asked = network(busy=(central,))
+outcome, out = run(urlopen)
+result['mirror'] = {'outcome': outcome, 'same': out == plain,
+                    'mirror': sorted(u[len(mirror) + 1:] for u in asked
+                                     if u.startswith(mirror))}
+
+# A cached file whose bytes do not match its hash is not read.
+folder = pathlib.Path(tempfile.mkdtemp())
+gradle_cache(folder, [('b:bom:1', 'pom', pom('pom')), ('n:lib:1', 'pom', pom('jar'))])
+spoiled = next(folder.glob('b/bom/1/*/bom-1.pom'))
+spoiled.write_bytes(pom('jar'))
+nf.CACHE = folder
+result['spoiled'] = nf._cached_file('b:bom:1', 'pom')
+result['sound'] = nf._cached_file('n:lib:1', 'pom').decode()
+
+# Central busy and its mirror without the file: Central's failure
+# stands, the file is not taken as missing.
+urlopen, asked = network(busy=(central,), down=(mirror,))
+outcome, out = run(urlopen)
+result['mirror_lags'] = {'outcome': outcome, 'kept': out.decode()}
+
+# A POM in no cache and on no repository fails the run, as before.
+urlopen, asked = network()
+outcome, out = run(urlopen, lock=LOCK + 'x:gone:1=playReleaseRuntimeClasspath\n')
+result['gone'] = {'outcome': outcome, 'kept': out.decode()}
+
+# google_notices.py reads Gradle's cache too, asking nothing then.
+folder = pathlib.Path(tempfile.mkdtemp())
+gradle_cache(folder, [('a:lib:1', 'aar', served[google]['a/lib/1/lib-1.aar'])])
+nf.CACHE = folder
+urlopen, asked = network(busy=(google,))
+nf.urllib.request.urlopen = urlopen
+result['google'] = {'same': gn.fetch('a:lib:1') == served[google]['a/lib/1/lib-1.aar'],
+                    'asked': asked}
+print(json.dumps(result))
+""";
+    final result = await Process.run('python3', ['-c', script]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    // main() prints a line per library; the findings are the last line.
+    final lines = const LineSplitter().convert('${result.stdout}');
+    final out = jsonDecode(lines.last) as Map<String, Object?>;
+    Map<String, Object?> of(String key) => out[key]! as Map<String, Object?>;
+    expect(of('plain'), {
+      'outcome': 'written',
+      'out': {
+        'checked': ['a:lib:1', 'b:bom:1', 'j:lib:1', 'n:lib:1'],
+        'notices': {'a:lib:1': 'aar notice', 'j:lib:1': 'jar notice'},
+      },
+    });
+    // From the cache: the same bytes, and Central never asked.
+    expect(of('cached'), {
+      'outcome': 'written',
+      'same': true,
+      'central': <Object?>[],
+    });
+    // From the mirror: the same bytes.
+    expect(of('mirror')['outcome'], 'written');
+    expect(of('mirror')['same'], true);
+    expect(of('mirror')['mirror'], [
+      'b/bom/1/bom-1.pom',
+      'j/lib/1/lib-1.jar',
+      'j/lib/1/lib-1.pom',
+      'n/lib/1/lib-1.jar',
+      'n/lib/1/lib-1.pom',
+    ]);
+    expect(out['spoiled'], isNull);
+    expect(out['sound'], '<project><packaging>jar</packaging></project>');
+    expect(of('mirror_lags'), {'outcome': 'unreachable', 'kept': 'before'});
+    expect(of('gone')['outcome'], startsWith('failed: x:gone:1: no pom'));
+    expect(of('gone')['kept'], 'before');
+    expect(of('google'), {'same': true, 'asked': <Object?>[]});
+  });
 }

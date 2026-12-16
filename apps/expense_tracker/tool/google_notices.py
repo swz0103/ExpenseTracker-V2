@@ -21,7 +21,8 @@ moved on and this must be run again:
 
     python3 tool/google_notices.py        # in apps/expense_tracker
 
-Standard library only. Downloads from dl.google.com (Google's Maven).
+Standard library only. Reads Gradle's cache, and downloads from
+dl.google.com (Google's Maven) what it does not hold.
 """
 
 import io
@@ -67,6 +68,11 @@ def google_libraries(lockfile):
 
 
 def fetch(coordinate):
+    # Gradle's cache first, as notice_files.py reads it (the same bytes,
+    # their SHA-1 checked); the network for what it does not hold.
+    cached = notice_files._cached(coordinate)
+    if cached is not None:
+        return cached
     group, artifact, version = coordinate.split(':')
     base = f"{MAVEN}/{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}"
     for kind in ('aar', 'jar'):

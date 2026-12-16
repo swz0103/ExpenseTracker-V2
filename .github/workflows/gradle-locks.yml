@@ -107,7 +107,12 @@ jobs:
         # (bundled_licenses_test checks both files against the lockfile):
         # the notices inside Google's own and every library's NOTICE file,
         # read again from the lockfile just written, so a change of
-        # libraries brings its notices along (review 120 LOW-6).
+        # libraries brings its notices along (review 120 LOW-6). Both read
+        # Gradle's cache first (the POMs the step above resolved, the
+        # archives the cache was seeded with; each checked against its
+        # SHA-1), so a Maven Central that answers 429 is not asked at all
+        # for those, and its Google-hosted mirror is asked when it stays
+        # busy for the rest; a file missing everywhere still fails.
         working-directory: apps/expense_tracker
         run: |
           set -euo pipefail
