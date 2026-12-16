@@ -42,7 +42,7 @@ packages:
     source: hosted
     version: "1.19.1"
   core:
-    dependency: "direct main"
+    dependency: transitive
     description:
       path: "../core"
       relative: true
