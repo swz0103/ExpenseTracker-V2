@@ -1185,3 +1185,12 @@ run into left out (`period_charts_test`: 120 bars at 360 px draw no more
 than fit, none over another). Where every label fits, as a year's twelve
 do, all are drawn as before. Each stretch still reads out under the chart
 when tapped or dragged over.
+
+財務報表 › 分類's blocks (WP8-F, R155-9): the change on last year (▲ 12%)
+is measured by the design system's `wordsWidth`, unscaled as it is drawn
+(`scaler: TextScaler.noScaling`), kept with the other widths, where
+`report_blocks.dart` laid out a `TextPainter` of its own on every layout
+of every block. A block built again measures nothing (`wordsLaidOut`
+unchanged, `report_blocks_test`); a new change is measured once. Where
+the phone draws text bold it is now measured in bold as `Text` draws it
+(w700), not at w800, so it is no longer measured wider than drawn.

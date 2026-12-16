@@ -73,6 +73,47 @@ void main() {
     painter.dispose();
   });
 
+  testWidgets('review 155 R155-9: unscaled where asked, as words drawn '
+      'at their own size are, and kept apart from the scaled', (tester) async {
+    late double unscaled;
+    late double scaled;
+    late double plain;
+    const style = TextStyle(fontSize: 12);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Builder(
+            builder: (context) {
+              unscaled = wordsWidth(
+                context,
+                '▲ 12%',
+                style,
+                scaler: TextScaler.noScaling,
+              );
+              scaled = wordsWidth(context, '▲ 12%', style);
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Builder(
+          builder: (context) {
+            plain = wordsWidth(context, '▲ 12%', style);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(unscaled, plain);
+    expect(scaled, greaterThan(unscaled * 1.5));
+  });
+
   testWidgets('review 146 LOW-2: measured in bold where the phone draws '
       'text bold, as Text is; kept apart from its colour', (tester) async {
     final widths = <double>[];
