@@ -599,7 +599,14 @@ final class EncryptedDatabase implements RowStore {
   void write(void Function(RowWriter writer) changes, {bool counts = true}) {
     _requireOpen();
     _requireUnfrozen();
-    _guarded(() => _transaction(_db, changes, counts: counts));
+    try {
+      _guarded(() => _transaction(_db, changes, counts: counts));
+    } finally {
+      // What was put off while its transaction was open (review 157
+      // R157-1): never inside it, where a rollback would undo it.
+      _settlePaged();
+      if (_closeAfter) _stopPaging();
+    }
     _noteWritten();
   }
 
@@ -896,13 +903,9 @@ final class EncryptedDatabase implements RowStore {
     PagedHooks hooks = const PagedHooks(),
   }) async {
     for (var attempt = 1; ; attempt++) {
-      // Work apart writing now is waited for: it would change the book.
-      while (busyApart) {
-        await idle;
-      }
-      _requireOpen();
-      // Nothing else writes in this turn: no work apart, and a paged
-      // read's worker only reads.
+      await _untilQuiet(hooks.openWaitMost);
+      // Nothing else writes in this turn: no work apart, no transaction
+      // open, and a paged read's worker only reads.
       _settlePaged();
       final start = _guarded(
         () => startPagedRead(
@@ -919,7 +922,8 @@ final class EncryptedDatabase implements RowStore {
         _paging--;
         _pagedDone.add(start.read);
         _settlePaged();
-        if (_closeAfter && _paging == 0 && _apart == null) close();
+        // Closed once the last is done; the others told again to stop.
+        if (_closeAfter && _apart == null) close();
       }
 
       // The worker says when its last page is read, before the photos.
@@ -943,13 +947,41 @@ final class EncryptedDatabase implements RowStore {
     }
   }
 
+  /// Waits until no work apart writes (it would change the book) and no
+  /// transaction is open on this connection: one of this isolate, a
+  /// write whose callback started the read, or the journal posted afresh
+  /// here ([SqlPostingStore.begin]). Started inside it, the registration
+  /// and the triggers would fall into that transaction, and a rollback
+  /// would take them back with it: the read going on with nothing kept
+  /// aside, under the revision it started at, and its place never freed
+  /// (review 157 R157-1). As a page waits for one open beside it, at
+  /// most [most] ([pagedOpenWaitMost]): one never ended fails the read.
+  Future<void> _untilQuiet(Duration most) async {
+    final waited = Stopwatch()..start();
+    while (true) {
+      while (busyApart) {
+        await idle;
+      }
+      _requireOpen();
+      if (_db.autocommit) return;
+      if (waited.elapsed > most) {
+        throw StateError('A write stayed open beside the paged read.');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+  }
+
   /// Forgets the paged reads done, once nothing else writes on the
   /// connection (no work apart: a statement here might otherwise fall
   /// into its transaction and be rolled back with it, and a write there
-  /// may be looking at where a read is: [endPagedReads]). Tried again
-  /// next time should it fail: never in the way of the work it follows.
+  /// may be looking at where a read is: [endPagedReads]), and no
+  /// transaction is open on this isolate (a write's callback): a place
+  /// freed there and its row brought back by a rollback would be read,
+  /// and freed again (review 157 R157-1); [write] settles once it is
+  /// done. Tried again next time should it fail: never in the way of
+  /// the work it follows.
   void _settlePaged() {
-    if (_closed || _apart != null) return;
+    if (_closed || _apart != null || !_db.autocommit) return;
     if (_pagedDone.isEmpty) return;
     try {
       endPagedReads(_db, _pagedDone);
@@ -1025,11 +1057,15 @@ final class EncryptedDatabase implements RowStore {
   /// page and gives up the attempt. Only with no work apart using the
   /// connection (a statement here might otherwise fall into its
   /// transaction and be rolled back with it); work apart done asks again
-  /// through [close] (review 149 R149-2).
+  /// through [close] (review 149 R149-2). With a transaction open here
+  /// (a write closing the store from its callback, the journal posted
+  /// afresh) the workers see the mark at once, through the one
+  /// connection, but a rollback would take it back: asked again once a
+  /// write is done ([write]), or when a read ends (review 157 R157-1).
   void _stopPaging() {
     if (_pagingStopped || _paging == 0 || _apart != null) return;
-    _pagingStopped = true;
     _guarded(() => stopPagedReads(_db));
+    if (_db.autocommit) _pagingStopped = true;
   }
 
   void _requireOpen() {
@@ -1164,6 +1200,19 @@ Future<T> readPagedWith<T>(
   aside: aside,
   hooks: hooks,
 );
+
+/// Settles [store]'s paged reads done, as it does after each ([readPaged]),
+/// and says how many are still to be forgotten (tests only: one is put
+/// off while a transaction is open; review 157 R157-1).
+@visibleForTesting
+int settlePagedOf(EncryptedDatabase store) {
+  store._settlePaged();
+  return store._pagedDone.length;
+}
+
+/// [store]'s connection (tests only).
+@visibleForTesting
+Database connectionOf(EncryptedDatabase store) => store._db;
 
 /// The triggers on the records of [store]'s connection (tests only): none
 /// while no paged read is registered (review 156 R156-1).
