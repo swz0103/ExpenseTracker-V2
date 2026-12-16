@@ -12,6 +12,7 @@ on:
       - '.github/scripts/**'
       - 'apps/**'
       - 'infrastructure/**'
+      - 'modules/**'
       - 'packages/**'
       - 'tooling/**'
   pull_request:
@@ -22,6 +23,7 @@ on:
       - '.github/scripts/**'
       - 'apps/**'
       - 'infrastructure/**'
+      - 'modules/**'
       - 'packages/**'
       - 'tooling/**'
   workflow_dispatch:
