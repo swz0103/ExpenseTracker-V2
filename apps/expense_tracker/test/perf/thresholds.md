@@ -582,6 +582,36 @@ run in five can be held far longer than the others. It was so before as
 well, when only the sealing ran on the worker. Not yet in the emulator
 bench: a phone figure needs a run there.
 
+## A restore on the computer (`restore_gate_test.dart`, R155-1, DAT-03)
+
+Not a timing gate: `test/perf/restore_gate_test.dart` runs in the
+ordinary `flutter test`. It restores a backup of 100,000 entries (and a
+market row, a receipt, a dropped record and a later version's shelf)
+into an empty store as the app does (`LedgerBackup.restore`, `accept:
+SqlLedgerDataSource.check`), and counts on the screen's isolate the
+records checked and the bodies the check decoded (`CheckDecodes`, while
+asserts run), the same on every machine. Each chunk's whole pipeline,
+the AES-GCM open, gunzip, the chunk's JSON, the check of each record and
+its write, now runs on a worker through the staging store's connection
+(`EncryptedDatabase.writingApart`, one per chunk, as the write alone was
+before); the screen's isolate reads the frame from the file and gets
+back only the chunk's count, a file's piece or the totals, so one chunk
+is alive at a time, as before. The check decodes a body once (`decodeChecked`),
+the version weighed and the record checked from the same JSON; a market
+row is read from it too (`checkMarketRow`).
+
+| (100,000 records, 100 chunks) | before (579abb4) | after (WP8-A) | limit |
+|---|---|---|---|
+| records checked on the screen's isolate | 100,004 | 0 | 0 |
+| `jsonDecode` on the screen's isolate | 200,100 (review 155's probe: 2 a record, 1 a chunk) | 0 | 0 (the check's decodes counted) |
+| the check's decodes a record (wherever it runs) | 2 (3 for a market row) | 1 | 1 |
+| longest hold of the screen's isolate (information, `timeHeld`) | 65 ms a chunk (review 155, load 2.2–2.8); 112–141 ms here (load/core 1.8–2.2) | 14–43 ms (load/core 2.0–2.4: the isolate group's collections) | — |
+| the whole restore (information) | 14.5–18.4 s | 14.8–18.6 s | — |
+
+The time spent in all is the same: the same work, on the worker. What is
+left held is the collections the worker's allocations set off, which
+stop every isolate of the group, as for a backup's read above.
+
 ## Pages and services that grow with the book (work package PERF)
 
 Not emulator figures: both run in the ordinary `flutter test`.

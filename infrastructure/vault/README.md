@@ -40,6 +40,7 @@
 - `LedgerBackup.writeAll` 一次讀帳本寫出多個檔案（`BackupTarget`）：每頁的分塊只做一次 JSON 與 gzip，再依各檔自己的標頭（各自的備份 ID、AAD 綁各自的標頭雜湊）分別加密，各帶各的照片（評審 144 R144-2）。
 - 還原時把標頭的帳本版本寫回，同版本的備份還原後不會再跑一次升級，也不會多存一份升級前備份（D26）；layout 比這版新的備份拒絕還原（`unsupportedVersion`）。
 - 還原時 `accept` 先看每一筆，App 讀不懂的一筆會讓還原失敗（`invalidContent`），不會換上一本打不開的帳。
+- 還原的每一塊整條流程都在背景 isolate 上做（`EncryptedDatabase.writingApart`，透過暫存資料庫的同一個連線）：解密、gunzip、JSON 解碼、`accept` 逐筆檢查、寫入（一塊一個交易），主 isolate 只讀檔取出一個 frame，拿回的只有這塊的筆數、照片的一段或最後一塊的總數；同時只有一塊在記憶體裡（DAT-03、評審 155 R155-1）。`accept` 會送到背景 isolate，必須可以傳送（static 函式，或只帶純值的 closure）。
 - 錯誤一律回報為 `BackupProblem`：格式錯、版本較新、驗證失敗、目標非空、內容無效。
 
 ## 對外入口
