@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:kernel/kernel.dart';
+import 'package:storage/src/encrypted_database.dart' show connectionOf;
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
@@ -182,5 +183,41 @@ void main() {
     expect(sql.intentCount, 2);
     expect(sql.postingCount, 4);
     expect(sql.sums()[(const AccountId('food'), twd)]!.amount, 13);
+  });
+
+  // Review 160 R160-2: begin() sets a fill's page cache and
+  // `synchronous=NORMAL` before BEGIN; when BEGIN fails they are put back,
+  // so the store's later saves still wait for the disk (FULL).
+  group('a begin whose BEGIN fails leaves the connection as it was', () {
+    String pragmas() {
+      final db = connectionOf(store);
+      return 'synchronous=${db.select('PRAGMA synchronous').single.values.single} '
+          'cache_size=${db.select('PRAGMA cache_size').single.values.single}';
+    }
+
+    test('outside a transaction (BEGIN IMMEDIATE refused)', () {
+      final sql = store.journal;
+      seed(sql);
+      final before = pragmas();
+      final db = connectionOf(store)..execute('PRAGMA query_only = 1');
+      expect(sql.begin, throwsA(isA<SqliteException>()));
+      db.execute('PRAGMA query_only = 0');
+      expect(db.autocommit, isTrue);
+      expect(pragmas(), before);
+      expect(before, startsWith('synchronous=2 '));
+    });
+
+    test('inside a transaction already open, which is left open', () {
+      final sql = store.journal;
+      seed(sql);
+      final before = pragmas();
+      final db = connectionOf(store)..execute('BEGIN');
+      expect(sql.begin, throwsA(isA<SqliteException>()));
+      // Not the fill's to roll back.
+      expect(db.autocommit, isFalse);
+      db.execute('ROLLBACK');
+      expect(pragmas(), before);
+      expect(state(sql), isNotEmpty);
+    });
   });
 }
