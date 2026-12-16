@@ -1,5 +1,8 @@
+import 'package:core/percent/percent.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/widgets/shown_amounts.dart';
+import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/large_book.dart';
@@ -47,6 +50,32 @@ void main() {
       final due = tester.getTopLeft(find.text('即將扣款'));
       expect((budget.dy - due.dy).abs() < 1, side);
       expect(due.dx > budget.dx, side);
+    });
+  }
+
+  // 總覽's budget card reads the whole budget as the service gives it
+  // (wholeBudget): what is spent, what it allows and the share used, the
+  // numbers 更多, the home widget and 預算管理 read (review 159, R159-9).
+  for (final quarters in [1, 3, 5]) {
+    testWidgets('spent at $quarters quarters of the whole budget: the card '
+        "shows the service's share and what is left or over", (tester) async {
+      final ledger = demoLedger();
+      final today = ledger.today;
+      final spent = ledger.reportService.expense(today.year, today.month);
+      expect(spent, greaterThan(0));
+      ledger.budgetCommands.setBudget(allSpending, spent * 4 ~/ quarters);
+      final whole = ledger.budgetSpending.budgetService.wholeBudget(
+        today.year,
+        today.month,
+      )!;
+      await show(tester, 360, 1, book: ledger);
+      expect(
+        find.text('${percent(whole.spent, whole.allowed)}%'),
+        findsOneWidget,
+      );
+      final left = whole.allowed - whole.spent;
+      expect(find.text(quarters > 4 ? '本月超支' : '本月剩'), findsOneWidget);
+      expect(find.text(ledger.money(left.abs())), findsWidgets);
     });
   }
 }
