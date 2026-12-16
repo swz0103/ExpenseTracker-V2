@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/timing_gate.dart';
+import '../../support/worth_today.dart';
 
 /// Keeps nothing: the ledger's own work is what is timed.
 final class _Nowhere implements LedgerDataSource {
@@ -154,7 +155,7 @@ void main() {
         for (final a in ledger.accounts.all) {
           ledger.balanceService.balance(a.id);
         }
-        return ledger.balanceService.assets;
+        return ledger.balanceService.heldOn(ledger.today);
       }, under: 2000);
 
       // 總覽 and 紀錄 for each month, as switching months back three years.

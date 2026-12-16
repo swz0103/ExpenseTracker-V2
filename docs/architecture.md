@@ -142,6 +142,7 @@ flowchart TB
 | 從未被測試執行的類別與函式只准變少 | `tooling/architecture_checks/bin/declaration_coverage.dart`（CI） |
 | 每個套件的行覆蓋率不低於 `tooling/coverage_floors.json`；沒有任何測試載入的 `lib/` 檔案以 0 計入並列出 | `tooling/architecture_checks/bin/check_coverage.dart`（CI） |
 | 被排除在分析之外的路徑都有 PR 檢查 | `exclusions_test` |
+| 程式的工作流程（整合驗證、Android 建置、網頁預覽）的 `paths` 涵蓋磁碟上每個有套件的頂層資料夾 | `tooling/architecture_checks/test/workflow_paths_test.dart` |
 | 文件的相對連結、`#` 標題錨點、摘要行、反引號裡的 repo 路徑都存在；段落不超過 400 字 | `tooling/docs/check_docs.py`（`.github/workflows/docs.yml`） |
 
 規則的違規總數（B9、D3 的基線等）不寫在這裡：CI 每次量出來寫在摘要（`tooling/architecture_checks/bin/status.dart`）。
