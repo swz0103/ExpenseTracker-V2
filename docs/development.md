@@ -88,7 +88,12 @@
 - 改到 `apps/`、`modules/`、`packages/` 或 `infrastructure/`（套件裡的 README 也算）：`V2 integration validation`、`Android APK` 與 `V2 web preview`，另加 `Docs`；改到 Android 端或帳本的儲存時也跑 `Emulator timings`。
 - 只改 `tooling/`：只跑 `V2 integration validation`（與 `Docs`）。
 
-`V2 integration validation` 的 job 由 `tooling/architecture_checks/test/validation_jobs_test.dart` 檢查：`flutter-host` 要等 `flutter-modules` 與 `flutter-app`、兩者都成功才算過（`if: always()`，否則一個失敗時它被略過，分支規則會當成通過）；每個套件只在一個 job 裡測，覆蓋率下限在寫出 `lcov.info` 的同一個 job 裡讀。Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時，CI 的 Gradle job 先跑 `.github/actions/gradle-retries`：每個檔最多試 6 次、間隔 2、4、8、16、32 秒（Gradle 預設 3 次、1 與 2 秒），只寫在跑者的 `~/.gradle/gradle.properties`，不改專案設定，也不改 Gradle 快取的 key。
+`V2 integration validation` 的 job 由 `tooling/architecture_checks/test/validation_jobs_test.dart` 檢查：
+
+- `flutter-host` 要等 `flutter-modules` 與 `flutter-app`，兩者都成功才算過（`if: always()`，否則一個失敗時它被略過，分支規則會當成通過）。
+- 每個套件只在一個 job 裡測，覆蓋率下限在寫出 `lcov.info` 的同一個 job 裡讀。
+
+Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時，CI 的 Gradle job 先跑 `.github/actions/gradle-retries`：每個檔最多試 6 次，間隔 2、4、8、16、32 秒（Gradle 預設 3 次、1 與 2 秒）。設定只寫在跑者的 `~/.gradle/gradle.properties`，不改專案設定，也不改 Gradle 快取的 key。
 
 這些觸發條件由 `tooling/architecture_checks/test/workflow_paths_test.dart` 檢查：它從磁碟上找出每個有 `pubspec.yaml` 或 Gradle 建置檔的頂層資料夾，確認都在驗證的 `paths` 裡，App 經由路徑相依用到的頂層資料夾也都在 Android 建置與網頁預覽的 `paths` 裡，新增的頂層資料夾不會被漏掉。分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
 
