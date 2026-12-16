@@ -13,8 +13,8 @@ import 'package:expense_tracker/src/features/debts/model/debts.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart' show Day, quantityScale;
 
-import '../../../support/fuzz.dart';
-import 'old_worth.dart';
+import '../../support/fuzz.dart';
+import '../../support/old_worth.dart';
 
 /// ARC-06 (`balance-net-worth`): the one net worth (`netWorth(day)`) and
 /// the one valuation of shares on a day (`sharesWorth`), every caller
