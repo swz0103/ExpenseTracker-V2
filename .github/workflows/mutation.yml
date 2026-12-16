@@ -90,3 +90,28 @@ jobs:
           path: ${{ runner.temp }}/results-${{ matrix.area }}.tsv
           if-no-files-found: ignore
           retention-days: 14
+
+  # TST-03: the nightly run failed six nights in a row on main and nobody
+  # knew. A failed night opens an issue (or comments on the one still
+  # open); the first night that passes again closes it. Nightly only: a
+  # run by hand is watched by whoever started it. GITHUB_TOKEN alone.
+  alarm:
+    needs: [runner, area]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Open or update the issue of a failed night
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ (needs.runner.result == 'success' && needs.area.result == 'success') && 'passed' || 'failed' }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/mutation-alarm.sh "$RESULT"

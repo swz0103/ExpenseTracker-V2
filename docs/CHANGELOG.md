@@ -140,6 +140,7 @@
 - 產生開源授權檔時，Maven 回 429（太多請求）或暫時錯誤會依 `Retry-After` 等候再試，有次數與總時間上限；仍然失敗就讓工作失敗，不會產出缺漏的授權檔。
 - 新增文件檢查（`links`）：Markdown 的相對連結與錨點要存在、`docs/` 每份文件開頭要有標題與摘要、每份 ADR 要列在 `docs/README.md`。
 - 夜間變異測試加入分錄核心（kernel）與過帳（postings），並補上漏掉的 reminders；覆蓋率下限把沒有任何測試載入的檔案算成未覆蓋，design 的下限由 24% 提高到 60%。
+- 夜間變異測試失敗時（main 上的排程執行），會自動開一個 GitHub issue「Nightly mutation score failed」（已經開著就在上面留言），寫明哪幾區失敗與執行連結；之後第一個通過的晚上留言並關閉它。先前連續六晚失敗都沒人知道（TST-03）。core、domain、budget、cardsummary 存活的變異補了測試；四個被標成「等價」的變異其實是編號移位後套錯理由（core-42/43、domain-28/49），改回去照常跑，並新增檢查：等價的理由要寫在它改的那段程式上；改了編譯不過的變異（domain-36）改寫，之後編譯不過會讓 `--check` 失敗。
 - `sqlite3` 套件暫不升到 3.8.0 以後（Dependabot 忽略），理由與重新評估日期寫在 `.github/dependabot.yml`。
 
 ## 0.22.0　深色模式統一、長函式清零、修四個錯誤
