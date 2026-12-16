@@ -41,20 +41,6 @@ abstract interface class MarketDataReader {
   /// latest, or not known.
   DateTime? olderQuote(String code);
 
-  /// [minor] units of [currency] in whole NT$ at [rates]; null without a
-  /// rate for it.
-  int? toHome(int minor, String currency);
-
-  /// What a [balance] of [currency] is worth in whole NT$: held at the
-  /// buying rate, owed at the selling rate (core's `valuationSide`, D59),
-  /// the buying rate standing in for a selling rate not fetched yet;
-  /// null without a rate.
-  int? valueAtHome(int balance, String currency);
-
-  /// [amount] of [from] in the smallest unit of [to], through NT$ at
-  /// [rates]; null without a rate for either.
-  int? convert(int amount, String from, String to);
-
   /// The rates and closes kept by day (D58).
   MarketHistory get history;
 
@@ -73,15 +59,20 @@ abstract interface class MarketDataReader {
   /// else the latest kept; null without any.
   FigureOn? closeOn(String code, DateTime day);
 
-  /// [toHome] at the buying rate for [day] ([rateOn]).
+  /// [minor] units of [currency] in whole NT$ at the buying rate for
+  /// [day] ([rateOn]); null without one. There is no conversion at the
+  /// rates map alone: a currency only the dated table still keeps would
+  /// be valued apart from net worth (ARC-06).
   int? toHomeOn(int minor, String currency, DateTime day);
 
-  /// [valueAtHome] at the rates for [day] ([rateOn]): held at the buying
-  /// rate, owed at the selling rate, the buying rate standing in for a
-  /// selling rate not known.
+  /// What a [balance] of [currency] is worth in whole NT$ at the rates
+  /// for [day] ([rateOn]): held at the buying rate, owed at the selling
+  /// rate (core's `valuationSide`, D59), the buying rate standing in for
+  /// a selling rate not known; null without a rate.
   int? valueAtHomeOn(int balance, String currency, DateTime day);
 
-  /// [convert] at the buying rates for [day] ([rateOn]).
+  /// [amount] of [from] in the smallest unit of [to], through NT$ at the
+  /// rates for [day] ([rateOn]); null without a rate for either.
   int? convertOn(int amount, String from, String to, DateTime day);
 }
 
@@ -221,28 +212,6 @@ final class MarketDataRepository implements MarketDataReader {
     if (day == null || latest == null || !day.isBefore(latest)) return null;
     return day;
   }
-
-  @override
-  int? toHome(int minor, String currency) =>
-      fx.atHome(minor, currency, _rates[currency]);
-
-  @override
-  int? valueAtHome(int balance, String currency) => fx.valueAtHome(
-    balance,
-    currency,
-    buying: _rates[currency],
-    selling: _sellRates[currency],
-  );
-
-  /// As [convertOn], at today's board.
-  @override
-  int? convert(int amount, String from, String to) => fx.convertThroughHome(
-    amount,
-    from,
-    to,
-    fromRate: _rates[from],
-    intoRate: _sellRates[to] ?? _rates[to],
-  );
 
   /// Takes everything fetched anew, in place of what was kept.
   void replace({
