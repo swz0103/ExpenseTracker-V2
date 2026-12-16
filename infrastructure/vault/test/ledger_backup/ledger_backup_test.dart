@@ -37,6 +37,15 @@ void writeFrames(File file, List<List<int>> parts) {
   file.writeAsBytesSync(builder.toBytes());
 }
 
+/// The records [countingAccept] saw on this isolate: each isolate has its
+/// own, so the test's stays 0 when they are seen on a worker.
+var acceptedHere = 0;
+
+void countingAccept(String shelf, String id, String body) {
+  acceptedHere++;
+  if (body == 'not json') throw const FormatException('unreadable');
+}
+
 void main() {
   late Directory directory;
   late EncryptedDatabase source;
@@ -406,6 +415,22 @@ void main() {
       ),
       fails(BackupProblem.invalidContent),
     );
+  });
+
+  test('R155-1: a restore checks and writes its records on a worker, '
+      'none on the caller\'s isolate (DAT-03)', () async {
+    acceptedHere = 0;
+    final file = await backup();
+    final target = await restore(file, accept: countingAccept);
+    expect(rowsOf(target), rowsOf(source));
+    expect(acceptedHere, 0);
+    // Still seen, there: a record it refuses fails the restore.
+    source.write((w) => w.put('entry', 'broken', 'not json'));
+    await expectLater(
+      restore(await backup(), accept: countingAccept),
+      fails(BackupProblem.invalidContent),
+    );
+    expect(acceptedHere, 0);
   });
 
   test('PRF-07: a whole backup verifies; one cut short at a frame, or '

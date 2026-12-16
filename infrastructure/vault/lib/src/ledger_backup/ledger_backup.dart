@@ -488,6 +488,17 @@ abstract final class LedgerBackup {
   ///
   /// Each file the backup carries is handed to [onFile] by name; without
   /// one they are skipped.
+  ///
+  /// The whole pipeline of each chunk runs on a worker isolate through
+  /// [into]'s connection ([EncryptedDatabase.writingApart]): the chunk is
+  /// opened (AES-GCM), unzipped and decoded there, [accept] sees its
+  /// records there, and they are written there, in one transaction a
+  /// chunk. Only the frame read from the file comes from this isolate,
+  /// and only a chunk's count of records, a file's piece or the totals
+  /// come back, so a large backup restores without holding the screen
+  /// still (DAT-03, review 155 R155-1), one chunk alive at a time.
+  /// [accept] is sent to that worker, so it must be sendable: a static
+  /// function, or a closure over plain values.
   static Future<BackupHeader> restore({
     required File file,
     required UnlockedKeyring keys,
@@ -519,7 +530,7 @@ abstract final class LedgerBackup {
       } on RangeError {
         throw const BackupException(BackupProblem.authenticationFailed);
       }
-      final key = SecretKey(backupKey);
+      final keyBytes = Uint8List.fromList(backupKey);
       final digest = (await Sha256().hash(headerBytes)).bytes;
       var index = 0;
       var rows = 0;
@@ -535,39 +546,14 @@ abstract final class LedgerBackup {
           throw const BackupException(BackupProblem.invalidFormat, 'tail');
         }
         index++;
-        final chunk = await _open(frame, key, _aad(digest, index));
-        switch (chunk['type']) {
-          case 'rows':
-            final items = _items(chunk);
-            for (final (shelf, id, body) in items) {
-              try {
-                accept?.call(shelf, id, body);
-              } on Object {
-                // Exception to error data: a shelf is the name of a table.
-                throw BackupException(BackupProblem.invalidContent, shelf);
-              }
-            }
-            // On a worker isolate: a large backup restores without
-            // holding the screen still (DAT-03).
-            await into.writeApart([
-              for (final (shelf, id, body) in items)
-                RowChange.put(shelf, id, body),
-            ]);
-            rows += items.length;
-          case 'file':
-            final name = chunk['name'];
-            final data = chunk['data'];
-            final more = chunk['more'] ?? false;
-            if (name is! String ||
-                data is! String ||
-                more is! bool ||
-                (piecesOf != null && piecesOf != name)) {
-              throw const BackupException(BackupProblem.invalidFormat, 'file');
-            }
-            final List<int> bytes;
-            try {
-              bytes = base64Decode(data);
-            } on FormatException {
+        final opened = await into.writingApart(
+          _restoring(frame, keyBytes, _aad(digest, index), accept),
+        );
+        switch (opened) {
+          case _RowsOpened(:final count):
+            rows += count;
+          case _PieceOpened(:final name, :final bytes, :final more):
+            if (piecesOf != null && piecesOf != name) {
               throw const BackupException(BackupProblem.invalidFormat, 'file');
             }
             pieces.add(bytes);
@@ -578,16 +564,14 @@ abstract final class LedgerBackup {
             piecesOf = null;
             files++;
             await onFile?.call(name, pieces.takeBytes());
-          case 'end':
+          case _EndOpened(:final chunks, rows: final total, files: final told):
             if (piecesOf != null ||
-                chunk['chunks'] != index - 1 ||
-                chunk['rows'] != rows ||
-                (chunk['files'] ?? 0) != files) {
+                chunks != index - 1 ||
+                total != rows ||
+                (told ?? 0) != files) {
               throw const BackupException(BackupProblem.invalidFormat, 'end');
             }
             ended = true;
-          default:
-            throw const BackupException(BackupProblem.invalidFormat, 'chunk');
         }
       }
       if (!ended || rows != header.rows) {
@@ -611,6 +595,57 @@ abstract final class LedgerBackup {
       await reader.close();
     }
   }
+
+  /// What the worker does with one frame of a restore ([restore]): opens
+  /// it, unzips and decodes its chunk, has [accept] see each record and
+  /// writes them, in one transaction; what the caller needs of it comes
+  /// back ([_Opened]). Built from plain values only (the frame, the key's
+  /// bytes, the AAD and [accept]), so the closure sent to the worker
+  /// carries no store and no unlocked keys.
+  static Future<_Opened> Function(ApartStore store) _restoring(
+    List<int> frame,
+    Uint8List keyBytes,
+    List<int> aad,
+    void Function(String shelf, String id, String body)? accept,
+  ) => (store) async {
+    final chunk = await _open(frame, SecretKey(keyBytes), aad);
+    switch (chunk['type']) {
+      case 'rows':
+        final items = _items(chunk);
+        for (final (shelf, id, body) in items) {
+          try {
+            accept?.call(shelf, id, body);
+          } on Object {
+            // Exception to error data: a shelf is the name of a table.
+            throw BackupException(BackupProblem.invalidContent, shelf);
+          }
+        }
+        store.write([
+          for (final (shelf, id, body) in items) RowChange.put(shelf, id, body),
+        ]);
+        return _RowsOpened(items.length);
+      case 'file':
+        final name = chunk['name'];
+        final data = chunk['data'];
+        final more = chunk['more'] ?? false;
+        if (name is! String || data is! String || more is! bool) {
+          throw const BackupException(BackupProblem.invalidFormat, 'file');
+        }
+        try {
+          return _PieceOpened(name, base64Decode(data), more);
+        } on FormatException {
+          throw const BackupException(BackupProblem.invalidFormat, 'file');
+        }
+      case 'end':
+        return _EndOpened(
+          chunks: chunk['chunks'],
+          rows: chunk['rows'],
+          files: chunk['files'],
+        );
+      default:
+        throw const BackupException(BackupProblem.invalidFormat, 'chunk');
+    }
+  };
 
   static List<int> _aad(List<int> digest, int index) => [
     ...ascii.encode('ETV2BK/3/'),
@@ -670,6 +705,41 @@ abstract final class LedgerBackup {
           throw const BackupException(BackupProblem.invalidFormat, 'item'),
     ];
   }
+}
+
+/// What a restore's worker hands back of one chunk ([LedgerBackup.restore]):
+/// never its records, which stay on the worker and go into the store there.
+sealed class _Opened {
+  const _Opened();
+}
+
+/// A chunk of records, [count] of them, checked and written.
+final class _RowsOpened extends _Opened {
+  const _RowsOpened(this.count);
+
+  final int count;
+}
+
+/// A piece of the file [name]: its [bytes], and whether [more] follow.
+final class _PieceOpened extends _Opened {
+  const _PieceOpened(this.name, this.bytes, this.more);
+
+  final String name;
+  final Uint8List bytes;
+  final bool more;
+}
+
+/// The last chunk: the totals it states, as read, weighed by the caller.
+final class _EndOpened extends _Opened {
+  const _EndOpened({
+    required this.chunks,
+    required this.rows,
+    required this.files,
+  });
+
+  final Object? chunks;
+  final Object? rows;
+  final Object? files;
 }
 
 /// One file a backup is written to ([LedgerBackup.writeAll]): its
