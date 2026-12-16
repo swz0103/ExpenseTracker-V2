@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -260,8 +261,8 @@ abstract final class LedgerBackup {
 
   /// What the worker does with the book read ([writeAll]): each header,
   /// then every frame of each file. Built from plain values only (no
-  /// store, no unlocked keys), so the closure sent to the worker carries
-  /// nothing else. Run again from the start should the book change while
+  /// store, never the keyring: the backup key of [epoch] as bytes), so
+  /// the closure sent to the worker carries nothing else. Run again from the start should the book change while
   /// it is read: each file is written anew.
   static Future<List<BackupHeader>> Function(PagedSnapshot snapshot) _framesOf({
     required List<_Target> targets,
@@ -498,7 +499,10 @@ abstract final class LedgerBackup {
   /// come back, so a large backup restores without holding the screen
   /// still (DAT-03, review 155 R155-1), one chunk alive at a time.
   /// [accept] is sent to that worker, so it must be sendable: a static
-  /// function, or a closure over plain values.
+  /// function, or a closure over plain values (what it holds is copied to
+  /// each chunk's worker). One that is not (a closure over a port, say)
+  /// fails the restore as [BackupProblem.invalidContent] before anything
+  /// is read (review 157 R157-2).
   static Future<BackupHeader> restore({
     required File file,
     required UnlockedKeyring keys,
@@ -509,6 +513,7 @@ abstract final class LedgerBackup {
     if (into.count != 0) {
       throw const BackupException(BackupProblem.targetNotEmpty);
     }
+    if (accept != null) _requireSendable(accept);
     final reader = await _FrameReader.open(file);
     try {
       final headerBytes = await reader.next();
@@ -596,12 +601,30 @@ abstract final class LedgerBackup {
     }
   }
 
+  /// Throws a [BackupException] for an [accept] that cannot go in an
+  /// isolate message: sent once to a port of this isolate, as each
+  /// chunk's worker would be sent it, rather than fail at the first chunk
+  /// with an [ArgumentError] the app would tell as an unknown fault.
+  static void _requireSendable(Object accept) {
+    final port = RawReceivePort();
+    try {
+      port.sendPort.send(accept);
+    } on ArgumentError {
+      // Exception to error data: what it holds is never told.
+      throw const BackupException(BackupProblem.invalidContent, 'accept');
+    } finally {
+      port.close();
+    }
+  }
+
   /// What the worker does with one frame of a restore ([restore]): opens
   /// it, unzips and decodes its chunk, has [accept] see each record and
   /// writes them, in one transaction; what the caller needs of it comes
-  /// back ([_Opened]). Built from plain values only (the frame, the key's
-  /// bytes, the AAD and [accept]), so the closure sent to the worker
-  /// carries no store and no unlocked keys.
+  /// back ([_Opened]). Built from plain values only (the frame, the
+  /// backup key of its epoch as bytes, the AAD and [accept]), so the
+  /// closure sent to the worker carries no store and never the keyring:
+  /// only that one key, as [writeAll]'s worker is sent it, copied to the
+  /// worker and let go of there unwiped (review 157 R157-2).
   static Future<_Opened> Function(ApartStore store) _restoring(
     List<int> frame,
     Uint8List keyBytes,
