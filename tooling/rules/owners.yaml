@@ -27,16 +27,23 @@ items:
       - packages/core/lib/money/
     target: packages/core/lib/money/
     status: owned
+  # ARC-06: the conversion arithmetic is core's (conversion.dart): a
+  # minor amount at a rate, one currency into another through NT$, and
+  # the rate a balance takes by its side (D59); the app's market
+  # repository only finds the rate (fx-dated-table) and asks it.
   - id: currency-fx
     what: 幣別與匯率換算（含用哪一天的匯率）
     layer: core
     owner:
-      - packages/core/lib/src/foundation_values/fx.dart
-      - apps/expense_tracker/lib/src/core/ledger/repositories/market_data_repository.dart
+      - packages/core/lib/fx/conversion.dart
       - packages/core/lib/fx/fixed_point.dart
+      - packages/core/lib/src/foundation_values/fx.dart
     target: packages/core/lib/fx/
-    status: scattered
-    plan: "D58's dated table is owned (fx-dated-table); left: move the conversion arithmetic of market_data_repository into packages/core/lib/fx, fixed_point keeping only the arithmetic."
+    status: owned
+    guard:
+      - packages/core/test/fx/conversion_test.dart
+      - apps/expense_tracker/test/core/ledger/repositories/fx_conversion_property_test.dart
+      - tooling/architecture_checks/test/single_worth_test.dart
   # D58: the rates and closes of each day, and the one rule of which
   # day's a day takes (that day's, else the nearest earlier, else
   # today's); the app keeps them in the market rows (market_days.dart)
@@ -220,15 +227,24 @@ items:
     target: packages/ledger/entries/lib/rules/
     status: scattered
     plan: "One table of which entry types count as spending or income (refunds included) in packages/ledger/entries/lib/rules, read by reports, budgets and the widget."
+  # ARC-06: netWorth(day) is the one walk of what is held and owed (D63);
+  # worthOf / ratedWorthOf are an account's part of it, at the rates of
+  # the day (today's by the dated table too, not the rates map alone);
+  # sharesWorth (dated_worth.dart) is the one valuation of shares on a
+  # day, the journal's valuer included. The journal's own net worth
+  # (kernel BookReader.netWorth) is the parity check of it, not a source.
   - id: balance-net-worth
     what: 餘額與淨資產
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/balance_service.dart
-      - apps/expense_tracker/lib/src/core/ledger/portfolio.dart
+      - apps/expense_tracker/lib/src/core/ledger/services/dated_worth.dart
     target: apps/expense_tracker/lib/src/core/ledger/services/
-    status: scattered
-    plan: "netWorth(day) is the one walk (N2): delete BalanceService.assets/cardDebt/loanDebt (review 32, 4.1) and put the portfolio valuation behind it."
+    status: owned
+    guard:
+      - apps/expense_tracker/test/core/ledger/services/single_worth_property_test.dart
+      - apps/expense_tracker/test/core/ledger/services/dated_worth_test.dart
+      - tooling/architecture_checks/test/single_worth_test.dart
   # Decision D24: T+2 counts the exchanges' open days: core's official
   # calendar less the market's own closures (a dated table).
   - id: market-days-settlement-date
