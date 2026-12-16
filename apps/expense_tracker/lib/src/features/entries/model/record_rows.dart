@@ -24,9 +24,9 @@ final class RecordRows {
   /// left it, in its currency. A person paid for is listed by what was
   /// lent and paid back, neither earning nor spending: their sums are
   /// how what they owe moved, as 代墊與借貸 counts it (R159-1).
-  ({int income, int expense}) sums(Ledger ledger, String? account) {
-    if (account == null) return ledger.reportService.totalsOf(counted);
-    final flow = ledger.reportService.flowOfEntries(counted, account);
+  ({int income, int expense}) sums(ReportService reports, String? account) {
+    if (account == null) return reports.totalsOf(counted);
+    final flow = reports.flowOfEntries(counted, account);
     return (income: flow.inflow, expense: flow.outflow);
   }
 }
@@ -35,25 +35,26 @@ final class RecordRows {
 /// month that hold [words] when searching, else those of the months the
 /// chosen days ([from] to [to]) cover, else those of [month].
 Iterable<Entry> recordSource(
-  Ledger ledger, {
+  EntryReader entries,
+  EntryQueryService queries, {
   required (int, int) month,
   required String words,
   DateTime? from,
   DateTime? to,
 }) {
-  if (words.isNotEmpty) return ledger.entryQueryService.search(words);
+  if (words.isNotEmpty) return queries.search(words);
   if (from != null && to != null) {
     return [
       for (final m in monthStarts(from, monthStart(to)).toList().reversed)
         // Exception to as-of-today: the list shows 預定 entries marked; its
         // totals go through countedOn.
-        ...ledger.entries.inMonth(m.year, m.month),
+        ...entries.inMonth(m.year, m.month),
     ];
   }
   final (year, m) = month;
   // Exception to as-of-today: the list shows 預定 entries marked; its totals
   // go through countedOn.
-  return ledger.entries.inMonth(year, m);
+  return entries.inMonth(year, m);
 }
 
 /// The rows of 紀錄 for [source] (newest first), of the entries [shows]

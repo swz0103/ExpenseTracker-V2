@@ -184,7 +184,11 @@ class _EntriesPageState extends State<EntriesPage> {
     final kept = _kept;
     if (kept != null && kept.key == key) return kept;
     final shown = _shown();
-    return _kept = _Shown(key, shown.rows, shown.sums(ledger, _filter.account));
+    return _kept = _Shown(
+      key,
+      shown.rows,
+      shown.sums(ledger.reportService, _filter.account),
+    );
   }
 
   /// The month's entries, the chosen days', or every month's that match
@@ -198,7 +202,8 @@ class _EntriesPageState extends State<EntriesPage> {
     final range = filter.range;
     return recordRows(
       recordSource(
-        ledger,
+        ledger.entries,
+        ledger.entryQueryService,
         month: _month,
         words: _words,
         from: range?.start,
