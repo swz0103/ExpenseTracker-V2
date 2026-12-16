@@ -925,23 +925,26 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// row a later version wrote, on a shelf not among [shelvesRead] or of
   /// a later record version ([NewerRecord]), is let through: the book
   /// sets it aside as it opens, and keeps it.
+  ///
+  /// Each body is decoded once ([decodeChecked]): a restore checks every
+  /// record of the backup, on its worker (review 155 R155-1).
   static void check(String collection, String id, String body) {
-    if (!shelvesRead.contains(collection) || _newerRow(collection, body)) {
-      return;
-    }
+    if (!shelvesRead.contains(collection)) return;
+    // Not JSON (null here) has no version to weigh: [_check] tells why.
+    final json = decodeChecked(body);
+    if (_newerRow(collection, json)) return;
     try {
-      _check(collection, id, body);
+      _check(collection, id, body, json);
     } on Object catch (slip) {
       final what = slip is FormatException ? slip.message : slip.runtimeType;
       throw FormatException('$collection $id: $what');
     }
   }
 
-  /// Whether [body], a row of [collection], is a record of a later record
-  /// version than this one reads (for a form put aside, its entry's).
-  static bool _newerRow(String collection, String body) {
-    // Not JSON (null here) has no version to weigh: [_check] tells why.
-    final json = decodeBodies([body]).values.single;
+  /// Whether [json], a row of [collection] decoded, is a record of a later
+  /// record version than this one reads (for a form put aside, its
+  /// entry's).
+  static bool _newerRow(String collection, Object? json) {
     if (json is! Map<String, Object?>) return false;
     final record = collection == _draft ? json['entry'] : json;
     return record is Map<String, Object?> && _newer(record);
@@ -951,17 +954,14 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   static bool _newer(Map<String, Object?> record) =>
       (versionOf(record) ?? 0) > recordVersion;
 
-  static void _check(String collection, String id, String body) {
+  static void _check(String collection, String id, String body, Object? json) {
     if (collection == Collection.receipt.name) {
       if (!RegExp(r'^[\w.-]+$').hasMatch(body)) {
         throw const FormatException('receipt');
       }
       return;
     }
-    final Map<String, Object?> json;
-    try {
-      json = jsonDecode(body) as Map<String, Object?>;
-    } on Object {
+    if (json is! Map<String, Object?>) {
       throw FormatException('Unreadable $collection');
     }
     if (collection == _draft) {
@@ -979,7 +979,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       if (id != 'quotes' && id != 'rates' && marketDayOf(id) == null) {
         throw FormatException(id);
       }
-      marketFrom([StoredRow(0, collection, id, body)]);
+      checkMarketRow(id, json);
       return;
     }
     checkRecord(collection, upgradeRecord(collection, json));
