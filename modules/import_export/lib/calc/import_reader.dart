@@ -18,6 +18,7 @@ import 'exchange_cells.dart';
 import 'import.dart';
 import 'import_accounts.dart';
 import 'import_lines.dart';
+import 'same_entries.dart';
 
 /// A cell of the line being read, by its column ([ExchangeHeader.cell]).
 typedef ImportCell = String Function(ExchangeColumn column);
@@ -109,6 +110,10 @@ final class ImportReader {
   /// The book's entries a line of the file is (review 105): each is one
   /// line's at most.
   final _claimed = <String>{};
+
+  /// The book's entries by month and [sameEntryKey], each month's made
+  /// once: rule 2 looks a line up, not the month through (R155-5).
+  late final _same = SameEntries(book.inMonth);
 
   /// Those of [_claimed] that are the spending a positive 支出 was booked
   /// as: never what a refund without a 退款對象 takes back.
@@ -320,13 +325,9 @@ final class ImportReader {
   /// given back and not yet another line's, is this one: claimed, and the
   /// line left out as in the book (review 80, 1). Whether one was.
   bool _claimBookedAsSpending(_Line l) {
-    final key = _spendingKey(l);
-    // Exception to as-of-today: a duplicate check looks at every entry
-    // written.
-    for (final e in book.inMonth(l.day.year, l.day.month).reversed) {
+    for (final e in _same.of(l.day, _spendingKey(l)).reversed) {
       if (e.mark == EntryMark.readAsSpending &&
           !_claimed.contains(e.id) &&
-          sameEntryKey(e) == key &&
           book.refundsOf(e.id).isEmpty) {
         _claim(e, asSpending: true);
         if (l.fileId.isNotEmpty) _byFileId[l.fileId] = e;
@@ -525,14 +526,11 @@ final class ImportReader {
   /// The entry of the book [made] is, not yet another line's: one marked
   /// 改記支出 first for a line so marked, else one not so marked.
   Entry? _heldAs(Entry made) {
-    final key = sameEntryKey(made);
+    final same = _same.of(made.date, sameEntryKey(made));
     Entry? held({required bool marked}) {
-      // Exception to as-of-today: a duplicate check looks at every entry
-      // written.
-      for (final e in book.inMonth(made.date.year, made.date.month).reversed) {
+      for (final e in same.reversed) {
         if ((e.mark == EntryMark.readAsSpending) == marked &&
-            !_claimed.contains(e.id) &&
-            sameEntryKey(e) == key) {
+            !_claimed.contains(e.id)) {
           return e;
         }
       }
@@ -597,13 +595,10 @@ final class ImportReader {
         note: made.note,
       ),
     );
-    // Exception to as-of-today: a duplicate check looks at every entry
-    // written.
-    for (final e in book.inMonth(made.date.year, made.date.month)) {
+    for (final e in _same.of(made.date, key)) {
       if (!_claimed.contains(e.id) &&
           !taken.contains(e.id) &&
           e.id != made.refundOf &&
-          sameEntryKey(e) == key &&
           _shopOf(e) == shop) {
         return e;
       }
