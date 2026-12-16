@@ -139,6 +139,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 ### loans
 
+- 貸款頁顯示的還款計畫與每期金額讀 `LoanProgress.shownPlan`、`shownPayment`（還沒有期數計數時用原始貸款條件），頁面不自己算。
 - 還款拆本金與利息（[D131](../decisions.md#d131)）：轉帳的本金加手續費欄位記利息（`Entry.feeAs` = 「利息」）。表單欄位日後可改走記帳表單的欄位擴充點（加回時，見上）。
 
 ### cards
@@ -182,6 +183,8 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - `Budget` 與讀取介面 `BudgetSpending` 在 `ledger_entries`：每月額度 `limitIn`、從哪個月起算 `countsIn`（`since` 唯一被讀的地方）、合併 `mergedWith`、提醒成數的選項 `warningChoices`；`BudgetSpending` 給預算、某月支出與紀錄、分類的上層。
 - `lib/model` 的 `BudgetBook`：預算管理頁另外要的分類、標籤、設定與刪除額度。
 - `lib/calc`：`BudgetService`（花了多少、結轉、月底預估、每日可花；同一帳本版本與同一天內記住每個預算每月花了多少；`BudgetService.of` 每個 `BudgetSpending` 留一份）、`BudgetMonth`、`budgetStatus`。
+- 預算有沒有額度、用了幾成只在 `BudgetService` 算：`lines`（這個月有額度的預算與已用、可用；預算頁、提醒、提醒設定都讀它）、`allowanceAsSet`（編輯畫面存檔後會有的額度，含結轉）、`carriedIn`（結轉金額）、`barShare`（進度條填多少）。`BudgetLine` 在 `budget_service.dart`。
+- 存檔後的超支判斷 `touches` 和花費 `spentAgainst` 是同一條規則（轉帳手續費也算；對帳調整不算）；退款不判超支。
 - `lib/feature`：預算管理頁、額度表單、選月份（那年的 12 個 `BudgetMonth` 留到年份、帳本版本或日子變了才重算）與新增額度。
 - App 的 `Ledger.budgetSpending` 是 `core/ledger/services/ledger_budget_spending.dart`；總覽、提醒、桌面小工具、存檔後超支的震動都讀 `BudgetService.of(ledger.budgetSpending)`。頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。
 - 計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給。
