@@ -14,9 +14,11 @@ area's tests then run against the changed file:
 
 An area's score is KILLED / (KILLED + SURVIVED), in whole percent rounded
 down. --check holds each area to baseline.json, which only rises
-(--update never lowers a figure), and fails on a stale mutant and on an
-area of the baseline left with no score: either would let an area test
-less than its baseline was set on without a word (review 56).
+(--update never lowers a figure), and fails on a stale mutant, on one
+whose change does not compile (TST-03: domain-36 tested nothing for a
+week) and on an area of the baseline left with no score: each would let
+an area test less than its baseline was set on without a word (review
+56).
 test_mutate.py checks every anchor statically, so a change that moves the
 code fails on its pull request rather than at night.
 
@@ -52,16 +54,28 @@ def load_catalogue(path):
     return module
 
 
+def steps(area):
+    """[area]'s test runs: one (directory, command), or a list of them
+    when its code is tested from more than one package (cardsummary: the
+    cards module's own tests and the app's)."""
+    return area if isinstance(area, list) else [area]
+
+
 def run_tests(root, area, env, timeout):
-    """Runs [area]'s tests; returns (exit code or None on timeout, output)."""
-    cwd, cmd = area
-    try:
-        p = subprocess.run(cmd, cwd=os.path.join(root, cwd), env=env,
-                           shell=True, capture_output=True, text=True,
-                           timeout=timeout)
-        return p.returncode, p.stdout + p.stderr
-    except subprocess.TimeoutExpired:
-        return None, ''
+    """Runs [area]'s tests, each run in turn until one fails; returns
+    (exit code or None on timeout, output)."""
+    output = ''
+    for cwd, cmd in steps(area):
+        try:
+            p = subprocess.run(cmd, cwd=os.path.join(root, cwd), env=env,
+                               shell=True, capture_output=True, text=True,
+                               timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None, output
+        output += p.stdout + p.stderr
+        if p.returncode != 0:
+            return p.returncode, output
+    return 0, output
 
 
 def classify(code, output):
@@ -149,10 +163,85 @@ def stale_anchors(mutants, root):
     return out
 
 
+# Dart comments and string literals, blanked before braces are counted.
+_NOT_CODE = re.compile(
+    r"//[^\n]*|r?'''.*?'''|r?\"\"\".*?\"\"\""
+    r"|r?'(?:\\.|[^'\\\n])*'|r?\"(?:\\.|[^\"\\\n])*\"", re.S)
+_NAMED = re.compile(r'\b([A-Za-z_]\w*)\s*(?:\(|=>|=(?!=)|\{|$)')
+_TYPE = re.compile(r'\b(?:class|extension|mixin|enum)\s+(\w+)')
+_KEYWORDS = {'if', 'for', 'while', 'switch', 'catch', 'return', 'final',
+             'var', 'late', 'static', 'const', 'else', 'case', 'new', 'in',
+             'when', 'await', 'super', 'this'}
+
+
+def enclosing_names(text, at):
+    """The names of what encloses offset [at] of the Dart source [text]:
+    each type, member and function whose braces it is inside, and the
+    one being declared where it is, without a leading `_`. Braces inside
+    parentheses (named parameters, closures, maps) do not count."""
+    code = _NOT_CODE.sub(lambda m: re.sub(r'[^\n]', ' ', m.group(0)),
+                         text[:at])
+    stack, start, parens = [], 0, 0
+    for i, c in enumerate(code):
+        if c in '([':
+            parens += 1
+        elif c in ')]':
+            parens = max(0, parens - 1)
+        elif parens:
+            continue
+        elif c == '{':
+            stack.append(code[start:i])
+            start = i + 1
+        elif c == '}':
+            if stack:
+                stack.pop()
+            start = i + 1
+        elif c == ';':
+            start = i + 1
+    names = set()
+    for header in stack + [code[start:]]:
+        names |= set(_NAMED.findall(header.strip()))
+        names |= set(_TYPE.findall(header))
+    return {n.lstrip('_') for n in names} - _KEYWORDS
+
+
+def misplaced_equivalents(mutants, equivalent, root):
+    """(id, named, found) of each of [equivalent] whose justification does
+    not begin with the name of the code its mutant changes (`name:`,
+    `Type.name:` or `name's ...:`): the reason was written for another
+    mutant, as when ids moved under core-42/43 and domain-28/49 and
+    the mutants they named went unrun (TST-03)."""
+    by_id = {mu[0]: mu for mu in mutants}
+    out = []
+    for mid, why in sorted(equivalent.items()):
+        mu = by_id.get(mid)
+        if mu is None:
+            out.append((mid, None, 'no such mutant'))
+            continue
+        path = os.path.join(root, mu[2])
+        text = open(path, encoding='utf-8').read() if os.path.exists(
+            path) else ''
+        if text.count(mu[3]) != 1:
+            continue  # stale: stale_anchors says so
+        named = re.match(r'[\w.]+', why)
+        parts = named.group(0).split('.') if named else ['']
+        found = enclosing_names(text, text.index(mu[3]))
+        if not all(p.lstrip('_') in found for p in parts):
+            out.append((mid, named and named.group(0), sorted(found)))
+    return out
+
+
 def stale(rows):
     """The ids of [rows] ({id: (area, result)}) whose text was stale."""
     return sorted(k for k, (_, result) in rows.items()
                   if result.startswith(STALE))
+
+
+def broken(rows):
+    """The ids of [rows] whose change did not compile: a mutant that
+    tests nothing, to be written so it compiles (domain-36, TST-03)."""
+    return sorted(k for k, (_, result) in rows.items()
+                  if result == 'INVALID(compile)')
 
 
 def check(found, baseline):
@@ -245,7 +334,7 @@ def main(argv=None):
     # mutant would count as killed.
     needed = sorted({mu[1] for mu in todo if mu[0] not in equivalent})
     if not args.no_pub_get:
-        for cwd in sorted({areas[a][0] for a in needed}):
+        for cwd in sorted({d for a in needed for d, _ in steps(areas[a])}):
             tool = 'flutter' if cwd.startswith('apps/') else 'dart'
             subprocess.run(f'{tool} pub get --enforce-lockfile', shell=True,
                            cwd=os.path.join(root, cwd), env=env, check=True,
@@ -291,9 +380,11 @@ def main(argv=None):
     status = 0
     if args.check:
         below, above, unscored = check(found, baseline)
-        old = stale({k: v for k, v in done.items()
-                     if (chosen is None or v[0] in chosen)
-                     and (only is None or k in only)})
+        asked = {k: v for k, v in done.items()
+                 if (chosen is None or v[0] in chosen)
+                 and (only is None or k in only)}
+        old = stale(asked)
+        bad = broken(asked)
         for a, s, f in below:
             print(f'::error::mutation score of {a} fell to {s}% '
                   f'(baseline {f}%)')
@@ -302,10 +393,13 @@ def main(argv=None):
                   'killed or survived')
         for k in old:
             print(f'::error::mutant text is stale: update mutants.py ({k})')
+        for k in bad:
+            print(f'::error::mutant does not compile: rewrite it in '
+                  f'mutants.py so it does ({k})')
         for a, s, f in above:
             print(f'{a} rose to {s}% (baseline {f}%): raise the baseline '
                   'with --update')
-        status = 1 if below or unscored or old else 0
+        status = 1 if below or unscored or old or bad else 0
     if args.update:
         whole = read_json(args.baseline)
         whole.update(raised(found, baseline))

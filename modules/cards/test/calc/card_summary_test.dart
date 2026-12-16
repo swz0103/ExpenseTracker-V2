@@ -47,6 +47,15 @@ void main() {
     expect(s.scheduledClose, s.nextClose);
   });
 
+  test("the billing days are the policy's, not the card's own fields: a "
+      'card with none set bills by what the policy resolves (TST-03)', () {
+    const plain = Account('card', '日常卡', AccountKind.card, 0, limit: 10000);
+    final s = _of(FakeCards(card: plain));
+    // FixedBilling closes on the 20th, due on the 5th; the card says none.
+    expect((plain.closingDay, plain.dueDay), (null, null));
+    expect((s.closingDay, s.dueDay), (20, 5));
+  });
+
   test('a moved close is said with the day it was due', () {
     final card = _card.copyWith(
       closes: {
@@ -190,7 +199,8 @@ void main() {
     expect(s.markedSinceClose(EntryMark.annualFee), 0);
   });
 
-  test('in January the walk starts at the close, before the year', () {
+  test('in January the walk starts at the close, before the year; the '
+      "year's first day is this year's (TST-03)", () {
     final s = CardSummary.of(
       _card,
       book: FakeCards(
@@ -203,12 +213,45 @@ void main() {
             mark: EntryMark.reward,
             type: EntryType.income,
           ),
+          spend(
+            'new year',
+            DateTime.utc(2027, 1, 1),
+            5,
+            mark: EntryMark.reward,
+            type: EntryType.income,
+          ),
         ],
       ),
       today: DateTime.utc(2027, 1, 2),
     );
-    expect(s.markedThisYear(EntryMark.reward), 0);
-    expect(s.markedSinceClose(EntryMark.reward), 40);
+    expect(s.markedThisYear(EntryMark.reward), 5);
+    expect(s.markedSinceClose(EntryMark.reward), 45);
+  });
+
+  test("a marked entry of another account is not the card's, though the "
+      'book answers it among the card\'s (TST-03)', () {
+    final s = _of(
+      FakeCards(
+        card: _card,
+        entries: [
+          spend(
+            'bank fee',
+            DateTime.utc(2026, 10, 22),
+            1800,
+            mark: EntryMark.annualFee,
+            account: 'bank',
+          ),
+          spend(
+            'fee',
+            DateTime.utc(2026, 10, 23),
+            300,
+            mark: EntryMark.annualFee,
+          ),
+        ],
+      ),
+    );
+    expect(s.markedThisYear(EntryMark.annualFee), 300);
+    expect(s.markedSinceClose(EntryMark.annualFee), 300);
   });
 
   test('the entries its buttons start', () {
