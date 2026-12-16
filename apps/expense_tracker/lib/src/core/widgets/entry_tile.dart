@@ -391,10 +391,15 @@ List<Entry> deleteEntries(
       picked.length == 1 && !removed.any((e) => e.refundOf == picked.single.id)
       ? picked.single
       : null;
+  // Counted as the list shows them: a group as one row, however many
+  // entries it was written as (R159-2); a refund taken along as its own.
+  final rows = {
+    for (final e in removed) e.group == null ? 'e:${e.id}' : 'g:${e.group}',
+  }.length;
   showUndo(
     context,
     one == null
-        ? DoneWords.deletedEntries(removed.length)
+        ? DoneWords.deletedEntries(rows)
         : one.recurring == null
         ? DoneWords.deleted(one.title)
         : DoneWords.deletedBooking(one.title),
