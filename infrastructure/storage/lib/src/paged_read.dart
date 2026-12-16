@@ -589,7 +589,7 @@ ResultSet pagedSelect(
   final statement = db.prepare(sql, checkNoTail: true);
   try {
     if (!statement.isReadOnly) {
-      throw StateError('A paged read only reads: $sql');
+      throw StateError('A paged read only reads.');
     }
     return statement.select(parameters);
   } finally {
