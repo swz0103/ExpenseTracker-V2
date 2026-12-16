@@ -42,7 +42,11 @@ abstract final class KeyWords {
 
   /// A key step that failed for a reason not foreseen, recorded in the
   /// ErrorLog by the caller: with where its details are (D84).
-  static final notDone = failureNote('沒有完成，請再試一次');
+  static final notDone = failureNote(notDoneTryAgain);
+
+  /// A change of the keys, or of the fingerprint, that did not finish
+  /// for a reason not foreseen.
+  static const notDoneTryAgain = '沒有完成，請再試一次';
 
   /// The diagnostics heading of a failed unlock or restore not foreseen.
   static const unforeseenHeading = '還原備份';

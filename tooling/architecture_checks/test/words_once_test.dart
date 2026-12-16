@@ -34,6 +34,25 @@ void main() {
     }
   });
 
+  test("words the app's screens repeated are written once (review 159, "
+      'R159-11)', () {
+    // Each was once written out in three files; one constant now, which
+    // the others name.
+    const once = ['新增對象', '改用密碼', '沒有完成，請再試一次'];
+    final where = {for (final word in once) word: <String>[]};
+    for (final dir in ['apps/expense_tracker/lib', 'packages/design/lib']) {
+      for (final f in Directory(p.join(root, dir)).listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        for (final literal in plainLiterals(f.readAsStringSync())) {
+          where[literal]?.add(p.relative(f.path, from: root));
+        }
+      }
+    }
+    for (final MapEntry(key: word, value: files) in where.entries) {
+      expect(files, hasLength(1), reason: word);
+    }
+  });
+
   test('the reading finds plain constants, not built ones', () {
     const code = '''
 class W {
@@ -97,6 +116,35 @@ List<(String, String)> plainConstants(String code) {
   final unit = parseString(content: code, throwIfDiagnostics: false).unit;
   unit.accept(_Constants(found));
   return found;
+}
+
+/// Every plain string of [code] (in quotes, joined or not, without `\$`),
+/// wherever it is written; comments are not code.
+List<String> plainLiterals(String code) {
+  final found = <String>[];
+  parseString(
+    content: code,
+    throwIfDiagnostics: false,
+  ).unit.accept(_Literals(found));
+  return found;
+}
+
+class _Literals extends RecursiveAstVisitor<void> {
+  _Literals(this.found);
+
+  final List<String> found;
+
+  @override
+  void visitSimpleStringLiteral(SimpleStringLiteral node) {
+    if (node.parent is! AdjacentStrings) found.add(node.value);
+    super.visitSimpleStringLiteral(node);
+  }
+
+  @override
+  void visitAdjacentStrings(AdjacentStrings node) {
+    if (node.stringValue case final value?) found.add(value);
+    super.visitAdjacentStrings(node);
+  }
 }
 
 class _Constants extends RecursiveAstVisitor<void> {
