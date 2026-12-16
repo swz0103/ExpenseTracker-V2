@@ -2,8 +2,8 @@
 /// on shelves, written in transactions.
 library;
 
-// readPagedWith: tests only (review 153 R153-5).
-export 'src/encrypted_database.dart' hide readPagedWith;
+// readPagedWith, triggersOf: tests only (review 153 R153-5).
+export 'src/encrypted_database.dart' hide readPagedWith, triggersOf;
 export 'src/no_space.dart';
 export 'src/paged_read.dart' show PagedSnapshot, pagedReadAside, pagedReadPage;
 export 'src/storage_problem.dart';

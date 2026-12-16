@@ -283,6 +283,7 @@ void main() {
         'DELETE FROM t',
         'CREATE TABLE u (b)',
         'PRAGMA user_version = 4',
+        'WITH x AS (SELECT 1) DELETE FROM t',
       ]) {
         expect(() => pagedSelect(db, write), throwsStateError, reason: write);
       }
@@ -292,6 +293,52 @@ void main() {
         1,
       );
       expect(db.userVersion, 0);
+      db.close();
+    });
+
+    test('the check refuses what SQLite counts as read-only but changes the '
+        'connection every thread uses: a transaction begun, a database '
+        'attached, a setting (review 156 R156-2)', () {
+      final db = sqlite3.openInMemory()
+        ..execute('CREATE TABLE t (a INTEGER)')
+        ..execute('INSERT INTO t VALUES (1)');
+      String settings() => [
+        for (final p in ['synchronous', 'query_only', 'foreign_keys'])
+          '${db.select('PRAGMA $p').single.values.single}',
+      ].join(' ');
+      final before = settings();
+      for (final change in [
+        'BEGIN',
+        'BEGIN DEFERRED',
+        'SAVEPOINT s',
+        "ATTACH ':memory:' AS x",
+        'DETACH main',
+        'PRAGMA synchronous = OFF',
+        'PRAGMA query_only = 1',
+        'PRAGMA foreign_keys = 1',
+        'PRAGMA locking_mode = NORMAL',
+        'PRAGMA temp_store = FILE',
+        'PRAGMA optimize',
+        'REINDEX',
+        '/* SELECT */ BEGIN',
+        '-- SELECT\nBEGIN',
+        'VALUES (1)',
+        'EXPLAIN SELECT a FROM t',
+      ]) {
+        expect(() => pagedSelect(db, change), throwsStateError, reason: change);
+        expect(db.autocommit, isTrue, reason: change);
+      }
+      expect(settings(), before);
+      expect(db.select('PRAGMA database_list').map((r) => r['name']), ['main']);
+      // What the worker runs, and a query after a comment, still run.
+      for (final query in [
+        'SELECT total_changes()',
+        '  -- a comment\n  select a FROM t',
+        '/* a\n comment */ SELECT a FROM t',
+        'WITH x AS (SELECT a FROM t) SELECT a FROM x',
+      ]) {
+        expect(pagedSelect(db, query), hasLength(1), reason: query);
+      }
       db.close();
     });
 
