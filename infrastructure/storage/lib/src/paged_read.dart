@@ -4,6 +4,7 @@ import 'dart:io' show sleep;
 import 'dart:isolate';
 
 import 'package:ffi/ffi.dart' show calloc;
+import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:sqlite3/sqlite3.dart';
 
 import 'encrypted_database.dart' show EncryptedDatabase, StoredRow;
@@ -18,6 +19,13 @@ const pagedReadPage = 1000;
 /// as many as are changed): what a large change made meanwhile (an
 /// import, a restore) may cost it in memory.
 const pagedReadAside = 2000;
+
+/// The places of paged reads ([PagedStart.at]) made on this isolate and
+/// not yet freed (tests only: each is freed once, and only once no row
+/// says where it is; review 157 R157-1).
+@visibleForTesting
+int get pagedPlacesHeld => _placesHeld;
+int _placesHeld = 0;
 
 /// The records in the order first kept from the place after [StoredRow.seq]
 /// given, up to the last the read started with, at most as many as given:
@@ -222,6 +230,7 @@ PagedStart startPagedRead(Database db, int read, {required int? most}) {
   final top =
       db.select('SELECT max(seq) AS top FROM rows').single['top'] as int? ?? 0;
   final at = calloc<Int64>();
+  _placesHeld++;
   try {
     _watchRows(db);
     db.execute(
@@ -230,6 +239,7 @@ PagedStart startPagedRead(Database db, int read, {required int? most}) {
     );
   } catch (_) {
     calloc.free(at);
+    _placesHeld--;
     try {
       _unwatchRowsIdle(db);
     } on SqliteException {
@@ -261,6 +271,7 @@ void endPagedReads(Database db, Iterable<int> reads) {
     // Only once no row says where it is.
     for (final row in at) {
       calloc.free(Pointer<Int64>.fromAddress(row['at'] as int));
+      _placesHeld--;
     }
   }
   _unwatchRowsIdle(db);
