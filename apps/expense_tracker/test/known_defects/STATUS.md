@@ -29,7 +29,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 - ENT-05 (4.2): picking a merchant brings its last account and category only where the person has not picked them on this tab (`ComposeForm.pickAccount`, used by the account card and a transfer's 轉出; `pickCategory`). `p4_2_forms_test.dart` (an account and category picked stay; nothing picked, the merchant brings both; an account picked through `receiveInto`).
 - ENT-06 (4.2): a transfer opened again previews what each end holds without the transfer itself (and the others written as one with it), so saving it unchanged leaves the balances as they are. `p4_2_forms_test.dart` (99,000 and 3,000 unchanged; changed to 1,500, 98,500 and 3,500; a new transfer still counts against today's balances).
 - F22 (2.5), the silent-failure part: a rate board had but not readable (`Bad board`, `Bad rate`) is written to the diagnostics log as 讀取匯率牌告 (`ErrorSteps.rateBoard`); no board had at all (offline, a server down) is not, as before. `p2_5_market_test.dart` (two tests). The live parse failure itself is still not reproducible offline.
-- DAY-01: won't fix, by design (D107): the week strip of 總覽 and the recurring calendar stay seven across, not scrolled sideways, so under about 376 dp a day cell is narrower than Android's 48 dp. `r15_day_targets_test.dart` now holds D107's floor instead: every target of both places at least 24 by 24 dp (WCAG 2.2, 2.5.8) at 320 and 360 dp; `test/rules/accessibility_test.dart` keeps 48 dp everywhere else.
+- DAY-01: won't fix, by design (D107): the week strip of 總覽 and the recurring calendar stay seven across, not scrolled sideways, so under about 376 dp a day cell is narrower than Android's 48 dp. `r15_day_targets_test.dart` now holds D107's floor instead: every target of both places at least 24 by 24 dp (WCAG 2.2, 2.5.8) at 320 and 360 dp; `test/rules/accessibility_test.dart` (400 dp) and the 100% rounds of `layout_small_test.dart` and `layout_common_test.dart` (320 and 360 dp) keep 48 dp everywhere else.
 - No known defect is open: JRN-01–10 are listed on 待檢查紀錄 (D153); ACC-01, INV-02 and IMP-01 were decided by D154, D156 and D155 (their sections).
 
 ## fixed in D155
@@ -38,7 +38,7 @@ The expectations were written against today's APIs. A fix that changes an API (f
 
 ## fixed in DS-1
 
-- DSN-01: `p5_1_design_test.dart` (the 收入 and 轉帳 tabs of 記一筆 read at 4.5:1 on white). The tabs not chosen are in `hint`, not `faint` (2.21:1), as is the 重填 mark beside them; `test/rules/accessibility_test.dart` now runs Android's contrast guideline on every place in both themes (review 55 #5), and `packages/design/test/theme_test.dart` holds every text colour at 4.5:1 on every ground.
+- DSN-01: `p5_1_design_test.dart` (the 收入 and 轉帳 tabs of 記一筆 read at 4.5:1 on white). The tabs not chosen are in `hint`, not `faint` (2.21:1), as is the 重填 mark beside them; the 100% rounds of `test/rules/layout_common_test.dart` and `layout_common_dark_test.dart` run Android's contrast guideline on every place in both themes (review 55 #5; in `accessibility_test.dart` until review 159), and `packages/design/test/theme_test.dart` holds every text colour at 4.5:1 on every ground.
 
 ## fixed in FIX-R34
 

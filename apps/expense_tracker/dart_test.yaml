@@ -25,6 +25,8 @@ tags:
   # checks do, by its file: MEMORY_GATE=1 flutter test --enable-vmservice
   # test/perf/heap_gate_test.dart
   memory:
-  # Random books checked against fixed seeds (review 57): about 7 s; a
-  # quick loop may leave them out with --exclude-tags fuzz. CI runs them.
+  # Random books checked against fixed seeds (review 57), and the
+  # thousands of backup histories pruned (backup_keeping_property_test,
+  # about 25 s, review 159 R159-7): a quick loop may leave them out with
+  # --exclude-tags fuzz. CI and a plain --exclude-tags timing run them.
   fuzz:

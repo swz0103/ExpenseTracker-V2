@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'accessibility_checks.dart';
 import 'android_text_scale.dart';
 import 'places.dart';
 
@@ -21,6 +22,13 @@ import 'places.dart';
 /// Each width is a file of its own (layout_*_test.dart), so the three
 /// run side by side. [at] checks other places than [allPlaces], such as
 /// [largePlaces], and [what] says so in the test's name.
+///
+/// At 100%, the place opened for its layout is checked by
+/// accessibility_test.dart's rules as well, so the same look is not
+/// opened again for them (review 159 R159-3): with [tapTargets], in
+/// light, its tap targets ([tapTargetFaults]); with [contrast], in each
+/// theme, its words on their grounds ([contrastFaults]). Each fault
+/// names the place and the rule.
 void layoutTests(
   double width, {
   List<bool> dark = const [false],
@@ -28,6 +36,8 @@ void layoutTests(
   bool android200 = true,
   List<Place>? at,
   String what = '',
+  bool tapTargets = false,
+  bool contrast = false,
 }) {
   setUpAll(loadFonts);
 
@@ -38,9 +48,13 @@ void layoutTests(
     // Android's own 200%, the largest the phone offers.
     if (android200) (2.0, false),
   ]) {
+    final targets = tapTargets && text == 1.0 && !dark;
+    final inks = contrast && text == 1.0;
     testWidgets('${width.toInt()} dp, text ${(text * 100).round()}%'
         '${dark ? ', dark' : ''}$what: '
-        'nothing overflows and no words overlap', (tester) async {
+        'nothing overflows and no words overlap'
+        '${targets ? '; tap targets are 48 dp and named' : ''}'
+        '${inks ? '; words read at 4.5:1' : ''}', (tester) async {
       Shade.dark = dark;
       addTearDown(() => Shade.dark = false);
       final semantics = tester.ensureSemantics();
@@ -82,6 +96,20 @@ void layoutTests(
         // as half of 52,000 on each line reads as two numbers.
         for (final words in wrapped(tester, figuresOnly: text >= 1.5)) {
           faults.add('$name: 「$words」 wraps onto a second line');
+        }
+        if (targets) {
+          for (final fault in await tapTargetFaults(
+            tester,
+            width: width,
+            place: name,
+          )) {
+            faults.add('$name: tap targets: $fault');
+          }
+        }
+        if (inks) {
+          for (final fault in await contrastFaults(tester)) {
+            faults.add('$name: words below 4.5:1: $fault');
+          }
         }
       }
       semantics.dispose();
