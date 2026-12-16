@@ -411,6 +411,25 @@ final class LoanProgress extends LoanStanding {
     );
   }
 
+  /// The plan the loan's page shows (review 158, R158-8): [plan] once
+  /// there is a count ([counted]); before it, the loan as taken out,
+  /// [borrowed] over [months] at [rate] (review 53, 2). Null while a term
+  /// is missing.
+  LoanPlan? get shownPlan => counted
+      ? plan
+      : loanPlan(amount: borrowed, rate: rate, months: months, repay: repay);
+
+  /// The payment the page writes beside [shownPlan]: for 本金平均, whose
+  /// payment falls each month, the one a repayment made now pays
+  /// ([thisPeriod], review 103) once there is a count; else the plan's
+  /// first. Null with no [shownPlan].
+  int? get shownPayment {
+    final shown = shownPlan;
+    if (shown == null) return null;
+    if (repay != LoanRepay.principal || !counted) return shown.first;
+    return thisPeriod?.payment ?? shown.first;
+  }
+
   /// This month's payment, split into interest and principal (D131); the
   /// first month of the loan before any count. Past the periods paid ahead
   /// (review 99, 5): the first a repayment made now pays.
