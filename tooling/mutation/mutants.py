@@ -379,7 +379,7 @@ M('balance',RB,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((da
 M('balance',RB,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
 M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, until: day);','final worth = worthOf(a, until: day);')  # 10
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
-M('balance',BS,'return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);','return _market.valueAtHome(balance(a.id, until: day), a.currency);')  # 12 ARC-06: today's worth at the rates map alone (cardDebt gone)
+M('balance',BS,'return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);','return a.foreign && _market.rateOf(a.currency) == null ? null : _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);')  # 12 ARC-06: a currency the rates map dropped is unrated, though the dated table keeps it (cardDebt gone; the undated valueAtHome gone, WP9-E2)
 M('balance',BS,'owedBy[a.id] = -worth;','owedBy[a.id] = worth;')  # 13
 M('balance',BS,'Duration(days: 7 * (weeks - 1))','Duration(days: 7 * weeks)')
 M('balance',BS,'final end = last.isAfter(today) ? today : last;','final end = last;')  # 15 planned this week
@@ -542,6 +542,9 @@ M('recurring',RE,'type: item.income ? EntryType.income : EntryType.expense,','ty
 M('recurring',RE,'final found when found.isTodays && date != _today() => null,','final found when false => null,')
 M('recurring',RE,'final pending = day ?? pendingDate(item) ?? _today();','final pending = pendingDate(item) ?? _today();')
 M('recurring',RE,"('settled', item, _today()),","('settled', item),")
+# ARC-06 (WP9-E2): an item's worth is at today's rate as net worth finds it.
+M('recurring',RE,'bool rated(Recurring item) => _atHomeToday(item) != null;','bool rated(Recurring item) => _market.rates.containsKey(_accounts.resolve(item.account).currency);')
+M('recurring',RE,'    _accounts.resolve(item.account).currency,\n    _today(),\n  );','    _accounts.resolve(item.account).currency,\n    _today().subtract(const Duration(days: 30)),\n  );')
 
 # ---------------- card cycle ----------------
 CY = APP + 'lib/src/core/ledger/card_cycle.dart'
