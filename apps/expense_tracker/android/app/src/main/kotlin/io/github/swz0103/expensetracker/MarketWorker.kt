@@ -43,7 +43,7 @@ class MarketWorker(context: Context, params: WorkerParameters) : Worker(context,
                 // Its own name beside the app's (market_cache_adapter.dart),
                 // so the two never write into one half-written file.
                 val partial = File(dir, target.name + MarketCache.PART_SUFFIX)
-                partial.writeTextSynced(body)
+                partial.writeBytesSynced(body)
                 partial.renameTo(target)
             } catch (e: IOException) {
                 cut = e
@@ -57,16 +57,17 @@ class MarketWorker(context: Context, params: WorkerParameters) : Worker(context,
         return if (BackgroundWork.retries(failed, runAttemptCount)) Result.retry() else Result.success()
     }
 
-    private fun fetch(url: URL): String? {
+    /** The body at [url] as it came, its bytes; null when not 200, or past [MarketCache.LIMIT]. */
+    private fun fetch(url: URL): ByteArray? {
         val connection = url.openConnection() as HttpURLConnection
-        connection.connectTimeout = 20_000
-        connection.readTimeout = 30_000
+        connection.connectTimeout = MarketCache.CONNECT_WAIT_MS
+        connection.readTimeout = MarketCache.READ_WAIT_MS
         connection.instanceFollowRedirects = false
         connection.setRequestProperty("Accept", "application/json, text/csv")
         connection.setRequestProperty("User-Agent", "ExpenseTracker-V2")
         return try {
             if (connection.responseCode != 200) return null
-            connection.inputStream.bufferedReader().use { MarketCache.readCapped(it) }
+            connection.inputStream.use { MarketCache.readCapped(it) }
         } finally {
             connection.disconnect()
         }
@@ -95,25 +96,36 @@ class MarketWorker(context: Context, params: WorkerParameters) : Worker(context,
 
 /** The cache's rules, kept apart from Android to be tested. */
 internal object MarketCache {
-    /** The same cap as the app's transport, in characters. */
+    /** The same cap as the app's transport (`marketResponseLimit`), in bytes as it counts it. */
     const val LIMIT = 8 * 1024 * 1024
+
+    /**
+     * How long the job waits for a connection to open, and for the next
+     * piece of a body, in ms. The app waits 10 s for each
+     * (`IoMarketTransport`), as a person is waiting for 投資; the job runs
+     * with no one waiting, often just as the phone wakes its radio, and a
+     * run cut short waits hours, or a growing while ([BackgroundWork]),
+     * before the next: it waits longer, never less than the app
+     * (kotlin_mirrors_test holds both to that).
+     */
+    const val CONNECT_WAIT_MS = 20_000
+    const val READ_WAIT_MS = 30_000
 
     /** The job's half-written copy; the app's has its own (`.app.part`). */
     const val PART_SUFFIX = ".worker.part"
 
     /**
-     * All of [reader], or null once it is longer than [limit] characters:
-     * read a piece at a time, so a body past the cap is never held whole.
+     * All of [input], its bytes as they came, or null once it is longer
+     * than [limit] bytes, as the app's transport refuses it: read a piece
+     * at a time ([CappedCopy.capped]), so a body past the cap is never
+     * held whole. Written to the cache as it came, it reads as the app's
+     * own fetch would (review 155, R155-8: counted in characters, a list
+     * of Chinese names could be three times the app's cap).
      */
-    fun readCapped(reader: java.io.Reader, limit: Int = LIMIT): String? {
-        val text = StringBuilder()
-        val buffer = CharArray(16 * 1024)
-        while (true) {
-            val read = reader.read(buffer)
-            if (read < 0) return text.toString()
-            if (text.length + read > limit) return null
-            text.appendRange(buffer, 0, read)
-        }
+    fun readCapped(input: java.io.InputStream, limit: Int = LIMIT): ByteArray? = try {
+        CappedCopy.answer(input, limit)
+    } catch (e: AnswerTooLarge) {
+        null
     }
 
     /**
