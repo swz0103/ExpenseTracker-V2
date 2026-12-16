@@ -7,7 +7,7 @@
 | 需要什麼 | 版本 | 用在哪裡 |
 | --- | --- | --- |
 | Flutter（Dart 跟著它） | Flutter 3.47.5 | App、`packages/`、`modules/`、`infrastructure/`、`tooling/` 的建置與測試；純 Dart 套件在 CI 用 Dart 3.13.4 |
-| Android SDK 與 JDK 17 | compileSdk／targetSdk 36、minSdk 24 | Android 建置與 Kotlin 單元測試 |
+| Android SDK 與 JDK 17 | compileSdk 36.1、targetSdk 36、minSdk 24 | Android 建置與 Kotlin 單元測試 |
 | PowerShell 7（`pwsh`） | 7 以上 | `tooling/run-host-checks.ps1`：一次跑每個模組的 pub get、格式、analyze、測試與覆蓋率；CI 的 `dart`、`flutter-host` 工作也用它 |
 | Python 3 | 3（CI 用 ubuntu-latest 內建的），只用標準程式庫；`subset_fonts.py` 另需 `fontTools` | 文件檢查 `tooling/docs/`、變異測試 `tooling/mutation/`、開源授權聲明 `tool/google_notices.py`、`tool/notice_files.py`，以及下面「工具」表裡的 Python 腳本 |
 
@@ -29,7 +29,7 @@
 | 網頁預覽 | `flutter run -d chrome -t lib/main_preview.dart` |
 | 截圖 | `flutter test tool/screenshots`（`SHOTS_ONLY=頁名,頁名` 只拍幾頁，`SHOTS_TEXT=200` 用 Android 最大字級），存到 `build/screenshots` |
 | 效能基準（需要時才跑） | `BENCH=1 flutter test test/perf/`：10 萬筆的寫入與開帳本、帳本運算、總覽一幀 |
-| Android 單元測試（本機沒有 SDK 時：裝 `cmdline-tools` 與 `platforms;android-36`、`build-tools;36.0.0`，`local.properties` 寫 `sdk.dir`；`gradlew` 由 `flutter build` 產生，或在空資料夾 `gradle wrapper --gradle-version 9.3.1` 後複製過來） | `cd android && ./gradlew :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest` |
+| Android 單元測試（本機沒有 SDK 時：裝 `cmdline-tools` 與 `platforms;android-36.1`、`build-tools;36.0.0`，`local.properties` 寫 `sdk.dir`；`gradlew` 由 `flutter build` 產生，或在空資料夾 `gradle wrapper --gradle-version 9.9.3` 後複製過來） | `cd android && ./gradlew :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest` |
 | 本機建置 APK（沒有 `android/key.properties` 時 release 會失敗；只想試裝時加 `-PallowDebugSignedRelease=true`，產出以 debug 金鑰簽署，不能覆蓋正式版） | `flutter build apk --release --flavor sideload -PallowDebugSignedRelease=true --target-platform android-arm64 --split-debug-info=build/symbols` |
 | 本機建置 Play 版（App Bundle；還沒上架，只用來檢查它沒有自我更新） | `flutter build appbundle --release --flavor play -PallowDebugSignedRelease=true` |
 
