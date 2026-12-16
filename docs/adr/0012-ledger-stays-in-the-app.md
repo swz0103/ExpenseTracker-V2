@@ -22,7 +22,7 @@
 | 項目 | 2026-11-19 | 2026-12-16 |
 | --- | --- | --- |
 | `core/ledger` | 55 個檔、約 7,100 行 | 96 個檔、21,553 行 |
-| 用到 Flutter 的檔案 | 6 個，全是 `foundation.dart` | 9 個，全是 `foundation.dart`（規則仍守住） |
+| 用到 Flutter 的檔案 | 6 個，全是 `package:flutter/foundation.dart` | 9 個，全是 `package:flutter/foundation.dart`（規則仍守住） |
 | 帳本相關測試（下方的指令） | 71 個檔 26.5 秒 | 126 個檔、1,864 個測試 148 秒；只跑 `test/core/ledger`（65 個檔、915 個測試）71 秒 |
 
 2026-12-16 是同一台 4 核開發機，量的時候還有其他程式在跑測試（負載 5–9），時間只能看量級：負載低時評審 158 量過 `test/core/ledger` 54.7 秒。檔數、行數與用到 Flutter 的檔數由 `tooling/architecture_checks/bin/status.dart` 每次 CI 量出，寫在「現況」摘要的「帳本（core/ledger）」一列。
