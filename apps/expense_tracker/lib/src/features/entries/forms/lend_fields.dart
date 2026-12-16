@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../core/widgets/shown_amounts.dart';
@@ -29,7 +30,7 @@ final class LendFields {
     final owed = _f.owedNow;
     // What they owe is in their own currency (review 42 #2).
     String theirs(int v) => _f.ledger.orDots(amountIn(v, _f.toCurrency));
-    final name = person?.name ?? '新增對象';
+    final name = person?.name ?? Words.addPerson;
     final String sub;
     if (person == null) {
       sub = '';

@@ -9,6 +9,7 @@ import 'lock_parts.dart';
 import 'package:design/words/words.dart';
 
 import '../../../../core/messages/key_messages.dart';
+import '../../../../core/messages/lock_messages.dart' show LockWords;
 
 /// Restoring a ledger from a backup: the file, then what opens it, as
 /// the backup chosen says ([hint]): its recovery code or backup
@@ -122,7 +123,11 @@ class RestoreView extends StatelessWidget {
       problem: problem,
       extras: [
         if (onToggleRecovery case final toggle?)
-          LockLink(recovery ? '改用密碼' : '忘記密碼？用救援碼', toggle, busy: busy),
+          LockLink(
+            recovery ? LockWords.usePassword : '忘記密碼？用救援碼',
+            toggle,
+            busy: busy,
+          ),
         if (back != null)
           LockLink(Words.back, back, busy: busy, key: Keys.back),
       ],

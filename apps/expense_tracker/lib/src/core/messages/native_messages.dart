@@ -1,5 +1,7 @@
 import 'package:design/words/words.dart';
 
+import 'lock_messages.dart' show LockWords;
+
 /// The words the phone's own side (the Kotlin code) shows: the app hands
 /// them over with each call that needs them, so that side keeps none of
 /// its own (NAT-1). Where it must speak while the app cannot run (an
@@ -11,7 +13,7 @@ abstract final class NativeWords {
   /// unlocking with it; its button back to the password.
   static const biometricEnrol = '開啟生物辨識解鎖';
   static const biometricUnlock = '解鎖${Words.appName}';
-  static const biometricPassword = '改用密碼';
+  static const biometricPassword = LockWords.usePassword;
 
   /// How the recovery code is labelled on the clipboard.
   static const clipboardLabel = '${Words.appName}救援碼';
