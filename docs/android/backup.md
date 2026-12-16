@@ -1,0 +1,90 @@
+# 備份與還原
+
+> Android 那一側的備份：Google 雲端硬碟、手機資料夾、不打開 App 的背景備份、從設定還原與 Android 自己的備份。備份檔的格式與保留規則在 [資料、金鑰與備份](../architecture/storage.md)；建置與發布見 [android.md](../android.md)。
+
+## Google 雲端硬碟備份
+
+`play-services-auth` 的 `AuthorizationClient` 要 `https://www.googleapis.com/auth/drive.file` 的存取權杖（`DriveHandler.kt` 的 `driveToken`），Dart 端直接呼叫 Drive REST v3（`lib/src/features/backup/model/drive_backup.dart`）。不需要 Firebase、`google-services.json` 或伺服器用戶端 ID，但 Google Cloud 要設定：
+
+1. 建專案、啟用 Google Drive API。
+2. Google Auth Platform：品牌（App 名稱、聯絡信箱）、目標對象選「外部」並發布（`drive.file` 是非敏感權限，不需審查）。
+3. 用戶端：類型 Android，套件名稱 `io.github.swz0103.expensetracker`，SHA-1 用發佈簽章的（`keytool -list -v -keystore <jks> -alias <alias>`）。換簽章要再加一個用戶端。
+
+**寫在哪、留幾份**：
+
+- 備份先寫在 `exports/`，上傳完就刪；雲端資料夾是「記帳本備份」。
+- 每份標上帳本 id（Drive `appProperties.ledger`，即 keyring id），只整理同一本帳本的備份；另標上帳本的歷史（`appProperties.lineage`）。
+- 依歷史分組，組內依 Drive 自己的修改時間，照 [保留規則](../architecture/storage.md#保留哪幾份) 留下，其餘移到雲端硬碟的垃圾桶（30 天內可救回）。別本帳本的、或沒有標記的舊備份不動。
+
+**停止與還原**：
+
+- 「停止」會呼叫 `oauth2.googleapis.com/revoke` 撤銷授權，下次連結重新選帳號。已上傳的備份不刪。
+- 還原畫面的「從 Google 雲端硬碟選擇」把挑到的那份下載到快取 `restore.etbk`（啟動時清掉）。
+
+## 備份到手機資料夾
+
+`FolderHandler.kt` 用系統的資料夾選擇（`OpenDocumentTree`）讓使用者選一次資料夾，並以 `takePersistableUriPermission` 取得長期讀寫權；之後用 `DocumentsContract` 建立、列出、刪除檔案（在背景執行緒）。
+
+- 檔名是「記帳本-<帳本代碼>-年月日-時分.etbk」，帳本代碼取自 keyring id 的前 6 碼。
+- 只整理同一本帳本的備份，照 [保留規則](../architecture/storage.md#保留哪幾份) 留下：依標頭 `backupId` 帶的帳本歷史分組，組內新舊看每份標頭裡的帳本 revision，不看檔名上的手機時間。還原前的歷史、另一支手機的歷史各自保留；資料夾裡的其他檔案、別本帳本的備份都不動。
+- 寫到一半失敗會把那個檔刪掉。寫完先 fsync，再用建立時拿到的檔案 id 讀回標頭確認是剛寫的那份（revision 與歷史都對），才刪舊份；讀回不對就刪掉剛寫的那份。沒拿到 id（以檔名找到的）就不刪，免得刪到同名的舊備份。
+- 使用者在系統設定收回權限後，下次備份會失敗並在設定頁標示，提示一次。「停止」會歸還權限，已寫的備份留著。
+- 這個資料夾在 App 外：其他 App、電腦或雲端同步軟體都看得到檔案（內容已加密）。
+
+## 不打開 App 的背景備份
+
+金鑰只在帳本打開時存在，所以分兩段。
+
+**第一段：離開 App 時**（`paused`／`hidden`）：
+
+- 若帳本有變更、而手機資料夾或雲端硬碟還沒有這個版本，`Outbox`（`lib/src/features/backup/model/outbox.dart`）先把加密好的備份（含照片）寫進 `filesDir/outbox/`。
+- 旁邊的 `ready.json` 記檔名、帳本版本、帳本的歷史、帳本 id 與代碼；新的會取代舊的。
+- App 也寫一份 `background.json`（`BackgroundPlan.plan`）：只有背景工作需要的設定，手機資料夾以 Keystore 封存、以不透露資料夾的 id 記錄。只有 App 會寫它。
+
+**第二段：`BackupWorker.kt`**（WorkManager 週期工作，約每 6 小時、電量不低時；重開機後 WorkManager 自己排回）：
+
+- 照 `background.json` 判斷是否到期：手機資料夾每天或每週、雲端硬碟每週，帳本有變才送。
+- 用與 App 相同的檔名與整理規則寫進手機資料夾（`FolderFiles.kt`）；連上不計流量的網路時用不跳畫面的授權上傳雲端硬碟（`DriveUploader.kt`；`AuthorizationClient` 需要再次同意時就跳過）。
+- 結果與錯誤（只記類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`，App 打開或回到前景時併回設定。
+- 每個地方都有這個版本後，`outbox/` 裡的檔就刪掉。`outbox` 不進雲端備份也不隨裝置轉移。
+
+**讀備份的標頭**（App 與背景工作同一套規則）：
+
+- 標頭要是 `ExpenseTracker-backup`、版本是 App 讀得懂的、讀得出 revision 才算讀到（`BackupPlan.markIn`）；讀不到的不刪。
+- 讀得懂的版本由 App 在計畫裡交出（`BackupHeader.readable`）；舊版的 `ready.json` 沒有交或交了空清單，就用當時的 3 到 5（`BackupPlan.readableOf`），不會把每份都當成讀不回來。
+- 標頭最長 1 MiB（`LedgerBackup.mostHeader`）。分兩步讀：先 12 bytes，再剛好讀到標頭結尾，不讀滿 1 MiB（`LedgerBackup.headerExtent`、`BackupWorker.markOf`）。
+- 刪舊份前讀回剛寫的那份，帳本版本與歷史都對才算完整（`readBack`）。
+- 舊份的標頭寫好後不會再變：讀過的帳本版本與歷史，依檔案 id 與最後修改時間記在 `delivered.json` 的 `marks`（同一個資料夾、同一組讀得懂的版本才沿用）。之後只讀剛寫的與新出現或修改時間變了的檔（`FolderMarks.kt`），每次送出開檔的次數不隨資料夾裡的備份變多。
+
+**怎麼測**：
+
+- 規則（到期、檔名、只整理同一本、依歷史保留、錯誤只記類型）由 `BackupPlanTest.kt` 驗證；`FolderMarksTest.kt` 驗證標頭的記憶。
+- 保留規則與 App 用同一份案例檔（`apps/expense_tracker/test/fixtures/backup_keeping_cases.txt`，由 `test/scenarios/backup/backup_keeping_property_test.dart` 產生）比對結果。
+- Kotlin 這邊鏡像 App 的常數（備份格式、Drive、行情、更新）由 `test/rules/kotlin_mirrors_test.dart` 綁住。
+
+## 從設定還原
+
+設定 › 備份與還原 › 從雲端硬碟還原或從檔案還原：
+
+1. 先把目前的帳本連同照片寫到 `before-restore/`（只留最新 2 份，不進 Android 雲端備份），關閉帳本，解鎖畫面直接開在還原表單。
+2. 選好檔案、雲端硬碟的備份或「還原前自動留下的帳本」後，先顯示備份時間與筆數，再輸入密碼或救援碼。
+3. `LedgerVault.restore(replacing: true)` 才會覆蓋已存在的帳本：暫存資料庫通過完整性檢查前不動原帳本，失敗就保留原帳本。
+
+按返回回到原帳本。
+
+## Android 自動備份
+
+只帶一個檔：
+
+- `allowBackup="true"`，備份規則（Android 12 以上 `res/xml/data_extraction_rules.xml`，11 以前 `res/xml/backup_rules.xml`）只包含 `files/cloud/`：裡面是帳本的加密備份（`記帳本.etbk`，不含照片，`LedgerFolder.cloudCopy`）。
+- 每次離開 App 且帳本有變，`EncryptedBackupManager.keepCloudCopy` 重寫一份；Android 約每天一次、在充電且連上 Wi-Fi 時把它送到使用者的 Google 帳戶，換手機的裝置轉移也只帶這個檔。
+- 帳本本身、無密碼帳本的金鑰（`quick-open.key`）、設定都不在備份裡。
+- `LedgerBackupAgent.kt` 在 Android 真的把副本送到 Google 帳戶時記下時間（`files/google-backup-taken`，本身不備份；用傳輸線或 Wi-Fi 搬到新手機不算）。畫面目前不顯示這個時間（[ADR-0005](../adr/0005-backup-choices.md)）。
+
+**換手機或重裝**：
+
+- Android 只放回這個檔；歡迎頁讀它的標頭（不需金鑰），顯示「還原 11 月 3 日的備份 · 1,234 筆紀錄」，點了才輸入密碼或救援碼還原，不會直接換掉帳本。
+- 選「建立新帳本」時，這份移到 `before-restore/`，不會被新帳本的備份蓋掉。
+- 無密碼帳本建立時就顯示一次救援碼，因為這份備份要用它打開。
+
+`test/rules/backup_rules_test.dart` 檢查 manifest 與兩份規則都只包含 `files/cloud/`；為什麼畫面上不顯示這份備份見 [ADR-0005](../adr/0005-backup-choices.md)。
