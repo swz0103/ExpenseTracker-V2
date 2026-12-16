@@ -24,9 +24,10 @@ $checks = @(
     # The reports module: its page makes it a Flutter package; the year
     # report's timing gate stays with the app, which builds the books.
     @{ Path = 'modules/reports'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The budgets module: Flutter for its pages, without timing gates.
+    @{ Path = 'modules/budgets'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The import and export module: Flutter for its feature; the import's
     # timing gate stays with the app, which builds the books.
-    @{ Path = 'modules/budgets'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'modules/import_export'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The recurring module: Flutter for its pages; booking stays with the app.
     @{ Path = 'modules/recurring'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
