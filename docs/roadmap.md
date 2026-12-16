@@ -1,22 +1,25 @@
 # 待辦與限制
 
-> 現況數字、還沒做的事（依出事時傷害多大排序）、已知限制、刻意不做。做完的移到 CHANGELOG；最近一次完整審查是 2026-11-21（0.22.0）。
+> 現況數字去哪裡看、還沒做的事（依出事時傷害多大排序）、已知限制、刻意不做。做完的移到 CHANGELOG；最近一次完整審查是 2026-12 的第四版審查（以上市標準，71 項），修正在 PR #206。
 
-## 現況（2026-11-21，0.22.0）
+## 現況
 
-程式、測試、覆蓋率、從未執行、長函式、畫面中文字串、單一來源、依賴 `Ledger`、轉型這幾列由 `tooling/architecture_checks/bin/status.dart` 量出，每次 CI 寫在摘要裡，以 CI 摘要為準。
+數字不抄在這裡（抄了就會過時）：每次 CI 的 `V2 integration validation` › `flutter-host` 摘要有一張「現況」表，由 `tooling/architecture_checks/bin/status.dart` 量出，以它為準。表裡有：
 
-| 項目 | 數字 |
+| 項目 | 怎麼量、往哪裡走 |
 | --- | --- |
-| 程式 | 303 個檔、59,626 行；Kotlin 30 檔 |
-| 測試 | 179 個檔、1,010 個、行覆蓋率 91.7%；從未執行的類別與函式 25 個；模擬器上 12 個 Android 測試 |
-| 長函式 | 51 個超過 80 行（2026-12，規則 D3 的基線，只准變少；0.22.0 清零後量測工具被拿掉，之後又長回來，ARC-04；寫了例外的不算） |
-| 畫面中文字串 | 665 處寫在畫面裡（規則 B9 的基線，只准變少） |
-| 單一來源 | `owners.yaml`：owned 78、scattered 22、planned 1（scattered 只准變少，`owners_test`） |
-| 耦合 | 功能層 58 個檔依賴整個 `Ledger`（app/ 是組裝點，不算），模型 0 個（5 個表單狀態標明例外）；功能之間 12 條依賴、0 個循環 |
-| 舊資料 | 0.17.0 到 0.22.0 的帳本與備份（0.20 起每個次版號一份），每次變更都打開比對 |
-| 畫面 | 67 個，淺深各一；每個都跑 48 dp、讀屏名稱、200% 字級、對比、減少動態 |
-| 效能（CI 模擬器） | 1 萬筆：開帳本 0.13 s、換月 0.12 s、開報表 0.25 s、整本備份 0.28 s；10 萬筆：開帳本 1.3 s、記憶體 472 MB、備份 3.9 s；存一筆寫進資料庫約 0.45～1.1 ms（安全寫入模式） |
+| 程式、測試檔、行覆蓋率 | `apps/expense_tracker` 的 lib、test 與 `flutter test --coverage`；各套件的覆蓋率下限在 `tooling/coverage_floors.json`，CI 低於下限就失敗 |
+| 從未執行的類別與函式 | `tooling/architecture_checks/uncovered.txt`，只准變少 |
+| 依賴整個 `Ledger`、轉成基本型別 | 語法樹量出，只准變少 |
+| 長函式 | 規則 `D3-function-length` 的基線（超過 80 行、沒寫例外的），只准變少 |
+| 畫面中文字串 | 規則 `B9-text-literals` 的基線，只准變少；目標 0.25.0 前 500 以下（[D170](decisions.md#d170)） |
+| 單一來源 | `tooling/rules/owners.yaml` 的 owned／scattered／planned；scattered 只准變少 |
+
+其他現況在別處量：
+
+- 舊資料：0.17.0 到 0.22.0 的帳本與備份（`apps/expense_tracker/test/fixtures/books`，0.20 起每個次版號一份），每次變更都打開比對（[ADR-0010](adr/0010-data-that-lasts.md)）。
+- 效能：門檻在 `apps/expense_tracker/test/perf/thresholds.json`（說明在同目錄的 `thresholds.md`）；模擬器量到的數字在 `Emulator timings` 的摘要與 artifact，電腦上的計時關卡在 CI 的 `timing` artifact。
+- 變異測試：每晚的 `Mutation score (nightly)`，分數下限 `tooling/mutation/baseline.json`；失敗會自動開 issue。
 
 ## 待辦
 
@@ -24,15 +27,20 @@
 
 | # | 內容 | 完成的定義 | 狀態 |
 | --- | --- | --- | --- |
-| 1 | 十萬筆時的重算 | 餘額已改成只重算被動到的帳戶（電腦上量 153 → 49 ms），但模擬器上十萬筆存一筆那格只從 10 降到 9.7 ms、切分頁與捲動各仍掉 1 格（最慢 40、37 ms）：時間主要不在餘額，要再量是哪一段 | ◐ |
-| 2 | Android 真機行為 | 模擬器上 12 個 Android 測試（Keystore、通知與加密保存、鬧鐘、相片、背景備份）；剩雲端硬碟授權，要登入 Google 帳號，留給真機 | ◐ |
-| 3 | 真機自動測 | 手機接電腦後，在真機跑同一套 Android 測試與操作腳本，結果附截圖 | ☐ 需要作者接手機 |
-| 4 | 從未執行的程式 | 功能層覆蓋率 83.7% → 91.7% 已過 85%；`uncovered.txt` 35 → 25，剩下的是程式進入點與 Android 轉接（由 #3 覆蓋）與只在網頁預覽的部分 | ◐ |
-| 5 | 收斂多處計算的數字（ARC-06） | `owners.yaml` 的 scattered 依出錯時的傷害排：先 `balance-net-worth`（餘額與淨資產）、`currency-fx`（匯率換算）、`ledger-reads`（讀取與彙總），各照該項的 plan 收成一處並加 guard；其餘的跟著動到它的工作一起收。B9 不另開工作：動到一個檔就把它的中文字搬進 messages，基線只准變少，目標 0.25.0 前降到 500 以下（D170）。進度看 CI 摘要的「單一來源」與「畫面裡的中文字串」兩列 | ☐ |
+| 1 | 收斂多處計算的數字（ARC-06） | `owners.yaml` 的 scattered 依出錯時的傷害排：先 `balance-net-worth`（餘額與淨資產）、`currency-fx`（匯率換算），各照該項的 plan 收成一處並加 guard；其餘的跟著動到它的工作一起收。進度看 CI 摘要的「單一來源」 | ☐ |
+| 2 | 分錄的期限（[ADR-0014](adr/0014-journal-beside-records.md)、[D169](decisions.md#d169)） | 0.25.0 或 2027-03-31（先到者）前，畫面改讀分錄；做不到就把分錄收到功能開關後（正式版預設關） | ☐ |
+| 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 模擬器量 `main()` 到解鎖首幀、解鎖到總覽首幀，校正目前暫定的上限；30 萬筆的匯出、匯入、還原、分錄重建、備份在畫面執行緒最長占用多久，寫進 `thresholds.md` | ☐ |
+| 4 | Android 真機行為 | 模擬器上已跑 Android 端的裝置測試（Keystore、通知與加密保存、鬧鐘、相片、背景備份）；剩雲端硬碟授權，要登入 Google 帳號，留給真機 | ◐ |
+| 5 | 真機自動測 | 手機接電腦後，在真機跑同一套 Android 測試與操作腳本，結果附截圖 | ☐ 需要作者接手機 |
+| 6 | 從未執行的程式 | `uncovered.txt` 從 35 降到 10；剩下的是程式進入點與 Android 轉接（由 #5 覆蓋）與只在網頁預覽的部分 | ◐ |
+| 7 | 畫面中文字串（規則 B9） | 不另開工作：動到一個檔就把它的中文字搬進 words／messages 檔，目標 0.25.0 前降到 500 以下（[D170](decisions.md#d170)） | ◐ |
+| 8 | 模組邊界與 App 瘦身（ARC-05、ARC-03） | 先決定各模組的公開入口與 `lib/src`，以及 `core/ledger/persistence` 哪些搬到 `infrastructure`；再照決定搬 | ☐ 先決策 |
 
 ## 需要作者
 
-- 手機接電腦（#3）。
+- 手機接電腦（#5）。
+- Google Cloud 的 OAuth 同意畫面填上隱私權政策的網址（[privacy.md](privacy.md)）。
+- 上架 Google Play 前決定是否換新的簽章金鑰（[D1](decisions.md#d1)、[D167](decisions.md#d167)）。
 
 ## 已知限制
 
@@ -50,4 +58,4 @@
 
 舊資料匯入、多語系、外幣帳戶直接繳卡費或買股票、外幣轉出手續費、盤中行情、CodeQL（不支援 Dart）。
 
-手機條碼載具自動同步發票：目前沒有可用的 API，不做（D166）；載具發票請從財政部網站匯出「消費明細」CSV 或貼上 M／D 行匯入，紙本發票用記一筆的「掃發票」。iPhone 版也不做，只有 Android。
+手機條碼載具自動同步發票：目前沒有可用的 API，不做（[D166](decisions.md#d166)）；載具發票請從財政部網站匯出「消費明細」CSV 或貼上 M／D 行匯入，紙本發票用記一筆的「掃發票」。iPhone 版也不做，只有 Android。
