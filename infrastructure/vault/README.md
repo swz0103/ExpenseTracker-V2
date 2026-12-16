@@ -13,34 +13,66 @@
 裝置金鑰（Keystore＋生物辨識）───┘                                └─ 包裝 → 備份金鑰 epoch 1..n
 ```
 
-- 密碼政策只有一處：App 密碼用 `PasswordPolicy.standard`（暫定：至少 8 個字、不能全是數字；待擁有者決定），備份密碼用較嚴的 `PasswordPolicy.passphrase`（至少 12 個字、不能全是數字）。只有「設定」時檢查；以前設的較短密碼或備份密碼仍可解鎖、還原。
-- 備份密碼跟著每一份備份的明文標頭走，拿到檔案的人可以離線一直猜，所以它的 slot 用較重的 Argon2id 參數 `PasswordKdf.passphrase`（64 MiB、2 輪，參數 id `argon2id-v19-m65536-t2-p1-k32`）。量測：開發 VM 上純 Dart AOT 0.6–0.75 秒（App 密碼的 19 MiB、2 輪是 0.17–0.27 秒），中階手機約 3 倍，約 2 秒；只在設定備份密碼與用它打開備份時跑。64 MiB、3 輪在 VM 上約 0.9–1.0 秒、手機約 3 秒，超過約 1 秒的目標太多，所以取 2 輪。slot 自帶參數 id，以前用 App 密碼參數設的備份密碼仍打得開。
+- 密碼政策只有一處：App 密碼用 `PasswordPolicy.standard`（至少 8 個字、不能全是數字，[D13](../../docs/decisions.md#d13)），備份密碼用較嚴的 `PasswordPolicy.passphrase`（至少 12 個字、不能全是數字）。只有「設定」時檢查；以前設的較短密碼或備份密碼仍可解鎖、還原。
+- 備份密碼跟著每一份備份的明文標頭走，拿到檔案的人可以離線一直猜，所以它的 slot 用較重的 Argon2id 參數 `PasswordKdf.passphrase`（64 MiB、2 輪，參數 id `argon2id-v19-m65536-t2-p1-k32`）。
+  - 量測：開發 VM 上純 Dart AOT 0.6–0.75 秒（App 密碼的 19 MiB、2 輪是 0.17–0.27 秒），中階手機約 3 倍，約 2 秒；只在設定備份密碼與用它打開備份時跑。
+  - 64 MiB、3 輪在 VM 上約 0.9–1.0 秒、手機約 3 秒，超過約 1 秒的目標太多，所以取 2 輪。
+  - slot 自帶參數 id，以前用 App 密碼參數設的備份密碼仍打得開。
 - 改密碼、換救援碼、設定備份密碼、加減裝置只重寫對應的 slot，不碰資料；舊的 keyring（例如舊備份裡的）配舊密碼仍能打開舊的金鑰。
 - `UnlockedKeyring.reset` 換掉全部金鑰：新的主金鑰與資料庫金鑰、舊 epoch 以新主金鑰重新包裝並新增一個 epoch、新的救援碼；裝置與備份密碼要重新設定。`LedgerVault.resetKeys` 把資料庫逐筆複製到以新金鑰加密的新檔、收據照片與 inbox 金鑰重新封裝，與還原相同的暫存 → 檢查 → 換入流程。
 - 備份金鑰輪替會新增 epoch；舊 epoch 仍可解開舊備份。
 - 每個密文的 AAD 綁定 keyring id 與用途，搬移或交換 slot 會解密失敗。
 - Argon2id 參數只由程式決定，檔案內的 policy id 必須完全相符；`PasswordKdf.insecureForTests` 寫出的 keyring 正式版不會接受。
 - 解析時嚴格檢查欄位、長度與 canonical base64，任何偏差都是 `invalidFormat`。
-- `DeviceKeyWrapper` 已由 Android 端實作：App 的 `KeystoreDeviceKey`（`lib/src/app/android/keystore_adapter.dart`）透過平台通道交給 `MainActivity.kt`，用需要指紋或臉部確認的 Keystore AES-GCM 金鑰包裝與解開。
+- `DeviceKeyWrapper` 已由 Android 端實作：App 的 `KeystoreDeviceKey`（`lib/src/app/android/keystore_adapter.dart`）透過平台通道交給 `KeystoreHandler.kt`，用需要指紋或臉部確認的 Keystore AES-GCM 金鑰包裝與解開。
 
 帳本檔案（`keyring.json` 與 `ledger.db` 放在一起）：
 
 - 第一次設定時建立 keyring；救援碼只回傳一次，不寫入任何檔案。
 - 可用密碼、救援碼或裝置金鑰（Android Keystore）解鎖。裝置金鑰遺失時，密碼仍能打開。
 - keyring 一律先寫成 `.new` 再改名覆蓋，當機時留下的不是舊的就是新的。第一次設定時寫到一半的檔案不算帳本，可以重新設定。
-- `restore`：還原備份時先寫到暫存資料庫並通過 SQLite 完整性檢查，備份帶的收據照片寫到 `files.restore/`；接著寫好新的 `keyring.json.new`，再換上資料庫、把暫存的檔案逐一換入（被換掉的先移到 `files.replaced/`），最後才把 keyring 改名就位。下次打開時（`_settle`）依留下的檔案收尾：暫存與資料庫都在就丟掉暫存（連同暫存的檔案），只剩暫存就換上，新 keyring 完整就把檔案換完並採用；任何一步之間當機都開得回一本完整、照片也屬於它的帳本。
+- `restore`：還原備份時先寫到暫存資料庫並通過 SQLite 完整性檢查，備份帶的收據照片寫到 `files.restore/`；接著寫好新的 `keyring.json.new`，再換上資料庫、把暫存的檔案逐一換入（被換掉的先移到 `files.replaced/`），最後才把 keyring 改名就位。
+- 下次打開時（`_settle`）依留下的檔案收尾：暫存與資料庫都在就丟掉暫存（連同暫存的檔案），只剩暫存就換上，新 keyring 完整就把檔案換完並採用。任何一步之間當機都開得回一本完整、照片也屬於它的帳本。
 - `OpenVault.updateKeys`：換密碼、加裝置、輪替備份金鑰後存回。
 
 備份格式 v5：帳本的每一筆資料（`EncryptedDatabase` 的每一列）分塊、gzip、用 keyring 的備份金鑰以 AES-256-GCM 加密，之後可附帶收據照片等檔案。v3、v4 仍可讀取（`test/ledger_backup/fixtures/v4.etbk` 是 v4 寫的備份，`fixtures/v5-whole.etbk` 是分頁讀取之前寫的 v5 備份）。
 
-- 檔案開頭是明文標頭：備份 ID、時間、帳本的 `revision`、筆數、keyring（`Keyring.exported`：不含 App 密碼與裝置的 slot，只能用救援碼或備份密碼打開；v3 還帶著密碼 slot）、備份金鑰 epoch；v5 起還有帳本版本（`book`）與 layout（`layout`）。每個版本的標頭欄位固定，多一個少一個都拒絕。每週備份用 `revision` 判斷帳本有沒有變動；`revision` 小於 0 的標頭拒絕。只讀檔案開頭的位元組時用 `LedgerBackup.headerOf`（`headerReach` 以內必含標頭），例如手機資料夾裡的備份；分兩步讀：先讀 `headerStart`（12 bytes），`headerExtent` 從中算出標頭到哪裡，再剛好讀那麼多，不讀滿 1 MiB。
+- 檔案開頭是明文標頭：備份 ID、時間、帳本的 `revision`、筆數、keyring（`Keyring.exported`：不含 App 密碼與裝置的 slot，只能用救援碼或備份密碼打開；v3 還帶著密碼 slot）、備份金鑰 epoch；v5 起還有帳本版本（`book`）與 layout（`layout`）。
+- 每個版本的標頭欄位固定，多一個少一個都拒絕。每週備份用 `revision` 判斷帳本有沒有變動；`revision` 小於 0 的標頭拒絕。
+- 只讀檔案開頭的位元組時用 `LedgerBackup.headerOf`（`headerReach` 以內必含標頭），例如手機資料夾裡的備份。分兩步讀：先讀 `headerStart`（12 bytes），`headerExtent` 從中算出標頭到哪裡，再剛好讀那麼多，不讀滿 1 MiB。
 - 寫入與讀取用同一個區塊上限（`maxFrame`）：資料依大小分塊，大檔案切成多段（`more`），寫得出來的備份一定讀得回來。
 - 每一塊的 AAD 綁定標頭雜湊與塊的順序，換塊、刪塊、截斷、改標頭都會被拒絕。
-- 擷取時用 `EncryptedDatabase.readPaged` 在背景 isolate 每次讀一頁（1,000 筆），讀一頁就分塊、壓縮、加密、寫出，再讀下一頁，所以同時只有一頁資料在記憶體裡（WP4-L10、評審 144 R144-3、PRF-05）；畫面不停頓（D41）。讀的期間（三次嘗試都一樣）從不鎖住資料庫，存檔照常寫入、不必等備份；備份仍是開始讀那一刻的帳本：開始時在主 isolate 登記這次讀取並記下 revision、最後一筆的 `seq`，之後任何寫入（存檔、不算 revision 的行情、rollback 的寫入、另一個 worker 的寫入）改到或刪掉還沒讀到的記錄時，連線上的 temp trigger 先把舊內容留在記憶體裡的 temp 表，讀到那一頁時用舊內容；之後才新增的記錄不讀（評審 149 R149-1）。一頁只在旁邊沒有交易開著時讀（`autocommit`；先記下 `total_changes()` 再檢查，順序不能反），三個查詢中間若剛好有寫入（`total_changes()` 變了）只重讀那一頁：一個寫到一半、之後被 rollback 的寫入（還原或匯入途中磁碟滿了）因此永遠不會被讀進備份（評審 151 R151-1）。每讀完一頁就告訴 trigger 讀到哪裡（`reached`），已經讀過的記錄再被改到時不留舊內容、也不算進上限（R151-2）。留下的還沒讀到的舊記錄超過 2,000 筆（例如備份途中匯入或還原整本帳）才放棄這次、等那個寫入做完再從頭寫，最後一次不設上限。標頭的筆數取開始時的筆數，最後一塊的 `rows` 是實際寫出的筆數，兩者不同就不寫出。格式與以前完全相同：同樣的標頭、同樣的分塊與塊序，任何讀得了 v5 的版本都照讀（`test/ledger_backup/backup_paged_test.dart` 與 WP4-L10 之前寫的 `fixtures/v5-whole.etbk` 比對每一塊）。
-- `LedgerBackup.writeAll` 一次讀帳本寫出多個檔案（`BackupTarget`）：每頁的分塊只做一次 JSON 與 gzip，再依各檔自己的標頭（各自的備份 ID、AAD 綁各自的標頭雜湊）分別加密，各帶各的照片（評審 144 R144-2）。
-- 還原時把標頭的帳本版本寫回，同版本的備份還原後不會再跑一次升級，也不會多存一份升級前備份（D26）；layout 比這版新的備份拒絕還原（`unsupportedVersion`）。
+
+### 備份怎麼讀帳本
+
+擷取時用 `EncryptedDatabase.readPaged` 在背景 isolate 每次讀一頁（1,000 筆），讀一頁就分塊、壓縮、加密、寫出，再讀下一頁，所以同時只有一頁資料在記憶體裡，畫面不停頓。
+
+**不鎖資料庫，仍是開始那一刻的帳本**：
+
+- 讀的期間（三次嘗試都一樣）從不鎖住資料庫，存檔照常寫入、不必等備份。
+- 開始時在主 isolate 登記這次讀取並記下 revision、最後一筆的 `seq`。
+- 之後任何寫入（存檔、不算 revision 的行情、rollback 的寫入、另一個 worker 的寫入）改到或刪掉還沒讀到的記錄時，連線上的 temp trigger 先把舊內容留在記憶體裡的 temp 表，讀到那一頁時用舊內容；之後才新增的記錄不讀。
+
+**一個被 rollback 的寫入不會被讀進備份**：
+
+- 一頁只在旁邊沒有交易開著時讀（`autocommit`；先記下 `total_changes()` 再檢查，順序不能反）。
+- 三個查詢中間若剛好有寫入（`total_changes()` 變了）只重讀那一頁。所以寫到一半、之後被 rollback 的寫入（還原或匯入途中磁碟滿了）永遠不會被讀進備份。
+
+**上限與收尾**：
+
+- 每讀完一頁就告訴 trigger 讀到哪裡（`reached`），已經讀過的記錄再被改到時不留舊內容、也不算進上限。
+- 留下的還沒讀到的舊記錄超過 2,000 筆（例如備份途中匯入或還原整本帳）才放棄這次、等那個寫入做完再從頭寫，最後一次不設上限。
+- 標頭的筆數取開始時的筆數，最後一塊的 `rows` 是實際寫出的筆數，兩者不同就不寫出。
+- 格式與以前完全相同：同樣的標頭、同樣的分塊與塊序，任何讀得了 v5 的版本都照讀（`test/ledger_backup/backup_paged_test.dart` 與分頁讀取之前寫的 `fixtures/v5-whole.etbk` 比對每一塊）。
+- 同一條連線上多個執行緒時要守的規則（不讀 `changes()`、worker 只跑唯讀語句、登記不在交易裡做）見 [資料、金鑰與備份](../../docs/architecture/storage.md#備份怎麼讀帳本)。
+
+### 寫出與還原
+
+- `LedgerBackup.writeAll` 一次讀帳本寫出多個檔案（`BackupTarget`）：每頁的分塊只做一次 JSON 與 gzip，再依各檔自己的標頭（各自的備份 ID、AAD 綁各自的標頭雜湊）分別加密，各帶各的照片。
+- 還原時把標頭的帳本版本寫回，同版本的備份還原後不會再跑一次升級，也不會多存一份升級前備份（[D26](../../docs/decisions.md#d26)）；layout 比這版新的備份拒絕還原（`unsupportedVersion`）。
 - 還原時 `accept` 先看每一筆，App 讀不懂的一筆會讓還原失敗（`invalidContent`），不會換上一本打不開的帳。
-- 還原的每一塊整條流程都在背景 isolate 上做（`EncryptedDatabase.writingApart`，透過暫存資料庫的同一個連線）：解密、gunzip、JSON 解碼、`accept` 逐筆檢查、寫入（一塊一個交易），主 isolate 只讀檔取出一個 frame，拿回的只有這塊的筆數、照片的一段或最後一塊的總數；同時只有一塊在記憶體裡（DAT-03、評審 155 R155-1）。`accept` 會送到背景 isolate，必須可以傳送（static 函式，或只帶純值的 closure）。
+- 還原的每一塊整條流程都在背景 isolate 上做（`EncryptedDatabase.writingApart`，透過暫存資料庫的同一個連線）：解密、gunzip、JSON 解碼、`accept` 逐筆檢查、寫入（一塊一個交易）。
+- 主 isolate 只讀檔取出一個 frame，拿回的只有這塊的筆數、照片的一段或最後一塊的總數；同時只有一塊在記憶體裡。`accept` 會送到背景 isolate，必須可以傳送（static 函式，或只帶純值的 closure）。
 - 錯誤一律回報為 `BackupProblem`：格式錯、版本較新、驗證失敗、目標非空、內容無效。
 
 ## 對外入口
