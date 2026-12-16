@@ -156,13 +156,16 @@ void main() {
       final loan = ledger.account('mortgage');
       expect(owedOn(ledger.balanceService, loan), 1000000);
       expect(paidShare(ledger.balanceService, loan), 0.0);
-      expect(ledger.balanceService.loanDebt, 1000000);
+      expect(
+        ledger.balanceService.netWorth(ledger.today).owedBy['mortgage'],
+        1000000,
+      );
     });
     test('net worth is what is held less what is owed', () {
       final ledger = book();
       // Assets 500000 (bank); the loan -1000000 counted against them;
       // net worth = 500000 - 1000000 = -500000.
-      expect(ledger.balanceService.assets, 500000);
+      expect(ledger.balanceService.netWorth(ledger.today).held, 500000);
       expect(ledger.balanceService.netWorthAt(day(2026, 10, 25)), -500000);
     });
     test('paying 12,000 into the loan moves money, not net worth', () {

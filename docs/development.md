@@ -72,9 +72,9 @@
 
 | 工作流程（檔案） | 什麼時候 | 做什麼 |
 | --- | --- | --- |
-| `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試、覆蓋率下限、規則檢查器、變異測試錨點；`flutter-host`：基線與已知缺陷、其他時區、`design`、`shell`、每個模組與 App 的檢查與計時關卡、狀態摘要（`status.dart`）、截圖；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
-| `Android APK`（`android.yml`） | PR 改到 App、套件或建置時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
-| `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`packages/`、`infrastructure/` 時；可手動 | 建網頁預覽 |
+| `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試、覆蓋率下限、規則檢查器、變異測試錨點；`flutter-host`：基線與已知缺陷、其他時區、`design`、`shell`、每個模組與 App 的檢查與計時關卡、狀態摘要（`status.dart`）、截圖；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
+| `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
+| `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | 建網頁預覽 |
 | `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
 | `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |
 | `Supply chain`（`supply-chain.yml`） | PR 改到任一 `pubspec.lock`、Gradle lockfile 或本檔時；每週一 03:17 UTC；可手動 | `osv`：OSV 掃描所有鎖住的相依的已知弱點與授權 |
@@ -82,7 +82,13 @@
 | `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、ADR 都在 `docs/README.md` 的表上 |
 | `Flutter tools`（`flutter-tools.yml`） | push 到 `tools/*` 分支（`-done` 除外） | 代為更新 lockfile 與排版，推到 `tools/<名稱>-done` |
 
-只改 `docs/` 或根目錄 Markdown 的 PR 只跑 `Docs`；套件裡的 README 在套件的路徑下，會一起觸發那個路徑的工作流程。分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
+依改到哪裡，PR 跑的工作流程：
+
+- 只改文件（`docs/` 或根目錄的 Markdown）：只跑 `Docs`。
+- 改到 `apps/`、`modules/`、`packages/` 或 `infrastructure/`（套件裡的 README 也算）：`V2 integration validation`、`Android APK` 與 `V2 web preview`，另加 `Docs`；改到 Android 端或帳本的儲存時也跑 `Emulator timings`。
+- 只改 `tooling/`：只跑 `V2 integration validation`（與 `Docs`）。
+
+這些觸發條件由 `tooling/architecture_checks/test/workflow_paths_test.dart` 檢查：它從磁碟上找出每個有 `pubspec.yaml` 或 Gradle 建置檔的頂層資料夾，確認都在驗證的 `paths` 裡，App 經由路徑相依用到的頂層資料夾也都在 Android 建置與網頁預覽的 `paths` 裡，新增的頂層資料夾不會被漏掉。分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
 
 ## 發版
 

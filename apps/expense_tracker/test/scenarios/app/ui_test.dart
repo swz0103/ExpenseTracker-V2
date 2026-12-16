@@ -55,11 +55,12 @@ void main() {
       expect(ledger.balanceService.balance('cash'), 11990);
       expect(ledger.balanceService.balance('bank'), 177641);
       expect(ledger.balanceService.balance('card'), -10829);
-      expect(ledger.balanceService.cardDebt, 10829);
+      final worth = ledger.balanceService.netWorth(ledger.today);
+      expect(worth.owedBy['card'], 10829);
       expect(ledger.holdings.marketValue, 786528);
       expect(ledger.holdings.marketValue - ledger.holdings.costBasis, 82598);
       expect(ledger.holdings.dayChange, 2717);
-      expect(ledger.balanceService.assets, 1276359);
+      expect(worth.held, 1276359);
       expect(ledger.holdings.dividends, 50970);
     });
 

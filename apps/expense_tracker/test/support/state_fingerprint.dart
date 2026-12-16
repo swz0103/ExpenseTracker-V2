@@ -11,6 +11,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.da
 import '../baseline/baseline_ledger.dart';
 import 'book_records.dart';
 import 'seeded_book.dart';
+import 'worth_today.dart';
 
 export '../baseline/baseline_ledger.dart';
 export 'book_records.dart';
@@ -145,8 +146,8 @@ Map<String, String> stats(Ledger l) {
     out['owed:${a.id}'] =
         '${r.owedBy(a.id).fold(0, (s, x) => s + x.$2)}/${r.owedBy(a.id).length}';
   }
-  out['assets'] = '${b.assets}';
-  out['cardDebt'] = '${b.cardDebt}';
+  out['assets'] = '${b.heldOn(l.today)}';
+  out['cardDebt'] = '${b.owedOnKind(l.today, AccountKind.card, l.accounts)}';
   for (final h in l.holdings.all) {
     out['hold:${h.code}'] =
         'shares ${h.shares} cost ${h.cost} realized ${h.realized} div ${h.dividends}';

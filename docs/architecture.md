@@ -238,7 +238,7 @@ flowchart LR
 | 上市收盤 | 證交所 `STOCK_DAY_ALL`，缺時 `STOCK_DAY` 月報 |
 | 上櫃收盤 | 櫃買中心每日收盤 |
 | 走勢圖 | 證交所、櫃買月報，上市股票較早的月份也查證交所年報（請求帶股票代號），讀過的月份以帳本金鑰封存在 `prices.sealed`（`PriceMonths`），金鑰不符（還原、重設金鑰後）就刪掉重抓 |
-| 匯率 | 臺灣銀行牌告 CSV，讀成 `FxRate`（整數比例）；行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位。牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`fixed_point_test`，ARC-03） |
+| 匯率 | 臺灣銀行牌告 CSV，讀成 `FxRate`（整數比例）；行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位；換算的算式只在 `packages/core/lib/fx/conversion.dart`（ARC-06），App 的 `MarketDataRepository` 只決定用哪一天的牌價。牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`fixed_point_test`，ARC-03） |
 
 不做盤中行情：正式來源要付費簽約。
 
