@@ -8,6 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Every record the data source keeps reads back as it was written.
 void main() {
+  test('R138-3: a budget kept without its warning share reads the stored '
+      'default, today the same as a new budget\'s', () {
+    expect(storedBudgetWarning, 80);
+    expect(storedBudgetWarning, Budget.defaultWarning);
+    final kept = budgetToJson(Budget('餐飲', 5000));
+    expect(kept.containsKey('warning'), isFalse);
+    expect(budgetFromJson({...kept}).warning, storedBudgetWarning);
+    expect(budgetToJson(Budget('餐飲', 5000, warning: 90))['warning'], 90);
+  });
+
   test('a deleted booking keeps the day it let go, and none when not', () {
     final entry = Entry(
       id: 'e',

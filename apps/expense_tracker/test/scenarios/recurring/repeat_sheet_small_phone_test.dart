@@ -28,7 +28,15 @@ void main() {
         height: height,
         scaler: big ? const AndroidTextScaler200() : null,
       );
-      await go(t, ['更多', '定期交易', '~管理', 'Netflix', '^每月 5 日', mode]);
+      // Scrolled to: with large text the rows above take most of a screen.
+      await go(t, [
+        '更多',
+        '定期交易',
+        '~管理',
+        'Netflix',
+        '^每月 5 日',
+        mode,
+      ], scroll: true);
       expect(t.takeException(), isNull);
 
       final done = t.getRect(find.text('完成').last);

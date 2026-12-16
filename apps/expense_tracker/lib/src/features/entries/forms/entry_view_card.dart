@@ -77,10 +77,9 @@ class EntryViewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     OneLine(kind, style: mutedSmall),
-                    Text(
+                    WholeText(
                       title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      lines: 2,
                       style: const TextStyle(
                         fontSize: TextSize.title,
                         fontWeight: FontWeight.w800,

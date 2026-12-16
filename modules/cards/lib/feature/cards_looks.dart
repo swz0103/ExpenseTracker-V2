@@ -6,7 +6,7 @@ import 'package:shell/book.dart';
 
 /// What the app draws and asks for on a card's page: a category's icon,
 /// an account's action tile, a row of an entry, the words of where a
-/// statement stands (the one look 我的帳戶 and the overview show too),
+/// statement stands (the one look 帳戶 and the overview show too),
 /// the day picker, how a refusal is told, and the account's form.
 final class CardsLooks {
   const CardsLooks({

@@ -11,6 +11,7 @@ import 'package:ledger_reports/feature/reports.dart' show reportOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// Review 45 3: the year's report after a save costs about what a
 /// month's does, on a book of 30,000 entries more than the demo book over
@@ -68,12 +69,19 @@ void main() {
     // Warmed once each, then the least of the runs.
     await after(ReportSpan.year);
     await after(ReportSpan.month);
-    final year = await leastOf(gateTries, () => after(ReportSpan.year));
-    final month = await leastOf(gateTries, () => after(ReportSpan.month));
-    if (bench) {
-      // ignore: avoid_print
-      print('year $year µs, month $month µs');
-    }
-    expect(year, lessThan(month * 4), reason: 'year $year µs, month $month µs');
+    await timingGate('year_report', () async {
+      final year = await leastOf(gateTries, () => after(ReportSpan.year));
+      final month = await leastOf(gateTries, () => after(ReportSpan.month));
+      if (bench) {
+        // ignore: avoid_print
+        print('year $year µs, month $month µs');
+      }
+      return Bounded({
+        'a year report ($year µs) of a month report ($month µs)': Bound.under(
+          year / month,
+          4,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

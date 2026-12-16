@@ -15,23 +15,21 @@ import 'lifecycle_services.dart';
 import 'load_failed_page.dart';
 import 'quarantine_notices.dart';
 import 'quiet_failures.dart';
+import 'recovery_hand_over.dart';
 import 'upgrade_held_page.dart';
-import '../features/backup/model/encrypted_backup_manager.dart';
 import '../features/backup/model/hand_over.dart';
-import '../features/backup/model/old_key_backups.dart';
 import '../features/backup/model/outbox.dart';
-import '../features/backup/ui/old_key_backups_offer.dart';
 import '../core/ledger/persistence/quarantine.dart';
 
 import 'package:design/design_system.dart';
 
 import '../core/diagnostics/error_log.dart';
 import '../core/messages/loading_messages.dart';
-import '../features/backup/ui/backup_section.dart' show restoreFromBackup;
+import '../features/backup/ui/restore_from_backup.dart';
 import '../core/ledger/ledger.dart';
 import '../features/recurring/ui/held_bookings.dart';
 import '../features/reminders/model/inbox_apply.dart';
-import '../features/backup/model/restore_sources.dart';
+import '../core/platform/restore_sources.dart';
 import '../features/lock/ui/lock_screen.dart';
 import '../features/lock/ui/views/new_password_view.dart';
 import '../core/messages/key_messages.dart';
@@ -48,8 +46,6 @@ import '../core/platform/quick_action.dart';
 import '../core/widgets/diagnostics_export.dart';
 import '../core/widgets/lock_cover.dart';
 
-import 'package:design/recovery_code.dart';
-
 import 'shell.dart';
 import 'platform.dart';
 import '../core/platform/screen_privacy.dart';
@@ -59,6 +55,7 @@ import 'saved_choices.dart';
 import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
 import '../core/time/app_clock.dart';
+import '../core/platform/uptime.dart';
 
 /// Follows [startup] through the one lock gate ([LockGate]): the lock
 /// screen until a ledger is open, then the app on that ledger. Every
@@ -202,6 +199,10 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
       navigatorKey: _navigator,
       frame: (context, child) => LockCover(
         covered: _gate.covered,
+        // A lock waits for a reset of the keys under way (review 141 LOW-4).
+        note: _gate.closing && startup.resettingKeys
+            ? KeyWords.resettingKeys
+            : null,
         child: child ?? const SizedBox.shrink(),
       ),
       home: ListenableBuilder(
@@ -295,6 +296,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
       if (mounted) await showUpdatePanel(context, update);
     },
     run: widget.run,
+    still: () => _writable,
   );
 
   /// Opening the book: load, inbox, health check, what is due.
@@ -425,9 +427,12 @@ class _OpenedLedgerState extends State<OpenedLedger>
 
   Future<void> _notice(String title, String text) => tell(context, title, text);
 
-  /// How the gate locks this opening: what is being written is kept
-  /// first.
-  late final Future<void> Function() _lock = _services.backupManager.lock;
+  /// How the gate locks this opening: the backups kept on leaving, then
+  /// what is being written, are kept first.
+  Future<void> _lock() async {
+    await _services.leaving;
+    await _services.backupManager.lock();
+  }
 
   @override
   void initState() {
@@ -439,20 +444,22 @@ class _OpenedLedgerState extends State<OpenedLedger>
     }).ignore();
     final code = widget.startup.takeRecoveryCode();
     final reset = widget.startup.takeKeysReset();
+    // A reset of the keys the ledger locked during, that failed: the
+    // screen that asked is gone, so it is said here (review 135 LOW-1).
+    final undone = widget.startup.takeResetUndone();
     _afterFrame(() {
-      if (code != null) {
-        unawaited(
-          reset
-              ? _afterReset(code)
-              : widget.startup.passwordless
-              ? showRecoveryCode(
-                  context,
-                  code,
-                  why: '帳本每天自動備份到 Google，換手機還原時要輸入它',
-                )
-              : showRecoveryCode(context, code),
-        );
-      }
+      if (undone) unawaited(_notice(KeyWords.reset, KeyWords.resetUndone));
+      if (code == null) return;
+      unawaited(
+        giveRecoveryCode(
+          context,
+          code: code,
+          reset: reset,
+          startup: widget.startup,
+          services: _services,
+          still: () => _writable,
+        ),
+      );
     });
   }
 
@@ -465,48 +472,16 @@ class _OpenedLedgerState extends State<OpenedLedger>
     super.dispose();
   }
 
-  /// After a reset of the keys: the backup waiting for the background job
-  /// goes (the app's own queue), then the new recovery code, then the
-  /// backups and kept databases still sealed with the old keys, offered
-  /// to be taken away (D15): on Drive, on the phone, in the folder chosen
-  /// for backups (those written before the reset) and the damaged or
-  /// old-format copies beside the ledger.
-  Future<void> _afterReset(String code) async {
-    final resetAt = widget.startup.keysResetAt;
-    await _services.emptyOutbox();
-    if (!mounted) return;
-    await showRecoveryCode(context, code, why: KeyWords.resetDone);
-    final drive = _services.drive;
-    final phone = _services.phone;
-    final backups = _services.backupManager;
-    final old = OldKeyBackups(
-      epoch: backups.backupEpoch,
-      localBackups: backups.keptBackups,
-      driveFiles: drive != null && drive.linked ? drive.backups : null,
-      trashOnDrive: drive?.trash,
-      folderBackups: phone != null && phone.on && resetAt != null
-          ? () => phone.writtenBefore(
-              resetAt,
-              epoch: backups.backupEpoch,
-              head: EncryptedBackupManager.head,
-            )
-          : null,
-      deleteInFolder: phone?.remove,
-      keptDatabases: backups.keptDatabases,
-      deleteDatabase: backups.deleteKeptDatabase,
-    );
-    if (mounted) await offerToRemoveOldKeyBackups(context, old);
-  }
-
   /// Whether this opening of the ledger is still the open one and not
-  /// being closed: only then is anything written to it.
+  /// being closed: only then is anything written to it. Nor while its
+  /// keys are reset: the book is being copied into the one that goes on,
+  /// which a booking now would miss, and its store refuses it (review
+  /// 147 MED-2); the new book books what fell due as it opens.
   bool get _writable =>
       mounted &&
       !widget.gate.closing &&
-      switch (widget.startup.state) {
-        Ready(:final vault) => identical(vault, widget.vault),
-        _ => false,
-      };
+      !widget.startup.resettingKeys &&
+      widget.startup.isOpen(widget.vault);
 
   /// Going away leaves the backups (AppLifecycle calls this once a leave).
   @override
@@ -515,10 +490,12 @@ class _OpenedLedgerState extends State<OpenedLedger>
   /// Back with the ledger still open (the gate decided first): once the
   /// book is open, and only while it stays open, applies what was
   /// confirmed on a notification, books what fell due meanwhile and looks
-  /// for prices and versions again.
+  /// for prices and versions again; the phone's uptime read first, as it
+  /// may have slept (the trash's days, review 134 #1).
   @override
   void returned() {
     _ledger.then((ledger) async {
+      await AppUptime.read();
       if (!_writable) return;
       ledger.checkDay();
       _watchMidnight(ledger);

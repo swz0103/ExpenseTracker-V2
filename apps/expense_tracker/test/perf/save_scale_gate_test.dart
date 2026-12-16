@@ -9,6 +9,8 @@ import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 
+import '../support/timing_gate.dart';
+
 /// Saving one entry costs the same however big the book is: validating it
 /// against the write rules, keeping it, the entries' indexes that a
 /// screen reads right after (a month's entries, an entry by id), which a
@@ -104,16 +106,18 @@ void main() {
     // Warm up the code paths first, so the small book is not charged for
     // compiling them.
     await saveOne(3600);
-    final small = await saveOne(3600);
-    final large = await saveOne(100000);
-    // A floor of 50 µs keeps timer noise on a tiny figure from deciding.
-    final ratio = large / max(small, 50);
-    expect(
-      ratio,
-      lessThanOrEqualTo(3),
-      reason:
-          'one save took $small µs on 3,600 entries and $large µs on '
-          '100,000: something scans the book on every save',
-    );
+    // Over it: something scans the book on every save.
+    await timingGate('save_scale', () async {
+      final small = await saveOne(3600);
+      final large = await saveOne(100000);
+      // A floor of 50 µs keeps timer noise on a tiny figure from deciding.
+      return Bounded({
+        'one save on 100,000 entries ($large µs) of one on 3,600 '
+            '($small µs)': Bound.atMost(
+          large / max(small, 50),
+          3,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

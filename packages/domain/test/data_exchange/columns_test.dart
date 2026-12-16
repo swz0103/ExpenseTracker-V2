@@ -33,6 +33,9 @@ void main() {
       '退款對象',
       '群組',
       '定期',
+      // COR-01: what tells two accounts of one name apart.
+      '帳戶編號',
+      '轉入帳戶編號',
     ]);
   });
 

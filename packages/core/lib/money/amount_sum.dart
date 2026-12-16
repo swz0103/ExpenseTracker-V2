@@ -3,6 +3,7 @@
 library;
 
 import 'amount_parser.dart';
+import 'rounded_divide.dart';
 
 /// An exact fraction: what a sum comes to before it is an amount.
 final class Fraction {
@@ -53,14 +54,8 @@ final class Fraction {
 
   /// Minor units of a currency with [scale] decimals, rounded half away
   /// from zero: 7/2 with 0 is 4, 1/3 with 2 is 33.
-  BigInt toMinor(int scale) {
-    final scaled = numerator.abs() * BigInt.from(10).pow(scale);
-    var units = scaled ~/ denominator;
-    if (scaled.remainder(denominator) * BigInt.two >= denominator) {
-      units += BigInt.one;
-    }
-    return numerator.isNegative ? -units : units;
-  }
+  BigInt toMinor(int scale) =>
+      roundedDivide(numerator * BigInt.from(10).pow(scale), denominator);
 
   @override
   bool operator ==(Object other) =>

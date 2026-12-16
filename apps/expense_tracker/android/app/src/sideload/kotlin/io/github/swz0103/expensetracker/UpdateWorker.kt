@@ -14,6 +14,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
@@ -49,24 +50,12 @@ class UpdateWorker(context: Context, params: WorkerParameters) : Worker(context,
         if (!on) return
         val current = currentBuild(context)
         if (current <= 1) return
-        val info = fetch(URL(INFO_URL))
+        val info = UpdateFeed.fetch(URL(INFO_URL)) { it.openConnection() as HttpURLConnection }
         val newest = UpdateFeed.build(info) ?: return
         val kept = context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
         if (!UpdateFeed.worthSaying(current, newest, kept.getInt(SAID, 0))) return
         notify(context, UpdateFeed.version(info))
         kept.edit().putInt(SAID, newest).apply()
-    }
-
-    private fun fetch(url: URL): String {
-        val connection = url.openConnection() as HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 15_000
-        connection.instanceFollowRedirects = true
-        return try {
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
     }
 
     private fun notify(context: Context, version: String?) {
@@ -134,6 +123,54 @@ internal object UpdateFeed {
     /** The version `update.json` names, as the app shows it (0.20.0);
      *  null when it names none. */
     fun version(text: String): String? = versionField.find(text)?.groupValues?.get(1)
+
+    /** The most of `update.json` read, as the app reads it (`maxUpdateInfoBytes`). */
+    const val MAX_INFO = 64 * 1024
+
+    /** The most redirects followed, as the app follows (`BoundedHttps.maxRedirects`). */
+    const val MAX_REDIRECTS = 5
+
+    /**
+     * Where GitHub may send `update.json` on: its own hosts over `https`,
+     * as the app allows (`AndroidUpdatePort._github`).
+     */
+    fun mayFollow(to: URL): Boolean {
+        val host = to.host.lowercase()
+        return to.protocol == "https" &&
+            (host == "github.com" || host.endsWith(".github.com") || host.endsWith(".githubusercontent.com"))
+    }
+
+    /**
+     * `update.json` at [url], opened with [open] (SEC-05): a redirect is
+     * followed only where [mayFollow] allows, at most [MAX_REDIRECTS], and
+     * at most [MAX_INFO] bytes are read; anything else throws, and the job
+     * looks again tomorrow.
+     */
+    fun fetch(url: URL, open: (URL) -> HttpURLConnection): String {
+        var at = url
+        repeat(MAX_REDIRECTS + 1) {
+            val connection = open(at)
+            try {
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 15_000
+                connection.instanceFollowRedirects = false
+                val status = connection.responseCode
+                if (status in REDIRECTS) {
+                    val to = URL(at, connection.getHeaderField("Location") ?: throw IOException("A redirect to nowhere."))
+                    if (!mayFollow(to)) throw IOException("A redirect was refused.")
+                    at = to
+                    return@repeat
+                }
+                if (status != 200) throw IOException("HTTP $status")
+                return connection.inputStream.use { CappedCopy.answer(it, MAX_INFO) }.toString(Charsets.UTF_8)
+            } finally {
+                connection.disconnect()
+            }
+        }
+        throw IOException("Too many redirects.")
+    }
+
+    private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 
     /** Said once per newer build: not again for one already said. */
     fun worthSaying(current: Long, newest: Int, said: Int): Boolean =

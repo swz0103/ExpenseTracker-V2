@@ -340,7 +340,7 @@ final class LoanProgress extends LoanStanding {
           group = day;
           interestLeft = roundedQuotient(
             BigInt.from(max(0, balance)) * yearly,
-            BigInt.from(120000),
+            monthlyRateDivisor,
             loanInterestRounding,
           ).toInt();
         }
@@ -389,7 +389,7 @@ final class LoanProgress extends LoanStanding {
     return loanSchedule(
       amount: owing == null ? null : owing + plus,
       rate: rate,
-      months: short ? max(term - paid, _longest) : term - paid,
+      months: short ? max(term - paid, longestKeptTerm) : term - paid,
       repay: repay,
       keep: short ? prepay!.keep : null,
     );
@@ -409,6 +409,25 @@ final class LoanProgress extends LoanStanding {
       last: periods.last.payment,
       interest: interest,
     );
+  }
+
+  /// The plan the loan's page shows (review 158, R158-8): [plan] once
+  /// there is a count ([counted]); before it, the loan as taken out,
+  /// [borrowed] over [months] at [rate] (review 53, 2). Null while a term
+  /// is missing.
+  LoanPlan? get shownPlan => counted
+      ? plan
+      : loanPlan(amount: borrowed, rate: rate, months: months, repay: repay);
+
+  /// The payment the page writes beside [shownPlan]: for 本金平均, whose
+  /// payment falls each month, the one a repayment made now pays
+  /// ([thisPeriod], review 103) once there is a count; else the plan's
+  /// first. Null with no [shownPlan].
+  int? get shownPayment {
+    final shown = shownPlan;
+    if (shown == null) return null;
+    if (repay != LoanRepay.principal || !counted) return shown.first;
+    return thisPeriod?.payment ?? shown.first;
   }
 
   /// This month's payment, split into interest and principal (D131); the
@@ -453,10 +472,6 @@ final class LoanProgress extends LoanStanding {
     return (kind: kind, on: day, keep: keep);
   }
 }
-
-/// The most months a shortened term runs: one whose payment kept no
-/// longer pays its interest would never end.
-const _longest = 600;
 
 /// [repayments] by day, on one day those that say a period first, else
 /// in the order given.

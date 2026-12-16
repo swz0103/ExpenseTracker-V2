@@ -6,6 +6,7 @@ import 'package:vault/ledger_vault.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 import '../core/ledger/persistence/sql_ledger_data_source.dart';
+import '../core/ledger/persistence/trash_clock_kept.dart';
 import '../core/platform/memory_keystore.dart';
 import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
@@ -38,6 +39,8 @@ Startup productionStartup(
       error,
       stack,
     ),
+    // Made again or sealed anew, the book keeps its trash clock.
+    bookMeta: trashClockKeys,
   ),
   device: device,
   check: SqlLedgerDataSource.check,

@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:shell/points.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 /// Every public class and extension type of the shell built by a call
 /// that is not const, so its constructor's lines run in this test

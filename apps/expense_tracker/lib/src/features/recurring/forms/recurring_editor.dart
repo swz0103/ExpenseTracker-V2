@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
-import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 
 import '../../../core/widgets/icons.dart';
@@ -231,29 +230,11 @@ class _RecurringEditorState extends State<_RecurringEditor> {
           _nameRow(category, color, editing: editing),
           const SizedBox(height: Space.s2),
           AmountTap(
-            label: '金額 ${_f.amount}',
+            label: Words.amount,
             onTap: _amount,
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${currencyLabel(_f.currency)} ',
-                    style: const TextStyle(
-                      fontSize: TextSize.heading,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  TextSpan(
-                    text: figuresIn(_f.amount, _f.currency),
-                    style: const TextStyle(
-                      fontSize: TextSize.hero,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            minor: _f.amount,
+            currency: _f.currency,
+            color: AppColors.ink,
           ),
           const SizedBox(height: Space.s2),
           IntrinsicHeight(
@@ -300,10 +281,8 @@ class _RecurringEditorState extends State<_RecurringEditor> {
             ),
             decoration: InputDecoration.collapsed(
               hintText: '點這裡取個名字',
-              hintStyle: TextStyle(
-                fontSize: TextSize.heading,
-                color: ink.withValues(alpha: 0.55),
-              ),
+              hintMaxLines: hintLines(context),
+              hintStyle: hintText.copyWith(fontSize: TextSize.heading),
             ),
           ),
         ),

@@ -4,12 +4,15 @@ import 'dart:math';
 
 import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
+import 'backup_names.dart' show BackupPlace;
 import 'backup_settings.dart';
 import 'backup_rules.dart';
+import 'phone_backup.dart' show BackupFacts, markOfFile;
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/platform/app_files.dart';
+import '../../../core/platform/one_at_a_time.dart';
 import '../../../core/platform/replaced_files.dart';
 
 /// Backups that reach the phone's folder and Google Drive without the app
@@ -30,19 +33,32 @@ final class Outbox {
     required this._write,
     required this._revision,
     required this._ledger,
+    required this._readable,
     this._schedule,
+    this._facts,
     DateTime Function()? clock,
-  }) : _clock = clock ?? AppClock.now;
+  }) : assert(_readable.isNotEmpty, 'no version handed over (R145-3)'),
+       _clock = clock ?? AppClock.now;
+
+  /// How the backup written tells the revision it holds: handed over as
+  /// that, a change kept while it was written is never taken for a copy
+  /// that does not read back (review 119). None: the revision asked
+  /// before it was written.
+  final BackupFacts? _facts;
 
   /// The ledger's directory.
   final Directory directory;
   final BackupSettings _preferences;
 
-  /// Writes an encrypted backup into the folder, with the receipt photos
-  /// unless told not to.
-  final Future<File> Function(Directory folder, {bool withPhotos}) _write;
+  /// Writes an encrypted backup into each folder asked, with the receipt
+  /// photos where asked, from one read of the book.
+  final WriteBackups _write;
   final int Function() _revision;
   final String _ledger;
+
+  /// The header versions of a backup the app reads, lowest first
+  /// (`BackupHeader.readable`): handed to the job with each backup.
+  final List<int> _readable;
 
   /// Starts the background job, or stops it with `on: false`.
   final Future<void> Function({required bool on})? _schedule;
@@ -85,18 +101,26 @@ final class Outbox {
   bool get wanted =>
       _preferences.phoneFolder != null || _preferences.driveLinked;
 
-  /// The [prepare] under way: asked for again meanwhile, it is the answer,
-  /// so two never write at once (ARC-05).
+  /// The [prepare] under way or waiting its turn: asked for again
+  /// meanwhile, it is the answer, so two never write at once (ARC-05).
   Future<bool>? _preparing;
+
+  /// [prepare] and [empty] take turns: [empty] never takes away a backup
+  /// [prepare] has just named in `ready.json` (review 143 LOW-5).
+  final _inTurn = TakeTurns();
 
   /// Writes the backup for the job to deliver when the ledger changed
   /// since the one waiting and a place to deliver to does not hold this
   /// revision yet; starts or stops the job. True when one was written.
-  /// Asked for while one is under way, it answers with that one.
-  Future<bool> prepare() =>
-      _preparing ??= _prepare().whenComplete(() => _preparing = null);
+  /// Asked for while one is under way, it answers with that one. [write]
+  /// writes them in place of the one it was made with: leaving the app,
+  /// the copy for Android's own backup is written with them, from the
+  /// same read of the book (review 144 R144-2).
+  Future<bool> prepare({WriteBackups? write}) =>
+      _preparing ??= _inTurn(() => _prepare(write ?? _write))
+          .whenComplete(() => _preparing = null);
 
-  Future<bool> _prepare() async {
+  Future<bool> _prepare(WriteBackups write) async {
     final on = wanted;
     await _schedule?.call(on: on);
     if (!on) return false;
@@ -121,23 +145,34 @@ final class Outbox {
     final phone = _preferences.phoneFolder != null;
     final drive = _preferences.driveLinked;
     final photos = _preferences.drivePhotos;
-    final file = await _write(_folder, withPhotos: phone || photos);
-    final driveFile = phone && drive && !photos
-        ? await _write(_folder, withPhotos: false)
-        : null;
+    // Both from one read of the book (review 144 R144-2).
+    final written = await write([
+      (folder: _folder, withPhotos: phone || photos),
+      if (phone && drive && !photos) (folder: _folder, withPhotos: false),
+    ]);
+    final file = written.first;
+    final driveFile = written.length > 1 ? written[1] : null;
     final at = _clock();
+    final mark = await markOfFile(_facts, file, step: ErrorSteps.outboxFile);
     await _save(_ready, {
       'v': _version,
       'file': file.uri.pathSegments.last,
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
-      'revision': revision,
+      'revision': mark?.revision ?? revision,
+      // The history of the book it holds (WP4-B3): the job marks it so on
+      // Drive, and keeps each lineage's newest there.
+      'lineage': ?mark?.lineage,
       'ledger': _ledger,
       'mark': BackupRules.markOf(_ledger),
       'at': at.toUtc().millisecondsSinceEpoch,
       // The job keeps no rule of its own; the file is named by the
       // phone's clock, as the app's own backups there are.
-      'plan': BackupRules.handover(BackupRules.markOf(_ledger), at),
+      'plan': BackupRules.handover(
+        BackupRules.markOf(_ledger),
+        at,
+        readable: _readable,
+      ),
     });
     // The one waiting before is replaced: only the newest is delivered.
     for (final old in _folder.listSync()) {
@@ -152,8 +187,11 @@ final class Outbox {
   }
 
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
-  /// ([BackupRules.handover]).
-  static const _version = 2;
+  /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
+  /// (COR-06) in place of a count; from 4 on, how many lineages keep
+  /// theirs, and the lineage of the backup waiting (WP4-B3); from 5 on,
+  /// the header versions the app reads (review 138 R138-2).
+  static const _version = 5;
 
   /// Writes [ready] again with this version's plan, taken for the time
   /// its backup was written.
@@ -166,19 +204,40 @@ final class Outbox {
     await _save(_ready, {
       ...ready,
       'v': _version,
-      'plan': BackupRules.handover(BackupRules.markOf(_ledger), at),
+      'plan': BackupRules.handover(
+        BackupRules.markOf(_ledger),
+        at,
+        readable: _readable,
+      ),
     });
   }
 
   /// Takes away the backup waiting for the job, and what says it is
   /// ready: after a reset of the keys it is sealed with the old ones. The
-  /// next [prepare] writes one with the new keys when one is wanted.
-  Future<void> empty() async {
+  /// next [prepare] writes one with the new keys when one is wanted. One
+  /// whose files [current] finds sealed with the keys of now stays, with
+  /// them: written since the reset, while its code was not yet seen
+  /// (review 141 LOW-5). In turn with [prepare].
+  Future<void> empty({Future<bool> Function(File file)? current}) =>
+      _inTurn(() => _empty(current));
+
+  Future<void> _empty(Future<bool> Function(File file)? current) async {
     final folder = _folder;
     if (!folder.existsSync()) return;
-    if (_ready.existsSync()) await _ready.delete();
+    final ready = _read(_ready);
+    final named = {
+      for (final key in const ['file', 'driveFile'])
+        if (ready?[key] case final String name) '${folder.path}/$name',
+    };
+    var keep = current != null && named.isNotEmpty;
+    for (final path in named) {
+      keep = keep && File(path).existsSync() && await current!(File(path));
+    }
+    if (!keep && _ready.existsSync()) await _ready.delete();
     for (final old in folder.listSync()) {
-      if (old is File && old.path.endsWith(BackupRules.suffix)) {
+      if (old is File &&
+          old.path.endsWith(BackupRules.suffix) &&
+          !(keep && named.contains(old.path))) {
         await old.delete();
       }
     }
@@ -218,6 +277,8 @@ final class Outbox {
         if (at is! int || message is! String || place == null) continue;
         if (at <= (_seen[key] ?? 0)) continue;
         _seen[key] = at;
+        // Exception to error data: DeliveryFailed keeps a code of the
+        // job's kind alone (`_code`), else `Unknown`.
         problems.add(DeliveryFailed(place, message));
       }
     }
@@ -244,8 +305,12 @@ final class Outbox {
     );
   }
 
-  static bool _newer(DateTime at, DateTime? than) =>
-      than == null || at.isAfter(than);
+  /// Whether a delivery noted at [at] is newer than the one noted
+  /// [than]. One noted after now was noted by a clock set wrong (COR-02):
+  /// taken, it would hold the next backups until that time, so the
+  /// app's own note stands and the next backup puts it right.
+  bool _newer(DateTime at, DateTime? than) =>
+      !at.isAfter(_clock()) && (than == null || at.isAfter(than));
 
   static Map<String, Object?>? _read(File file) {
     if (!file.existsSync()) return null;
@@ -273,6 +338,10 @@ final class Outbox {
     AppFiles.outboxUpload,
   };
 }
+
+/// Writes an encrypted backup into each of the places asked, from one
+/// read of the book: the files, in the same order.
+typedef WriteBackups = Future<List<File>> Function(List<BackupPlace> places);
 
 /// Where the background job delivers a backup, by the name it notes it
 /// under in `delivered.json`.
@@ -312,5 +381,7 @@ final class DeliveryFailed implements AppFault {
   String get step => '${ErrorSteps.backgroundBackup} ${place.label}';
 
   @override
+  // Exception to error data: the code is held to [_code], a type's name
+  // or the job's own words.
   String toString() => 'DeliveryFailed(${place.name} $code)';
 }

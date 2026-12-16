@@ -204,6 +204,28 @@ void main() {
     expect(String.fromCharCodes(header), isNot('SQLite format 3'));
   });
 
+  test('frozen for a copy, a store refuses writes of records and is read '
+      'as before; thawed, it takes them again (review 147 MED-2)', () async {
+    final store = open();
+    store.write((w) => w.put('entry', 'a', '{}'));
+    store.freeze();
+    expect(store.frozen, isTrue);
+    expect(
+      () => store.write((w) => w.put('entry', 'b', '{}')),
+      throwsStateError,
+    );
+    await expectLater(
+      store.writeApart([const RowChange.put('entry', 'c', '{}')]),
+      throwsStateError,
+    );
+    expect([for (final r in store.rows()) r.id], ['a']);
+    expect(store.revision, 1);
+    store.thaw();
+    store.write((w) => w.put('entry', 'b', '{}'));
+    expect([for (final r in store.rows()) r.id], ['a', 'b']);
+    store.close();
+  });
+
   test('the first write kept is told once (D102)', () async {
     var told = 0;
     final store = EncryptedDatabase.open(file, key, written: () => told++);
@@ -316,6 +338,29 @@ void main() {
     // Pages of two: e0 e1 | e2 e3 | e4 c (the trash left out), then none.
     expect(await store.workApart(_keptInTwos), 'e0 e1 e2 e3 e4 c; 6');
     store.close();
+  });
+
+  test('a page of records kept is read through the order kept, not the '
+      'shelf index and a sort per page (review 144 R144-1)', () {
+    open()
+      ..write((w) => w.put('entry', 'e', '{}'))
+      ..close();
+    final database = raw();
+    addTearDown(database.close);
+    for (final shelves in [1, 2]) {
+      final plan = [
+        for (final r in database.select(
+          'EXPLAIN QUERY PLAN ${keptPagedQuery(shelves)}',
+          [...List.filled(shelves, 'entry'), 0, keptPage],
+        ))
+          r['detail'] as String,
+      ];
+      // Each page a walk on from the last place read: no sort, and the
+      // shelf index (every row of the shelf per page) not used.
+      expect(plan, [
+        'SEARCH rows USING INTEGER PRIMARY KEY (rowid>?)',
+      ], reason: '$shelves shelves');
+    }
   });
 
   test('a worker reads shelves of few records whole by their shelf, in the '

@@ -56,6 +56,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  # The heap the open book keeps, read by test/perf/heap_gate_test.dart.
+  vm_service: 15.4.0
 
 hooks:
   user_defines:
@@ -68,6 +70,13 @@ flutter:
   # one published on GitHub Releases, and `play`, which cannot update
   # itself. Without --flavor the sideload one is built and run.
   default-flavor: sideload
+  # The licenses of what the APK carries beyond the Dart packages Flutter
+  # lists itself (lib/src/app/bundled_licenses.dart): shown under
+  # 設定 › 關於 › 開源授權.
+  assets:
+    - assets/licenses/
+    - fonts/OFL-NotoSansTC.txt
+    - fonts/OFL-Nunito.txt
   fonts:
     # Nunito for numbers and Latin text, Noto Sans TC (Adobe's Source
     # Han Sans, Traditional Chinese) for Chinese; both under the SIL

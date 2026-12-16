@@ -17,6 +17,7 @@ const List<Rule> allRules = [
   TextLiterals(),
   GroupDigitsByHand(),
   NoPart(),
+  FunctionLength(),
   CatchHandled(),
   ErrorRecords(),
   TestsExist(),

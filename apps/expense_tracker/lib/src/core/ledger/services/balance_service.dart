@@ -1,5 +1,3 @@
-import 'package:core/money/price.dart' show timesPrice;
-
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
 import '../card_cycle.dart';
@@ -12,6 +10,7 @@ import 'dated_worth.dart';
 import 'running_balance.dart';
 
 import 'package:core/foundation_values.dart' show BusinessDate, startOfWeek;
+import 'package:core/time/month_arithmetic.dart' show maxYear, minYear;
 import 'package:core/time/utc_days.dart';
 
 /// Balances and worth: each account's on any day, what is owned and owed
@@ -295,6 +294,15 @@ final class BalanceService {
   RunningBalance _runningOf(String id) {
     final own = _accounts.resolve(id);
     final version = _entries.versionOf(id);
+    if (_followed(id, own, version) case final kept?) return kept;
+    final running = _buildRunning(id, own);
+    _built[id] = (version, own, running);
+    return running;
+  }
+
+  /// [id]'s [RunningBalance] as last built, brought up to [version]; null
+  /// when it was never built, or is to be built again.
+  RunningBalance? _followed(String id, Account own, int version) {
     if (_built[id] case (final was, final from, final kept)
         when identical(from, own)) {
       if (was == version) return kept;
@@ -304,10 +312,52 @@ final class BalanceService {
         return kept;
       }
     }
-    final running = _buildRunning(id, own);
-    _built[id] = (version, own, running);
-    return running;
+    return null;
   }
+
+  /// Builds the [RunningBalance] of each of [accounts] not built yet,
+  /// ahead of a pass that reads them day by day (the journal's check),
+  /// [pause] offered as it goes: worked out cold in one piece, from the
+  /// index of entries by account (itself made in one piece), the account
+  /// of a book of 100,000 entries held the screen some 150 ms as the
+  /// check after opening began (PRF-02). Their entries are gathered in one
+  /// pass ([gatherByAccount]); one is kept only when its account and
+  /// entries did not change meanwhile, else the first read builds it.
+  Future<void> prepareRunning(
+    Iterable<String> accounts,
+    Future<void> Function() pause,
+  ) async {
+    final cold = <String, (Account, int)>{};
+    for (final id in accounts) {
+      final own = _accounts.resolve(id);
+      final version = _entries.versionOf(id);
+      if (_followed(id, own, version) == null) cold[id] = (own, version);
+    }
+    if (cold.isEmpty) return;
+    // Exception to as-of-today: every change is kept on its day.
+    final gathered = await gatherByAccount(_entries.all, {...cold.keys}, pause);
+    for (final MapEntry(key: id, value: (own, version)) in cold.entries) {
+      RunningBalance? built;
+      var n = 0;
+      for (final step in _building(id, own, gathered[id]!)) {
+        built = step;
+        if (++n % 64 == 0) await pause();
+      }
+      if (built != null &&
+          identical(_accounts.resolve(id), own) &&
+          _entries.versionOf(id) == version) {
+        _built[id] = (version, own, built);
+      }
+    }
+  }
+
+  /// The days [account]'s balance changes on, from [from] on (every one
+  /// when null), in order, a day once for each change on it: from its
+  /// [RunningBalance], so a pass from a day on reads those days alone.
+  Iterable<DateTime> changeDays(String account, {DateTime? from}) =>
+      _runningOf(account)
+          .changesIn(from ?? DateTime.utc(minYear), DateTime.utc(maxYear))
+          .map((change) => change.$1);
 
   /// Brings [running], [id]'s as it stood, up to date with [changes], as
   /// [_buildRunning] would build it from the entries now: each entry's
@@ -356,81 +406,51 @@ final class BalanceService {
     return true;
   }
 
-  RunningBalance _buildRunning(String id, Account own) {
-    final days = <int>[];
-    final changes = <int>[];
-    // Instalments, each billed when its statement closes: few, and out of
-    // the entries' order, so sorted apart and merged in.
-    final steps = <(int, int)>[];
-    // Exception to as-of-today: every change is kept on its day; a balance
-    // counts those that count on its own ([RunningBalance.until]).
-    for (final e in _entries.ofAccount(id)) {
-      final from = e.account == id;
-      final into = e.type == EntryType.transfer && e.to == id;
-      if (!from && !into) continue;
-      if (e.type == EntryType.expense && e.installments > 1) {
-        if (from) {
-          for (final (day, share) in own.billingSteps(e)) {
-            steps.add((day.microsecondsSinceEpoch, -share));
-          }
-        }
-        continue;
-      }
-      // A refund cancelling instalments: what it cancels is billed on
-      // the days the rule says, apart from the refund itself.
-      final cancelled = from ? _cancelled(own, e) : const <(DateTime, int)>[];
-      if (cancelled.isNotEmpty) {
-        steps.add((e.date.microsecondsSinceEpoch, e.amount));
-        for (final (day, billed) in cancelled) {
-          steps.add((day.microsecondsSinceEpoch, -billed));
-        }
-        continue;
-      }
-      // Anything but an instalment purchase has its full effect at once.
-      days.add(e.date.microsecondsSinceEpoch);
-      changes.add(_effectOn(own, e, id, e.date));
-    }
-    steps.sort((a, b) => a.$1.compareTo(b.$1));
-    final running = RunningBalance();
-    var total = 0;
-    var i = 0;
-    var k = 0;
-    while (i < days.length || k < steps.length) {
-      final int day;
-      if (k == steps.length || (i < days.length && days[i] <= steps[k].$1)) {
-        day = days[i];
-        total += changes[i++];
-      } else {
-        day = steps[k].$1;
-        total += steps[k++].$2;
-      }
-      running.days.add(day);
-      running.totals.add(total);
-    }
-    return running;
-  }
+  RunningBalance _buildRunning(String id, Account own) =>
+      // Exception to as-of-today: every change is kept on its day; a
+      // balance counts those that count on its own ([RunningBalance.until]).
+      _building(id, own, _entries.ofAccount(id)).last!;
+
+  /// [buildRunning] of [id]'s [entries], each entry's effect as this
+  /// service works it out.
+  Iterable<RunningBalance?> _building(
+    String id,
+    Account own,
+    List<Entry> entries,
+  ) => buildRunning(
+    id,
+    own,
+    entries,
+    effect: (e) => _effectOn(own, e, id, e.date),
+    cancelled: (e) => _cancelled(own, e),
+  );
 
   /// The balance of [a] in whole NT$, held at the bank's buying rate and
-  /// owed at its selling rate (D59); 0 for a foreign account without a
-  /// rate, which [unrated] lists. [until] a day, at that day's rates
+  /// owed at its selling rate (D59), at the rates of [until], or of today
   /// (D58: that day's board, else the nearest earlier day's, else
-  /// today's).
-  int worthOf(Account a, {DateTime? until}) {
-    final held = balance(a.id, until: until);
-    return (until == null
-            ? _market.valueAtHome(held, a.currency)
-            : _market.valueAtHomeOn(held, a.currency, until)) ??
-        0;
+  /// today's, else the latest kept); 0 for a foreign account without a
+  /// rate, which [unrated] lists. Today's is what [netWorth] counts the
+  /// account at today: one valuation, not a second one at the rates map
+  /// alone, which counted 0 for a currency whose rate only the dated
+  /// table still kept (ARC-06).
+  int worthOf(Account a, {DateTime? until}) =>
+      ratedWorthOf(a, until: until) ?? 0;
+
+  /// [worthOf], null without a rate for [a]'s balance: what a foreign
+  /// account's card shows as 約 NT\$ (ARC-06).
+  int? ratedWorthOf(Account a, {DateTime? until}) {
+    final day = until ?? _today();
+    return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);
   }
 
-  /// Counted foreign accounts left out of the totals for want of a rate;
-  /// not an archived one holding nothing, which leaves nothing out
-  /// (review 51 5).
+  /// Counted foreign accounts left out of the totals for want of a rate:
+  /// those today's [netWorth] finds no rate for; not an archived one
+  /// holding nothing, which leaves nothing out (review 51 5).
   List<Account> get unrated => [
     for (final a in _accounts.all)
       if (a.foreign &&
           a.inNetWorth &&
-          _market.rateOf(a.currency) == null &&
+          ratedWorthOf(a) == null &&
           !(a.archived && balance(a.id) == 0))
         a,
   ];
@@ -442,22 +462,23 @@ final class BalanceService {
   /// kind: a card or a loan paid past what it owed is money held, a bank
   /// account overdrawn is owed, and a foreign one counts at that day's
   /// rates (D58). The shares then held, those of a stock sold since
-  /// included (D105), count at that day's close in that day's shares,
-  /// else at the nearest earlier day's (D58, `datedWorth`); at today's
-  /// price in today's shares when that is the latest close, or none so
-  /// early is kept (D109).
+  /// included (D105), count by the one valuation of shares on a day
+  /// ([sharesWorth]): at that day's close in that day's shares, else at
+  /// the nearest earlier day's (D58); at today's price in today's shares
+  /// when that is the latest close, or none so early is kept (D109).
+  /// What is held and owed today, by kind, is read from it too
+  /// (`netWorth(today).held`, `owedBy`): no other sum of them is kept
+  /// (ARC-06).
   NetWorth netWorth(DateTime day) {
     var invested = 0;
     for (final h in _holdings.every) {
-      invested +=
-          datedWorth(
-            holdings: _holdings,
-            market: _market,
-            code: h.code,
-            day: day,
-            counted: _holdings.sharesCountedOn(h.code, day),
-          ) ??
-          timesPrice(_holdings.sharesOn(h.code, day), h.price);
+      invested += sharesWorth(
+        holdings: _holdings,
+        market: _market,
+        held: h,
+        day: day,
+        counted: _holdings.sharesCountedOn(h.code, day),
+      );
     }
     var saved = 0;
     var lent = 0;
@@ -490,30 +511,6 @@ final class BalanceService {
 
   /// [netWorth] at the end of [day], as one sum.
   int netWorthAt(DateTime day) => netWorth(day).net;
-
-  /// What every counted account holds today, plus investments: the
-  /// held side of [netWorth].
-  int get assets => netWorth(_today()).held;
-
-  /// What is owed on cards today, as a positive amount: the cards' part
-  /// of what [netWorth] counts owed.
-  int get cardDebt => _owed(AccountKind.card);
-
-  /// What is owed on loans today, as a positive amount: the loans' part
-  /// of what [netWorth] counts owed.
-  int get loanDebt => _owed(AccountKind.loan);
-
-  /// What [netWorth] counts owed today on the accounts of [kind]: the
-  /// one side rule (review 51 5).
-  int _owed(AccountKind kind) {
-    var total = 0;
-    for (final MapEntry(key: id, value: owed) in netWorth(
-      _today(),
-    ).owedBy.entries) {
-      if (_accounts.byId(id)?.kind == kind) total += owed;
-    }
-    return total;
-  }
 
   /// The change of [account] in each of the [weeks] calendar weeks
   /// ending with this one, oldest first, with the Sunday each starts on.

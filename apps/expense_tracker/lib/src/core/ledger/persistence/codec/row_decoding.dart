@@ -33,6 +33,29 @@ DecodedRows decodeBodies(List<String> bodies) {
   return decoded;
 }
 
+/// How many bodies [decodeChecked] decoded on this isolate since the last
+/// [reset], counted while asserts run: a restore's gate holds the
+/// caller's isolate to none, and each record to one (review 155 R155-1).
+abstract final class CheckDecodes {
+  static var _count = 0;
+
+  static int get count => _count;
+
+  static void reset() => _count = 0;
+}
+
+/// [body] as JSON, null for one that is not JSON: what the check of a
+/// record a backup holds weighs (`SqlLedgerDataSource.check`), each body
+/// decoded once, counted ([CheckDecodes]).
+Object? decodeChecked(String body) {
+  assert(() {
+    CheckDecodes._count++;
+    return true;
+  }());
+  // Not thrown here: the check tells why the row cannot be read.
+  return decodeBodies([body]).values.single;
+}
+
 /// The record [body] holds, when this version can read it as one: null
 /// for a body that is not a JSON object, or that a later version wrote.
 Map<String, Object?>? readableRecord(String body) {

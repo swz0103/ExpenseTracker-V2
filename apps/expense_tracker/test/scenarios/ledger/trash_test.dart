@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -29,7 +30,9 @@ void main() {
 
   test('D77: the day turning with the app open takes out what the trash '
       'no longer keeps, with its photo', () {
-    var now = DateTime.utc(2026, 10, 1);
+    // Opened the day the later one was deleted: none deleted after today
+    // (one would count as deleted today, review 119).
+    var now = DateTime.utc(2026, 10, 2);
     Entry spend(String id) => Entry(
       id: id,
       date: DateTime.utc(2026, 9, 30),
@@ -37,9 +40,12 @@ void main() {
       amount: 100,
       account: 'bank',
     );
+    // The trash's count begins on Oct 2; the old one deleted a day before.
+    final count = TrashClock.byDay(() => now);
     final ledger = Ledger(
       today: now,
       clock: () => now,
+      trashClock: count,
       accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
       categories: const [],
       entries: const [],
@@ -47,17 +53,27 @@ void main() {
       budgets: const [],
       recurring: const [],
       trash: [
-        Trashed(spend('old'), DateTime.utc(2026, 10, 1)),
-        Trashed(spend('new'), DateTime.utc(2026, 10, 2)),
+        Trashed(
+          spend('old'),
+          DateTime.utc(2026, 10, 1),
+          since: (clock: count.id, at: const Duration(days: -1)),
+        ),
+        Trashed(
+          spend('new'),
+          DateTime.utc(2026, 10, 2),
+          since: (clock: count.id, at: Duration.zero),
+        ),
       ],
       receipts: const {'old': 'old.jpg'},
     );
-    // 30 days after Oct 1 is Oct 31: both still kept.
-    now = DateTime.utc(2026, 10, 31);
-    ledger.checkDay();
+    // Till Oct 30 both still kept, the app returned to each day.
+    for (var day = 3; day <= 30; day++) {
+      now = DateTime.utc(2026, 10, day);
+      ledger.checkDay();
+    }
     expect(ledger.trash.all, hasLength(2));
-    // Nov 1: 31 days after Oct 1.
-    now = DateTime.utc(2026, 11, 1);
+    // Oct 31: 30 days after Oct 1.
+    now = DateTime.utc(2026, 10, 31);
     ledger.checkDay();
     expect([for (final t in ledger.trash.all) t.entry.id], ['new']);
     expect(ledger.receipts.of('old'), isNull);

@@ -27,7 +27,7 @@ import '../../../core/diagnostics/error_log.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/shape.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import '../../../core/diagnostics/error_steps.dart';
 import 'reminders_phone.dart';
@@ -264,14 +264,18 @@ class _RemindersSectionState extends State<RemindersSection>
                   ReminderMessages.nothingDueWithin(ReminderTiming.horizonDays),
                   style: mutedSmall,
                 )
-              : CardGrid([
-                  for (final r in coming)
-                    ReminderChip(
-                      color: SettingsColors.reminders,
-                      top: formatMd(r.day),
-                      bottom: r.title,
-                    ),
-                ], gap: 10),
+              : CardGrid(
+                  [
+                    for (final r in coming)
+                      ReminderChip(
+                        color: SettingsColors.reminders,
+                        top: formatMd(r.day),
+                        bottom: r.title,
+                      ),
+                  ],
+                  gap: 10,
+                  fit: ReminderChip.fitOf([for (final r in coming) r.title]),
+                ),
         );
       },
     );
@@ -289,7 +293,16 @@ class _RemindersSectionState extends State<RemindersSection>
       value: () => _shownOn(preferences.budgetAlerts),
       onChanged: (on) => _notify(notifier, budget: on),
       body: (context) {
-        final budgets = _ledger.budgets.all.where((b) => b.limit > 0).toList();
+        // Those that allow something this month, as the alerts read them
+        // (review 158, R158-7).
+        final today = _ledger.today;
+        final budgets = [
+          for (final line in _ledger.budgetSpending.budgetService.lines(
+            today.year,
+            today.month,
+          ))
+            line.budget,
+        ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -500,7 +513,6 @@ ReminderBook _reminderBookOf(Ledger ledger) => ReminderBook(
   accounts: ledger.accounts,
   statementService: ledger.statementService,
   entries: ledger.entries,
-  budgets: ledger.budgets,
   budgetService: ledger.budgetSpending.budgetService,
   categories: ledger.categories,
   amountsHidden: () => ledger.amounts.hidden,

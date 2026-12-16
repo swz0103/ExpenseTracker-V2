@@ -336,7 +336,7 @@ final class EntryCommands {
       return null;
     }
     _recurring.replaceExisting(skipping);
-    final trashed = _book.trashed(removed, _context.today, letGo[removed.id]);
+    final trashed = _book.trashed(removed, _context.stampTrash(), letGo[id]);
     _trash.put(trashed);
     _context.keep(
       WriteBatch(
@@ -368,9 +368,9 @@ final class EntryCommands {
       return const [];
     }
     _recurring.replaceExisting(skipping);
+    final since = _context.stampTrash();
     final trashed = [
-      for (final (_, e) in removed)
-        _book.trashed(e, _context.today, letGo[e.id], found),
+      for (final (_, e) in removed) _book.trashed(e, since, letGo[e.id], found),
     ];
     _trash.putAll(trashed);
     _context.keep(

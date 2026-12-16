@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:expense_tracker/src/app/settings_search.dart';
 import 'package:design/findable.dart';
 import 'package:expense_tracker/src/core/messages/flow_messages.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

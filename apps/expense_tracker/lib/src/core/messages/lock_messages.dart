@@ -1,4 +1,4 @@
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import 'key_messages.dart' show KeyWords;
 import '../platform/preference_choices.dart' show AutoLock;
@@ -18,6 +18,9 @@ abstract final class LockWords {
 
   /// A file chosen to restore whose header cannot be read as a backup's.
   static const notABackup = '這個檔案不是記帳本的備份';
+
+  /// Over the unlock screen's dots (UX-11).
+  static const typePassword = '輸入帳本密碼';
 
   /// Above the backups on Google Drive, to restore one.
   static const pickDriveBackup = '要還原哪一份備份';
@@ -54,7 +57,7 @@ abstract final class LockWords {
   static const fingerprintFailed = '生物辨識解鎖失敗，請改用密碼';
   static const fingerprintNotYet = '先用密碼打開一次，之後就能用生物辨識解鎖';
   static const fingerprintStopped = '生物辨識解鎖已取消，可以改用密碼';
-  static const fingerprintHeading = '生物辨識解鎖';
+  static const fingerprintHeading = fingerprint;
 
   /// The diagnostics heading of a restore given up that could not reopen
   /// the ledger by itself.

@@ -4,7 +4,6 @@ import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 
 import '../model/drive_backup.dart';
-import '../model/restore_sources.dart' show driveNote;
 import '../model/drive_sync.dart';
 import '../model/backup_manager.dart';
 import '../model/phone_backup.dart';
@@ -16,8 +15,6 @@ import 'package:design/design_system.dart';
 
 import '../model/backup_settings.dart';
 import '../../../core/messages/problem_messages.dart';
-
-import 'package:design/recovery_code.dart';
 
 import '../../../core/messages/backup_messages.dart';
 
@@ -31,34 +28,13 @@ import 'package:design/spacing.dart';
 
 import '../../../core/time/app_clock.dart';
 
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:design/words/words.dart';
 
 import 'backup_section_manual.dart';
+import 'restore_from_backup.dart';
 import 'backup_section_card_row.dart';
-
-/// Keeps a backup of this ledger, then opens the lock screen on choosing
-/// the backup to restore, from a file or Google Drive.
-Future<void> restoreFromBackup(
-  BuildContext context,
-  BackupManager backupManager,
-) async {
-  final ok = await confirm(
-    context,
-    BackupWords.restoreAsk,
-    BackupWords.restoreChoose,
-    body: BackupWords.restoreAskBody,
-  );
-  if (!ok) return;
-  try {
-    await backupManager.restoreAnother();
-  } on Object catch (error, stack) {
-    ErrorLog.instance.record(Words.restore, error, stack);
-    if (context.mounted) {
-      showNote(context, problemNote(BackupWords.restoreNotStarted, error));
-    }
-  }
-}
+import '../../../core/widgets/new_recovery_code.dart';
 
 /// 備份與還原: the main card says only when the ledger was last backed up
 /// (gold when neither the Drive nor a folder is on); then two tinted
@@ -114,18 +90,36 @@ class _BackupSectionState extends State<BackupSection> {
     widget.phone?.check().ignore();
   }
 
+  /// A save outside the app, or a link to Drive, under way: either may
+  /// make a new recovery code, so a second tap meanwhile does nothing,
+  /// and two codes are never made, the one shown on top already replaced
+  /// (review 147 LOW-1).
+  var _handing = false;
+
+  /// Runs [work] unless a save or a link is under way ([_handing]).
+  Future<void> _once(Future<void> Function() work) async {
+    if (_handing) return;
+    _handing = true;
+    try {
+      await work();
+    } finally {
+      _handing = false;
+    }
+  }
+
   /// Saves a backup outside the app. Without a password, only a recovery
   /// code opens it on another phone, so a new one is made and shown.
-  Future<void> _export(BackupManager backupManager) async {
+  Future<void> _export(BackupManager backupManager) => _once(() async {
     try {
       final code = await _codeFor(backupManager);
       final saved = await backupManager.exportBackup();
       if (!mounted) return;
       if (code != null) {
         // The code changed even if the save was cancelled: show it anyway.
-        await showRecoveryCode(
+        await showNewRecoveryCode(
           context,
           code,
+          seen: backupManager.recoverySeen,
           why: saved ? BackupWords.codeForExport : BackupWords.codeReplaced,
         );
       } else if (saved) {
@@ -144,7 +138,7 @@ class _BackupSectionState extends State<BackupSection> {
         showNote(context, problemNote(BackupWords.exportFailed, error));
       }
     }
-  }
+  });
 
   /// A ledger without a password restores with its recovery code: one is
   /// made the first time a backup leaves the phone, and shown.
@@ -154,27 +148,33 @@ class _BackupSectionState extends State<BackupSection> {
       : await backupManager.newRecoveryCode();
 
   /// Signs in with Google and sends the first backup of the ledger.
-  Future<void> _linkDrive(BackupManager backupManager, DriveSync drive) async {
-    String? code;
-    String note;
-    try {
-      code = await _codeFor(backupManager);
-      note = await drive.link()
-          ? BackupWords.driveLinked
-          : BackupWords.driveNotLinked;
-    } on DriveException catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
-      note = driveNote(error);
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.backup, error, stack);
-      note = problemNote(BackupWords.backupFailed, error);
-    }
-    // The code changed even when the backup did not go up: shown anyway.
-    if (code != null && mounted) {
-      await showRecoveryCode(context, code, why: BackupWords.codeForDrive);
-    }
-    if (mounted) showNote(context, note);
-  }
+  Future<void> _linkDrive(BackupManager backupManager, DriveSync drive) =>
+      _once(() async {
+        String? code;
+        String note;
+        try {
+          code = await _codeFor(backupManager);
+          note = await drive.link()
+              ? BackupWords.driveLinked
+              : BackupWords.driveNotLinked;
+        } on DriveException catch (error, stack) {
+          ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
+          note = driveNote(error);
+        } on Object catch (error, stack) {
+          ErrorLog.instance.record(ErrorSteps.backup, error, stack);
+          note = problemNote(BackupWords.backupFailed, error);
+        }
+        // The code changed even when the backup did not go up: shown anyway.
+        if (code != null && mounted) {
+          await showNewRecoveryCode(
+            context,
+            code,
+            seen: backupManager.recoverySeen,
+            why: BackupWords.codeForDrive,
+          );
+        }
+        if (mounted) showNote(context, note);
+      });
 
   /// Adds the receipt photos to the backups on Drive, sending one with
   /// them now, or leaves them out from the next.
@@ -349,6 +349,7 @@ class _BackupSectionState extends State<BackupSection> {
                 ),
               ],
             ),
+            OwnBackupsNote(widget.backupManager),
           ],
         );
       },

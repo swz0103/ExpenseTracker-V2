@@ -23,15 +23,42 @@ object CappedCopy {
     }
 
     /** Copies [input] to [output]; throws [FileTooLarge] once past [maxBytes]. */
-    fun copy(input: InputStream, output: OutputStream, maxBytes: Long): Long {
-        val buffer = ByteArray(64 * 1024)
+    fun copy(input: InputStream, output: OutputStream, maxBytes: Long): Long =
+        capped(input, output, maxBytes) { FileTooLarge(maxBytes) }
+
+    /** How much [capped] reads at a time. */
+    const val PIECE = 64 * 1024
+
+    /**
+     * The one capped read of the app's native side (review 155, R155-8):
+     * [input] to [output] a piece ([PIECE]) at a time, counted in bytes,
+     * as the app counts its own caps; what [tooLarge] makes is thrown,
+     * before writing it, once a piece would take it past [maxBytes].
+     * Returns the bytes copied.
+     */
+    fun capped(input: InputStream, output: OutputStream, maxBytes: Long, tooLarge: () -> Exception): Long {
+        val buffer = ByteArray(PIECE)
         var total = 0L
         while (true) {
             val read = input.read(buffer)
             if (read < 0) return total
+            if (total + read > maxBytes) throw tooLarge()
             total += read
-            if (total > maxBytes) throw FileTooLarge(maxBytes)
             output.write(buffer, 0, read)
         }
     }
+
+    /**
+     * All of a server's answer [input], or [AnswerTooLarge] once it is past
+     * [maxBytes] (SEC-05): read a piece at a time, so an error page or a
+     * proxy's answer of any size is never held whole by a background job.
+     */
+    fun answer(input: InputStream, maxBytes: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        capped(input, out, maxBytes.toLong()) { AnswerTooLarge(maxBytes) }
+        return out.toByteArray()
+    }
 }
+
+/** A server answered with more than a background job reads ([CappedCopy.answer]). */
+class AnswerTooLarge(val maxBytes: Int) : java.io.IOException("The answer is over $maxBytes bytes.")

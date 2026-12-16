@@ -62,10 +62,13 @@ final class BookReader {
   }
 
   /// The postings on [account] in book order.
-  List<Posting> postings(AccountId account) => _store.postingsOf(account);
+  List<Posting> postings(AccountId account, {Day? from}) =>
+      _store.postingsOf(account, from: from);
 
-  /// What the postings on [account] add up to on each day, in day order.
-  List<(Day, int)> daySums(AccountId account) => _store.daySums(account);
+  /// What the postings on [account] add up to on each day, in day order;
+  /// from [from] to [until], each counted, when given.
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until}) =>
+      _store.daySums(account, from: from, until: until);
 
   /// Every posting of [intent]: its other legs tell where money came
   /// from or went.

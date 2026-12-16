@@ -3,6 +3,8 @@
 /// in its design system, on top of these.
 library;
 
+import 'power_of_ten.dart';
+
 /// `1234567` → `1,234,567`; negatives keep a plain `-`: `-1,200`.
 String groupDigits(int value) {
   final grouped = _group(value.abs().toString());
@@ -58,7 +60,7 @@ int roundHalfAwayFromZero(double value, int decimals) {
   // Exponent forms (1e-7, 1.5e+21) are rare for amounts; work them out
   // through the double itself.
   if (written.contains('e')) {
-    final scaled = (value.abs() * _pow10(decimals)).round();
+    final scaled = (value.abs() * powerOfTen(decimals)).round();
     return value < 0 ? -scaled : scaled;
   }
   final parts = written.split('.');
@@ -81,12 +83,4 @@ String _group(String digits) {
     grouped.write(digits[i]);
   }
   return grouped.toString();
-}
-
-int _pow10(int exponent) {
-  var result = 1;
-  for (var i = 0; i < exponent; i++) {
-    result *= 10;
-  }
-  return result;
 }

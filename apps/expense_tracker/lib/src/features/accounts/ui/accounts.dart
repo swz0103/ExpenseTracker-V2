@@ -26,7 +26,7 @@ import '../model/stale_rates.dart';
 import 'sort_accounts.dart';
 import 'wallet.dart';
 
-/// The kinds 我的帳戶 holds, in the order 依類型重新排 puts them. Money
+/// The kinds 帳戶 holds, in the order 依類型重新排 puts them. Money
 /// paid for someone and loans have a page of their own.
 const walletKinds = [
   AccountKind.bank,
@@ -35,7 +35,7 @@ const walletKinds = [
   AccountKind.card,
 ];
 
-/// The open accounts of [walletKinds]: those placed on 我的帳戶 in their
+/// The open accounts of [walletKinds]: those placed on 帳戶 in their
 /// places, then the others by kind.
 List<Account> walletAccounts(Ledger ledger) {
   final open = [
@@ -54,7 +54,7 @@ List<Account> walletAccounts(Ledger ledger) {
   });
 }
 
-/// 我的帳戶: the net worth and what it is made of, then every account as
+/// 帳戶: the net worth and what it is made of, then every account as
 /// a card in one stack, one in front. A tap on a card behind slides it to
 /// the front, and held and moved up or down the cards turn through the
 /// front; a tap on the front card opens its account. 排序 sets the order.
@@ -98,8 +98,9 @@ class _AccountsPageState extends State<AccountsPage> {
         final index = at < 0 ? accounts.length - 1 : at;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
+          // Named as its tab is (UX-08).
           header: PageHeader(
-            '我的帳戶',
+            Words.account,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

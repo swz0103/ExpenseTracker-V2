@@ -5,7 +5,7 @@ import 'package:core/fx/dated_figures.dart'
 import 'package:expense_tracker/src/core/messages/amount_messages.dart'
     show boardTooOldWords;
 import 'package:ledger_import_export/model/words.dart'
-    show importEstimatedWords;
+    show importEstimatedWords, importUncodedWords;
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/ledger_import_reads.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
@@ -73,13 +73,17 @@ void main() {
       (made['日圓信用卡']!.currency, made['日圓信用卡']!.kind),
       ('JPY', AccountKind.bank),
     );
-    // 12.50 dollars is 1250 cents; 30 euros 3000; a line naming no
-    // currency reads in the account's own, 7.25 dollars 725 cents.
+    // 12.50 dollars is 1250 cents; 30 euros 3000. Of a file writing
+    // codes, an amount of none is in NT\$ (IMP-02): never read as 7.25
+    // dollars, but said why (review 123, R123-3).
     expect(
       [for (final e in result.entries) (e.amount, e.received)],
-      [(1250, null), (300, null), (1000, 3000), (725, null)],
+      [(1250, null), (300, null), (1000, 3000)],
     );
-    expect(result.problems, ['第 5 行：帳戶「美元戶」是美元，這一行的金額是日圓']);
+    expect(result.problems, [
+      '第 5 行：帳戶「美元戶」是美元，這一行的金額是日圓',
+      '第 6 行：${importUncodedWords('美金帳戶', kept: 'USD')}',
+    ]);
   });
 
   test('review 53 4: the preview\'s total adds income and takes away '

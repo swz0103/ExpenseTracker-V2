@@ -68,6 +68,20 @@ void main() {
       );
     });
 
+    test("SQLite's error keeps its code, never its words: those can be "
+        "another thread's on a shared connection (review 153 R153-6)", () {
+      expect(
+        ErrorLog.describe(
+          SqliteException(
+            extendedResultCode: 262,
+            message: 'abort due to ROLLBACK\x00ed',
+            explanation: 'another row available',
+          ),
+        ),
+        'SqliteException (sqlite 262)',
+      );
+    });
+
     test("Drive's refusal keeps its status and reason code, never its "
         'sentence', () {
       // The body Drive sends with a 403.

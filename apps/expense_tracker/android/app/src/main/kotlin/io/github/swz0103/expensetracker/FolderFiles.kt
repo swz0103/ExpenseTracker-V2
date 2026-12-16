@@ -3,7 +3,9 @@ package io.github.swz0103.expensetracker
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 
 /**
@@ -51,8 +53,10 @@ internal object FolderFiles {
     }
 
     /**
-     * Copies [file] into [tree] as [name]; a copy [stopped] on the way
-     * ends with [BackgroundWork.Stopped], and the half copy is taken away.
+     * Copies [file] into [tree] as [name] and waits until it is on the
+     * disk where the folder lets it (PRF-07); the new file's id. A copy
+     * [stopped] on the way ends with [BackgroundWork.Stopped], and the
+     * half copy is taken away.
      */
     fun write(
         resolver: ContentResolver,
@@ -60,7 +64,7 @@ internal object FolderFiles {
         file: File,
         name: String,
         stopped: () -> Boolean = { false },
-    ) {
+    ): String {
         val folder = DocumentsContract.buildDocumentUriUsingTree(
             tree,
             DocumentsContract.getTreeDocumentId(tree),
@@ -84,12 +88,18 @@ internal object FolderFiles {
                         out.write(buffer, 0, read)
                     }
                 }
+                out.flush()
+                // A folder on the phone's own storage hands a file's own
+                // stream: on the disk before it is told written. Another
+                // (a cloud folder's) keeps its own copy and says when.
+                (out as? FileOutputStream)?.fd?.sync()
             }
         } catch (e: Exception) {
             // Half a backup is worse than none.
             DocumentsContract.deleteDocument(resolver, made)
             throw e
         }
+        return DocumentsContract.getDocumentId(made)
     }
 
     /**
@@ -103,16 +113,26 @@ internal object FolderFiles {
         return input.use { readUpTo(it, bytes) }
     }
 
-    /** Up to [bytes] bytes from the start of [input]; fewer when it ends sooner. */
+    /** The most read at a time by [readUpTo] (64 KiB). */
+    const val HEAD_CHUNK = 64 * 1024
+
+    /**
+     * Up to [bytes] bytes from the start of [input]; fewer when it ends
+     * sooner. Read [HEAD_CHUNK] at a time into a buffer that grows with
+     * what came, never one of [bytes] up front: a backup's header is a few
+     * KB, and [bytes] may be the 1 MiB most of one (review 145 R145-1).
+     */
     fun readUpTo(input: InputStream, bytes: Int): ByteArray {
-        val buffer = ByteArray(bytes.coerceAtLeast(0))
-        var filled = 0
-        while (filled < buffer.size) {
-            val read = input.read(buffer, filled, buffer.size - filled)
+        var left = bytes.coerceAtLeast(0)
+        val chunk = ByteArray(minOf(left, HEAD_CHUNK))
+        val out = ByteArrayOutputStream(chunk.size)
+        while (left > 0) {
+            val read = input.read(chunk, 0, minOf(left, chunk.size))
             if (read < 0) break
-            filled += read
+            out.write(chunk, 0, read)
+            left -= read
         }
-        return buffer.copyOf(filled)
+        return out.toByteArray()
     }
 
     fun delete(resolver: ContentResolver, tree: Uri, id: String) {

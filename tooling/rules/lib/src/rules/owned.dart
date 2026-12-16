@@ -27,7 +27,11 @@ bool _isCode(SourceFile file) =>
 /// moment (`isBefore`, `isAfter`, `isAtSameMomentAs`, `compareTo`), by
 /// itself or through a local variable it was put in, is a day compared
 /// with the ledger's UTC midnights as an instant: a day off east or west
-/// of UTC (review 29).
+/// of UTC (review 29). A `BusinessDate(…)` written by hand is checked as
+/// well (review 138 R138-5): it does not run over, so a month stepped in
+/// it, on any day, is one that throws in December (use `nextMonthStart`),
+/// a month start of a date's own year and month is `monthStart`, and a
+/// month end or a year step with its day is as above.
 ///
 /// Known noise: `DateTime.utc(a, b - c)` that is not a month step, and a
 /// product with 12 that names a year but is not a month count, are
@@ -58,6 +62,11 @@ final class CalendarByHand extends FileRule {
     void flag(AstNode node, String message) =>
         found.add(Violation(id, file.path, file.lineOfNode(node), message));
     for (final call in callsIn(file)) {
+      if (call.matches(null, 'BusinessDate')) {
+        final message = _businessDateByHand(call.arguments);
+        if (message != null) flag(call.node, message);
+        continue;
+      }
       final utc = call.matches('DateTime', 'utc');
       if (!utc && !call.matches(null, 'DateTime')) continue;
       final args = call.arguments;
@@ -128,21 +137,46 @@ final class CalendarByHand extends FileRule {
           !(right is Identifier &&
               right.toSource().toLowerCase().endsWith('offset'));
 
+  /// What is by hand in `BusinessDate(y, m, d)` with [args]; null for
+  /// nothing.
+  static String? _businessDateByHand(NodeList<Argument> args) {
+    if (args.length != 3) return null;
+    if (_isStep(args[1])) {
+      return 'a month stepped by hand: use BusinessDate.nextMonthStart';
+    }
+    if (_isInt(args[2], 0)) {
+      return 'a month end by hand: use monthEnd or daysInMonth';
+    }
+    if (_isStep(args[0], year: true) && !_isInt(args[2], 1)) {
+      return 'a month or year stepped by hand with its day: use monthsAfter '
+          'or yearBefore';
+    }
+    final year = _targetOf(args[0], 'year');
+    if (_isInt(args[2], 1) &&
+        year != null &&
+        _targetOf(args[1], 'month') == year) {
+      return 'a month start by hand: use BusinessDate.monthStart';
+    }
+    return null;
+  }
+
+  /// `x` of an argument written `x.field`; null for any other.
+  static String? _targetOf(Argument a, String field) => switch (a) {
+    PrefixedIdentifier(:final prefix, :final identifier)
+        when identifier.name == field =>
+      prefix.name,
+    PropertyAccess(:final target?, :final propertyName)
+        when propertyName.name == field =>
+      target.toSource(),
+    _ => null,
+  };
+
   /// `DateTime.utc(x.year, x.month, x.day)` of one and the same `x`.
   static bool _isDayStrip(NodeList<Argument> args) {
-    String? targetOf(Argument a, String field) => switch (a) {
-      PrefixedIdentifier(:final prefix, :final identifier)
-          when identifier.name == field =>
-        prefix.name,
-      PropertyAccess(:final target?, :final propertyName)
-          when propertyName.name == field =>
-        target.toSource(),
-      _ => null,
-    };
-    final year = targetOf(args[0], 'year');
+    final year = _targetOf(args[0], 'year');
     return year != null &&
-        targetOf(args[1], 'month') == year &&
-        targetOf(args[2], 'day') == year;
+        _targetOf(args[1], 'month') == year &&
+        _targetOf(args[2], 'day') == year;
   }
 }
 

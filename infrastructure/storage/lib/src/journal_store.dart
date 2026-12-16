@@ -1,3 +1,5 @@
+import 'dart:io' show sleep;
+
 import 'package:kernel/kernel.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -28,10 +30,7 @@ void createJournalTables(Database db) {
     for (final table in _journalTables) {
       db.execute('DROP TABLE IF EXISTS $table');
     }
-    db.execute(
-      "DELETE FROM meta WHERE key IN ('${SqlPostingStore._rulesKey}', "
-      "'${SqlPostingStore._revisionKey}')",
-    );
+    db.execute(SqlPostingStore._forgetMark);
   }
   db.execute('''
     CREATE TABLE IF NOT EXISTS account (
@@ -104,6 +103,19 @@ void createJournalTables(Database db) {
       PRIMARY KEY (account, currency, month)
     ) STRICT, WITHOUT ROWID
   ''');
+  // The records each change kept since the journal's mark, by the
+  // revision the change moved the records to (PRF-08): written in the
+  // change's own transaction ([RowWriter.owe]), let go as the mark moves
+  // past it. A journal behind its records by these alone is brought up to
+  // date with them, not posted afresh ([SqlPostingStore.owed]).
+  db.execute('''
+    CREATE TABLE IF NOT EXISTS journal_owed (
+      revision INTEGER NOT NULL,
+      shelf TEXT NOT NULL,
+      id TEXT NOT NULL,
+      PRIMARY KEY (revision, shelf, id)
+    ) STRICT, WITHOUT ROWID
+  ''');
   _journalIndexes.values.forEach(db.execute);
 }
 
@@ -114,6 +126,7 @@ const _journalTables = [
   'intent_stream',
   'intent_index',
   'month_sum',
+  'journal_owed',
   'account',
   'account_key',
 ];
@@ -222,6 +235,36 @@ final class SqlPostingStore implements PostingStore {
   static const _rulesKey = 'journal.rules';
   static const _revisionKey = 'journal.revision';
 
+  /// The meta keys the last whole comparison found the same is kept
+  /// under ([checked]), each a field of [JournalCheck].
+  static const _checkedKeys = (
+    rules: 'journal.checked.rules',
+    revision: 'journal.checked.revision',
+    build: 'journal.checked.build',
+    day: 'journal.checked.day',
+  );
+
+  static final _checkedList = [
+    _checkedKeys.rules,
+    _checkedKeys.revision,
+    _checkedKeys.build,
+    _checkedKeys.day,
+  ];
+
+  /// Forgets the comparison kept, the mark left.
+  static final _checkedOnly = _deleting(_checkedList);
+
+  /// Forgets the mark and the comparison kept with it.
+  static final _forgetMark = _deleting([
+    _rulesKey,
+    _revisionKey,
+    ..._checkedList,
+  ]);
+
+  static String _deleting(List<String> keys) =>
+      'DELETE FROM meta WHERE key IN '
+      '(${[for (final k in keys) "'$k'"].join(', ')})';
+
   /// Past the last day any book holds.
   static final _end = Day.afterAll.ymd;
 
@@ -235,6 +278,10 @@ final class SqlPostingStore implements PostingStore {
     _check();
     return _statements[sql] ??= _db.prepare(sql, persistent: true);
   }
+
+  /// Every statement prepared so far, as written: what the plans test
+  /// asks the query planner about (review 148 R148-5).
+  Iterable<String> get statements => _statements.keys;
 
   void _rollBack() {
     if (!_db.autocommit) _db.execute('ROLLBACK');
@@ -252,14 +299,19 @@ final class SqlPostingStore implements PostingStore {
   }
 
   /// The number [account] is named by in the tables; one is given the
-  /// first time it is asked for.
+  /// first time it is asked for. The number given is the statement's own
+  /// answer (`RETURNING`), never the connection's last row put, which
+  /// another thread using it may have moved (review 153 R153-1).
   int _accountKey(AccountId account) =>
       _keyIfAny(account) ??
-      _known(account, () {
-        _sql('INSERT INTO account_key (id) VALUES (?)')
-            .execute([account.value]);
-        return _db.lastInsertRowId;
-      });
+      _known(
+        account,
+        () =>
+            _sql('INSERT INTO account_key (id) VALUES (?) RETURNING key')
+                    .select([account.value])
+                    .single['key']
+                as int,
+      );
 
   /// The number [account] is named by, or null when nothing has named it
   /// (so nothing is posted on it); none is given.
@@ -293,18 +345,23 @@ final class SqlPostingStore implements PostingStore {
     return account;
   }
 
+  /// The numbers kept in meta under [keys], by key, read at once: a key
+  /// with none kept is not in it.
+  Map<String, int> _metas(List<String> keys) => {
+    for (final row in _sql(
+      'SELECT key, value FROM meta WHERE key IN '
+      '(${List.filled(keys.length, '?').join(', ')})',
+    ).select(keys))
+      row['key'] as String: row['value'] as int,
+  };
+
   @override
   JournalMark? get mark {
-    int? read(String key) =>
-        switch (_sql('SELECT value FROM meta WHERE key = ?').select([key])) {
-          final rows when rows.isNotEmpty => rows.single['value'] as int,
-          _ => null,
-        };
-    final rules = read(_rulesKey);
-    final revision = read(_revisionKey);
-    return rules == null || revision == null
-        ? null
-        : (rules: rules, revision: revision);
+    final read = _metas(const [_rulesKey, _revisionKey]);
+    return switch ((read[_rulesKey], read[_revisionKey])) {
+      (final rules?, final revision?) => (rules: rules, revision: revision),
+      _ => null,
+    };
   }
 
   @override
@@ -315,6 +372,63 @@ final class SqlPostingStore implements PostingStore {
     );
     put.execute([_rulesKey, mark.rules]);
     put.execute([_revisionKey, mark.revision]);
+    _sql(_checkedOnly).execute();
+    _sql('DELETE FROM journal_owed WHERE revision <= ?')
+        .execute([mark.revision]);
+  }
+
+  @override
+  JournalCheck? get checked {
+    final (:rules, :revision, :build, :day) = _checkedKeys;
+    final read = _metas(_checkedList);
+    return switch ((read[rules], read[revision], read[build], read[day])) {
+      (final r?, final v?, final b?, final d?) => (
+        rules: r,
+        revision: v,
+        build: b,
+        day: d,
+      ),
+      _ => null,
+    };
+  }
+
+  @override
+  void keepChecked(JournalCheck check) {
+    final put = _sql(
+      'INSERT INTO meta (key, value) VALUES (?, ?) '
+      'ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    );
+    put.execute([_checkedKeys.rules, check.rules]);
+    put.execute([_checkedKeys.revision, check.revision]);
+    put.execute([_checkedKeys.build, check.build]);
+    put.execute([_checkedKeys.day, check.day]);
+  }
+
+  /// The records the changes after [after] up to [upTo] kept, by shelf
+  /// and id, each once ([RowWriter.owe]): what a journal marked at
+  /// [after] lacks of the records at [upTo]. Null when a change among
+  /// them noted none (one written apart, or by an older version): what
+  /// it kept is not known, and the journal is to be posted afresh. Null
+  /// too when the mark is ahead of the records ([upTo] before [after]):
+  /// the journal is not theirs (review 126 LOW-3).
+  List<({String shelf, String id})>? owed({
+    required int after,
+    required int upTo,
+  }) {
+    if (upTo < after) return null;
+    if (upTo == after) return const [];
+    final rows = _sql(
+      'SELECT revision, shelf, id FROM journal_owed '
+      'WHERE revision > ? AND revision <= ? ORDER BY revision',
+    ).select([after, upTo]);
+    final revisions = {for (final r in rows) r['revision'] as int};
+    if (revisions.length != upTo - after) return null;
+    final seen = <(String, String)>{};
+    return [
+      for (final r in rows)
+        if (seen.add((r['shelf'] as String, r['id'] as String)))
+          (shelf: r['shelf'] as String, id: r['id'] as String),
+    ];
   }
 
   /// Forgets the mark, the postings left as they are: nothing posted is
@@ -322,8 +436,8 @@ final class SqlPostingStore implements PostingStore {
   /// opening. Inside a write of the store's, it is part of that write, as
   /// when the records change without moving the revision.
   void forgetMark() {
-    _sql('DELETE FROM meta WHERE key IN (?, ?)')
-        .execute([_rulesKey, _revisionKey]);
+    _sql(_forgetMark).execute();
+    _sql('DELETE FROM journal_owed').execute();
   }
 
   @override
@@ -383,9 +497,15 @@ final class SqlPostingStore implements PostingStore {
   void put(IntentRow row, List<Posting> postings) {
     // Kept before: what it had goes first.
     remove(row.id);
-    _sql('INSERT INTO intent_index (id, type, date, seq) VALUES (?, ?, ?, ?)')
-        .execute([row.id.value, row.type.value, row.date.ymd, row.seq]);
-    final key = _db.lastInsertRowId;
+    // Its number as the statement answers it ([_accountKey]).
+    final key =
+        _sql(
+                  'INSERT INTO intent_index (id, type, date, seq) '
+                  'VALUES (?, ?, ?, ?) RETURNING key',
+                )
+                .select([row.id.value, row.type.value, row.date.ymd, row.seq])
+                .single['key']
+            as int;
     final stream = _sql(
       'INSERT OR IGNORE INTO intent_stream (stream, date, seq, intent) '
       'VALUES (?, ?, ?, ?)',
@@ -487,7 +607,7 @@ final class SqlPostingStore implements PostingStore {
   ];
 
   @override
-  List<Posting> postingsOf(AccountId account, {Position? before}) {
+  List<Posting> postingsOf(AccountId account, {Position? before, Day? from}) {
     final key = _keyIfAny(account);
     if (key == null) return const [];
     return [
@@ -495,11 +615,12 @@ final class SqlPostingStore implements PostingStore {
           in _sql(
             'SELECT i.id AS intent_id, p.* FROM posting p '
             'JOIN intent_index i ON i.key = p.intent '
-            'WHERE p.account = ? AND p.date <= ? '
+            'WHERE p.account = ? AND p.date BETWEEN ? AND ? '
             'AND (p.date < ? OR p.seq < ?) '
             'ORDER BY p.date, p.seq, i.id, p.line',
           ).select([
             key,
+            from?.ymd ?? 0,
             before?.date.ymd ?? _end,
             before?.date.ymd ?? _end + 1,
             before?.seq ?? 0,
@@ -509,14 +630,14 @@ final class SqlPostingStore implements PostingStore {
   }
 
   @override
-  List<(Day, int)> daySums(AccountId account) {
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until}) {
     final key = _keyIfAny(account);
     if (key == null) return const [];
     return [
       for (final r in _sql(
         'SELECT date, SUM(amount) AS amount FROM posting WHERE account = ? '
-        'GROUP BY date ORDER BY date',
-      ).select([key]))
+        'AND date BETWEEN ? AND ? GROUP BY date ORDER BY date',
+      ).select([key, from?.ymd ?? 0, until?.ymd ?? _end]))
         (Day.stored(r['date'] as int), r['amount'] as int),
     ];
   }
@@ -658,14 +779,13 @@ final class SqlPostingStore implements PostingStore {
       'intent_stream',
       'intent_index',
       'month_sum',
+      'journal_owed',
     ]) {
       _db.execute('DELETE FROM $table');
     }
     // Nothing posted is the records' own any more: never a half-built
     // journal trusted.
-    _db.execute(
-      "DELETE FROM meta WHERE key IN ('$_rulesKey', '$_revisionKey')",
-    );
+    _db.execute(_forgetMark);
   }
 
   /// Begins posting the whole book afresh, in one transaction: every
@@ -692,7 +812,7 @@ final class SqlPostingStore implements PostingStore {
     _db.execute('BEGIN IMMEDIATE');
     try {
       for (final name in _journalIndexes.keys) {
-        _db.execute('DROP INDEX IF EXISTS $name');
+        _dropIndex(name);
       }
       clear();
     } catch (_) {
@@ -702,6 +822,34 @@ final class SqlPostingStore implements PostingStore {
     }
     return JournalFill._(this, was);
   }
+
+  /// Drops the index [name], waiting for a read under way on another
+  /// thread of the connection: SQLite refuses to drop anything while a
+  /// statement of the connection is in the middle of reading
+  /// (SQLITE_LOCKED), as a backup's page is (`readPaged`). The
+  /// transaction is open by then, so the backup waits before its next
+  /// page and the read under way is all there is to wait for (review 153
+  /// R153-2).
+  void _dropIndex(String name) {
+    for (var tries = 1; ; tries++) {
+      try {
+        _db.execute('DROP INDEX IF EXISTS $name');
+        return;
+      } on SqliteException catch (error) {
+        if (error.resultCode != _locked || tries >= _lockedTriesMost) {
+          rethrow;
+        }
+        sleep(const Duration(milliseconds: 1));
+      }
+    }
+  }
+
+  /// SQLITE_LOCKED.
+  static const _locked = 6;
+
+  /// How many times [_dropIndex] tries, a millisecond apart: a page read
+  /// takes a few.
+  static const _lockedTriesMost = 5000;
 
   /// The page cache while a whole book is written, in KiB (negative, as
   /// SQLite counts it): room for the indexes to be sorted in memory. Put

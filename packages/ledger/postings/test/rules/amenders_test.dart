@@ -290,6 +290,25 @@ void main() {
       ) as RuleRejected;
       expect(r.code, 'instalments.cancelled.badValue');
     });
+
+    test('refused when no money account gets anything back (TST-11)', () {
+      // A refund of nothing: the card's line is 0, no account the
+      // purchase was paid from.
+      final r = book().journal.put(
+        Earning(
+          id: const IntentId('e'),
+          date: day(9, 1),
+          seq: 1,
+          account: card,
+          category: food,
+          amount: 0,
+          amendments: {
+            Slots.cancelledInstalments: [(day(9, 1), 0)],
+          },
+        ),
+      ) as RuleRejected;
+      expect(r.code, 'instalments.cancelled.notOneAccount');
+    });
   });
 
   test('review 54 6: instalments join the instalment stream of each money '

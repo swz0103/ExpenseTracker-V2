@@ -4,6 +4,7 @@ import 'dart:math' show max;
 import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 
+import '../ledger_backup/book_lineage.dart';
 import '../problems.dart';
 
 /// An unlocked ledger: its keys and its open database.
@@ -17,8 +18,13 @@ final class OpenVault {
   UnlockedKeyring get keys => _keys;
 
   /// Stores a changed keyring, such as a new password or device, and uses
-  /// it from now on.
+  /// it from now on. Refused with a [StateError] once this opening is
+  /// closed: the ledger may have been opened again and its keyring changed
+  /// since, which keys made from this one's would undo (review 147 MED-1).
   Future<void> updateKeys(UnlockedKeyring keys) async {
+    if (!store.isOpen) {
+      throw StateError('The ledger was closed: its keys are not changed.');
+    }
     await _vault.save(keys);
     _keys = keys;
   }
@@ -45,7 +51,30 @@ final class LedgerVault {
     this.now = DateTime.now,
     this.noteFailed,
     this.stagingPageLimit,
+    this.bookMeta = const [],
   });
+
+  /// The keys of what the app keeps beside the records (its meta) that
+  /// go on with the book when it is made again from its records
+  /// ([salvage]) or sealed with new keys ([resetKeys]), as its history
+  /// ([BookLineage]) does: the trash's clock (review 130 #7). Not carried
+  /// by a backup.
+  final List<String> bookMeta;
+
+  /// [BookLineage] and [bookMeta] as [store] keeps them, those it has.
+  Map<String, int> _goingOn(EncryptedDatabase store) => {
+    for (final key in [BookLineage.key, ...bookMeta]) key: ?store.meta(key),
+  };
+
+  /// Keeps [meta] ([_goingOn]) in [staging].
+  static void _keepGoingOn(EncryptedDatabase staging, Map<String, int> meta) {
+    if (meta.isEmpty) return;
+    staging.write((w) {
+      for (final MapEntry(:key, :value) in meta.entries) {
+        w.setMeta(key, value);
+      }
+    }, counts: false);
+  }
 
   final Directory directory;
   final KeyringCodec codec;
@@ -325,7 +354,13 @@ final class LedgerVault {
     await _replace(keys, (staging) async {
       await fill(staging);
       final from = max(staging.revision, max(revisionBefore, replaced));
-      staging.write((w) => w.continueRevision(from));
+      // A new history: the backups of the book restored over, and of the
+      // book on another phone, are never taken for older ones of this
+      // (WP4-B3).
+      staging.write((w) {
+        w.continueRevision(from);
+        w.setMeta(BookLineage.key, BookLineage.fresh());
+      });
       if (current != null && !_sameKey(current, keys)) {
         await _sealAgain(current, keys, keepStaged: true);
       }
@@ -372,31 +407,76 @@ final class LedgerVault {
     if (open._vault != this || next.keyring.id != old.keyring.id) {
       throw const VaultException(VaultProblem.otherLedger);
     }
-    final revision = open.store.revision;
-    await _replace(next, (staging) async {
-      final rows = open.store.rows();
-      // Written on a worker isolate, so a large book does not hold the
-      // screen still while it is copied (DAT-03).
-      await staging.writeApart([
-        for (final row in rows) RowChange.put(row.shelf, row.id, row.body),
-      ]);
-      // The book's version goes with its records, so the book re-keyed is
-      // not brought up again, nor copied first as before an upgrade. The
-      // layout needs nothing: both files are at this build's.
-      if (open.store.meta(EncryptedDatabase.bookVersionKey) case final book?) {
-        staging.write(
-          (w) => w.setMeta(EncryptedDatabase.bookVersionKey, book),
-          counts: false,
-        );
-      }
-      // The revision goes on from the ledger's, one further: the book is
-      // the same, but under new keys, so every backup and delivery of it
-      // as it stood (sealed with the old keys) is behind it and a new one
-      // is due by the rhythm (review 26).
-      staging.write((w) => w.continueRevision(revision));
-      await _sealAgain(old, next);
-    }, beforeSwap: open.close);
+    try {
+      await _replace(
+        next,
+        (staging) => _copyKeyed(open, old, next, staging),
+        beforeSwap: open.close,
+      );
+    } on Object {
+      // The copy did not go in: the ledger stays as it was, and is
+      // written again.
+      open.store.thaw();
+      rethrow;
+    }
     return _open(next);
+  }
+
+  /// Copies the records of [open] into [staging], and seals the files
+  /// again from [old] to [next] ([resetKeys]).
+  Future<void> _copyKeyed(
+    OpenVault open,
+    UnlockedKeyring old,
+    UnlockedKeyring next,
+    EncryptedDatabase staging,
+  ) async {
+    // A write of the ledger's own running on a worker is waited for:
+    // the store is not read under it (review 143). A read apart (a
+    // backup) lets it be read, and is not waited for. What the copy
+    // takes is read at once, with nothing awaited in between, and from
+    // then on the store takes no write until the swap closes it: one
+    // after the read would not reach the copy, and is refused rather
+    // than lost (review 147 MED-2).
+    final rows = await _rowsOf(open.store);
+    open.store.freeze();
+    final revision = open.store.revision;
+    final book = open.store.meta(EncryptedDatabase.bookVersionKey);
+    final goingOn = _goingOn(open.store);
+    // Written on a worker isolate, so a large book does not hold the
+    // screen still while it is copied (DAT-03).
+    await staging.writeApart([
+      for (final row in rows) RowChange.put(row.shelf, row.id, row.body),
+    ]);
+    // The book's version goes with its records, so the book re-keyed is
+    // not brought up again, nor copied first as before an upgrade. The
+    // layout needs nothing: both files are at this build's.
+    if (book != null) {
+      staging.write(
+        (w) => w.setMeta(EncryptedDatabase.bookVersionKey, book),
+        counts: false,
+      );
+    }
+    // The same book going on: the same history ([BookLineage]), and
+    // the same trash clock ([bookMeta]).
+    _keepGoingOn(staging, goingOn);
+    // The revision goes on from the ledger's, one further: the book is
+    // the same, but under new keys, so every backup and delivery of it
+    // as it stood (sealed with the old keys) is behind it and a new one
+    // is due by the rhythm (review 26).
+    staging.write((w) => w.continueRevision(revision));
+    await _sealAgain(old, next);
+  }
+
+  /// Every record of [store], once no write runs apart there.
+  static Future<List<StoredRow>> _rowsOf(EncryptedDatabase store) async {
+    while (true) {
+      try {
+        return store.rows();
+      } on StateError {
+        if (!store.busyApart) rethrow;
+        await store.idle;
+      }
+    }
   }
 
   /// Whether [a] and [b] seal files alike: the same database key.
@@ -598,9 +678,17 @@ final class LedgerVault {
     var placing = false;
     try {
       final (List<RowChange>, int?, int) kept;
+      var goingOn = const <String, int>{};
       try {
         final old = _openStore(databaseFile, keys);
         try {
+          // Best effort: meta that cannot be read starts afresh, as a
+          // book restored does (review 130 #7).
+          try {
+            goingOn = _goingOn(old);
+          } on Object {
+            goingOn = const {};
+          }
           kept = await old.readApart(_keptOf);
         } finally {
           old.close();
@@ -622,6 +710,8 @@ final class LedgerVault {
               counts: false,
             );
           }
+          // The same book: the same history, the same trash clock.
+          _keepGoingOn(staging, goingOn);
           // The same book under the same keys: it stands at the revision it
           // had, so its backups and deliveries still match it (review 26).
           staging.write((w) => w.continueRevision(revision), counts: false);

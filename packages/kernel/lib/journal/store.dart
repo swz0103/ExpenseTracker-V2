@@ -44,6 +44,12 @@ typedef AccountSums = Map<(AccountId, CurrencyCode), AccountSum>;
 /// rules' and the records' own says the postings are to be posted again.
 typedef JournalMark = ({int rules, int revision});
 
+/// A comparison of the whole journal with the figures the records give
+/// that found them the same: under which rules, at which revision, by
+/// which build of the app and on which day (`Day.ymd`). An opening with
+/// all four the same has nothing new to compare (review 138 R138-1).
+typedef JournalCheck = ({int rules, int revision, int build, int day});
+
 /// Where the journal keeps intents' places, their postings, the sum of
 /// each month and the account tree. All of it can be thrown away and
 /// posted again from the records ([clear]).
@@ -51,8 +57,15 @@ abstract interface class PostingStore {
   /// The mark kept with the postings; null before any were posted.
   JournalMark? get mark;
 
-  /// Keeps [mark], in the transaction under way when there is one.
+  /// Keeps [mark], in the transaction under way when there is one; the
+  /// [checked] comparison is let go with the mark it was of.
   void keepMark(JournalMark mark);
+
+  /// The whole comparison kept since the [mark] was; null when none was.
+  JournalCheck? get checked;
+
+  /// Keeps [check], in the transaction under way when there is one.
+  void keepChecked(JournalCheck check);
 
   /// Runs [body]; whatever it wrote is undone when it throws.
   T transaction<T>(T Function() body);
@@ -73,13 +86,14 @@ abstract interface class PostingStore {
 
   /// The postings on [account] in book order (by day, then the order
   /// their intents were kept, then line); with [before], those standing
-  /// before it.
-  List<Posting> postingsOf(AccountId account, {Position? before});
+  /// before it; with [from], those dated on or after it.
+  List<Posting> postingsOf(AccountId account, {Position? before, Day? from});
 
   /// What the postings on [account] add up to on each day they are dated,
   /// in day order: the steps of its running balance, without reading each
-  /// posting.
-  List<(Day, int)> daySums(AccountId account);
+  /// posting. With [from] and [until], the days from one to the other,
+  /// each counted: a long history read a span at a time.
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until});
 
   /// What the postings dated from [from] to [until] add up to, each end
   /// counted, by account and currency: one aggregate behind every
@@ -113,9 +127,11 @@ AccountSum addSums(AccountSum a, AccountSum b) =>
     (amount: a.amount + b.amount, quantity: a.quantity + b.quantity);
 
 /// What [postings], in book order, add up to on each day, in day order.
-List<(Day, int)> sumByDay(List<Posting> postings) {
+List<(Day, int)> sumByDay(List<Posting> postings, {Day? from, Day? until}) {
   final days = <(Day, int)>[];
   for (final p in postings) {
+    if (from != null && p.date < from) continue;
+    if (until != null && p.date > until) continue;
     if (days.isNotEmpty && days.last.$1 == p.date) {
       days.last = (p.date, days.last.$2 + p.amount);
     } else {

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/messages/legal_messages.dart';
 import '../../../core/messages/update_messages.dart';
 import '../../../core/platform/bounded_https.dart';
 import '../../../core/platform/distribution.dart';
@@ -175,8 +176,10 @@ final class AppUpdate extends ChangeNotifier {
   final int _build;
   final DateTime Function() _clock;
 
-  static const _releases =
-      'https://github.com/swz0103/ExpenseTracker-V2/releases';
+  /// The repository's releases: where its source is, named once
+  /// (`LicenseWords.repository`); UpdateWorker.kt keeps [infoUrl] for
+  /// the background check, held to it by kotlin_literals_test (ARC-07).
+  static const _releases = '${LicenseWords.repository}/releases';
 
   /// `update.json` on the release GitHub marks the latest: each version
   /// has a release of its own, `v<version>`.
@@ -268,11 +271,16 @@ final class AppUpdate extends ChangeNotifier {
   }
 
   /// Looks by itself each time the app is opened or come back to (not
-  /// again within ten minutes), when allowed. One small file from GitHub.
+  /// again within [recheckAfter]), when allowed. One small file from
+  /// GitHub.
   Future<UpdateInfo?> checkIfDue() async {
     if (!possible || !_preferences.updateChecks) return null;
-    return checkIfOlder(const Duration(minutes: 10));
+    return checkIfOlder(recheckAfter);
   }
+
+  /// How long a look is taken as the one there is now: not looked again
+  /// within it, on coming back to the app or on opening 關於.
+  static const recheckAfter = Duration(minutes: 10);
 
   /// Looks unless it did within [age], as on opening 設定 › 關於, where the
   /// version shown should be the one there is now.

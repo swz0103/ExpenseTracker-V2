@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/shell.dart';
+import 'package:expense_tracker/src/app/start_steps.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/saved_choices.dart';
@@ -154,7 +155,10 @@ List<Place> reviewPlacesOn(Ledger Function() book) => [
         keys: ReviewKeys(),
         calendar: CalendarSync(FakeCalendars(), dir),
       );
-      await go(tester, taps);
+      // Scrolled to where needed: with large text a name takes more
+      // lines (A11Y-01), and an entry further down the list lies past
+      // the first screen.
+      await go(tester, taps, scroll: true);
     }),
 ];
 
@@ -171,14 +175,53 @@ List<Place> placesOn([Ledger Function()? book]) => [
         scaler: look.scaler,
         book: book?.call(),
       );
-      await go(tester, taps);
+      // Scrolled to where needed: with large text a name takes more
+      // lines (A11Y-01), and an entry further down the list lies past
+      // the first screen.
+      await go(tester, taps, scroll: true);
     }),
 ];
 
 /// Every place, to check: the paths of [places] on the demo ledger, the
-/// paths of [reviewPaths] on [reviewLedger], and what is built where it
-/// stands ([builtPlaces]).
-final allPlaces = <Place>[...placesOn(), ...reviewPlaces, ...builtPlaces];
+/// paths of [reviewPaths] on [reviewLedger], 總覽 of a new book with its
+/// first steps ([newBookPlace]), and what is built where it stands
+/// ([builtPlaces]).
+final allPlaces = <Place>[
+  ...placesOn(),
+  ...reviewPlaces,
+  newBookPlace,
+  ...builtPlaces,
+];
+
+/// A book as a new one starts: cash and a bank account at 0, the first
+/// categories, nothing recorded.
+Ledger newLedger() => Ledger(
+  today: DateTime.utc(2026, 10, 4),
+  accounts: const [
+    Account('cash', '現金', AccountKind.cash, 0),
+    Account('bank', '銀行帳戶', AccountKind.bank, 0),
+  ],
+  categories: starterCategories(),
+  entries: const [],
+  holdings: const [],
+  budgets: const [],
+  recurring: const [],
+);
+
+/// 總覽 of a [newLedger]: the first steps over the rest (UX-12), which
+/// no other book shows, as each has entries from long ago.
+final newBookPlace = Place('總覽 新帳本', (tester, look) async {
+  await show(
+    tester,
+    look.width,
+    look.text,
+    height: look.height,
+    still: look.still,
+    scaler: look.scaler,
+    book: newLedger(),
+  );
+  expect(find.byType(StartSteps), findsOneWidget);
+});
 
 /// The paths of [places] and [reviewPaths] again, on their books with
 /// figures of eight and nine digits and a long category name added
@@ -187,6 +230,14 @@ final allPlaces = <Place>[...placesOn(), ...reviewPlaces, ...builtPlaces];
 final largePlaces = <Place>[
   ...placesOn(largeLedger),
   ...reviewPlacesOn(() => withLarge(reviewLedger())),
+];
+
+/// [largePlaces] with 隱藏金額 on: every figure is dots, far narrower than
+/// a large book's nine digits, so the cards and the mosaic may be laid
+/// out another way than with the amounts shown (review 146 MED-2).
+final largeHiddenPlaces = <Place>[
+  ...placesOn(() => largeLedger()..amounts.toggle()),
+  ...reviewPlacesOn(() => withLarge(reviewLedger())..amounts.toggle()),
 ];
 
 /// The demo ledger's app, [width] wide and [height] high, with the text

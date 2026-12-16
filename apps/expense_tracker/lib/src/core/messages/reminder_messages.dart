@@ -1,4 +1,4 @@
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import 'package:design/display/amount.dart';
 
@@ -8,12 +8,13 @@ import 'package:design/words/status_words.dart';
 /// each kind of notification, the test notification, and what the
 /// reminder settings say about lateness, the calendar and the battery.
 abstract final class ReminderMessages {
-  /// The notification channels, as the phone's settings list them.
-  static const dueChannel = '到期提醒';
+  /// The notification channels, as the phone's settings list them: each
+  /// named as its card ([due], [budget]; review 138 R138-7).
+  static const dueChannel = due;
   static const dueChannelAbout = '定期扣款、卡費到期';
   static const nudgeChannel = '每日記帳提醒';
   static const nudgeChannelAbout = '當天還沒記帳時提醒';
-  static const budgetChannel = '預算提醒';
+  static const budgetChannel = budget;
   static const budgetChannelAbout = '預算用到警示比例或${StatusWords.over}時';
 
   /// The test notification 試一則 sends.

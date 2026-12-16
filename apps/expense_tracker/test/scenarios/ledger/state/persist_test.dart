@@ -316,7 +316,8 @@ void main() {
               e.key != 'rec/categories' &&
               e.key != 'rec/order of accounts' &&
               e.key != 'rec/order of categories')
-            e.key: e.value,
+            // Each book names its own trash count (TrashClock.id).
+            e.key: e.value.replaceAll(RegExp(r'"clock":\d+'), '"clock":_'),
       };
       final msg = diff(cmp(la), cmp(lb), an: 'plain', bn: 'with-unknown');
       if (msg != null) bad.add('seed $s memory: $msg');
@@ -460,13 +461,22 @@ void main() {
     expect(bad, isEmpty);
   });
 
-  test('T1 trash expiry removes exactly the expired, boundary day included', () async {
+  test('T1 trash expiry removes exactly the expired: 30 days after, to the '
+      'day the clock turned', () async {
     final bad = <String>[];
     for (final s in [1, 2, 3, 4, 5]) {
       final d = disk();
       final live = await seeded(d, s, count: 80, recurring: false);
       final r = Random(s);
       final deletedOn = <String, int>{};
+      // The app open, returned to each day.
+      void pass(int days) {
+        for (var day = 0; day < days; day++) {
+          d.clock.advance(const Duration(days: 1));
+          live.checkDay();
+        }
+      }
+
       // delete on day offsets 0..44 after Oct 31 (advancing the clock)
       var offset = 0;
       final pool = [
@@ -476,7 +486,7 @@ void main() {
       for (var i = 0; i < 12; i++) {
         final step = r.nextInt(5);
         offset += step;
-        d.clock.advance(Duration(days: step));
+        pass(step);
         final id = pool[r.nextInt(pool.length)];
         if (deletedOn.containsKey(id)) continue;
         // A purchase goes to the trash with its refunds (D127).
@@ -492,12 +502,11 @@ void main() {
       // the app stays open past midnight to day `end`: the day turning
       // takes out of the trash what it no longer keeps (D77)
       final end = offset + r.nextInt(40);
-      d.clock.advance(Duration(days: end - offset));
-      live.checkDay();
+      pass(end - offset);
       await live.settled;
       final expected = {
         for (final e in deletedOn.entries)
-          if (end - e.value <= 30) e.key,
+          if (end - e.value < 30) e.key,
       };
       final inMemory = {for (final t in live.trash.all) t.entry.id};
       final back = await d.open();

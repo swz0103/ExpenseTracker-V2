@@ -10,6 +10,7 @@ import '../core/messages/review_messages.dart';
 import '../core/navigation/nav.dart';
 import '../core/widgets/entry_tile.dart';
 import '../features/entries/forms/composer.dart';
+import 'composer_editors.dart';
 import 'review_list.dart';
 
 /// 待檢查紀錄 (D153, D124), assembled here as it shows records of every
@@ -98,6 +99,7 @@ class ReviewPage extends StatelessWidget {
     await openComposer(
       context,
       ledger,
+      editors: composerEditors,
       entry: item.entry,
       brokerDiscount: broker.discount,
       brokerMinimums: broker.minimums,

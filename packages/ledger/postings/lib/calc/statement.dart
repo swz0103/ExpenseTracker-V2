@@ -15,12 +15,15 @@ int statementDue(
   BookReader book, {
   required Day asOf,
 }) {
+  // What it owed then from the months' sums, and only the postings
+  // since read one by one: never the card's whole history (PRF-01).
   var owed = 0;
+  for (final MapEntry(:key, :value) in book.balances(until: closed).entries) {
+    if (key.$1 == card) owed -= value.amount;
+  }
   var paid = 0;
-  for (final p in book.postings(card)) {
-    if (p.date <= closed) {
-      owed -= p.amount;
-    } else if (p.date <= asOf && p.amount > 0 && _isPayment(p, book)) {
+  for (final p in book.postings(card, from: Day.of(closed.date.addDays(1)))) {
+    if (p.date <= asOf && p.amount > 0 && _isPayment(p, book)) {
       paid += p.amount;
     }
   }

@@ -156,10 +156,8 @@ class SettlementBox extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
+                  WholeText(
                     label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: TextSize.tiny,
                       fontWeight: FontWeight.w700,
@@ -324,25 +322,22 @@ class HoldingCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              OneLine(
                 code,
-                maxLines: 1,
                 style: TextStyle(
                   fontSize: TextSize.title,
                   fontWeight: FontWeight.w800,
                   color: TintedChip.inkOf(AppColors.investment, picked: picked),
                 ),
               ),
-              Text(
+              WholeText(
                 name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              Text(held, maxLines: 1, style: mutedSmall),
+              WholeText(held, style: mutedSmall),
             ],
           ),
         ),

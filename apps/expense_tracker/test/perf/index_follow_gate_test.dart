@@ -9,6 +9,7 @@ import 'package:expense_tracker/src/core/ledger/repositories/entry_repository.da
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// Deleting entries, putting them back and moving one to another day
 /// cost the lists they touch, not the whole book: the entries' indexes
@@ -59,7 +60,7 @@ void main() {
 
     // The indexes worked out afresh from every entry: what each change
     // cost before.
-    final afresh = await leastOf(gateTries, () async {
+    Future<int> afreshUs() => leastOf(gateTries, () async {
       final watch = Stopwatch()..start();
       read(EntryRepository(repository.all));
       return watch.elapsedMicroseconds;
@@ -110,21 +111,23 @@ void main() {
     // Warm up the code paths first, so the steps are not charged for
     // compiling them.
     await steps(count - 3000);
-    final recent = await steps(count - 1000);
-    if (bench) {
-      final early = await steps(1000);
-      // ignore: avoid_print
-      print('afresh $afresh µs; recent $recent µs; early $early µs');
-    }
-    for (final MapEntry(key: what, value: us) in recent.entries) {
-      expect(
-        us / afresh,
-        lessThanOrEqualTo(_most),
-        reason:
-            'a $what took $us µs, working the indexes out afresh $afresh '
-            'µs: they were thrown away',
-      );
-    }
+    // Over the limit: the indexes were thrown away and worked out afresh.
+    await timingGate('index_follow', () async {
+      final afresh = await afreshUs();
+      final recent = await steps(count - 1000);
+      if (bench) {
+        final early = await steps(1000);
+        // ignore: avoid_print
+        print('afresh $afresh µs; recent $recent µs; early $early µs');
+      }
+      return Bounded({
+        for (final MapEntry(key: what, value: us) in recent.entries)
+          'a $what ($us µs) of the indexes afresh ($afresh µs)': Bound.atMost(
+            us / afresh,
+            _most,
+          ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('a delete leaves the balance of an untouched account standing', () {

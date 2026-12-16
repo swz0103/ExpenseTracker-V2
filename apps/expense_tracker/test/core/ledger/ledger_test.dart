@@ -2,6 +2,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fuzz/ledger_fuzz.dart';
+import '../../support/worth_today.dart';
 
 void main() {
   ledgerFuzz();
@@ -21,10 +22,16 @@ void main() {
       recurring: const [],
       rates: const {'USD': 32.0, 'JPY': 0.2},
     );
-    expect(ledger.marketData.toHome(10000, 'USD'), 3200);
-    expect(ledger.marketData.convert(3200, 'TWD', 'USD'), 10000);
-    expect(ledger.marketData.convert(10000, 'USD', 'JPY'), 16000);
-    expect(ledger.balanceService.assets, 1000 + 3200 + 2000);
+    expect(ledger.marketData.toHomeOn(10000, 'USD', ledger.today), 3200);
+    expect(
+      ledger.marketData.convertOn(3200, 'TWD', 'USD', ledger.today),
+      10000,
+    );
+    expect(
+      ledger.marketData.convertOn(10000, 'USD', 'JPY', ledger.today),
+      16000,
+    );
+    expect(ledger.balanceService.heldOn(ledger.today), 1000 + 3200 + 2000);
     expect(ledger.balanceService.unrated, isEmpty);
   });
 

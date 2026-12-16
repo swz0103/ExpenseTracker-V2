@@ -129,7 +129,7 @@ final class AccountRepository implements AccountReader {
   }
 
   /// Gives the accounts of [ids] those places, in that order, as dragged
-  /// on 我的帳戶, and returns those whose place changed.
+  /// on 帳戶, and returns those whose place changed.
   List<Account> place(List<String> ids) {
     final moved = <Account>[];
     for (final (place, id) in ids.indexed) {

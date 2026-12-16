@@ -75,7 +75,7 @@ void main() {
     testWidgets('shown: the gain with its direction in words', (tester) async {
       expect(
         await readOut(tester, hidden: false, held: held),
-        '2330 · 100 股 · 損益 正 10,000 元',
+        '2330 · 100 股 · 損益 賺 10,000 元',
       );
     });
 

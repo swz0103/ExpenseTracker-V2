@@ -9,7 +9,14 @@ typedef DriveSent = ({String method, Uri url, Map<String, String> headers});
 
 /// A file kept on the fake Drive.
 final class DriveRow {
-  DriveRow(this.name, this.bytes, this.at, this.ledger, {this.epoch});
+  DriveRow(
+    this.name,
+    this.bytes,
+    this.at,
+    this.ledger, {
+    this.epoch,
+    this.lineage,
+  });
 
   final String name;
   final List<int> bytes;
@@ -18,6 +25,10 @@ final class DriveRow {
 
   /// The key epoch it went up marked with; null when unmarked.
   final String? epoch;
+
+  /// The history of the book it holds it went up marked with; null when
+  /// unmarked.
+  final String? lineage;
   var trashed = false;
 }
 
@@ -31,6 +42,10 @@ final class FakeDrive implements DriveHttp {
   String? folder;
   var _next = 0;
   var _clock = DateTime.utc(2026, 10, 1);
+
+  /// How far Drive's own clock moves on between two files it is given:
+  /// a minute, or a day for backups sent a day apart.
+  var step = const Duration(minutes: 1);
 
   /// Answers 401 to this many requests first.
   var expired = 0;
@@ -106,10 +121,11 @@ final class FakeDrive implements DriveHttp {
               'name': row.name,
               'size': '${row.bytes.length}',
               'modifiedTime': row.at.toIso8601String(),
-              if (row.epoch case final epoch?)
+              if (row.epoch != null || row.lineage != null)
                 'appProperties': {
                   'ledger': ?row.ledger,
-                  DriveBackup.epochProperty: epoch,
+                  DriveBackup.epochProperty: ?row.epoch,
+                  DriveBackup.lineageProperty: ?row.lineage,
                 },
             },
       ];
@@ -145,13 +161,14 @@ final class FakeDrive implements DriveHttp {
     }
     if (method == 'PUT' && path.startsWith('/upload/session/')) {
       final id = path.split('/').last;
-      _clock = _clock.add(const Duration(minutes: 1));
+      _clock = _clock.add(step);
       files[id] = DriveRow(
         url.queryParameters['name']!,
         await file!.readAsBytes(),
         _clock,
         _sessions[id]?['ledger'] as String?,
         epoch: _sessions[id]?[DriveBackup.epochProperty] as String?,
+        lineage: _sessions[id]?[DriveBackup.lineageProperty] as String?,
       );
       return _json({'id': id});
     }

@@ -754,7 +754,7 @@ void main() {
     expect(december.markedSinceClose(EntryMark.reward), 100);
   });
 
-  test('a due day changed today: the page, the statement and 我的帳戶 say '
+  test('a due day changed today: the page, the statement and 帳戶 say '
       'the new day (review 85 #4)', () {
     var now = DateTime.utc(2026, 12, 2);
     final ledger = Ledger(

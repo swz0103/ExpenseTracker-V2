@@ -15,6 +15,67 @@ import 'import_lines.dart' show SpendingSigns, UntypedReading;
 /// would refuse it read that way, `reason` then saying why (review 80, 6).
 typedef DoubtfulLine = ({String reason, Entry? other});
 
+/// An account of the file the person says the book's account of, as
+/// [Import.asking] asks: one of `name`, its amounts in `currency` (null
+/// for NT\$, written or not: review 118, R118-6). Of a file of names
+/// alone (an earlier version's, or one written by hand) `fileId` is null,
+/// every line of the name one account; of the app's own file, it is the
+/// id the file gives the account (帳戶編號): what the person's choice is
+/// kept by (COR-01), the same however often the file is read.
+typedef AccountKey = ({String name, String? currency, String? fileId});
+
+/// The answer to an [AccountQuestion] that adds an account of its name,
+/// in place of one of the book's (review 118, R118-2): never an account's
+/// id, as those are never blank.
+const addAccountAnswer = '';
+
+/// The answer to an [AccountQuestion] that `joins` an account this import
+/// adds of its name: the lines put in it (review 123, R123-6), where
+/// [addAccountAnswer] adds one of their own whatever else is answered
+/// (review 125, R125-4). Never an account's id.
+const joinAddedAnswer = '\u0000';
+
+/// A line of a file, or an entry of the book, as a question shows it, so
+/// the person can tell two accounts of one name apart (review 121,
+/// R121-2): its `day`, `amount` and what it was (商家, 備註 or 分類), as
+/// the file writes them.
+typedef LineExample = ({String day, String amount, String what});
+
+/// An account of a file the book has more than one account it may be,
+/// or, of the app's own file, one of two or more of one name the book
+/// has not by their ids (COR-01; review 118, R118-2): which of `among`,
+/// or a new one ([addAccountAnswer]), the `lines` that name it go to is
+/// the person's to say ([Import.asking]), never guessed at. `examples`
+/// are the first of those lines; `several` whether the file has more
+/// than one account of the name and currency to ask about; `latest`
+/// each of `among`'s latest entry in the book, or, of one this import
+/// adds (its id in `adding`), its first line in the file (R121-2). Of
+/// an account the file gives an id the book has, `among` is that one
+/// first: `renamed` what the book calls it now when renamed since, and
+/// `archived` whether it is (review 123, R123-1, R123-4); `learned` when
+/// found by the lines the book holds, not by its id (review 125,
+/// R125-1), of none of these when those lines are in more than one;
+/// `shared` when found for another account of the file too (review 129,
+/// R129-1, R129-2); `lost` when the lines the book holds of it are in no
+/// account of its name and currency (R129-5). `joins`: the
+/// lines may be put in one this import adds of the name already
+/// ([joinAddedAnswer]; R123-6).
+typedef AccountQuestion = ({
+  AccountKey key,
+  List<Account> among,
+  int lines,
+  List<LineExample> examples,
+  bool several,
+  Map<String, LineExample> latest,
+  Set<String> adding,
+  String? renamed,
+  bool archived,
+  bool learned,
+  bool shared,
+  bool lost,
+  bool joins,
+});
+
 /// What an import found: the entries to add, the accounts and categories
 /// they name that the book does not have yet, and the lines left out, as
 /// already in the book or unusable.
@@ -35,7 +96,25 @@ final class Import {
     this.reading,
     this.waiting = 0,
     this.untypedMostlyNegative = false,
+    this.asking = const [],
+    this.joining = const {},
+    this.stale = const {},
   });
+
+  /// The answers given this read did not follow (review 129, R129-3):
+  /// of a question asked no more, or no longer one it may take, once
+  /// another question is answered again. Never shown as chosen.
+  final Set<AccountKey> stale;
+
+  /// The questions answered to put the lines in the one this import adds
+  /// of the name already ([joinAddedAnswer]; review 123, R123-6).
+  final Set<AccountKey> joining;
+
+  /// The names of the file that are more than one account of the book,
+  /// in the order first written (COR-01): until the person says which
+  /// each is, nothing is read, the file's [waiting] lines held, as those
+  /// of an [untyped] file are.
+  final List<AccountQuestion> asking;
 
   final List<Entry> entries;
 
@@ -87,6 +166,10 @@ final class Import {
       untyped: untyped,
       reading: reading,
       untypedMostlyNegative: untypedMostlyNegative,
+      asking: asking,
+      joining: joining,
+      stale: stale,
+      waiting: waiting,
       lines: lines,
       held: held,
       marking: marking,
@@ -231,6 +314,10 @@ final class Import {
       untyped: untyped,
       reading: reading,
       untypedMostlyNegative: untypedMostlyNegative,
+      asking: asking,
+      joining: joining,
+      stale: stale,
+      waiting: waiting,
       doubtful: {for (final e in chosen) e.id: ?doubtful[e.id]},
       held: {for (final e in chosen) e.id: ?held[e.id]},
       marking: [

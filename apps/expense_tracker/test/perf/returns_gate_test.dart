@@ -9,6 +9,7 @@ import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/whole_book_returns.dart';
 
 /// The 投資 pages read the yearly return and the dividend guesses kept
@@ -87,80 +88,82 @@ void main() {
     // Each sample the shares of one run, kept only while the host was
     // quiet; the gate reads their medians (held.dart, `mediansOf`), as a
     // single run of a busy host overshot (0.236 once in CI).
-    final result = await mediansOf(
-      run: () async {
-        final held = await timeHeld(() async {
-          final old = await timed(() {
-            final before = WholeBookReturns(ledger);
-            pages(
-              before.rate,
-              before.expectedDividends,
-              before.nextDividend,
-              before.payingMonths,
+    // Over a limit: a save worked the returns out from the whole book,
+    // 隱藏金額 worked them out again, or a holding's next dividend guessed
+    // every holding.
+    await timingGate(
+      'returns',
+      () => mediansOf(
+        run: () async {
+          final held = await timeHeld(() async {
+            final old = await timed(() {
+              final before = WholeBookReturns(ledger);
+              pages(
+                before.rate,
+                before.expectedDividends,
+                before.nextDividend,
+                before.payingMonths,
+              );
+            });
+            final oldNext = await timed(
+              () => WholeBookReturns(ledger).nextDividend(code),
             );
+            final changed = await leastOf(gateTries, () async {
+              save();
+              final watch = Stopwatch()..start();
+              final returns = returnsOf(ledger);
+              pages(
+                returns.rate,
+                returns.expectedDividends,
+                returns.nextDividend,
+                returns.payingMonths,
+              );
+              return watch.elapsedMicroseconds;
+            });
+            final kept = await leastOf(gateTries, () async {
+              ledger.amounts.toggle();
+              final watch = Stopwatch()..start();
+              final returns = returnsOf(ledger);
+              pages(
+                returns.rate,
+                returns.expectedDividends,
+                returns.nextDividend,
+                returns.payingMonths,
+              );
+              return watch.elapsedMicroseconds;
+            });
+            final next = await leastOf(gateTries, () async {
+              save();
+              final watch = Stopwatch()..start();
+              returnsOf(ledger).nextDividend(code);
+              return watch.elapsedMicroseconds;
+            });
+            if (bench) {
+              // ignore: avoid_print
+              print(
+                'old $old µs; after a save $changed µs; kept $kept µs; '
+                'old next $oldNext µs; next after a save $next µs',
+              );
+            }
+            return {
+              'changed share': changed / old,
+              'kept share': kept / old,
+              'next share': next / oldNext,
+            };
           });
-          final oldNext = await timed(
-            () => WholeBookReturns(ledger).nextDividend(code),
-          );
-          final changed = await leastOf(gateTries, () async {
-            save();
-            final watch = Stopwatch()..start();
-            final returns = returnsOf(ledger);
-            pages(
-              returns.rate,
-              returns.expectedDividends,
-              returns.nextDividend,
-              returns.payingMonths,
-            );
-            return watch.elapsedMicroseconds;
-          });
-          final kept = await leastOf(gateTries, () async {
-            ledger.amounts.toggle();
-            final watch = Stopwatch()..start();
-            final returns = returnsOf(ledger);
-            pages(
-              returns.rate,
-              returns.expectedDividends,
-              returns.nextDividend,
-              returns.payingMonths,
-            );
-            return watch.elapsedMicroseconds;
-          });
-          final next = await leastOf(gateTries, () async {
-            save();
-            final watch = Stopwatch()..start();
-            returnsOf(ledger).nextDividend(code);
-            return watch.elapsedMicroseconds;
-          });
-          if (bench) {
-            // ignore: avoid_print
-            print(
-              'old $old µs; after a save $changed µs; kept $kept µs; '
-              'old next $oldNext µs; next after a save $next µs',
-            );
-          }
-          return {
-            'changed share': changed / old,
-            'kept share': kept / old,
-            'next share': next / oldNext,
-          };
-        });
-        return Held(held.result, held.heldUs, held.load);
-      },
-      limits: const {
-        'changed share': _changedMost,
-        'kept share': _keptMost,
-        'next share': _nextMost,
-      },
+          return Held(held.result, held.heldUs, held.load);
+        },
+        limits: const {
+          'changed share': _changedMost,
+          'kept share': _keptMost,
+          'next share': _nextMost,
+        },
+      ),
     );
     expect(
       returnsOf(ledger).expectedDividends(),
       WholeBookReturns(ledger).expectedDividends(),
     );
-    // Over a limit: a save worked the returns out from the whole book,
-    // 隱藏金額 worked them out again, or a holding's next dividend guessed
-    // every holding.
-    expectShare(result, 'returns');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
 

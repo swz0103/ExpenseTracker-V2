@@ -134,7 +134,7 @@ final class CardSummary {
   /// The billing days of the statement under way, as the card's schedule
   /// resolves them (its defaults when unset): a change takes effect from
   /// the next close (`until`), so the bill being counted toward is due by
-  /// the new days (review 85 #4). The statement and 我的帳戶 read the
+  /// the new days (review 85 #4). The statement and 帳戶 read the
   /// same.
   int get closingDay => _days.closing;
   int get dueDay => _days.due;

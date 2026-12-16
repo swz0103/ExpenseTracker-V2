@@ -3,3 +3,7 @@
 library;
 
 export 'src/storage_problem.dart';
+
+// What a read or write of the file throws, for code that only tells it
+// (the error log keeps its code): the platform-free library, no dart:ffi.
+export 'package:sqlite3/common.dart' show SqliteException;

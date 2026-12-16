@@ -18,7 +18,7 @@ import '../support/places.dart';
 /// [unstyled] is used by test/core/widgets/tour_test.dart too.
 /// The places with a row of seven day cells (DAY-01): kept seven across
 /// by D107, at least 24 dp each (test/known_defects/r15_day_targets_test).
-const sevenAcross = {'總覽', '定期交易'};
+const sevenAcross = {'總覽', '總覽 新帳本', '定期交易'};
 
 void main() {
   setUpAll(loadFonts);

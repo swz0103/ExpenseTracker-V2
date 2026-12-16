@@ -9,8 +9,9 @@ package io.github.swz0103.expensetracker
  * finds it posted ([ReminderGrace.Step.DONE]) and does nothing.
  *
  * Request codes: alert `i`'s alarm is `i`, the test notification's
- * [TEST_CODE], taps `1000 + i`, 「確認入帳」 `2000 + i`, the twins
- * `[TWIN_BASE] + i`; [MOST_ALERTS] keeps them apart.
+ * [TEST_CODE], taps `[TAP_BASE] + i`, 「確認入帳」 `[CONFIRM_BASE] + i`,
+ * the twins `[TWIN_BASE] + i`; [MOST_ALERTS] keeps them apart
+ * (ReminderAlarmsTest checks the ranges never meet).
  *
  * A request code is a slot, and slots are reused: alert `i` today is
  * another alert than alert `i` yesterday, while yesterday's notification
@@ -54,6 +55,12 @@ object ReminderAlarms {
     /** The test notification's alarm, apart from the kept alerts'. */
     const val TEST_CODE = 990
 
+    /** The first request code of the alerts' taps, apart from the widget's. */
+    const val TAP_BASE = 1000
+
+    /** The first request code of the alerts' 「確認入帳」. */
+    const val CONFIRM_BASE = 2000
+
     /** The first request code of the inexact twins. */
     const val TWIN_BASE = 3000
 
@@ -76,6 +83,12 @@ object ReminderAlarms {
 
     /** The request code of alert [index]'s inexact twin. */
     fun twinCode(index: Int): Int = TWIN_BASE + index
+
+    /** The request code of alert [index]'s tap. */
+    fun tapCode(index: Int): Int = TAP_BASE + index
+
+    /** The request code of alert [index]'s 「確認入帳」. */
+    fun confirmCode(index: Int): Int = CONFIRM_BASE + index
 
     /** How many alarms [alerts] alerts take, [exact] or not. */
     fun alarms(alerts: Int, exact: Boolean): Int = if (exact) alerts * 2 else alerts

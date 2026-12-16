@@ -36,7 +36,7 @@ final class StatementService {
   final BalanceService _balances;
   final QueryCache _cache;
 
-  /// How a card bills: the one policy a card's page and 我的帳戶 read too.
+  /// How a card bills: the one policy a card's page and 帳戶 read too.
   final BillingPolicy billing;
   final DateTime Function() _today;
 

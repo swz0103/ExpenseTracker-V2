@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:design/components.dart';
 
 import 'package:design/theme.dart' show AppColors;
 import 'package:design/widget_colors.dart';
@@ -90,14 +91,15 @@ class WidgetFace extends StatelessWidget {
             Expanded(
               child: Text(
                 shown.text('title') ?? '',
-                maxLines: 1,
                 style: _text(11, WidgetColors.muted),
               ),
             ),
-            Text(
-              shown.text('figure') ?? '',
-              maxLines: 1,
-              style: _text(24, WidgetColors.ink),
+            Flexible(
+              child: OneLine(
+                shown.text('figure') ?? '',
+                alignment: AlignmentDirectional.centerEnd,
+                style: _text(24, WidgetColors.ink),
+              ),
             ),
           ],
         ),
@@ -106,14 +108,7 @@ class WidgetFace extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text(budget, style: _note)),
-            Flexible(
-              child: Text(
-                detail,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _note,
-              ),
-            ),
+            Flexible(child: WholeText(detail, style: _note)),
           ],
         ),
         if (week != null && week.length == 7) ...[
@@ -196,12 +191,10 @@ class WidgetRow extends StatelessWidget {
                 children: [
                   Text(
                     shown.text('shortLabel') ?? shown.text('title') ?? '',
-                    maxLines: 1,
                     style: _note,
                   ),
-                  Text(
+                  OneLine(
                     shown.text('shortFigure') ?? shown.text('figure') ?? '',
-                    maxLines: 1,
                     style: _text(16, WidgetColors.ink),
                   ),
                   _BudgetBar(snapshot: shown, height: 6, top: 4),

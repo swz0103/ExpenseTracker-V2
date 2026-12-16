@@ -279,3 +279,87 @@ final class ErrorRecords extends FileRule {
     return visitor.found;
   }
 }
+
+/// The top-level functions, methods and constructors of a unit, each with
+/// its name; what they hold (local functions, closures) is not visited.
+final class _Declarations extends RecursiveAstVisitor<void> {
+  final found = <(AnnotatedNode, String)>[];
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    if (node.parent is CompilationUnit) found.add((node, node.name.lexeme));
+  }
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) =>
+      found.add((node, node.name.lexeme));
+
+  @override
+  void visitConstructorDeclaration(ConstructorDeclaration node) =>
+      found.add((node, node.name?.lexeme ?? 'the constructor'));
+}
+
+/// D3: a function, method or constructor of the code (any `lib/`) is at
+/// most [functionGuide] lines, from its signature to its closing brace,
+/// unless a comment right above it (or among its doc comment and
+/// annotations) says why it is one: `// Exception to function length:
+/// <why>` (ARC-04). Split by what it does, not to land just under the
+/// guide.
+///
+/// Known noise: a long table or switch that is data, not steps, counts
+/// until it is excused; local functions are counted inside the one that
+/// holds them, not apart.
+final class FunctionLength extends FileRule {
+  const FunctionLength();
+
+  @override
+  String get id => 'D3-function-length';
+
+  @override
+  String get purpose =>
+      'a function longer than $functionGuide lines with no excuse beside it';
+
+  @override
+  bool appliesTo(SourceFile file) => file.path.contains('/lib/');
+
+  @override
+  List<Violation> checkFile(SourceFile file) {
+    final lines = file.content.split('\n');
+    final found = <Violation>[];
+    for (final (node, name) in _declarations(file.unit)) {
+      final start = file.lineOf(node.firstTokenAfterCommentAndMetadata.offset);
+      final length = file.lineOf(node.end) - start + 1;
+      if (length <= functionGuide) continue;
+      if (_excused(lines, file.lineOf(node.offset), start)) continue;
+      found.add(
+        Violation(
+          id,
+          file.path,
+          start,
+          '$name is $length lines: split it by what it does, '
+          'or say why it is one',
+        ),
+      );
+    }
+    return found;
+  }
+
+  /// The top-level functions, methods and constructors of [unit], each
+  /// with its name.
+  static List<(AnnotatedNode, String)> _declarations(CompilationUnit unit) {
+    final declarations = _Declarations();
+    unit.accept(declarations);
+    return declarations.found;
+  }
+
+  /// Whether the comment lines right above line [from] (1-based), or the
+  /// lines from it to the signature's line [to], hold the excuse.
+  static bool _excused(List<String> lines, int from, int to) {
+    const excuse = 'Exception to function length';
+    var first = from - 1;
+    while (first > 0 && lines[first - 1].trimLeft().startsWith('//')) {
+      first--;
+    }
+    return lines.sublist(first, to).any((l) => l.contains(excuse));
+  }
+}

@@ -60,7 +60,14 @@ enum ExchangeColumn<C extends CellCodec> {
   group<TextCell>('群組', TextCell()),
 
   /// The id of the recurring item the entry books.
-  recurring<TextCell>('定期', TextCell());
+  recurring<TextCell>('定期', TextCell()),
+
+  /// The id of the entry's account: what tells two accounts of one name
+  /// apart, such as a NT$ and a US$ account both called 國泰 (COR-01).
+  accountId<TextCell>('帳戶編號', TextCell()),
+
+  /// The id of a transfer's receiving account, as [accountId].
+  intoId<TextCell>('轉入帳戶編號', TextCell());
 
   const ExchangeColumn(this.name, this.cell, {this.required = false});
 

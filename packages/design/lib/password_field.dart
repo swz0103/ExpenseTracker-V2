@@ -82,13 +82,17 @@ class _PasswordFieldState extends State<PasswordField> {
           ? const TextStyle(fontSize: TextSize.heading, letterSpacing: 2)
           : null,
       decoration: plain
-          ? InputDecoration.collapsed(hintText: hint).copyWith(
+          ? InputDecoration.collapsed(
+              hintText: hint,
+              hintMaxLines: hintLines(context),
+            ).copyWith(
               contentPadding: const EdgeInsets.symmetric(vertical: Space.s2),
               isDense: true,
             )
           : boxed
           ? InputDecoration(
               hintText: hint,
+              hintMaxLines: hintLines(context),
               filled: true,
               fillColor: AppColors.white,
               border: OutlineInputBorder(
@@ -96,7 +100,7 @@ class _PasswordFieldState extends State<PasswordField> {
                 borderSide: BorderSide.none,
               ),
             )
-          : InputDecoration(hintText: hint),
+          : InputDecoration(hintText: hint, hintMaxLines: hintLines(context)),
     );
     if (!hidden) return field;
     return Row(

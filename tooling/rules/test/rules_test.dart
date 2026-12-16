@@ -13,9 +13,9 @@ List<Violation> run(Rule rule, Map<String, String> sources) =>
     rule.check(Project(sources));
 
 void main() {
-  test('the registry has the fourteen rules with unique ids', () {
+  test('the registry has the fifteen rules with unique ids', () {
     final ids = [for (final r in allRules) r.id];
-    expect(ids.toSet(), hasLength(14));
+    expect(ids.toSet(), hasLength(15));
     expect(
       ids,
       containsAll([
@@ -30,6 +30,7 @@ void main() {
         'B9-text-literals',
         'B10-group-digits',
         'D2-no-part',
+        'D3-function-length',
         'E1-catch-handled',
         'E2-error-records',
         'C1-tests-exist',
@@ -356,6 +357,63 @@ void f(DateTime d, int y, int m, int rocYear, bool b) {
     });
   });
 
+  group('B4-calendar-by-hand: a BusinessDate by hand (R138-5)', () {
+    const rule = CalendarByHand();
+    test('flags a month stepped on any day, a month start of a date\'s own '
+        'month, a month end and a year step with its day', () {
+      final v = run(rule, {
+        '$_app/src/core/x.dart': '''
+void f(BusinessDate day, DateTime t, int y, int m) {
+  final a = BusinessDate(day.year, day.month + 1, 1);
+  final b = day.month == 12
+      ? BusinessDate(day.year + 1, 1, 1)
+      : BusinessDate(day.year, day.month + 1, 1);
+  final c = BusinessDate(day.year, day.month, 1);
+  final e = BusinessDate(t.year, t.month, 1);
+  final g = BusinessDate(y, m, 0);
+  final h = BusinessDate(day.year - 1, day.month, day.day);
+}
+''',
+      });
+      expect(
+        [for (final e in v) (e.line, e.message)],
+        [
+          (2, 'a month stepped by hand: use BusinessDate.nextMonthStart'),
+          (5, 'a month stepped by hand: use BusinessDate.nextMonthStart'),
+          (6, 'a month start by hand: use BusinessDate.monthStart'),
+          (7, 'a month start by hand: use BusinessDate.monthStart'),
+          (8, 'a month end by hand: use monthEnd or daysInMonth'),
+          (
+            9,
+            'a month or year stepped by hand with its day: use monthsAfter '
+                'or yearBefore',
+          ),
+        ],
+      );
+    });
+    test('passes a date written out, a day copied, another month\'s first '
+        'day, a year step to 1 January, core\'s time folder and tests', () {
+      expect(
+        run(rule, {
+          '$_app/src/core/x.dart': '''
+void f(BusinessDate d, DateTime t, int y, int m) {
+  final a = BusinessDate(2016, 1, 1);
+  final b = BusinessDate(t.year, t.month, t.day);
+  final c = BusinessDate(y, m, 1);
+  final e = BusinessDate(d.year + 1, 1, 1);
+  final g = BusinessDate.of(t).monthStart;
+}
+''',
+          'packages/core/lib/time/calendar_day.dart':
+              'final a = BusinessDate(year, month + 1, 1);\n',
+          'apps/expense_tracker/test/x_test.dart':
+              'final a = BusinessDate(d.year, d.month + 1, 1);\n',
+        }),
+        isEmpty,
+      );
+    });
+  });
+
   group('B4-calendar-by-hand: a local midnight compared (R29)', () {
     const rule = CalendarByHand();
     const message =
@@ -463,6 +521,18 @@ bool f(DateTime other, int y, int m) {
         contains('theme.dart'),
         contains('month_arithmetic.dart'),
       ]);
+    });
+    test("the repository's address has one owner (ARC-07)", () {
+      const repo = 'https://github.com/swz0103/ExpenseTracker-V2';
+      final v = run(rule, {
+        '$_feat/settings/model/app_update.dart': "const r = '$repo';\n",
+        '$_app/src/core/messages/legal_messages.dart': "const r = '$repo';\n",
+        // Built on the owner's constant: not the value written again.
+        '$_feat/b/x.dart': "const r = '\${LicenseWords.repository}/x';\n",
+      });
+      expect(v, hasLength(1));
+      expect(v.single.file, endsWith('app_update.dart'));
+      expect(v.single.message, contains('legal_messages.dart'));
     });
     test('passes the owners, tests and other values', () {
       expect(
@@ -611,6 +681,60 @@ void f(int n) {
     });
     test('passes a plain library', () {
       expect(run(rule, {'$_app/src/a.dart': "import 'b.dart';\n"}), isEmpty);
+    });
+  });
+
+  group('D3-function-length', () {
+    const rule = FunctionLength();
+    String body(int lines) => List.filled(lines - 2, '  f();').join('\n');
+    test('counts a function, method or constructor over the guide', () {
+      final v = run(rule, {
+        '$_app/src/a.dart':
+            'void top() {\n${body(81)}\n}\n'
+            'class A {\n'
+            '  /// Doc.\n'
+            '  @override\n'
+            '  void m() {\n${body(81)}\n  }\n'
+            '  A() {\n${body(81)}\n  }\n'
+            '}\n',
+        'modules/x/lib/calc/b.dart': 'int g() {\n${body(90)}\n}\n',
+      });
+      expect(v.map((e) => e.message), [
+        startsWith('top is 81 lines'),
+        startsWith('m is 81 lines'),
+        startsWith('the constructor is 81 lines'),
+        startsWith('g is 90 lines'),
+      ]);
+      // The signature's line, below the doc comment and annotations.
+      expect(v[1].line, 85);
+    });
+    test('passes the guide itself, excused ones and tests', () {
+      expect(
+        run(rule, {
+          '$_app/src/a.dart':
+              'void top() {\n${body(80)}\n}\n'
+              '// Exception to function length: a table.\n'
+              'void table() {\n${body(200)}\n}\n'
+              'class A {\n'
+              '  /// Doc.\n'
+              '  // Exception to function length: one case per glyph,\n'
+              '  // drawn by the tool.\n'
+              '  @override\n'
+              '  void m() {\n${body(120)}\n  }\n'
+              '}\n',
+          'apps/expense_tracker/test/a_test.dart':
+              'void main() {\n${body(300)}\n}\n',
+        }),
+        isEmpty,
+      );
+    });
+    test('counts a local function inside the one holding it', () {
+      final v = run(rule, {
+        '$_app/src/a.dart':
+            'void outer() {\n  void inner() {\n${body(50)}\n  }\n'
+            '${body(40)}\n}\n',
+      });
+      expect(v.single.message, startsWith('outer is'));
     });
   });
 

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'src/features/backup/model/file_cleanup.dart';
 import 'src/app/bootstrap.dart';
+import 'src/app/bundled_licenses.dart';
 import 'src/app/half_written.dart';
 import 'src/app/production_startup.dart';
 import 'src/app/first_screen.dart';
@@ -27,6 +28,8 @@ import 'package:design/haptics.dart';
 import 'package:design/recovery_code.dart';
 
 import 'src/core/platform/sensitive_clipboard.dart';
+import 'src/core/platform/uptime.dart';
+import 'src/core/ledger/persistence/trash_clock_kept.dart';
 
 /// The production entry: the encrypted ledger only. The web preview starts
 /// from `main_preview.dart`. Every wait before the first screen is
@@ -34,6 +37,8 @@ import 'src/core/platform/sensitive_clipboard.dart';
 /// a way out, never a blank app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 關於 › 開源授權 lists what Flutter does not find itself.
+  BundledLicenses.register();
   PerformanceMonitor.instance.watchFrames();
   // A fault nothing caught is kept with its stack; a release build tells
   // the person once, any other shows it to the developer. Before any
@@ -49,7 +54,11 @@ Future<void> main() async {
   copyRecoveryCode = SensitiveClipboard.copy;
   if (Platform.isAndroid) {
     SensitiveClipboard.platformCopy = androidCopySensitive;
+    // The trash's days are paced by the phone's uptime, which closing the
+    // app does not reset (review 134 #1).
+    AppUptime.use(androidUptime);
   }
+  TrashUptime.phone = const _AppUptime();
   await _start();
 }
 
@@ -132,4 +141,16 @@ Future<void> _clearLeftovers(Directory directory) async {
     ErrorLog.instance.record(ErrorSteps.cleanup, error, stack);
   }
   await clearHalfWritten(directory);
+}
+
+/// The phone's uptime ([AppUptime]) as the trash reads it: one hook
+/// (review 142), read again as a book opens.
+final class _AppUptime implements PhoneUptime {
+  const _AppUptime();
+
+  @override
+  Future<void> refresh() => AppUptime.read();
+
+  @override
+  ({String boot, Duration up, bool told}) now() => AppUptime.told();
 }

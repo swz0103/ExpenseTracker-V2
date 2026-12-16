@@ -8,6 +8,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/trade_book.dart';
 
 /// An ordinary save of a sale asks whether the book still holds its
@@ -62,24 +63,26 @@ void main() {
       return (old, now);
     }
 
-    var old = 1 << 62;
-    var now = 1 << 62;
-    for (var i = 0; i < gateTries; i++) {
-      final (o, n) = await run();
-      old = min(old, o);
-      now = min(now, n);
-    }
-    if (bench) {
-      // ignore: avoid_print
-      print('$_saves saves: old $old µs; now $now µs');
-    }
-    expect(
-      now / old,
-      lessThanOrEqualTo(_most),
-      reason:
-          'asking $_saves saves took $now µs, the whole replay per save '
-          '$old µs',
-    );
+    await timingGate('holds_with', () async {
+      var old = 1 << 62;
+      var now = 1 << 62;
+      for (var i = 0; i < gateTries; i++) {
+        final (o, n) = await run();
+        old = min(old, o);
+        now = min(now, n);
+      }
+      if (bench) {
+        // ignore: avoid_print
+        print('$_saves saves: old $old µs; now $now µs');
+      }
+      return Bounded({
+        'asking $_saves saves ($now µs) of the whole replay per save '
+            '($old µs)': Bound.atMost(
+          now / old,
+          _most,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('prepared after the book opens, its first sale save replays only '
@@ -124,26 +127,29 @@ void main() {
       return (coldUs, watch.elapsedMicroseconds, longest);
     }
 
-    var cold = 1 << 62;
-    var warm = 1 << 62;
-    var step = 1 << 62;
-    for (var i = 0; i < gateTries; i++) {
-      final (c, w, s) = await run();
-      cold = min(cold, c);
-      warm = min(warm, w);
-      step = min(step, s);
-    }
-    if (bench) {
-      // ignore: avoid_print
-      print('first save: cold $cold µs; prepared $warm µs; step $step µs');
-    }
-    expect(
-      warm / cold,
-      lessThanOrEqualTo(_preparedMost),
-      reason: 'prepared $warm µs, cold $cold µs',
-    );
-    // No step of the preparing holds longer than the cold save did.
-    expect(step / cold, lessThanOrEqualTo(_stepMost), reason: 'step $step µs');
+    await timingGate('holds_with prepared', () async {
+      var cold = 1 << 62;
+      var warm = 1 << 62;
+      var step = 1 << 62;
+      for (var i = 0; i < gateTries; i++) {
+        final (c, w, s) = await run();
+        cold = min(cold, c);
+        warm = min(warm, w);
+        step = min(step, s);
+      }
+      if (bench) {
+        // ignore: avoid_print
+        print('first save: cold $cold µs; prepared $warm µs; step $step µs');
+      }
+      return Bounded({
+        'prepared ($warm µs) of cold ($cold µs)': Bound.atMost(
+          warm / cold,
+          _preparedMost,
+        ),
+        // No step of the preparing holds longer than the cold save did.
+        'step ($step µs) of cold': Bound.atMost(step / cold, _stepMost),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
 

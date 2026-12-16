@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 import 'package:design/dialogs.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-import 'package:design/recovery_code.dart';
 import 'package:design/settings_colors.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import '../../backup/model/backup_manager.dart';
+import '../../../core/platform/ledger_keys.dart';
+import '../../../core/widgets/new_recovery_code.dart';
 import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
 import '../model/lock_settings.dart';
@@ -24,14 +24,9 @@ import '../../../core/diagnostics/error_steps.dart';
 /// passphrase, how soon the ledger locks by itself, hiding the screens,
 /// resetting the keys, and locking the ledger now.
 class SecuritySection extends StatefulWidget {
-  const SecuritySection({
-    super.key,
-    this.backupManager,
-    this.privacy,
-    this.preferences,
-  });
+  const SecuritySection({super.key, this.keys, this.privacy, this.preferences});
 
-  final BackupManager? backupManager;
+  final LedgerKeys? keys;
   final ScreenPrivacy? privacy;
 
   /// Where the auto-lock choice is kept.
@@ -53,21 +48,21 @@ class SecuritySection extends StatefulWidget {
   /// the phone has one, 自動上鎖 and 現在鎖上 only with a password, 隱藏畫面
   /// only where the screen can be hidden (review 39 #4).
   static List<SettingTopic> offered({
-    BackupManager? backupManager,
+    LedgerKeys? keys,
     ScreenPrivacy? privacy,
     LockSettings? preferences,
   }) {
-    final locked = backupManager?.hasPassword ?? false;
+    final locked = keys?.hasPassword ?? false;
     return [
-      if (backupManager != null) ...[
+      if (keys != null) ...[
         SecurityTopics.password,
-        if (backupManager.canUseFingerprint) SecurityTopics.fingerprint,
+        if (keys.canUseFingerprint) SecurityTopics.fingerprint,
         if (preferences != null && locked) SecurityTopics.autoLock,
         SecurityTopics.recovery,
         SecurityTopics.passphrase,
       ],
       if (privacy != null) SecurityTopics.hideScreen,
-      if (backupManager != null) SecurityTopics.reset,
+      if (keys != null) SecurityTopics.reset,
       if (locked) SecurityTopics.lockNow,
     ];
   }
@@ -80,8 +75,8 @@ class _SecuritySectionState extends State<SecuritySection> {
   /// Sets or changes the password. Every problem (the two new ones differ,
   /// the new one is against the rule, the current one is wrong) is said in
   /// the panel, with what was typed kept.
-  Future<void> _changePassword(BackupManager backupManager) async {
-    final first = !backupManager.hasPassword;
+  Future<void> _changePassword(LedgerKeys keys) async {
+    final first = !keys.hasPassword;
     final done = await showPanel<bool>(
       context,
       (_) => _SecretPanel(
@@ -89,30 +84,30 @@ class _SecuritySectionState extends State<SecuritySection> {
         color: SettingsColors.password,
         title: first ? KeyWords.setPassword : KeyWords.changePassword,
         detail: first
-            ? backupManager.passwordRule
-            : KeyWords.changeRule(backupManager.passwordRule),
+            ? keys.passwordRule
+            : KeyWords.changeRule(keys.passwordRule),
         askCurrent: !first,
         action: first ? KeyWords.set : KeyWords.change,
         actionKey: Keys.changePassword,
-        refuse: backupManager.refusePassword,
-        submit: (current, next) => first
-            ? backupManager.setPassword(next)
-            : backupManager.changePassword(current, next),
+        refuse: keys.refusePassword,
+        submit: (current, next) =>
+            first ? keys.setPassword(next) : keys.changePassword(current, next),
       ),
     );
     if (done != true || !mounted) return;
     if (first) {
       try {
         // A ledger started without a password has had no code to show yet.
-        final code = await backupManager.newRecoveryCode();
+        final code = await keys.newRecoveryCode();
         if (mounted) {
-          await showRecoveryCode(context, code, why: KeyWords.passwordFirstWhy);
+          final seen = keys.recoverySeen;
+          const why = KeyWords.passwordFirstWhy;
+          await showNewRecoveryCode(context, code, seen: seen, why: why);
         }
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
-        if (mounted) {
-          showNote(context, problemNote(KeyWords.notReplaced, error));
-        }
+        final note = problemNote(KeyWords.notReplaced, error);
+        if (mounted) showNote(context, note);
       }
     }
     if (!mounted) return;
@@ -120,7 +115,7 @@ class _SecuritySectionState extends State<SecuritySection> {
     showNote(context, first ? KeyWords.passwordSet : KeyWords.passwordChanged);
   }
 
-  Future<void> _newRecovery(BackupManager backupManager) async {
+  Future<void> _newRecovery(LedgerKeys keys) async {
     final ok = await confirm(
       context,
       KeyWords.recoveryConfirm,
@@ -130,8 +125,9 @@ class _SecuritySectionState extends State<SecuritySection> {
     );
     if (!ok) return;
     try {
-      final code = await backupManager.newRecoveryCode();
-      if (mounted) await showRecoveryCode(context, code);
+      final code = await keys.newRecoveryCode();
+      final seen = keys.recoverySeen;
+      if (mounted) await showNewRecoveryCode(context, code, seen: seen);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
       if (mounted) showNote(context, problemNote(KeyWords.notReplaced, error));
@@ -140,19 +136,19 @@ class _SecuritySectionState extends State<SecuritySection> {
 
   /// Sets the backup passphrase, or, when one is set, sets another or
   /// stops using it.
-  Future<void> _passphrase(BackupManager backupManager) async {
-    final has = backupManager.hasBackupPassphrase;
+  Future<void> _passphrase(LedgerKeys keys) async {
+    final has = keys.hasBackupPassphrase;
     final done = await showPanel<bool>(
       context,
       (context) => _SecretPanel(
         glyph: Glyph.safe,
         color: SettingsColors.backup,
         title: KeyWords.passphrase,
-        detail: KeyWords.passphraseDetail(backupManager.passphraseRule),
+        detail: KeyWords.passphraseDetail(keys.passphraseRule),
         askCurrent: false,
         action: KeyWords.set,
-        refuse: backupManager.refusePassphrase,
-        submit: (_, next) => backupManager.setBackupPassphrase(next),
+        refuse: keys.refusePassphrase,
+        submit: (_, next) => keys.setBackupPassphrase(next),
         extra: has
             ? PanelButton(
                 KeyWords.remove,
@@ -176,7 +172,7 @@ class _SecuritySectionState extends State<SecuritySection> {
     );
     if (!ok) return;
     try {
-      await backupManager.removeBackupPassphrase();
+      await keys.removeBackupPassphrase();
       if (!mounted) return;
       setState(() {});
       showNote(context, KeyWords.passphraseRemoved);
@@ -189,7 +185,7 @@ class _SecuritySectionState extends State<SecuritySection> {
   /// Says what resetting the keys does and does not, asks for the current
   /// password when there is one, then resets: the app opens the ledger
   /// afresh and shows the new recovery code.
-  Future<void> _resetKeys(BackupManager backupManager) async {
+  Future<void> _resetKeys(LedgerKeys keys) async {
     final done = await showPanel<bool>(
       context,
       (_) => _SecretPanel(
@@ -197,15 +193,15 @@ class _SecuritySectionState extends State<SecuritySection> {
         color: SettingsColors.warning,
         title: KeyWords.reset,
         detail: KeyWords.resetWhy,
-        askCurrent: backupManager.hasPassword,
+        askCurrent: keys.hasPassword,
         askNew: false,
         action: Words.reset,
         actionKey: Keys.resetGo,
-        refuse: backupManager.refusePassword,
+        refuse: keys.refusePassword,
         submit: (current, _) =>
             // Exception to undo rule: asked by this panel, which takes the
             // current password and its own 重設 (Words.reset).
-            backupManager.resetKeys(backupManager.hasPassword ? current : null),
+            keys.resetKeys(keys.hasPassword ? current : null),
       ),
     );
     // The ledger opened afresh on its new keys: the pages over the old
@@ -229,9 +225,9 @@ class _SecuritySectionState extends State<SecuritySection> {
   /// Turns opening with the fingerprint on (the phone asks for it once)
   /// or off. Turning the phone's prompt down changes nothing and is not
   /// a fault: nothing is said and nothing noted.
-  Future<void> _fingerprint(BackupManager backupManager, bool on) async {
+  Future<void> _fingerprint(LedgerKeys keys, bool on) async {
     try {
-      final done = await backupManager.turnFingerprint(on: on);
+      final done = await keys.turnFingerprint(on: on);
       if (!mounted) return;
       setState(() {});
       if (done) {
@@ -277,45 +273,44 @@ class _SecuritySectionState extends State<SecuritySection> {
 
   @override
   Widget build(BuildContext context) {
-    final backupManager = widget.backupManager;
+    final keys = widget.keys;
     final privacy = widget.privacy;
     final preferences = widget.preferences;
     return CardGrid([
-      if (backupManager != null) ...[
+      if (keys != null) ...[
         SettingCard(
           topic: SecurityTopics.password,
           key: Keys.password,
           glyph: Glyph.key,
-          color: backupManager.passwordBelowRule
+          color: keys.passwordBelowRule
               ? SettingsColors.warning
               : SettingsColors.password,
           title: KeyWords.password,
-          detail: !backupManager.hasPassword
+          detail: !keys.hasPassword
               ? KeyWords.passwordNotSet
-              : backupManager.passwordBelowRule
+              : keys.passwordBelowRule
               ? KeyWords.passwordBelowRule
               : KeyWords.passwordSetTap,
-          onTap: () => _changePassword(backupManager),
+          onTap: () => _changePassword(keys),
         ),
         // Only where the phone can confirm one and there is a password
         // for it to stand in for.
-        if (backupManager.canUseFingerprint)
+        if (keys.canUseFingerprint)
           SettingCard(
             topic: SecurityTopics.fingerprint,
             key: Keys.fingerprintSwitch,
             glyph: Glyph.shield,
             color: SettingsColors.security,
             title: LockWords.fingerprint,
-            detail: backupManager.fingerprintOn
+            detail: keys.fingerprintOn
                 ? LockWords.fingerprintOn
                 : LockWords.fingerprintOff,
-            value: backupManager.fingerprintOn,
-            onChanged: (on) => _fingerprint(backupManager, on),
-            onTap: () =>
-                _fingerprint(backupManager, !backupManager.fingerprintOn),
+            value: keys.fingerprintOn,
+            onChanged: (on) => _fingerprint(keys, on),
+            onTap: () => _fingerprint(keys, !keys.fingerprintOn),
           ),
         // A ledger without a password never locks.
-        if (preferences != null && backupManager.hasPassword)
+        if (preferences != null && keys.hasPassword)
           ListenableBuilder(
             listenable: preferences.watch(const {LockTopic.lock}),
             builder: (context, _) => SettingCard(
@@ -334,7 +329,7 @@ class _SecuritySectionState extends State<SecuritySection> {
           color: SettingsColors.recovery,
           title: KeyWords.recoveryCode,
           detail: KeyWords.recoveryAbout,
-          onTap: () => _newRecovery(backupManager),
+          onTap: () => _newRecovery(keys),
         ),
         SettingCard(
           topic: SecurityTopics.passphrase,
@@ -342,10 +337,10 @@ class _SecuritySectionState extends State<SecuritySection> {
           glyph: Glyph.safe,
           color: SettingsColors.backup,
           title: KeyWords.passphrase,
-          detail: backupManager.hasBackupPassphrase
+          detail: keys.hasBackupPassphrase
               ? KeyWords.passphraseOn
               : KeyWords.passphraseOff,
-          onTap: () => _passphrase(backupManager),
+          onTap: () => _passphrase(keys),
         ),
       ],
       if (privacy != null)
@@ -363,7 +358,7 @@ class _SecuritySectionState extends State<SecuritySection> {
           onChanged: (on) => _hideScreen(privacy, on),
           onTap: () => _hideScreen(privacy, !privacy.on),
         ),
-      if (backupManager != null)
+      if (keys != null)
         SettingCard(
           topic: SecurityTopics.reset,
           key: Keys.resetKeys,
@@ -371,9 +366,9 @@ class _SecuritySectionState extends State<SecuritySection> {
           color: SettingsColors.warning,
           title: KeyWords.reset,
           detail: KeyWords.resetDetail,
-          onTap: () => _resetKeys(backupManager),
+          onTap: () => _resetKeys(keys),
         ),
-      if (backupManager != null && backupManager.hasPassword)
+      if (keys != null && keys.hasPassword)
         SettingCard(
           topic: SecurityTopics.lockNow,
           key: Keys.lockNow,
@@ -381,14 +376,13 @@ class _SecuritySectionState extends State<SecuritySection> {
           color: SettingsColors.about,
           title: KeyWords.lockNow,
           detail: KeyWords.lockNowAbout,
-          onTap: backupManager.lock,
+          onTap: keys.lock,
         ),
     ]);
   }
 }
 
-/// One of the auto-lock choices: its words, ticked when it is the one in
-/// force.
+/// One of the auto-lock choices: its words, ticked when it is in force.
 class _Choice extends StatelessWidget {
   const _Choice({
     super.key,

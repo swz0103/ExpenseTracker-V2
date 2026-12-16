@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';
 
-/// 我的帳戶 with 找不到的帳戶 (review 112, R112-1): outside net worth, it
+/// 帳戶 with 找不到的帳戶 (review 112, R112-1): outside net worth, it
 /// is listed only under 已封存, its records count in no figure, and its
 /// form says it is not counted.
 void main() {

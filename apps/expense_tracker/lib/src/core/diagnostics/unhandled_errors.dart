@@ -101,7 +101,7 @@ final class UnhandledErrors {
     };
     log.record(
       ErrorSteps.isolateError,
-      IsolateFault('$error'),
+      IsolateFault.of(error),
       stack == null ? StackTrace.empty : StackTrace.fromString('$stack'),
     );
     _after(() => debugPrint('${ErrorSteps.isolateError}: $error'));
@@ -144,9 +144,48 @@ final class UnhandledErrors {
   }
 }
 
-/// What the runtime said of a fault of the isolate, as text.
+/// What the runtime said of a fault of the isolate: its type alone.
 final class IsolateFault implements AppFault {
-  const IsolateFault(this.said);
+  const IsolateFault._(this.said);
+
+  /// Of the runtime's text of [error] (any uncaught one's `toString`, a
+  /// library's exception too), what names its kind: the type before the
+  /// first `:` when it is named as one ([_typeName]: `…Error`,
+  /// `…Exception`, `…Fault`, with a `(name)` after it left out), or the
+  /// SDK's own opening of an Error (`Bad state`); never the words after
+  /// it, which can quote data (review 133 LOW-5). Anything else, a word
+  /// of the book among it (`TSLA`, `Costco: card declined`), is kept as
+  /// `Unknown` (review 135 LOW-3).
+  factory IsolateFault.of(Object? error) {
+    final text = '$error';
+    final colon = text.indexOf(':');
+    final head = colon < 0 ? text : text.substring(0, colon);
+    if (RegExp(r"^Instance of '(\w+)'$").firstMatch(head) case final m?) {
+      return IsolateFault._(m[1]!);
+    }
+    final type = head.replaceFirst(RegExp(r' \([^()]*\)$'), '');
+    if (_typeName.hasMatch(type)) return IsolateFault._(type);
+    return IsolateFault._(_sdkOpenings.contains(head) ? head : 'Unknown');
+  }
+
+  /// How a type of fault is named: a Dart name that ends in `Error`,
+  /// `Exception` or `Fault`.
+  static final _typeName = RegExp(
+    r'^_?(?:[A-Z]\w*)?(?:Error|Exception|Fault)$',
+  );
+
+  /// How the SDK's Errors begin their words.
+  static const _sdkOpenings = {
+    'Bad state',
+    'Invalid argument(s)',
+    'Invalid argument',
+    'Unsupported operation',
+    'Concurrent modification during iteration',
+    'Null check operator used on a null value',
+    'Stack Overflow',
+    'Out of Memory',
+    'Assertion failed',
+  };
 
   final String said;
 

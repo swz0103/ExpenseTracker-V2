@@ -60,7 +60,6 @@ abstract final class BudgetWords {
 
   // A budget's form.
   static const monthlyLimit = '每月額度';
-  static String monthlyLimitIs(String limit) => '$monthlyLimit $limit';
   static const warnAt = '用到幾成時提醒';
   static const allSpending = '這個月所有支出';
   static const tagLimit = '標籤額度';

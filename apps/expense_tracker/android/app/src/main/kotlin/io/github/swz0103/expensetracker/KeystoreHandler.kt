@@ -161,7 +161,7 @@ class KeystoreHandler(private val activity: FragmentActivity) : ChannelHandler {
                     result.success(output)
                 }
             },
-            { result.error("keystore", it.message, null) },
+            { result.error(DeviceKeyBlob.failure(it), it.message, null) },
         )
     }
 

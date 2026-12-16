@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// Opening a book of 100,000 entries with five years of market history
 /// kept (PERF-4): the months long gone are folded into a row each
@@ -124,18 +125,21 @@ void main() {
       return us;
     }
 
-    final none = await leastOf(gateTries, () => open(fold: false));
-    final withFold = await leastOf(gateTries, () => open(fold: true));
-    // ignore: avoid_print
-    print(
-      'MARKET OPEN with a fold ${withFold ~/ 1000} ms, '
-      'none ${none ~/ 1000} ms',
-    );
-    expect(
-      withFold / none,
-      lessThanOrEqualTo(_most),
-      reason: 'with a fold $withFold µs, with none $none µs',
-    );
+    await timingGate('market_open', () async {
+      final none = await leastOf(gateTries, () => open(fold: false));
+      final withFold = await leastOf(gateTries, () => open(fold: true));
+      // ignore: avoid_print
+      print(
+        'MARKET OPEN with a fold ${withFold ~/ 1000} ms, '
+        'none ${none ~/ 1000} ms',
+      );
+      return Bounded({
+        'with a fold ($withFold µs) of with none ($none µs)': Bound.atMost(
+          withFold / none,
+          _most,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
 

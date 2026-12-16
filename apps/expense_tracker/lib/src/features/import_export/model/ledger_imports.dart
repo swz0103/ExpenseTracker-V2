@@ -202,8 +202,12 @@ Undo addImport(EntryCommands commands, Import found) =>
 Future<CsvRead> readApart(String text) => compute(readCsvText, text);
 
 /// Whether a slice of reading is spent, for `importCsvApart`'s `due`, on
-/// a stopwatch started now (`sliceDueOn`, review 79 #1).
-bool Function() sliceDue() {
+/// a stopwatch started now (`sliceDueOn`, review 79 #1). [elapsed] stands
+/// in for the stopwatch in a test: the real one keeps running while a
+/// loaded host leaves the test's thread waiting, so a slice could be
+/// spent between two calls a test made at once.
+bool Function() sliceDue({Duration Function()? elapsed}) {
+  if (elapsed != null) return sliceDueOn(elapsed);
   final watch = Stopwatch()..start();
   return sliceDueOn(() => watch.elapsed);
 }
@@ -246,8 +250,10 @@ Future<String> writeApart(CsvExport export) async {
     return switch (replies.current) {
       final String text => text,
       // What the worker threw ([Isolate.addErrorListener]), or its end
-      // without a file.
-      final reply => throw StateError('匯出檔沒有寫成：$reply'),
+      // without a file: never its words, which may hold the book's.
+      final reply => throw StateError(
+        reply == null ? 'export ended without a file' : 'export failed',
+      ),
     };
   } finally {
     back.close();

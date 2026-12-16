@@ -17,16 +17,36 @@ final class MemoryPostingStore implements PostingStore {
   var _accounts = <LedgerAccount>[];
   var _count = 0;
   JournalMark? _mark;
+  JournalCheck? _checked;
   List<void Function()>? _undo;
 
   @override
   JournalMark? get mark => _mark;
 
   @override
-  void keepMark(JournalMark mark) {
+  void keepMark(JournalMark mark) => _forget(mark);
+
+  /// [mark] kept in place of the mark, and the comparison of the one
+  /// before let go.
+  void _forget(JournalMark? mark) {
     final before = _mark;
-    _undo?.add(() => _mark = before);
+    final checked = _checked;
+    _undo?.add(() {
+      _mark = before;
+      _checked = checked;
+    });
     _mark = mark;
+    _checked = null;
+  }
+
+  @override
+  JournalCheck? get checked => _checked;
+
+  @override
+  void keepChecked(JournalCheck check) {
+    final before = _checked;
+    _undo?.add(() => _checked = before);
+    _checked = check;
   }
 
   @override
@@ -134,17 +154,31 @@ final class MemoryPostingStore implements PostingStore {
       _postings[id] ?? const <Posting>[];
 
   @override
-  List<Posting> postingsOf(AccountId account, {Position? before}) => [
-    for (final id in _touching[account] ?? const <IntentId>{})
-      for (final p in _postings[id]!)
-        if (p.account == account &&
-            (before == null ||
-                comparePositions((date: p.date, seq: p.seq), before) < 0))
-          p,
-  ]..sort(_bookOrder);
+  List<Posting> postingsOf(AccountId account, {Position? before, Day? from}) =>
+      [
+        for (final id in _touching[account] ?? const <IntentId>{})
+          for (final p in _postings[id]!)
+            if (p.account == account &&
+                (from == null || p.date >= from) &&
+                (before == null ||
+                    comparePositions((date: p.date, seq: p.seq), before) < 0))
+              p,
+      ]..sort(_bookOrder);
 
   @override
-  List<(Day, int)> daySums(AccountId account) => sumByDay(postingsOf(account));
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until}) =>
+      sumByDay(
+        [
+          // Only the span's postings sorted: a long history read a span at
+          // a time sorts each posting once.
+          for (final id in _touching[account] ?? const <IntentId>{})
+            for (final p in _postings[id]!)
+              if (p.account == account &&
+                  (from == null || p.date >= from) &&
+                  (until == null || p.date <= until))
+                p,
+        ]..sort(_bookOrder),
+      );
 
   @override
   AccountSums sums({Day? from, Day? until}) {
@@ -210,9 +244,7 @@ final class MemoryPostingStore implements PostingStore {
     for (final id in [..._rows.keys]) {
       remove(id);
     }
-    final before = _mark;
-    _undo?.add(() => _mark = before);
-    _mark = null;
+    _forget(null);
   }
 
   @override

@@ -16,6 +16,7 @@ import 'package:expense_tracker/src/app/shell.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/messages/key_messages.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:design/feedback.dart';
 import 'package:design/keys.dart';
@@ -82,6 +83,12 @@ void main() {
 
   bool shown(Finder finder) => finder.evaluate().isNotEmpty;
 
+  /// Until the open ledger runs no write of its own on a worker (the
+  /// opening's work, finished by pumping): a reset of the keys started
+  /// on the real event loop would wait for it there, where nothing pumps.
+  Future<void> untilStoreFree(WidgetTester tester) =>
+      until(tester, () => !(startup.state as Ready).vault.store.busyApart);
+
   Future<void> untilBook(WidgetTester tester) =>
       until(tester, () => shown(find.byType(AppShell)));
 
@@ -110,8 +117,9 @@ void main() {
   /// A ledger with a password, open; its recovery code already seen, so
   /// no dialog of it is in the way.
   Future<void> setUpLedger(WidgetTester tester) async {
-    await tester.runAsync(() => startup.setUp(_password));
+    final code = (await tester.runAsync(() => startup.setUp(_password)))!;
     startup.takeRecoveryCode();
+    await tester.runAsync(() => startup.recoverySeen(code));
   }
 
   Future<void> unlock(WidgetTester tester) async {
@@ -406,6 +414,68 @@ void main() {
       final ledger = tester.widget<AppShell>(find.byType(AppShell)).ledger;
       expect(booked(ledger), 1);
     });
+
+    // Review 147 MED-2: what was booked on the book being copied for new
+    // keys, after the copy read it, was lost with the old store; with
+    // it, a confirmation the inbox let go.
+    for (final midnight in [false, true]) {
+      testWidgets(
+        'while the keys are reset, ${midnight ? 'midnight' : 'coming '
+                  'back'} books nothing on the book being copied; the new book '
+        'books it once',
+        (tester) async {
+          await setUpLedger(tester);
+          await root(tester);
+          await untilBook(tester);
+          final old = bookWithRent(tester);
+          // The book's own backup at opening done first: it reads the
+          // store the reset closes.
+          final backups = Directory('${directory.path}/backups');
+          await until(
+            tester,
+            () => backups.existsSync() && backups.listSync().isNotEmpty,
+          );
+          await untilStoreFree(tester);
+          final before = ErrorLog.instance.entries.length;
+          // Started on the real event loop, which runs only within
+          // runAsync: held there meanwhile.
+          late Future<void> resetting;
+          await tester.runAsync(() async {
+            resetting = startup.resetKeys(password: _password);
+          });
+          expect(startup.resettingKeys, isTrue);
+          clock.advance(const Duration(minutes: 3));
+          if (midnight) {
+            await tester.pump(const Duration(minutes: 3));
+          } else {
+            await awayFor(tester, const Duration(minutes: 3));
+          }
+          for (var i = 0; i < 5; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(startup.resettingKeys, isTrue);
+          expect(booked(old), 0);
+
+          await tester.runAsync(() => resetting);
+          startup.takeRecoveryCode();
+          await untilBook(tester);
+          // The new book loads on workers: given time for it.
+          for (var i = 0; i < 3 && !shown(find.byType(AppShell)); i++) {
+            await untilBook(tester);
+          }
+          final ledger = tester.widget<AppShell>(find.byType(AppShell)).ledger;
+          expect(ledger, isNot(same(old)));
+          await until(tester, () => booked(ledger) > 0);
+          expect(booked(ledger), 1);
+          expect(
+            ErrorLog.instance.entries.take(
+              ErrorLog.instance.entries.length - before,
+            ),
+            isEmpty,
+          );
+        },
+      );
+    }
   });
 
   group('away (SEC-07)', () {
@@ -479,6 +549,34 @@ void main() {
       await awayFor(tester, Duration.zero);
       await until(tester, () => startup.state is Locked);
       expect(startup.state, isA<Locked>());
+      expect(find.byType(LockScreen), findsOneWidget);
+    });
+
+    testWidgets('with 立即 the ledger closes as the app leaves, while it is '
+        'still away, and nothing goes wrong on the way (SEC-08)', (
+      tester,
+    ) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      preferences.lock.update(autoLock: AutoLock.immediately);
+      final before = ErrorLog.instance.entries.length;
+      lifecycle(tester, AppLifecycleState.inactive);
+      lifecycle(tester, AppLifecycleState.hidden);
+      lifecycle(tester, AppLifecycleState.paused);
+      // Never back: before the fix the key stayed in memory until then.
+      await until(tester, () => startup.state is Locked);
+      expect(startup.state, isA<Locked>());
+      expect(
+        ErrorLog.instance.entries.take(
+          ErrorLog.instance.entries.length - before,
+        ),
+        isEmpty,
+      );
+      lifecycle(tester, AppLifecycleState.hidden);
+      lifecycle(tester, AppLifecycleState.inactive);
+      lifecycle(tester, AppLifecycleState.resumed);
+      await tester.pump();
       expect(find.byType(LockScreen), findsOneWidget);
     });
   });
@@ -570,10 +668,11 @@ void main() {
       expect(find.text(note), findsNothing);
     }
 
+    await untilStoreFree(tester);
     await tester.runAsync(() => startup.resetKeys(password: _password));
-    startup
-      ..takeRecoveryCode()
-      ..takeKeysReset();
+    final code = startup.takeRecoveryCode()!;
+    startup.takeKeysReset();
+    await tester.runAsync(() => startup.recoverySeen(code));
     await tester.pump();
     await untilBook(tester);
     // Its turn may come behind another note (the backup the lock cut).
@@ -581,6 +680,109 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }
     expect(find.text(note), findsOneWidget);
+  });
+
+  group('a new recovery code (review 135 MED-1, LOW-1)', () {
+    File unseen() => File('${directory.path}/recovery-unseen');
+
+    testWidgets('a lock before 存好了 keeps it for the next unlock; put '
+        'away, it is gone', (tester) async {
+      await tester.runAsync(() => startup.setUp(_password));
+      await root(tester);
+      await until(tester, () => shown(find.text('存好了')));
+      expect(find.text('存好了'), findsOneWidget);
+      startup.lock();
+      await until(tester, () => shown(find.byType(LockScreen)));
+      expect(find.text('存好了'), findsNothing);
+      expect(unseen().existsSync(), isTrue);
+
+      await tester.runAsync(() => startup.unlockWithPassword(_password));
+      await until(tester, () => shown(find.text('存好了')));
+      await go(tester, ['存好了']);
+      await until(tester, () => !unseen().existsSync());
+      expect(unseen().existsSync(), isFalse);
+
+      startup.lock();
+      await tester.pump();
+      await unlock(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('存好了'), findsNothing);
+    });
+
+    testWidgets('keys reset, then locked before the code was shown: the '
+        'next unlock shows it as a reset and looks for old-key backups', (
+      tester,
+    ) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      // The book's own backup at opening, sealed with the keys to go.
+      final backups = Directory('${directory.path}/backups');
+      await until(
+        tester,
+        () => backups.existsSync() && backups.listSync().isNotEmpty,
+      );
+      await untilStoreFree(tester);
+      await tester.runAsync(() async {
+        await startup.resetKeys(password: _password);
+        startup.lock();
+      });
+      await until(tester, () => shown(find.byType(LockScreen)));
+      expect(unseen().existsSync(), isTrue);
+      await tester.runAsync(() => startup.unlockWithPassword(_password));
+      await until(tester, () => shown(find.text(KeyWords.resetDone)));
+      expect(find.text(KeyWords.resetDone), findsOneWidget);
+      await go(tester, ['存好了']);
+      await until(tester, () => !unseen().existsSync());
+      expect(unseen().existsSync(), isFalse);
+      // Then the backups sealed with the old keys are offered to go: the
+      // one the ledger kept as it opened, before the reset.
+      await until(tester, () => shown(find.text(KeyWords.oldBackupsTitle)));
+      expect(find.text(KeyWords.oldBackupsTitle), findsOneWidget);
+    });
+
+    testWidgets('a lock that waits for a reset of the keys says so on the '
+        'cover (review 141 LOW-4)', (tester) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      preferences.lock.update(autoLock: AutoLock.immediately);
+      await untilStoreFree(tester);
+      // Started on the real event loop, which runs only within runAsync:
+      // held there meanwhile.
+      late Future<void> resetting;
+      await tester.runAsync(() async {
+        resetting = startup.resetKeys(password: _password);
+      });
+      expect(startup.resettingKeys, isTrue);
+      await awayFor(tester, const Duration(minutes: 1));
+      await tester.pump();
+      expect(find.byKey(Keys.lockCover), findsOneWidget);
+      expect(find.text(KeyWords.resettingKeys), findsOneWidget);
+      await tester.runAsync(() => resetting);
+      await until(tester, () => shown(find.byType(LockScreen)));
+      expect(startup.resettingKeys, isFalse);
+      expect(find.text(KeyWords.resettingKeys), findsNothing);
+    });
+
+    testWidgets('a reset of the keys the ledger locked during that failed is '
+        'said at the next unlock', (tester) async {
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      await tester.runAsync(() async {
+        final resetting = startup.resetKeys(password: 'not it');
+        startup.lock();
+        await expectLater(
+          resetting,
+          throwsA(const KeyringException(KeyringError.wrongSecret)),
+        );
+      });
+      await until(tester, () => shown(find.byType(LockScreen)));
+      await unlock(tester);
+      await until(tester, () => shown(find.text(KeyWords.resetUndone)));
+      expect(find.text(KeyWords.resetUndone), findsOneWidget);
+    });
   });
 
   testWidgets('back on the first screen puts the app behind, and the '

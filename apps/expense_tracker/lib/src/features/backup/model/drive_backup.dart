@@ -6,20 +6,15 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/platform/bounded_https.dart';
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/diagnostics/error_steps.dart';
+import 'backup_keeping.dart';
 import 'backup_rules.dart';
-import '../../../core/diagnostics/app_fault.dart';
+import '../../../core/platform/drive_backups.dart';
+import 'drive_file.dart';
 
-/// One HTTP exchange with Google Drive: the status, the headers (lower
-/// case) and, unless it was saved to a file, the body.
-final class DriveResponse {
-  const DriveResponse(this.status, {this.headers = const {}, this.body = ''});
+export '../../../core/platform/drive_backups.dart'
+    show DriveBackups, DriveException, DriveFile, DriveProblem;
 
-  final int status;
-  final Map<String, String> headers;
-  final String body;
-
-  bool get ok => status >= 200 && status < 300;
-}
+export 'drive_file.dart' show DriveResponse;
 
 /// Sends requests to Google; [IoDriveHttp] on the phone, a fake in tests.
 abstract interface class DriveHttp {
@@ -59,6 +54,14 @@ final class IoDriveHttp implements DriveHttp {
   /// The most an answer read as words may weigh, in bytes.
   final int answerLimit;
 
+  /// How long Drive's answer is waited for: an upload sends the whole
+  /// backup first.
+  static const answerWait = Duration(minutes: 5);
+
+  /// How long a body, a backup saved or an answer read, may stop
+  /// arriving before it is given up on.
+  static const bodyStall = Duration(minutes: 1);
+
   /// Any `https` address: Drive's own hosts move; the token goes only to
   /// the origin first asked ([BoundedHttps.open]).
   static bool _https(Uri to) => true;
@@ -85,7 +88,7 @@ final class IoDriveHttp implements DriveHttp {
         url,
         allowed: _https,
         headers: headers,
-        wait: const Duration(minutes: 5),
+        wait: answerWait,
         send: (request) async {
           if (file != null) {
             request.contentLength = await file.length();
@@ -105,13 +108,13 @@ final class IoDriveHttp implements DriveHttp {
       });
       final ok = response.statusCode >= 200 && response.statusCode < 300;
       if (saveTo != null && ok) {
-        // A body that stops arriving for a minute is given up on.
+        // A body that stops arriving for [bodyStall] is given up on.
         await BoundedHttps.save(
           response,
           saveTo,
           saveLimit!,
           uri: url,
-          stall: const Duration(minutes: 1),
+          stall: bodyStall,
         );
         return DriveResponse(response.statusCode, headers: found);
       }
@@ -119,7 +122,7 @@ final class IoDriveHttp implements DriveHttp {
         response,
         answerLimit,
         uri: url,
-        stall: const Duration(minutes: 1),
+        stall: bodyStall,
       );
       return DriveResponse(response.statusCode, headers: found, body: body);
     } finally {
@@ -128,62 +131,10 @@ final class IoDriveHttp implements DriveHttp {
   }
 }
 
-/// A backup kept on Google Drive.
-final class DriveFile {
-  const DriveFile(this.id, this.name, this.modified, this.size, {this.epoch});
-
-  final String id;
-  final String name;
-  final DateTime modified;
-
-  /// Bytes; 0 when Google did not say.
-  final int size;
-
-  /// The backup key epoch it was sealed with, as marked when it went up
-  /// (its digits, as Drive keeps them); null for one sent before backups
-  /// were so marked.
-  final String? epoch;
-}
-
-/// Why talking to Google Drive stopped.
-enum DriveProblem {
-  /// The person closed Google's sign-in or did not allow access.
-  notAllowed,
-
-  /// Google did not answer, or the phone is offline.
-  offline,
-
-  /// Google's sign-in gave no answer at all within [DriveBackup.signInWait]
-  /// (its screen closed without a word, or Android paused the app).
-  noAnswer,
-
-  /// Drive refused or failed the request.
-  refused,
-}
-
-/// A Drive request that failed: [problem] says how, for the words a
-/// screen shows (`driveNote`); [detail] is what the app can say of it for
-/// the error log, never shown: Drive's status and its reason's code, a
-/// field missing, the type of what failed; never Drive's own sentence,
-/// which can name the account or a file.
-final class DriveException implements AppFault {
-  const DriveException(this.problem, [this.detail, this.status]);
-
-  final DriveProblem problem;
-  final String? detail;
-
-  /// Drive's HTTP status, when it answered.
-  final int? status;
-
-  @override
-  String toString() =>
-      'DriveException(${problem.name}${detail == null ? '' : ', $detail'})';
-}
-
 /// The backups in the folder 記帳本備份 on the person's Google Drive,
 /// through the Drive REST API with the `drive.file` scope: the app sees
 /// only the files it made.
-final class DriveBackup {
+final class DriveBackup implements DriveBackups {
   DriveBackup(this._http, {required this._token, required this._forget});
 
   final DriveHttp _http;
@@ -293,6 +244,8 @@ final class DriveBackup {
         continue;
       }
       if (!response.ok) {
+        // Exception to error data: detailOf keeps Drive's status and its
+        // reason's code, never its sentence.
         throw DriveException(
           DriveProblem.refused,
           detailOf(response.status, response.body),
@@ -341,6 +294,8 @@ final class DriveBackup {
     try {
       return json.need<T>(key);
     } on FormatException catch (error) {
+      // Exception to error data: JsonFields.need says the key and the
+      // types (`key: expected T, found Type`), never the value.
       throw DriveException(DriveProblem.refused, error.message);
     }
   }
@@ -393,6 +348,7 @@ final class DriveBackup {
 
   /// The backups in the folder, newest first, every page of them; with
   /// [ledger], only those of that ledger.
+  @override
   Future<List<DriveFile>> list({
     bool interactive = true,
     String? ledger,
@@ -433,6 +389,7 @@ final class DriveBackup {
                 DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
             _size(row) ?? 0,
             epoch: row.object('appProperties')?.text(epochProperty),
+            lineage: row.object('appProperties')?.text(lineageProperty),
           ),
     ]..sort((a, b) => b.modified.compareTo(a.modified));
   }
@@ -446,9 +403,15 @@ final class DriveBackup {
   /// was sealed with, so those of keys since replaced can be found (D15).
   static const epochProperty = 'epoch';
 
-  /// Uploads [file] into the folder, marked as a backup of [ledger] and
-  /// with the key [epoch] it was sealed with ([epochProperty]), then
-  /// moves that ledger's older backups beyond the newest [keep] to the
+  /// The property a backup goes up marked with: the history (lineage) of
+  /// the book it holds (`BackupHeader.lineage`, WP4-B3), so each
+  /// lineage's newest is kept.
+  static const lineageProperty = 'lineage';
+
+  /// Uploads [file] into the folder, marked as a backup of [ledger], with
+  /// the key [epoch] it was sealed with ([epochProperty]) and the
+  /// [lineage] of the book it holds ([lineageProperty]), then moves that
+  /// ledger's older backups beyond those kept ([BackupKeeping]) to the
   /// Drive trash. Backups of other ledgers, and those made before backups
   /// were marked, are never touched. Pruning is best effort: the upload
   /// stands even when it fails.
@@ -456,8 +419,8 @@ final class DriveBackup {
     File file, {
     required String ledger,
     int? epoch,
+    String? lineage,
     bool interactive = true,
-    int keep = BackupRules.keep,
   }) async {
     final folder = await _folderId(interactive: interactive);
     final name = file.uri.pathSegments.last;
@@ -479,6 +442,7 @@ final class DriveBackup {
         'appProperties': {
           'ledger': ledger,
           if (epoch != null) epochProperty: '$epoch',
+          lineageProperty: ?lineage,
         },
       }),
     );
@@ -499,8 +463,13 @@ final class DriveBackup {
       file: file,
     );
     try {
+      // Newest first by Drive's own clock, never the phone's (COR-02);
+      // each lineage on its own (WP4-B3).
       final kept = await list(interactive: interactive, ledger: ledger);
-      for (final old in kept.skip(keep)) {
+      for (final old in BackupKeeping.beyond([
+        for (final f in kept)
+          (item: f, revision: 0, at: f.modified, lineage: f.lineage),
+      ])) {
         await trash(old.id, interactive: interactive);
       }
     } on DriveException catch (error, stack) {
@@ -556,6 +525,7 @@ final class DriveBackup {
   /// [size] already known, as the listing gives it ([DriveFile.size]), is
   /// that bound; Drive is asked only when it is not known or nothing
   /// (review 29).
+  @override
   Future<void> download(
     String id,
     File into, {

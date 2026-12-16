@@ -205,10 +205,8 @@ class _DailySectionState extends State<DailySection> {
   Widget _dayHeading(int count, bool roomy, Widget spent) => Row(
     children: [
       Flexible(
-        child: Text(
+        child: WholeText(
           formatMMMd(_day),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w700,
@@ -394,36 +392,72 @@ class _DayCards extends StatelessWidget {
         ),
       );
     }
-    final scale = textGrowth(context);
-    return SizedBox(
-      height: 96 * scale.clamp(1.0, 1.6),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        // Out to the screen's edge, so the row reads as going on.
-        clipBehavior: Clip.none,
-        itemCount: entries.length,
-        separatorBuilder: (_, _) => const SizedBox(width: Space.s2),
-        itemBuilder: (context, i) => _card(entries[i]),
-      ),
-    );
+    // Taller with the text, as before A11Y-01; wider only with large text,
+    // where a name and its amount would else be cut: at 130% the row
+    // shows as many cards as it did (review 128).
+    final growth = textGrowth(context);
+    if (!largeText(context)) {
+      return SizedBox(
+        height: 96 * growth.clamp(1.0, 1.6),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          // Out to the screen's edge, so the row reads as going on.
+          clipBehavior: Clip.none,
+          itemCount: entries.length,
+          separatorBuilder: (_, _) => const SizedBox(width: Space.s2),
+          itemBuilder: (context, i) => _card(entries[i], 1),
+        ),
+      );
+    }
+    return _tallest(growth.clamp(1.0, 1.9));
   }
 
-  Widget _card(Entry e) {
+  /// The cards with large text: a title is never cut short then, but
+  /// takes more lines (A11Y-01), as a web address does; so the row is as
+  /// tall as its tallest card, each at least as tall as at the standard
+  /// sizes, rather than a fixed height a long title overflows (review
+  /// 140). Built all at once, not as they scroll into view: a day holds
+  /// a handful of records, and the row is measured to know its height.
+  Widget _tallest(double scale) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, e) in entries.indexed) ...[
+            if (i > 0) const SizedBox(width: Space.s2),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: 96 * scale),
+              child: _card(e, scale),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  /// A day's entry as a card, wider with large text ([scale]) so its
+  /// name and amount stay whole.
+  Widget _card(Entry e, double scale) {
     final (icon, mark) = entryMark(ledger, e);
     final tone = entryTone(e);
     final currency = ledger.account(e.account).currency;
-    final amount = entrySpoken(
+    // Shown as every list shows it (−200, dots while hidden); the words
+    // (支出 200 元, 金額已隱藏) are only read out (UX-01).
+    final amount = ledger.orDots(entryAmount(e, currency: currency));
+    final spoken = entrySpoken(
       e,
       currency: currency,
       hidden: ledger.amounts.hidden,
     );
     return SizedBox(
-      width: 84,
+      width: 84 * scale,
       child: ColorCard(
         color: mark,
         radius: Radii.large,
         amount: 0.16,
-        label: '${e.title}，$amount',
+        label: '${e.title}，$spoken',
         onTap: () => onTap(e),
         padding: const EdgeInsets.fromLTRB(
           Space.s2,

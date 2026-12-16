@@ -1,14 +1,17 @@
 package io.github.swz0103.expensetracker
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -63,11 +66,24 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         if (e is BackgroundWork.Stopped || e is InterruptedException) throw e
     }
 
-    /** The rules the app handed over with the backup; null from an app that handed none. */
+    /**
+     * The rules the app handed over with the backup; null from an app that
+     * handed none. Those of a v2 ready.json keep the app's days, weeks and
+     * months ([BackupPlan.keeping]).
+     */
     private fun handed(json: JSONObject?): BackupPlan.Handed? = try {
         json?.let {
+            fun whole(name: String): Int? = if (it.has(name)) it.getInt(name) else null
+            val (days, weeks, months) = BackupPlan.keeping(
+                whole("keepDays"),
+                whole("keepWeeks"),
+                whole("keepMonths"),
+                whole("keep"),
+            ) ?: return@let null
             BackupPlan.Handed(
-                keep = it.getInt("keep"),
+                keepDays = days,
+                keepWeeks = weeks,
+                keepMonths = months,
                 daily = it.getLong("daily"),
                 weekly = it.getLong("weekly"),
                 drive = it.getLong("drive"),
@@ -75,11 +91,21 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 phonePrefix = it.getString("phonePrefix"),
                 suffix = it.getString("suffix"),
                 driveFolder = it.getString("driveFolder"),
+                // From a ready.json of v5 on (R138-2); none, or none named, as v4 (R145-3).
+                readable = BackupPlan.readableOf(
+                    if (it.has("readable")) versions(it.getJSONArray("readable")) else null,
+                ),
             )
         }
     } catch (e: Exception) {
         null
     }
+
+    /** The versions of [array]: whole numbers, or it throws; none named is logged. */
+    private fun versions(array: JSONArray): Set<Int> =
+        (0 until array.length()).map { array.getInt(it) }.toSet().also {
+            if (it.isEmpty()) Log.w(TAG, "no readable version handed over: read as v4")
+        }
 
     private fun read(file: File): JSONObject? = try {
         if (file.exists()) JSONObject(file.readText()) else null
@@ -105,6 +131,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val photos = ready.optBoolean("drivePhotos", true)
         val revision = ready.getInt("revision")
         val ledger = ready.getString("ledger")
+        // The history of the book the backup holds (WP4-B3); none from an
+        // app before v4, whose backups carried none.
+        val lineage = ready.optString("lineage").ifEmpty { null }
         val kept = read(File(outbox, AppFiles.OUTBOX_DELIVERED))
         val delivered = kept ?: JSONObject()
         val problems = delivered.optJSONObject("problems") ?: JSONObject()
@@ -114,21 +143,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val now = System.currentTimeMillis()
 
         // The last delivery of this ledger the app (in [handed]) or this
-        // job made there; to the folder of [folderId] for the phone.
+        // job made there, of those not after now; to the folder of
+        // [folderId] for the phone.
         fun last(place: String, handed: JSONObject, folderId: String?): Pair<Long?, Int?> {
-            var time = if (handed.isNull("at")) null else handed.optLong("at")
-            var made = if (handed.isNull("revision")) null else handed.optInt("revision")
-            val here = delivered.optJSONObject(place)
-            if (here != null && here.optString("ledger") == ledger &&
-                (folderId == null || here.optString("folder") == folderId)
-            ) {
-                val hereAt = here.getLong("at")
-                if (time == null || hereAt > time) {
-                    time = hereAt
-                    made = here.getInt("revision")
-                }
+            val time = if (handed.isNull("at")) null else handed.optLong("at")
+            val made = if (handed.isNull("revision")) null else handed.optInt("revision")
+            val here = delivered.optJSONObject(place)?.takeIf {
+                it.optString("ledger") == ledger && (folderId == null || it.optString("folder") == folderId)
             }
-            return time to made
+            return BackupPlan.lastOf(now, time, made, here?.getLong("at"), here?.getInt("revision"))
         }
 
         var phoneHas = true
@@ -144,7 +167,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             if (BackupPlan.due(now, at, made, revision, every)) {
                 stopIfAsked()
                 try {
-                    toFolder(openFolder(phone.getString("folder")), backup, plan)
+                    val marks = toFolder(
+                        openFolder(phone.getString("folder")),
+                        backup,
+                        plan,
+                        revision to lineage,
+                        folderId,
+                        keptOf(delivered.optJSONObject(MARKS)),
+                    )
+                    delivered.put(MARKS, jsonOf(marks))
                     delivered.put("phone", entry(now, revision, ledger).put("folder", folderId))
                     problems.remove("phone")
                 } catch (e: Exception) {
@@ -171,7 +202,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 stopIfAsked()
                 try {
                     DriveUploader(applicationContext, plan) { isStopped }
-                        .upload(driveBackup, ledger, UploadSession.In(File(outbox, UploadSession.FILE)))
+                        .upload(driveBackup, ledger, lineage, UploadSession.In(File(outbox, UploadSession.FILE)))
                     delivered.put("drive", entry(now, revision, ledger))
                     problems.remove("drive")
                 } catch (e: Exception) {
@@ -227,16 +258,93 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         return Uri.parse(String(open, Charsets.UTF_8))
     }
 
-    /** Writes the backup into the folder and keeps the newest of this ledger. */
-    private fun toFolder(tree: Uri, backup: File, plan: BackupPlan.Handed) {
+    /**
+     * Writes the backup of [mark], its revision and lineage, into the
+     * folder of [folderId], reads it back as that one (PRF-07), and keeps
+     * those of this ledger the plan keeps (COR-06), told apart by the
+     * lineage and revision each holds (COR-02, WP4-B3): those [kept] holds
+     * of the files unchanged since, the others read ([FolderMarks.prune]).
+     * Returns what to keep of them for the next run.
+     */
+    private fun toFolder(
+        tree: Uri,
+        backup: File,
+        plan: BackupPlan.Handed,
+        mark: Pair<Int, String?>,
+        folderId: String,
+        kept: FolderMarks.Kept?,
+    ): FolderMarks.Kept {
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
-        FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
-        val listed = FolderFiles.list(resolver, tree)
-        val old = BackupPlan.beyondKept(listed.map { it["name"] as String }, plan).toSet()
-        for (file in listed) {
-            if ((file["name"] as String) in old) FolderFiles.delete(resolver, tree, file["id"] as String)
+        val written = FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
+        return FolderMarks.prune(
+            written,
+            mark,
+            plan,
+            folderId,
+            kept,
+            listed = {
+                FolderFiles.list(resolver, tree).map {
+                    BackupPlan.FolderBackup(it["id"] as String, it["name"] as String, null, it["modified"] as Long)
+                }
+            },
+            markOf = { markOf(resolver, tree, it, plan.readable) },
+        ) { FolderFiles.delete(resolver, tree, it) }
+    }
+
+    /** The headers [FolderMarks] kept, as delivered.json holds them; null for none, or any damage. */
+    private fun keptOf(json: JSONObject?): FolderMarks.Kept? = try {
+        json?.let {
+            val files = it.getJSONObject("files")
+            FolderMarks.Kept(
+                it.getString("folder"),
+                it.getJSONArray("readable").let { read -> (0 until read.length()).map(read::getInt).toSet() },
+                files.keys().asSequence().associateWith { id ->
+                    val known = files.getJSONObject(id)
+                    FolderMarks.Known(
+                        known.getLong("modified"),
+                        known.getInt("revision"),
+                        if (known.isNull("lineage")) null else known.getString("lineage"),
+                    )
+                },
+            )
         }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** [kept] as delivered.json holds it ([keptOf]). */
+    private fun jsonOf(kept: FolderMarks.Kept): JSONObject {
+        val files = JSONObject()
+        for ((id, known) in kept.files.toSortedMap()) {
+            files.put(
+                id,
+                JSONObject()
+                    .put("modified", known.modified)
+                    .put("revision", known.revision)
+                    .put("lineage", known.lineage ?: JSONObject.NULL),
+            )
+        }
+        return JSONObject()
+            .put("folder", kept.folder)
+            .put("readable", JSONArray(kept.readable.sorted()))
+            .put("files", files)
+    }
+
+    /**
+     * The revision and lineage the header of the folder's file [id] names,
+     * of a version in [readable]; null when it is not read (the lineage
+     * null for one written before backups carried it).
+     */
+    private fun markOf(resolver: ContentResolver, tree: Uri, id: String, readable: Set<Int>): Pair<Int, String?>? = try {
+        val start = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START)
+        BackupPlan.headerLength(start)?.let {
+            val leading = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START + it)
+            BackupPlan.markIn(leading, readable)
+        }
+    } catch (e: Exception) {
+        // Unread: never let go for it (review 130 #4).
+        null
     }
 
     private fun unmetered(): Boolean {
@@ -256,6 +364,10 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     companion object {
         private const val NAME = "backups"
+        private const val TAG = "BackupWorker"
+
+        /** Where delivered.json keeps the folder's headers read ([FolderMarks]); the app reads past it. */
+        private const val MARKS = "marks"
 
         /** One run at a time in this process. */
         internal val RUNS = BackgroundWork.OneAtATime()

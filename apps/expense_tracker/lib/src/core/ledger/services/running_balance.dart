@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import '../card_cycle.dart';
 
 /// One account's changes in date order with the balance up to each of
 /// them, so a balance on any day is one search. A purchase in instalments
@@ -94,4 +95,95 @@ final class RunningBalance {
     }
     return low == 0 ? 0 : totals[low - 1];
   }
+}
+
+/// [id]'s [RunningBalance] built from [entries], the entries paid from or
+/// into it in date order: null after each entry, so a caller may pause
+/// between them (`BalanceService.prepareRunning`), and the balance built
+/// last. [effect] is what an entry does to the balance on its day, and
+/// [cancelled] what a card's refund cancels of the instalments its
+/// purchase is billed, by day.
+Iterable<RunningBalance?> buildRunning(
+  String id,
+  Account own,
+  List<Entry> entries, {
+  required int Function(Entry e) effect,
+  required List<(DateTime, int)> Function(Entry e) cancelled,
+}) sync* {
+  final days = <int>[];
+  final changes = <int>[];
+  // Instalments, each billed when its statement closes: few, and out of
+  // the entries' order, so sorted apart and merged in.
+  final steps = <(int, int)>[];
+  // Exception to as-of-today: every change is kept on its day; a balance
+  // counts those that count on its own ([RunningBalance.until]).
+  for (final e in entries) {
+    yield null;
+    final from = e.account == id;
+    final into = e.type == EntryType.transfer && e.to == id;
+    if (!from && !into) continue;
+    if (e.type == EntryType.expense && e.installments > 1) {
+      if (from) {
+        for (final (day, share) in own.billingSteps(e)) {
+          steps.add((day.microsecondsSinceEpoch, -share));
+        }
+      }
+      continue;
+    }
+    // A refund cancelling instalments: what it cancels is billed on the
+    // days the rule says, apart from the refund itself.
+    final cancels = from ? cancelled(e) : const <(DateTime, int)>[];
+    if (cancels.isNotEmpty) {
+      steps.add((e.date.microsecondsSinceEpoch, e.amount));
+      for (final (day, billed) in cancels) {
+        steps.add((day.microsecondsSinceEpoch, -billed));
+      }
+      continue;
+    }
+    // Anything but an instalment purchase has its full effect at once.
+    days.add(e.date.microsecondsSinceEpoch);
+    changes.add(effect(e));
+  }
+  steps.sort((a, b) => a.$1.compareTo(b.$1));
+  final running = RunningBalance();
+  var total = 0;
+  var i = 0;
+  var k = 0;
+  while (i < days.length || k < steps.length) {
+    final int day;
+    if (k == steps.length || (i < days.length && days[i] <= steps[k].$1)) {
+      day = days[i];
+      total += changes[i++];
+    } else {
+      day = steps[k].$1;
+      total += steps[k++].$2;
+    }
+    running.days.add(day);
+    running.totals.add(total);
+  }
+  yield running;
+}
+
+/// The entries paid from or into each of [accounts] among [all], by
+/// account, in date order (within a day in the order of [all]): gathered
+/// in one pass over a copy of [all], [pause] offered as it goes, never
+/// from an index made in one piece (`BalanceService.prepareRunning`).
+Future<Map<String, List<Entry>>> gatherByAccount(
+  List<Entry> all,
+  Set<String> accounts,
+  Future<void> Function() pause,
+) async {
+  final book = List.of(all);
+  final byDay = {for (final id in accounts) id: <int, List<Entry>>{}};
+  for (var i = 0; i < book.length; i++) {
+    final e = book[i];
+    for (final id in {e.account, ?e.to}) {
+      byDay[id]?.putIfAbsent(e.date.microsecondsSinceEpoch, () => []).add(e);
+    }
+    if (i % 1024 == 1023) await pause();
+  }
+  return {
+    for (final MapEntry(key: id, value: days) in byDay.entries)
+      id: [for (final day in days.keys.toList()..sort()) ...days[day]!],
+  };
 }

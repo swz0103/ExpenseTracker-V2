@@ -273,14 +273,17 @@ final class TrashCommands {
   }
 
   /// Takes out of the trash, for good, the entries deleted longer ago
-  /// than it keeps them ([trashRetention]), with their receipt photos, as
-  /// opening the book does: also when the day turns with the app open
-  /// (D77), so nothing past its time is shown or restored. How many.
+  /// than it keeps them ([trashRetention]) by its count of time
+  /// ([CommandContext.trashLetsGo], COR-03), with their receipt photos, as
+  /// opening the book does: also as the app is returned to (D77), so
+  /// nothing past its time is shown or restored. A purchase waits for its
+  /// refunds still there, as opening the book does ([dueOfTrash]). How
+  /// many.
   int expireTrash() {
-    final from = _context.today.subtract(trashRetention);
+    final due = dueOfTrash(_trash.all, (t) => _context.trashLetsGo(t.since));
     return discardTrashed([
       for (final t in _trash.all)
-        if (t.on.isBefore(from)) t,
+        if (due.contains(t.entry.id)) t,
     ]);
   }
 

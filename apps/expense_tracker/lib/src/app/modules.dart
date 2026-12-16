@@ -106,8 +106,18 @@ void installModules(Contributions contributions, ModuleHost host) {
       statusLook: budgetLook,
       lead: budgetLead,
       figure: budgetFigure,
-      amountTap: ({required label, required onTap, required child}) =>
-          AmountTap(label: label, onTap: onTap, child: child),
+      amountTap:
+          ({
+            required label,
+            required onTap,
+            required minor,
+            required currency,
+          }) => AmountTap(
+            label: label,
+            onTap: onTap,
+            minor: minor,
+            currency: currency,
+          ),
     ),
   );
   RecurringModule.install(

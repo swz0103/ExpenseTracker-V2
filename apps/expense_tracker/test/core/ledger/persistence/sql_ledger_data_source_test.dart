@@ -380,10 +380,14 @@ void main() {
         await s.keep(batch);
       }
     }
+    // A note of a deletion names its book's count of time, of its own.
+    String same(String shelf, String body) => shelf == 'gone'
+        ? jsonEncode((jsonDecode(body) as Map)..remove('clock'))
+        : body;
     List<(String, String, String)> rows(EncryptedDatabase db) => [
       for (final r in db.rows())
         if (r.shelf != 'category' && (r.shelf != 'account' || r.id == 'wallet'))
-          (r.shelf, r.id, r.body),
+          (r.shelf, r.id, same(r.shelf, r.body)),
     ];
     expect(rows(apart), rows(other));
     // The wallet, e0 and e1, e2 in the trash and the note of its going;
@@ -473,7 +477,12 @@ void main() {
     now = DateTime.utc(2026, 11, 2, 4);
     ledger = await reopen();
     expect(ledger.trash.all, hasLength(1));
-    now = DateTime.utc(2026, 11, 4, 4);
+    // 30 days to the minute after the deletion, by the time that passed
+    // (a test's clock is its own uptime, COR-03).
+    now = DateTime.utc(2026, 11, 3, 3, 59);
+    ledger = await reopen();
+    expect(ledger.trash.all, hasLength(1));
+    now = DateTime.utc(2026, 11, 3, 4);
     ledger = await reopen();
     expect(ledger.trash.all, isEmpty);
     expect(store!.rows(shelf: Collection.trash.name), isEmpty);

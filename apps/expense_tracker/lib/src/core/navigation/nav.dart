@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:shell/book.dart' show PageKey;
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
@@ -9,7 +9,7 @@ import '../ledger/ledger.dart';
 /// The pages under 更多, each opened over the tab with a back arrow.
 enum MoreDestination { categories, settings, tags, review }
 
-/// The pages under 設定與資料, each with a back arrow to it.
+/// The pages under 設定, each with a back arrow to it.
 enum SettingsDestination {
   backup('備份與還原'),
   importExport('匯入與匯出'),
@@ -108,7 +108,7 @@ final class TagRoute extends AppRoute {
   int get hashCode => Object.hash(TagRoute, name, merchant);
 }
 
-/// A page of 設定與資料, which returns to it; opened from a search, with
+/// A page of 設定, which returns to it; opened from a search, with
 /// the setting [sought], which the page shows and marks (N8).
 final class SettingsRoute extends AppRoute {
   const SettingsRoute(this.part, {this.sought});

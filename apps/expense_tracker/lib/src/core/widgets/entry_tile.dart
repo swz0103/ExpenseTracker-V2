@@ -268,10 +268,8 @@ class EntryTile extends StatelessWidget {
   Widget _words(String? forOthers) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
+      WholeText(
         entry.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
           fontSize: TextSize.body,
           fontWeight: FontWeight.w500,
@@ -280,18 +278,11 @@ class EntryTile extends StatelessWidget {
       Semantics(
         label: entryDetailSpoken(ledger, entry),
         excludeSemantics: true,
-        child: Text(
-          entryDetail(ledger, entry),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: mutedSmall,
-        ),
+        child: WholeText(entryDetail(ledger, entry), style: mutedSmall),
       ),
       if (forOthers != null)
-        Text(
+        WholeText(
           forOthers,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: TextSize.caption,
             fontWeight: FontWeight.w600,

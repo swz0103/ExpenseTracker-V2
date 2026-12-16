@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_entries/model.dart' show AccountKind;
+import 'package:ledger_entries/model.dart' show AccountKind, TransferDrafts;
 import 'package:ledger_loans/feature/debts_page.dart';
+import 'package:ledger_loans/feature/person_page.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_book.dart';
@@ -86,5 +87,93 @@ void main() {
     await tester.pumpWidget(onPhone(DebtsPage(page: b.page(), debts: b)));
     // 4 October - 1 October = 3 days.
     expect(find.text('最久 3 天'), findsOneWidget);
+  });
+
+  testWidgets('UX-06: a sum lent today says 今天借出, not 最久 0 天', (tester) async {
+    final lunch = transfer(
+      'lunch',
+      DateTime.utc(2026, 10, 4),
+      1200,
+      from: 'bank',
+      to: 'amy',
+    );
+    final b = FakeBook(
+      accounts: book().openAccounts(AccountKind.receivable),
+      balances: {'amy': 1200},
+      owed: {
+        'amy': [(lunch, 1200)],
+      },
+    );
+    await tester.pumpWidget(onPhone(DebtsPage(page: b.page(), debts: b)));
+    expect(find.text('今天借出'), findsOneWidget);
+    expect(find.textContaining('0 天'), findsNothing);
+    await tester.pumpWidget(
+      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+    );
+    expect(find.text('1 筆還沒收回 · 今天借出'), findsOneWidget);
+    expect(find.text('今天'), findsOneWidget);
+    expect(find.text('0 天'), findsNothing);
+  });
+
+  // R136-2: what a person owed from the start has no known day: its row
+  // is dated today or the first dealing for its order only, and a
+  // person months old said 今天借出.
+  for (final dated in [DateTime.utc(2026, 10, 4), DateTime.utc(2026, 9, 1)]) {
+    testWidgets('R136-2: owed from the start (row dated ${dated.month}/'
+        '${dated.day}) says 期初就欠, with no day or age', (tester) async {
+      final opening = TransferDrafts.openingOwed(
+        'amy',
+        date: dated,
+        amount: 500,
+      );
+      final b = FakeBook(
+        accounts: book().openAccounts(AccountKind.receivable),
+        balances: {'amy': 500},
+        owed: {
+          'amy': [(opening, 500)],
+        },
+      );
+      await tester.pumpWidget(onPhone(DebtsPage(page: b.page(), debts: b)));
+      expect(find.text('期初就欠'), findsOneWidget);
+      expect(find.textContaining('今天'), findsNothing);
+      expect(find.textContaining('最久'), findsNothing);
+      await tester.pumpWidget(
+        onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      );
+      expect(find.text('1 筆還沒收回 · 期初就欠'), findsOneWidget);
+      // Its row: what it is, no day and no days waited.
+      expect(find.text('期初欠款'), findsOneWidget);
+      expect(find.textContaining('今天'), findsNothing);
+      expect(find.textContaining(RegExp(r'\d+/\d+')), findsNothing);
+      expect(find.textContaining(RegExp(r'\d 天')), findsNothing);
+    });
+  }
+
+  testWidgets('R136-2: a sum lent later, with one owed from the start, '
+      'says each as it is', (tester) async {
+    final lunch = transfer(
+      'lunch',
+      DateTime.utc(2026, 10, 1),
+      1200,
+      from: 'bank',
+      to: 'amy',
+    );
+    final opening = TransferDrafts.openingOwed(
+      'amy',
+      date: DateTime.utc(2026, 10, 1),
+      amount: 500,
+    );
+    final b = FakeBook(
+      accounts: book().openAccounts(AccountKind.receivable),
+      balances: {'amy': 1700},
+      owed: {
+        'amy': [(lunch, 1200), (opening, 500)],
+      },
+    );
+    await tester.pumpWidget(
+      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+    );
+    expect(find.text('2 筆還沒收回 · 期初就欠'), findsOneWidget);
+    expect(find.text('3 天'), findsOneWidget);
   });
 }

@@ -1,3 +1,5 @@
+import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
 import 'package:design/theme.dart';
@@ -216,10 +218,18 @@ final looks = BudgetsLooks(
     BudgetWithin(:final left) || BudgetNear(:final left) => left,
     BudgetOver(:final by) => by,
   },
-  amountTap: ({required label, required onTap, required child}) => InkWell(
-    onTap: onTap,
-    child: Semantics(label: label, child: child),
-  ),
+  amountTap:
+      ({required label, required onTap, required minor, required currency}) =>
+          InkWell(
+            onTap: onTap,
+            child: Semantics(
+              label: '$label ${spokenAmount(minor, currency: currency)}',
+              child: AmountFigure(
+                unit: currencyLabel(currency),
+                figure: figuresIn(minor, currency),
+              ),
+            ),
+          ),
 );
 
 /// [book] as the page draws it.

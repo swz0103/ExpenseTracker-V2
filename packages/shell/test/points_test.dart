@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:shell/points.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 const module = OwnerId('loans');
 

@@ -18,6 +18,8 @@ import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
+import '../../../../core/messages/market_messages.dart' show marketDayMove;
+
 /// 投資行情: today's profit and the market value, then each holding's move
 /// as a bar; a tap on one shows its value and gain so far.
 class MarketSection extends StatefulWidget {
@@ -62,6 +64,7 @@ class _MarketSectionState extends State<MarketSection> {
     final code = _holding;
     final picked = code == null ? null : ledger.holding(code);
     final tone = AppColors.ofMarket(change);
+    final hidden = ledger.amounts.hidden;
     return [
       SectionTitle(
         '投資行情',
@@ -70,81 +73,181 @@ class _MarketSectionState extends State<MarketSection> {
           null => '尚未取得收盤價',
         }, style: mutedSmall),
       ),
-      CardRow([
-        // Before any close there is no move to tell, not a move of zero.
-        if (ledger.marketData.quotedOn == null)
-          const FigureCard(
-            icon: Glyph.investment,
-            color: ToolColors.investments,
-            label: '當日損益',
-            value: '—',
-            sub: '尚無收盤價',
-          )
-        else
-          FigureCard(
-            icon: Glyph.investment,
-            color: ToolColors.investments,
-            label: '當日損益',
-            value: ledger.moneySigned(change),
-            spokenValue: ledger.spoken(change),
-            valueColor: tone,
-            sub: '當日 ${percentOf(change, before)}',
-          ),
-        FigureCard(
-          icon: Glyph.briefcase,
-          color: ToolColors.investments,
-          label: '持股市值',
-          value: ledger.money(ledger.holdings.marketValue),
-          sub: countOf(held.length, CountUnit.stocks),
-          onTap: () => widget.nav.open(AppRoutes.investments),
-        ),
-      ]),
-      const SizedBox(height: Space.s2),
-      for (final h in held)
-        _moveRow(h, largest, anyLoss ? 0.5 : 0, bar: held.length > 1),
-      if (picked != null)
-        Padding(
-          padding: const EdgeInsets.only(top: Space.s2),
-          child: Text.rich(
-            TextSpan(
-              style: mutedSmall,
-              children: [
-                TextSpan(
-                  text: '${holdingLabel(picked)}　',
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                TextSpan(text: '市值 ${ledger.money(picked.value)}　累計 '),
-                TextSpan(
-                  text: ledger.orDots(
-                    '${signed(picked.gain)}'
-                    '（${percentOf(picked.gain, picked.cost)}）',
-                  ),
-                  semanticsLabel: ledger.readAloud(
-                    ledger.orDots(
-                      '${signed(picked.gain)}'
-                      '（${percentOf(picked.gain, picked.cost)}）',
-                    ),
-                    picked.gain,
-                  ),
-                  style: TextStyle(color: AppColors.ofMarket(picked.gain)),
-                ),
-              ],
+      CardRow(
+        // One under the other when a large book's figure would be shrunk
+        // beside the other (review 143), at every text size, 100% too, as
+        // for every pair of figure cards (docs/design.md): a book worth
+        // billions does not fit two to a row on a small phone even then
+        // (review 146 LOW-3). [wordsWidth] keeps each width measured.
+        fit: FigureCard.fitOf([
+          ledger.orDots(marketMove(change)),
+          ledger.money(ledger.holdings.marketValue),
+        ]),
+        [
+          // Before any close there is no move to tell, not a move of zero.
+          if (ledger.marketData.quotedOn == null)
+            const FigureCard(
+              icon: Glyph.investment,
+              color: ToolColors.investments,
+              label: '當日損益',
+              value: '—',
+              sub: '尚無收盤價',
+            )
+          else
+            FigureCard(
+              icon: Glyph.investment,
+              color: ToolColors.investments,
+              label: '當日損益',
+              // Red is spending's colour too on this page: the arrow and
+              // 漲／跌 say it is the market's rise (D165, UX-09).
+              value: ledger.orDots(marketMove(change)),
+              spokenValue: ledger.spoken(change, sense: AmountSense.market),
+              // The dots hide which way the book moved: neither the colour
+              // nor the line under them tells it (R136-4).
+              valueColor: hidden ? AppColors.ink : tone,
+              sub: marketDayMove(change, before, hidden: hidden),
             ),
+          FigureCard(
+            icon: Glyph.briefcase,
+            color: ToolColors.investments,
+            label: '持股市值',
+            value: ledger.money(ledger.holdings.marketValue),
+            sub: countOf(held.length, CountUnit.stocks),
+            onTap: () => widget.nav.open(AppRoutes.investments),
           ),
+        ],
+      ),
+      const SizedBox(height: Space.s2),
+      LayoutBuilder(
+        builder: (context, box) => _moveRows(
+          context,
+          held,
+          largest,
+          anyLoss ? 0.5 : 0,
+          room: box.maxWidth - 2 * Space.s1,
         ),
+      ),
+      if (picked != null) _pickedLine(picked),
     ];
   }
 
+  /// The line under the rows for the holding picked: its value, and
+  /// what it gained or lost in all.
+  Widget _pickedLine(Holding picked) {
+    final ledger = widget.ledger;
+    final hidden = ledger.amounts.hidden;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s2),
+      child: Text.rich(
+        TextSpan(
+          style: mutedSmall,
+          children: [
+            TextSpan(
+              text: '${holdingLabel(picked)}　',
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextSpan(text: '市值 ${ledger.money(picked.value)}　累計 '),
+            TextSpan(
+              text: ledger.orDots(
+                '${marketMove(picked.gain)}'
+                '（${percentOf(picked.gain, picked.cost)}）',
+              ),
+              semanticsLabel: hidden
+                  ? hiddenSpoken
+                  : '${ledger.spoken(picked.gain, sense: AmountSense.gain)}'
+                        '（${percentOf(picked.gain, picked.cost)}）',
+              // Dots in the gain's colour would tell it (R140-3).
+              style: TextStyle(
+                color: hidden ? AppColors.ink : AppColors.ofMarket(picked.gain),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Each holding's move as a row: its name, a bar from an axis they
+  /// share, and the amount in a column as wide as the widest of them, as
+  /// it is written, never wider than [room] (review 143 MED-2: a column of
+  /// a fixed 50 dp put 「▲」 on a line and 「22,500」 on the next, and broke
+  /// 1,235,000 in two). Where the name, the amount and a bar do not fit on
+  /// one line, as with large text on a small phone, the bar and the amount
+  /// go under the name.
+  Widget _moveRows(
+    BuildContext context,
+    List<Holding> held,
+    int largest,
+    double axis, {
+    required double room,
+  }) {
+    final moves = [for (final h in held) _moveOf(h)];
+    var widest = 0.0;
+    for (final (text, _) in moves) {
+      widest = max(widest, wordsWidth(context, text, _moveStyle));
+    }
+    // A pixel more than measured, as a width rounds.
+    final figure = min(widest + 1, room);
+    final name = largeText(context)
+        ? 112 * textGrowth(context).clamp(1.0, 1.4)
+        : 112.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, h) in held.indexed)
+          _moveRow(
+            h,
+            moves[i],
+            largest,
+            axis,
+            bar: held.length > 1,
+            name: name,
+            figure: figure,
+            under: name + figure + _leastBar > room,
+          ),
+      ],
+    );
+  }
+
+  /// What [h]'s row writes for its move, and the colour it is written in:
+  /// dots in ink while amounts are hidden, as their colour would tell
+  /// the move (R136-4); a dash before its first close.
+  (String, Color) _moveOf(Holding h) {
+    final ledger = widget.ledger;
+    if (!_quoted(h)) return ('—', AppColors.muted);
+    return (
+      ledger.orDots(marketMove(h.change)),
+      ledger.amounts.hidden ? AppColors.ink : AppColors.ofMarket(h.change),
+    );
+  }
+
+  bool _quoted(Holding h) =>
+      widget.ledger.holdings.hasQuote(h.code) &&
+      widget.ledger.marketData.quotedOn != null;
+
   /// One holding as a row of a bar chart: its name, today's move as a bar
-  /// from a shared axis, and the amount.
-  Widget _moveRow(Holding h, int largest, double axis, {required bool bar}) {
+  /// from a shared axis, and the amount, [figure] wide; with [under], the
+  /// bar and the amount on a line under the name.
+  Widget _moveRow(
+    Holding h,
+    (String, Color) move,
+    int largest,
+    double axis, {
+    required bool bar,
+    required double name,
+    required double figure,
+    required bool under,
+  }) {
     final picked = h.code == _holding;
-    final quoted =
-        widget.ledger.holdings.hasQuote(h.code) &&
-        widget.ledger.marketData.quotedOn != null;
+    final title = WholeText(
+      h.name,
+      style: const TextStyle(fontSize: TextSize.small),
+    );
+    final chart = Expanded(child: _moveBar(h, largest, axis, bar: bar));
+    final amount = _moveAmount(h, move, figure);
     return InkWell(
       onTap: () => setState(() => _holding = picked ? null : h.code),
       borderRadius: BorderRadius.circular(Radii.small),
@@ -155,51 +258,83 @@ class _MarketSectionState extends State<MarketSection> {
           color: picked ? AppColors.selected.withValues(alpha: 0.6) : null,
           borderRadius: BorderRadius.circular(Radii.small),
         ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 112,
-              child: Text(
-                h.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: TextSize.small),
+        child: under
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  title,
+                  Row(children: [chart, amount]),
+                ],
+              )
+            : Row(
+                children: [
+                  // Wider with large text, and the whole name on more
+                  // lines; as before at 130% (review 128).
+                  SizedBox(width: name, child: title),
+                  chart,
+                  amount,
+                ],
               ),
-            ),
-            // A single holding's bar would only ever be full.
-            Expanded(
-              child: bar && quoted
-                  ? AxisBar(
-                      value: h.change,
-                      largest: largest,
-                      axis: axis,
-                      height: 8,
-                      minimum: 0.08,
-                      positive: AppColors.rise,
-                      negative: AppColors.fall,
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            // As wide on every row, so the bars share one axis, and wider
-            // with the phone's text, so the amount stays on one line.
-            SizedBox(
-              width: 50 * textGrowth(context),
-              child: Text(
-                quoted ? widget.ledger.moneySigned(h.change) : '—',
-                semanticsLabel: quoted ? widget.ledger.spoken(h.change) : null,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontSize: TextSize.small,
-                  fontWeight: FontWeight.w600,
-                  color: !quoted
-                      ? AppColors.muted
-                      : AppColors.ofMarket(h.change),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
+
+  /// [h]'s move as a bar from the axis the rows share, or nothing: a
+  /// single holding's bar would only ever be full; with the amounts
+  /// hidden, its side, colour and length would tell which way each
+  /// moved, and by how much against the others (R140-3).
+  Widget _moveBar(Holding h, int largest, double axis, {required bool bar}) =>
+      bar && _quoted(h) && !widget.ledger.amounts.hidden
+      ? AxisBar(
+          value: h.change,
+          largest: largest,
+          axis: axis,
+          height: 8,
+          minimum: 0.08,
+          positive: AppColors.rise,
+          negative: AppColors.fall,
+        )
+      : const SizedBox.shrink();
+
+  /// [h]'s move as [move] writes it, [figure] wide: as wide as the
+  /// widest move, so at the standard sizes it fits on its line as a plain
+  /// Text, measured no more (test/perf/rebuild_gate); with large text
+  /// kept whole, and shrunk where the room is less.
+  Widget _moveAmount(Holding h, (String, Color) move, double figure) {
+    final (text, colour) = move;
+    final style = _moveStyle.copyWith(color: colour);
+    final spoken = _quoted(h)
+        ? widget.ledger.spoken(h.change, sense: AmountSense.market)
+        : null;
+    return SizedBox(
+      width: figure,
+      child: largeText(context)
+          ? OneLine(
+              text,
+              semanticsLabel: spoken,
+              textAlign: TextAlign.end,
+              alignment: AlignmentDirectional.centerEnd,
+              style: style,
+            )
+          : Text(
+              text,
+              semanticsLabel: spoken,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+    );
+  }
 }
+
+/// A holding's move as its row writes it.
+const _moveStyle = TextStyle(
+  fontSize: TextSize.small,
+  fontWeight: FontWeight.w600,
+);
+
+/// The least a row's bar takes beside its name and amount; with less, the
+/// bar and the amount go under the name.
+const _leastBar = 40.0;

@@ -1,3 +1,4 @@
+import 'package:design/paint.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
@@ -36,7 +37,13 @@ void main() {
         ),
       ],
     );
+    final laidOut = debugLaidOutText = [];
+    addTearDown(() => debugLaidOutText = null);
     await onScreen(tester, InvestReturns(book: pageBook(book)));
+    // Review 155 R155-2: each sum drawn over its column is let go of once
+    // painted.
+    expect(laidOut, isNotEmpty);
+    expect(laidOut.where((p) => !p.debugDisposed), isEmpty);
     expect(find.text('預計配息'), findsOneWidget);
     expect(find.text('10 月 – 明年 10 月'), findsOneWidget);
     expect(find.text('一年內合計約'), findsOneWidget);

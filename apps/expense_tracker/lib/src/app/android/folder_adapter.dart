@@ -59,8 +59,8 @@ final class AndroidFolder implements FolderPort {
   }
 
   @override
-  Future<void> write(String uri, File file, String name) =>
-      platformChannel.invokeMethod<void>('writeToFolder', {
+  Future<String?> write(String uri, File file, String name) =>
+      platformChannel.invokeMethod<String>('writeToFolder', {
         'uri': uri,
         'path': file.path,
         'name': name,

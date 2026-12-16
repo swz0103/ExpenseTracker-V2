@@ -24,6 +24,58 @@ shared CI runner does not fail the build but a real regression does.
 | `save.average_frame_build_time_millis` (frame build after a save) | ms | 1.8 / 2.1 / 6.5 | 4 / 5 / 13 |
 | `memory_mb` (RSS with the book loaded) | MiB | 232 / 286 / 475 | 470 / 580 / 950 |
 
+### The first screen and the comparison an opening saves (PRF-10, R138-1)
+
+`bench_test.dart` opens the book once more as the app does (the journal
+kept, by a build, `build: 1`), last, after every other figure (review 142
+LOW-6: its two openings no longer come before the backup and the memory
+read after it): `first_screen_ms`
+is from the opening until the shell's first frame; `open_settled_ms`
+until the journal's work after it is done (the whole comparison, on the
+screen's isolate in slices); then a second opening of the book as it was,
+`reopen_settled_ms`, and `reopen_compares`, how many whole comparisons it
+ran. The comparison found the same was kept with the journal
+(`PostingStore.checked`: rules, revision, build, day), so the second
+opening compares nothing.
+
+| key | unit | limit 3.6k / 10k / 100k |
+|---|---|---|
+| `first_screen_ms` | ms | 870 / 870 / 2,200, provisional until the first emulator run (by 2027-01-31 at the latest): then about twice the measured figure. 3.6k's `load_ms` limit plus its `reports_open_ms` limit (an opening, then a screen of the book drawn) is 870; the 10k book is held to the same, not to its own sum (620), since `load_ms` 400 > 150 is not by size and a larger book never has the tighter limit (review 142 LOW-6, `check_bench_test`) |
+| `reopen_compares` | count | 0 / 0 / 0 (a count, not a time: the one limit that is 0, `check_bench_test`) |
+
+On the host (`BENCH=1 flutter test test/perf/open_gate_test.dart`, 100k,
+load about 11 on 4 cores, every opening contended, 2026-12): until the
+journal settled 1,844 ms with the whole comparison, 1,269 ms opened as it
+was (575 ms less); the comparison alone (review 138's probe, the same book
+as `parity_hold_gate_test`) 239–342 ms before, none on the second
+opening after. `open_gate_test` checks the count: the first opening by a
+build compares once, the second none.
+
+Before the first frame (R148-4, WP6-D): `main()`'s steps after the app's
+folder (the fingerprint check, the screen privacy, the settings) are
+asked together, and the settings' six parts are read together, so their
+file reads and the Dart side's waits on the platform channel overlap.
+The Keystore's own work does not: on Android `KeystoreHandler` runs each
+`quickWrap`/`quickUnwrap` on `OffMain.serial`, one thread, one after
+another, on purpose (AND-07: two first uses must not make the key twice),
+so two openings asked together still wait in line there, and only their
+round trips over the channel overlap. Counted, not timed, on the host
+(the host is loaded, and a Keystore there is a fake): the settings with
+both sealed parts (`backup`, `reminders`) open with 2 Keystore openings
+asked at once on the Dart side, where there was 1 (`saved_choices_test`,
+a held Keystore); the steps after the folder are 3
+under way at once, where there was 1 (`first_screen_test`). The waits one
+after another before the app is put together go from 4 to 2 in
+`firstScreen` (the folder, then the three together) and from 9 to 4 in
+`SavedChoices.open` (the move of the old file, the six parts together,
+the jobs' file's leftovers, whether it is there). Review 148's estimate,
+30–80 ms less at a cold start, counted the Keystore's openings as
+overlapping; without them (review 150 R150-2) expect less, about 10–40 ms,
+to be confirmed on the emulator with
+`first_screen_ms`; as `bench_test` measures it now, from the book's
+opening, it starts after these steps, so that run times the start from
+`main()` too (or reads Android's `Displayed` time) before and after.
+
 ### The first-open journal rebuild (work package 2.0, D51)
 
 | key | unit | estimate 100k | limit 100k |
@@ -89,6 +141,26 @@ about twice them, as everywhere above. A change that makes every save's
 frame slower moves the median as it moved the one sample, so what the gate
 caught it still catches; what it no longer fails on is one slow frame among
 seven. Lower the limits once a few runs give the medians.
+
+Run 48399466045 (761696c, after WP4-D) failed with a median of 4.244 ms
+> 4, against 2.218 ms at 626c24b. It was a slow runner, not slower code:
+every figure of that run rose, frames WP4-D does not touch among them
+(`reports` scroll 0.32 → 1.07 ms, `overview_scroll` 0.32 → 0.86 ms,
+`save` raster 6.3 → 9.5 ms), as in the earlier slow runs without WP4-D
+(5deac56, eb7bd9d, 17fa2ae: `save` 2.9–3.6 ms with `reports` 0.8–1.0 ms),
+and the witness, which compares the host with itself, cannot see an
+emulator that is slow throughout. The host count of the same save frame
+(3,600 bench entries, 紀錄 reached as the bench reaches it) was the same
+before and after: 775 widgets built, no words measured again, one render
+object more laid out (A11Y-02's block around the balance card). That
+count is now gated on every change (`save_frame_gate_test.dart`), so a
+change that makes the save frame do more fails on the host, whatever the
+emulator gives. The gate counts the same frame on the demo book
+(`demoLedger()`, not the bench's 3,600 entries), whose 紀錄 shows other
+rows: 783 widgets built there, against the 775 here. Two books, not a
+drift. It gates the render objects painted (91) and the frame's timeline
+blocks (115, the paints with the frame's phases) apart, and reports
+every count that moved at once (review 132).
 
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory
@@ -254,11 +326,24 @@ expect about two times these there (the emulator section above).
 | `rebuild_100k_ms` | from the start of that opening until every posting is written: the same worker posts the decoded entries (`postBook`, `journalApartChunk` at a time) into one transaction, indexes after, the mark last | 2,839–3,307 ms | 4,710–5,378 ms | 6,000 ms |
 | `rebuild_held_ms` | the longest the screen's isolate was held while the journal was posted (the book sent to it as a copy, then collected) | 90–113 ms | 266–315 ms (over its limit at this load) | 250 ms |
 | `repost_100k_ms` | posting the whole book afresh later, from the records alone (`postApart`: the posting rules changed, a change the keeper could not follow) | 2,662–2,794 ms | 3,429–6,197 ms | 6,000 ms |
-| `parity_held_share` | `parity_hold_gate_test.dart`: the journal's check of a 100,000-entry book in memory, on the screen's isolate in slices of `workSlice`: the longest the isolate is held, as a share of the whole check run at once (r13 F8). What is left in one piece is the first balance of an account worked out cold (the ledger's own index, which the screens build too) | — | 0.428 (84 of 197 ms, load ~15, 2026-11-24) | 0.6 |
+| `parity_held_share` | `parity_hold_gate_test.dart`: the journal's check of a 100,000-entry book in memory, on the screen's isolate in slices of `workSlice`: the longest the isolate is held, as a share of the whole check run at once (r13 F8). Since WP4-F (PRF-02) the first balance of an account worked out cold is built in slices too (`BalanceService.prepareRunning`), the journal's day sums are read three months a slice and the book's months found in a sliced pass; what is left in one piece is the app's own first month report and card statement (the indexes the screens build too) | — | 0.428 (84 of 197 ms, load ~15, 2026-11-24); after PRF-02, every pair contended (load 8–9, PSI 25–80%, 2026-12-09, not a basis): ratios 0.091–0.399, apart held 73–222 ms, at once 484–884 ms | 0.6 |
 | `parity_held_ms` | the same gate's longest hold itself, in ms (review 18): the share stays the same as the book grows, the hold does not, so both are gated. Twice the slowest quiet run, 110 ms, as the rule above. Since review 23 (review 25 finding 8) both are judged on the clean pairs only: the median share and the median sliced hold of the pairs the host did not stall, so an absolute ms figure is no longer read on a busy host | — | 84 ms (2026-11-24, r13); 110 ms (review 18); 95–186 ms (three runs, load 7–10, 2026-11-24, not a basis) | 220 ms |
+| `save_check_share` | `save_parity_gate_test.dart` (WP4-F, PRF-01): a save of last week and the journal's check after it, settled, on a 100,000-entry book in the encrypted store, as a share of the whole check of the same book at once (what every save cost before: the check compared every day of every account). The save gate leaves the check out (`compares: false`). Not a ratio of two books' sizes: the whole check grows with the days the book spans (five years in both), not with its entries, so 3,600 against 100,000 entries was 2.2–6.2 before and 1.1–4.0 after, too close to tell. Judged as `mediansOf` (the median of the runs the host did not stall) | before: 0.95–1.86 (a save and its check 271–434 ms, the whole check 242–363 ms; load 4.4, every run contended, 2026-12-09) | after: 0.013–0.029 (a save and its check 5–13 ms, the whole check 307–640 ms; load 5, one run of nine clean, 2026-12-09) | 0.1 (about 3.5× the worst after, a tenth of the least before) |
 | `save_posting_us` | one entry's posting and the journal's mark, one transaction, `synchronous=FULL` | 777–804 µs | 1,055–2,852 µs | 3,000 µs |
 | `every_balance_us` | every account's balance today, from the months' sums and this month's postings | 557–908 µs | 582–1,144 µs | 2,000 µs |
 | `month_report_us` | a month's income and spending by category | 38–55 µs | 44–63 µs | 130 µs |
+
+When the journal is behind its records at an opening (the app stopped
+between a save and its posting), only what each change noted in
+`journal_owed` is posted (WP4-F, PRF-08), not the whole book
+(`rebuild_100k_ms`). The whole book is still posted afresh, as is safe,
+when: a change noted nothing (one written apart, `_writeApart`, as a large
+import is; a book migration, `book_migrations`, which forgets the mark);
+a change of the accounts or categories; more than `catchUpMost` records
+owed; a mark ahead of the records' revision (review 126 LOW-3); and once
+when catching up itself fails (review 126 LOW-2). An entry expiring from
+the trash as the book opens notes that it keeps nothing the journal reads,
+so it no longer forces this (review 126 LOW-4).
 
 Before D51 the rebuild took 11,788–12,698 ms in the screen's isolate
 (limit then 26,000 ms). Where the time went at 100k before round 2
@@ -310,12 +395,20 @@ CI and `tooling/run-host-checks.ps1` run the rest of the app's suite at
 the default concurrency with coverage, then
 `flutter test --tags timing --concurrency=1` without coverage (coverage
 slows the code measured and distorts the ratios). A plain `flutter test`
-still runs them all. So that the coverage CI reads (by declaration and
+still runs them all. A gate over its limit is measured once more
+(`timingGate`, test/support/timing_gate.dart: the measurement is taken
+again, never the whole test, so a check that the work is right fails
+at once, R136-3) and fails only when over it twice in a row
+(audit TST-01): a shared runner's one slow moment no longer fails a pull
+request, the limits stay as they are, and a gate passed on its second
+run says `OVER ITS LIMIT ONCE` in its output. The host checks write what the gates printed to
+`build/timing.txt`, which CI keeps as the `timing` artifact, passed or
+not. So that the coverage CI reads (by declaration and
 the app's line floor) misses nothing, what only these files reached has
 a test of its own in the ordinary suite (review 27): the journal posted
 here a chunk at a time (`journal_keeper_test`), a large book opened on
 two workers (`journal_rebuild_test`), a long CSV read on a worker and
-the import's apart/at-once agreement (`import_export_test`), and the
+the import's apart/at-once agreement (`import_file_test`), and the
 records page's search (`entries_page_test`).
 
 A share gate (`journal_rebuild_block`, `batch_write_block`,
@@ -489,6 +582,36 @@ run in five can be held far longer than the others. It was so before as
 well, when only the sealing ran on the worker. Not yet in the emulator
 bench: a phone figure needs a run there.
 
+## A restore on the computer (`restore_gate_test.dart`, R155-1, DAT-03)
+
+Not a timing gate: `test/perf/restore_gate_test.dart` runs in the
+ordinary `flutter test`. It restores a backup of 100,000 entries (and a
+market row, a receipt, a dropped record and a later version's shelf)
+into an empty store as the app does (`LedgerBackup.restore`, `accept:
+SqlLedgerDataSource.check`), and counts on the screen's isolate the
+records checked and the bodies the check decoded (`CheckDecodes`, while
+asserts run), the same on every machine. Each chunk's whole pipeline,
+the AES-GCM open, gunzip, the chunk's JSON, the check of each record and
+its write, now runs on a worker through the staging store's connection
+(`EncryptedDatabase.writingApart`, one per chunk, as the write alone was
+before); the screen's isolate reads the frame from the file and gets
+back only the chunk's count, a file's piece or the totals, so one chunk
+is alive at a time, as before. The check decodes a body once (`decodeChecked`),
+the version weighed and the record checked from the same JSON; a market
+row is read from it too (`checkMarketRow`).
+
+| (100,000 records, 100 chunks) | before (579abb4) | after (WP8-A) | limit |
+|---|---|---|---|
+| records checked on the screen's isolate | 100,004 | 0 | 0 |
+| `jsonDecode` on the screen's isolate | 200,100 (review 155's probe: 2 a record, 1 a chunk) | 0 | 0 (the check's decodes counted) |
+| the check's decodes a record (wherever it runs) | 2 (3 for a market row) | 1 | 1 |
+| longest hold of the screen's isolate (information, `timeHeld`) | 65 ms a chunk (review 155, load 2.2–2.8); 112–141 ms here (load/core 1.8–2.2) | 14–43 ms (load/core 2.0–2.4: the isolate group's collections) | — |
+| the whole restore (information) | 14.5–18.4 s | 14.8–18.6 s | — |
+
+The time spent in all is the same: the same work, on the worker. What is
+left held is the collections the worker's allocations set off, which
+stop every isolate of the group, as for a backup's read above.
+
 ## Pages and services that grow with the book (work package PERF)
 
 Not emulator figures: both run in the ordinary `flutter test`.
@@ -510,6 +633,14 @@ An entry written long ago also moves every later one along the list, a
 copy that grows with the book: 1.5–2.7 ms at 100k on the host (`BENCH=1`
 prints it), not gated.
 
+Since review 148 (WP6-A) the month index is no longer sorted: each entry
+goes into a bucket by its day as written, and a month is read out from
+its last day to its first, each day backwards, the same order as the sort
+gave (`month_buckets_test` holds it to the old sort on random books). Its
+date is read once, not about twenty times. Afresh is 151–189 ms against
+259–287 ms before, the same host in the same run (load 5–7, 2026-12-15);
+the reads are gated by count in `entry_reads_gate_test.dart` (below).
+
 `records_page_gate_test.dart` opens 紀錄 at 360 dp on the demo book and on
 it with 100,000 entries more over three years (about 2,800 a month, as
 the page bench of review 10), and compares the widgets built again on
@@ -519,6 +650,17 @@ first letter searched for after a save (the least of three, as a ratio).
 | measured (Linux host, 2026-11-24) | limit |
 |---|---|
 | 隱藏金額 686 → 723 widgets (×1.05); a save 692 → 723 (×1.04); first letter after a save 88 → 82 ms (×0.93). Before: 577 → 3,572 and 610 → 3,605 widgets | ×1.5 widgets, ×2 time (set by the work package) |
+
+The first letter searched for on a book just opened (`cold`) is timed
+after the search text was keyed ahead, as the shell does after the first
+frame (`EntryQueryService.prepareSearch`, a `workSlice` at a time between
+frames; WP4-F, PRF-03), and the longest slice of that keying
+(`prepared`) is gated too. Before, the first letter keyed 100,000
+entries' words at once (the limit was 1.2 s).
+
+| measured (Linux host, load 11–14, 2026-12-09) | limit |
+|---|---|
+| first letter, keyed at the letter (before): 543 ms (the WP4-F probe, load 9) and 873 ms (this gate, load 13) at 100,000 entries more (644 ms with the gate's keying told to stop at once: fails). Keyed ahead (after): 203–305 ms, the demo book alone 141–251 ms (what is left is the page showing what was found); the longest slice of keying 28–49 ms at 100,000 (slices of 8 ms; the rest is collection and the busy host), at most 2.3 ms on the demo book | first letter 450 ms (`_coldUs`); longest slice 120 ms (`_preparedUs`, a quarter of the work at once) |
 
 `sale_cost_gate_test.dart` (review 19, 4.1): on a book of 100,000 entries,
 3,000 of them trades of twenty stocks, the sale form's 已實現損益 cost after
@@ -815,3 +957,357 @@ now: three runs of the gate):
 | --- | --- | --- | --- |
 | `markSeen` | 2,625 ms | 5–7 ms | 500 ms |
 | `autoFixesSeenBody` (the row read and written whole) | 1,430 ms | 110–117 ms | 500 ms |
+
+## Review 144: transactions per action (`journal_writes_gate_test.dart`, R144-4, R144-5)
+
+A count, not a time: every transaction is synced to the disk
+(`synchronous=FULL`) on the screen's isolate, 2–30 ms each on a phone and
+next to nothing on a desktop, so no timing on the host would show it. The
+gate keeps a real encrypted book with its journal (200 entries, 102
+accounts) and reads the write-ahead log's own frame headers (the store's
+connection is exclusive): a frame that sets the database size ends a
+transaction. Counted the same on any machine.
+
+| action | before (e6b3748) | after | limit |
+|---|---|---|---|
+| one record kept | 2 transactions, 23 pages | 2, 15 pages | 2 transactions, 15 pages |
+| one record taken away | 4 | 3 | 3 |
+| 20 picked and taken away | 23 | 3 | 3 |
+| first record after the book opens (review 145 R145-4) | 2, 23 pages | 2, 15 pages | 15 pages |
+| a buy of 2019 and one of weeks ago, two stocks, taken away together (R145-2) | 88 pages (1,011 intents posted) | 35 pages (21) | 40 pages |
+
+The two left for a record are the records' own and the journal's
+(ADR-0014: the journal follows the records and is posted afresh from them
+should it be behind). The third when taking away is the trash's clock
+(R140-8). The pages are the record and its index, the journal's intent,
+postings, sums and mark; the journal's account table is written only when
+the tree changed (`AccountTree.changes`).
+
+Review 145: the book's opening took the account table as unknown, so the
+first record kept after it wrote the whole table again; it is now known
+as kept when the tree the journal opens with is the table's own. Taken
+away together, records of two streams were each posted again from the
+earliest of them: the second stock's 1,000 buys from a buy of 2019. Each
+stream now starts at its own change (a stream reached through another
+intent, at that intent).
+
+## What an open book keeps (`heap_gate_test.dart`, WP4-M1, PRF-04)
+
+The heap a book of 100,000 entries adds once open as the app opens it
+(the journal kept and posted, the search's words worked out), read
+through the VM service after a full collection: the same book gives the
+same figure to within a few hundred KB on every run, whatever the host's
+load. It runs only when asked (`MEMORY_GATE=1 flutter test
+--enable-vmservice test/perf/heap_gate_test.dart`), as
+`tooling/run-host-checks.ps1` does for the app, naming the file: `--tags
+memory` alone loads every test file to find it, about 19 minutes (review
+147 MED-3). CI keeps its output as the `memory` artifact;
+`MEMORY_GATE_COUNT=300000` measures another size, printed, not gated.
+The book is written on an isolate of its own first, so what the writing
+made is not counted, and added as an import adds it, the write rules
+checked: the journal finds it in parity, as the app finds a valid book
+(its instalment purchases on a credit card; review 147 LOW-2: on cash and
+bank, refused by `InstallmentsOffCard`, and written past the book the
+journal was compared with, every run logged `figures differ`).
+
+RSS is printed beside it, as information only: the same 300,000-entry
+book opened twice read 587 and 924 MB after opening (PRF-04 probe,
+2026-12-15), as much as a collection has or has not run, and the
+opening's garbage (decoded on workers of the same isolate group) is most
+of it; after a collection the same books read 567 and 715 MB.
+
+| | before (3ed0f03) | after (WP4-M1) | limit |
+|---|---|---|---|
+| book at 100k, KB per 1,000 entries | 516 (50 MB; twice the same) | 377 (36 MB) | 400 |
+| book at 300k, KB per 1,000 entries | 506 (148 MB) | 367 (107 MB) | — |
+| one `Entry` itself (`entryShallow`; every entry's the same, `_More` apart) | 240 B | 96 B | 96 B |
+| RSS after opening 100k / 300k (information) | 434–503 / 1,158 MB | 460 / 1,073 MB | — |
+
+Measured on the development host (x64 JIT, no compressed pointers;
+arm64 release builds hold references in 4 bytes, so a phone's figures
+are smaller, in the same proportion). What the book keeps after the
+change, by class: `Entry` and its `_More` 98 B on average, the
+search's words per entry (`EntryQueryService._words`, kept per PRF-03),
+the indexes' lists and the entries' ids. The limit is the figure after
+the change with about 6% to spare: an entry back to every field its own
+(516) fails it, and so does `Entry` growing by one field (104 B). That a
+plain entry makes no `_More` (about 160 KB per 1,000 more if it did) is
+held by the book's limit and by the count of `_More`, no more than the
+entries with a rarely set field (the book's instalment purchases, about
+1%). Both classes are matched by name and by `package:ledger_entries`.
+With the book made valid (review 147) it reads 380 KB per 1,000 entries
+(2026-12-15).
+
+## What opening and a backup take at their peak (`memory_peak_gate_test.dart`, WP4-L10, PRF-04, PRF-05)
+
+`heap_gate_test` measures what an open book keeps. This gate measures
+the most memory two whole-book reads take while they run: a backup
+(`LedgerBackup.write`) and the opening (`load`, then the journal
+settled). Each figure is the highest heap of the isolate group (VM
+service `getIsolateGroupMemoryUsage`) and the highest process RSS,
+sampled every 5 ms on an isolate of their own, less the figure before
+(after a full collection) (`test/support/memory_peak.dart`). The book is
+`many_entries_book.dart`, the same book `heap_gate_test` opens, written
+on an isolate of its own first. The backup runs first, because the
+opening's garbage would lift the RSS the backup starts from and hide
+its peak. The gate runs only when asked and by its file alone, like
+`heap_gate_test`: `MEMORY_GATE=1 flutter test --enable-vmservice
+test/perf/memory_peak_gate_test.dart`. `tooling/run-host-checks.ps1`
+asks for it for the app, and so CI's `flutter-host` job runs it (review
+149 R149-3): right after the heap gate, in a `flutter test` run of its
+own, so neither gate's book or garbage is in the other's figures. Its
+PEAK line goes to `build/memory.txt` with the heap gate's HEAP line,
+kept as the `memory` artifact whether it passed or not. It takes about
+70–90 s on the development host (the 300,000-entry book written, then
+measured), the heap gate about 25 s: about two minutes more of the
+job's 40, whose app suite takes 8.5–12. `MEMORY_GATE_COUNT=100000`
+measures another size, printed, not gated.
+
+Before the change, both read the store whole on a worker: every row
+(and, for the opening, every decoded map) was alive at once. After it,
+the backup reads the store a page of 1,000 rows at a time
+(`EncryptedDatabase.readPaged`), sealed as it is read: the gzipped
+chunk for each target, then the plain rows are dropped. The store is
+never held meanwhile (review 149 R149-1): a record changed or dropped
+while the backup reads is kept aside, as it was, in a table of the
+connection's own in memory, and read so; at most 2,000 of them
+(`pagedReadAside`) before the attempt is made again, except on the
+last attempt. What a backup takes therefore grows with what is written
+while it runs, never with the book; the gate writes nothing meanwhile. With this (2026-12-15, two runs) the 300,000-entry
+backup read +17 and +48 MB heap, +8 and +32 MB RSS, and the opening
++372 and +457 MB heap, +455 and +481 MB RSS: all under their limits. The opening reads the small
+shelves whole and the entries a page at a time (`ApartStore.pagedOn`).
+The helper's tail of a split opening is read by the helper itself
+through the same connection (`ApartStore.beside`), so its rows are not
+copied between isolates.
+
+Measured with the book made valid (review 147) and the baseline read
+once the group's heap has stopped shrinking (2026-12-15):
+
+| (MB above the start, development host, x64 JIT) | before (9f4e6c0) | after (WP4-L10) | limit |
+|---|---|---|---|
+| opening 300k, heap | 600–643 (3 runs) | 412–454 (5 runs) | 520 |
+| opening 300k, RSS | 612–663 | 468–492 | 560 |
+| backup 300k, heap | 226–279 | 22–156 | 180 |
+| backup 300k, RSS | 231–248 | 18–112 | 170 |
+| opening 100k, heap / RSS (information) | 188–191 / 202–218 | 147–150 / 169–174 | — |
+| backup 100k, heap / RSS (information) | 69–72 / 64–68 | 0–26 / 0–19 | — |
+
+The gate is at 300,000 entries. A heap read while work runs counts its
+garbage until a collection comes, and when one comes moves the figures
+by tens of MB: the same backup of 300,000 entries read 22 and 156 MB.
+At 100,000 entries a whole-book read is not far enough above that
+noise (a paged backup read 0–77 MB over the runs, the whole read about
+70). At 300,000 entries every figure read before the change is above
+its limit and every one after is below it, and the gate takes about a
+minute.
+
+The backup's peak no longer grows with the book: what it holds is one
+page and one chunk being sealed for each target. The opening's peak
+still grows. A book large enough to split its opening (`splitOpeningAt`)
+decodes both halves into maps (`DecodedRecords`) before any record is
+built, and those maps are most of what is left. With the split turned
+off for a probe (the book before review 147), the 300,000-entry
+opening peaked at +153 MB heap and +252 MB RSS, but took longer. Building the records on the workers
+instead of the maps is the next step, not taken here. Each limit sits
+between the highest figure after and the lowest before. Going back to
+reading the store whole fails all four.
+
+## Review 148: entry reads per action (`entry_reads_gate_test.dart`)
+
+Not a timing gate: each read of an entry's date or amount is counted
+(`EntryReads`, only while asserts run), the same on every machine. The
+book is the demo book with 100,000 entries more over three years (100,448
+in all), as review 148's probe had it.
+
+| action | before | after | limit |
+|---|---|---|---|
+| the first 總覽 of a book just put together (WP6-A: the month index by day, the first day read from it) | 2,116,562 (21.07 an entry) | 104,981 (1.05 an entry) | 1.2 an entry |
+| 總覽 › 上個月 (WP6-C: a month's income, spending and dividends kept with the month's list, `MonthTallies.sumsOf`, the one source `ReportService` reads) | 25,192 (2,750 entries in the month, about nine passes) | 5,953 (the month's sums once, 2,744; the rest is 每日's day by day spending) | 2.5 an entry of the month |
+| 預算管理 › 選月份 (WP6-C: the whole budget and each month's budget read the same kept spending) | 101,724 | 25,077 (nine months summed once each) | 30,000 |
+| 更多 opened, the book shown first (WP6-B: `ReviewIndex` maps the book between frames after the first screen, 2,000 entries a step, `Ledger.prepareReview`) | 254,730 (200,896 of them mapping every entry) | 53,834 (its tags and balances; the 200,781 reads of mapping the book are paid between frames after 總覽) | 60,000 |
+| 更多 opened again after a category added and an account renamed (WP6-B: only an account's kind or currency, or a category name moving side, maps again, and only the entries naming it) | 200,899 | 3 | 100 |
+
+## Review 152: reads after a save (`entry_reads_gate_test.dart`)
+
+The same book and counter as review 148's table above; one spending entry
+saved today, the app shown again, then the place reached. The demo book's
+day is 4 October, so this month holds 382–384 entries, 54 of them tagged.
+
+| action | before | after | limit |
+|---|---|---|---|
+| 記一筆 after a save (WP7-C: what is usual grouped a month at a time in `MonthTallies`' kept counts, `alikeSince`; the month the 90 days start in kept from that day on; `categoriesByUse` from each month's kept counts; a month's newest day read once with its counts) | 35,966 (90 days walked again, each date read three or four times) | 507 (this month's grouping, 385; the rest the form and this month's other counts) | 2 an entry of this month |
+| 記一筆 › 收入 after a save | 56,760 (spending's and income's usual each walking 90 days) | 518 | 2 an entry of this month |
+| 記一筆 › 轉帳 after a save | 53,648 (spending's usual and the transfers' each walking 90 days) | 528 | 2 an entry of this month |
+| 標籤與商家 after a save (WP7-D: the latest tag's card summed a month at a time, `TagSums`, merged newest month first; `latestTagged` reads a date once) | 58,350 (14,300 entries of 家用 summed again, four reads each) | 698 (the tag's card for this month, about 216; the merchant card's spending of this month, 371; the rest this month's tag counts) | 4 a tagged entry of this month, 1 an entry of this month, and 500 |
+
+The 標籤與商家 limit (1,098 on this book: 54 tagged of 382 entries this
+month) counts the month's entries as well: the page also sums this
+month's spending for its merchant card, one read a spending entry, which
+is not the tag's card's. Late in a month that share grows with the
+month, so the limit grows with it rather than with the tagged entries
+alone.
+
+## Review 152: what an opening reads before it decodes (`opening_reads_test.dart`, R152-1)
+
+Not a timing gate: `infrastructure/storage/test/opening_reads_test.dart`
+counts the rows of the records table each statement reaches (a view of
+the table that counts as it is read, on the store's own file and
+schema), the same on every machine. Its book: 100,000 entries and 200
+records of the shelves of few records, before, among and after them.
+Before the entries are decoded, the opening's worker read the few
+records with `shelf <> ?` (every row tested) and found where the last
+half of the entries starts by walking back half of them
+(`placeFromEnd`), before either worker started. It now reads the few
+records through the two ranges of the shelf index on either side of
+`entry` (`rowsButQuery`, `ORDER BY +seq`), and splits at the middle of
+the places kept (`splitPlace` of `ApartStore.ends`: `min(seq)` and
+`max(seq)`, one row each). Where the split falls only shares the work;
+each entry is still read once, in order (`journal_rebuild_test`).
+`encrypted_database_plans_test` keeps every plan of the store's
+statements (`SCAN rows` only for the whole snapshot and the count).
+
+| (100,000 entries) | before | after | limit |
+|---|---|---|---|
+| rows tested, the few records (`rowsBut`) | 100,200 | 200 | 1,000 |
+| rows tested, where to split (`placeFromEnd` / `ends`) | 50,075 | 2 | 1,000 |
+| pages read from the file, cold, the few records | 7,178 | 23 | — |
+| pages read, where to split | 3,584 | 6 | — |
+| pages read, the whole opening (with `countOn` 567 and the entries 7,178) | about 18,500 | about 7,770 | — |
+| time on SQLCipher, the few records / where to split (median of 5, information) | 90 / 44 ms | 1.7 / 0.1 ms | — |
+
+The pages are SQLite's cache misses (`Database.status`, each a page
+decrypted) on a connection of its own, the book of review 152's probe
+(the file 7,761 pages). `open_100k_ms` (`BENCH=1 flutter test
+test/perf/open_gate_test.dart`, two runs each, alternated, load 4.5–5.5
+on four cores, 2026-12-15): median of the clean openings 1,399 / 1,207
+ms before, 1,500 / 1,208 ms after; the least 1,107 ms both. The 130 ms
+saved is under what a busy host moves the opening by, so it is not seen
+there; it is in the counts above, and on a phone, whose decryption is
+two to four times slower, it is about 250–500 ms. The memory gates are
+unchanged by it (2026-12-15, after): `heap_gate_test` 380 KB per 1,000
+entries (limit 400); `memory_peak_gate_test` opening 300k +427 MB heap,
++487 MB RSS (limits 520 / 560, 412–454 / 468–492 before), backup +2 /
++2 MB.
+
+## Review 155: work per touch and per frame on the charts (counts)
+
+Not timing gates: each figure is counted in a widget test on the host, the
+same on every machine. A chart's text layouts are those `layoutText`
+records while `debugLaidOutText` is set (`packages/design/lib/paint.dart`);
+a rebuild is an element built again (`debugOnRebuildDirtyWidget`).
+
+| action | before | after | limit (test) |
+|---|---|---|---|
+| 個股走勢圖: a drag of 30 moves over ten years of closes (2,610) with a buy each month (120): buys read (WP8-B: the first buy's day read once per list of buys, not by `_from` in each `_dotOf`) | 392,760 (13,092 a move) | 0 | 0 (`holding_price_chart_touch_test`) |
+| the same, 1年 picked after it: buys read | 14,640 | 120 | 2 a buy |
+| the same drag: elements built again (WP8-B: what the finger reads is a `ValueNotifier` heard by the reading and the line alone) | 1,167 (`Segments` 27, `LegendKey` 27: the whole card each move) | 141 (the reading and the line) | `Segments`, `LegendKey` 0 |
+| the same drag: price labels laid out / left undisposed | 108 / 108 | 108 / 0 | 5 a paint / 0 |
+| 財務報表 › 收支 bars growing in (8 frames on the host; 36–72 on a phone): labels laid out, 12 bars (WP8-C: each label laid out once in `PeriodBars`' state, let go of when the stretches' words change, the theme turns or the fonts change) | 96 (12 a frame) | 12 (the first frame) | the bars, once (`period_charts_test`) |
+| the same, 60 / 120 bars (自訂 5 / 10 years; labels `1月`–`12月`, kept by their words) | 480 / 960 | 12 / 12 | — |
+| a drag of 40 moves across 12 / 60 / 120 bars: labels laid out | 144 / 2,400 / 4,800 | 12 / 12 / 8 (each month's label in bold, once) | 2 a bar |
+| 財務報表 › 收支, a year's bars dragged across, 9 picks: elements built again (WP8-C: the stretch picked a `ValueNotifier` heard by `PeriodBars` and `ReportReadout` alone; the buckets kept with the report) | 3,411 (about 379 a pick: hero, span switch, steps, cards, tabs) | 153 (17 a pick) | 60 a pick; `ReportHero`, `Segments`, `StepSwitch`, `CardGrid` 0 (`reports_page_state_test`) |
+
+Where the bars are narrower than their widest label (自訂 has no cap on
+its months: ten years is 120 bars, 2–7 px each), only every k-th label is
+drawn, k = ⌈widest ÷ bar⌉, with the one picked always and those it would
+run into left out (`period_charts_test`: 120 bars at 360 px draw no more
+than fit, none over another). Where every label fits, as a year's twelve
+do, all are drawn as before. Each stretch still reads out under the chart
+when tapped or dragged over.
+
+財務報表 › 分類's blocks (WP8-F, R155-9): the change on last year (▲ 12%)
+is measured by the design system's `wordsWidth`, unscaled as it is drawn
+(`scaler: TextScaler.noScaling`), kept with the other widths, where
+`report_blocks.dart` laid out a `TextPainter` of its own on every layout
+of every block. A block built again measures nothing (`wordsLaidOut`
+unchanged, `report_blocks_test`); a new change is measured once. Where
+the phone draws text bold it is now measured in bold as `Text` draws it
+(w700), not at w800, so it is no longer measured wider than drawn.
+
+## Review 155: an import's duplicate check (`modules/import_export/test/calc/import_matching_index_test.dart`, R155-5)
+
+Rule 2 of the matching (an entry of the book stands for one line of a
+file with no 編號) looked a line up by walking its month and making
+every entry's `sameEntryKey` again, once for `_heldAs` (twice for a
+line marked 改記支出), once for a positive 支出 of a signed file
+(`_claimBookedAsSpending`) and once for a line with no 類型 held the
+other way round (`_heldTheOtherWay`). `SameEntries` makes each month's
+keys once, when a line of it is first looked for, and hands the
+entries the same as a key in the month's order: whichever the walk
+stopped at, the look stops at. The gate counts `sameEntryKeysMade`.
+
+| (one month, a CSV of the bank's) | before | after | limit |
+|---|---|---|---|
+| keys made, 3,000 entries, 500 lines none in the book | 1,500,500 | 3,500 | M + 2L = 4,000 |
+| keys made, 3,000 entries, 500 lines all in the book | 657,132 | 3,500 | 4,000 |
+| keys made, 300 entries, 100 lines (either) | 30,100 / 11,162 | 400 | 500 |
+| time, 3,000 / 500 (information, one run on a busy host) | 656 / 624 ms | 57 / 40 ms | — |
+
+The outcome is the scan's to the line: 1,000 random books and files
+(marks of 改記支出, refunds, two the same in the book or the file,
+signed and plain 支出, lines with no 類型 read either way, two months)
+read as the build before the index read them
+(`import_matching_index.golden.txt`, written by it).
+
+## Review 155: what the background backup opens in the phone's folder (`FolderMarksTest.kt`, R155-6)
+
+To let go of what the plan does not keep, the job told the folder's
+backups apart by the revision and lineage in each one's header, read
+through the folder's provider at every run: two openings a file (the
+header's length, then the header). The headers never change once
+written; `FolderMarks` keeps what was read in `delivered.json`
+(`marks`, by document id and last change, for one folder and one set of
+versions read) and reads only the copy just written and any file new or
+changed. Counted on a fake folder after a year of daily backups (7 days,
+4 weeks, 6 months: 14 files kept, 17 at most), the write itself aside:
+
+| openings per run | before | after |
+|---|---|---|
+| the list | 1 | 1 |
+| the copy read back | 2 | 2 |
+| the others' headers | 2 × 14 = 28 (2 × 17 = 34 at most) | 0 (2 a file new or changed) |
+| in all | 31 (37 at most) | 3 |
+
+What is let go is the same as when every header is read, for 400 days
+of runs (`whatIsLetGoIsTheSameAsWhenEveryHeaderIsRead`).
+
+## Review 156: large writes beside the paged reads (`row_writes_cost_test.dart`, R156-1)
+
+Since WP4-L18 the paged reads' TEMP triggers on `rows` were made as the
+store opened, and SQLite builds a table's triggers into every statement
+that changes it as it is prepared (one upsert: 4.5 µs, 66–82 µs with
+them, review 156 p20); `RowWriter` prepared each statement afresh for
+each record. So every large write, with no backup anywhere near, was
+five to nine times slower. Now the triggers are made as the first paged
+read starts and dropped once none is registered (`startPagedRead`,
+`endPagedReads`), and a write prepares each statement once
+(`RowWriter._sql`, let go as its transaction ends).
+
+Two gates, in `infrastructure/storage/test`, neither a time:
+`paged_read_triggers_test` checks as facts that a store opened, and one
+whose last read ended, keeps no trigger on `rows`, and that a write of
+5,000 changes of every kind prepares 8 statements
+(`RowWriter.prepared`). `row_writes_cost_test` writes 20,000 records
+in one write and judges it as a share of the same records written
+through a bare in-memory connection in the same process (each statement
+prepared afresh, no triggers), the least of three, with no read, after
+one and beside one (a read waiting at its second page); over the limit
+once, measured again (TST-01).
+
+| (host, load 8–10 on 4 cores, 2026-12-16) | before (579abb4) | after | limit |
+|---|---|---|---|
+| share of the bare write, no read | 4.5–6.6 | 0.18–0.20 | 3 |
+| share, after a read | 7.5–8.4 | 0.25–0.36 | 3 |
+| share, beside a read | 10.3–12.0 | 1.25–1.44 | 3 |
+| statements a write of 5,000 changes prepares | 8,002 (one a statement run) | 8 | 8 (exact) |
+| 100,000 records put in one write (review 156 p17, no read / after one) | 9,132 / 8,981 ms | 346–455 / 347–394 ms | — |
+| the same 100,000 changed | 9,191 / 8,809 ms | 410–459 / 376–447 ms | — |
+| `writeApart` dropping 50,000 | 2,697 / 2,441 ms | 365–371 / 215–301 ms | — |
+| one record a write, median (3,000 writes) | 352 / 321 µs | 189–225 / 158–165 µs | — |
+
+L17 (before the triggers came at the opening), on review 156's machine:
+100,000 put 908–993 ms with no read, 8,466–8,590 ms after one; the
+writes are now faster than L17's with no read as well, since a write no
+longer prepares a statement per record.
+

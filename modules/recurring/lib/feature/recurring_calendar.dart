@@ -427,20 +427,16 @@ class _DayItemsState extends State<RecurringDayItems> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        WholeText(
           name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w800,
             color: deepOf(color),
           ),
         ),
-        Text(
+        WholeText(
           line,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: TextSize.caption,
             color: due ? AppColors.negative : AppColors.muted,

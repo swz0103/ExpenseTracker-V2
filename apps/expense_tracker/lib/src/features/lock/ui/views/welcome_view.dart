@@ -6,6 +6,7 @@ import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 
+import '../../../../core/messages/flow_messages.dart' show FlowWords;
 import 'lock_parts.dart';
 
 import 'package:design/components/buttons.dart';
@@ -208,6 +209,12 @@ class _WelcomeViewState extends State<WelcomeView>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // What the app is, before anything is asked (UX-12).
+            const Text(
+              FlowWords.welcomeValue,
+              textAlign: TextAlign.center,
+              style: mutedText,
+            ),
             ProblemLine(widget.problem),
             const SizedBox(height: Space.s3),
             FilledButton(

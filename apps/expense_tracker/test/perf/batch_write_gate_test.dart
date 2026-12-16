@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 void main() {
   /// The longest the isolate may be held, as a share of the whole rename
@@ -82,11 +83,13 @@ void main() {
     await rename(1 << 30);
     await rename(writeApartFrom);
     // Interleaved pairs, the one apart first in each (held.dart).
-    final result = await shareOf(
-      apart: () => rename(writeApartFrom),
-      whole: () => rename(1 << 30),
-      limit: limit,
+    await timingGate(
+      'batch_write_block',
+      () => shareOf(
+        apart: () => rename(writeApartFrom),
+        whole: () => rename(1 << 30),
+        limit: limit,
+      ),
     );
-    expectShare(result, 'batch_write_block');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

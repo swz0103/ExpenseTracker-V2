@@ -1,4 +1,5 @@
 import 'package:core/money/price.dart' show timesPrice;
+import 'package:core/money/rounded_divide.dart';
 
 import 'lot_math.dart' show unitsPerShare;
 
@@ -80,11 +81,18 @@ final class Holding {
 final class Lot {
   /// A lot of whole [shares].
   Lot(this.date, int shares, this.cost)
-    : units = BigInt.from(shares) * unitsPerShare;
+    : assert(shares >= 0 && cost >= 0, _belowZero),
+      units = BigInt.from(shares) * unitsPerShare;
 
   /// A lot of exact [units], 10^-12 of a share each, as a split or a
   /// stock dividend can leave it.
-  const Lot.units(this.date, this.units, this.cost);
+  Lot.units(this.date, this.units, this.cost)
+    : assert(units >= BigInt.zero && cost >= 0, _belowZero);
+
+  /// A lot holds no shares and costs nothing below zero: [shares] and the
+  /// lot math round half away from zero, which for a negative is not what
+  /// the copies before it gave (review 145 R145-6).
+  static const _belowZero = 'a lot of shares or cost below zero';
 
   /// The date a starting position is held from: before any entry, so the
   /// first trade of a stock always comes after it.
@@ -95,15 +103,8 @@ final class Lot {
   final int cost;
 
   /// Whole shares, rounded.
-  int get shares => _divideRounded(units, unitsPerShare).toInt();
+  int get shares => roundedDivide(units, unitsPerShare).toInt();
 
   /// Whether this lot is part of a starting position.
   bool get isOpening => date == opening;
-}
-
-BigInt _divideRounded(BigInt numerator, BigInt denominator) {
-  final quotient = numerator ~/ denominator;
-  return numerator.remainder(denominator) * BigInt.two >= denominator
-      ? quotient + BigInt.one
-      : quotient;
 }

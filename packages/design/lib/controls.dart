@@ -267,11 +267,17 @@ class ChoicePill extends StatelessWidget {
       selected: removable ? null : selected,
       label: removable ? '清除這個篩選' : null,
       onTap: onTap,
+      // 36 high, taller when large text puts its words on two lines.
       child: Container(
-        height: 36,
         width: fill ? double.infinity : null,
-        constraints: const BoxConstraints(minWidth: Space.target),
-        padding: const EdgeInsets.symmetric(horizontal: Space.s2),
+        constraints: const BoxConstraints(
+          minWidth: Space.target,
+          minHeight: 36,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s2,
+          vertical: Space.s1,
+        ),
         decoration: BoxDecoration(
           color: selected ? chosenFill(AppColors.accent) : background,
           borderRadius: BorderRadius.circular(Radii.large),

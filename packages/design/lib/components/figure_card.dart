@@ -479,3 +479,73 @@ class FormGroup extends StatelessWidget {
     );
   }
 }
+
+/// An amount to tap in large figures, such as 每月額度 NT$ 15,000: its
+/// [unit] (NT$, USD) beside the [figure], shrunk to fit its width. When
+/// the two together would be shrunk below three quarters of their size,
+/// as a large book's nine digits on a small phone or with larger text,
+/// the unit goes above the figure, which then has the whole width; and
+/// if even then the figure would be shrunk below six tenths, what the
+/// layout checks call too small to read, it is set a size smaller
+/// ([TextSize.big]): the hero's 66 dp at 150% are wider than a small
+/// phone at six tenths (review 132). Measured with [wordsWidth], which
+/// keeps each width: built again with the same amount, it measures
+/// nothing (review 140).
+class AmountFigure extends StatelessWidget {
+  const AmountFigure({
+    super.key,
+    required this.unit,
+    required this.figure,
+    this.color,
+  });
+
+  final String unit;
+  final String figure;
+  final Color? color;
+
+  /// How far the unit and figure shrink side by side, as [OneLine].
+  static const _beside = FigureScale.beside;
+
+  /// Six tenths: what the layout checks call too small to read.
+  static const _least = FigureScale.least;
+
+  static const _unitStyle = TextStyle(
+    fontSize: TextSize.heading,
+    fontWeight: FontWeight.w700,
+  );
+
+  TextStyle _figureStyle(double size) =>
+      TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: color);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final room = box.maxWidth;
+      var gap = ' ';
+      var size = TextSize.hero;
+      if (room.isFinite) {
+        final unitWidth = wordsWidth(context, '$unit ', _unitStyle);
+        final hero = wordsWidth(context, figure, _figureStyle(size));
+        if ((unitWidth + hero) * _beside > room) {
+          gap = '\n';
+          if (hero * _least > room) size = TextSize.big;
+        }
+      }
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: '$unit$gap', style: _unitStyle),
+                TextSpan(text: figure, style: _figureStyle(size)),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

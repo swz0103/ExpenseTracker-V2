@@ -35,16 +35,27 @@ import 'composer_amount.dart';
 /// The form's fields, one builder each, by kind of entry. Each kind's
 /// list starts at the amount (a trade's at what is traded).
 extension ComposerFields on ComposerState {
-  /// Two cards side by side, such as the account and the day.
+  /// Two cards side by side, such as the account and the day; with
+  /// large text one over the other, each across the form, so the
+  /// account's name and the day are whole (A11Y-01).
   Widget pairCards(Widget left, Widget right) => Padding(
     padding: const EdgeInsets.only(top: Space.s3),
-    child: Row(
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: Space.s2),
-        Expanded(child: right),
-      ],
-    ),
+    child: largeText(context)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              left,
+              const SizedBox(height: Space.s2),
+              right,
+            ],
+          )
+        : Row(
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: Space.s2),
+              Expanded(child: right),
+            ],
+          ),
   );
 
   Widget accountCard(String label) {

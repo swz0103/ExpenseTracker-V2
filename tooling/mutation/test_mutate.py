@@ -81,9 +81,10 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(mutate.read_json(self.baseline), {'calc': 60})
         with open(self.baseline, 'w') as f:
             json.dump({'calc': 40}, f)
-        # Without the stale calc-03, which fails --check on its own.
+        # Without the stale calc-03 and the calc-05 that does not
+        # compile, each of which fails --check on its own.
         self.assertEqual(self.run_tool(
-            '--check', '--update', '--ids', 'calc-01,calc-02,calc-04,calc-05'), 0)
+            '--check', '--update', '--ids', 'calc-01,calc-02,calc-04'), 0)
         self.assertEqual(mutate.read_json(self.baseline), {'calc': 50})
 
     def test_check_fails_on_a_stale_mutant(self):
@@ -93,6 +94,17 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(self.run_tool('--check'), 1)
         self.assertEqual(mutate.stale(mutate.read_results(self.out)),
                          ['calc-03'])
+
+    def test_check_fails_on_a_mutant_that_does_not_compile(self):
+        # calc-05 tests nothing: the score of the rest (calc-01 killed,
+        # 100%) would pass (domain-36, TST-03).
+        with open(self.baseline, 'w') as f:
+            json.dump({'calc': 100}, f)
+        self.assertEqual(self.run_tool('--check', '--ids', 'calc-01,calc-05'),
+                         1)
+        self.assertEqual(mutate.broken(mutate.read_results(self.out)),
+                         ['calc-05'])
+        self.assertEqual(self.run_tool('--check', '--ids', 'calc-01'), 0)
 
     def test_check_fails_on_an_area_left_with_no_score(self):
         # Every mutant of calc stale, as when its file moves.
@@ -124,11 +136,84 @@ class RunnerTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_tool()
 
+    def test_an_area_of_several_runs_fails_when_any_does(self):
+        # cardsummary: the cards module's tests, then the app's (TST-03).
+        env = dict(os.environ)
+        both = [('.', 'echo one >> ran.txt'), ('.', 'echo two >> ran.txt')]
+        self.assertEqual(mutate.run_tests(self.root, both, env, 10)[0], 0)
+        first_fails = [('.', 'echo one >> ran.txt; exit 3'),
+                       ('.', 'echo two >> ran.txt')]
+        self.assertEqual(
+            mutate.run_tests(self.root, first_fails, env, 10)[0], 3)
+        second_fails = [('.', 'true'), ('.', 'exit 4')]
+        self.assertEqual(
+            mutate.run_tests(self.root, second_fails, env, 10)[0], 4)
+        with open(os.path.join(self.root, 'ran.txt')) as f:
+            # The run after a failing one is not started.
+            self.assertEqual(f.read().split(), ['one', 'two', 'one'])
+        self.assertEqual(mutate.steps(('.', 'x')), [('.', 'x')])
+
     def test_an_area_failing_before_any_mutant_stops_the_run(self):
         with open(os.path.join(self.root, 'calc.txt'), 'w') as f:
             f.write('a - b\nx * 2\n# note\n')
         with self.assertRaises(SystemExit):
             self.run_tool()
+
+
+DART = textwrap.dedent('''
+    /// A comment with { a brace.
+    final class Pace {
+      int forecast(int spent, {int days = 30}) {
+        final text = '{not code';
+        if (spent > 0) {
+          return spent * days;
+        }
+        return 0;
+      }
+
+      static int _roundsUp(int n) =>
+          n < 0 ? -1 : 1;
+    }
+''')
+
+
+class EquivalentPlacementTest(unittest.TestCase):
+    """A mutant marked equivalent is left unrun: its reason must be about
+    the code it changes (TST-03: core-42/43 and domain-28/49 kept reasons
+    written for other mutants, and theirs were never run)."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        with open(os.path.join(self.dir, 'pace.dart'), 'w') as f:
+            f.write(DART)
+
+    def test_the_names_around_an_offset(self):
+        at = DART.index('spent * days')
+        self.assertTrue({'Pace', 'forecast'} <= mutate.enclosing_names(DART, at))
+        self.assertNotIn('roundsUp', mutate.enclosing_names(DART, at))
+        at = DART.index('-1 : 1')
+        names = mutate.enclosing_names(DART, at)
+        self.assertTrue({'Pace', 'roundsUp'} <= names)
+        self.assertNotIn('forecast', names)
+
+    def test_a_reason_naming_other_code_is_found(self):
+        mutants = [
+            ('p-01', 'p', 'pace.dart', 'return spent * days;', 'return 0;'),
+            ('p-02', 'p', 'pace.dart', '-1 : 1', '1 : 1'),
+            ('p-03', 'p', 'pace.dart', 'gone', 'x'),
+        ]
+        self.assertEqual(mutate.misplaced_equivalents(mutants, {
+            'p-01': 'Pace.forecast: why',
+            'p-02': "_roundsUp's sign: why",
+            'p-03': 'stale: left to stale_anchors',
+        }, self.dir), [])
+        self.assertEqual(mutate.misplaced_equivalents(mutants, {
+            'p-01': '_roundsUp: why',
+            'p-09': 'forecast: no such mutant',
+        }, self.dir), [
+            ('p-01', '_roundsUp', ['Pace', 'days', 'forecast']),
+            ('p-09', None, 'no such mutant'),
+        ])
 
 
 class CatalogueTest(unittest.TestCase):
@@ -142,11 +227,36 @@ class CatalogueTest(unittest.TestCase):
             mutate.stale_anchors(m.MUTANTS, mutate.DEFAULT_ROOT), [],
             'mutant text is stale: update mutants.py')
 
+    def test_every_equivalent_reason_names_the_code_it_is_about(self):
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        self.assertEqual(
+            mutate.misplaced_equivalents(m.MUTANTS, m.EQUIVALENT,
+                                         mutate.DEFAULT_ROOT), [],
+            'an EQUIVALENT reason names other code than its mutant changes:'
+            ' ids moved, or the code did (TST-03)')
+
     def test_every_area_has_a_mutant_and_a_baseline(self):
         m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
         areas = {mu[1] for mu in m.MUTANTS}
         self.assertEqual(areas, set(m.AREAS))
         self.assertEqual(set(mutate.read_json(mutate.BASELINE)), areas)
+
+    def test_the_nightly_run_runs_every_area(self):
+        # An area left out of the workflow's matrix is never run, its
+        # baseline never checked (reminders was, TST-03).
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        workflow = os.path.join(
+            mutate.DEFAULT_ROOT, '.github', 'workflows', 'mutation.yml')
+        with open(workflow, encoding='utf-8') as f:
+            text = f.read()
+        block = text.split('        area:\n', 1)[1]
+        listed = set()
+        for line in block.splitlines():
+            stripped = line.strip()
+            if not stripped.startswith('- '):
+                break
+            listed.add(stripped[2:].strip())
+        self.assertEqual(listed, set(m.AREAS))
 
 
 if __name__ == '__main__':

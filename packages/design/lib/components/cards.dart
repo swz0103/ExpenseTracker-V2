@@ -8,9 +8,8 @@ import '../haptics.dart';
 import '../theme.dart';
 import '../components.dart';
 import '../shape.dart';
+import '../setting_topic.dart';
 import '../spacing.dart';
-
-import 'package:shell/setting_topic.dart';
 
 // Flat tinted cards, their grid, the main card and the big segment buttons.
 
@@ -195,9 +194,13 @@ final class FigureFit {
   final double across;
 
   /// Whether every figure fits a card [width] wide, shrunk by a tenth at
-  /// most.
+  /// most ([FigureScale.card]). Asked at every text size, 100% too: a
+  /// large book's figures do not fit two to a row on a small phone even
+  /// then. [wordsWidth] keeps what it measured, so a row built again
+  /// with the same figures measures nothing (review 140, R140-7).
   bool within(BuildContext context, double width) => figures.every(
-    (figure) => wordsWidth(context, figure, style) * 0.9 + across <= width,
+    (figure) =>
+        wordsWidth(context, figure, style) * FigureScale.card + across <= width,
   );
 }
 

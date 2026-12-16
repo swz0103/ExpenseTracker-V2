@@ -75,4 +75,35 @@ void main() {
     await tester.tap(find.text('財務報表').first);
     expect(opened, [ReportsPages.reports]);
   });
+
+  testWidgets('with no income this month the button names no rate '
+      '(UX-04)', (tester) async {
+    final quiet = FakeReads([
+      spend(DateTime.utc(2026, 10, 2), 300, '飲食'),
+    ], today: today);
+    final none = Contributions();
+    ReportsModule.install(
+      none,
+      const ModuleHost(),
+      reads: (book) => quiet,
+      looks: looks,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => none
+                .of(ShellPoints.moreEntries)
+                .single
+                .build(
+                  context,
+                  MoreContext(book: FakeView(quiet), open: (_) {}),
+                ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('結餘率 —'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
+  });
 }

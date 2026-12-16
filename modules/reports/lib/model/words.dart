@@ -53,12 +53,12 @@ abstract final class ReportWords {
   static const habitsTab = '習慣';
 
   /// The spans to choose from: a month, a quarter, a year, or a range.
-  static const spans = ['月', '季', '年', '自訂'];
+  static const spans = ['月', '季', '年', Words.custom];
   static const periodPicker = '報表期間';
   static const choosePeriod = '選擇期間';
   static const previous = '上一期';
   static const next = '下一期';
-  static const custom = '自訂';
+  static const custom = Words.custom;
   static const lastYear = '去年同期';
 
   /// What a comparison against last year is called, less its 同期.

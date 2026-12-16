@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart' show StoredRow;
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// A market read of a book kept five years (review 39 1): its day rows
 /// read once, the months long gone folded into a row each, gated as a
@@ -53,24 +54,27 @@ void main() {
       run();
       return watch.elapsedMicroseconds;
     });
-    final before = await timed(() {
-      // As it was: every row read alone to be checked, then all again.
-      final readable = [
-        for (final row in rows)
-          if (_reads(row)) row,
-      ];
-      marketFrom(readable);
+    await timingGate('market_read', () async {
+      final before = await timed(() {
+        // As it was: every row read alone to be checked, then all again.
+        final readable = [
+          for (final row in rows)
+            if (_reads(row)) row,
+        ];
+        marketFrom(readable);
+      });
+      final now = await timed(() => readMarket(folded.rows));
+      if (bench) {
+        // ignore: avoid_print
+        print('before $before µs; now $now µs');
+      }
+      return Bounded({
+        'the read ($now µs) of the old one ($before µs)': Bound.atMost(
+          now / before,
+          _most,
+        ),
+      });
     });
-    final now = await timed(() => readMarket(folded.rows));
-    if (bench) {
-      // ignore: avoid_print
-      print('before $before µs; now $now µs');
-    }
-    expect(
-      now / before,
-      lessThanOrEqualTo(_most),
-      reason: 'the read took $now µs, the old one $before µs',
-    );
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 
