@@ -92,6 +92,53 @@ void main() {
     );
   });
 
+  group('what the page shows of the plan (review 158, R158-8)', () {
+    LoanProgress at({
+      DateTime? start,
+      LoanRepay repay = LoanRepay.even,
+      int? months = 12,
+      int owed = 90000,
+    }) => LoanProgress(
+      owed: owed,
+      rate: 0,
+      months: months,
+      repay: repay,
+      start: start,
+      today: _plus(due(0), 3),
+      paid: [(day: due(0), amount: 10000)],
+      borrowed: 120000,
+    );
+
+    test('before a count: the loan as taken out', () {
+      final none = at();
+      expect(none.counted, isFalse);
+      expect(none.plan, isNull);
+      expect(
+        none.shownPlan,
+        loanPlan(amount: 120000, rate: 0, months: 12, repay: LoanRepay.even),
+      );
+      expect(none.shownPayment, 10000);
+      final principal = at(repay: LoanRepay.principal);
+      expect(principal.shownPayment, principal.shownPlan!.first);
+    });
+
+    test('with a count: the plan from here, and for 本金平均 the period a '
+        'repayment now pays', () {
+      final counted = at(start: _start);
+      expect(counted.shownPlan, counted.plan);
+      expect(counted.shownPayment, counted.plan!.first);
+      final principal = at(start: _start, repay: LoanRepay.principal);
+      expect(principal.shownPlan, principal.plan);
+      expect(principal.shownPayment, principal.thisPeriod!.payment);
+    });
+
+    test('with no term there is nothing to show', () {
+      expect(at(months: null).shownPlan, isNull);
+      expect(at(months: null).shownPayment, isNull);
+      expect(at(start: _start, months: null).shownPayment, isNull);
+    });
+  });
+
   test('review 78, 3: payments booked whole leave 每月約 the bank\'s', () {
     const p = 1000000, rate = 200, months = 240;
     final s = loanSchedule(
