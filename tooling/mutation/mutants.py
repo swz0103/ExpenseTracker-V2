@@ -444,8 +444,8 @@ M('report',RC+'comparison.dart','int get left => income - expense;','int get lef
 BU = 'modules/budgets/lib/calc/budget_service.dart'
 M('budget',BU,'(current ? _today().day : days, days)','(days, days)')
 M('budget',BU,'final current = year == _today().year && month == _today().month;\n    return (current','final current = year == _today().year || month == _today().month;\n    return (current')  # 02
-M('budget',BU,'if (passed >= days || passed == 0) return spent;','if (passed > days || passed == 0) return spent;')
-M('budget',BU,'if (passed >= days || passed == 0) return spent;','if (passed >= days) return spent;')
+M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed > days || passed == 0) return max(0, spent);')
+M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed >= days) return max(0, spent);')
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * days ~/ passed;')  # 05
 M('budget',BU,'final heading = own * days ~/ passed + _roundsUp(own * days, passed);','final heading = own * passed ~/ days + _roundsUp(own * days, passed);')  # 06
 M('budget',BU,'if (!budget.carry || limit == 0) return limit;','if (!budget.carry) return limit;')
@@ -682,11 +682,16 @@ EQUIVALENT = {
     'balance-09': '_buildRunning: a change and an instalment step on the '
                   'same day are merged in either order; balances count a '
                   'whole day, and flows sum each side apart',
+    'budget-03': 'forecast: on the last day (passed == days) the pace path '
+                 'gives own * days ~/ days = own with nothing left to round, '
+                 'so max(0, own + earlier) = max(0, spent), what the guard '
+                 'returns; passed is never above days',
     'budget-04': 'forecast: no day of a month leaves 0 days gone (daysGone '
                  'is at least 1), so the guard is never reached',
-    'budget-21': 'forecast: own spending below nothing has a heading below '
-                 'nothing however it rounds, and earlier refunds only lower '
-                 'it, so max(0, ...) gives 0 either way',
+    'budget-21': '_roundsUp, as forecast asks it: own spending below '
+                 'nothing has a heading below nothing however it rounds, '
+                 'and earlier refunds only lower it, so max(0, ...) gives 0 '
+                 'either way',
     'statement-13': 'unbilled: of the entries kept by the card, only a '
                     'transfer into it is not its own, and posted() leaves '
                     'transfers out already',

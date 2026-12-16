@@ -37,6 +37,29 @@ void main() {
     expect(s.spentAgainst(const Budget('飲食', 1), 2026, 10), 107);
   });
 
+  test('a 預定 entry, dated after today, counts against no budget until '
+      'its day (D25, TST-03)', () {
+    final book = FakeBook(
+      entries: [
+        spend('a', 100, tags: ['旅行']),
+        spend('b', 40, category: '早餐'),
+        // Today is 10/4: these two are 預定.
+        spend('later', 1000, day: 20, tags: ['旅行']),
+        spend('soon', 500, day: 5, category: '早餐'),
+      ],
+    );
+    final s = book.service;
+    expect(s.spentAgainst(const Budget(allSpending, 1), 2026, 10), 140);
+    expect(s.spentAgainst(const Budget('#旅行', 1), 2026, 10), 100);
+    expect(s.spentOnTag('旅行', 2026, 10), 100);
+    expect(s.spentAgainst(const Budget('飲食', 1), 2026, 10), 140);
+    expect(s.spentAgainst(const Budget('早餐', 1), 2026, 10), 40);
+    // On 10/5 the one dated that day joins; the 20th's still waits.
+    book.day = DateTime.utc(2026, 10, 5);
+    expect(book.service.spentAgainst(const Budget('早餐', 1), 2026, 10), 540);
+    expect(book.service.spentOnTag('旅行', 2026, 10), 100);
+  });
+
   test('what was spent is read once while the book stays as it was '
       '(review 81 #7)', () {
     final book = FakeBook(entries: [spend('a', 100)]);
@@ -183,6 +206,59 @@ void main() {
       final s = FakeBook(today: DateTime.utc(2026, 10, 31)).service;
       expect(s.forecast(400, 2026, 10), 400);
     });
+
+    test('a refund of an earlier month dated after today is not taken off '
+        'yet (D25, TST-03)', () {
+      final book = FakeBook(
+        entries: [
+          spend('old', 500, month: 9),
+          spend('back', 100, day: 20, refundOf: 'old'),
+          spend('now', 400),
+        ],
+      );
+      final spent = book.expense(2026, 10);
+      expect(spent, 400);
+      // 400 at a pace of 31/4 = 3,100; the refund on 10/20 not yet.
+      expect(book.service.forecast(spent, 2026, 10), 3100);
+    });
+
+    test("a refund of a purchase on the month's first day is the month's "
+        'own: scaled with it (TST-03)', () {
+      final book = FakeBook(
+        entries: [
+          spend('first', 500, day: 1),
+          spend('back', 100, refundOf: 'first'),
+        ],
+      );
+      final spent = book.expense(2026, 10);
+      expect(spent, 400);
+      // All 400 the month's own: 400 * 31 / 4 = 3,100. Were the refund an
+      // earlier month's: 500 * 31 / 4 - 100 = 3,775.
+      expect(book.service.forecast(spent, 2026, 10), 3100);
+    });
+
+    test("on the month's last day refunds outweighing spending forecast "
+        'nothing, as the day before does (TST-03)', () {
+      FakeBook on(int day) => FakeBook(
+        today: DateTime.utc(2026, 10, day),
+        entries: [
+          spend('old', 5000, month: 9),
+          spend('back', 5000, refundOf: 'old'),
+          spend('now', 300),
+        ],
+      );
+      for (final day in [30, 31]) {
+        final book = on(day);
+        final spent = book.expense(2026, 10);
+        expect(spent, -4700, reason: 'day $day');
+        expect(book.service.forecast(spent, 2026, 10), 0, reason: 'day $day');
+        final pace = book.service.pace(spent, 3000, 2026, 10) as CurrentPace;
+        expect(pace.forecast, 0, reason: 'day $day');
+      }
+      // A month gone by: its spending, held at nothing the same way.
+      expect(on(31).service.forecast(-4700, 2026, 9), 0);
+      expect(on(31).service.forecast(4700, 2026, 9), 4700);
+    });
   });
 
   group('the pace 預算管理 shows', () {
@@ -194,6 +270,19 @@ void main() {
       expect(pace.total, 3100);
       expect(pace.overBudget, isFalse);
       expect((s.pace(2000, 3100, 2026, 10) as CurrentPace).overBudget, isTrue);
+    });
+
+    test('day 7 is the first with a forecast (TST-03)', () {
+      FakeBook on(int day) => FakeBook(today: DateTime.utc(2026, 10, day));
+      expect(
+        (on(6).service.pace(600, 3100, 2026, 10) as CurrentPace).forecast,
+        isNull,
+      );
+      // 600 over 7 days: 600 * 31 / 7 = 2,657.1.
+      expect(
+        (on(7).service.pace(600, 3100, 2026, 10) as CurrentPace).forecast,
+        2657,
+      );
     });
 
     test('before day 7 there is no forecast; overspent leaves 0 a day', () {

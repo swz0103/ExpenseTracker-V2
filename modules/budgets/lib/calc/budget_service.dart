@@ -69,10 +69,12 @@ final class BudgetService {
   /// month's end at the pace so far (D64): only the month's own spending
   /// is scaled by its days; a refund of a purchase of an earlier month
   /// counts in what was spent but is not scaled, and the forecast is
-  /// never below nothing. The month's spending for a month gone by.
+  /// never below nothing: on the month's last day, and for a month gone
+  /// by, its spending, or nothing when its refunds outweigh it (TST-03:
+  /// the last day read a negative forecast where the day before read 0).
   int forecast(int spent, int year, int month) {
     final (passed, days) = daysGone(year, month);
-    if (passed >= days || passed == 0) return spent;
+    if (passed >= days || passed == 0) return max(0, spent);
     final earlier = _earlierRefunds(year, month);
     final own = spent - earlier;
     final heading = own * days ~/ passed + _roundsUp(own * days, passed);
