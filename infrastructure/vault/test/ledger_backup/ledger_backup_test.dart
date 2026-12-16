@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:storage/storage.dart';
@@ -431,6 +432,48 @@ void main() {
       fails(BackupProblem.invalidContent),
     );
     expect(acceptedHere, 0);
+  });
+
+  test('R157-2: an accept that cannot be sent to the worker fails the '
+      'restore as a BackupException before anything is read or written; '
+      'one over plain values is sent and seen', () async {
+    final file = await backup();
+    final header = await LedgerBackup.readHeader(file);
+    final unlocked = await codec.unlockWithRecovery(
+      header.keyring,
+      keys.recoveryCode,
+    );
+    final port = RawReceivePort();
+    addTearDown(port.close);
+    final target = open();
+    addTearDown(target.close);
+    await expectLater(
+      LedgerBackup.restore(
+        file: file,
+        keys: unlocked,
+        into: target,
+        // Holds a port: no isolate message may carry one.
+        accept: (shelf, id, body) => port.hashCode,
+      ),
+      throwsA(
+        isA<BackupException>()
+            .having((e) => e.problem, 'problem', BackupProblem.invalidContent)
+            .having((e) => e.detail, 'detail', 'accept'),
+      ),
+    );
+    expect(target.count, 0);
+    expect(target.busyApart, isFalse);
+    // Left as it was: a restore into it goes in.
+    const refused = 'broken';
+    await LedgerBackup.restore(
+      file: file,
+      keys: unlocked,
+      into: target,
+      accept: (shelf, id, body) {
+        if (id == refused) throw const FormatException('unreadable');
+      },
+    );
+    expect(rowsOf(target), rowsOf(source));
   });
 
   test('PRF-07: a whole backup verifies; one cut short at a frame, or '

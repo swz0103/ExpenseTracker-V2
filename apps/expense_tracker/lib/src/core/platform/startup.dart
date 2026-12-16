@@ -135,7 +135,10 @@ final class Startup extends ChangeNotifier {
   final QuickKey _quick;
 
   /// Throws for a record the app cannot read, so a backup holding one is
-  /// refused rather than restored.
+  /// refused rather than restored. Sent to the restore's workers
+  /// ([LedgerBackup.restore]): a static function, or a closure over plain
+  /// values; one that cannot be sent fails the restore (review 157
+  /// R157-2).
   final void Function(String collection, String id, String body)? check;
 
   /// Throws for a book restored, read whole, that the app cannot keep
