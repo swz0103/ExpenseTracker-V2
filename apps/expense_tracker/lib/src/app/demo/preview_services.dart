@@ -57,13 +57,22 @@ final class DemoBackupManager implements KeepsNoFiles {
   bool get hasPassword => _password;
 
   @override
-  Future<void> setPassword(String next) async => _password = true;
+  final KeysChanged keysChanged = KeysChanged();
+
+  @override
+  Future<void> setPassword(String next) async {
+    _password = true;
+    keysChanged.changed();
+  }
 
   @override
   Future<void> changePassword(String current, String next) async {}
 
   @override
   Future<String> newRecoveryCode() async => 'ABCD-EFGH-JKLM-NPQR';
+
+  @override
+  Future<void> recoverySeen(String code) async {}
 
   /// The preview has no phone to confirm a fingerprint.
   @override
@@ -86,6 +95,13 @@ final class DemoBackupManager implements KeepsNoFiles {
 
   @override
   DateTime? get exportedAt => null;
+
+  @override
+  Future<({int count, int bytes})?> ownBackups() async => null;
+
+  /// None made in the preview: never told.
+  @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
 
   @override
   bool get passwordBelowRule => false;

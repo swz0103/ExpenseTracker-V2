@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 
 /// Opening a book of 100,000 entries is done on its worker (D51): the
 /// screen's isolate only spawns it, takes the book back and makes the
@@ -45,7 +46,9 @@ import '../support/held.dart';
 /// journal kept: sent to this isolate as soon as it is read, and posted
 /// afresh on the worker. Pinned to two cores (`taskset -c 0,1 flutter
 /// test test/perf/open_gate_test.dart`) it is the host's stand-in for the
-/// emulator bench's `100k_load_ms`.
+/// emulator bench's `100k_load_ms`. Opened twice more by one build, the
+/// second opening compares nothing: the first kept that the whole book
+/// was compared and found the same (R138-1).
 void main() {
   /// The longest the screen's isolate may be held, as a share of the
   /// opening.
@@ -107,32 +110,35 @@ void main() {
     // worker's part of it, as the data source timed it; each figure the
     // median of the clean openings.
     final openings = <_Opening>[];
-    final result = await mediansOf(
-      run: () async {
-        final held = await timeHeld(() async {
-          final ledger = await source.load();
-          expect(ledger.entries.length, count);
-          if (openings.isEmpty) _expectShared(ledger.entries.all);
-        });
-        final (:us, :workerUs, :split) = source.lastOpening!;
-        expect(split, splits, reason: 'half the entries on a second worker');
-        final o = _Opening(us, workerUs!, held.heldUs);
-        openings.add(o);
-        return Held(
-          {
-            'held share': o.held,
-            'outside share': o.outside,
-            'worker ms': o.workerUs / 1000,
-          },
-          held.heldUs,
-          held.load,
-        );
-      },
-      limits: {
-        'held share': heldLimit,
-        'outside share': outsideLimit,
-        'worker ms': workerLimitUs / 1000,
-      },
+    await timingGate(
+      'open_100k',
+      () => mediansOf(
+        run: () async {
+          final held = await timeHeld(() async {
+            final ledger = await source.load();
+            expect(ledger.entries.length, count);
+            if (openings.isEmpty) _expectShared(ledger.entries.all);
+          });
+          final (:us, :workerUs, :split) = source.lastOpening!;
+          expect(split, splits, reason: 'half the entries on a second worker');
+          final o = _Opening(us, workerUs!, held.heldUs);
+          openings.add(o);
+          return Held(
+            {
+              'held share': o.held,
+              'outside share': o.outside,
+              'worker ms': o.workerUs / 1000,
+            },
+            held.heldUs,
+            held.load,
+          );
+        },
+        limits: {
+          'held share': heldLimit,
+          'outside share': outsideLimit,
+          'worker ms': workerLimitUs / 1000,
+        },
+      ),
     );
 
     // As the app opens it: the journal kept, the book sent here as soon
@@ -151,15 +157,41 @@ void main() {
     expect(store.journal.mark, (rules: journalRules, revision: store.revision));
     expect(store.journal.intentCount, count, reason: 'every entry posted');
 
+    // Review 138 R138-1: the whole comparison after an opening, which
+    // runs on this isolate in slices, is kept as made by this build; the
+    // next opening of the book as it is compares nothing. Counted, not
+    // timed; the time from the opening until the journal's work is done
+    // is printed for both.
+    Future<(int, int)> openCompared() async {
+      final watch = Stopwatch()..start();
+      var compares = 0;
+      final source = SqlLedgerDataSource(
+        store,
+        clock: FixedClock(UtcInstant(today)),
+        keepsJournal: true,
+      );
+      source.journal.compared
+        ..build = 1
+        ..onWhole = () => compares++;
+      await source.load();
+      await source.journal.settled;
+      return (compares, watch.elapsedMilliseconds);
+    }
+
+    final (compared, comparedMs) = await openCompared();
+    final (again, againMs) = await openCompared();
+    expect(compared, 1, reason: 'the first opening by a build compares');
+    expect(again, 0, reason: 'the book compared as it is (R138-1)');
+
     // ignore: avoid_print
     print(
       'OPEN 100k ${[for (final o in openings) o.us ~/ 1000]} ms, worker '
       '${[for (final o in openings) o.workerUs ~/ 1000]} ms, held '
       '${[for (final o in openings) o.heldUs ~/ 1000]} ms; split $splits; '
       'with the journal ${keptOpening.us ~/ 1000} ms, worker '
-      '${keptOpening.workerUs! ~/ 1000} ms',
+      '${keptOpening.workerUs! ~/ 1000} ms; until the journal settled '
+      '$comparedMs ms compared whole, $againMs ms compared as it was',
     );
-    expectShare(result, 'open_100k');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
 

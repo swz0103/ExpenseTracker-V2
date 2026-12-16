@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:expense_tracker/src/core/platform/app_files.dart';
+import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The Kotlin side decides nothing and says nothing of its own (NAT-1,
@@ -120,6 +121,26 @@ val f = "old.etbk"
     }
     expect(files, greaterThan(40));
     expect(found, isEmpty);
+  });
+
+  test('the background update check fetches what the app fetches', () {
+    // UpdateWorker.kt looks for a newer build with no Flutter engine, so
+    // it keeps the address of update.json itself: the very one AppUpdate
+    // fetches, the one place the repository is named in the Kotlin code
+    // (ARC-07: a repository renamed in one would leave the other looking
+    // where no update ever comes).
+    final found = <String>{};
+    for (final flavor in flavors) {
+      final folder = Directory('$root/$flavor');
+      if (!folder.existsSync()) continue;
+      for (final file in folder.listSync(recursive: true)) {
+        if (file is! File || !file.path.endsWith('.kt')) continue;
+        for (final (_, text) in strings(file.readAsStringSync())) {
+          if (text.contains('://github.com/')) found.add(text);
+        }
+      }
+    }
+    expect(found, {AppUpdate.infoUrl.toString()});
   });
 
   test('the allow-list names only strings still there', () {

@@ -14,7 +14,7 @@
   "packages/ledger/postings": 99,
   "packages/ledger/trade_costs": 99,
   "packages/shell": 97,
-  "packages/design": 24,
+  "packages/design": 60,
   "infrastructure/storage": 93,
   "infrastructure/vault": 96,
   "infrastructure/market": 85,

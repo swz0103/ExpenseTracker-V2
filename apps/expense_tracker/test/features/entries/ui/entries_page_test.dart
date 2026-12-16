@@ -2,13 +2,15 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/ui/entries_page.dart'
+    show searchPause;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
 import '../../../support/seeded_book.dart' show emptyBook;
 
-/// 收支紀錄's search: what is typed is looked for after a pause in typing,
+/// 紀錄's search: what is typed is looked for after a pause in typing,
 /// the balance above says what is searched for, and the search's ✕ takes
 /// it away. (The time a search takes on a large book is the timing gate's,
 /// test/perf/records_page_gate_test.dart.)
@@ -86,7 +88,10 @@ void main() {
     await show(tester, 360, 1, height: 800, book: demoLedger());
     await go(tester, ['紀錄']);
     await tester.enterText(find.byType(TextField).first, '沒有這種東西');
-    await tester.pump(const Duration(milliseconds: 300));
+    // Searched once the typing pauses (searchPause), not before.
+    await tester.pump(searchPause - const Duration(milliseconds: 1));
+    expect(find.text('沒有符合篩選的紀錄'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('沒有符合篩選的紀錄'), findsOneWidget);
     expect(find.text('還沒有紀錄'), findsNothing);

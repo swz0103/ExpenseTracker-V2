@@ -1,4 +1,4 @@
-import 'package:core/foundation_values.dart' show Currency;
+import 'package:core/foundation_values.dart' show Currency, roundedDivide;
 import 'package:domain/investments.dart';
 import 'package:kernel/kernel.dart';
 
@@ -46,8 +46,7 @@ List<Lot> _held(List<Lot> lots) => [
 /// are counted.
 int sharesHeld(List<Lot> lots) {
   final units = lots.fold(BigInt.zero, (sum, l) => sum + l.units);
-  return ((units * BigInt.two + unitsPerShare) ~/ (unitsPerShare * BigInt.two))
-      .toInt();
+  return roundedDivide(units, unitsPerShare).toInt();
 }
 
 List<LotPosition> _positions(List<Lot> lots) => [

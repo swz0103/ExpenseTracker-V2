@@ -62,6 +62,8 @@ class _HoldingChoicesState extends State<HoldingChoices> {
     if (add != null) {
       cards.add(_addCard(add));
     }
+    // Two to a row with large text, so a code and its name are whole.
+    final across = largeText(context) ? 2 : 3;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,6 +72,7 @@ class _HoldingChoicesState extends State<HoldingChoices> {
           onChanged: (text) => setState(() => _typed = text),
           decoration: InputDecoration(
             hintText: '搜尋代號或名稱',
+            hintMaxLines: hintLines(context),
             isDense: true,
             filled: true,
             fillColor: AppColors.surface,
@@ -80,7 +83,7 @@ class _HoldingChoicesState extends State<HoldingChoices> {
           ),
         ),
         const SizedBox(height: Space.s2),
-        for (var i = 0; i < cards.length; i += 3)
+        for (var i = 0; i < cards.length; i += across)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s2),
             // Every card in a row as tall as the tallest, 新增 included.
@@ -88,7 +91,7 @@ class _HoldingChoicesState extends State<HoldingChoices> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var j = i; j < i + 3; j++) ...[
+                  for (var j = i; j < i + across; j++) ...[
                     if (j > i) const SizedBox(width: Space.s2),
                     Expanded(
                       child: j < cards.length

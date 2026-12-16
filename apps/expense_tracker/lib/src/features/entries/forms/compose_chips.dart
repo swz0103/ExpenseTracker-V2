@@ -256,10 +256,8 @@ class PersonPill extends StatelessWidget {
                     ),
                     const SizedBox(width: Space.s2),
                     Flexible(
-                      child: Text(
+                      child: WholeText(
                         text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: TextSize.small,
                           fontWeight: FontWeight.w700,
@@ -268,14 +266,7 @@ class PersonPill extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: Space.s2),
-                    Flexible(
-                      child: Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: mutedCaption,
-                      ),
-                    ),
+                    Flexible(child: WholeText(sub, style: mutedCaption)),
                   ],
                 ),
               ),
@@ -307,7 +298,10 @@ class OwedCard extends StatelessWidget {
   });
 
   final String title;
-  final String when;
+
+  /// When it was lent; null for what was owed from the start, whose
+  /// title already says so (期初欠款) and whose day is not known (R140-6).
+  final String? when;
   final String amount;
   final bool picked;
   final Color color;
@@ -318,7 +312,7 @@ class OwedCard extends StatelessWidget {
     final radius = BorderRadius.circular(Radii.large);
     return ReadAsButton(
       selected: picked,
-      label: '$title，$when，$amount',
+      label: [title, ?when, amount].join('，'),
       onTap: onTap,
       child: TintedChip(
         color: color,
@@ -342,16 +336,15 @@ class OwedCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      WholeText(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: TextSize.body,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(when, maxLines: 1, style: mutedTiny),
+                      // Blank, not gone, so it is as tall as the others.
+                      Text(when ?? '', maxLines: 1, style: mutedTiny),
                       const SizedBox(height: Space.half),
                       Text(
                         amount,
@@ -535,9 +528,13 @@ class OwedCardRow extends StatelessWidget {
               if (i > 0) const SizedBox(width: Space.s2),
               OwedCard(
                 title: titleOf(e),
-                when: e.group == null
-                    ? formatMd(e.date)
-                    : '${formatMd(e.date)} 一起付的',
+                // What was owed from the start has no known day (R136-2),
+                // and its title says it was owed from the start (R140-6).
+                when: switch (TransferDrafts.lentOn(e)) {
+                  null => null,
+                  final day when e.group == null => formatMd(day),
+                  final day => '${formatMd(day)} 一起付的',
+                },
                 amount: shown(amountIn(left, currency)),
                 picked: paying.contains(e.id),
                 color: color,

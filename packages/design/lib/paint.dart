@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/painting.dart';
 
 import 'theme.dart' show appFont;
@@ -12,8 +13,15 @@ TextPainter layoutText(String text, TextStyle style, {double? maxWidth}) {
     ellipsis: '…',
   );
   painter.layout(maxWidth: maxWidth ?? double.infinity);
+  debugLaidOutText?.add(painter);
   return painter;
 }
+
+/// Every painter [layoutText] lays out while set: for a test that counts
+/// a chart's text layouts and that each is disposed once painted
+/// (`TextPainter.debugDisposed`; review 155).
+@visibleForTesting
+List<TextPainter>? debugLaidOutText;
 
 /// Paints [text] so that its [anchor] point lands on [at]: (0, 0) is the
 /// top left of the text, (0.5, 0.5) its centre.

@@ -142,7 +142,7 @@ class PersonPage extends StatelessWidget {
         final owed = debts.owedBy(person.id);
         final entries = _book.entriesOf(person.id);
         final color = nameColor(person.name);
-        final oldest = owed.isEmpty ? null : owed.last.$1.date;
+        final oldest = owed.isEmpty ? null : owed.last.$1;
         final left = {for (final (lent, left) in owed) lent.id: left};
         // Rows built as they come on screen: a person's dealings can be
         // as many as the book holds.
@@ -159,15 +159,7 @@ class PersonPage extends StatelessWidget {
                     : LoansWords.owesYou,
                 // In the person's own currency (review 41).
                 value: _shown.moneyIn(balance.abs(), person.currency),
-                lines: [
-                  if (oldest == null)
-                    LoansWords.nothingToCollect
-                  else
-                    LoansWords.notCollected(
-                      countOf(owed.length, CountUnit.entries),
-                      countOf(daysSince(_book.today, oldest), CountUnit.days),
-                    ),
-                ],
+                lines: [_uncollected(owed.length, oldest)],
                 menu: DotsMenu([
                   DotsItem(
                     Glyph.edit,
@@ -200,6 +192,16 @@ class PersonPage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  /// What is still to collect: nothing, or how many and the oldest's age
+  /// (lent today, for how long, or owed from the start).
+  String _uncollected(int count, Entry? oldest) {
+    if (oldest == null) return LoansWords.nothingToCollect;
+    return LoansWords.notCollected(
+      countOf(count, CountUnit.entries),
+      oldestAge(_book.today, oldest),
     );
   }
 
@@ -238,6 +240,11 @@ class PersonPage extends StatelessWidget {
   /// its day, and how long it has waited, in the person's currency.
   Widget _owedRow(Entry e, int left, BookAccount person) {
     final lent = _lent(e, person);
+    // What they owed from the start has no known day, so no day and no
+    // days waited (R136-2); nor has a sum dated ahead waited (R136-6).
+    final on = TransferDrafts.lentOn(e);
+    final day = on == null ? LoansWords.sinceStart : formatMd(on);
+    final waited = on == null ? null : daysSince(_book.today, on);
     return QuoteRow(
       // What they owed from the start is no record to open.
       onTap: TransferDrafts.isOpeningOwed(e)
@@ -246,15 +253,15 @@ class PersonPage extends StatelessWidget {
       title: _what(e),
       detail: switch (advanceStatus(amount: lent, left: left)) {
         AdvanceStatus.partlySettled =>
-          '${formatMd(e.date)} · '
+          '$day · '
               '${advanceLook(AdvanceStatus.partlySettled).words} · '
               '${LoansWords.ofAll(_shown.moneyIn(lent, person.currency))}',
-        _ => formatMd(e.date),
+        _ => day,
       },
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _DaysTag(daysSince(_book.today, e.date)),
+          if (waited != null) _DaysTag(waited),
           const SizedBox(width: Space.s3),
           RowFigure(_shown.moneyIn(left, person.currency)),
         ],
@@ -325,7 +332,7 @@ class _DaysTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.small),
       ),
       child: Text(
-        countOf(days, CountUnit.days),
+        days == 0 ? LoansWords.today : countOf(days, CountUnit.days),
         textScaler: TextScaler.noScaling,
         style: TextStyle(
           fontSize: TextSize.caption,

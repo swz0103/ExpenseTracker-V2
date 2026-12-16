@@ -76,6 +76,33 @@ void main() {
       final b = book(const [Budget('飲食', 0)]);
       expect(b.budgets.overAfter(b.entries.byId('a')!), isFalse);
     });
+
+    test("a transfer's fee that puts the total over is over, as the "
+        'reports count it (review 158, R158-5)', () {
+      final b = Book(
+        budgets: const [Budget(allSpending, 1000)],
+        entries: [
+          entry('a', amount: 900),
+          Entry(
+            id: 't',
+            date: day,
+            type: EntryType.transfer,
+            amount: 500,
+            account: 'bank',
+            to: 'cash',
+            fee: 300,
+          ),
+        ],
+      );
+      final fee = b.entries.byId('t')!;
+      // 900 and the fee's 300 against 1000.
+      expect(
+        b.budgets.spentAgainst(const Budget(allSpending, 1), 2026, 10),
+        1200,
+      );
+      expect(b.budgets.touches(const Budget(allSpending, 1), fee), isTrue);
+      expect(b.budgets.overAfter(fee), isTrue);
+    });
   });
 
   test("a carried budget adds last month's leftover, never more", () {
@@ -223,8 +250,11 @@ void main() {
     test('on the month\'s last day the forecast is what was spent', () {
       final book = Book()..today = DateTime.utc(2026, 10, 31);
       expect(book.budgets.forecast(400, 2026, 10), 400);
-      // Refunds past the spending: what was spent, not floored at 0.
-      expect(book.budgets.forecast(-100, 2026, 10), -100);
+      // Refunds past the spending: nothing, as on every other day (D64,
+      // TST-03; this read -100 here and 0 the day before).
+      expect(book.budgets.forecast(-100, 2026, 10), 0);
+      book.today = DateTime.utc(2026, 10, 30);
+      expect(book.budgets.forecast(-100, 2026, 10), 0);
     });
 
     test('an overspent last month carries nothing, a refund-only one '

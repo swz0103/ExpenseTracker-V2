@@ -633,13 +633,19 @@ void main() {
     final code = again.takeRecoveryCode();
     expect(code, isNotNull);
     again.lock();
+    // Not put away (存好了) before the lock: shown again (review 135 MED-1).
     final third = Startup(vault);
     await third.openQuietly();
-    expect(third.takeRecoveryCode(), isNull, reason: 'once');
+    expect(third.takeRecoveryCode(), code);
+    await third.recoverySeen(code!);
     third.lock();
+    final seen = Startup(vault);
+    await seen.openQuietly();
+    expect(seen.takeRecoveryCode(), isNull, reason: 'once seen');
+    seen.lock();
     // The new code opens it.
     final fourth = Startup(vault);
-    await fourth.unlockWithRecovery(code!);
+    await fourth.unlockWithRecovery(code);
     expect(fourth.state, isA<Ready>());
     fourth.lock();
   });

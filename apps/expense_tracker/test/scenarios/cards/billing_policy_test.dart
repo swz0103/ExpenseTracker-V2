@@ -141,7 +141,7 @@ void main() {
     });
   });
 
-  group('the statements, the card page and 我的帳戶 agree', () {
+  group('the statements, the card page and 帳戶 agree', () {
     test('on every day of a year and a half, for every card', () {
       for (final today in _days(DateTime.utc(2026, 1, 1), 540)) {
         final ledger = _ledger(today);
@@ -169,7 +169,7 @@ void main() {
       }
     });
 
-    testWidgets('我的帳戶 says the due day the card page says', (tester) async {
+    testWidgets('帳戶 says the due day the card page says', (tester) async {
       for (final policy in [const ScheduleBilling(), _Odd()]) {
         final ledger = _ledger(DateTime.utc(2026, 12, 2), billing: policy);
         for (final card in _cards) {

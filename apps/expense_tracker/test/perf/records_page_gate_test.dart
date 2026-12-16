@@ -10,9 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
+import '../support/timing_gate.dart';
 import '../support/places.dart';
 
-/// 收支紀錄 costs what is on screen, not what the month holds: on a book
+/// 紀錄 costs what is on screen, not what the month holds: on a book
 /// of 100,000 entries more than the demo book, spread over three years
 /// (about 2,800 a month), 隱藏金額 and a save build again about as many
 /// widgets as on the demo book alone (counted, so the same on every
@@ -97,8 +98,17 @@ void main() {
     final toggle = await built(tester, ledger.amounts.toggle);
     await built(tester, ledger.amounts.toggle);
     final saved = await built(tester, () => save(ledger));
-    // What a search keeps: worked out once, before the saves. The first
-    // letter keys every entry's words (review 67 #4).
+    // What a search keeps, worked out ahead as the shell does after the
+    // first frame, a slice between frames (PRF-03): the longest slice is
+    // how long it holds the screen. The first letter then keys nothing.
+    var longest = 0;
+    final slice = Stopwatch()..start();
+    await ledger.entryQueryService.prepareSearch(() async {
+      longest = max(longest, slice.elapsedMicroseconds);
+      slice.reset();
+      return true;
+    });
+    longest = max(longest, slice.elapsedMicroseconds);
     final cold = Stopwatch()..start();
     await type(tester, '午');
     final coldUs = cold.elapsedMicroseconds;
@@ -114,7 +124,13 @@ void main() {
     });
     // The undo note's timer.
     await tester.pumpAndSettle(const Duration(seconds: 10));
-    return {'toggle': toggle, 'save': saved, 'search': search, 'cold': coldUs};
+    return {
+      'toggle': toggle,
+      'save': saved,
+      'search': search,
+      'cold': coldUs,
+      'prepared': longest,
+    };
   }
 
   testWidgets('紀錄 builds and searches as much at 100,000 entries', (
@@ -123,39 +139,54 @@ void main() {
     // Warm up the code paths first, so the small book is not charged for
     // compiling them.
     await measure(tester, 0);
-    final small = await measure(tester, 0);
-    final large = await measure(tester, 100000);
-    if (bench) {
-      // ignore: avoid_print
-      print('demo book: $small; 100,000 more: $large');
-    }
-    for (final what in ['toggle', 'save']) {
-      expect(
-        large[what]! / small[what]!,
-        lessThanOrEqualTo(1.5),
-        reason:
-            'after $what, ${small[what]} widgets built on the demo book, '
-            '${large[what]} with 100,000 entries: the page builds what '
-            'the month holds',
-      );
-    }
-    // A floor of 5 ms keeps a tiny figure from deciding.
-    expect(
-      large['search']! / max(small['search']!, 5000),
-      lessThanOrEqualTo(2),
-      reason:
-          'the first letter after a save took ${small['search']} µs on '
-          'the demo book, ${large['search']} µs with 100,000 entries: '
-          'the search works out what it kept again',
-    );
-    // The first letter on a book just opened keys 100,000 entries' words
-    // (review 67 #4: 0.5 s here with the one-pass key, some 2.5 s before).
-    expect(
-      large['cold']!,
-      lessThan(1200000),
-      reason:
-          'the first letter searched on a book of 100,000 entries took '
-          '${large['cold']} µs',
-    );
+    await timingGate('records_page', () async {
+      final small = await measure(tester, 0);
+      final large = await measure(tester, 100000);
+      if (bench) {
+        // ignore: avoid_print
+        print('demo book: $small; 100,000 more: $large');
+      }
+      // Widgets built are counted, not timed: checked as they are.
+      for (final what in ['toggle', 'save']) {
+        expect(
+          large[what]! / small[what]!,
+          lessThanOrEqualTo(1.5),
+          reason:
+              'after $what, ${small[what]} widgets built on the demo book, '
+              '${large[what]} with 100,000 entries: the page builds what '
+              'the month holds',
+        );
+      }
+      return Bounded({
+        // Over it: the search works out what it kept again. A floor of
+        // 5 ms keeps a tiny figure from deciding.
+        'the first letter after a save, 100,000 entries '
+            '(${large['search']} µs) of the demo book '
+            '(${small['search']} µs)': Bound.atMost(
+          large['search']! / max(small['search']!, 5000),
+          2,
+        ),
+        // The first letter on a book just opened, its words keyed ahead
+        // (PRF-03): as long as one after a save. Keyed at the letter,
+        // 100,000 entries' words held it 0.5–0.9 s here (review 67 #4:
+        // some 2.5 s before the one-pass key).
+        'the first letter on a book just opened, µs': Bound.under(
+          large['cold']!,
+          _coldUs,
+        ),
+        // Keyed ahead a slice at a time: no slice holds the screen long.
+        'the longest slice keying the words ahead, µs': Bound.under(
+          large['prepared']!,
+          _preparedUs,
+        ),
+      });
+    });
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
+
+/// The first letter searched for on a book of 100,000 entries just
+/// opened, its words keyed ahead, in µs (thresholds.md).
+const _coldUs = 450000;
+
+/// The longest slice of keying those words ahead, in µs (thresholds.md).
+const _preparedUs = 120000;

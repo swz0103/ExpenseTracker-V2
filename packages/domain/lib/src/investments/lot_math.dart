@@ -174,6 +174,13 @@ LotReratio? reratioLots(
   bool wholeSharesOnly = false,
   BigInt? capitalReturned,
 }) {
+  // Each lot's units and cost at zero or more: the cost of shares dropped
+  // is rounded half away from zero, the way the copy before it rounded
+  // none but those (review 145 R145-6).
+  assert(
+    lots.every((l) => l.units >= BigInt.zero && l.cost >= BigInt.zero),
+    'a lot of units or cost below zero',
+  );
   final units = <BigInt>[];
   for (final lot in lots) {
     final after = reratioUnits(lot.units, newShares, oldShares);
@@ -189,7 +196,7 @@ LotReratio? reratioLots(
   for (var i = units.length - 1; i >= 0 && drop > BigInt.zero; i--) {
     if (units[i] == BigInt.zero) continue;
     final taken = drop < units[i] ? drop : units[i];
-    final cost = _divideRounded(costs[i] * taken, units[i]);
+    final cost = roundedDivide(costs[i] * taken, units[i]);
     costs[i] -= cost;
     droppedCost += cost;
     units[i] -= taken;
@@ -220,12 +227,4 @@ LotReratio? reratioLots(
     droppedCost: droppedCost,
     basisLowered: lowered,
   );
-}
-
-BigInt _divideRounded(BigInt numerator, BigInt denominator) {
-  final quotient = numerator ~/ denominator;
-  if (numerator.remainder(denominator) * BigInt.two >= denominator) {
-    return quotient + BigInt.one;
-  }
-  return quotient;
 }

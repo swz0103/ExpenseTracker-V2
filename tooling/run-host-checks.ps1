@@ -46,7 +46,8 @@ $checks = @(
     @{ Path = 'infrastructure/storage'; Dirs = @('lib', 'bin', 'test'); Workers = @('bin/crash_worker.dart'); Coverage = $true },
     @{ Path = 'infrastructure/vault'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'infrastructure/market'; Dirs = @('lib', 'test'); Coverage = $true },
-    @{ Path = 'apps/expense_tracker'; Dirs = @('lib', 'test'); Flutter = $true }
+    # Memory: the heap gate, then the memory peak gate, each on its own.
+    @{ Path = 'apps/expense_tracker'; Dirs = @('lib', 'test'); Flutter = $true; Memory = $true }
 )
 
 if ($Package.Count -eq 0) { throw 'Select at least one package, or all.' }
@@ -128,13 +129,51 @@ foreach ($check in $selected) {
             # host too busy to judge they fail under CI, saying so, and are
             # skipped loudly elsewhere (test/support/held.dart).
             $timingArguments = @('test', '--reporter', 'expanded', '--tags', 'timing', '--concurrency=1')
-            # Shown as it runs, and kept to look for INCONCLUSIVE after.
+            # Shown as it runs, and kept to look for INCONCLUSIVE after;
+            # written to build/timing.txt, passed or not, so the figures
+            # of a gate over its limit, or passed on its second run
+            # (dart_test.yaml), are kept with the CI run (audit TST-01).
             $timingOutput = @(& $driver @timingArguments | ForEach-Object { Write-Host $_; "$_" })
-            if ($LASTEXITCODE -ne 0) {
+            $timingExit = $LASTEXITCODE
+            New-Item -ItemType Directory -Force 'build' | Out-Null
+            $timingOutput | Set-Content -Encoding utf8 'build/timing.txt'
+            if ($timingExit -ne 0) {
                 throw "$driver $($timingArguments -join ' ') failed with exit code $LASTEXITCODE."
             }
             if (@($timingOutput | Where-Object { $_ -match 'INCONCLUSIVE' }).Count -gt 0) {
                 $inconclusive += $check.Path
+            }
+        }
+        if ($check.ContainsKey('Memory')) {
+            # The memory gates, read through the VM service, which only
+            # this run turns on; asked for by MEMORY_GATE, without which
+            # they are skipped: the heap a large book keeps once open
+            # (WP4-M1), then the most opening and a backup take while they
+            # run (memory_peak_gate_test.dart, WP4-L10; review 149 R149-3).
+            # One after the other, each by its one file in a run of its
+            # own, so neither's book nor garbage is in the other's figures:
+            # `--tags memory` alone would load and compile every test file
+            # to find them (about 19 minutes, review 147 MED-3). Written
+            # to build/memory.txt, passed or not, so the HEAP and PEAK
+            # lines are kept with the CI run beside the timing gates'.
+            $memoryGates = @('test/perf/heap_gate_test.dart', 'test/perf/memory_peak_gate_test.dart')
+            $memoryOutput = @()
+            $memoryFailed = @()
+            $env:MEMORY_GATE = '1'
+            try {
+                foreach ($gate in $memoryGates) {
+                    $memoryArguments = @('test', $gate, '--reporter', 'expanded', '--enable-vmservice')
+                    $memoryOutput += @(& $driver @memoryArguments | ForEach-Object { Write-Host $_; "$_" })
+                    $memoryExit = $LASTEXITCODE
+                    if ($memoryExit -ne 0) { $memoryFailed += "$driver $($memoryArguments -join ' ') failed with exit code $memoryExit." }
+                }
+            } finally {
+                Remove-Item Env:MEMORY_GATE
+            }
+            New-Item -ItemType Directory -Force 'build' | Out-Null
+            $memoryOutput | Set-Content -Encoding utf8 'build/memory.txt'
+            if ($memoryFailed.Count -gt 0) {
+                throw ($memoryFailed -join ' ')
             }
         }
     } finally {

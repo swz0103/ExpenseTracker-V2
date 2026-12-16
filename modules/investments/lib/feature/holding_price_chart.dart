@@ -3,6 +3,7 @@
 // load; split, each part would carry the others' state.
 import 'dart:math';
 
+import 'package:core/percent/percent.dart' show ratioTenths;
 import 'package:core/time/utc_days.dart';
 import 'package:flutter/material.dart';
 
@@ -42,8 +43,13 @@ class HoldingPriceChart extends StatefulWidget {
     this.hidden = false,
   });
 
-  /// Whether amounts are dotted (隱藏金額): a buy's shares and price are
-  /// read as dots, as everywhere on the page (review 108, R108-7).
+  /// Whether amounts are dotted (隱藏金額): the book's own direction is
+  /// hidden with them. No average cost to set the close against (review
+  /// 143 MED-1), no buys on the line to set against today's close, none
+  /// to pick, and no key for either (review 146 MED-1); the line and how
+  /// far it moved in ink, without a sign, as each holding's move is
+  /// (review 146 LOW-1). The closes themselves are the market's, drawn
+  /// as ever.
   final bool hidden;
 
   /// The book's today, the end of every span.
@@ -56,6 +62,9 @@ class HoldingPriceChart extends StatefulWidget {
   final String code;
   final double average;
   final List<Entry> buys;
+
+  /// [average] as the chart draws it: none while amounts are hidden.
+  double get _average => hidden ? 0 : average;
 
   @override
   State<HoldingPriceChart> createState() => _PriceChartState();
@@ -81,27 +90,31 @@ class _PriceChartState extends State<HoldingPriceChart> {
   /// The days of [_closes] that are a month's average, not a close.
   Set<DateTime> _averages = const {};
 
-  /// The day under the finger, kept by date while the line fills.
-  DateTime? _touched;
-
-  List<Entry>? _buy;
+  /// What the finger reads: the day under it, kept by date while the
+  /// line fills, or the buys picked. Only the reading and the line hear
+  /// it, so a drag builds nothing else (review 155 R155-2).
+  final _finger = ValueNotifier<_Finger>(const (day: null, buy: null));
+  DateTime? get _touched => _finger.value.day;
+  List<Entry>? get _buy => _finger.value.buy;
   var _loading = false;
+
+  /// The first buy's day, read once for each list of buys (R155-2).
+  late var _first = _firstOf(widget.buys);
 
   static const _gutter = 46.0;
   static const _height = 190.0;
 
+  DateTime? _firstOf(List<Entry> buys) => buys.isEmpty
+      ? null
+      : buys.map((e) => e.date).reduce((a, b) => a.isBefore(b) ? a : b);
+
   DateTime get _from {
     final today = widget.today;
-    final first = widget.buys.isEmpty
-        ? DateTime.utc(today.year - 1, today.month)
-        : widget.buys
-              .map((e) => e.date)
-              .reduce((a, b) => a.isBefore(b) ? a : b);
     return switch (_span) {
       _Span.month => monthsAfter(today, -1),
       _Span.quarter => monthsAfter(today, -3),
       _Span.year => yearBefore(today),
-      _Span.all => first,
+      _Span.all => _first ?? DateTime.utc(today.year - 1, today.month),
     };
   }
 
@@ -111,14 +124,25 @@ class _PriceChartState extends State<HoldingPriceChart> {
     _load();
   }
 
+  @override
+  void didUpdateWidget(HoldingPriceChart old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.buys, widget.buys)) _first = _firstOf(widget.buys);
+  }
+
+  @override
+  void dispose() {
+    _finger.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     final feed = widget.prices;
     if (feed == null) return;
     // A new span clears what the finger read.
     setState(() {
       _loading = true;
-      _touched = null;
-      _buy = null;
+      _finger.value = (day: null, buy: null);
     });
     final from = _from;
     final asked = ++_asked;
@@ -138,20 +162,22 @@ class _PriceChartState extends State<HoldingPriceChart> {
         _averages = all.averages;
         // The line filling in keeps what the finger reads: the same day
         // while it is still drawn, and the same buy (review 72 #4).
-        if (!_closes!.any((c) => c.$1 == _touched)) _touched = null;
+        final day = _closes!.any((c) => c.$1 == _touched) ? _touched : null;
         // A month's days read move its buys off the average onto their
         // own days: the buy picked is grouped again where it now sits,
         // so no stale group stays picked (review 77, 3).
-        if (_buy case final picked?) {
+        var buy = _buy;
+        if (buy case final picked?) {
           final days = {for (final c in _closes!) c.$1};
           final at = _dotOf(picked.first, days);
-          _buy = at == null
+          buy = at == null
               ? null
               : [
                   for (final e in widget.buys)
                     if (_dotOf(e, days) == at) e,
                 ];
         }
+        _finger.value = (day: day, buy: buy);
       });
     }
 
@@ -175,23 +201,26 @@ class _PriceChartState extends State<HoldingPriceChart> {
 
   /// The line itself, at least two closes: a touch reads the close under
   /// the finger, or a buy within its reach.
-  Widget _plot(
-    List<(DateTime, double)> closes,
-    double price,
-    List<Entry>? buy,
-    int? touched,
-  ) => LayoutBuilder(
+  Widget _plot(List<(DateTime, double)> closes, double price) => LayoutBuilder(
     builder: (context, box) {
       final axis = _Axis(closes, box.maxWidth - _gutter);
-      final scale = _Scale.of(closes, widget.average, _height);
+      final scale = _Scale.of(closes, widget._average, _height);
       final days = {for (final c in closes) c.$1};
-      // Buys on one month's average share its point (review 74 #2).
+      // Buys on one month's average share its point (review 74 #2). None
+      // while amounts are hidden: a buy's dot sits on its close, which
+      // set against today's tells whether it gained, as the average's
+      // line would (review 146 MED-1).
       final buys = <DateTime, List<Entry>>{};
-      for (final e in widget.buys) {
+      for (final e in widget.hidden ? const <Entry>[] : widget.buys) {
         if (_dotOf(e, days) case final at?) (buys[at] ??= []).add(e);
       }
-      // Red when the span closed higher than it began, green when lower.
-      final tone = AppColors.ofMarket(closes.last.$2 - closes.first.$2);
+      final dots = buys.keys.toSet();
+      // Red when the span closed higher than it began, green when lower;
+      // ink while amounts are hidden, for the span may be the holding's
+      // own since its first buy (review 146 LOW-1).
+      final tone = widget.hidden
+          ? AppColors.ink
+          : AppColors.ofMarket(closes.last.$2 - closes.first.$2);
       void touch(Offset at) {
         // The point nearest the finger in time.
         var i = 0;
@@ -213,10 +242,8 @@ class _PriceChartState extends State<HoldingPriceChart> {
             near = hit;
           }
         }
-        setState(() {
-          _buy = near;
-          _touched = near == null ? closes[i].$1 : null;
-        });
+        // Heard only when it reads something else.
+        _finger.value = (day: near == null ? closes[i].$1 : null, buy: near);
       }
 
       return Semantics(
@@ -224,23 +251,29 @@ class _PriceChartState extends State<HoldingPriceChart> {
         child: GestureDetector(
           onTapDown: (d) => touch(d.localPosition),
           onHorizontalDragUpdate: (d) => touch(d.localPosition),
-          child: CustomPaint(
-            size: Size(box.maxWidth, _height),
-            painter: _LinePainter(
-              closes: closes,
-              axis: axis,
-              scale: scale,
-              gutter: _gutter,
-              average: widget.average,
-              price: price,
-              buys: buys.keys.toSet(),
-              chosen: buy == null ? null : _dotOf(buy.first, days),
-              touched: touched,
-              line: markOf(tone),
-              fill: tintOf(markOf(tone), 0.25),
-              dash: AppColors.investment,
-              rule: AppColors.line,
-              words: AppColors.muted,
+          child: ValueListenableBuilder(
+            valueListenable: _finger,
+            builder: (context, finger, _) => CustomPaint(
+              size: Size(box.maxWidth, _height),
+              painter: _LinePainter(
+                closes: closes,
+                axis: axis,
+                scale: scale,
+                gutter: _gutter,
+                average: widget._average,
+                price: price,
+                buys: dots,
+                chosen: switch (finger.buy) {
+                  final buy? => _dotOf(buy.first, days),
+                  null => null,
+                },
+                touched: _touchedIn(closes),
+                line: markOf(tone),
+                fill: tintOf(markOf(tone), 0.25),
+                dash: AppColors.investment,
+                rule: AppColors.line,
+                words: AppColors.muted,
+              ),
             ),
           ),
         ),
@@ -249,18 +282,32 @@ class _PriceChartState extends State<HoldingPriceChart> {
   );
 
   /// How far the price moved from [from] to [to], in per cent, red up and
-  /// green down, after [prefix]; marked rough when [rough].
+  /// green down, after [prefix]; marked rough when [rough]. Its size
+  /// alone in ink while amounts are hidden: how a holding moved is the
+  /// book's own direction then (review 146 LOW-1).
   Widget _change(double from, double to, String prefix, {bool rough = false}) {
     final up = to >= from;
+    final ratio = (to - from) / from;
+    final quiet = widget.hidden;
     return Text(
       '$prefix${rough ? ChartWords.roughly : ''}'
-      '${ratioPercent((to - from) / from)}',
+      '${quiet ? tenthsPercent(ratioTenths(ratio).abs()) : ratioPercent(ratio)}',
       style: TextStyle(
         fontWeight: FontWeight.w800,
-        color: up ? AppColors.rise : AppColors.fall,
+        color: quiet
+            ? AppColors.ink
+            : up
+            ? AppColors.rise
+            : AppColors.fall,
       ),
     );
   }
+
+  /// How the buys picked stand now, bought at [paid] a share: the
+  /// book's own, so neither its sign nor its colour while amounts are
+  /// hidden.
+  Widget _stands(double paid, double now, {required bool many}) =>
+      _change(paid, now, many ? ChartWords.theseLots : ChartWords.thisLot);
 
   /// The line above the chart: the touched buy, the touched day's close,
   /// or the span shown, then how far the price moved over it.
@@ -334,28 +381,23 @@ class _PriceChartState extends State<HoldingPriceChart> {
                 ),
         ),
         if (buyPrice != null && buyPrice > 0)
-          _change(
-            buyPrice,
-            price,
-            many ? ChartWords.theseLots : ChartWords.thisLot,
-          )
+          _stands(buyPrice, price, many: many)
         else if (first != null && last != null && first.$2 > 0)
           _change(first.$2, last.$2, '', rough: rough),
       ],
     );
   }
 
+  /// Where in [closes] the day under the finger is; none off the line.
+  int? _touchedIn(List<(DateTime, double)>? closes) =>
+      switch (closes?.indexWhere((c) => c.$1 == _touched)) {
+        final int i when i >= 0 => i,
+        _ => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final closes = _closes;
-    final touched = switch (closes?.indexWhere((c) => c.$1 == _touched)) {
-      final int i when i >= 0 => i,
-      _ => null,
-    };
-    final buy = _buy;
-    final shown = closes == null || touched == null || touched >= closes.length
-        ? null
-        : closes[touched];
     final first = closes == null || closes.isEmpty ? null : closes.first;
     final last = closes == null || closes.isEmpty ? null : closes.last;
     final price = widget.price ?? last?.$2 ?? 0;
@@ -371,7 +413,14 @@ class _PriceChartState extends State<HoldingPriceChart> {
           },
         ),
         const SizedBox(height: Space.s2),
-        _reading(buy, shown, price, first, last),
+        ValueListenableBuilder(
+          valueListenable: _finger,
+          builder: (context, finger, _) {
+            final touched = _touchedIn(closes);
+            final shown = touched == null ? null : closes![touched];
+            return _reading(finger.buy, shown, price, first, last);
+          },
+        ),
         const SizedBox(height: Space.s2),
         SizedBox(
           height: _height,
@@ -386,7 +435,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
                     style: mutedSmall,
                   ),
                 )
-              : _plot(closes, price, buy, touched),
+              : _plot(closes, price),
         ),
         if (closes != null && closes.length >= 2) ...[
           const SizedBox(height: Space.s1),
@@ -402,22 +451,26 @@ class _PriceChartState extends State<HoldingPriceChart> {
             ),
           ),
         ],
-        const SizedBox(height: Space.s2),
-        Wrap(
-          spacing: 14,
-          runSpacing: 4,
-          children: [
-            LegendKey(
-              AppColors.investment,
-              widget.buys.isEmpty ? ChartWords.bought0 : ChartWords.boughtTap,
-            ),
-            const LegendKey(
-              AppColors.investment,
-              ChartWords.average,
-              line: true,
-            ),
-          ],
-        ),
+        // No buys and no average while amounts are hidden, so nothing
+        // to name (review 146 MED-1).
+        if (!widget.hidden) ...[
+          const SizedBox(height: Space.s2),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
+              LegendKey(
+                AppColors.investment,
+                widget.buys.isEmpty ? ChartWords.bought0 : ChartWords.boughtTap,
+              ),
+              const LegendKey(
+                AppColors.investment,
+                ChartWords.average,
+                line: true,
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -433,6 +486,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
     return [at(start), at(middle), ChartWords.now];
   }
 }
+
+/// What a finger on the chart reads: a day or the buys picked.
+typedef _Finger = ({DateTime? day, List<Entry>? buy});
 
 /// Where a day sits across the chart's [width]: by its date, from the
 /// first point at the left to the last at the right, so a month drawn as
@@ -603,7 +659,9 @@ class _LinePainter extends CustomPainter {
         _label(v),
         TextStyle(fontSize: TextSize.tiny, color: words),
       );
-      text.paint(canvas, Offset(width + 6, at - text.height / 2));
+      text
+        ..paint(canvas, Offset(width + 6, at - text.height / 2))
+        ..dispose();
     }
   }
 
@@ -623,10 +681,12 @@ class _LinePainter extends CustomPainter {
       const Radius.circular(Radii.small),
     );
     canvas.drawRRect(box, Paint()..color = color);
-    text.paint(
-      canvas,
-      Offset(width + 2 + (gutter - 2 - text.width) / 2, at - text.height / 2),
-    );
+    text
+      ..paint(
+        canvas,
+        Offset(width + 2 + (gutter - 2 - text.width) / 2, at - text.height / 2),
+      )
+      ..dispose();
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -101,6 +102,22 @@ void main() {
     File('${directory.path}/preferences.json')
         .writeAsStringSync('{"drivePhotos": true}');
     expect((await open()).backup.photosOnWifi, isTrue);
+  });
+
+  test('隱藏金額 is off until chosen, and the choice is kept (SEC-03)', () async {
+    expect((await open()).overview.amountsHidden, isFalse);
+    final choices = await open();
+    var told = 0;
+    choices.overview
+        .watch(const {OverviewTopic.amountsHidden})
+        .addListener(() => told++);
+    choices.overview.update(amountsHidden: true);
+    expect(told, 1);
+    await choices.saved;
+    expect((await open()).overview.amountsHidden, isTrue);
+    // A file written before the setting existed reads as off.
+    settings('overview.json').writeAsStringSync('{}');
+    expect((await open()).overview.amountsHidden, isFalse);
   });
 
   test('自動上鎖 is 5 分鐘 until chosen, and the choice is kept (SEC-07)', () async {
@@ -634,4 +651,127 @@ void main() {
       expect(told['overview'], 1);
     });
   });
+
+  group('the parts are read together (R148-4)', () {
+    test('the sealed parts are opened by the Keystore at once, not one '
+        'after the other, and each reads back', () async {
+      await change((c) {
+        c.backup
+          ..driveAccountIs('alice@example.com')
+          ..phoneFolderSet('content://x/tree/primary%3AA', name: 'A');
+        c.reminders.budgetAlertedSet({'2026-10|餐飲|80'});
+      });
+      expect(settings('backup.sealed').existsSync(), isTrue);
+      expect(settings('reminders.sealed').existsSync(), isTrue);
+
+      final keystore = _HeldKeystore(together: 2);
+      final choices = await open(keystore: keystore);
+      // Before: two openings, one at a time.
+      expect(keystore.opened, 2);
+      expect(keystore.most, 2);
+      expect(choices.backup.driveAccount, 'alice@example.com');
+      expect(choices.backup.phoneFolder, 'content://x/tree/primary%3AA');
+      expect(choices.reminders.budgetAlerted, {'2026-10|餐飲|80'});
+    });
+
+    test('a part that fails stops none of the others, and every failure is '
+        'noted or thrown', () async {
+      final failed = <String>[];
+      final before = ErrorLog.instance.count;
+      try {
+        await IOOverrides.runWithIOOverrides(
+          () => SavedChoices.open(directory),
+          _SettingsUnsure(),
+        );
+      } on StateError catch (error) {
+        failed.add(error.message);
+      }
+      final noted = [
+        for (final (_, text) in ErrorLog.instance.entries.take(
+          ErrorLog.instance.count - before,
+        ))
+          text,
+      ];
+      // Before: the first part's failure alone, the other five never read.
+      const shown = '讀取設定：StateError: Bad state: unsure ';
+      expect(failed, hasLength(1));
+      expect(noted, hasLength(5));
+      expect(noted, everyElement(startsWith(shown)));
+      expect(
+        {
+          for (final text in [...failed, ...noted]) text.split(' ').last,
+        },
+        {'a', 'b', 'c', 'd', 'e', 'f'},
+      );
+    });
+  });
+}
+
+/// The Keystore of this run, each opening held until [together] are under
+/// way (or, as a way out when they never are, a long while), counting the
+/// most under way at once.
+final class _HeldKeystore implements DeviceKeyWrapper {
+  _HeldKeystore({required this.together});
+
+  final int together;
+  final _all = Completer<void>();
+  var opened = 0;
+  var _underWay = 0;
+  var most = 0;
+
+  @override
+  Future<List<int>> wrap(List<int> secret, List<int> context) =>
+      MemoryKeystore.instance.wrap(secret, context);
+
+  @override
+  Future<List<int>> unwrap(List<int> wrapped, List<int> context) async {
+    opened++;
+    if (++_underWay > most) most = _underWay;
+    if (_underWay >= together && !_all.isCompleted) _all.complete();
+    try {
+      // Only so a failing test ends with its count, not hangs: what passes
+      // never waits for it.
+      await _all.future.timeout(const Duration(seconds: 10), onTimeout: () {});
+      return await MemoryKeystore.instance.unwrap(wrapped, context);
+    } finally {
+      _underWay--;
+    }
+  }
+}
+
+/// Files as they are, but whether the settings folder is there cannot be
+/// told: each part's clearing of what a stop left fails, lettered in the
+/// order asked (a number would be told as the same problem again).
+final class _SettingsUnsure extends IOOverrides {
+  var _asked = 0;
+
+  @override
+  Directory createDirectory(String path) {
+    final directory = super.createDirectory(path);
+    return directory.uri.pathSegments.where((s) => s.isNotEmpty).last ==
+            'settings'
+        ? _Unsure(directory, () => ++_asked)
+        : directory;
+  }
+}
+
+final class _Unsure implements Directory {
+  _Unsure(this._directory, this._ask);
+
+  final Directory _directory;
+  final int Function() _ask;
+
+  @override
+  String get path => _directory.path;
+
+  @override
+  Uri get uri => _directory.uri;
+
+  @override
+  Future<bool> exists() async =>
+      throw StateError('unsure ${'abcdef'[_ask() - 1]}');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('not needed here');
 }

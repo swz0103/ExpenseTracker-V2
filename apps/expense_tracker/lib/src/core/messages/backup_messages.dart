@@ -1,5 +1,8 @@
 import 'package:design/words/words.dart';
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
+
+import '../platform/drive_backups.dart';
+import 'problem_messages.dart';
 
 /// The words of the backup settings, in one place.
 abstract final class BackupWords {
@@ -9,10 +12,15 @@ abstract final class BackupWords {
   /// Neither way of backing up is on.
   static const noAutoBackup = '沒有自動備份';
 
-  /// The two ways of backing up, short: on 設定與資料's backup card, and
+  /// The two ways of backing up, short: on 設定's backup card, and
   /// the folder card's row.
   static const driveShort = '雲端硬碟';
   static const folderShort = '資料夾';
+
+  /// A way of backing up on the settings card, set or not: 「✓ 資料夾」,
+  /// 「資料夾未設定」 (UX-06: once a bare 「! 資料夾」).
+  static String wayOn(String way) => '✓ $way';
+  static String wayOff(String way) => '$way未設定';
 
   /// Asked before a restore from another backup, and its yes.
   static const restoreAsk = '從備份還原？';
@@ -86,12 +94,18 @@ abstract final class BackupWords {
   static const exportStep = '匯出備份';
   static const exported = '已匯出備份檔';
   static const exportedUseCode = '已匯出備份檔，還原時輸入你抄下的救援碼';
-  static const exportFailed = '匯出失敗';
+  static const exportFailed = Words.exportFailed;
   static const codeForExport = '在新手機還原這份備份時要輸入它';
   static const codeReplaced = '之前的救援碼不再適用';
 
   /// The heading over the two backups made by hand.
   static const byHand = '手動';
+
+  /// Under them: the backups the app keeps on the phone, which grow with
+  /// each restore and go only with the app (review 134 #5).
+  static String ownBackups(int count, String size) =>
+      'App 自己在手機上留了 $count 份備份，共 $size；每還原一次多一段歷史，'
+      '每段最新的一份一直留著，解除安裝 App 時才會刪掉';
 
   /// Google Drive: the card, linking it, the photos, and stopping.
   static const drive = 'Google 雲端硬碟';
@@ -135,6 +149,13 @@ abstract final class BackupWords {
   static String lastAt(String at) => '上次 $at';
   static String daysWithout(String days) => '已經 $days沒備份';
 
+  /// 總覽's reminder while neither way of backing up is on (UX-02): the
+  /// ledger is only on this phone. A tap opens 備份與還原; it can be
+  /// closed for good, and goes once a way is on.
+  static const nudgeTitle = '還沒設定雲端硬碟或資料夾備份';
+  static const nudgeDetail = '帳本只存在這支手機，點這裡設定';
+  static const nudgeClose = '不再提醒備份';
+
   /// A card read out: its [small] line, then its [big] one.
   static String heroLabel(String small, String big) => '$small，$big';
 }
@@ -156,3 +177,13 @@ abstract final class BackupTopics {
 
   static const restore = SettingTopic('從備份還原', words: [Words.restore, '換手機']);
 }
+
+/// What the person is told of [error], a Drive request that did not go
+/// through, here or as a backup is restored: what to do, or that Drive
+/// refused, its answer kept for the diagnostics rather than said (D84).
+String driveNote(DriveException error) => switch (error.problem) {
+  DriveProblem.notAllowed => BackupWords.driveNotAllowed,
+  DriveProblem.offline => BackupWords.driveOffline,
+  DriveProblem.noAnswer => BackupWords.driveNoAnswer,
+  DriveProblem.refused => failureNote(BackupWords.driveRefused),
+};

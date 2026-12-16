@@ -17,7 +17,7 @@ import 'account_editor_state.dart';
 // D125 lets it.
 
 extension KindGroup on AccountEditorState {
-  /// The kinds the form offers: those of 我的帳戶, and the account's own
+  /// The kinds the form offers: those of 帳戶, and the account's own
   /// when it is of another.
   List<AccountKind> get _kinds {
     final old = oldAccount;
@@ -36,7 +36,7 @@ extension KindGroup on AccountEditorState {
     _ => groupName(kind),
   };
 
-  /// 類型: the kinds of 我的帳戶 as pills. An account with records keeps
+  /// 類型: the kinds of 帳戶 as pills. An account with records keeps
   /// its kind, said under them (D125).
   Widget kindGroup() {
     final locked = accountForm.kindLocked;

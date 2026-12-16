@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -33,6 +34,18 @@ final class _Keys implements BackupManager {
   @override
   DateTime? exportedAt;
 
+  ({int count, int bytes})? own;
+  var counted = 0;
+
+  @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
+
+  @override
+  Future<({int count, int bytes})?> ownBackups() async {
+    counted++;
+    return own;
+  }
+
   @override
   Future<bool> exportBackup() async {
     exports++;
@@ -41,11 +54,24 @@ final class _Keys implements BackupManager {
     return saves;
   }
 
+  /// How many codes were made; each waits for [holdCode] when set, and
+  /// is given once made, as `UnseenRecovery.rotate` marks it.
+  var made = 0;
+  Completer<void>? holdCode;
+
   @override
   Future<String> newRecoveryCode() async {
+    made++;
+    await holdCode?.future;
     recoveryGiven = true;
     return 'ABCD-EFGH-JKMN-PQRS';
   }
+
+  /// How many times a new code was put away (存好了).
+  var seen = 0;
+
+  @override
+  Future<void> recoverySeen(String code) async => seen++;
 
   @override
   Future<String> restoreAnother() async {
@@ -152,6 +178,8 @@ void main() {
         ),
       ),
     );
+    // The backups the app keeps, counted away from the build.
+    await tester.pump();
   }
 
   /// Lets the files a backup reads and writes finish, then the screen.
@@ -188,13 +216,34 @@ void main() {
       await tap(tester, '匯出一份');
       expect(find.text('新的救援碼'), findsOneWidget);
       expect(find.textContaining('在新手機還原這份備份時要輸入它'), findsOneWidget);
+      // Kept sealed until put away (review 141 MED-1).
+      expect(keys.seen, 0);
       await tap(tester, '存好了');
+      expect(keys.seen, 1);
       expect(keys.exports, 1);
 
       // Given once: the next export keeps it.
       await tap(tester, '匯出一份');
       expect(find.text('新的救援碼'), findsNothing);
       expect(find.text('已匯出備份檔，還原時輸入你抄下的救援碼'), findsOneWidget);
+    });
+
+    testWidgets('review 147 LOW-1: tapped twice while the code is made, '
+        'one code, one panel', (tester) async {
+      final hold = keys.holdCode = Completer<void>();
+      await open(tester);
+      await go(tester, ['^匯出一份']);
+      await go(tester, ['^匯出一份']);
+      hold.complete();
+      await settle(tester);
+      expect(keys.made, 1);
+      expect(keys.exports, 1);
+      expect(find.text('新的救援碼'), findsOneWidget);
+      await tap(tester, '存好了');
+      // Free again once done.
+      await tap(tester, '匯出一份');
+      expect(keys.exports, 2);
+      expect(keys.made, 1);
     });
 
     testWidgets('cancelled, the new code is shown all the same', (
@@ -204,6 +253,62 @@ void main() {
       await open(tester);
       await tap(tester, '匯出一份');
       expect(find.textContaining('之前的救援碼不再適用'), findsOneWidget);
+    });
+
+    testWidgets('review 134 #5: says how many backups the app keeps on the '
+        'phone, and that they go only with the app', (tester) async {
+      await open(tester);
+      expect(find.textContaining('App 自己在手機上留了'), findsNothing);
+      keys.own = (count: 20, bytes: 3 * 1024 * 1024 ~/ 2);
+      await tester.pumpWidget(const SizedBox());
+      await open(tester);
+      expect(
+        find.textContaining('App 自己在手機上留了 20 份備份，共 1.5 MB'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('解除安裝 App 時才會刪掉'), findsOneWidget);
+    });
+
+    testWidgets('review 137 #5: the count is made away from the build, '
+        'counted again once a backup is made, and none shown when it '
+        'cannot be counted', (tester) async {
+      keys
+        ..hasPassword = true
+        ..own = (count: 2, bytes: 1024 * 1024);
+      await open(tester);
+      expect(find.textContaining('留了 2 份備份'), findsOneWidget);
+      keys.own = (count: 3, bytes: 2 * 1024 * 1024);
+      await tap(tester, '匯出一份');
+      expect(find.textContaining('留了 3 份備份，共 2.0 MB'), findsOneWidget);
+      keys.own = null;
+      await tester.pumpWidget(const SizedBox());
+      await open(tester);
+      expect(find.textContaining('App 自己在手機上留了'), findsNothing);
+    });
+
+    testWidgets('review 139 LOW-5, 142 LOW-7: counted again once the '
+        'manager tells its backups changed, even after the app came back '
+        'to the front; not each time the section is drawn anew, nor on '
+        'coming back alone', (tester) async {
+      keys.own = (count: 2, bytes: 1024 * 1024);
+      await open(tester);
+      expect(keys.counted, 1);
+      // Drawn anew, nothing made: not counted again.
+      await open(tester);
+      expect(keys.counted, 1);
+      // Back to the front while the weekly backup is still written: the
+      // count then would be the old one, and is not taken.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(keys.counted, 1);
+      // The backup written: counted again.
+      keys.own = (count: 3, bytes: 2 * 1024 * 1024);
+      keys.ownBackupsChanged.changed();
+      await tester.pump();
+      await tester.pump();
+      expect(keys.counted, 2);
+      expect(find.textContaining('留了 3 份備份，共 2.0 MB'), findsOneWidget);
     });
 
     testWidgets('with a password, no code', (tester) async {
@@ -259,6 +364,35 @@ void main() {
   });
 
   group('Google 雲端硬碟', () {
+    testWidgets('linking a ledger without a password shows the code made '
+        'for it, put away only by 存好了 (review 141 MED-1)', (tester) async {
+      final sync = drive();
+      addTearDown(sync.dispose);
+      await open(tester, drive: sync);
+      await tester.tap(tick('Google 雲端硬碟'));
+      await step(tester);
+      expect(find.text('新的救援碼'), findsOneWidget);
+      expect(keys.seen, 0);
+      await tap(tester, '存好了');
+      expect(keys.seen, 1);
+    });
+
+    testWidgets('review 147 LOW-1: the tick tapped twice while the code is '
+        'made makes one', (tester) async {
+      final hold = keys.holdCode = Completer<void>();
+      final sync = drive();
+      addTearDown(sync.dispose);
+      await open(tester, drive: sync);
+      await tester.tap(tick('Google 雲端硬碟'));
+      await tester.pump();
+      await tester.tap(tick('Google 雲端硬碟'));
+      await tester.pump();
+      hold.complete();
+      await step(tester);
+      expect(keys.made, 1);
+      expect(find.text('新的救援碼'), findsOneWidget);
+    });
+
     testWidgets('linking sends the first backup and says when', (tester) async {
       keys.hasPassword = true;
       final sync = drive();

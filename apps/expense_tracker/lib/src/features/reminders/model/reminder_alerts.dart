@@ -221,18 +221,16 @@ List<({Budget budget, int allowed, int spent, String id})> _budgetsUsed(
   ReminderBook book,
 ) => book.keptPerChange(#budgetsUsed, () {
   final today = book.today;
-  final service = book.budgetService;
+  // The budgets that allow something this month, as 預算管理 reads them
+  // (review 158, R158-7).
   return List.unmodifiable([
-    for (final b in book.budgets.all)
-      if (b.limit > 0)
-        if (service.allowance(b, today.year, today.month) case final allowed
-            when allowed > 0)
-          (
-            budget: b,
-            allowed: allowed,
-            spent: service.spentAgainst(b, today.year, today.month),
-            id: budgetIdOf(book, b),
-          ),
+    for (final line in book.budgetService.lines(today.year, today.month))
+      (
+        budget: line.budget,
+        allowed: line.allowance,
+        spent: line.spent,
+        id: budgetIdOf(book, line.budget),
+      ),
   ]);
 });
 

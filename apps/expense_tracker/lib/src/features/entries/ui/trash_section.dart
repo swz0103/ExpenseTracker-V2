@@ -88,7 +88,6 @@ class TrashSection extends StatelessWidget {
         message: '沒有刪除的紀錄',
       );
     }
-    final today = ledger.today;
     // Grouped by the day each entry was for, latest day first.
     final days = groupByDay(
       [...trash.all]..sort((a, b) {
@@ -150,16 +149,16 @@ class TrashSection extends StatelessWidget {
               ),
             ),
           ),
-          QuoteBoard([for (final t in group) _row(context, t, today)]),
+          QuoteBoard([for (final t in group) _row(context, t)]),
         ],
       ],
     );
   }
 
-  Widget _row(BuildContext context, Trashed t, DateTime today) {
+  Widget _row(BuildContext context, Trashed t) {
     final e = t.entry;
     final (glyph, color) = entryMark(ledger, e);
-    final left = trashRetentionDays - today.difference(t.on).inDays;
+    final left = ledger.trashDaysLeft(t);
     final account = ledger.account(e.account).name;
     return QuoteRow(
       lead: SquareIcon(glyph, color, size: IconTile.medium),
@@ -170,7 +169,8 @@ class TrashSection extends StatelessWidget {
       detail: [
         if (e.category.isNotEmpty) e.category,
         account,
-        '還剩 ${countOf(left.clamp(0, trashRetentionDays), CountUnit.days)}',
+        // By the time that passed, not the day the clock says (COR-03).
+        '還剩 ${countOf(left, CountUnit.days)}',
       ].join(' · '),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

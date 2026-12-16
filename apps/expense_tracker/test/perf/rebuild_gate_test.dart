@@ -18,8 +18,15 @@ void main() {
   // A budget builds 79 since PERF (was 153): the page's title and month
   // follow the entries, not the whole ledger; 78 since WP-o, whose share
   // beside the budget's bar is one box, not a row of three (so 874, not
-  // 876, for an entry or the amounts too).
-  const most = {'nothing': 0, 'a budget': 78, 'an entry': 874, 'amounts': 874};
+  // 876, for an entry or the amounts too). The amounts hidden build 850
+  // since R140-3: 投資行情 draws no bars then, as they told the moves.
+  const most = {'nothing': 0, 'a budget': 78, 'an entry': 874, 'amounts': 850};
+
+  // The app's own fonts, as on a phone: 總覽's cards of figures choose
+  // their layout by how wide the figures are (`FigureFit`, at every text
+  // size since review 140), and the test font's square glyphs would make
+  // the demo's 14,481 too wide for its card, a layout no phone shows.
+  setUpAll(loadFonts);
 
   testWidgets('a change builds no more of 總覽 than it did', (tester) async {
     final ledger = demoLedger();

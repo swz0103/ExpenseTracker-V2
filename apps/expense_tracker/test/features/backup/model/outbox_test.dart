@@ -1,10 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/outbox.dart';
+import 'package:expense_tracker/src/features/backup/model/phone_backup.dart'
+    show BackupFacts;
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault/ledger_backup.dart' show BackupHeader;
+
+/// The versions the app reads, as the app layer hands them over.
+final _readable = [...BackupHeader.readable]..sort();
 
 void main() {
   late Directory directory;
@@ -12,6 +19,7 @@ void main() {
   late List<bool> scheduled;
   var revision = 1;
   var written = 0;
+  var reads = 0;
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('outbox-');
@@ -19,23 +27,33 @@ void main() {
     scheduled = [];
     revision = 1;
     written = 0;
+    reads = 0;
   });
   tearDown(() => directory.deleteSync(recursive: true));
 
-  Outbox outbox({String ledger = 'ledger-one'}) => Outbox(
+  /// The phone's clock as the outbox reads it.
+  var now = DateTime.utc(2026, 10, 28, 9);
+  setUp(() => now = DateTime.utc(2026, 10, 28, 9));
+
+  Outbox outbox({String ledger = 'ledger-one', List<int>? readable}) => Outbox(
     directory,
     preferences,
-    write: (folder, {withPhotos = true}) async {
-      folder.createSync(recursive: true);
-      written++;
-      return File('${folder.path}/記帳本-$written.etbk')..writeAsStringSync(
-        'backup $revision${withPhotos ? ' with photos' : ''}',
-      );
+    write: (places) async {
+      reads++;
+      return [
+        for (final (:folder, :withPhotos) in places)
+          (File('${folder.path}/記帳本-${++written}.etbk')
+              ..parent.createSync(recursive: true))
+            ..writeAsStringSync(
+              'backup $revision${withPhotos ? ' with photos' : ''}',
+            ),
+      ];
     },
     revision: () => revision,
     ledger: ledger,
+    readable: readable ?? _readable,
     schedule: ({required on}) async => scheduled.add(on),
-    clock: () => DateTime.utc(2026, 10, 28, 9),
+    clock: () => now,
   );
 
   Directory folder() => Outbox.folderOf(directory);
@@ -50,6 +68,11 @@ void main() {
     '${folder().path}/delivered.json',
   )..parent.createSync(recursive: true)).writeAsStringSync(jsonEncode(json));
 
+  test('R145-3: no version handed over is a mistake of the app, caught '
+      'where it is made', () {
+    expect(() => outbox(readable: const []), throwsA(isA<AssertionError>()));
+  });
+
   test('nothing is left, and the job stops, with nowhere to deliver', () async {
     expect(await outbox().prepare(), isFalse);
     expect(scheduled, [false]);
@@ -62,7 +85,7 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 2,
+      'v': 5,
       'file': '記帳本-1.etbk',
       'drivePhotos': false,
       'revision': 1,
@@ -71,7 +94,9 @@ void main() {
       'at': DateTime.utc(2026, 10, 28, 9).millisecondsSinceEpoch,
       // The rules the job follows; it keeps none of its own (review 32).
       'plan': {
-        'keep': 5,
+        'keepDays': 7,
+        'keepWeeks': 4,
+        'keepMonths': 6,
         'daily': 86400000, // 24 × 60 × 60 × 1000
         'weekly': 604800000, // 7 × 86,400,000
         'drive': 86400000,
@@ -79,6 +104,7 @@ void main() {
         'phonePrefix': '記帳本-ledger-',
         'suffix': '.etbk',
         'driveFolder': '記帳本備份',
+        'readable': [3, 4, 5],
       },
     });
     // Unchanged: not written again.
@@ -100,9 +126,48 @@ void main() {
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
     expect(await box.prepare(), isFalse);
     expect(written, 1);
-    expect(ready()['v'], 2);
-    expect((ready()['plan']! as Map<String, Object?>)['keep'], 5);
+    expect(ready()['v'], 5);
+    expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
+    // R138-2: the versions the job reads are handed over too.
+    expect((ready()['plan']! as Map<String, Object?>)['readable'], [3, 4, 5]);
     expect(ready()['file'], '記帳本-1.etbk');
+  });
+
+  test('review 119: a change kept while the backup is written is handed '
+      'over as the revision the backup holds', () async {
+    preferences.phoneFolderSet('content://tree/backups', name: '備份');
+    final BackupFacts facts = (
+      start: 64,
+      extent: (first) => first.length,
+      markIn: (leading) => (
+        revision: int.parse(
+          RegExp(r'^backup (\d+)').firstMatch(utf8.decode(leading))![1]!,
+        ),
+        lineage: 'k3',
+      ),
+    );
+    final box = Outbox(
+      directory,
+      preferences,
+      write: (places) async {
+        final folder = places.single.folder..createSync(recursive: true);
+        // An edit kept between asking the revision and writing.
+        revision++;
+        return [
+          File('${folder.path}/記帳本-$revision.etbk')
+            ..writeAsStringSync('backup $revision'),
+        ];
+      },
+      revision: () => revision,
+      ledger: 'ledger-one',
+      readable: _readable,
+      facts: facts,
+      clock: () => now,
+    );
+    expect(await box.prepare(), isTrue);
+    expect(ready()['revision'], 2);
+    // WP4-B3: and its lineage, for the job to mark it with on Drive.
+    expect(ready()['lineage'], 'k3');
   });
 
   test('a revision every place already holds is not left', () async {
@@ -137,11 +202,37 @@ void main() {
       },
       'problems': <String, Object?>{},
     });
+    now = DateTime.utc(2026, 10, 29);
     expect(box.collect(), isEmpty);
     expect(preferences.phoneBackedUp, at);
     expect(preferences.phoneRevision, 1);
     expect(preferences.driveBackedUp, at);
     expect(preferences.driveRevision, 1);
+  });
+
+  test('COR-02: a delivery the job noted while the clock was set a year on '
+      'is not taken once it is put right: it would hold the next backups '
+      'for that year', () async {
+    preferences
+      ..phoneFolderSet('content://tree/backups', name: '備份')
+      ..update(driveLinked: true)
+      ..phoneBackup(DateTime.utc(2026, 10, 27), 1)
+      ..driveBackup(DateTime.utc(2026, 10, 27), 1);
+    final box = outbox();
+    final ahead = DateTime.utc(2027, 10, 28).millisecondsSinceEpoch;
+    deliver({
+      'phone': {
+        'at': ahead,
+        'revision': 2,
+        'ledger': 'ledger-one',
+        'uri': 'content://tree/backups',
+      },
+      'drive': {'at': ahead, 'revision': 2, 'ledger': 'ledger-one'},
+    });
+    box.collect();
+    expect(preferences.phoneBackedUp, DateTime.utc(2026, 10, 27));
+    expect(preferences.driveBackedUp, DateTime.utc(2026, 10, 27));
+    expect(preferences.phoneRevision, 1);
   });
 
   test('the revision delivered, as a restore reads it: the highest of the '
@@ -246,6 +337,8 @@ void main() {
     expect(phone.readAsStringSync(), 'backup 1 with photos');
     expect(json['drivePhotos'], isFalse);
     expect(backups(), hasLength(2));
+    // Both from one read of the book (review 144 R144-2).
+    expect(reads, 1);
 
     revision = 2;
     preferences.update(drivePhotos: true);
@@ -286,5 +379,41 @@ void main() {
     directory.deleteSync(recursive: true);
     directory.createSync();
     await box.empty();
+  });
+
+  test('emptied after a reset, a backup written with the new keys since '
+      'stays with what says it is ready; any other goes (review 141 '
+      'LOW-5)', () async {
+    preferences.phoneFolderSet('content://tree/backups', name: '備份');
+    final box = outbox();
+    expect(await box.prepare(), isTrue);
+    // A leftover of a write cut short beside it.
+    File('${folder().path}/記帳本-old.etbk').writeAsStringSync('old');
+    await box.empty(current: (file) async => file.path.endsWith('-1.etbk'));
+    expect(backups(), ['記帳本-1.etbk']);
+    expect(ready()['file'], '記帳本-1.etbk');
+    // Sealed with the keys before: it goes.
+    await box.empty(current: (file) async => false);
+    expect(backups(), isEmpty);
+    expect(File('${folder().path}/ready.json').existsSync(), isFalse);
+  });
+
+  test('a backup prepared while the outbox is emptied waits for it: it '
+      'stays, with what says it is ready (review 143 LOW-5)', () async {
+    preferences.phoneFolderSet('content://tree/backups', name: '備份');
+    final box = outbox();
+    expect(await box.prepare(), isTrue);
+    revision = 2;
+    final reading = Completer<bool>();
+    // The header of the waiting one is still being read when the app is
+    // left with a change.
+    final emptied = box.empty(current: (file) => reading.future);
+    final prepared = box.prepare();
+    await pumpEventQueue();
+    reading.complete(false);
+    await emptied;
+    expect(await prepared, isTrue);
+    expect(backups(), ['記帳本-2.etbk']);
+    expect(ready()['file'], '記帳本-2.etbk');
   });
 }

@@ -12,6 +12,7 @@ import '../model/words.dart';
 import 'exchange_cells.dart';
 import 'import.dart';
 import 'import_lines.dart' show SpendingSigns, UntypedReading;
+import 'import_accounts.dart';
 import 'import_reader.dart';
 import 'invoices.dart';
 
@@ -25,7 +26,8 @@ export 'import_lines.dart'
 /// written with what it takes to read it back as it was: amounts in their
 /// account's currency, after its code when that is not NT$ (`USD 12.50`,
 /// IMP-02), a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
-/// and the ids of what it refunds, is written with and books.
+/// the ids of what it refunds, is written with and books, and the ids of
+/// its accounts, so two of one name are told apart (COR-01).
 String toCsv(Account Function(String id) accountOf, List<Entry> entries) =>
     writeCsv([
       exchangeHeader,
@@ -96,6 +98,9 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
     ExchangeColumn.recurring => ExchangeColumn.recurring.cell.write(
       e.recurring,
     ),
+    // Two accounts of one name told apart (COR-01).
+    ExchangeColumn.accountId => ExchangeColumn.accountId.cell.write(account.id),
+    ExchangeColumn.intoId => ExchangeColumn.intoId.cell.write(to?.id),
   };
   return [for (final column in ExchangeColumn.values) cell(column)];
 }
@@ -114,6 +119,12 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
 /// line left out is named by the line of the file it is on, blank lines
 /// and line breaks inside quoted words counted.
 ///
+/// An account is found by the id the app's own file gives it (帳戶編號,
+/// COR-01), else by its name and the currency of the line's amount; a
+/// name that is still more than one account of the book is asked about
+/// ([Import.asking]), nothing read until the person says which in
+/// [accounts].
+///
 /// The same pipeline as [importCsvApart], all at once: for the tests
 /// (the baseline among them); the app imports with [importCsvApart].
 Import importCsv(
@@ -122,6 +133,7 @@ Import importCsv(
   required String fallback,
   SpendingSigns? signs,
   UntypedReading? reading,
+  Map<AccountKey, String> accounts = const {},
 }) => switch (readCsvText(text)) {
   (rows: final rows?, unreadable: _) => _importing(
     book,
@@ -129,6 +141,7 @@ Import importCsv(
     fallback,
     signs,
     reading,
+    accounts,
   ).last!,
   (rows: _, :final unreadable) => _unreadableFile(unreadable!),
 };
@@ -139,7 +152,8 @@ Import importCsv(
 /// spent, and its lines are read a slice of time at
 /// a time ([workSlice]), the screen drawn between slices. [signs]
 /// reads the file's 支出 the way the person chose in the preview, in
-/// place of the way found from its lines (review 70, 2).
+/// place of the way found from its lines (review 70, 2); [accounts] are
+/// the person's answers to [Import.asking].
 Future<Import> importCsvApart(
   ImportBook book,
   String text, {
@@ -148,6 +162,7 @@ Future<Import> importCsvApart(
   required bool Function() due,
   SpendingSigns? signs,
   UntypedReading? reading,
+  Map<AccountKey, String> accounts = const {},
 }) async {
   final read = text.length < readApartFrom
       ? readCsvText(text)
@@ -155,7 +170,14 @@ Future<Import> importCsvApart(
   final rows = read.rows;
   if (rows == null) return _unreadableFile(read.unreadable!);
   Import? found;
-  for (final step in _importing(book, rows, fallback, signs, reading)) {
+  for (final step in _importing(
+    book,
+    rows,
+    fallback,
+    signs,
+    reading,
+    accounts,
+  )) {
     found = step;
     if (due()) await Future<void>.delayed(Duration.zero);
   }
@@ -211,6 +233,7 @@ Iterable<Import?> _importing(
   String fallback, [
   SpendingSigns? chosen,
   UntypedReading? reading,
+  Map<AccountKey, String> accounts = const {},
 ]) sync* {
   if (rows.isEmpty) {
     yield const Import([], 0);
@@ -248,11 +271,15 @@ Iterable<Import?> _importing(
   // (review 110, R110-6).
   var blank = 0;
   var blankNegative = 0;
+  // The accounts each line names, noted before any is read (review 118,
+  // R118-1, R118-2).
+  final found = ImportAccounts(book, fallback, chosen: accounts);
   // A step a line, as the reading below: one pass over a long file at
   // once would hold the screen (the import gate).
-  for (final (line: _, cells: row) in rows.skip(1)) {
+  for (final (:line, cells: row) in rows.skip(1)) {
     yield null;
     String cell(ExchangeColumn column) => head.cell(row, column);
+    found.note(cell, line: line);
     final kind = ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind));
     final counted = switch (kind) {
       KindNamed(kind: LineKind.expense) => true,
@@ -285,6 +312,7 @@ Iterable<Import?> _importing(
     signs: spending == 0
         ? SpendingSigns.none
         : chosen ?? SpendingSigns.of(negative, spending),
+    accounts: found,
   );
   for (final (:line, cells: row) in rows.skip(1)) {
     final problem = reader.read((column) => head.cell(row, column), line: line);

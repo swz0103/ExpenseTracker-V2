@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:design/components.dart';
 
 import '../../../../design_system/display/status.dart';
 
@@ -18,18 +19,39 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-/// How tall a card of 我的帳戶 is when it lies in front, and how much of
+/// How tall a card of 帳戶 is when it lies in front, and how much of
 /// each card behind it shows.
 const frontCardHeight = 150.0;
 const cardStripHeight = 60.0;
 
 /// The strip and front heights for the phone's text size: larger text
-/// makes the cards taller, so the words still fit.
+/// makes the cards taller, so the words still fit; with [largeText] by a
+/// line more, for a name on two lines rather than cut short (A11Y-01);
+/// a strip by the figure's line too, as its figure goes under the name
+/// then ([AccountCard]).
 (double, double) cardHeights(BuildContext context) {
   final grow = textGrowth(context) - 1;
   final more = grow > 0 ? grow : 0.0;
-  return (cardStripHeight + 26 * more, frontCardHeight + 100 * more);
+  final large = largeText(context);
+  final line = large
+      ? TextSize.body * textGrowth(context) * FigureScale.wordsLine
+      : 0.0;
+  // At least the figure's line: with Android's own curve a title grows
+  // no more than body words do.
+  final figure = large
+      ? _stripStyle.fontSize! * textGrowth(context) * FigureScale.figureLine
+      : 0.0;
+  return (
+    cardStripHeight + 26 * more + line + figure,
+    frontCardHeight + 100 * more + line,
+  );
 }
+
+/// What the figure at the end of a card's strip is set in.
+const _stripStyle = TextStyle(
+  fontSize: TextSize.title,
+  fontWeight: FontWeight.w700,
+);
 
 /// The kind of an account as its card writes it.
 String cardKindLabel(Account account) => switch (account.kind) {
@@ -102,11 +124,20 @@ class AccountCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _head(color),
+                  _head(context, color),
                   if (front) ...[
                     const Spacer(),
                     _Figure(label: label, figure: figure, note: note),
-                  ],
+                  ] else if (largeText(context))
+                    // With large text the strip's figure goes under the
+                    // name, across the card: beside a name on two lines
+                    // a nine-digit balance was shrunk below six tenths
+                    // of its size (review 132).
+                    OneLine(
+                      _strip(),
+                      style: _stripStyle,
+                      alignment: AlignmentDirectional.centerEnd,
+                    ),
                 ],
               ),
             ),
@@ -116,9 +147,9 @@ class AccountCard extends StatelessWidget {
     );
   }
 
-  /// The top line: the mark, the name, and the kind on the front card or
-  /// the figure on a card's strip.
-  Widget _head(Color color) {
+  /// The top line: the mark, the name, and the kind on the front card or,
+  /// at the standard sizes, the figure on a card's strip.
+  Widget _head(BuildContext context, Color color) {
     return Row(
       children: [
         Container(
@@ -133,10 +164,8 @@ class AccountCard extends StatelessWidget {
         ),
         const SizedBox(width: Space.s2),
         Expanded(
-          child: Text(
+          child: WholeText(
             account.name.isEmpty ? '帳戶名稱' : account.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: TextSize.body,
               fontWeight: FontWeight.w700,
@@ -147,14 +176,9 @@ class AccountCard extends StatelessWidget {
         const SizedBox(width: Space.s2),
         if (front)
           Text(cardKindLabel(account), style: mutedSmall)
-        else
-          Text(
-            _strip(),
-            style: const TextStyle(
-              fontSize: TextSize.title,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        // With large text the figure goes under the name ([build]).
+        else if (!largeText(context))
+          Text(_strip(), style: _stripStyle),
       ],
     );
   }
@@ -203,7 +227,8 @@ class AccountCard extends StatelessWidget {
         return ('還欠你', ledger.money(balance), '');
       case AccountKind.bank || AccountKind.wallet || AccountKind.cash:
         if (account.foreign) {
-          final home = ledger.marketData.toHome(balance, account.currency);
+          // The account's worth today as the net worth counts it (ARC-06).
+          final home = ledger.balanceService.ratedWorthOf(account);
           return (
             '餘額',
             ledger.moneyIn(balance, account.currency),

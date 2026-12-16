@@ -36,13 +36,17 @@ void main() {
         type == EntryType.buy ||
         type == EntryType.sell ||
         type == EntryType.dividend;
+    final amount = 2 + r.nextInt(5000);
+    // A split whose part names a category its own does not.
+    final split = type == EntryType.expense && r.nextInt(5) == 0;
     return entry(
       id,
       day(1 + r.nextInt(10), 1 + r.nextInt(28)),
       type,
-      1 + r.nextInt(5000),
+      amount,
       named[r.nextInt(named.length)],
-      category: categories[r.nextInt(categories.length)],
+      category: split ? '居家' : categories[r.nextInt(categories.length)],
+      parts: split ? [('其他支出', 1), ('居家', amount - 1)] : const [],
       to: type == EntryType.transfer ? named[r.nextInt(named.length)] : null,
       holding: trade && r.nextBool() ? '0050' : null,
       shares: trade ? 1 + r.nextInt(10) : 0,
@@ -143,16 +147,16 @@ void main() {
               if (r.nextInt(30) == 0) e.id,
           ];
           did = 'leftOut';
-        } else if (what < 90) {
-          // The rules change: every entry is mapped again.
+        } else if (what < 88) {
+          // An account comes or goes: the entries naming it are mapped
+          // again, not every entry (review 148 R148-2).
           if (accounts.contains('closed')) {
             accounts.remove('closed');
           } else {
             accounts.add(const Account('closed', '舊帳戶', AccountKind.bank, 0));
           }
-          whole = true;
           did = 'account';
-        } else if (what < 93) {
+        } else if (what < 90) {
           final usd = accounts.byId('usd')!;
           accounts.replace(
             Account(
@@ -163,16 +167,60 @@ void main() {
               currency: usd.currency == 'USD' ? 'TWD' : 'USD',
             ),
           );
-          whole = true;
           did = 'currency';
-        } else if (what < 96) {
+        } else if (what < 91) {
+          final card = accounts.byId('card')!;
+          accounts.replace(
+            card.copyWith(
+              kind: card.kind == AccountKind.card
+                  ? AccountKind.bank
+                  : AccountKind.card,
+            ),
+          );
+          did = 'kind';
+        } else if (what < 92) {
+          // What no shape rests on: a name, archived.
+          final a = accounts.all[r.nextInt(accounts.all.length)];
+          accounts.replace(
+            a.copyWith(name: '${a.name}改', archived: !a.archived),
+          );
+          did = 'rename';
+        } else if (what < 94) {
           if (cats.all.any((c) => c.name == '不存在')) {
             cats.removeMerged('不存在');
           } else {
             cats.add(Category('不存在', 'other', 0xFF000000, income: true));
           }
-          whole = true;
           did = 'category';
+        } else if (what < 95) {
+          // A name moves to the other side, or is on both, then on one
+          // again: a part's, a fee's.
+          final name = r.nextBool() ? '飲食' : '其他支出';
+          final both = cats.all.where((c) => c.name == name).length > 1;
+          cats.replaceWith([
+            for (final c in cats.all)
+              if (c.name != name)
+                c
+              else if (!both)
+                Category(c.name, c.icon, c.color, income: !c.income, id: c.id),
+            if (!both && r.nextBool())
+              Category(name, 'food', 0xFF000000, income: true),
+          ]);
+          did = 'side';
+        } else if (what < 96) {
+          if (cats.all.any((c) => c.name == '居家')) {
+            cats.rename('居家', '居家用品');
+          } else {
+            cats.rename('居家用品', '居家');
+          }
+          did = 'categoryRename';
+        } else if (what < 97) {
+          final pay = cats.byName('薪水');
+          cats.replace(
+            '薪水',
+            Category('薪水', pay.icon, r.nextInt(0xFFFFFF), income: true),
+          );
+          did = 'colour';
         } else if (what < 98) {
           entries.replaceWith(
             EntryRepository([
@@ -208,7 +256,8 @@ void main() {
               EntryType.expense,
               1 + r.nextInt(5000),
               'bank',
-              category: '飲食',
+              // Never on the income side, whatever the steps above did.
+              category: '居家',
             );
             entries.add(plain);
             expect(identical(index.records, records), isTrue);
@@ -249,6 +298,131 @@ void main() {
     }
     expect(index.records.length, oldShapes.length);
     expect(index.builds, 2);
+  });
+
+  /// A book of [count] plain entries over the awkward accounts, with
+  /// the old shapes among them, and its index asked once.
+  (EntryRepository, AccountRepository, CategoryRepository, ReviewIndex) indexed(
+    int count,
+  ) {
+    final r = Random(11);
+    final entries = EntryRepository([
+      ...oldShapes,
+      for (var i = 0; i < count; i++)
+        entry(
+          'p$i',
+          day(1 + r.nextInt(10), 1 + r.nextInt(28)),
+          EntryType.expense,
+          1 + r.nextInt(5000),
+          ['bank', 'cash', 'usd'][i % 3],
+          category: ['飲食', '居家'][i % 2],
+          home: 100,
+        ),
+    ]);
+    final accounts = AccountRepository(awkwardAccounts);
+    final cats = CategoryRepository(awkwardCategories());
+    final index = ReviewIndex(
+      entries: entries,
+      accounts: accounts,
+      categories: cats,
+      leftOut: () => const [],
+    );
+    entries.changes.follower = index;
+    return (entries, accounts, cats, index);
+  }
+
+  void sameAsWhole(
+    EntryRepository entries,
+    AccountRepository accounts,
+    CategoryRepository cats,
+    ReviewIndex index,
+  ) => expect(
+    index.records,
+    recordsNeedingReview(
+      entries: entries.all,
+      accounts: accounts.all,
+      categories: cats.all,
+    ),
+  );
+
+  test('a category added or an account renamed maps no entry again; one '
+      'changed in what shapes rest on maps only its own (review 148 '
+      'R148-2)', () {
+    final (entries, accounts, cats, index) = indexed(6000);
+    index.records;
+    expect(index.builds, 1);
+    int readsOf(void Function() change) {
+      change();
+      EntryReads.reset();
+      index.records;
+      final reads = EntryReads.count;
+      sameAsWhole(entries, accounts, cats, index);
+      return reads;
+    }
+
+    final bank = accounts.byId('bank')!;
+    expect(readsOf(() => accounts.replace(bank.copyWith(name: '改名'))), 0);
+    expect(readsOf(() => accounts.replace(bank.copyWith(archived: true))), 0);
+    expect(readsOf(() => cats.add(Category('寵物', 'other', 0xFF5B8DB0))), 0);
+    expect(
+      readsOf(() => cats.replace('飲食', Category('飲食', 'food', 0xFF123456))),
+      0,
+    );
+    // Its currency, as the shapes of a foreign entry rest on: its own
+    // entries mapped again, and they alone.
+    final usd = accounts.byId('usd')!;
+    final own = entries.ofAccount('usd').length;
+    expect(
+      readsOf(
+        () => accounts.replace(
+          Account('usd', usd.name, AccountKind.bank, 0, currency: 'TWD'),
+        ),
+      ),
+      inInclusiveRange(1, own * _mapReads),
+    );
+    // A name on the income side too: the entries naming it alone.
+    final named = [
+      for (final e in entries.all)
+        if (e.category == '居家') e,
+    ].length;
+    expect(
+      readsOf(() => cats.add(Category('居家', 'home', 0xFF000000, income: true))),
+      inInclusiveRange(0, named * _mapReads),
+    );
+    expect(index.builds, 1);
+  });
+
+  test('prepare maps the book a slice a step, so the first ask maps none; '
+      'a change meanwhile leaves it to the first ask', () async {
+    final (entries, accounts, cats, index) = indexed(5000);
+    var steps = 0;
+    await index.prepare(() async {
+      steps++;
+      return true;
+    });
+    expect(steps, 3, reason: '${entries.length} entries, 2,000 a step');
+    expect(index.builds, 1);
+    EntryReads.reset();
+    final records = index.records;
+    expect(EntryReads.count, 0);
+    sameAsWhole(entries, accounts, cats, index);
+    expect(index.records, same(records));
+
+    final (later, _, _, changed) = indexed(5000);
+    await changed.prepare(() async {
+      if (steps++ == 4) {
+        later.add(entry('new', day(9, 1), EntryType.expense, 1, 'closed'));
+      }
+      return true;
+    });
+    expect(changed.builds, 0);
+    final (_, _, _, stopped) = indexed(5000);
+    await stopped.prepare(() async => false);
+    expect(stopped.builds, 0);
+    stopped.records;
+    expect(stopped.builds, 1);
+    // Asked already: nothing to prepare.
+    await stopped.prepare(() async => fail('no step once asked'));
   });
 
   test('更多\'s count and 待檢查紀錄\'s list after the ledger\'s own '
@@ -353,3 +527,6 @@ void main() {
     expect(shown(listOf([later, old])), ['shoes']);
   });
 }
+
+/// The most reads of an entry's date and amount mapping it takes.
+const _mapReads = 4;

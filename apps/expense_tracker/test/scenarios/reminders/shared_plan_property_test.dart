@@ -118,7 +118,6 @@ void main() {
         accounts: ledger.accounts,
         statementService: ledger.statementService,
         entries: ledger.entries,
-        budgets: ledger.budgets,
         // Its own, not the ledger's kept one: nothing remembered.
         budgetService: BudgetService(ledger.budgetSpending),
         categories: ledger.categories,

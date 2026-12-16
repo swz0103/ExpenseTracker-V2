@@ -97,7 +97,7 @@ void main() {
     expect(market.quotedOn, friday);
   });
 
-  group('valueAtHome (D59)', () {
+  group('valueAtHomeOn (D59)', () {
     final market = MarketDataRepository(
       rates: {'USD': 32, 'JPY': 0.2},
       sellRates: {'USD': 32.5},
@@ -105,22 +105,22 @@ void main() {
 
     test('what is held is valued at the buying rate', () {
       // US$100.00 (10000 cents) x 32 = 3200.
-      expect(market.valueAtHome(10000, 'USD'), 3200);
+      expect(market.valueAtHomeOn(10000, 'USD', _anyDay), 3200);
     });
 
     test('what is owed is valued at the selling rate', () {
       // -US$100.00 x 32.5 = -3250.
-      expect(market.valueAtHome(-10000, 'USD'), -3250);
+      expect(market.valueAtHomeOn(-10000, 'USD', _anyDay), -3250);
     });
 
     test('without a selling rate the buying rate stands in', () {
       // -¥1000 x 0.2 = -200.
-      expect(market.valueAtHome(-1000, 'JPY'), -200);
+      expect(market.valueAtHomeOn(-1000, 'JPY', _anyDay), -200);
     });
 
     test('NT\$ is itself; a currency without a rate has no value', () {
-      expect(market.valueAtHome(-500, 'TWD'), -500);
-      expect(market.valueAtHome(100, 'EUR'), isNull);
+      expect(market.valueAtHomeOn(-500, 'TWD', _anyDay), -500);
+      expect(market.valueAtHomeOn(100, 'EUR', _anyDay), isNull);
     });
 
     test('the selling rates are taken with the rest, and replaced', () {
@@ -136,7 +136,7 @@ void main() {
       // A board without selling rates values a debt at the buying rate:
       // -US$100.00 x 31 = -3100.
       expect(other.sellRates, isEmpty);
-      expect(other.valueAtHome(-10000, 'USD'), -3100);
+      expect(other.valueAtHomeOn(-10000, 'USD', _anyDay), -3100);
     });
   });
 
@@ -242,7 +242,6 @@ void main() {
       ));
       // US$100 x 32 = 3,200, as the latest values it.
       expect(west.valueAtHomeOn(10000, 'USD', today), 3200);
-      expect(west.valueAtHome(10000, 'USD'), 3200);
       expect(west.closeOn('2330', today)?.figure, 1000);
       // A day gone by keeps its own board.
       expect(west.rateOn('USD', DateTime.utc(2026, 11, 23))?.figure, 30.5);
@@ -267,8 +266,6 @@ void main() {
       expect(market.convertOn(10000, 'USD', 'TWD', sep), 3000);
       expect(market.convertOn(10000, 'EUR', 'TWD', sep), isNull);
       expect(market.toHomeOn(500, 'TWD', sep), 500);
-      // Today's convert is unchanged: 100 x 32.0 / 0.21 = 15,238.1.
-      expect(market.convert(10000, 'USD', 'JPY'), 15238);
     });
 
     test('what a fetch replaces it with is taken whole', () {
@@ -287,6 +284,9 @@ void main() {
 
   group('sums of prices and rates are exact', _exactSums);
 }
+
+/// A day no board is kept for: the rates map's figure stands for it.
+final _anyDay = DateTime.utc(2026, 10, 4);
 
 /// [n] / [d] rounded half away from zero, on whole numbers only: the
 /// answer a sum of decimals should give.
@@ -324,14 +324,14 @@ void _exactSums() {
   test('a foreign amount in NT\$ is exact at any four-decimal rate', () {
     // 92,200.00 at 32.1125 is 2,960,772.5; as doubles, 2,960,772.4999...
     final market = MarketDataRepository(rates: {'USD': 32.1125});
-    expect(market.toHome(9220000, 'USD'), 2960773);
+    expect(market.toHomeOn(9220000, 'USD', _anyDay), 2960773);
     final r = Random(4);
     for (var i = 0; i < 200000; i++) {
       final minor = r.nextInt(2000000000) - 1000000000;
       final rate = 1 + r.nextInt(500000);
       final m = MarketDataRepository(rates: {'USD': rate / 10000});
       expect(
-        m.toHome(minor, 'USD'),
+        m.toHomeOn(minor, 'USD', _anyDay),
         exact(minor * rate, 100 * 10000),
         reason: '$minor at ${rate / 10000}',
       );
@@ -341,11 +341,11 @@ void _exactSums() {
   test('converting between two foreign currencies goes through NT\$', () {
     final market = MarketDataRepository(rates: {'USD': 32, 'JPY': 0.2});
     // 10.00 USD is 320 NT$, which is 1,600 yen.
-    expect(market.convert(1000, 'USD', 'JPY'), 1600);
+    expect(market.convertOn(1000, 'USD', 'JPY', _anyDay), 1600);
     // 1,600 yen back is 10.00 USD.
-    expect(market.convert(1600, 'JPY', 'USD'), 1000);
-    expect(market.convert(320, 'TWD', 'USD'), 1000);
-    expect(market.convert(1000, 'USD', 'TWD'), 320);
-    expect(market.convert(1000, 'USD', 'EUR'), isNull);
+    expect(market.convertOn(1600, 'JPY', 'USD', _anyDay), 1000);
+    expect(market.convertOn(320, 'TWD', 'USD', _anyDay), 1000);
+    expect(market.convertOn(1000, 'USD', 'TWD', _anyDay), 320);
+    expect(market.convertOn(1000, 'USD', 'EUR', _anyDay), isNull);
   });
 }

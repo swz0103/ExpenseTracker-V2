@@ -1,4 +1,4 @@
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import 'package:ledger_trade_costs/calc/charges.dart'
     show
@@ -23,6 +23,10 @@ abstract final class BrokerDiscountText {
   /// The field of an account's own discount, and what it says empty: the
   /// two ways of writing one, as the same discount (D86).
   static const accountHint = '例如 6 折或 0.6；空白沿用設定的預設折扣';
+
+  /// On an account form where the field is not shown yet (UX-10): a
+  /// cash or bank account is seldom where stocks are paid from.
+  static const showOnAccount = '這是證券交割戶？設定手續費折扣';
 
   /// A discount typed that is a number, but none a fee is charged at.
   static const outOfRange = '折扣要大於 0、最多 1（不打折），例如 6 折或 0.6';
@@ -104,7 +108,8 @@ abstract final class AppearanceWords {
   static const vibration = '震動';
   static const vibrationDetail = '標準比輕重一級';
   static const homeWidget = '桌面小工具';
-  static const homeWidgetDetail = '桌面上任何人都看得到，帳本鎖定時也一樣';
+  static const homeWidgetDetail =
+      '桌面上任何人都看得到，帳本鎖定時也一樣。開著「隱藏金額」（總覽的眼睛）時，小工具與通知都不寫金額，重開 App 也一樣';
   static const blocks = '總覽區塊';
   static const blocksDetail = '排序、隱藏';
 

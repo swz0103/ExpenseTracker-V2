@@ -81,15 +81,47 @@ void main() {
     }
   });
 
-  test('the committed thresholds are all positive numbers', () {
+  test('the committed thresholds are all positive numbers, but for counts '
+      'of work that must not be done', () {
     final limits = jsonDecode(
       File('test/perf/thresholds.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     expect(limits, isNotEmpty);
     for (final entry in limits.entries) {
       expect(entry.value, isA<num>(), reason: entry.key);
+      // A count of whole comparisons an opening ran (R138-1): none.
+      if (entry.key.endsWith('_compares')) {
+        expect(entry.value, 0, reason: entry.key);
+        continue;
+      }
       expect(entry.value as num, greaterThan(0), reason: entry.key);
     }
+  });
+
+  test('the first screen and the comparison an opening saves are gated at '
+      'every book size (PRF-10, R138-1)', () {
+    final limits = jsonDecode(
+      File('test/perf/thresholds.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    for (final book in ['', '10k_', '100k_']) {
+      expect(limits['${book}first_screen_ms'], isA<num>(), reason: book);
+      expect(limits['${book}reopen_compares'], 0, reason: book);
+    }
+    // A larger book never has the tighter limit (review 142 LOW-6).
+    final screens = [
+      for (final book in ['', '10k_', '100k_'])
+        limits['${book}first_screen_ms'] as num,
+    ];
+    expect(screens, orderedEquals([...screens]..sort()));
+    // A second opening that compared the whole book fails the bench.
+    expect(
+      checkBench({'reopen_compares': 1}, {'reopen_compares': 0}).single.failed,
+      isTrue,
+    );
+    expect(
+      checkBench({'reopen_compares': 0}, {'reopen_compares': 0}).single.failed,
+      isFalse,
+    );
   });
 
   test('the first-open journal rebuild at 100k is gated, time and hold', () {
@@ -99,5 +131,14 @@ void main() {
     // Written by integration_test/bench_test.dart as `key('journal_...')`.
     expect(limits, contains('100k_journal_rebuild_ms'));
     expect(limits, contains('100k_journal_rebuild_held_ms'));
+  });
+
+  test('review 142 LOW-6: the bench opens the book for the first screen '
+      'last, after the backup and the memory read after it', () {
+    final bench = File('integration_test/bench_test.dart').readAsStringSync();
+    final body = bench.substring(0, bench.indexOf('Future<void> firstScreen('));
+    final at = body.indexOf('await firstScreen(');
+    expect(at, greaterThan(body.indexOf("key('memory_peak_after_backup_mb')")));
+    expect(at, greaterThan(body.indexOf("key('keep_one_max_us')")));
   });
 }

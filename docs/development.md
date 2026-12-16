@@ -4,8 +4,14 @@
 
 ## 環境
 
-- Flutter 3.47.5（Dart 跟著它）；Android 建置要 Android SDK 與 JDK 17。
-- 每個模組各有 `pubspec.lock`，一律 `pub get --enforce-lockfile`。
+| 需要什麼 | 版本 | 用在哪裡 |
+| --- | --- | --- |
+| Flutter（Dart 跟著它） | Flutter 3.47.5 | App、`packages/`、`modules/`、`infrastructure/`、`tooling/` 的建置與測試；純 Dart 套件在 CI 用 Dart 3.13.4 |
+| Android SDK 與 JDK 17 | compileSdk／targetSdk 36、minSdk 24 | Android 建置與 Kotlin 單元測試 |
+| PowerShell 7（`pwsh`） | 7 以上 | `tooling/run-host-checks.ps1`：一次跑每個模組的 pub get、格式、analyze、測試與覆蓋率；CI 的 `dart`、`flutter-host` 工作也用它 |
+| Python 3 | 3（CI 用 ubuntu-latest 內建的），只用標準程式庫；`subset_fonts.py` 另需 `fontTools` | 文件檢查 `tooling/docs/`、變異測試 `tooling/mutation/`、開源授權聲明 `tool/google_notices.py`、`tool/notice_files.py`，以及下面「工具」表裡的 Python 腳本 |
+
+- 每個模組各有 `pubspec.lock`，一律 `pub get --enforce-lockfile`；Android 的相依由 Gradle lockfile 鎖住（`Gradle locks` 工作流程產生）。
 - 沒有 Flutter 時：把分支推到 `tools/<名稱>`，`Flutter tools` 工作流程會更新 lockfile 並排版到 `tools/<名稱>-done`。
 
 ## 常用指令
@@ -16,8 +22,8 @@
 | --- | --- |
 | 全部測試 | `flutter test`（計時關卡也一起跑；電腦忙時它們會標成略過並印出「INCONCLUSIVE」，不會算通過） |
 | 計時以外的測試（CI 的跑法） | `flutter test --exclude-tags timing` |
-| 只跑計時關卡（CI 的跑法：一次一個檔案、不收集覆蓋率） | `flutter test --tags timing --concurrency=1` |
-| 只看規則 | `flutter test test/rules`，以及 `tooling/architecture_checks` 裡的 `dart test` |
+| 只跑計時關卡（CI 的跑法：一次一個檔案、不收集覆蓋率；超過門檻只重新量測一次（不重跑整個測試，正確性檢查失敗就直接失敗），連續兩次超標才失敗，量測輸出存在 `build/timing.txt`，CI 留成 `timing` artifact） | `flutter test --tags timing --concurrency=1` |
+| 只看規則 | `flutter test test/rules`；`tooling/architecture_checks` 與 `tooling/rules` 裡的 `dart test`；根目錄的 `dart run tooling/rules/bin/check.dart`（架構規則與基線） |
 | 只看版面 | `flutter test test/rules/layout_common_test.dart` |
 | 分析與排版 | `flutter analyze`、`dart format lib test` |
 | 網頁預覽 | `flutter run -d chrome -t lib/main_preview.dart` |
@@ -27,7 +33,9 @@
 | 本機建置 APK（沒有 `android/key.properties` 時 release 會失敗；只想試裝時加 `-PallowDebugSignedRelease=true`，產出以 debug 金鑰簽署，不能覆蓋正式版） | `flutter build apk --release --flavor sideload -PallowDebugSignedRelease=true --target-platform android-arm64 --split-debug-info=build/symbols` |
 | 本機建置 Play 版（App Bundle；還沒上架，只用來檢查它沒有自我更新） | `flutter build appbundle --release --flavor play -PallowDebugSignedRelease=true` |
 
-全部模組一次檢查：在根目錄 `./tooling/run-host-checks.ps1 -Package all`（每個模組依序 pub get、格式、analyze、測試）。
+全部模組一次檢查：在根目錄 `pwsh ./tooling/run-host-checks.ps1 -Package all`（每個模組依序 pub get、格式、analyze、測試）；只檢查一個用 `-Package modules/loans` 這樣的路徑。
+
+在根目錄的其他檢查：`python3 tooling/docs/check_docs.py`（文件的連結與摘要行）、`python3 tooling/mutation/test_mutate.py`（變異測試的錨點）。
 
 ## 套件升級
 
@@ -37,6 +45,7 @@
 2. 每個模組的 analyze 與測試、App 的全部檢查與截圖比對都通過才留下。
 3. `pub outdated` 裡仍升不上去的，寫下原因；主版本的升級（例如 `flutter_lints` 7）各自一個 PR，看過變更紀錄再做。
 4. 升不上去的套件數只准變少；變多要寫原因。
+5. 刻意固定的套件在 `.github/dependabot.yml` 加 `ignore`（寫原因與重新評估日期），不讓每週的更新 PR 一直開著。目前只有 `sqlite3`：固定 3.8.0，忽略更高版本；3.9.x 的修正（worker 傳 64 位元整數、SQL 含 NUL 字元）要在換版時與 SQLCipher 的建置一起評估，最晚 2027-03-31 重新評估。`dependabot_test.dart` 檢查忽略範圍從各模組固定的版本開始。
 
 | 日期 | 版本 | 升了什麼 | 升不上去的與原因 |
 | --- | --- | --- | --- |
@@ -50,32 +59,49 @@
 | `tool/reroute.py` | 成員搬家或改名後，依分析器的錯誤逐一改寫呼叫處（不靠文字比對） |
 | `tool/glyphs.py` | 定義所有圖示，產生 `packages/design/lib/glyphs.dart`（不要手改產生的檔） |
 | `tool/test_ledger.py` | 產生五年份（2021-11～2026-11）、約 8,000 筆的測試帳本 `test-ledger.etbk`（密碼 `test1234`）：多家銀行、三張信用卡、外幣、車貸、代墊、十檔股票與每年配息、每年旅行、分期與退款、預算與定期。產生時自己檢查：除了信用卡與車貸，任何帳戶任何一天都不會變負；賣出不超過持股、配息時有持股；日期不超過今天；到期的卡費都繳了。不對就停下並說出哪一天、哪個帳戶，CI 打包時就會擋下 |
+| `tool/subset_fonts.py` | 把 Noto Sans TC 縮成 App 用得到的字（需要 `fontTools`；改了常用字清單或畫面用到新字時重跑） |
+| `tool/google_notices.py`、`tool/notice_files.py` | 依 Android 的 Gradle lockfile 收集 Google 程式庫與 Apache NOTICE 的授權聲明，寫進 `assets/licenses/`（「開源授權」頁讀它）；`Gradle locks` 工作流程也會產生 |
+| `tool/check_bench.dart` | 比較模擬器量到的時間與 `test/perf/thresholds.json` 的門檻 |
+| `tool/known_defects_still_fail.dart` | 確認 `test/known_defects` 裡還略過的測試打開後仍會失敗 |
 | `tool/screenshots/` | 依 `test/support/places.dart` 拍每頁淺色、深色截圖 |
 | `tool/app_icon.svg` | App 圖示原稿 |
 
 ## CI
 
-| 工作流程 | 什麼時候 | 做什麼 |
-| --- | --- | --- |
-| `V2 integration validation` | PR 與 main | `dart`：純 Dart 模組；`flutter-host`：App 的 analyze、測試、截圖（artifact `screenshots`） |
-| `Android APK` | PR 與驗證過的 main | `build`（看不到金鑰）→ `sign`（apksigner 換正式簽章）→ `publish`（每個版號一個 release `v<版號>`） |
-| `V2 web preview` | PR 與 main | 建網頁預覽 |
-| `Emulator timings` | main | 模擬器量測載入、捲動、存檔時間 |
-| `Supply chain` | 每週 | OSV 弱點與授權掃描 |
-| `Flutter tools` | `tools/*` 分支 | 代為更新 lockfile 與排版 |
+工作流程都在 `.github/workflows/`；「PR」指以 main 為目標的 PR，路徑條件寫在各檔的 `on:`。
 
-只改文件的 PR 不跑 CI；分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
+| 工作流程（檔案） | 什麼時候 | 做什麼 |
+| --- | --- | --- |
+| `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試、覆蓋率下限、規則檢查器、變異測試錨點；`flutter-host`：基線與已知缺陷、其他時區、`design`、`shell`、每個模組與 App 的檢查與計時關卡、狀態摘要（`status.dart`）、截圖；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
+| `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
+| `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | 建網頁預覽 |
+| `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
+| `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |
+| `Supply chain`（`supply-chain.yml`） | PR 改到任一 `pubspec.lock`、Gradle lockfile 或本檔時；每週一 03:17 UTC；可手動 | `osv`：OSV 掃描所有鎖住的相依的已知弱點與授權 |
+| `Mutation score (nightly)`（`mutation.yml`） | 每天 02:43 UTC；可手動 | `runner`：變異測試工具與錨點的自我測試；`area`：每一區把計算改壞一處，看測試抓不抓得到，分數不得低於 `tooling/mutation/baseline.json`；`alarm`（只在排程執行）：失敗時開或更新 issue「Nightly mutation score failed」，之後第一個通過的晚上留言並關閉 |
+| `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、ADR 都在 `docs/README.md` 的表上 |
+| `Flutter tools`（`flutter-tools.yml`） | push 到 `tools/*` 分支（`-done` 除外） | 代為更新 lockfile 與排版，推到 `tools/<名稱>-done` |
+
+依改到哪裡，PR 跑的工作流程：
+
+- 只改文件（`docs/` 或根目錄的 Markdown）：只跑 `Docs`。
+- 改到 `apps/`、`modules/`、`packages/` 或 `infrastructure/`（套件裡的 README 也算）：`V2 integration validation`、`Android APK` 與 `V2 web preview`，另加 `Docs`；改到 Android 端或帳本的儲存時也跑 `Emulator timings`。
+- 只改 `tooling/`：只跑 `V2 integration validation`（與 `Docs`）。
+
+這些觸發條件由 `tooling/architecture_checks/test/workflow_paths_test.dart` 檢查：它從磁碟上找出每個有 `pubspec.yaml` 或 Gradle 建置檔的頂層資料夾，確認都在驗證的 `paths` 裡，App 經由路徑相依用到的頂層資料夾也都在 Android 建置與網頁預覽的 `paths` 裡，新增的頂層資料夾不會被漏掉。分支保護與必過檢查的設定見 [android.md](android.md#分支保護)。
 
 ## 發版
 
-1. 要發布時才改 `apps/expense_tracker/pubspec.yaml` 的版號（規則見 [ADR-0011](adr/0011-version-numbers.md)）；沒改版號的 PR 合併後不發布，等下一個升版的 PR 一起發。
-2. 改 `apps/expense_tracker/whats_new.txt`：三行以內、給使用者看，會出現在 App 的更新浮窗。
-3. 在 [CHANGELOG.md](CHANGELOG.md) 加一節；手機上值得留意的新行為寫進 [acceptance.md](acceptance.md)。
-4. PR 合併到 main：驗證通過後自動建置、簽章（簽章金鑰在 GitHub Environment `release-signing`，需審核）；版號是新的才發布，舊版本與標籤都保留，手機在 App 內就能更新。
+要發布時，同一個 PR 做完下面幾項再合併：
+
+1. 改 `apps/expense_tracker/pubspec.yaml` 的版號（規則見 [ADR-0011](adr/0011-version-numbers.md)）；沒改版號的 PR 合併後不發布，等下一個升版的 PR 一起發。
+2. **`whats_new.txt` 與 `pubspec.yaml` 的版號一起改**：`apps/expense_tracker/whats_new.txt` 寫這一版給使用者看的三行以內，會出現在 App 的更新浮窗；沒改就會顯示上一版的內容。
+3. **[CHANGELOG.md](CHANGELOG.md) 的「未發布」段不為空**：把它改成這一版的標題（版號與一句話），上面留一個空的「未發布」。手機上值得留意的新行為寫進 [acceptance.md](acceptance.md)。
+4. PR 合併到 main：驗證通過後自動建置、簽章（`sign` 在 GitHub Environment `release-signing` 執行；四個 `ANDROID_PREVIEW_*` secret 目前仍在儲存庫層級，不可刪除，見 [D1](decisions.md#d1)），版號是新的才發布；GitHub 上保留最近 5 個 release（含 APK）可退回，更早的 release 刪掉、標籤保留；手機在 App 內就能更新。
 
 手機接上電腦時（USB 偵錯，Claude 桌面版的遠端控制分享專案資料夾），可以在真機上跑模擬器的同一套 Android 測試：`cd apps/expense_tracker/android && ./gradlew :app:connectedSideloadDebugAndroidTest`。
 
-版本號（versionCode）用工作流程的執行次數，新版一定蓋得過舊版；`APP_VERSION`、`APP_BUILD`、`APP_COMMIT` 會顯示在「設定 › 關於」。
+版本號（versionCode）是 `BUILD_BASE`（`android.yml`，目前 10000）加工作流程的執行次數；工作流程改名或重建會讓執行次數歸零，所以 main 的建置會先確認新版本號大於最新 release 的，否則失敗（見 [android.md](android.md#下載安裝檔)）；`APP_VERSION`、`APP_BUILD`、`APP_COMMIT` 會顯示在「設定 › 關於」。
 
 ## 除錯
 

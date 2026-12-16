@@ -6,8 +6,6 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/trading.dart';
-import '../../accounts/forms/account_editor.dart';
-import '../../categories/forms/category_editor.dart';
 import '../../../core/platform/scan.dart';
 import 'receipt_images.dart';
 
@@ -26,6 +24,32 @@ final class ComposerPage {
   final VoidCallback close;
 }
 
+/// Opens the form of a new category: the categories' editor.
+typedef CategoryEditor = Future<Category?> Function(
+  BuildContext context, {
+  required String title,
+  required Category initial,
+  required List<Color> colors,
+  Ledger? ledger,
+});
+
+/// What the form opens of other features, handed in by `app/` so that
+/// entries imports neither (rule A2, review 138 R138-4): the accounts'
+/// "add an account first" and the categories' editor.
+final class ComposerEditors {
+  const ComposerEditors({
+    required this.ensureAccount,
+    required this.categoryEditor,
+  });
+
+  /// Whether the book has an account to record in, after offering to
+  /// add one when it has none.
+  final Future<bool> Function(BuildContext context, Ledger ledger)
+  ensureAccount;
+
+  final CategoryEditor categoryEditor;
+}
+
 /// How the composer was left, when not just closed.
 enum ComposeOutcome { saved, deleted, refund }
 
@@ -36,6 +60,7 @@ enum ComposeOutcome { saved, deleted, refund }
 Future<(ComposeOutcome, Entry)?> openComposer(
   BuildContext context,
   Ledger ledger, {
+  required ComposerEditors editors,
   EntryType type = EntryType.expense,
   Entry? entry,
   Entry? draft,
@@ -46,7 +71,9 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   BrokerMinimums brokerMinimums = BrokerMinimums.standard,
   String? note,
 }) async {
-  if (!await ensureAccount(context, ledger) || !context.mounted) return null;
+  if (!await editors.ensureAccount(context, ledger) || !context.mounted) {
+    return null;
+  }
   return showSheet<(ComposeOutcome, Entry)>(
     context,
     (_) => Composer(
@@ -55,6 +82,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
       entry: entry,
       draft: draft,
       refundOf: refundOf ?? _original(ledger, entry),
+      categoryEditor: editors.categoryEditor,
       photos: photos,
       scan: scan,
       brokerDiscount: brokerDiscount,
@@ -83,7 +111,7 @@ class Composer extends StatefulWidget {
     this.scan,
     this.brokerDiscount = defaultBrokerDiscount,
     this.brokerMinimums = BrokerMinimums.standard,
-    this.categoryEditor = showCategoryEditor,
+    required this.categoryEditor,
     this.note,
   });
 
@@ -120,14 +148,7 @@ class Composer extends StatefulWidget {
 
   /// Opens the form of a new category picked from the form: the
   /// categories' editor, which the form's state reaches through here.
-  final Future<Category?> Function(
-    BuildContext context, {
-    required String title,
-    required Category initial,
-    required List<Color> colors,
-    Ledger? ledger,
-  })
-  categoryEditor;
+  final CategoryEditor categoryEditor;
 
   @override
   State<Composer> createState() => ComposerState();

@@ -341,10 +341,16 @@ String _same(SameValues? same, String text) =>
 String? _sameOrNone(SameValues? same, String? text) =>
     text == null || same == null ? text : same.text(text);
 
+/// The warning share a budget kept without `warning` has: a stored
+/// format's default, so it never follows `Budget.defaultWarning` if that
+/// changes (books written before would read another share). The two are
+/// the same today (record_json_test holds that, review 138 R138-3).
+const storedBudgetWarning = 80;
+
 Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
   ..._ref('category', b.category, refs),
   'limit': b.limit,
-  if (b.warning != 80) 'warning': b.warning,
+  if (b.warning != storedBudgetWarning) 'warning': b.warning,
   if (b.carry) 'carry': true,
   if (b.since case final since?) 'since': _day(since),
   if (b.earlier.isNotEmpty)
@@ -358,7 +364,7 @@ Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) => _read(
   () => Budget(
     _refName(json, 'category', refs)!,
     _int(json['limit']),
-    warning: _maybe(json['warning']) ?? 80,
+    warning: _maybe(json['warning']) ?? storedBudgetWarning,
     carry: json['carry'] == true,
     since: switch (json['since']) {
       final String day => _date(day),
@@ -451,6 +457,10 @@ Map<String, Object?> trashedToJson(Trashed t, [CategoryRefs? refs]) => {
   'entry': entryToJson(t.entry, refs),
   if (t.letGo case final day?) 'letGo': _day(day),
   if (t.spentOn case final day?) 'spentOn': _day(day),
+  if (t.since case final since?) ...{
+    'clock': since.clock,
+    'at': since.at.inMilliseconds,
+  },
 };
 
 Trashed trashedFromJson(
@@ -467,6 +477,15 @@ Trashed trashedFromJson(
     },
     spentOn: switch (json['spentOn']) {
       final String day => _date(day),
+      _ => null,
+    },
+    since: switch ((json['clock'], json['at'])) {
+      (final int clock, final int at) => (
+        clock: clock,
+        // Exception to the motion scale: a kept count of time, not a
+        // movement.
+        at: Duration(milliseconds: at),
+      ),
       _ => null,
     },
   ),

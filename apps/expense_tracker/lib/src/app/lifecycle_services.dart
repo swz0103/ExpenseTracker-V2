@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:market/market_adapters.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/backup_security.dart';
+import 'package:vault/ledger_backup.dart' show BackupHeader;
 import 'package:vault/ledger_vault.dart';
 
 import 'android/background_backup_adapter.dart';
@@ -30,6 +31,7 @@ import '../features/backup/model/drive_backup.dart';
 import '../features/backup/model/drive_sync.dart';
 import '../features/backup/model/encrypted_backup_manager.dart';
 import '../features/backup/model/file_cleanup.dart';
+import '../features/backup/model/leaving_backups.dart';
 import '../features/backup/model/outbox.dart';
 import '../features/investments/model/price_months.dart';
 import '../features/backup/model/phone_backup.dart';
@@ -64,6 +66,7 @@ final class LifecycleServices {
     required this.say,
     required this.offerUpdate,
     required this.run,
+    this.still,
     this.android = false,
     MarketTransport? transport,
   }) : _transport = transport ?? const IoMarketTransport();
@@ -89,6 +92,10 @@ final class LifecycleServices {
   /// ledger.
   final ServicesRun run;
 
+  /// Whether this opening of the ledger is still the open one and not
+  /// being closed (`OpenedLedger`): a code put away is let go only then.
+  final bool Function()? still;
+
   /// What runs by itself and failed, told once a run (D84).
   QuietFailures get quiet => run.quiet;
 
@@ -108,20 +115,29 @@ final class LifecycleServices {
   final modules = ModuleRegistry(installModules);
 
   /// Where the book is kept, with the market's gateway.
-  late final dataSource = SqlLedgerDataSource(
-    vault.store,
-    clock: AppClock.clock,
-    market: MarketDataGateway(
-      transport: _marketCache ?? _transport,
-      // The exchanges' snapshots are a few MiB of JSON.
-      decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
-    ),
-    // A book an earlier version kept is copied before it is brought up,
-    // and not brought up while the copy cannot be kept (D19).
-    beforeUpgrade: () => keepUpgradeBackup(backupManager.keepBeforeUpgrade),
-    keepsJournal: true,
-    modules: modules,
-  )..onJournalDamaged = startup.journalDamaged;
+  late final dataSource =
+      SqlLedgerDataSource(
+          vault.store,
+          clock: AppClock.clock,
+          market: MarketDataGateway(
+            transport: _marketCache ?? _transport,
+            // The exchanges' snapshots are a few MiB of JSON.
+            decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
+          ),
+          // A book an earlier version kept is copied before it is brought up,
+          // and not brought up while the copy cannot be kept (D19).
+          beforeUpgrade: () =>
+              keepUpgradeBackup(backupManager.keepBeforeUpgrade),
+          keepsJournal: true,
+          modules: modules,
+        )
+        // A whole comparison of the journal is kept as made by this build:
+        // the next opening as it was compares nothing (R138-1).
+        ..journal.compared.build = currentBuild
+        ..journalFaults.damaged = startup.journalDamaged
+        // PRF-06: the phone found full holds the journal; the person is told
+        // to make room.
+        ..journalFaults.full = (() => quiet.failed(QuietStep.journalFull));
 
   Ledger? _ledger;
 
@@ -131,6 +147,7 @@ final class LifecycleServices {
     beforeLock: () async => _ledger?.settled,
     export: android ? androidExportFile : null,
     pick: android ? androidPickImportFile : null,
+    still: still,
   );
 
   /// The phone's calendar for due dates.
@@ -157,6 +174,7 @@ final class LifecycleServices {
           ledger: backupManager.ledgerId,
           epoch: () => backupManager.backupEpoch,
           unmetered: androidUnmetered,
+          facts: EncryptedBackupManager.facts,
         )
       : null;
 
@@ -168,6 +186,7 @@ final class LifecycleServices {
           withBackup: backupManager.withBackup<void>,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
+          facts: EncryptedBackupManager.facts,
         )
       : null;
 
@@ -179,7 +198,9 @@ final class LifecycleServices {
           write: backupManager.writeInto,
           revision: () => backupManager.revision,
           ledger: backupManager.ledgerId,
+          readable: [...BackupHeader.readable]..sort(),
           schedule: androidBackgroundBackups,
+          facts: EncryptedBackupManager.facts,
         )
       : null;
 
@@ -208,6 +229,13 @@ final class LifecycleServices {
   /// look for a newer version go on after this returns.
   Future<void> start(Ledger ledger) async {
     _ledger = ledger;
+    // 隱藏金額 as last chosen on this phone (SEC-03), before anything
+    // writes a notification or the widget.
+    final overview = preferences.overview;
+    ledger.amounts.keepIn(
+      hidden: overview.amountsHidden,
+      keep: (hidden) => overview.update(amountsHidden: hidden),
+    );
     if (android) {
       // Photos no entry keeps any more: replaced, taken away, or taken
       // for an entry never saved. Done before a photo can be taken, so
@@ -235,6 +263,7 @@ final class LifecycleServices {
       holdings: ledger.holdings,
       commands: ledger.holdingCommands,
       today: () => ledger.today,
+      ratesWanted: () => marketWanted(ledger).rates,
       kept: prices,
     );
     _beside(refreshMarket());
@@ -331,6 +360,25 @@ final class LifecycleServices {
 
   late final _leaving = OneAtATime(_prepareOutbox);
 
+  /// Done when the backups kept on leaving are ([left]): a lock while the
+  /// app is away waits for them (SEC-08). At most [leavingAtMost], so a
+  /// step that never answers (a platform call) cannot keep the ledger open
+  /// and the app covered for good (review 133 LOW-1); a backup being
+  /// written then is still waited for, by `backupManager.lock` (it is in
+  /// that queue), and one started after the lock fails on the closed
+  /// store, is noted, and is left again at the next leave.
+  Future<void> get leaving async {
+    if (await _leaving.doneWithin(leavingAtMost)) return;
+    ErrorLog.instance.record(
+      ErrorSteps.lock,
+      TimeoutException('leaving', leavingAtMost),
+      StackTrace.current,
+    );
+  }
+
+  /// How long a lock waits for the backups kept on leaving ([leaving]).
+  static const leavingAtMost = Duration(seconds: 15);
+
   /// The app came back and the ledger stays open: prices and versions are
   /// looked for again, and what the background job did is noted.
   void resumed() {
@@ -400,32 +448,40 @@ final class LifecycleServices {
     final ledger = _ledger;
     if (ledger == null) return;
     await _followMarket();
+    var settled = true;
     try {
       await ledger.settled;
-      // Android's own backup takes this copy, so a new phone can restore
-      // the ledger from the welcome page.
-      if (android) await backupManager.keepCloudCopy();
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.cloudCopy, error, stack);
       run.backupFailed = true;
+      settled = false;
     }
-    final outbox = _outbox;
-    if (outbox == null) return;
-    try {
+    // Android's own backup takes the copy, so a new phone can restore the
+    // ledger from the welcome page; it is written with the outbox's
+    // backups, from one read of the book (review 144 R144-2).
+    final failed = await keepOnLeaving(
+      backupManager,
+      cloud: android && settled,
+      outbox: _outbox,
       // The settings the job is handed are written before it is started.
-      await preferences.saved;
-      await outbox.prepare();
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.backgroundBackup, error, stack);
-      run.backupFailed = true;
-    }
+      beforeOutbox: () => preferences.saved,
+    );
+    if (failed) run.backupFailed = true;
   }
 
   /// After a reset of the keys: the backup waiting for the background
-  /// job was sealed with the old ones, and goes ([Outbox.empty]).
+  /// job was sealed with the old ones, and goes ([Outbox.empty]); one
+  /// written with the new keys since stays.
   Future<void> emptyOutbox() async {
     try {
-      await _outbox?.empty();
+      await _outbox?.empty(
+        current: (file) => sealedWith(
+          EncryptedBackupManager.head,
+          backupManager.backupEpoch,
+          file,
+          step: ErrorSteps.outboxEmpty,
+        ),
+      );
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.outboxEmpty, error, stack);
     }

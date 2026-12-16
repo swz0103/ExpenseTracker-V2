@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 
+import '../core/diagnostics/error_log.dart';
+import '../core/diagnostics/error_steps.dart';
 import '../core/platform/background_plan.dart';
 import '../core/platform/memory_keystore.dart';
 import '../core/platform/preferences.dart';
@@ -81,10 +84,13 @@ final class SavedChoices {
     final key = keystore ?? MemoryKeystore.instance;
     final folder = await StateFolder.open(files, parts: parts, keystore: key);
     final choices = SavedChoices();
-    var again = false;
-    for (final part in choices._all) {
-      if (await folder.keep(part)) again = true;
-    }
+    // The old file is moved first (`StateFolder.open`); after that each
+    // part reads and writes only its own files, the old sealed file read
+    // only, so the parts are read together (R148-4): their file reads
+    // and their waits on the Keystore's channel overlap. The Keystore's
+    // own work still goes one at a time on Android (`OffMain.serial` in
+    // KeystoreHandler.kt, AND-07), so only the round trips are saved.
+    final again = await _keptAll(folder, choices._all);
     // While the old file is read in memory, the jobs keep what it gave
     // them.
     if (!folder.keeps) return choices;
@@ -96,6 +102,42 @@ final class SavedChoices {
         .addListener(plan.save);
     choices.updates.watch(const {UpdateTopic.updates}).addListener(plan.save);
     return choices;
+  }
+
+  /// Whether any of [parts], kept in [folder] together, was written
+  /// again. A part that fails stops none of the others: once all have
+  /// ended, every failure but the first, in the parts' order, is noted,
+  /// and the first thrown, as one part failing threw before.
+  static Future<bool> _keptAll(
+    StateFolder folder,
+    List<SavedState<Enum>> parts,
+  ) async {
+    final ended = await [
+      for (final part in parts)
+        folder
+            .keep(part)
+            .then<Object>(
+              (again) => again,
+              onError: (Object error, StackTrace stack) =>
+                  // Exception to error data: the part's own error, held
+                  // as it came until it is noted, nothing put into it.
+                  AsyncError(error, stack),
+            ),
+    ].wait;
+    if (ended.whereType<AsyncError>().toList() case [
+      final first,
+      ...final rest,
+    ]) {
+      for (final other in rest) {
+        ErrorLog.instance.record(
+          ErrorSteps.preferencesRead,
+          other.error,
+          other.stackTrace,
+        );
+      }
+      Error.throwWithStackTrace(first.error, first.stackTrace);
+    }
+    return ended.contains(true);
   }
 
   BackgroundChoices _handed() => (

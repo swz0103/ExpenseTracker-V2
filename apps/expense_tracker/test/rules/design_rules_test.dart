@@ -25,4 +25,28 @@ void main() {
       }
     }
   });
+
+  // With large text a space inside a figure, as in USD 1,250.00, is drawn
+  // as one that does not break the line (U+00A0, `Unbroken.joined`). A
+  // screen reader reads it as typed, but text copied from a SelectionArea
+  // holds the U+00A0, which a spreadsheet does not read as a space. No
+  // screen lets words be selected but the privacy policy's address; one
+  // that does must copy the figures as typed first (review 132, LOW-4).
+  test('no words are selectable but the privacy policy\'s address', () {
+    final selectable = RegExp(r'\bSelectionArea\(|\bSelectableText(\.rich)?\(');
+    for (final file in Layout.screenFiles()) {
+      final short = Layout.shortPath(file.path);
+      for (final (i, line) in file.readAsLinesSync().indexed) {
+        if (!selectable.hasMatch(line)) continue;
+        expect(
+          short == 'app/about_legal.dart' &&
+              line.contains('PrivacyWords.policyUrl'),
+          isTrue,
+          reason:
+              '$short:${i + 1} makes words selectable: a figure copied '
+              'from it holds U+00A0 with large text (Unbroken.joined)',
+        );
+      }
+    }
+  });
 }

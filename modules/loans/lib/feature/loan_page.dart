@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';
 
-import '../calc/loan_plan.dart';
 import '../calc/loan_progress.dart';
 import '../model/debts_reads.dart';
 import '../model/words.dart';
@@ -165,30 +164,15 @@ class LoanPage extends StatelessWidget {
           ),
         },
       // What is still owed over the months left, once there is a count;
-      // before it, the loan as taken out (review 53, 2).
-      if (progress.plan ??
-              (progress.counted
-                  ? null
-                  : loanPlan(
-                      amount: principal,
-                      rate: loan.rate,
-                      months: loan.months,
-                      repay: repay,
-                    ))
-          case final plan?)
+      // before it, the loan as taken out (review 53, 2): LoanProgress
+      // decides which (review 158, R158-8).
+      if (progress.shownPayment case final payment?)
         switch ((
           repay == LoanRepay.principal
               // The period a repayment made now pays, past those held
               // ahead, as 記一筆還款 drafts it (review 103).
-              ? LoansWords.thisMonth(
-                  repayName(repay),
-                  _shown.money(
-                    progress.plan == null
-                        ? plan.first
-                        : progress.thisPeriod?.payment ?? plan.first,
-                  ),
-                )
-              : LoansWords.monthly(repayName(repay), _shown.money(plan.first)),
+              ? LoansWords.thisMonth(repayName(repay), _shown.money(payment))
+              : LoansWords.monthly(repayName(repay), _shown.money(payment)),
           chosen,
         )) {
           (final line, final kind?) => LoansWords.prepaid(line, kind),

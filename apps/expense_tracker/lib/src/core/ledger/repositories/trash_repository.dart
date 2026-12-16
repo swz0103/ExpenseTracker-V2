@@ -62,6 +62,7 @@ final class TrashRepository implements TrashReader {
             order: t.order,
             letGo: t.letGo,
             spentOn: t.spentOn,
+            since: t.since,
           ),
         );
       }

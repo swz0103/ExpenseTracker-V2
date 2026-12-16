@@ -80,17 +80,21 @@ class ReportReadout extends StatelessWidget {
     );
   }
 
-  Widget _figure(String label, int value, Color color) => Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(text: '$label ', style: mutedText),
-        TextSpan(
-          text: book.money(value),
-          style: TextStyle(fontWeight: FontWeight.w700, color: color),
-        ),
-      ],
+  // With large text a nine-digit figure goes onto a line of its own,
+  // never broken in two (review 128).
+  Widget _figure(String label, int value, Color color) => KeepFigures(
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '$label ', style: mutedText),
+          TextSpan(
+            text: book.money(value),
+            style: TextStyle(fontWeight: FontWeight.w700, color: color),
+          ),
+        ],
+      ),
+      style: const TextStyle(fontSize: TextSize.small),
     ),
-    style: const TextStyle(fontSize: TextSize.small),
   );
 }
 
@@ -166,7 +170,9 @@ class ReportHero extends StatelessWidget {
     spacing: 12,
     runSpacing: 2,
     children: [
-      Text(
+      // Never broken across lines: a nine-digit 結餘 shrinks to fit the
+      // card's width instead (review 132).
+      OneLine(
         book.money(kept),
         style: TextStyle(
           fontSize: TextSize.big,
@@ -302,17 +308,32 @@ class ReportBlock extends StatelessWidget {
   final String value;
   final String sub;
 
+  /// What [value] is set in.
+  static const _valueStyle = TextStyle(
+    fontSize: TextSize.large,
+    fontWeight: FontWeight.w800,
+  );
+
+  static const _padding = EdgeInsets.fromLTRB(
+    Space.s4,
+    Space.s4,
+    Space.s3,
+    Space.s4,
+  );
+
+  /// The [FigureFit] of a [CardGrid] of blocks whose values are
+  /// [values]: one to a row when a value does not fit half the width, as
+  /// a large book's nine digits on a small phone with large text, rather
+  /// than shrunk below six tenths of its size (review 132).
+  static FigureFit fitOf(List<String> values) =>
+      FigureFit(values, _valueStyle, across: _padding.horizontal);
+
   @override
   Widget build(BuildContext context) {
     final ink = deepOf(color);
     return ColorCard(
       color: color,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s3,
-        Space.s4,
-      ),
+      padding: _padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -333,13 +354,7 @@ class ReportBlock extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s2),
-          OneLine(
-            value,
-            style: const TextStyle(
-              fontSize: TextSize.large,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          OneLine(value, style: _valueStyle),
           if (sub.isNotEmpty)
             OneLine(
               sub,
@@ -405,22 +420,30 @@ class CategoryBlock extends StatelessWidget {
           final roomy = box.maxHeight > 70 && box.maxWidth > 70;
           final top = roomy || (change != null && box.maxHeight > 52);
           final iconSize = large ? 40.0 : 28.0;
-          final shown = change != null && box.maxWidth > 60
-              ? _changeWords(change)
-              : null;
           final changeStyle = TextStyle(
             fontSize: TextSize.caption,
             fontWeight: FontWeight.w800,
             color: change == null ? null : AppColors.ofSpendingChange(change),
           );
+          final words = change != null && box.maxWidth > 60
+              ? _changeWords(change)
+              : null;
+          final across = words == null
+              ? 0.0
+              : wordsWidth(
+                  context,
+                  words,
+                  changeStyle,
+                  scaler: TextScaler.noScaling,
+                );
+          // A change wider than the block itself is left out: drawn, it
+          // would run past the block's edge (review 146 MED-2).
+          final shown = across <= box.maxWidth ? words : null;
           // On a narrow block a large change (▲ 3824517%) does not fit
           // beside the icon: it goes on a line of its own under it, never
           // shrunk and never over the icon (R111-4).
           final beside =
-              shown == null ||
-              !roomy ||
-              iconSize + _unscaledWidth(context, shown, changeStyle) <=
-                  box.maxWidth;
+              shown == null || (roomy ? iconSize : 0) + across <= box.maxWidth;
           final changeText = shown == null
               ? null
               : Text(
@@ -482,22 +505,6 @@ class CategoryBlock extends StatelessWidget {
 /// A change on last year's same stretch as a block shows it: ▲ 12%.
 String _changeWords(int change) =>
     '${change >= 0 ? '▲' : '▼'} ${change.abs()}%';
-
-/// The width [words] take on one line in [style] at their own size, as
-/// a block's change is drawn (it does not grow with the phone's text).
-double _unscaledWidth(BuildContext context, String words, TextStyle style) {
-  final painter = TextPainter(
-    text: TextSpan(
-      text: words,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    ),
-    textDirection: Directionality.of(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
-}
 
 /// A dashed rule across, for an average.
 class DashesPainter extends CustomPainter {

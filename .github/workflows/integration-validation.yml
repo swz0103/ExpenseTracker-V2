@@ -9,8 +9,10 @@ on:
     paths:
       - '.github/workflows/**'
       - '.github/actions/**'
+      - '.github/scripts/**'
       - 'apps/**'
       - 'infrastructure/**'
+      - 'modules/**'
       - 'packages/**'
       - 'tooling/**'
   pull_request:
@@ -18,8 +20,10 @@ on:
     paths:
       - '.github/workflows/**'
       - '.github/actions/**'
+      - '.github/scripts/**'
       - 'apps/**'
       - 'infrastructure/**'
+      - 'modules/**'
       - 'packages/**'
       - 'tooling/**'
   workflow_dispatch:
@@ -212,6 +216,33 @@ jobs:
           ./tooling/run-host-checks.ps1 -Package modules/cards
           ./tooling/run-host-checks.ps1 -Package modules/investments
           ./tooling/run-host-checks.ps1 -Package apps/expense_tracker
+      - name: Keep the timing gates' figures
+        # What each timing gate measured (tooling/run-host-checks.ps1),
+        # kept whether they passed or not: a gate over its limit twice in
+        # a row fails the run, one over it once says OVER ITS LIMIT ONCE, and
+        # the figures tell a slowdown from a busy runner (audit TST-01).
+        # v7.0.2.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: timing
+          path: apps/expense_tracker/build/timing.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Keep the memory gates' figures
+        # What the heap gate and the memory peak gate measured
+        # (test/perf/heap_gate_test.dart, its HEAP line;
+        # memory_peak_gate_test.dart, its PEAK line; review 149 R149-3;
+        # tooling/run-host-checks.ps1), kept whether they passed or not,
+        # to compare with the development host's (thresholds.md).
+        # v7.0.2.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: memory
+          path: apps/expense_tracker/build/memory.txt
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Status and coverage by class and function
         # From the coverage the tests above wrote: the 現況 figures of
         # docs/roadmap.md, measured (bin/status.dart); then in the run's

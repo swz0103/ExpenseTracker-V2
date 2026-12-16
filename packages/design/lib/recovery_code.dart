@@ -17,15 +17,16 @@ Future<void> Function(String code) copyRecoveryCode = (code) =>
 const recoveryColor = Palette.gold;
 
 /// Shows a new recovery code once, in large groups of four with 複製
-/// beside 存好了; it is the only way in without the password.
+/// beside 存好了; it is the only way in without the password. [why]
+/// says why it is shown; the panel's own reason when null.
 Future<void> showRecoveryCode(
   BuildContext context,
   String code, {
-  String why = '忘記密碼時，只有它能打開帳本',
+  String? why,
 }) {
   return showPanel<void>(
     context,
-    (_) => _RecoveryPanel(code: code, why: why),
+    (_) => _RecoveryPanel(code: code, why: why ?? '忘記密碼時，只有它能打開帳本'),
     dismissible: false,
   );
 }

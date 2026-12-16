@@ -10,7 +10,7 @@
 /// once declared ahead of one (overview blocks, the composer's kinds and
 /// fields, entry marks, editors, import columns, form defaults,
 /// reminders, integrity checks, backup sections, budget scopes) are
-/// recorded in docs/architecture.md (模組) as the design to restore when
+/// recorded in docs/architecture/modules.md as the design to restore when
 /// a first user appears (review 101, R101-4).
 ///
 /// Every point keys its items, so a module installed twice, or two
@@ -19,12 +19,12 @@
 /// `orderOf` and is read with `Contributions.sorted`.
 library;
 
+import 'package:design/setting_topic.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 
 import 'book.dart';
-import 'setting_topic.dart';
 
 export 'book.dart';
 
@@ -120,7 +120,7 @@ final class MoreEntry {
 }
 
 /// The accounts of [kind] whose page is a module's [page], wherever an
-/// account is opened from (我的帳戶, a search, an entry); each kind's
+/// account is opened from (帳戶, a search, an entry); each kind's
 /// page is one module's.
 final class AccountPages {
   const AccountPages({required this.kind, required this.page});

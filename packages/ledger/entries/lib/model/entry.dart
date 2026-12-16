@@ -2,6 +2,8 @@ import 'package:core/foundation_values.dart' show Currency, Money;
 import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
 
+import 'entry_reads.dart';
+
 // Exception to ledger words: 轉帳, 投資, 股息收入 and 其他支出 are names the
 // book keeps as data, the categories a transfer, a trade, a dividend and
 // a fee are written in.
@@ -73,46 +75,69 @@ enum EntryMark {
   reconciliation,
 }
 
-/// One line of the book, in the smallest unit of its account's currency:
-/// whole NT$ for most.
+/// One line of the book, in the smallest unit of its account's currency
+/// (whole NT$ for most). What most entries leave as it is (a stock, a fee,
+/// a group, ...) is kept beside it in [_More], made only when one is set
+/// (WP4-M1); its date and amount are counted as read ([EntryReads]).
 final class Entry {
-  const Entry({
+  Entry({
     required this.id,
-    required this.date,
+    required this._date,
     required this.type,
-    required this.amount,
+    required this._amount,
     required this.account,
     this.category = '',
     this.note = '',
     this.to,
-    this.holding,
-    this.shares = 0,
-    this.recurring,
+    String? holding,
+    int shares = 0,
+    String? recurring,
     this.merchant = '',
     this.tags = const [],
-    this.parts = const [],
-    this.fee = 0,
-    this.tax = 0,
-    this.refundOf,
-    this.installments = 0,
-    this.average = false,
-    this.split = false,
-    this.home,
-    this.received,
-    this.group,
-    this.dayTrade = false,
-    this.mark,
-    this.settles = const [],
-    this.feeAs,
-    this.loanPeriod,
-  });
+    List<(String, int)> parts = const [],
+    int fee = 0,
+    int tax = 0,
+    String? refundOf,
+    int installments = 0,
+    bool average = false,
+    bool split = false,
+    int? home,
+    int? received,
+    String? group,
+    bool dayTrade = false,
+    EntryMark? mark,
+    List<String> settles = const [],
+    String? feeAs,
+    int? loanPeriod,
+  }) : _more = _More.of(
+         holding: holding,
+         shares: shares,
+         recurring: recurring,
+         parts: parts,
+         fee: fee,
+         tax: tax,
+         refundOf: refundOf,
+         installments: installments,
+         average: average,
+         split: split,
+         home: home,
+         received: received,
+         group: group,
+         dayTrade: dayTrade,
+         mark: mark,
+         settles: settles,
+         feeAs: feeAs,
+         loanPeriod: loanPeriod,
+       );
 
   final String id;
 
   /// Midnight UTC of the day.
-  final DateTime date;
+  DateTime get date => EntryReads.read(_date);
+  final DateTime _date;
   final EntryType type;
-  final int amount;
+  int get amount => EntryReads.read(_amount);
+  final int _amount;
   final String account;
   final String category;
   final String note;
@@ -120,81 +145,84 @@ final class Entry {
   /// The receiving account of a transfer.
   final String? to;
 
-  /// The stock code of an investment entry.
-  final String? holding;
-  final int shares;
-
-  /// The recurring item this entry confirms.
-  final String? recurring;
-
   /// Where the money went, such as 全聯福利中心; empty when not noted.
   final String merchant;
 
   /// Labels that cut across categories, such as 家用.
   final List<String> tags;
 
+  /// The fields below, when any is set; null for an entry with each its
+  /// default.
+  final _More? _more;
+
+  /// The stock code of an investment entry.
+  String? get holding => _more?.holding;
+  int get shares => _more?.shares ?? 0;
+
+  /// The recurring item this entry confirms.
+  String? get recurring => _more?.recurring;
+
   /// A spending split across categories, each with its amount; empty when
   /// the whole goes to [category].
-  final List<(String, int)> parts;
+  List<(String, int)> get parts => _more?.parts ?? const [];
 
   /// The bank's fee on a transfer, the broker's on a trade.
-  final int fee;
+  int get fee => _more?.fee ?? 0;
 
   /// What ties entries written as one together, such as a dinner paid
   /// partly for oneself and partly for friends: a spending and a transfer
   /// to each friend, with the same group. Null for an entry on its own.
-  final String? group;
+  String? get group => _more?.group;
 
   /// The securities transaction tax on a sale; the NHI supplementary
   /// premium (二代健保) withheld from a dividend.
-  final int tax;
+  int get tax => _more?.tax ?? 0;
 
   /// The spending this income gives back, for a refund.
-  final String? refundOf;
+  String? get refundOf => _more?.refundOf;
 
   /// How many monthly instalments a card purchase is paid in; 0 for one.
-  final int installments;
+  int get installments => _more?.installments ?? 0;
 
   /// A sale costed at the average price rather than first in, first out.
-  final bool average;
+  bool get average => _more?.average ?? false;
 
   /// A dividend entry whose [shares] come from a split rather than a stock
   /// dividend: the shares held multiply at the same cost.
-  final bool split;
+  bool get split => _more?.split ?? false;
 
   /// A sale closing a position opened the same day (當日沖銷), whose
   /// securities transaction tax is the day-trade rate of the dated table
   /// (`TaiwanRates.dayTradeTax`) while that rate lasts. Only a sale may
   /// be one (D6); kept by the model and commands, with no field on screen
   /// yet.
-  final bool dayTrade;
+  bool get dayTrade => _more?.dayTrade ?? false;
 
   /// For spending or income in a foreign-currency account: what it was
   /// worth in whole NT$ that day, which the reports and budgets count.
-  final int? home;
+  int? get home => _more?.home;
 
   /// For a transfer between accounts in different currencies: what
   /// reached [to], in the smallest unit of its currency.
-  final int? received;
+  int? get received => _more?.received;
 
   /// What the entry is besides its type, if anything ([EntryMark]).
-  final EntryMark? mark;
+  EntryMark? get mark => _more?.mark;
 
   /// For money paid back by a person (a transfer out of their account):
   /// the sums paid for them it settles, by id, as ticked on 對方還錢. What
   /// is paid back goes to these first, then to the oldest still owed;
   /// empty for one that ticked none, which settles the oldest first.
-  final List<String> settles;
+  List<String> get settles => _more?.settles ?? const [];
 
   /// For a transfer: the category its [fee] is spending under; null for
   /// [feeCategory]. A loan repayment books its interest this way, the
   /// transfer itself being the principal (D131: [interestCategory]).
-  final String? feeAs;
+  String? get feeAs => _more?.feeAs;
 
   /// For a repayment into a loan: the period it pays, counted from 1, as
   /// the person said it (D144); null when not said.
-  final int? loanPeriod;
-
+  int? get loanPeriod => _more?.loanPeriod;
   bool get isRefund => refundOf != null;
 
   /// A reconciliation adjustment (D154, replacing D130's provisional
@@ -302,26 +330,35 @@ final class Entry {
   /// Whether the parts of a split are what is counted by category.
   bool get _splitCounts => parts.isNotEmpty && home == null;
 
-  /// This entry with the given fields changed.
+  /// This entry with the fields given changed, each other kept; for one
+  /// that may be null, [_keep] keeps it.
   Entry _with({
     String? id,
+    int? amount,
     String? account,
     String? category,
     String? merchant,
     List<String>? tags,
     List<(String, int)>? parts,
+    Object? home = _keep,
+    Object? received = _keep,
+    Object? group = _keep,
+    Object? recurring = _keep,
+    Object? mark = _keep,
+    bool? dayTrade,
+    String? feeAs,
   }) => Entry(
     id: id ?? this.id,
-    date: date,
+    date: _date,
     type: type,
-    amount: amount,
+    amount: amount ?? _amount,
     account: account ?? this.account,
     category: category ?? this.category,
     note: note,
     to: to,
     holding: holding,
     shares: shares,
-    recurring: recurring,
+    recurring: _kept(recurring, this.recurring),
     merchant: merchant ?? this.merchant,
     tags: tags ?? this.tags,
     parts: parts ?? this.parts,
@@ -331,13 +368,13 @@ final class Entry {
     installments: installments,
     average: average,
     split: split,
-    home: home,
-    received: received,
-    group: group,
-    dayTrade: dayTrade,
-    mark: mark,
+    home: _kept(home, this.home),
+    received: _kept(received, this.received),
+    group: _kept(group, this.group),
+    dayTrade: dayTrade ?? this.dayTrade,
+    mark: _kept(mark, this.mark),
     settles: settles,
-    feeAs: feeAs,
+    feeAs: feeAs ?? this.feeAs,
     loanPeriod: loanPeriod,
   );
 
@@ -345,35 +382,11 @@ final class Entry {
   /// null), under [id] and for [amount] when given: a part of the whole,
   /// whose worth at home ([home]) is then the same part of the whole's,
   /// rounded half away from zero (review 43 #6).
-  Entry inGroup(String? group, {String? id, int? amount}) => Entry(
-    id: id ?? this.id,
-    date: date,
-    type: type,
-    amount: amount ?? this.amount,
-    account: account,
-    category: category,
-    note: note,
-    to: to,
-    holding: holding,
-    shares: shares,
-    recurring: recurring,
-    merchant: merchant,
-    tags: tags,
-    parts: parts,
-    fee: fee,
-    tax: tax,
-    refundOf: refundOf,
-    installments: installments,
-    average: average,
-    split: split,
+  Entry inGroup(String? group, {String? id, int? amount}) => _with(
+    id: id,
+    amount: amount,
     home: amount == null ? home : _homeOf(amount),
-    received: received,
     group: group,
-    dayTrade: dayTrade,
-    mark: mark,
-    settles: settles,
-    feeAs: feeAs,
-    loanPeriod: loanPeriod,
   );
 
   /// [home] for [part] of [amount].
@@ -395,36 +408,8 @@ final class Entry {
     String? recurring,
     EntryMark? mark,
     bool dayTrade = false,
-  }) => Entry(
-    id: id,
-    date: date,
-    type: type,
-    amount: amount,
-    account: account,
-    category: category,
-    note: note,
-    to: to,
-    holding: holding,
-    shares: shares,
-    recurring: recurring,
-    merchant: merchant,
-    tags: tags,
-    parts: parts,
-    fee: fee,
-    tax: tax,
-    refundOf: refundOf,
-    installments: installments,
-    average: average,
-    split: split,
-    home: home,
-    received: received,
-    group: group,
-    dayTrade: dayTrade,
-    mark: mark,
-    settles: settles,
-    feeAs: feeAs,
-    loanPeriod: loanPeriod,
-  );
+  }) =>
+      _with(group: group, recurring: recurring, mark: mark, dayTrade: dayTrade);
 
   /// This refund with what it gives back of its spending as that
   /// spending now stands (D126): the [account] it went back to, its
@@ -435,104 +420,24 @@ final class Entry {
     required List<(String, int)> parts,
     required List<String> tags,
     required int? home,
-  }) => Entry(
-    id: id,
-    date: date,
-    type: type,
-    amount: amount,
+  }) => _with(
     account: account,
     category: category,
-    note: note,
-    to: to,
-    holding: holding,
-    shares: shares,
-    recurring: recurring,
-    merchant: merchant,
-    tags: tags,
     parts: parts,
-    fee: fee,
-    tax: tax,
-    refundOf: refundOf,
-    installments: installments,
-    average: average,
-    split: split,
+    tags: tags,
     home: home,
-    received: received,
-    group: group,
-    dayTrade: dayTrade,
-    mark: mark,
-    settles: settles,
-    feeAs: feeAs,
-    loanPeriod: loanPeriod,
   );
 
   /// This entry with its worth at [home] and what it delivers,
   /// [received], as given: null for either works it out anew.
-  Entry withWorth({required int? home, required int? received}) => Entry(
-    id: id,
-    date: date,
-    type: type,
-    amount: amount,
-    account: account,
-    category: category,
-    note: note,
-    to: to,
-    holding: holding,
-    shares: shares,
-    recurring: recurring,
-    merchant: merchant,
-    tags: tags,
-    parts: parts,
-    fee: fee,
-    tax: tax,
-    refundOf: refundOf,
-    installments: installments,
-    average: average,
-    split: split,
-    home: home,
-    received: received,
-    group: group,
-    dayTrade: dayTrade,
-    mark: mark,
-    settles: settles,
-    feeAs: feeAs,
-    loanPeriod: loanPeriod,
-  );
+  Entry withWorth({required int? home, required int? received}) =>
+      _with(home: home, received: received);
 
   /// This entry under another [id], as the store knows it after an edit.
   Entry withId(String id) => _with(id: id);
 
   /// This entry with its fee under [category].
-  Entry _feeAs(String category) => Entry(
-    id: id,
-    date: date,
-    type: type,
-    amount: amount,
-    account: account,
-    category: this.category,
-    note: note,
-    to: to,
-    holding: holding,
-    shares: shares,
-    recurring: recurring,
-    merchant: merchant,
-    tags: tags,
-    parts: parts,
-    fee: fee,
-    tax: tax,
-    refundOf: refundOf,
-    installments: installments,
-    average: average,
-    split: split,
-    home: home,
-    received: received,
-    group: group,
-    dayTrade: dayTrade,
-    mark: mark,
-    settles: settles,
-    feeAs: category,
-    loanPeriod: loanPeriod,
-  );
+  Entry _feeAs(String category) => _with(feeAs: category);
 
   /// This entry kept in [account] instead.
   Entry withAccount(String account) => _with(account: account);
@@ -576,4 +481,118 @@ final class Entry {
       type == EntryType.buy ||
       type == EntryType.sell ||
       type == EntryType.dividend;
+}
+
+/// What [Entry._with] is given for a field that may be null to keep it.
+const _keep = Object();
+
+/// [given], or [kept] when [given] is [_keep].
+T _kept<T>(Object? given, T kept) =>
+    identical(given, _keep) ? kept : given as T;
+
+/// The fields of an [Entry] most entries leave as they are, kept apart
+/// so a plain one carries one reference for them all (WP4-M1).
+final class _More {
+  const _More({
+    required this.holding,
+    required this.shares,
+    required this.recurring,
+    required this.parts,
+    required this.fee,
+    required this.tax,
+    required this.refundOf,
+    required this.installments,
+    required this.average,
+    required this.split,
+    required this.home,
+    required this.received,
+    required this.group,
+    required this.dayTrade,
+    required this.mark,
+    required this.settles,
+    required this.feeAs,
+    required this.loanPeriod,
+  });
+
+  /// These fields, or null when each is its default.
+  static _More? of({
+    required String? holding,
+    required int shares,
+    required String? recurring,
+    required List<(String, int)> parts,
+    required int fee,
+    required int tax,
+    required String? refundOf,
+    required int installments,
+    required bool average,
+    required bool split,
+    required int? home,
+    required int? received,
+    required String? group,
+    required bool dayTrade,
+    required EntryMark? mark,
+    required List<String> settles,
+    required String? feeAs,
+    required int? loanPeriod,
+  }) {
+    if (holding == null &&
+        shares == 0 &&
+        recurring == null &&
+        parts.isEmpty &&
+        fee == 0 &&
+        tax == 0 &&
+        refundOf == null &&
+        installments == 0 &&
+        !average &&
+        !split &&
+        home == null &&
+        received == null &&
+        group == null &&
+        !dayTrade &&
+        mark == null &&
+        settles.isEmpty &&
+        feeAs == null &&
+        loanPeriod == null) {
+      return null;
+    }
+    return _More(
+      holding: holding,
+      shares: shares,
+      recurring: recurring,
+      parts: parts,
+      fee: fee,
+      tax: tax,
+      refundOf: refundOf,
+      installments: installments,
+      average: average,
+      split: split,
+      home: home,
+      received: received,
+      group: group,
+      dayTrade: dayTrade,
+      mark: mark,
+      settles: settles,
+      feeAs: feeAs,
+      loanPeriod: loanPeriod,
+    );
+  }
+
+  final String? holding;
+  final int shares;
+  final String? recurring;
+  final List<(String, int)> parts;
+  final int fee;
+  final int tax;
+  final String? refundOf;
+  final int installments;
+  final bool average;
+  final bool split;
+  final int? home;
+  final int? received;
+  final String? group;
+  final bool dayTrade;
+  final EntryMark? mark;
+  final List<String> settles;
+  final String? feeAs;
+  final int? loanPeriod;
 }

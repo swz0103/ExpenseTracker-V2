@@ -46,6 +46,8 @@ void main() {
 
   test('a backup goes up marked with its key epoch', () async {
     final file = File('${directory.path}/記帳本-1.etbk')..writeAsStringSync('one');
+    // A day apart: both kept (COR-06).
+    http.step = const Duration(days: 1);
     await drive().upload(file, ledger: 'L1', epoch: 2);
     await drive().upload(file, ledger: 'L1');
     expect([for (final f in await drive().list()) f.epoch], [null, '2']);
@@ -218,9 +220,10 @@ void main() {
     await phone.backUpNow();
     final name = phone.nameAt(now);
     expect(name, '記帳本-ledger-20261124-1000.etbk');
-    // The old-key backup moved aside under an earlier minute's name, so
-    // the new one can take the same minute's name.
-    const oldName = '記帳本-ledger-20261124-0959.etbk';
+    // The old-key backup moved aside under the day before's name, so the
+    // new one can take the same minute's name, and the day keeps its own
+    // (COR-06: of one day, only the newest stays).
+    const oldName = '記帳本-ledger-20261123-0959.etbk';
     folder
       ..bytes[oldName] = folder.bytes.remove(name)!
       ..files[oldName] = folder.files.remove(name)!;

@@ -1,5 +1,6 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/messages/trash_messages.dart';
 import 'package:expense_tracker/src/features/entries/ui/trash_section.dart';
@@ -89,12 +90,11 @@ void main() {
     expect(restoreQuestion(const OriginalGone()), isNull);
   });
 
-  testWidgets('the days left count down and never go below zero', (
-    tester,
-  ) async {
-    final today = DateTime.utc(2026, 11, 19);
-    final ledger = Ledger(
+  Ledger counted(DateTime today, Map<String, Duration?> deletedAgo) {
+    final count = TrashClock.byDay(() => today);
+    return Ledger(
       today: today,
+      trashClock: count,
       accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
       categories: const [],
       entries: const [],
@@ -102,22 +102,48 @@ void main() {
       budgets: const [],
       recurring: const [],
       trash: [
-        Trashed(
-          Entry(
-            id: 'old',
-            date: DateTime.utc(2026, 9, 1),
-            type: EntryType.expense,
-            amount: 120,
-            account: 'bank',
-            category: '',
-            note: '早就刪了',
+        for (final MapEntry(key: id, value: ago) in deletedAgo.entries)
+          Trashed(
+            Entry(
+              id: id,
+              date: DateTime.utc(2026, 9, 1),
+              type: EntryType.expense,
+              amount: 120,
+              account: 'bank',
+              category: '',
+              note: id,
+            ),
+            today,
+            since: ago == null ? null : (clock: count.id, at: -ago),
           ),
-          today.subtract(const Duration(days: 40)),
-        ),
       ],
     );
-    await show(tester, ledger);
+  }
+
+  testWidgets('the days left count down and never go below zero', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      counted(DateTime.utc(2026, 11, 19), {'old': const Duration(days: 40)}),
+    );
     expect(find.textContaining('還剩 0 天'), findsOneWidget);
+  });
+
+  testWidgets('COR-03: the days left are the time counted since the '
+      'deletion, rounded up; one restored counts from the opening', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      counted(DateTime.utc(2026, 11, 19), {
+        'hours': const Duration(hours: 10),
+        'month': const Duration(days: 29, hours: 1),
+        'restored': null,
+      }),
+    );
+    expect(find.textContaining('還剩 30 天'), findsNWidgets(2));
+    expect(find.textContaining('還剩 1 天'), findsOneWidget);
   });
 
   testWidgets('a deleted US\$ entry reads as US\$, never as NT\$ cents '

@@ -37,6 +37,29 @@ void main() {
     expect(s.spentAgainst(const Budget('飲食', 1), 2026, 10), 107);
   });
 
+  test('a 預定 entry, dated after today, counts against no budget until '
+      'its day (D25, TST-03)', () {
+    final book = FakeBook(
+      entries: [
+        spend('a', 100, tags: ['旅行']),
+        spend('b', 40, category: '早餐'),
+        // Today is 10/4: these two are 預定.
+        spend('later', 1000, day: 20, tags: ['旅行']),
+        spend('soon', 500, day: 5, category: '早餐'),
+      ],
+    );
+    final s = book.service;
+    expect(s.spentAgainst(const Budget(allSpending, 1), 2026, 10), 140);
+    expect(s.spentAgainst(const Budget('#旅行', 1), 2026, 10), 100);
+    expect(s.spentOnTag('旅行', 2026, 10), 100);
+    expect(s.spentAgainst(const Budget('飲食', 1), 2026, 10), 140);
+    expect(s.spentAgainst(const Budget('早餐', 1), 2026, 10), 40);
+    // On 10/5 the one dated that day joins; the 20th's still waits.
+    book.day = DateTime.utc(2026, 10, 5);
+    expect(book.service.spentAgainst(const Budget('早餐', 1), 2026, 10), 540);
+    expect(book.service.spentOnTag('旅行', 2026, 10), 100);
+  });
+
   test('what was spent is read once while the book stays as it was '
       '(review 81 #7)', () {
     final book = FakeBook(entries: [spend('a', 100)]);
@@ -183,6 +206,59 @@ void main() {
       final s = FakeBook(today: DateTime.utc(2026, 10, 31)).service;
       expect(s.forecast(400, 2026, 10), 400);
     });
+
+    test('a refund of an earlier month dated after today is not taken off '
+        'yet (D25, TST-03)', () {
+      final book = FakeBook(
+        entries: [
+          spend('old', 500, month: 9),
+          spend('back', 100, day: 20, refundOf: 'old'),
+          spend('now', 400),
+        ],
+      );
+      final spent = book.expense(2026, 10);
+      expect(spent, 400);
+      // 400 at a pace of 31/4 = 3,100; the refund on 10/20 not yet.
+      expect(book.service.forecast(spent, 2026, 10), 3100);
+    });
+
+    test("a refund of a purchase on the month's first day is the month's "
+        'own: scaled with it (TST-03)', () {
+      final book = FakeBook(
+        entries: [
+          spend('first', 500, day: 1),
+          spend('back', 100, refundOf: 'first'),
+        ],
+      );
+      final spent = book.expense(2026, 10);
+      expect(spent, 400);
+      // All 400 the month's own: 400 * 31 / 4 = 3,100. Were the refund an
+      // earlier month's: 500 * 31 / 4 - 100 = 3,775.
+      expect(book.service.forecast(spent, 2026, 10), 3100);
+    });
+
+    test("on the month's last day refunds outweighing spending forecast "
+        'nothing, as the day before does (TST-03)', () {
+      FakeBook on(int day) => FakeBook(
+        today: DateTime.utc(2026, 10, day),
+        entries: [
+          spend('old', 5000, month: 9),
+          spend('back', 5000, refundOf: 'old'),
+          spend('now', 300),
+        ],
+      );
+      for (final day in [30, 31]) {
+        final book = on(day);
+        final spent = book.expense(2026, 10);
+        expect(spent, -4700, reason: 'day $day');
+        expect(book.service.forecast(spent, 2026, 10), 0, reason: 'day $day');
+        final pace = book.service.pace(spent, 3000, 2026, 10) as CurrentPace;
+        expect(pace.forecast, 0, reason: 'day $day');
+      }
+      // A month gone by: its spending, held at nothing the same way.
+      expect(on(31).service.forecast(-4700, 2026, 9), 0);
+      expect(on(31).service.forecast(4700, 2026, 9), 4700);
+    });
   });
 
   group('the pace 預算管理 shows', () {
@@ -196,6 +272,19 @@ void main() {
       expect((s.pace(2000, 3100, 2026, 10) as CurrentPace).overBudget, isTrue);
     });
 
+    test('day 7 is the first with a forecast (TST-03)', () {
+      FakeBook on(int day) => FakeBook(today: DateTime.utc(2026, 10, day));
+      expect(
+        (on(6).service.pace(600, 3100, 2026, 10) as CurrentPace).forecast,
+        isNull,
+      );
+      // 600 over 7 days: 600 * 31 / 7 = 2,657.1.
+      expect(
+        (on(7).service.pace(600, 3100, 2026, 10) as CurrentPace).forecast,
+        2657,
+      );
+    });
+
     test('before day 7 there is no forecast; overspent leaves 0 a day', () {
       final s = FakeBook().service;
       final pace = s.pace(4000, 3000, 2026, 10) as CurrentPace;
@@ -206,6 +295,216 @@ void main() {
     test('a month gone by: spent a day and saved', () {
       final pace = FakeBook().service.pace(3000, 4000, 2026, 9) as PastPace;
       expect((pace.days, pace.perDay, pace.saved), (30, 100, 1000));
+    });
+  });
+
+  group('touches is what spentAgainst counts (review 158, R158-5)', () {
+    // A transfer's fee is spending (Entry.spending), under the fee's
+    // category (spendingParts): the total, a tag and that category's
+    // budget all count it, and a save that puts one over says so.
+    final fee = Entry(
+      id: 't',
+      date: DateTime.utc(2026, 10, 3),
+      type: EntryType.transfer,
+      amount: 10000,
+      account: 'bank',
+      to: 'other',
+      fee: 300,
+      tags: const ['旅行'],
+    );
+    FakeBook book(List<Budget> budgets) =>
+        FakeBook(entries: [spend('a', 900), fee], budgets: budgets);
+
+    test('a transfer fee counts against the total, its tag and the fee '
+        "category's budget, and touches each", () {
+      final s = book(const []).service;
+      final budgets = [
+        const Budget(allSpending, 1),
+        const Budget('#旅行', 1),
+        Budget(feeCategory, 1),
+      ];
+      expect(
+        [for (final b in budgets) s.spentAgainst(b, 2026, 10)],
+        [1200, 300, 300],
+      );
+      expect([for (final b in budgets) s.touches(b, fee)], everyElement(true));
+      expect(s.touches(const Budget('飲食', 1), fee), isFalse);
+    });
+
+    test('a fee that puts the total over is over', () {
+      expect(
+        book(const [Budget(allSpending, 1000)]).service.overAfter(fee),
+        isTrue,
+      );
+      expect(book(const [Budget('#旅行', 100)]).service.overAfter(fee), isTrue);
+      expect(
+        book(const [Budget(allSpending, 5000)]).service.overAfter(fee),
+        isFalse,
+      );
+    });
+
+    test('a reconciliation spends nothing and touches nothing', () {
+      final adjust = Entry(
+        id: 'r',
+        date: today,
+        type: EntryType.expense,
+        amount: 500,
+        account: 'bank',
+        category: '飲食',
+        mark: EntryMark.reconciliation,
+      );
+      final b = FakeBook(
+        entries: [spend('a', 900), adjust],
+        budgets: const [Budget(allSpending, 1000), Budget('飲食', 100)],
+      );
+      expect(b.service.spentAgainst(const Budget('飲食', 1), 2026, 10), 900);
+      expect(b.service.touches(const Budget(allSpending, 1), adjust), isFalse);
+      expect(b.service.touches(const Budget('飲食', 1), adjust), isFalse);
+      expect(b.service.overAfter(adjust), isFalse);
+    });
+
+    test('a refund puts nothing over, whatever it leaves', () {
+      final refund = spend('r', 100, refundOf: 'a');
+      final b = FakeBook(
+        entries: [spend('a', 900), refund],
+        budgets: const [Budget('飲食', 500)],
+      );
+      expect(b.service.touches(const Budget('飲食', 1), refund), isTrue);
+      expect(b.service.overAfter(refund), isFalse);
+    });
+
+    test('for any entry and budget: touched exactly when what it adds to '
+        'the budget is not nothing', () {
+      // The agreement held over every kind of entry the book has: an
+      // entry touches a budget when the book without it counts another
+      // amount against the budget.
+      final entries = [
+        spend('a', 900, category: '早餐', tags: ['旅行']),
+        spend('b', 40, category: '交通'),
+        spend('c', 70, refundOf: 'a'),
+        fee,
+        Entry(
+          id: 'p',
+          date: today,
+          type: EntryType.income,
+          amount: 5000,
+          account: 'bank',
+          category: '薪資',
+        ),
+        Entry(
+          id: 'x',
+          date: today,
+          type: EntryType.expense,
+          amount: 600,
+          account: 'bank',
+          category: '飲食',
+          parts: const [('早餐', 200), ('交通', 400)],
+          tags: const ['家用'],
+        ),
+        Entry(
+          id: 'r',
+          date: today,
+          type: EntryType.expense,
+          amount: 30,
+          account: 'bank',
+          category: '交通',
+          mark: EntryMark.reconciliation,
+        ),
+        Entry(
+          id: 'm',
+          date: today,
+          type: EntryType.transfer,
+          amount: 2000,
+          account: 'bank',
+          to: 'loan',
+          fee: 120,
+          feeAs: '利息',
+        ),
+      ];
+      final budgets = [
+        const Budget(allSpending, 1),
+        const Budget('飲食', 1),
+        const Budget('早餐', 1),
+        const Budget('交通', 1),
+        const Budget('利息', 1),
+        Budget(feeCategory, 1),
+        const Budget('#旅行', 1),
+        const Budget('#家用', 1),
+      ];
+      final all = FakeBook(entries: entries).service;
+      for (final e in entries) {
+        final without = FakeBook(
+          entries: [
+            for (final o in entries)
+              if (o.id != e.id) o,
+          ],
+        ).service;
+        for (final b in budgets) {
+          final adds =
+              all.spentAgainst(b, 2026, 10) - without.spentAgainst(b, 2026, 10);
+          expect(
+            all.touches(b, e),
+            adds != 0,
+            reason: '${e.id} on ${b.category} adds $adds',
+          );
+        }
+      }
+    });
+  });
+
+  group('one reading of what a budget allows (review 158, R158-7)', () {
+    // September left 500 of 1000; October spent 1200 of 1000 + 500.
+    final book = FakeBook(
+      entries: [spend('s', 500, month: 9), spend('o', 1200)],
+      budgets: const [
+        Budget('飲食', 1000, carry: true),
+        Budget('交通', 0),
+        Budget(allSpending, 3000),
+      ],
+    );
+    final s = book.service;
+    const food = Budget('飲食', 1000, carry: true);
+
+    test('what was carried in is the allowance over the limit', () {
+      expect(s.allowance(food, 2026, 10), 1500);
+      expect(s.carriedIn(food, 2026, 10), 500);
+      expect(s.carriedIn(const Budget('飲食', 1000), 2026, 10), 0);
+      final later = Budget(
+        '飲食',
+        1000,
+        carry: true,
+        since: DateTime.utc(2026, 11),
+      );
+      expect(s.carriedIn(later, 2026, 10), 0);
+    });
+
+    test('the form reads the allowance as it will be saved', () {
+      expect(
+        s.allowanceAsSet(food, 2026, 10, limit: 1000, carry: true),
+        s.allowance(food, 2026, 10),
+      );
+      expect(s.allowanceAsSet(food, 2026, 10, limit: 2000, carry: true), 2500);
+      expect(s.allowanceAsSet(food, 2026, 10, limit: 1000, carry: false), 1000);
+      expect(s.allowanceAsSet(food, 2026, 10, limit: 0, carry: true), 0);
+    });
+
+    test('the lines are the budgets that allow something, in order', () {
+      final lines = s.lines(2026, 10);
+      expect([for (final l in lines) l.budget.category], ['飲食', allSpending]);
+      expect(
+        [for (final l in lines) (l.spent, l.allowance)],
+        [(1200, 1500), (1200, 3000)],
+      );
+      // Over what came over too: not full, as the page's square is not.
+      expect(lines.first.filled, closeTo(0.8, 1e-9));
+    });
+
+    test('a bar fills from nothing to all of it', () {
+      expect(barShare(0, 0), 0);
+      expect(barShare(500, 0), 0);
+      expect(barShare(-100, 1000), 0);
+      expect(barShare(250, 1000), 0.25);
+      expect(barShare(1500, 1000), 1);
     });
   });
 }

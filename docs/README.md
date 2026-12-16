@@ -10,15 +10,46 @@
 | 怎麼加功能、命名、寫測試、寫文件、發版 | [conventions.md](conventions.md) |
 | 本機開發、指令、工具、CI | [development.md](development.md) |
 | Android 端、權限、Google 設定、簽章 | [android.md](android.md) |
+| 資料存在哪、哪些功能連網送出什麼、怎麼刪（隱私權政策） | [privacy.md](privacy.md) |
 | 手機上值得留意的事（不是發版門檻） | [acceptance.md](acceptance.md) |
 | 現況數字、待辦、已知限制 | [roadmap.md](roadmap.md) |
+| 某個「D 編號」決定了什麼、為什麼 | [decisions.md](decisions.md) |
 | 每版改了什麼 | [CHANGELOG.md](CHANGELOG.md) |
 
-各模組自己的說明在它的 README：`apps/expense_tracker`、`packages/core`、`packages/domain`、`infrastructure/storage`、`infrastructure/vault`、`infrastructure/market`。`images/` 是根目錄 README 的截圖。
+## 每個套件的 README
+
+每個套件自己的說明（做什麼、對外入口、不做什麼）在它的 README。依賴方向與模組圖見 [architecture.md](architecture.md)。
+
+| 套件 | 是什麼 |
+| --- | --- |
+| [apps/expense_tracker](../apps/expense_tracker/README.md) | App 本身：組裝各模組、帳本、畫面、Android 端 |
+| [packages/core](../packages/core/README.md) | 金額、幣別、匯率、日期、時鐘等共用的值型別 |
+| [packages/domain](../packages/domain/README.md) | 記帳規則的純函式 |
+| [packages/kernel](../packages/kernel/README.md) | 分錄（posting）的核心與擴充點 |
+| [packages/ledger/entries](../packages/ledger/entries/README.md) | 一筆紀錄是什麼、能不能寫進帳本 |
+| [packages/ledger/accounts](../packages/ledger/accounts/README.md) | 帳戶、分類、信用卡出帳規則、貸款條件 |
+| [packages/ledger/postings](../packages/ledger/postings/README.md) | 每種紀錄記成哪些分錄 |
+| [packages/ledger/trade_costs](../packages/ledger/trade_costs/README.md) | 股票手續費、稅、交割 |
+| [packages/design](../packages/design/README.md) | 設計系統：顏色、字級、元件、共用用詞 |
+| [packages/shell](../packages/shell/README.md) | 畫面骨架：模組的擴充點與模組看得到的帳本 |
+| [modules/budgets](../modules/budgets/README.md) | 預算 |
+| [modules/cards](../modules/cards/README.md) | 信用卡頁 |
+| [modules/import_export](../modules/import_export/README.md) | 匯入匯出、電子發票 |
+| [modules/investments](../modules/investments/README.md) | 投資與股息 |
+| [modules/loans](../modules/loans/README.md) | 代墊與借貸 |
+| [modules/recurring](../modules/recurring/README.md) | 定期交易 |
+| [modules/reports](../modules/reports/README.md) | 財務報表 |
+| [infrastructure/storage](../infrastructure/storage/README.md) | 加密的 SQLite 帳本檔 |
+| [infrastructure/vault](../infrastructure/vault/README.md) | 金鑰與加密備份 |
+| [infrastructure/market](../infrastructure/market/README.md) | 收盤價與匯率的來源 |
+| [tooling/rules](../tooling/rules/README.md) | 架構規則檢查器與基線 |
+| [tooling/mutation](../tooling/mutation/README.md) | 夜間變異測試 |
+
+`images/` 是根目錄 README 的截圖。
 
 ## 決策紀錄（ADR）
 
-ADR 寫決定與理由。每次大審查都重新檢討一次：過時的部分改寫（狀態行寫日期與改了什麼），整篇被取代、或只是某次改版紀錄的刪掉（細節留在 CHANGELOG 與 git 歷史）。`docs_test` 檢查每份都在這張表上。
+ADR 寫大的決定與理由；較小的決定逐條列在 [decisions.md](decisions.md)（D1–D172）。每次大審查都重新檢討一次：過時的部分改寫（狀態行寫日期與改了什麼），整篇被取代、或只是某次改版紀錄的刪掉（細節留在 CHANGELOG 與 git 歷史）。`tooling/docs/check_docs.py` 與 `tooling/architecture_checks/test/docs_test.dart` 檢查每份都在這張表上、狀態行都在，文件之間的連結都找得到檔。
 
 | ADR | 決定 | 現況 |
 | --- | --- | --- |
@@ -31,3 +62,4 @@ ADR 寫決定與理由。每次大審查都重新檢討一次：過時的部分�
 | [0011](adr/0011-version-numbers.md) | 版號只在發布時升，三碼各在什麼時候變 | 有效（2026-11-21 改寫：PR 可不升版） |
 | [0012](adr/0012-ledger-stays-in-the-app.md) | 帳本暫不移出成純 Dart 套件 | 有效 |
 | [0013](adr/0013-models-take-what-they-use.md) | 頁面拿帳本，模型只拿用到的部分 | 完成（2026-11-21：只量功能層） |
+| [0014](adr/0014-journal-beside-records.md) | 分錄是紀錄算出的索引；畫面改讀它的條件與期限 | 採用（2026-12-10，期限 0.25.0 或 2027-03-31，[D169](decisions.md#d169)） |

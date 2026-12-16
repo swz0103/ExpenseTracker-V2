@@ -445,24 +445,6 @@ final class TrackedMarketDataReader implements MarketDataReader {
   }
 
   @override
-  int? toHome(int minor, String currency) {
-    _cache.noteReads(_topics);
-    return _inner.toHome(minor, currency);
-  }
-
-  @override
-  int? valueAtHome(int balance, String currency) {
-    _cache.noteReads(_topics);
-    return _inner.valueAtHome(balance, currency);
-  }
-
-  @override
-  int? convert(int amount, String from, String to) {
-    _cache.noteReads(_topics);
-    return _inner.convert(amount, from, to);
-  }
-
-  @override
   MarketHistory get history {
     _cache.noteReads(_topics);
     return _inner.history;

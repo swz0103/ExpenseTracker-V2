@@ -2,6 +2,8 @@
 /// place (rule B9 for a module).
 library;
 
+import 'package:design/words/words.dart' show Words;
+
 /// What 投資與股息 and a holding's page say.
 abstract final class InvestWords {
   /// The page, and its button on 更多.
@@ -70,6 +72,9 @@ abstract final class InvestWords {
   /// A holding's gain, and what it is worth now.
   static const lost = '賠了';
   static const made = '賺了';
+
+  /// The same block while amounts are hidden, saying neither.
+  static const gainOrLoss = '損益';
   static String yearlyAfter(String rate) => ' · 年化 $rate';
   static const worthNow = '現在值';
   static String sharesAndCost(String shares, String cost) =>
@@ -119,7 +124,7 @@ abstract final class ChartWords {
   static const month = '1月';
   static const quarter = '3月';
   static const year = '1年';
-  static const all = '全部';
+  static const all = Words.all;
 
   /// What a screen reader calls the chart.
   static const title = '走勢圖';

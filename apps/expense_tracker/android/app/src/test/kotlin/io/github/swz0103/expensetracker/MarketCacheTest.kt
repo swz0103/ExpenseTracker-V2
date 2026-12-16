@@ -1,11 +1,12 @@
 package io.github.swz0103.expensetracker
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.StringReader
+import java.io.ByteArrayInputStream
 
 class MarketCacheTest {
     private val hour = 3_600_000L
@@ -77,10 +78,32 @@ class MarketCacheTest {
 
     @Test
     fun aBodyPastTheCapIsNotHeldWhole() {
-        assertEquals("abcde", MarketCache.readCapped(StringReader("abcde"), limit = 5))
-        assertNull(MarketCache.readCapped(StringReader("abcdef"), limit = 5))
-        // The real cap: 8 MiB of characters, 8 * 1024 * 1024.
+        assertArrayEquals("abcde".toByteArray(), MarketCache.readCapped(ByteArrayInputStream("abcde".toByteArray()), limit = 5))
+        assertNull(MarketCache.readCapped(ByteArrayInputStream("abcdef".toByteArray()), limit = 5))
+        // The real cap: 8 MiB, 8 * 1024 * 1024 bytes, as marketResponseLimit.
         assertEquals(8_388_608, MarketCache.LIMIT)
+    }
+
+    @Test
+    fun theCapCountsBytesAsTheAppDoes() {
+        // Review 155 R155-8: 3 Mi characters of Chinese names are 9 MiB of
+        // UTF-8, past the app's cap of 8 MiB in bytes; counted in
+        // characters (3 Mi), the job took them.
+        val names = "台積電".repeat(1024 * 1024).toByteArray(Charsets.UTF_8)
+        assertEquals(9 * 1024 * 1024, names.size)
+        assertNull(MarketCache.readCapped(ByteArrayInputStream(names)))
+        // At the cap exactly, as the app takes it, kept byte for byte.
+        val atCap = names.copyOf(MarketCache.LIMIT)
+        assertArrayEquals(atCap, MarketCache.readCapped(ByteArrayInputStream(atCap)))
+        assertNull(MarketCache.readCapped(ByteArrayInputStream(names.copyOf(MarketCache.LIMIT + 1))))
+    }
+
+    @Test
+    fun theJobWaitsNoLessThanTheApp() {
+        // IoMarketTransport waits 10 s for each phase; kotlin_mirrors_test
+        // reads both.
+        assertTrue(MarketCache.CONNECT_WAIT_MS >= 10_000)
+        assertTrue(MarketCache.READ_WAIT_MS >= 10_000)
     }
 
     @Test

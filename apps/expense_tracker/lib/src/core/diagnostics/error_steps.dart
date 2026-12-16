@@ -104,6 +104,11 @@ abstract final class ErrorSteps {
   /// figures, never an amount. Nothing the person sees reads it yet.
   static const journalParity = '分錄比對';
 
+  /// The trash's count of time (TrashClock, COR-03) could not be kept
+  /// beside the book: it goes on from the count kept before, letting go
+  /// of less; or the phone's uptime could not be read.
+  static const trashExpiry = '最近刪除的保留日';
+
   /// The app's own folder could not be found as it started: nothing can
   /// open, the failure page says so.
   static const startFolder = '啟動：帳本資料夾';
@@ -247,6 +252,14 @@ abstract final class ErrorSteps {
 
   /// A reset of the keys that never finished was undone.
   static const keyReset = '重設金鑰';
+
+  /// A step after the keys were reset (the sealed key's name, the mark
+  /// that the code was given) failed; the reset stands.
+  static const keyResetAfter = '重設金鑰之後';
+
+  /// A recovery code not yet seen could not be read again after an
+  /// unlock, or was let go as of other keys.
+  static const recoveryUnseen = '尚未顯示的救援碼';
 
   /// The keyring could not be read to say what the lock screen offers.
   static const keyringRead = '讀取金鑰';

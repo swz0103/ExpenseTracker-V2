@@ -58,7 +58,16 @@ final class _StubBackupManager implements BackupManager {
   DateTime? get exportedAt => null;
 
   @override
+  Future<({int count, int bytes})?> ownBackups() async => null;
+
+  @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
+
+  @override
   bool get hasPassword => password.isNotEmpty;
+
+  @override
+  final keysChanged = KeysChanged();
 
   @override
   String get passwordRule => passwordRuleWords;
@@ -96,6 +105,12 @@ final class _StubBackupManager implements BackupManager {
     codes++;
     return 'ABCD-EFGH-IJKL';
   }
+
+  /// How many times a new code was put away (存好了).
+  var seen = 0;
+
+  @override
+  Future<void> recoverySeen(String code) async => seen++;
 
   @override
   bool get recoveryGiven => true;
@@ -177,7 +192,7 @@ void main() {
           body: ListView(
             children: [
               SecuritySection(
-                backupManager: backupManager,
+                keys: backupManager,
                 privacy: privacy,
                 preferences: preferences,
               ),
@@ -214,7 +229,7 @@ void main() {
       'was typed kept (F97)', (tester) async {
     final backupManager = _StubBackupManager();
     await show(tester, backupManager);
-    expect(find.text('還沒設定 · 點了設定'), findsOneWidget);
+    expect(find.text('還沒設定，點一下設定'), findsOneWidget);
     expect(find.text('現在鎖上'), findsNothing);
     await tester.tap(find.byKey(Keys.password));
     await tester.pumpAndSettle();
@@ -270,10 +285,13 @@ void main() {
     expect(backupManager.password, 'apple pie 1');
     expect(find.text('新的救援碼'), findsOneWidget);
     expect(find.text('密碼設好了。忘記密碼時，只有它能打開帳本'), findsOneWidget);
+    // Kept sealed until put away (review 141 MED-1).
+    expect(backupManager.seen, 0);
     await go(tester, ['存好了']);
+    expect(backupManager.seen, 1);
     expect(find.text('新的救援碼'), findsNothing);
     expect(find.text('已設定密碼'), findsOneWidget);
-    expect(find.text('已設定 · 點了變更'), findsOneWidget);
+    expect(find.text('已設定，點一下變更'), findsOneWidget);
     expect(find.text('現在鎖上'), findsOneWidget);
   });
 
@@ -324,6 +342,10 @@ void main() {
     expect(backupManager.codes, 1);
     expect(find.text('新的救援碼'), findsOneWidget);
     expect(find.text('忘記密碼時，只有它能打開帳本'), findsOneWidget);
+    // Kept sealed until put away (review 141 MED-1).
+    expect(backupManager.seen, 0);
+    await go(tester, ['存好了']);
+    expect(backupManager.seen, 1);
   });
 
   testWidgets('a new code that cannot be made says so', (tester) async {

@@ -12,6 +12,7 @@ import '../../../core/messages/flow_messages.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/widgets/pickers.dart';
+import 'entries_filter_amount.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -22,7 +23,7 @@ import 'package:core/time/utc_days.dart';
 
 /// Kinds the record list can be narrowed to.
 enum KindFilter {
-  all('全部'),
+  all(Words.all),
   expense(Words.expense),
   income(Words.income),
   transfer(Words.transfer),
@@ -184,7 +185,7 @@ enum _Span {
   month('依月份', null),
   week('近 7 天', 7),
   thirty('近 30 天', 30),
-  custom('自訂', null);
+  custom(Words.custom, null);
 
   const _Span(this.label, this.days);
 
@@ -347,14 +348,14 @@ class _FilterSheetState extends State<_FilterSheet> {
           Row(
             children: [
               Expanded(
-                child: _AmountField(_least, '最少', error: _problem(_least)),
+                child: FilterAmountField(_least, '最少', error: _problem(_least)),
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: Space.s2),
                 child: ExcludeSemantics(child: Text('–', style: mutedText)),
               ),
               Expanded(
-                child: _AmountField(_most, '最多', error: _problem(_most)),
+                child: FilterAmountField(_most, '最多', error: _problem(_most)),
               ),
             ],
           ),
@@ -369,18 +370,30 @@ class _FilterSheetState extends State<_FilterSheet> {
     );
   }
 
-  /// 全部, 支出, 收入 and the other kinds side by side, the chosen one marked.
-  Widget _kinds() => Row(
-    children: [
-      for (final (i, kind) in KindFilter.values.indexed) ...[
-        if (i > 0) const SizedBox(width: Space.s2),
-        Expanded(
-          child: _KindTile(
-            kind: kind,
-            selected: kind == _kind,
-            onTap: () => setState(() => _kind = kind),
-          ),
+  /// 全部, 支出, 收入 and the other kinds side by side, the chosen one
+  /// marked; with large text three to a row, so each name is whole.
+  Widget _kinds() {
+    final tiles = [
+      for (final kind in KindFilter.values)
+        _KindTile(
+          kind: kind,
+          selected: kind == _kind,
+          onTap: () => setState(() => _kind = kind),
         ),
+    ];
+    if (largeText(context)) {
+      return Column(
+        children: CardGrid.rowsOf(tiles, columns: 3, gap: Space.s2),
+      );
+    }
+    return _kindsInRow(tiles);
+  }
+
+  Widget _kindsInRow(List<Widget> tiles) => Row(
+    children: [
+      for (final (i, tile) in tiles.indexed) ...[
+        if (i > 0) const SizedBox(width: Space.s2),
+        Expanded(child: tile),
       ],
     ],
   );
@@ -396,7 +409,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         glyph: Glyph.wallet,
         color: Palette.teal,
         label: Words.account,
-        value: account == null ? '全部' : ledger.account(account).name,
+        value: account == null ? Words.all : ledger.account(account).name,
         onTap: _pickAccount,
         onClear: account == null ? null : () => setState(() => _account = null),
       ),
@@ -405,7 +418,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         glyph: Glyph.categories,
         color: Palette.orange,
         label: Words.category,
-        value: category ?? '全部',
+        value: category ?? Words.all,
         onTap: _pickCategory,
         onClear: category == null
             ? null
@@ -531,11 +544,9 @@ class _ChoiceRow extends StatelessWidget {
               Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(width: Space.s3),
               Expanded(
-                child: Text(
+                child: WholeText(
                   value,
                   textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: clear == null ? AppColors.ink : AppColors.accent,
@@ -567,34 +578,4 @@ class _ChoiceRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A bound for the amount filter, digits only, with what is wrong with it.
-class _AmountField extends StatelessWidget {
-  const _AmountField(this.controller, this.hint, {this.error});
-
-  final TextEditingController controller;
-  final String hint;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    keyboardType: TextInputType.number,
-    decoration: InputDecoration(
-      hintText: hint,
-      errorText: error,
-      isDense: true,
-      filled: true,
-      fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: Space.s4,
-        vertical: Space.s4,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.large),
-        borderSide: BorderSide.none,
-      ),
-    ),
-  );
 }

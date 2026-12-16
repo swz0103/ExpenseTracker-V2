@@ -15,6 +15,15 @@ final class AndroidUpdatePort implements UpdatePort {
 
   HttpClient _client() => BoundedHttps.client(userAgent: 'ExpenseTracker');
 
+  /// How long GitHub's answer is waited for, for either file.
+  static const answerWait = Duration(seconds: 30);
+
+  /// How long `update.json`, a few hundred bytes, may stop arriving.
+  static const infoStall = Duration(seconds: 30);
+
+  /// How long the download may stop arriving before it is given up on.
+  static const downloadStall = Duration(minutes: 1);
+
   /// Where GitHub may send the update's two files on: its own hosts,
   /// over `https` ([BoundedHttps.open] refuses any other redirect).
   static bool _github(Uri to) =>
@@ -31,7 +40,7 @@ final class AndroidUpdatePort implements UpdatePort {
         'GET',
         url,
         allowed: _github,
-        wait: const Duration(seconds: 30),
+        wait: answerWait,
       );
       // The status first: a failure's body is not read at all.
       if (response.statusCode != 200) {
@@ -41,7 +50,7 @@ final class AndroidUpdatePort implements UpdatePort {
         response,
         maxUpdateInfoBytes,
         uri: url,
-        stall: const Duration(seconds: 30),
+        stall: infoStall,
       );
     } finally {
       client.close(force: true);
@@ -67,18 +76,18 @@ final class AndroidUpdatePort implements UpdatePort {
         'GET',
         url,
         allowed: _github,
-        wait: const Duration(seconds: 30),
+        wait: answerWait,
       );
       if (response.statusCode != 200) {
         throw HttpRefused(response.statusCode);
       }
-      // A download that stops arriving for a minute is given up on.
+      // A download that stops arriving for a while is given up on.
       await BoundedHttps.save(
         response,
         part,
         maxApkBytes,
         uri: url,
-        stall: const Duration(minutes: 1),
+        stall: downloadStall,
         progress: progress,
       );
       await part.rename(into.path);
@@ -97,6 +106,7 @@ final class AndroidUpdatePort implements UpdatePort {
     });
     return UpdateInstall.values.firstWhere(
       (o) => o.name == outcome,
+      // Exception to error data: the installer's answer, a word of its own.
       orElse: () => throw StateError('Unknown install outcome: $outcome'),
     );
   }

@@ -69,25 +69,45 @@ Future<double?> showPriceCalculator(
 }
 
 /// An amount to change with the calculator: all of it opens it, the
-/// figure in [child] and the calculator mark beside it, which only says
-/// so. At least 48 dp high, read out as [label].
+/// figure and the calculator mark beside it, which only says so. At
+/// least 48 dp high. It takes the amount, [minor] units of [currency],
+/// not a widget, and shows it as an [AmountFigure] of its unit and
+/// figures: fitted to the width left beside the mark, shrunk down to a
+/// point, then laid out otherwise, so a nine-digit figure never overflows
+/// it (review 132, review 140). It is read out as [label] and the amount
+/// in words ([spokenAmount]): 金額 美元 15.00, never its minor units
+/// (review 146 MED-3).
 class AmountTap extends StatelessWidget {
   const AmountTap({
     super.key,
     required this.label,
     required this.onTap,
-    required this.child,
+    required this.minor,
+    required this.currency,
+    this.color,
   });
 
+  /// What the amount is, said before it: 金額, 每月上限.
   final String label;
   final VoidCallback? onTap;
-  final Widget child;
+
+  /// The amount, in minor units of [currency]: 1500 for USD 15.00.
+  final int minor;
+
+  /// The amount's currency, such as TWD or USD.
+  final String currency;
+
+  /// The figure's colour; the words' when null.
+  final Color? color;
+
+  /// What a screen reader says: [label], then the amount in words.
+  String get spoken => '$label ${spokenAmount(minor, currency: currency)}';
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: onTap != null,
-      label: label,
+      label: spoken,
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
@@ -101,9 +121,10 @@ class AmountTap extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: child),
+                  child: AmountFigure(
+                    unit: currencyLabel(currency),
+                    figure: figuresIn(minor, currency),
+                    color: color,
                   ),
                 ),
                 if (onTap != null)
@@ -258,7 +279,16 @@ class _CalculatorState extends State<_Calculator> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(working ? _keys.expression : widget.unit, style: mutedBody),
+          // A currency by the name 記一筆 shows (NT\$, USD), never TWD
+          // (UX-07); a unit that is no currency (股, 元／股) as it is.
+          Text(
+            working
+                ? _keys.expression
+                : Currency.supported.contains(widget.unit)
+                ? currencyLabel(widget.unit)
+                : widget.unit,
+            style: mutedBody,
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

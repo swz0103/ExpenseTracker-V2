@@ -11,7 +11,7 @@ import '../core/messages/settings_messages.dart';
 import '../core/messages/update_messages.dart';
 
 import 'package:shell/points.dart' show PageContext, ShellPoints;
-import 'package:shell/setting_topic.dart';
+import 'package:design/setting_topic.dart';
 
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -40,10 +40,11 @@ import 'package:design/spacing.dart';
 import '../core/time/app_clock.dart';
 import '../core/platform/preferences.dart';
 import '../features/backup/model/backup_settings.dart';
+import '../features/overview/forms/overview_cards.dart';
 import '../features/overview/model/overview_settings.dart';
 import '../features/reminders/model/reminder_settings.dart';
 
-/// 設定與資料: a search box for any setting by name, the main card saying
+/// 設定: a search box for any setting by name, the main card saying
 /// when the ledger was last backed up and which ways are on (gold after
 /// three days without one), then six cards two to a row, each saying how
 /// its page stands. With [part], one of
@@ -191,7 +192,7 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// One way of backing up, ticked when [on], marked with ! when not.
+  /// One way of backing up, ticked when [on], said to be not set when not.
   Widget _way(String name, bool on) => Container(
     padding: const EdgeInsets.symmetric(
       horizontal: Space.s2,
@@ -202,7 +203,7 @@ class SettingsPage extends StatelessWidget {
       borderRadius: BorderRadius.circular(Radii.small),
     ),
     child: Text(
-      '${on ? '✓' : '!'} $name',
+      on ? BackupWords.wayOn(name) : BackupWords.wayOff(name),
       style: TextStyle(
         fontSize: TextSize.small,
         fontWeight: FontWeight.w700,
@@ -317,7 +318,7 @@ class SettingsPage extends StatelessWidget {
       ],
       SettingsDestination.security => [
         SecuritySection(
-          backupManager: backupManager,
+          keys: backupManager,
           privacy: services.privacy,
           preferences: preferences?.lock,
         ),
@@ -326,7 +327,7 @@ class SettingsPage extends StatelessWidget {
         if (preferences != null)
           AppearanceSection(
             preferences: preferences.app,
-            overview: preferences.overview,
+            overviewCards: overviewCards(preferences.overview),
             book: ledger.settings,
             setBroker: ledger.settingsCommands.setBroker,
             bookChanges: ledger.watch(const {}),

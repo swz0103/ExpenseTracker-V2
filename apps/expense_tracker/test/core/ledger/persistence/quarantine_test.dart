@@ -458,20 +458,39 @@ void main() {
     });
   });
 
-  test('notes of deletions are let go once the trash would be', () async {
+  test('notes of deletions are let go once the trash would be: by its '
+      'count of time, never the phone\'s clock (review 139 LOW-2)', () async {
     await load();
-    // 2026-10-04 less 30 days is 2026-09-04: one note before, one after.
-    final before = DateTime.utc(2026, 9, 3).millisecondsSinceEpoch;
-    final after = DateTime.utc(2026, 9, 5).millisecondsSinceEpoch;
+    final count = store!.meta('trashClock')!;
+    const day = Duration.millisecondsPerDay;
+    // The clock a year on means nothing to them.
+    final at = DateTime.utc(2027, 10, 4).millisecondsSinceEpoch;
     store!.write((w) {
-      w.put('gone', 'entry/old', jsonEncode({'at': before}));
-      w.put('gone', 'entry/new', jsonEncode({'at': after}));
+      w.put(
+        'gone',
+        'entry/old',
+        jsonEncode({'at': at, 'clock': count, 'counted': 0}),
+      );
+      w.put(
+        'gone',
+        'entry/new',
+        jsonEncode({'at': 0, 'clock': count, 'counted': 20 * day}),
+      );
+      // Of no count (a version before the count wrote it): stamped with
+      // the count as the book opens, kept 30 days from then (review 142
+      // LOW-2).
+      w.put('gone', 'entry/before', jsonEncode({'at': at}));
       w.put('gone', 'entry/odd', 'not a note');
     });
     final revision = store!.revision;
+    now = now.add(const Duration(days: 29));
+    await load();
+    expect(store!.rows(shelf: 'gone'), hasLength(4));
+    now = now.add(const Duration(days: 6));
     await load();
     expect(store!.rows(shelf: 'gone').map((r) => r.id), [
       'entry/new',
+      'entry/before',
       'entry/odd',
     ]);
     // Letting the notes go is not a change of the book.

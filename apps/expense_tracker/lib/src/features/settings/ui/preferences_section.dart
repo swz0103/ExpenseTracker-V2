@@ -4,8 +4,6 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../overview/forms/overview_editor.dart';
-import '../../overview/forms/widget_face.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/platform/preferences.dart';
@@ -22,7 +20,7 @@ class AppearanceSection extends StatelessWidget {
   const AppearanceSection({
     super.key,
     required this.preferences,
-    required this.overview,
+    required this.overviewCards,
     required this.book,
     required this.setBroker,
     required this.bookChanges,
@@ -30,8 +28,9 @@ class AppearanceSection extends StatelessWidget {
 
   final Preferences preferences;
 
-  /// 總覽's blocks and what the home-screen widget shows, kept by 總覽.
-  final OverviewSettings overview;
+  /// 總覽's cards: what the home-screen widget shows and the blocks,
+  /// drawn by 總覽 and handed in by `app/` (rule A2, review 138 R138-4).
+  final List<Widget> overviewCards;
 
   /// The book's settings, which keep the broker's terms (D146); [setBroker]
   /// keeps new ones, and [bookChanges] tells when they changed.
@@ -106,24 +105,6 @@ class AppearanceSection extends StatelessWidget {
           selected: preferences.vibration.index,
           selectedColor: SettingsColors.haptics,
           onChanged: (i) => preferences.update(vibration: Vibration.values[i]),
-        ),
-      ),
-    );
-  }
-
-  /// What the home-screen widget 本月概況 shows, each choice as it looks.
-  void _pickWidget(BuildContext context) {
-    showCenterPanel(
-      context,
-      glyph: Glyph.overview,
-      color: SettingsColors.widget,
-      title: AppearanceWords.homeWidget,
-      detail: AppearanceWords.homeWidgetDetail,
-      body: (context) => ListenableBuilder(
-        listenable: overview.watch(const {OverviewTopic.homeWidget}),
-        builder: (context, _) => _WidgetChoices(
-          current: overview.widgetFigures,
-          onPick: (f) => overview.update(widgetFigures: f),
         ),
       ),
     );
@@ -229,22 +210,7 @@ class AppearanceSection extends StatelessWidget {
         ),
         onTap: () => _pickVibration(context),
       ),
-      SettingCard(
-        topic: AppearanceTopics.homeWidget,
-        glyph: Glyph.overview,
-        color: SettingsColors.widget,
-        title: AppearanceWords.homeWidget,
-        detail: overview.widgetFigures.label,
-        onTap: () => _pickWidget(context),
-      ),
-      SettingCard(
-        topic: AppearanceTopics.blocks,
-        glyph: Glyph.list,
-        color: SettingsColors.sections,
-        title: AppearanceWords.blocks,
-        detail: AppearanceWords.blocksDetail,
-        onTap: () => editOverview(context, overview),
-      ),
+      ...overviewCards,
       SettingCard(
         topic: AppearanceTopics.discount,
         glyph: Glyph.percent,
@@ -402,122 +368,4 @@ class _LookChoice extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// The three choices for 本月概況, each drawn one row high with made-up
-/// figures, the chosen one framed and ticked.
-class _WidgetChoices extends StatelessWidget {
-  const _WidgetChoices({required this.current, required this.onPick});
-
-  final WidgetFigures current;
-  final ValueChanged<WidgetFigures> onPick;
-
-  static const _samples = <WidgetFigures, Map<String, Object?>?>{
-    WidgetFigures.amounts: {
-      'shortLabel': AppearanceWords.sampleLeft,
-      'shortFigure': '7,660',
-      'progress': 62,
-      'pace': 77,
-    },
-    WidgetFigures.percent: {
-      'shortLabel': AppearanceWords.sampleBudget,
-      'shortFigure': AppearanceWords.sampleUsed,
-      'progress': 62,
-      'pace': 77,
-    },
-    WidgetFigures.off: null,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final f in _samples.keys) ...[
-          _WidgetChoice(
-            label: f.label,
-            chosen: f == current,
-            onTap: () => onPick(f),
-            child: WidgetRow(snapshot: _samples[f]),
-          ),
-          const SizedBox(height: Space.s2),
-        ],
-      ],
-    );
-  }
-}
-
-class _WidgetChoice extends StatelessWidget {
-  const _WidgetChoice({
-    required this.label,
-    required this.chosen,
-    required this.onTap,
-    required this.child,
-  });
-
-  final String label;
-  final bool chosen;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    const color = SettingsColors.widget;
-    return ReadAsButton(
-      selected: chosen,
-      label: label,
-      onTap: onTap,
-      child: Material(
-        color: tintOf(color, chosen ? 0.2 : 0.1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.large),
-          side: BorderSide(
-            color: chosen ? color : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s4,
-              Space.s2,
-              Space.s2,
-              Space.s3,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          fontSize: TextSize.body,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: Space.s2),
-                      IgnorePointer(child: child),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Space.s2),
-                IgnorePointer(
-                  child: TickSwitch(
-                    value: chosen,
-                    color: color,
-                    label: label,
-                    onChanged: null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

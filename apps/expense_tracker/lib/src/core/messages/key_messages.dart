@@ -20,8 +20,8 @@ abstract final class KeyWords {
   /// 安全's cards: the password (none yet, or set), the recovery code,
   /// and locking now.
   static const password = '密碼';
-  static const passwordNotSet = '還沒設定 · 點了設定';
-  static const passwordSetTap = '已設定 · 點了變更';
+  static const passwordNotSet = '還沒設定，點一下設定';
+  static const passwordSetTap = '已設定，點一下變更';
   static const recoveryAbout = '忘記密碼、換手機用';
   static const lockNow = '現在鎖上';
   static const lockNowAbout = '回到解鎖畫面';
@@ -67,6 +67,18 @@ abstract final class KeyWords {
       '但已經存在的舊備份（雲端硬碟、資料夾、Google 系統備份、匯出的檔案）仍可用當時的密碼或救援碼打開。'
       '完成後會列出這支手機與雲端硬碟上的舊備份，確認後可刪除；其他地方的請自行刪除。生物辨識解鎖與備份密碼需要重新設定。';
   static const resetDone = '金鑰已重設。舊的救援碼不再適用，請抄下新的';
+
+  /// Under the lock cover while a lock waits for a reset of the keys:
+  /// the ledger stays open until the reset is done (review 141 LOW-4).
+  static const resettingKeys = '正在重設金鑰，完成後才會鎖上';
+
+  /// A reset of the keys failed while the ledger locked during it: told
+  /// at the next unlock, the screen that asked being gone.
+  static const resetUndone =
+      '金鑰沒有重設：重設途中帳本上鎖，沒有完成。舊的密碼與救援碼照樣可用；需要時請到「安全」再重設一次。';
+
+  /// Why a ledger without a password shows its recovery code.
+  static const codeForNewPhone = '從備份還原或換手機時要輸入它';
 
   /// After a reset (D15): the backups still sealed with the old keys.
   static const oldBackupsTitle = '刪除舊金鑰的備份？';

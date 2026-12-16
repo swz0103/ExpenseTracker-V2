@@ -10,6 +10,9 @@ class LineCoverage {
 
   /// A package with no instrumented line counts as fully covered.
   double get percent => total == 0 ? 100 : hit * 100 / total;
+
+  /// With [lines] more that no test ran: those of the files no test loaded.
+  LineCoverage withUnloaded(int lines) => LineCoverage(hit, total + lines);
 }
 
 /// Counts the `DA:<line>,<hits>` records of [lcov]; a line listed twice (the

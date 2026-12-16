@@ -35,6 +35,13 @@ final class FreshPostingStore implements PostingStore {
   @override
   void keepMark(JournalMark mark) => _mark = mark;
 
+  /// Never compared: a book posted afresh is compared once it is kept.
+  @override
+  JournalCheck? get checked => null;
+
+  @override
+  void keepChecked(JournalCheck check) {}
+
   @override
   T transaction<T>(T Function() body) {
     if (_begun != null) throw StateError('nested transaction');
@@ -73,6 +80,7 @@ final class FreshPostingStore implements PostingStore {
   @override
   void put(IntentRow row, List<Posting> postings) {
     if (_byId.containsKey(row.id)) {
+      // Exception to error data: an intent's id, made by the app.
       throw StateError('posted afresh twice: ${row.id.value}');
     }
     _byId[row.id] = _intents.length;
@@ -112,17 +120,21 @@ final class FreshPostingStore implements PostingStore {
   }
 
   @override
-  List<Posting> postingsOf(AccountId account, {Position? before}) {
+  List<Posting> postingsOf(AccountId account, {Position? before, Day? from}) {
     final all = _byAccount[account] ?? const <Posting>[];
-    if (before == null) return List.of(all);
+    if (before == null && from == null) return List.of(all);
     return [
       for (final p in all)
-        if (comparePositions((date: p.date, seq: p.seq), before) < 0) p,
+        if ((before == null ||
+                comparePositions((date: p.date, seq: p.seq), before) < 0) &&
+            (from == null || p.date >= from))
+          p,
     ];
   }
 
   @override
-  List<(Day, int)> daySums(AccountId account) => sumByDay(postingsOf(account));
+  List<(Day, int)> daySums(AccountId account, {Day? from, Day? until}) =>
+      sumByDay(postingsOf(account), from: from, until: until);
 
   @override
   AccountSums sums({Day? from, Day? until}) {

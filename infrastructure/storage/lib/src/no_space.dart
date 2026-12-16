@@ -19,6 +19,7 @@ const _sqliteFull = 13;
 /// file written ([FileSystemException]) or the database ([SqliteException]
 /// SQLITE_FULL, review 30).
 bool isNoSpace(Object error) => switch (error) {
+  // Exception to error data: a pattern, which builds nothing.
   FileSystemException(osError: OSError(errorCode: _enospc || _diskFull)) =>
     true,
   final SqliteException e => e.resultCode == _sqliteFull,

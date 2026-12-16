@@ -23,4 +23,10 @@
 
 ## 驗證下載的 APK
 
-GitHub Releases 上的每個 APK 都附有建置來源證明（GitHub attestation），可用 `gh attestation verify ExpenseTracker.apk --repo swz0103/ExpenseTracker-V2` 確認它是由本儲存庫的發行流程建置與簽章。
+0.22.0 之後發布的 APK 都附有建置來源證明（GitHub attestation）；0.22.0 與更早的版本沒有。下載後可用 [GitHub CLI](https://cli.github.com/) 確認它是由本儲存庫的發行流程建置與簽章（把版號換成你下載的那一版）：
+
+```
+gh attestation verify ExpenseTracker-<版號>.apk --repo swz0103/ExpenseTracker-V2
+```
+
+證明綁的是檔案內容（SHA-256），檔名不影響。也可以和 release 說明裡的 SHA-256 比對。

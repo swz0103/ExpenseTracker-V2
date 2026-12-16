@@ -2,6 +2,7 @@
 /// module), with the words of where an advance stands (rule B7).
 library;
 
+import 'package:design/words/words.dart' show Words;
 import 'package:ledger_accounts/model/loan_terms.dart'
     show LoanPrepay, LoanRepay;
 
@@ -26,13 +27,26 @@ abstract final class LoansWords {
   // A person.
   static const nothingOwed = '沒有欠款';
   static String oldest(String days) => '最久 $days';
+
+  /// In place of 最久 0 天, for what was lent today (UX-06).
+  static const lentToday = '今天借出';
+
+  /// A sum's age, lent today: not 0 天.
+  static const today = Words.today;
   static String personSaid(String name, String amount, String age) =>
       '$name，欠你 $amount，$age';
   static String youOweThem(String name) => '你欠$name';
   static const owesYou = '還欠你';
   static const nothingToCollect = '沒有待收回的';
-  static String notCollected(String count, String days) =>
-      '$count還沒收回 · 最久 $days';
+
+  /// In place of an age, for what was owed from the start: no day is
+  /// known for it (R136-2).
+  static const sinceStart = Words.owedSinceStart;
+
+  /// [count] sums still to collect, and the oldest's [age] (最久 3 天,
+  /// 今天借出, 期初就欠) when it has one.
+  static String notCollected(String count, String? age) =>
+      age == null ? '$count還沒收回' : '$count還沒收回 · $age';
   static const rename = '改名';
   static String deleteAsk(String name) => '刪除「$name」？';
   static const stillOwed = '還沒收回';
@@ -40,7 +54,7 @@ abstract final class LoansWords {
   static const payFor = '幫忙付';
   static const collect = '收回';
   static String ofAll(String amount) => '共 $amount';
-  static const noRecords = '還沒有紀錄';
+  static const noRecords = Words.noRecords;
 
   /// The person page's question before someone with money left is
   /// settled and archived, for [name], under the archive rule's words.

@@ -11,8 +11,6 @@ import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
-import 'investments.dart';
-
 import 'package:domain/investments.dart' show Holding;
 
 import 'investments_page_book.dart';
@@ -32,27 +30,26 @@ class InvestHero extends StatelessWidget {
     final cost = book.reads.costBasis;
     final gain = value - cost;
     final day = book.reads.dayChange;
-    final before = value - day;
     final rate = book.reads.returns.rate();
     final figures = [
       _HeroFigure(
         InvestWords.unrealized,
         book.orDots(signed(gain)),
-        AppColors.ofMarket(gain),
-        percentOf(gain, cost),
-        spoken: book.spoken(gain),
+        book.tone(gain),
+        book.percent(gain, cost),
+        spoken: book.spoken(gain, sense: AmountSense.gain),
       ),
       _HeroFigure(
         InvestWords.realizedHead,
         book.orDots(signed(book.reads.realizedGain)),
-        AppColors.ofMarket(book.reads.realizedGain),
+        book.tone(book.reads.realizedGain),
         InvestWords.soldShares,
-        spoken: book.spoken(book.reads.realizedGain),
+        spoken: book.spoken(book.reads.realizedGain, sense: AmountSense.gain),
       ),
       _HeroFigure(
         InvestWords.yearly,
-        rate == null ? '—' : yearlyRate(rate),
-        AppColors.ofMarket(rate ?? 0),
+        rate == null ? '—' : book.yearly(rate),
+        book.tone(rate ?? 0),
         rate == null ? InvestWords.tooLittle : InvestWords.withDividends,
       ),
     ];
@@ -74,36 +71,48 @@ class InvestHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s2),
-          // Today's move beside the figure, or under it when both do not
-          // fit on a line, rather than either shrinking.
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                book.money(value),
-                style: const TextStyle(
-                  fontSize: TextSize.big,
-                  fontWeight: FontWeight.w800,
-                  height: 1.15,
-                ),
-              ),
-              if (book.reads.quotedOn case final quoted?)
-                Pill(
-                  '${tradingDayWord(quoted, today: book.view.today)} '
-                  '${book.orDots(signed(day))}'
-                  '${before == 0 ? '' : ' · ${percentOf(day, before)}'}',
-                  amount: day,
-                  hidden: book.view.amountsHidden,
-                  color: AppColors.ofMarket(day),
-                ),
-            ],
-          ),
+          _valueAndDay(value, day),
           const Divider(height: 24, color: AppColors.accentRule),
           _HeroFigures(figures),
         ],
       ),
+    );
+  }
+
+  /// The market value, and today's move beside it, or under it when both
+  /// do not fit on a line, rather than either shrinking.
+  Widget _valueAndDay(int value, int day) {
+    final before = value - day;
+    return Wrap(
+      spacing: 10,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        // A large book's eight digits shrink to the card, never
+        // broken across lines (review 143 MED-2).
+        OneLine(
+          book.money(value),
+          style: const TextStyle(
+            fontSize: TextSize.big,
+            fontWeight: FontWeight.w800,
+            height: 1.15,
+          ),
+        ),
+        // Shrunk to the card with large text rather than cut short.
+        if (book.reads.quotedOn case final quoted?)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Pill(
+              '${tradingDayWord(quoted, today: book.view.today)} '
+              '${book.orDots(signed(day))}'
+              '${before == 0 ? '' : ' · ${book.percent(day, before)}'}',
+              amount: day,
+              sense: AmountSense.market,
+              hidden: book.view.amountsHidden,
+              color: book.tone(day),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -126,11 +135,15 @@ class _HeroFigure extends StatelessWidget {
   final Color color;
   final String sub;
 
+  /// Its room on each side, which [_HeroFigures] reads too: a figure
+  /// needs its width and this across.
+  static const padding = EdgeInsets.symmetric(horizontal: Space.s2);
+
   @override
   Widget build(BuildContext context) {
     const note = mutedCaption;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s2),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,11 +154,7 @@ class _HeroFigure extends StatelessWidget {
             child: Text(
               figure,
               semanticsLabel: spoken,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
+              style: _figureStyle.copyWith(color: color),
             ),
           ),
           OneLine(sub, style: note),
@@ -155,17 +164,33 @@ class _HeroFigure extends StatelessWidget {
   }
 }
 
+/// A hero figure as it is set.
+const _figureStyle = TextStyle(
+  fontSize: TextSize.title,
+  fontWeight: FontWeight.w800,
+);
+
 /// The hero's figures as even columns with thin lines between; with the
-/// phone's largest text one under another, each with the card's whole
-/// width, rather than shrunk to fit a third.
+/// phone's largest text, or a figure that would be shrunk below three
+/// quarters to fit a third, as a large book's are (review 143), one under
+/// another, each with the card's whole width.
 class _HeroFigures extends StatelessWidget {
   const _HeroFigures(this.figures);
 
-  final List<Widget> figures;
+  final List<_HeroFigure> figures;
 
   @override
-  Widget build(BuildContext context) {
-    if (textGrowth(context) > 1.6) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _laid(context, box.maxWidth));
+
+  Widget _laid(BuildContext context, double width) {
+    final third = width / figures.length - _HeroFigure.padding.horizontal;
+    final cramped = figures.any(
+      (f) =>
+          wordsWidth(context, f.figure, _figureStyle) * FigureScale.beside >
+          third,
+    );
+    if (cramped || textGrowth(context) > 1.6) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -213,7 +238,7 @@ class HoldingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final quoted = book.reads.hasQuote(held.code);
     final before = held.value - held.change;
-    final up = held.change >= 0;
+    final block = book.moveBlock(held.change);
     final perShare = held.shares == 0 ? 0.0 : held.change / held.shares;
     // A stock sold out shows what it made in all, as its own page does;
     // one held, what its shares gained.
@@ -239,7 +264,7 @@ class HoldingRow extends StatelessWidget {
           code +
           InvestWords.sharesAndGain(
             book.spokenShares(held.shares),
-            book.spoken(gain),
+            book.spoken(gain, sense: AmountSense.gain),
           ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -250,32 +275,27 @@ class HoldingRow extends StatelessWidget {
             width: Controls.changePill,
             padding: const EdgeInsets.symmetric(vertical: Space.s2),
             decoration: BoxDecoration(
-              color: !quoted
-                  ? AppColors.surface
-                  : chosenFill(up ? AppColors.rise : AppColors.fall),
+              color: quoted ? block.fill : AppColors.surface,
               borderRadius: BorderRadius.circular(Radii.medium),
             ),
             child: Column(
               children: [
                 Text(
-                  !quoted || before == 0 ? '—' : percentOf(held.change, before),
+                  !quoted || before == 0
+                      ? '—'
+                      : book.percent(held.change, before),
                   textScaler: TextScaler.noScaling,
                   style: TextStyle(
                     fontSize: TextSize.small,
                     fontWeight: FontWeight.w800,
-                    color: quoted
-                        ? chosenInk(up ? AppColors.rise : AppColors.fall)
-                        : AppColors.muted,
+                    color: quoted ? block.ink : AppColors.muted,
                   ),
                 ),
                 if (quoted)
                   Text(
-                    '${up ? '▲' : '▼'}${priceMove(perShare)}',
+                    '${book.arrow(held.change)}${priceMove(perShare)}',
                     textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontSize: TextSize.tiny,
-                      color: chosenInk(up ? AppColors.rise : AppColors.fall),
-                    ),
+                    style: TextStyle(fontSize: TextSize.tiny, color: block.ink),
                   ),
               ],
             ),

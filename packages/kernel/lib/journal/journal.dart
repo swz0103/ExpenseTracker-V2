@@ -42,17 +42,37 @@ final class Journal {
   ///
   /// The followers come from the [IntentSource]; the intents of the batch
   /// from the batch itself, so the source need not hold them yet.
+  ///
+  /// [gone] are taken away first, as [delete] takes each (one not kept is
+  /// passed over), and [restreams] posted again from the start, as
+  /// [rematerialise]: one change of the book is then one transaction,
+  /// however many records it took away (review 144 R144-4: 20 taken
+  /// away were 22 transactions, each synced to the disk). Posted
+  /// together, the book is posted as it ends up, never as it stood
+  /// between them.
   JournalResult putAll(
     Iterable<LedgerIntent> intents, {
+    Iterable<IntentId> gone = const [],
+    Iterable<String> restreams = const [],
     void Function()? also,
   }) => _write(also, () {
     final seeds = <IntentId, (IntentRow, LedgerIntent)>{};
-    final streams = <String>{};
-    Position? from;
-    void earliest(Position p) {
-      if (from == null || comparePositions(p, from!) < 0) from = p;
+    // Each stream posted again from its own earliest change, not the
+    // batch's: a record of 2019 and one of this year taken away together
+    // post neither's stream from the other's place (review 145 R145-2).
+    final starts = <String, Position>{};
+    for (final id in gone) {
+      final old = _store.intent(id);
+      if (old == null) continue;
+      if (registry[old.type] == null) {
+        throw _Abort(UnknownIntentType(id, old.type));
+      }
+      _store.remove(id);
+      _reach(starts, old.streams, old.position);
     }
-
+    for (final stream in restreams) {
+      _reach(starts, [stream], startOfBook);
+    }
     for (final intent in intents) {
       final spec = registry[intent.type];
       if (spec == null) {
@@ -75,20 +95,18 @@ final class Journal {
         streams: _streamsOf(spec, intent),
       );
       seeds[intent.id] = (row, intent);
-      streams.addAll(row.streams);
-      earliest(row.position);
+      _reach(starts, row.streams, row.position);
       if (old != null) {
-        streams.addAll(old.streams);
-        earliest(old.position);
+        _reach(starts, old.streams, old.position);
         // Its old lines go first, so no intent posted before it reads
         // them.
         _store.put(old, const []);
       }
     }
-    if (seeds.isEmpty) {
+    if (seeds.isEmpty && starts.isEmpty) {
       return (posted: 0, postings: 0, stale: const <IntentId>[]);
     }
-    return _materialise(seeds: seeds, streams: streams, from: from!);
+    return _materialise(seeds: seeds, starts: starts);
   });
 
   /// Takes the intent [id] and its postings away, and posts the later
@@ -103,8 +121,7 @@ final class Journal {
       _store.remove(id);
       return _materialise(
         seeds: const {},
-        streams: {...old.streams},
-        from: old.position,
+        starts: {for (final s in old.streams) s: old.position},
       );
     });
   }
@@ -114,7 +131,7 @@ final class Journal {
   /// [also] as in [putAll].
   JournalResult rematerialise(String stream, {void Function()? also}) => _write(
     also,
-    () => _materialise(seeds: const {}, streams: {stream}, from: startOfBook),
+    () => _materialise(seeds: const {}, starts: {stream: startOfBook}),
   );
 
   /// The streams [intent] is in: its rule's, and those its amendments
@@ -152,26 +169,54 @@ final class Journal {
     }
   }
 
-  /// Posts [seeds] and every intent standing at or after [from] in one of
-  /// [streams] (and in the streams of those, and so on), in book order:
-  /// each rule sees the postings before it as they now are.
+  /// Moves the start of each of [streams] back to [place], when earlier.
+  static void _reach(
+    Map<String, Position> starts,
+    Iterable<String> streams,
+    Position place,
+  ) {
+    for (final stream in streams) {
+      final was = starts[stream];
+      if (was == null || comparePositions(place, was) < 0) {
+        starts[stream] = place;
+      }
+    }
+  }
+
+  /// Posts [seeds] and every intent standing in a stream of [starts] at
+  /// or after that stream's start (and in the streams of those, each
+  /// from the first intent found in it, and so on), in book order: each
+  /// rule sees the postings before it as they now are. An intent reads
+  /// the postings of its streams before it, so nothing in a stream before
+  /// its first change is posted again.
   WriteReport _materialise({
     required Map<IntentId, (IntentRow, LedgerIntent)> seeds,
-    required Set<String> streams,
-    required Position from,
+    required Map<String, Position> starts,
   }) {
     final todo = <IntentId, IntentRow>{
       for (final MapEntry(:key, value: (row, _)) in seeds.entries) key: row,
     };
-    final seen = <String>{};
-    final queue = [...streams];
+    final from = {...starts};
+    // Where each stream was read from: one reached earlier later is read
+    // again from there.
+    final read = <String, Position>{};
+    final queue = [...from.keys];
     while (queue.isNotEmpty) {
       final stream = queue.removeLast();
-      if (!seen.add(stream)) continue;
-      for (final row in _store.inStream(stream, from: from)) {
+      final start = from[stream]!;
+      final was = read[stream];
+      if (was != null && comparePositions(was, start) <= 0) continue;
+      read[stream] = start;
+      for (final row in _store.inStream(stream, from: start)) {
         if (todo.containsKey(row.id)) continue;
         todo[row.id] = row;
-        queue.addAll(row.streams);
+        for (final other in row.streams) {
+          final at = from[other];
+          if (at == null || comparePositions(row.position, at) < 0) {
+            from[other] = row.position;
+            queue.add(other);
+          }
+        }
       }
     }
     // Most writes post their own intent alone: nothing to order.

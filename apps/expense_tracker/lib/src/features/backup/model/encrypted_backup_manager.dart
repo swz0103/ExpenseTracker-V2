@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:core/foundation_values.dart';
 import 'package:domain/data_exchange.dart' show FileText, readFileText;
@@ -10,23 +9,28 @@ import '../../../core/messages/backup_messages.dart';
 import '../../../core/messages/key_failures.dart' as words;
 import '../../../core/platform/startup.dart';
 import 'backup_manager.dart';
+import 'backup_names.dart';
 import 'hand_over.dart';
-import 'phone_backup.dart' show BackupHead;
+import 'leaving_backups.dart' show LeavingCopies;
+import 'backup_keeping.dart';
+import 'phone_backup.dart' show BackupFacts, BackupHead, BackupMark;
 import '../../../core/time/app_clock.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/platform/app_files.dart';
 import 'backup_rules.dart';
+import 'own_backups.dart';
 
 /// The keys and backups of the open encrypted ledger.
-final class EncryptedBackupManager implements BackupManager {
+final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   EncryptedBackupManager(
     this._startup,
     this._vault, {
     this._beforeLock,
     Future<bool> Function(String path, String name)? export,
     this._pick,
-  }) : _export = export ?? _toDownloads;
+    this._still,
+  }) : _export = export ?? toDownloads;
 
   final Startup _startup;
   final OpenVault _vault;
@@ -35,6 +39,10 @@ final class EncryptedBackupManager implements BackupManager {
   /// queued changes.
   final Future<void> Function()? _beforeLock;
 
+  /// Whether this opening is still the open one and not being closed
+  /// (`OpenedLedger`'s); [Startup.isOpen] when none is given.
+  final bool Function()? _still;
+
   /// Hands a backup file to the person: the system's save dialog on a
   /// phone, the Downloads folder on a computer.
   final Future<bool> Function(String path, String name) _export;
@@ -42,16 +50,6 @@ final class EncryptedBackupManager implements BackupManager {
   /// Lets the person choose a file and returns the path of a copy: the
   /// system's file picker on a phone; none on a computer.
   final Future<String?> Function()? _pick;
-
-  static Future<bool> _toDownloads(String path, String name) async {
-    final home =
-        Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
-    if (home == null) return false;
-    final downloads = Directory('$home/Downloads');
-    await downloads.create(recursive: true);
-    await File(path).copy('${downloads.path}/$name');
-    return true;
-  }
 
   /// The sealed receipt photos, by name, for a backup to carry.
   Map<String, File> _receipts() {
@@ -65,14 +63,15 @@ final class EncryptedBackupManager implements BackupManager {
 
   /// Where a file to hand over is written until the person has it;
   /// emptied at each start (leftovers.dart).
-  Directory get _exports => exportsIn(_startup.directory);
+  @override
+  Directory get exports => exportsIn(_startup.directory);
 
   @override
   Future<bool> exportBackup() async {
     // A backup taken out of the phone carries the receipt photos too; the
-    // weekly ones on the phone stay small. It is written to [_exports], not
+    // weekly ones on the phone stay small. It is written to [exports], not
     // beside the weekly ones, so it never fills the cloud backup's quota.
-    final file = await _write(_exports, withPhotos: true);
+    final file = await _write(exports, withPhotos: true);
     try {
       final saved = await _export(
         file.path,
@@ -114,12 +113,26 @@ final class EncryptedBackupManager implements BackupManager {
   /// How a backup's key epoch is read from its first bytes alone, for one
   /// in the folder chosen on the phone (`PhoneBackup.writtenBefore`).
   static const BackupHead head = (
-    reach: LedgerBackup.headerReach,
+    start: LedgerBackup.headerStart,
+    extent: LedgerBackup.headerExtent,
     epochIn: _epochIn,
   );
 
   static int _epochIn(List<int> leading) =>
       LedgerBackup.headerOf(leading).backupEpoch;
+
+  /// How a backup's revision and lineage are read from its first bytes
+  /// alone, for those in the folder chosen on the phone (`PhoneBackup`).
+  static const BackupFacts facts = (
+    start: LedgerBackup.headerStart,
+    extent: LedgerBackup.headerExtent,
+    markIn: _markIn,
+  );
+
+  static BackupMark _markIn(List<int> leading) {
+    final header = LedgerBackup.headerOf(leading);
+    return (revision: header.revision, lineage: header.lineage);
+  }
 
   /// Writes a backup with the receipt photos where files wait to be handed
   /// over, gives it to [use], then deletes it.
@@ -127,7 +140,7 @@ final class EncryptedBackupManager implements BackupManager {
     Future<T> Function(File file) use, {
     bool withPhotos = true,
   }) async {
-    final file = await _write(_exports, withPhotos: withPhotos);
+    final file = await _write(exports, withPhotos: withPhotos);
     try {
       return await use(file);
     } finally {
@@ -135,11 +148,13 @@ final class EncryptedBackupManager implements BackupManager {
     }
   }
 
-  /// Writes a backup, with the receipt photos unless told not to, into
-  /// [folder] and leaves it there, for the background job to deliver
-  /// (outbox.dart).
-  Future<File> writeInto(Directory folder, {bool withPhotos = true}) =>
-      _write(folder, withPhotos: withPhotos);
+  /// Writes a backup into each folder of [places], with the receipt
+  /// photos where asked, from one read of the book (review 144 R144-2),
+  /// and leaves them there: for the background job to deliver
+  /// (outbox.dart), the copy for Android's own backup among them.
+  @override
+  Future<List<File>> writeInto(List<BackupPlace> places) =>
+      _oneAtATime(() => _writeNow(places, name: _backupName));
 
   @override
   Future<bool> exportFile(String name, String text) =>
@@ -148,7 +163,7 @@ final class EncryptedBackupManager implements BackupManager {
 
   @override
   Future<bool> exportBytes(String name, List<int> bytes) =>
-      handOver(_exports, name, bytes, _export);
+      handOver(exports, name, bytes, _export);
 
   @override
   Future<FileText?> readFile() async {
@@ -195,57 +210,48 @@ final class EncryptedBackupManager implements BackupManager {
     Directory folder, {
     required bool withPhotos,
     String name = _backupName,
-  }) =>
-      _oneAtATime(() => _writeNow(folder, withPhotos: withPhotos, name: name));
+  }) async => (await _oneAtATime(
+    () => _writeNow([(folder: folder, withPhotos: withPhotos)], name: name),
+  )).single;
 
-  /// [_write], to be called only while no other backup is written.
-  Future<File> _writeNow(
-    Directory folder, {
-    required bool withPhotos,
+  /// A backup into each of [places] from one read of the book, to be
+  /// called only while no other backup is written.
+  Future<List<File>> _writeNow(
+    List<BackupPlace> places, {
     required String name,
   }) async {
     final now = AppClock.now();
-    final two = twoDigits;
-    final stamp =
-        '${BusinessDate.of(now).compact}'
-        '-${two(now.hour)}${two(now.minute)}${two(now.second)}'
-        '${now.millisecond.toString().padLeft(3, '0')}';
-    await folder.create(recursive: true);
-    var file = File('${folder.path}/$name-$stamp${BackupRules.suffix}');
-    // Two written in the same millisecond, as the outbox may.
-    for (var n = 2; file.existsSync(); n++) {
-      file = File('${folder.path}/$name-$stamp-$n${BackupRules.suffix}');
-    }
-    // Written beside and renamed once whole: a write cut short, as when
-    // the phone stops the app, never looks like a backup, and so never
-    // takes the place of one of the good ones kept. Its name is its own,
-    // so no other write can take it away before the rename (F65).
-    // Two draws below 2^30: `1 << 32` is 0 on the web, where
-    // `nextInt(0)` throws (review 102, R102-1).
-    final random = Random.secure();
-    final tag = [
-      for (var i = 0; i < 2; i++) random.nextInt(_draw).toRadixString(36),
-    ].join();
-    final part = File('${file.path}.$tag.part');
+    final named = await backupFilesIn(
+      [for (final p in places) p.folder],
+      name,
+      now,
+    );
     // A large change being kept on a worker is waited for: the backup
-    // reads the whole book in one read on a worker (readApart, D41), as
-    // one state (DAT-03). Nothing waits between this and that read.
+    // reads the book a page at a time on a worker (readPaged, PRF-05),
+    // as one state (DAT-03), and would read it again after.
     final store = _vault.store;
     while (store.busyApart) {
       await store.idle;
     }
     try {
-      await LedgerBackup.write(
-        store: _vault.store,
+      await LedgerBackup.writeAll(
+        store: store,
         keys: _vault.keys,
-        file: part,
-        backupId: PublicId.generate().value,
+        targets: [
+          for (final (i, place) in places.indexed)
+            BackupTarget(
+              file: named[i].part,
+              backupId: PublicId.generate().value,
+              files: place.withPhotos ? _receipts() : const {},
+            ),
+        ],
         createdAt: now,
-        files: withPhotos ? _receipts() : const {},
       );
-      return await part.rename(file.path);
+      return [for (final n in named) await n.part.rename(n.file.path)];
     } on Object {
-      if (part.existsSync()) part.deleteSync();
+      for (final (:part, file: _) in named) {
+        if (part.existsSync()) part.deleteSync();
+      }
       rethrow;
     }
   }
@@ -270,6 +276,12 @@ final class EncryptedBackupManager implements BackupManager {
     return kept;
   }
 
+  @override
+  Future<({int count, int bytes})?> ownBackups() => countFiles([
+    (_folder, BackupRules.suffix),
+    (_startup.folder.beforeRestore, AppFiles.backupEnd),
+  ]);
+
   /// The databases kept beside the ledger (copies set aside as damaged,
   /// a ledger set aside in the old format), each with when it was last
   /// written: still encrypted with the keys they were made under.
@@ -291,30 +303,69 @@ final class EncryptedBackupManager implements BackupManager {
     ]..sort((a, b) => b.path.compareTo(a.path));
   }
 
-  /// Writes a backup when the newest one is older than [every] and the
-  /// ledger changed since, then keeps only the newest [keep]. Returns the
-  /// new backup's path, or null when none was due.
-  Future<String?> backUpIfDue({
-    Duration every = BackupRules.own,
-    int keep = BackupRules.keep,
-  }) async {
-    final files = _backups();
-    if (files.isNotEmpty) {
+  /// Writes a backup when one is due ([BackupRules.due]): none was taken
+  /// yet, the last is older than [every] and the ledger changed since, or
+  /// the last was taken by a clock set wrong, after now (COR-02). The new
+  /// one is read through before any is let go (PRF-07); then only those
+  /// [BackupKeeping] keeps stay. Returns the new backup's path, or null
+  /// when none was due.
+  Future<String?> backUpIfDue({Duration every = BackupRules.own}) async {
+    final now = AppClock.now();
+    final kept = <KeptBackup<File>>[];
+    // The last taken, of those not taken after now.
+    KeptBackup<File>? last;
+    for (final file in _backups()) {
       try {
-        final header = await LedgerBackup.readHeader(files.first);
-        final age = AppClock.now().difference(header.createdAt);
-        if (age < every || header.revision == _vault.store.revision) {
-          return null;
+        final header = await LedgerBackup.readHeader(file);
+        final backup = (
+          item: file,
+          revision: header.revision,
+          at: header.createdAt,
+          lineage: header.lineage,
+        );
+        kept.add(backup);
+        if (!backup.at.isAfter(now) &&
+            (last == null || backup.at.isAfter(last.at))) {
+          last = backup;
         }
       } on Object catch (error, stack) {
-        // An unreadable newest backup is replaced by a good one.
+        // Unreadable: no backup to wait for, and let go as the others.
         ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
+        kept.add((
+          item: file,
+          revision: null,
+          at: file.lastModifiedSync(),
+          lineage: null,
+        ));
       }
     }
+    final due = BackupRules.due(
+      last?.at,
+      now,
+      every: every,
+      changed: last?.revision != _vault.store.revision,
+    );
+    if (!due) return null;
     final path = await backUp();
-    for (final old in _backups().skip(keep)) {
+    final file = File(path);
+    final BackupHeader written;
+    try {
+      written = await LedgerBackup.verify(file, _vault.keys);
+    } on Object {
+      // Not whole: it never takes the place of a good one.
+      if (file.existsSync()) await file.delete();
+      rethrow;
+    }
+    kept.add((
+      item: file,
+      revision: written.revision,
+      at: written.createdAt,
+      lineage: written.lineage,
+    ));
+    for (final old in BackupKeeping.beyond(kept, kept: (f) => f.path == path)) {
       await old.delete();
     }
+    ownBackupsChanged.changed();
     return path;
   }
 
@@ -324,36 +375,47 @@ final class EncryptedBackupManager implements BackupManager {
   /// ledger changed since. True when it was written. Asked for twice at
   /// once, the second waits for the first and finds the copy current
   /// (F65: the two had raced over one file).
-  Future<bool> keepCloudCopy() => _oneAtATime(_keepCloudCopy);
-
-  Future<bool> _keepCloudCopy() async {
-    final target = _startup.folder.cloudCopy;
-    if (target.existsSync()) {
-      try {
-        final header = await LedgerBackup.readHeader(target);
-        // The same revision sealed with keys since reset is written again:
-        // the old keys must not stay in the person's Google account.
-        if (header.revision == _vault.store.revision &&
-            header.backupEpoch == backupEpoch) {
-          return false;
-        }
-      } on Object catch (error, stack) {
-        // Unreadable: written again.
-        ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
-      }
-    }
+  @override
+  Future<bool> keepCloudCopy() => _oneAtATime(() async {
+    if (!await cloudCopyDue()) return false;
     // Written in exports/, not in cloud/: Android's backup takes all of
     // cloud/, so a write cut short there would go to the person's Google
-    // account. Renamed over the last one in the same storage: Android
-    // never takes half a file.
-    final file = await _writeNow(
-      _exports,
-      withPhotos: false,
-      name: _backupName,
-    );
+    // account.
+    final written = await _writeNow([
+      (folder: exports, withPhotos: false),
+    ], name: _backupName);
+    await placeCloudCopy(written.single);
+    return true;
+  });
+
+  /// Whether the copy for Android's own backup is behind the ledger
+  /// ([keepCloudCopy]): there is none, it cannot be read, or it holds
+  /// another revision or was sealed with keys since reset.
+  @override
+  Future<bool> cloudCopyDue() async {
+    final target = _startup.folder.cloudCopy;
+    if (!target.existsSync()) return true;
+    try {
+      final header = await LedgerBackup.readHeader(target);
+      // The same revision sealed with keys since reset is written again:
+      // the old keys must not stay in the person's Google account.
+      return header.revision != _vault.store.revision ||
+          header.backupEpoch != backupEpoch;
+    } on Object catch (error, stack) {
+      // Unreadable: written again.
+      ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
+      return true;
+    }
+  }
+
+  /// Takes [file], a backup without the photos written in [exports], as
+  /// the copy for Android's own backup: renamed over the last one in the
+  /// same storage, so Android never takes half a file.
+  @override
+  Future<void> placeCloudCopy(File file) async {
+    final target = _startup.folder.cloudCopy;
     await target.parent.create(recursive: true);
     await file.rename(target.path);
-    return true;
   }
 
   @override
@@ -372,6 +434,10 @@ final class EncryptedBackupManager implements BackupManager {
 
   @override
   bool get hasPassword => !_startup.passwordless;
+  @override
+  final KeysChanged keysChanged = KeysChanged();
+  @override
+  final BackupsChanged ownBackupsChanged = BackupsChanged();
 
   @override
   bool get canUseFingerprint => hasPassword && _startup.device != null;
@@ -432,36 +498,44 @@ final class EncryptedBackupManager implements BackupManager {
   Future<void> resetKeys(String? currentPassword) async {
     await _beforeLock?.call();
     await _said(() => _startup.resetKeys(password: currentPassword));
+    keysChanged.changed();
   }
 
   @override
   Future<void> setPassword(String next) async {
     await changePassword(await _startup.quickSecret(), next);
     await _startup.forgetQuickKey();
+    keysChanged.changed();
   }
 
   @override
   Future<void> changePassword(String current, String next) => _said(() async {
     await _startup.codec.unlockWithPassword(_vault.keys.keyring, current);
     await _vault.updateKeys(await _vault.keys.changePassword(next));
+    keysChanged.changed();
   });
 
   @override
-  Future<String> newRecoveryCode() async {
-    final rotated = await _vault.keys.rotateRecovery();
-    await _vault.updateKeys(rotated.unlocked);
-    await _given.writeAsString('', flush: true);
-    return rotated.recoveryCode;
+  Future<String> newRecoveryCode() => _startup.newRecoveryCode(_vault);
+
+  /// Not once this opening is closing: the code stays for the next one.
+  @override
+  Future<void> recoverySeen(String code) async {
+    if (_still?.call() ?? _startup.isOpen(_vault)) {
+      await _startup.recoverySeen(code);
+    }
   }
 
   @override
-  bool get recoveryGiven => _given.existsSync();
-
-  File get _given => _startup.folder.recoveryGiven;
+  bool get recoveryGiven => _startup.folder.recoveryGiven.existsSync();
 
   /// Locks once queued changes are kept and the backups being written
   /// have read what they need, so nothing writes to or reads from a
-  /// closed store (ARC-04: the weekly backup did).
+  /// closed store (ARC-04: the weekly backup did). Neither wait has a
+  /// bound, unlike the leaving work before it (`LifecycleServices.leaving`):
+  /// both are the app's own writes to its files, which end, and cutting
+  /// one would close the store under it (review 135 LOW-4). A reset of
+  /// the keys under way is waited for by `Startup.lock`.
   @override
   Future<void> lock() async {
     await _beforeLock?.call();
@@ -522,7 +596,3 @@ final class EncryptedBackupManager implements BackupManager {
     return kept;
   }
 }
-
-/// The bound of each draw naming a backup's part file: 2^30, below the
-/// 2^32 `Random.nextInt` takes on every platform.
-const _draw = 1073741824;

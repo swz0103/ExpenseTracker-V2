@@ -165,10 +165,8 @@ class _AssetsSectionState extends State<AssetsSection> {
         Text(scope, style: mutedSmall),
         const SizedBox(width: Space.s2),
         Flexible(
-          child: Text(
+          child: WholeText(
             shown,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w600,
@@ -176,7 +174,8 @@ class _AssetsSectionState extends State<AssetsSection> {
           ),
         ),
         const Spacer(),
-        if (tile != null) SmallLink('全部', () => setState(() => _tile = null)),
+        if (tile != null)
+          SmallLink(Words.all, () => setState(() => _tile = null)),
         if (group != null) SmallLink('返回資產', () => _openAssets(null)),
       ],
     ),

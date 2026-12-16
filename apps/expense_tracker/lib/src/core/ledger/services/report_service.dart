@@ -7,6 +7,7 @@ import '../repositories/account_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
 import 'balance_service.dart';
+import 'month_groups.dart' show TagSums;
 import 'month_tallies.dart';
 
 import 'package:core/time/utc_days.dart';
@@ -42,14 +43,16 @@ final class ReportService {
 
   /// Income of a month, dividends included.
   int income(int year, int month) =>
-      _inMonth(year, month).fold(0, (total, e) => total + e.earning);
+      _tallies.sumsOf(year, month, _today()).income;
 
   /// Spending of a month, less refunds, with transfer fees; with
   /// [account], only what was spent from it, as its card says (D20):
   /// transfers out, card payments and money lent are not spending.
-  int expense(int year, int month, {String? account}) => _inMonth(year, month)
-      .where((e) => account == null || e.account == account)
-      .fold(0, (total, e) => total + e.spending);
+  int expense(int year, int month, {String? account}) => account == null
+      ? _tallies.sumsOf(year, month, _today()).expense
+      : _inMonth(year, month)
+            .where((e) => e.account == account)
+            .fold(0, (total, e) => total + e.spending);
 
   /// What [entries] earned and spent, of those that count today
   /// ([countedOn]): the sums of a list as shown, where a 預定 entry is
@@ -64,8 +67,9 @@ final class ReportService {
     return (income: income, expense: expense);
   }
 
+  /// Dividends of a month, after the premium withheld.
   int dividends(int year, int month) =>
-      _inMonth(year, month).fold(0, (sum, e) => sum + e.dividendNet);
+      _tallies.sumsOf(year, month, _today()).dividends;
 
   /// What [day] spent, of its entries that count today ([countedOn]); with
   /// [asOf], those that count on that day instead: what the book will
@@ -227,6 +231,8 @@ final class ReportService {
         if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),
       if (openingLeft > 0)
         (
+          // Dated for its order only, the oldest: no day is known for it,
+          // and TransferDrafts.lentOn gives none (R136-2).
           TransferDrafts.openingOwed(
             person,
             date: moves.isEmpty ? _today() : moves.first.date,
@@ -291,6 +297,42 @@ final class ReportService {
     tag,
     _today(),
   ), () => List.unmodifiable(_tallies.tagged(tag, _today())));
+
+  /// [tag] as a project on [today], of its entries that count then
+  /// ([countsOn]): its days (of those not refunds; of all that count when
+  /// only refunds do; of every one when none counts yet), what was spent
+  /// and earned, and spending by category in the order first met in
+  /// [tagged]. Null when no entry carries it. Put together from sums kept
+  /// a month at a time, so a save sums its month again, not every entry
+  /// of the tag (review 152 R152-3).
+  ({
+    DateTime from,
+    DateTime to,
+    int spent,
+    int income,
+    List<(String, int)> byCategory,
+  })?
+  tagProject(String tag, DateTime today) {
+    final sums = _tallies.tagSums(tag, today);
+    if (sums == null) return null;
+    // A refund carries its purchase's tags, days later: it is summed, but
+    // does not stretch the trip (review 88, R88-4).
+    final (first, last) = switch (sums) {
+      TagSums(firstBought: final f?, lastBought: final l?) => (f, l),
+      TagSums(firstCounted: final f?, lastCounted: final l?) => (f, l),
+      _ => (sums.first, sums.last),
+    };
+    return (
+      from: last.date,
+      to: first.date,
+      spent: sums.spent,
+      income: sums.income,
+      byCategory: [
+        for (final MapEntry(:key, :value) in sums.byCategory.entries)
+          (key, value),
+      ],
+    );
+  }
 
   /// The visits to [merchant], a name, newest first, 預定 ones too: read
   /// from the month counts, already in [newestFirst] order (R93-4).
@@ -377,17 +419,19 @@ final class ReportService {
   /// a day per change of the entries or categories.
   List<String> categoriesByUse({required bool income}) =>
       _cache.remember(('categoriesByUse', income, _today()), () {
-        final type = income ? EntryType.income : EntryType.expense;
+        // Each month's counts kept with its list: a save counts its
+        // month again, not the month before (review 152 R152-2).
         final counts = <String, int>{};
         for (final back in const [0, 1]) {
           final month = monthStart(_today(), -back);
-          for (final e in countedOn(
-            _entries.inMonth(month.year, month.month),
+          final uses = _tallies.usesOf(
+            month.year,
+            month.month,
             _today(),
-          )) {
-            if (e.type == type) {
-              counts[e.category] = (counts[e.category] ?? 0) + 1;
-            }
+            income: income,
+          );
+          for (final MapEntry(:key, :value) in uses.entries) {
+            counts[key] = (counts[key] ?? 0) + value;
           }
         }
         final names = [

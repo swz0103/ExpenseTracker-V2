@@ -23,6 +23,10 @@ plugins {
 // APK in its `sign` job (.github/workflows/android.yml).
 val allowDebugSignedRelease =
     providers.gradleProperty("allowDebugSignedRelease").orNull == "true"
+// The play flavor's application id suffix, for Google Play only; none by
+// default (see the play flavor below).
+val playApplicationIdSuffix =
+    providers.gradleProperty("playApplicationIdSuffix").orNull?.takeIf { it.isNotBlank() }
 val keyProperties =
     Properties().apply {
         val file = rootProject.file("key.properties")
@@ -70,7 +74,15 @@ android {
     flavorDimensions += "distribution"
     productFlavors {
         create("sideload") { dimension = "distribution" }
-        create("play") { dimension = "distribution" }
+        create("play") {
+            dimension = "distribution"
+            // Reserved for Google Play (SEC-09, docs/android.md "上架
+            // Google Play 前"): an id of its own, so the Play build and
+            // the sideloaded one (signed with different keys) install side
+            // by side instead of refusing each other. Off unless asked
+            // (-PplayApplicationIdSuffix=.play); nothing builds with it yet.
+            playApplicationIdSuffix?.let { applicationIdSuffix = it }
+        }
     }
 
     signingConfigs {

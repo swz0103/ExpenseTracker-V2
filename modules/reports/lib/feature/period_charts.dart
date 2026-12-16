@@ -27,7 +27,13 @@ final class PeriodBucket {
 /// at each stretch's end as a line on its own scale; stretches still
 /// ahead stay empty. Tap a stretch to choose it, or drag across to read
 /// one after another.
-class PeriodBars extends StatelessWidget {
+///
+/// Each label is laid out once and kept ([_Labels]), not on every frame
+/// of the bars growing or of a drag; where the bars are narrower than
+/// their labels, as ten years of months are, only every k-th is named, so
+/// none runs into another, and the one picked always (review 155 R155-3).
+/// Every stretch still reads out when tapped or dragged over.
+class PeriodBars extends StatefulWidget {
   const PeriodBars({
     super.key,
     required this.buckets,
@@ -45,6 +51,34 @@ class PeriodBars extends StatelessWidget {
   final ValueChanged<int?> onSelect;
   final double height;
 
+  @override
+  State<PeriodBars> createState() => _PeriodBarsState();
+}
+
+class _PeriodBarsState extends State<PeriodBars> {
+  final _labels = _Labels();
+
+  List<PeriodBucket> get buckets => widget.buckets;
+  int? get selected => widget.selected;
+  ValueChanged<int?> get onSelect => widget.onSelect;
+
+  @override
+  void didUpdateWidget(PeriodBars old) {
+    super.didUpdateWidget(old);
+    // Other stretches, other words: those of the last are let go of.
+    final was = old.buckets;
+    if (was.length != buckets.length ||
+        was.indexed.any((b) => b.$2.label != buckets[b.$1].label)) {
+      _labels.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _labels.dispose();
+    super.dispose();
+  }
+
   /// Chooses the stretch under [x], one begun, while dragging.
   void _follow(double x, double width) {
     // None to choose: nothing to clamp to (review 92, R92-8).
@@ -56,6 +90,7 @@ class PeriodBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final height = widget.height;
     return RepaintBoundary(
       child: SizedBox(
         height: height,
@@ -80,7 +115,13 @@ class PeriodBars extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 builder: (context, grow, _) => CustomPaint(
                   size: Size(width, height),
-                  painter: _BarsPainter(buckets, worth, selected, grow),
+                  painter: _BarsPainter(
+                    buckets,
+                    widget.worth,
+                    selected,
+                    grow,
+                    _labels,
+                  ),
                 ),
               ),
             );
@@ -91,13 +132,63 @@ class PeriodBars extends StatelessWidget {
   }
 }
 
+/// The labels under the bars, each laid out once in each of its looks,
+/// picked or not, and kept while the chart shows the same stretches: let
+/// go of when the theme turns (a [Shade]'s colour is set when laid out)
+/// or the phone's fonts change, which it tells its painter of.
+final class _Labels extends ChangeNotifier {
+  _Labels() {
+    PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
+  }
+
+  final _kept = <(String, bool), TextPainter>{};
+  var _dark = Shade.dark;
+
+  /// [label] laid out as the chart draws it, [picked] or not.
+  TextPainter of(String label, {required bool picked}) {
+    if (_dark != Shade.dark) {
+      clear();
+      _dark = Shade.dark;
+    }
+    return _kept[(label, picked)] ??= layoutText(
+      label,
+      TextStyle(
+        fontSize: TextSize.tiny,
+        color: picked ? AppColors.ink : AppColors.muted,
+        fontWeight: picked ? FontWeight.w700 : FontWeight.w400,
+      ),
+    );
+  }
+
+  void clear() {
+    for (final painter in _kept.values) {
+      painter.dispose();
+    }
+    _kept.clear();
+  }
+
+  void _fontsChanged() {
+    clear();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
+    clear();
+    super.dispose();
+  }
+}
+
 class _BarsPainter extends CustomPainter {
-  _BarsPainter(this.buckets, this.worth, this.selected, this.grow);
+  _BarsPainter(this.buckets, this.worth, this.selected, this.grow, this.labels)
+    : super(repaint: labels);
 
   final List<PeriodBucket> buckets;
   final List<int?> worth;
   final int? selected;
   final double grow;
+  final _Labels labels;
 
   static const _labels = 18.0;
 
@@ -144,23 +235,46 @@ class _BarsPainter extends CustomPainter {
           );
         }
       }
-      paintText(
-        canvas,
-        b.label,
-        TextStyle(
-          fontSize: TextSize.tiny,
-          color: i == selected ? AppColors.ink : AppColors.muted,
-          fontWeight: i == selected ? FontWeight.w700 : FontWeight.w400,
-        ),
-        Offset(x, size.height - _labels / 2),
-      );
     }
+    _paintLabels(canvas, size, slot);
     canvas.drawLine(
       Offset(0, plot),
       Offset(size.width, plot),
       Paint()..color = AppColors.line,
     );
     _worthLine(canvas, plot, slot);
+  }
+
+  /// The stretches' labels under the bars, centred on each: all where
+  /// they fit, else every k-th, with the one picked always and those it
+  /// would run into left out.
+  void _paintLabels(Canvas canvas, Size size, double slot) {
+    TextPainter label(int i) =>
+        labels.of(buckets[i].label, picked: i == selected);
+    final widest = [
+      for (final b in buckets) labels.of(b.label, picked: false).width,
+    ].reduce(max);
+    final every = widest <= slot ? 1 : (widest / slot).ceil();
+    final picked = selected;
+    final pickedWidth = picked == null || picked >= buckets.length
+        ? null
+        : label(picked).width;
+    for (var i = 0; i < buckets.length; i++) {
+      final text = label(i);
+      if (every > 1 && i != picked) {
+        if (i % every != 0) continue;
+        // Kept clear of the one picked.
+        if (pickedWidth != null &&
+            (i - picked!).abs() * slot < (text.width + pickedWidth) / 2) {
+          continue;
+        }
+      }
+      text.paint(
+        canvas,
+        Offset(slot * i + slot / 2, size.height - _labels / 2) -
+            Offset(text.width / 2, text.height / 2),
+      );
+    }
   }
 
   /// Net worth as a line through the stretch centres, filling the upper
@@ -199,7 +313,8 @@ class _BarsPainter extends CustomPainter {
       old.buckets != buckets ||
       old.worth != worth ||
       old.selected != selected ||
-      old.grow != grow;
+      old.grow != grow ||
+      old.labels != labels;
 }
 
 /// The height of a bar of [value] in a plot of [plot] whose tallest bar

@@ -12,14 +12,14 @@
 
 ## 顏色
 
-每個顏色是 `Shade`（同時有淺色與深色值，畫的時候才決定），集中在 `theme.dart`：
+每個顏色是 `Shade`（同時有淺色與深色值，畫的時候才決定），集中在 `packages/design/lib/theme.dart`：
 
 | 類別 | 名稱 | 用在 |
 | --- | --- | --- |
 | 底與面 | `AppColors.paper` `white` `surface` `group` `tile` `hero` `line` | 頁面底、輸入框、按鈕底、清單分組、主卡、分隔線 |
-| 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用、待填 |
+| 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給裝飾與分隔，不寫字）、待填與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
 | 意義 | `AppColors.accent` `positive` `negative` `transfer` `investment` | 介面主色、收入、支出、轉帳、投資 |
-| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted` |
+| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定（[D165](decisions.md#d165)）。和支出同畫面（如總覽）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
 | 帳戶類型 | `AppColors.cash` `bank` `wallet` `card` `holdings` `receivable` | 帳戶卡與分組 |
 | 疊加 | `AppColors.glass` `scrim` `lift` `float` `halo` `none` | 色卡上的霧面、面板後的暗幕、拿起的陰影 |
 | 工具 | `ToolColors.*` | 每個工具在更多、自己的頁面與總覽卡片的顏色 |
@@ -62,7 +62,10 @@
 | `hero` | 44 | 最大的數字 |
 | `display` | 56 | 解鎖與救援碼的數字 |
 
-字型：Nunito（數字與英文）＋ Noto Sans TC（中文），只用 App 自帶的字（`font_coverage_test`）。
+字型：Nunito（數字與英文）＋ Noto Sans TC（中文），畫面上的字只用 App 自帶的字型（`font_coverage_test`）。
+
+- Noto Sans TC 是子集（`tool/subset_fonts.py`）：Big5 常用字、次常用字裡最常用的 1,000 字與人名、店名、小吃常用字（`tool/subset_extra_chars.txt`）、App 程式碼用到的每個字，以及非漢字的標點與符號。
+- 使用者輸入的罕用字由手機的中文字型顯示；文字樣式帶 zh-Hant-TW 語言，手機會挑繁體字形。
 
 ## 元件
 
@@ -84,6 +87,8 @@
 | 日期區間、時間 | `pickDateRange`、`pickTime` | `time_panels.dart` |
 | 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton` | `components/buttons.dart` |
 | 不換行的短字 | `OneLine` | `components/one_line.dart` |
+| 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText` | `components/one_line.dart` |
+| 會換行的句子裡有數字或日期（大字級不把數字斷開） | `KeepFigures` 包住 `Text`／`Text.rich` | `components/one_line.dart` |
 | 報價列、空狀態、⋯ 選單 | `QuoteBoard`、`EmptyState`、`DotsMenu` | `components/boards.dart` |
 | 圖示 | `GlyphIcon`；卡片與色塊用方形 `SquareIcon`，清單列與選單用圓形 `RoundIcon`；新圖示加在 `tool/glyphs.py` 再產生 | `glyphs.dart`、`components/marks.dart` |
 | 小標記 | `Pill`、`LegendKey` | `components/marks.dart` |
@@ -95,8 +100,31 @@
 ## 版面規則
 
 - 每一頁在 320／360／412 dp、字級 100／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）。
+- 數字（連同正負號與幣別，如 −1,250、NT$1,250、USD 1,250.00、52.5%）與日期（2025/3/12、3/15）是不可拆的一塊（`Unbroken`）：
+  - 大字級時 `OneLine`、`WholeText`、`KeepFigures` 只在數字之間換行，整句縮到最寬的那塊放得下為止，但最多縮到六成。
+  - 再放不下時，那一塊照換行演算法自己的規則斷開，不會縮成小到讀不了的字；版面測試會抓到數字斷開，要換排法（金額移到名稱下面、兩欄改一欄）。
+  - 版面測試的 `wrapped` 以每個字的中線分行，檢查每段數字與日期，含句中與帶幣別的。
+  - `Unbroken` 的一塊連同換行演算法黏在數字上的字一起量（`(`、`（`、`「`、`¥`、`£`、`#`、`x`、結尾的括號、2026-10-01），但只到換行演算法可以斷開的地方為止：`/` 之後、`-` 接字母之前、空白、中文字。所以 https://shop.example.com/orders/12345 只量 12345、Costco-Taichung-Store2 只量 Store2（`one_line_test` 直接問換行演算法核對）。
+- 130% 與 100% 同一個排法，只是字大：為了大字級加寬、加高的區塊只在 `largeText`（150% 以上）才改。
+- 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）在大字級（`largeText`）不得被省略號截斷：
+  - `OneLine` 縮到 75% 仍放不下就換行、`WholeText` 換行、輸入框提示字給 `hintMaxLines: hintLines(context)`。
+  - 排不下就換排法：記一筆的分類改兩欄清單、帳戶與日期上下各一整列、帳戶選單一個一列。
+  - 版面測試的 `cutShort` 檢查：以…截斷、超過行數，或不換行的字被外框裁掉（`softWrap: false` 配 clip／fade）都算。
 - 放不下時先換排法（上下排、移到下一行，`wordsWidth` 量得出放不放得下），不要縮小；只差一點的短數字（月份、日期、按鍵）才用 `FittedBox` 縮一點。
-- 並排的數字卡（`CardRow`、`CardGrid`）給 `fit: FigureFit(...)`：數字要縮超過一成才放得下時，改成一張一列（D160）；報表分類方塊放不下時，把更多分類併進「其他」，不把方塊拉高（D160）。`test/rules/layout_large_amounts_test.dart` 用八、九位數的帳本檢查。
+  - `wordsWidth` 在每個字級都量（100% 的大帳本在小手機上也會放不下）。量過的寬度依（文字、樣式、字級）記住，字型變了就清掉，所以總覽每次重建不會重量。
+  - 手機開了「粗體文字」時和 `Text` 一樣量粗體；樣式的顏色與裝飾線不影響寬度，不算進記住的鍵。
+  - 縮放比例只定義在 `FigureScale`（`type.dart`）：六成 `least`、四分之三 `beside`、九成 `card`、行高 `figureLine`／`wordsLine`；版面測試的六成也引用它。
+- 並排的數字卡（`CardRow`、`CardGrid`）一律給 `fit: FigureFit(...)`（每個字級都給，不在呼叫端自己判斷 100% 略過）：
+  - 數字要縮超過一成才放得下時，改成一張一列；報表分類方塊放不下時，把更多分類併進「其他」，不把方塊拉高（[D160](decisions.md#d160)）。
+  - `test/rules/layout_large_amounts_test.dart`（360 dp，100／150／200%）與 `layout_large_amounts_small_test.dart`（320 dp，130／150／200%）用八、九位數的帳本檢查，縮小的下限一樣是六成。
+  - 兩個檔案也各跑一組開了隱藏金額的同一本帳（360 dp 100／150／200%，320 dp 100／130／150／200%）：點點比數字窄，版面可能走另一條路。報表分類方塊隱藏時也照數字的寬度分配，版面和顯示金額時一樣。
+- 數字縮到六成以下才放得下時，不放寬下限，改成上下排：
+  - 卡片一張一列（`ReportBlock.fitOf`、`ReminderChip.fitOf`、總覽的預算與即將扣款）。
+  - 帳戶卡的條帶、排序帳戶的列把金額放在名稱下面；淨資產的變化放在句子下面。
+  - 可點的大金額用 `AmountFigure`（幣別移到數字上面，還放不下才小一級字）；要打開計算機的金額用 `AmountTap`，它只收幣別和數字、自己排成 `AmountFigure`，不收任意 widget。
+  - 總覽每日紀錄的小卡在大字級時整排跟著最高的一張長高，標題不截斷。
+- 大字級下數字裡的空白換成不換行空白（U+00A0）：螢幕閱讀器念原字；畫面上沒有可選取的數字（`design_rules_test`），測試用 `find.text` 找大字級的這種數字要寫 ` `，或用 `find.bySemanticsLabel`。
+- 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容。蓋住整個畫面的層（導覽）用 `BlockSemantics`，從蓋上那一刻起（卡片還沒出現、淡入時）底下就不被念到，卡片標 `scopesRoute`／`namesRoute`；換站時同一張卡淡出淡入、一直留在閱讀器念的內容裡，閱讀器停在「下一步」不會失去位置。
 - 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱（`accessibility_test`）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`）。
 - 標題固定在上；內容放得下（只差底部留白）時頁面不能拖。
 - 金額欄整列點了開計算機；開關整列可點。

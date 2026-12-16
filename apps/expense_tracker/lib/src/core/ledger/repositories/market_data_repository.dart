@@ -1,13 +1,9 @@
-import 'package:core/foundation_values.dart'
-    show BoardSide, Currency, valuationSide;
+import 'package:core/foundation_values.dart' show BoardSide;
+import 'package:core/fx/conversion.dart' as fx;
 import 'package:core/time/calendar_day.dart';
 import 'package:core/fx/dated_figures.dart'
     show DatedFigures, FigureOn, MarketHistory;
-import 'package:core/fx/fixed_point.dart'
-    show rateScale, roundedBigQuotient, scaledRate;
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
-
-import '../models/models.dart' show homeCode;
 
 /// What the screens and queries may ask of the market data.
 abstract interface class MarketDataReader {
@@ -45,20 +41,6 @@ abstract interface class MarketDataReader {
   /// latest, or not known.
   DateTime? olderQuote(String code);
 
-  /// [minor] units of [currency] in whole NT$ at [rates]; null without a
-  /// rate for it.
-  int? toHome(int minor, String currency);
-
-  /// What a [balance] of [currency] is worth in whole NT$: held at the
-  /// buying rate, owed at the selling rate (core's `valuationSide`, D59),
-  /// the buying rate standing in for a selling rate not fetched yet;
-  /// null without a rate.
-  int? valueAtHome(int balance, String currency);
-
-  /// [amount] of [from] in the smallest unit of [to], through NT$ at
-  /// [rates]; null without a rate for either.
-  int? convert(int amount, String from, String to);
-
   /// The rates and closes kept by day (D58).
   MarketHistory get history;
 
@@ -77,15 +59,20 @@ abstract interface class MarketDataReader {
   /// else the latest kept; null without any.
   FigureOn? closeOn(String code, DateTime day);
 
-  /// [toHome] at the buying rate for [day] ([rateOn]).
+  /// [minor] units of [currency] in whole NT$ at the buying rate for
+  /// [day] ([rateOn]); null without one. There is no conversion at the
+  /// rates map alone: a currency only the dated table still keeps would
+  /// be valued apart from net worth (ARC-06).
   int? toHomeOn(int minor, String currency, DateTime day);
 
-  /// [valueAtHome] at the rates for [day] ([rateOn]): held at the buying
-  /// rate, owed at the selling rate, the buying rate standing in for a
-  /// selling rate not known.
+  /// What a [balance] of [currency] is worth in whole NT$ at the rates
+  /// for [day] ([rateOn]): held at the buying rate, owed at the selling
+  /// rate (core's `valuationSide`, D59), the buying rate standing in for
+  /// a selling rate not known; null without a rate.
   int? valueAtHomeOn(int balance, String currency, DateTime day);
 
-  /// [convert] at the buying rates for [day] ([rateOn]).
+  /// [amount] of [from] in the smallest unit of [to], through NT$ at the
+  /// rates for [day] ([rateOn]); null without a rate for either.
   int? convertOn(int amount, String from, String to, DateTime day);
 }
 
@@ -174,31 +161,30 @@ final class MarketDataRepository implements MarketDataReader {
 
   @override
   int? toHomeOn(int minor, String currency, DateTime day) =>
-      _atRate(minor, currency, rateOn(currency, day)?.figure);
+      fx.atHome(minor, currency, rateOn(currency, day)?.figure);
 
   @override
-  int? valueAtHomeOn(int balance, String currency, DateTime day) {
-    final buying = rateOn(currency, day)?.figure;
-    return _atRate(balance, currency, switch (valuationSide(balance)) {
-      BoardSide.buying => buying,
-      BoardSide.selling =>
-        rateOn(currency, day, side: BoardSide.selling)?.figure ?? buying,
-    });
-  }
+  int? valueAtHomeOn(int balance, String currency, DateTime day) =>
+      fx.valueAtHome(
+        balance,
+        currency,
+        buying: rateOn(currency, day)?.figure,
+        selling: rateOn(currency, day, side: BoardSide.selling)?.figure,
+      );
 
   /// [from] at the board's buying rate (the bank buys it of you), into
   /// [to] at its selling rate (the bank sells it to you), the buying rate
   /// when no selling one is kept (review 50 3).
   @override
   int? convertOn(int amount, String from, String to, DateTime day) =>
-      _converted(
+      fx.convertThroughHome(
         amount,
         from,
         to,
-        (c) => rateOn(c, day)?.figure,
-        into: (c) =>
-            rateOn(c, day, side: BoardSide.selling)?.figure ??
-            rateOn(c, day)?.figure,
+        fromRate: rateOn(from, day)?.figure,
+        intoRate:
+            rateOn(to, day, side: BoardSide.selling)?.figure ??
+            rateOn(to, day)?.figure,
       );
 
   @override
@@ -226,70 +212,6 @@ final class MarketDataRepository implements MarketDataReader {
     if (day == null || latest == null || !day.isBefore(latest)) return null;
     return day;
   }
-
-  @override
-  int? toHome(int minor, String currency) =>
-      _atRate(minor, currency, _rates[currency]);
-
-  @override
-  int? valueAtHome(int balance, String currency) =>
-      _atRate(balance, currency, switch (valuationSide(balance)) {
-        BoardSide.buying => _rates[currency],
-        BoardSide.selling => _sellRates[currency] ?? _rates[currency],
-      });
-
-  int? _atRate(int minor, String currency, double? rate) {
-    if (currency == homeCode) return minor;
-    if (rate == null) return null;
-    // minor / unit × rate, in whole numbers.
-    return roundedBigQuotient(
-      BigInt.from(minor) * scaledRate(rate),
-      BigInt.from(_unit(currency) * rateScale),
-    );
-  }
-
-  /// As [convertOn], at today's board.
-  @override
-  int? convert(int amount, String from, String to) => _converted(
-    amount,
-    from,
-    to,
-    (c) => _rates[c],
-    into: (c) => _sellRates[c] ?? _rates[c],
-  );
-
-  int? _converted(
-    int amount,
-    String from,
-    String to,
-    double? Function(String currency) rateOf, {
-    required double? Function(String currency) into,
-  }) {
-    if (from == to) return amount;
-    if (to == homeCode) return _atRate(amount, from, rateOf(from));
-    final intoRate = into(to);
-    if (intoRate == null || intoRate <= 0) return null;
-    // NT$ per unit of [from] (one for NT$ itself), over NT$ per unit of
-    // [to], in whole numbers: amount / unit(from) × rate(from) / rate(to)
-    // × unit(to).
-    final BigInt fromRate;
-    if (from == homeCode) {
-      fromRate = BigInt.from(rateScale);
-    } else {
-      final rate = rateOf(from);
-      if (rate == null) return null;
-      fromRate = scaledRate(rate);
-    }
-    return roundedBigQuotient(
-      BigInt.from(amount) * fromRate * BigInt.from(_unit(to)),
-      BigInt.from(_unit(from)) * scaledRate(intoRate),
-    );
-  }
-
-  /// The smallest units in one of [currency]: 10 to the power of its
-  /// scale ([Currency.scaleOf], review 50 6).
-  static int _unit(String currency) =>
-      BigInt.from(10).pow(Currency.scaleOf(currency)).toInt();
 
   /// Takes everything fetched anew, in place of what was kept.
   void replace({

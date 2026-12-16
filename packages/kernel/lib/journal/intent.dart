@@ -149,6 +149,7 @@ final class IntentRegistry {
 
   void register<I extends LedgerIntent>(IntentSpec<I> spec) {
     if (_specs.containsKey(spec.type)) {
+      // Exception to error data: an intent type, a name in code.
       throw StateError('intent type registered twice: ${spec.type.value}');
     }
     _specs[spec.type] = spec;
@@ -156,6 +157,7 @@ final class IntentRegistry {
 
   void amend(Amender amender) {
     if (amenderOf(amender.slot) != null) {
+      // Exception to error data: an amendment slot, a name in code.
       throw StateError(
         'amendment slot registered twice: ${amender.slot.value}',
       );

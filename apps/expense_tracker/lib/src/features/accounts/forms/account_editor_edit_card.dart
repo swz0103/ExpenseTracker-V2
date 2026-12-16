@@ -58,7 +58,7 @@ class AccountEditCard extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_nameRow(), _balanceRow()],
+          children: [_nameRow(context), _balanceRow()],
         ),
       ),
     );
@@ -66,7 +66,7 @@ class AccountEditCard extends StatelessWidget {
 
   /// The mark, the name typed onto the card, its kind and the dot of its
   /// colour.
-  Widget _nameRow() {
+  Widget _nameRow(BuildContext context) {
     return Row(
       children: [
         Container(
@@ -87,7 +87,10 @@ class AccountEditCard extends StatelessWidget {
               fontSize: TextSize.title,
               fontWeight: FontWeight.w700,
             ),
-            decoration: _plain.copyWith(hintText: '帳戶名稱', hintStyle: hintText),
+            decoration: _plain.copyWith(
+              hintText: '帳戶名稱',
+              hintMaxLines: hintLines(context),
+            ),
           ),
         ),
         Text(kind, style: mutedSmall),
@@ -134,7 +137,6 @@ class AccountEditCard extends StatelessWidget {
             ),
             decoration: _plain.copyWith(
               hintText: '0',
-              hintStyle: hintText,
               errorText: balanceError,
               errorMaxLines: 2,
               helperText: balanceNote,
@@ -180,6 +182,7 @@ class AccountField extends StatelessWidget {
           : TextInputType.text,
       decoration: InputDecoration(
         hintText: hint,
+        hintMaxLines: hintLines(context),
         errorText: error,
         isDense: true,
         filled: true,
@@ -249,6 +252,17 @@ extension AccountBlocks on AccountEditorState {
     dueDay: accountForm.card ? accountForm.due : null,
     currency: accountForm.foreignAllowed ? accountForm.currency : homeCode,
     color: accountForm.color,
+  );
+
+  /// 這是證券交割戶？, in place of the discount until pressed (UX-10).
+  Widget brokerAsk() => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton(
+      key: Keys.accountBroker,
+      onPressed: () => setFields(() => brokerShown = true),
+      style: wordButton(AppColors.accent),
+      child: const Text(BrokerDiscountText.showOnAccount),
+    ),
   );
 
   /// 券商手續費折扣 of an account that trades: its own, or empty for the

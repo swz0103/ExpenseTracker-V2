@@ -165,4 +165,25 @@ class WidgetViewTest {
         assertEquals("B", shown.figure)
         assertEquals("C", shown.detail)
     }
+
+    @Test
+    fun widgetJsonIsReadOnceForBothKindsAndNotAtAllForNone() {
+        // Review 155 R155-7: 本月概況 and 記一筆 both placed read the file
+        // once; each kind still gets its own views.
+        var reads = 0
+        val drawn = mutableListOf<Pair<List<Int>, Boolean>>()
+        fun refresh(placed: List<Pair<Boolean, IntArray>>) = WidgetView.drawPlaced(
+            placed,
+            shown = {
+                reads++
+                WidgetView.of(snapshot, "2026-10")
+            },
+            draw = { shown, small -> small to shown },
+        ) { ids, views -> drawn.add(ids.toList() to views.first) }
+        refresh(listOf(false to intArrayOf(1, 2), true to intArrayOf(3)))
+        assertEquals(1, reads)
+        assertEquals(listOf(listOf(1, 2) to false, listOf(3) to true), drawn)
+        refresh(listOf(false to intArrayOf(), true to intArrayOf()))
+        assertEquals(1, reads)
+    }
 }

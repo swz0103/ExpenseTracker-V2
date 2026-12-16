@@ -56,4 +56,34 @@ void main() {
     await work.run();
     expect(started, 2);
   });
+
+  test('done waits for the runs asked for, failed or not (SEC-08)', () async {
+    final gate = Completer<void>();
+    final work = OneAtATime(() async {
+      await gate.future;
+      throw StateError('disk full');
+    });
+    await work.done;
+    final run = work.run();
+    var finished = false;
+    unawaited(work.done.then((_) => finished = true));
+    await pumpEventQueue();
+    expect(finished, isFalse);
+    gate.complete();
+    await expectLater(run, throwsStateError);
+    await pumpEventQueue();
+    expect(finished, isTrue);
+  });
+
+  test('doneWithin gives up on a run that never ends, and says so '
+      '(review 133 LOW-1)', () async {
+    final never = Completer<void>();
+    final stuck = OneAtATime(() => never.future);
+    unawaited(stuck.run());
+    expect(await stuck.doneWithin(const Duration(milliseconds: 20)), isFalse);
+    expect(stuck.running, isTrue);
+    final quick = OneAtATime(() async {});
+    unawaited(quick.run());
+    expect(await quick.doneWithin(const Duration(seconds: 5)), isTrue);
+  });
 }

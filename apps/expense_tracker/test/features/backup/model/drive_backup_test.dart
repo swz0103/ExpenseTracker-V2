@@ -210,6 +210,8 @@ void main() {
       epoch: () => epoch,
     );
     addTearDown(sync.dispose);
+    // A day apart: both kept (COR-06).
+    http.step = const Duration(days: 1);
     await sync.backUpNow();
     epoch = 2;
     await sync.backUpNow();
@@ -219,7 +221,8 @@ void main() {
     expect([for (final f in await sync.backups()) f.epoch], ['2']);
   });
 
-  test("only the newest five of this ledger's backups are kept", () async {
+  test("COR-06: the newest of the last 7 days, 4 weeks and 6 months of this "
+      "ledger's backups are kept, by Drive's own clock", () async {
     final client = drive();
     // Another ledger's backups, and ones from before backups were marked,
     // share the folder.
@@ -227,17 +230,41 @@ void main() {
       http.seed('其他-$i.etbk', ledger: 'L2');
     }
     http.seed('舊版.etbk');
-    for (var i = 0; i < 7; i++) {
-      await client.upload(backup('記帳本-$i.etbk', '$i'), ledger: 'L1');
+    // Several the same day: only the last of the day stays.
+    for (var i = 0; i < 3; i++) {
+      await client.upload(
+        backup('記帳本-$i.etbk', '$i'),
+        ledger: 'L1',
+        lineage: 'A',
+      );
+    }
+    expect(
+      [for (final f in await client.list(ledger: 'L1')) f.name],
+      ['記帳本-2.etbk'],
+    );
+    // One a day for 120 days.
+    http.step = const Duration(days: 1);
+    for (var i = 3; i < 123; i++) {
+      await client.upload(
+        backup('記帳本-$i.etbk', '$i'),
+        ledger: 'L1',
+        lineage: 'A',
+      );
     }
     final mine = [for (final f in await client.list(ledger: 'L1')) f.name];
-    expect(mine, [for (var i = 6; i >= 2; i--) '記帳本-$i.etbk']);
+    expect(mine.take(7), [for (var i = 122; i >= 116; i--) '記帳本-$i.etbk']);
+    expect(mine.length, inInclusiveRange(8, 7 + 4 + 6));
+    // The oldest kept is months back: a mistake found late has one.
+    final oldest = int.parse(RegExp(r'\d+').firstMatch(mine.last)![0]!);
+    expect(oldest, lessThan(122 - 60));
     expect(http.kept.where((f) => f.ledger == 'L2'), hasLength(6));
+    // Review 130 #6: one from before backups carried a lineage stays.
     expect(http.kept.where((f) => f.ledger == null), hasLength(1));
-    // The two older ones wait in the Drive trash.
-    expect(http.files.values.where((f) => f.trashed), hasLength(2));
-    // A restore lists every backup in the folder.
-    expect(await client.list(), hasLength(12));
+    // The others wait in the Drive trash.
+    expect(
+      http.files.values.where((f) => f.trashed),
+      hasLength(123 - mine.length),
+    );
   });
 
   test('every page of the folder is listed, not only the first', () async {
@@ -349,10 +376,21 @@ void main() {
     revision = 3;
     now = now.add(const Duration(hours: 12));
     expect(await sync.backUpIfDue(), isFalse);
+    // COR-02: noted while the clock was a year on, then put right: due
+    // at once, and noted at the right time again.
+    final right = now;
+    now = DateTime.utc(2027, 10, 1);
+    revision = 4;
+    expect(await sync.backUpIfDue(), isTrue);
+    now = right;
+    expect(await sync.backUpIfDue(), isTrue);
+    expect(sync.backedUp, right);
+    expect(await sync.backUpIfDue(), isFalse);
+    revision = 3;
     // The ledger alone until the photos are asked for, then sent at once.
-    expect(sentPhotos, [false, false]);
+    expect(sentPhotos, [false, false, false, false]);
     await sync.setPhotos(true);
-    expect(sentPhotos, [false, false, true]);
+    expect(sentPhotos, [false, false, false, false, true]);
 
     // Kept for the next start.
     await preferences.saved;

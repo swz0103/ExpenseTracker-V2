@@ -77,7 +77,7 @@ class LoanCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _nameRow(),
+          _nameRow(context),
           const SizedBox(height: Space.s1),
           _figures(ink),
           const SizedBox(height: Space.s2),
@@ -113,7 +113,7 @@ class LoanCard extends StatelessWidget {
   }
 
   /// The loan's mark and its name typed onto the card.
-  Widget _nameRow() {
+  Widget _nameRow(BuildContext context) {
     return Row(
       children: [
         SquareIcon(Glyph.loan, color, size: 36),
@@ -125,9 +125,9 @@ class LoanCard extends StatelessWidget {
               fontSize: TextSize.heading,
               fontWeight: FontWeight.w800,
             ),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: '貸款名稱，例如房貸',
-              hintStyle: hintText,
+              hintMaxLines: hintLines(context),
               isDense: true,
               border: InputBorder.none,
               contentPadding: EdgeInsets.symmetric(vertical: Space.s2),
@@ -264,9 +264,8 @@ class LoanBlock extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  WholeText(
                     label,
-                    maxLines: 1,
                     style: TextStyle(fontSize: TextSize.caption, color: ink),
                   ),
                   FittedBox(
@@ -420,13 +419,7 @@ class _EstimateBlock extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (sub.isNotEmpty)
-                  Text(
-                    sub,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: mutedSmall,
-                  ),
+                if (sub.isNotEmpty) WholeText(sub, style: mutedSmall),
               ],
             ),
           ),

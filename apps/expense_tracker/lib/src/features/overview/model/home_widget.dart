@@ -25,6 +25,18 @@ import '../../../core/messages/widget_messages.dart';
 
 import 'package:core/time/utc_days.dart';
 
+/// The topics of the ledger the home-screen widget's figures rest on: the
+/// month's spending (entries, with the accounts and categories that say
+/// what counts) and the budgets. Not the market, the drafts or the
+/// receipts: none of them moves a figure (review 138 R138-6). How amounts
+/// are shown (隱藏金額) is heard by every watcher.
+const widgetTopics = {
+  Topic.entries,
+  Topic.accounts,
+  Topic.categories,
+  Topic.budgets,
+};
+
 /// The parts of the ledger the home-screen widget is written from, its
 /// clock, and its changes to follow
 /// (docs/adr/0013-models-take-what-they-use.md).
@@ -33,7 +45,6 @@ final class WidgetBook implements Listenable {
     required this._changes,
     required this._clock,
     required this.reportService,
-    required this.budgets,
     required this.budgetService,
     this._amountsHidden,
   });
@@ -48,7 +59,6 @@ final class WidgetBook implements Listenable {
   /// none either.
   bool get amountsHidden => _amountsHidden?.call() ?? false;
   final ReportService reportService;
-  final BudgetReader budgets;
   final BudgetService budgetService;
 
   /// The ledger's today, read each time.
@@ -94,16 +104,13 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   final today = book.today;
   final m = today.month;
   final written = BusinessDate.of(today);
-  final whole = _wholeBudget(book);
-  final allowance = whole == null
-      ? null
-      : book.budgetService.allowance(whole, today.year, today.month);
-  final hasBudget = allowance != null && allowance > 0;
   // What the whole budget's status is decided on (wholeStatus), held
-  // against the month's spending as it stands on the day shown.
-  final limits = hasBudget
-      ? book.budgetService.wholeBudget(today.year, today.month)
-      : null;
+  // against the month's spending as it stands on the day shown; null when
+  // it allows nothing: the one reading of whether there is one (review
+  // 158, R158-7).
+  final limits = book.budgetService.wholeBudget(today.year, today.month);
+  final hasBudget = limits != null;
+  final allowance = limits?.allowed ?? 0;
   final days = monthEnd(today.year, m).day;
   const noBudget = '沒有設定每月總預算';
 
@@ -209,15 +216,6 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
     'ahead': ahead,
     'stale': widgetStaleFace,
   };
-}
-
-/// The budget for all spending, or null when no total budget is set.
-Budget? _wholeBudget(WidgetBook book) {
-  Budget? total;
-  for (final b in book.budgets.all) {
-    if (b.category == allSpending && b.limit > 0) total = b;
-  }
-  return total;
 }
 
 /// Each day of [daySpent] as a share of the week's largest day, -1 for

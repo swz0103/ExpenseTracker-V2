@@ -58,6 +58,20 @@ void main() {
     }
   }
 
+  test('a reset asked for while the ledger writes on a worker waits for '
+      'it, and the copy holds what was written (review 143)', () async {
+    final (vault, _) = await ledger('apart');
+    final open = await vault.unlockWithPassword(password);
+    final reset = await open.keys.reset(password: password);
+    final writing = open.store.writeApart([
+      const RowChange.put('entry', 'e2', '{"amount":5}'),
+    ]);
+    final opened = await vault.resetKeys(open, reset.unlocked);
+    await writing;
+    expect(rowsOf(opened.store), contains(('entry', 'e2', '{"amount":5}')));
+    opened.close();
+  });
+
   test('a reset keeps the book\'s version and layout, so the book is not '
       'brought up again', () async {
     final (vault, _) = await ledger('versions');
@@ -76,6 +90,21 @@ void main() {
     expect(opened.store.meta(EncryptedDatabase.bookVersionKey), 2);
     expect(await opened.store.readApart(_versions), versionsBefore);
   });
+
+  test(
+    'WP4-B3: a reset keeps the book\'s lineage: the same book goes on',
+    () async {
+      final (vault, _) = await ledger('lineage');
+      final open = await vault.unlockWithPassword(password);
+      BookLineage.ensure(open.store);
+      final lineage = open.store.meta(BookLineage.key);
+      expect(lineage, isNotNull);
+      final reset = await open.keys.reset(password: password);
+      final opened = await vault.resetKeys(open, reset.unlocked);
+      addTearDown(opened.close);
+      expect(opened.store.meta(BookLineage.key), lineage);
+    },
+  );
 
   test('a reset moves the revision on from the ledger\'s, never back to '
       'the start (review 26)', () async {

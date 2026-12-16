@@ -1,8 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart'
-    show SecretBoxAuthenticationError;
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 import 'package:vault/backup_security.dart';
@@ -36,6 +36,15 @@ void writeFrames(File file, List<List<int>> parts) {
       ..add(frame);
   }
   file.writeAsBytesSync(builder.toBytes());
+}
+
+/// The records [countingAccept] saw on this isolate: each isolate has its
+/// own, so the test's stays 0 when they are seen on a worker.
+var acceptedHere = 0;
+
+void countingAccept(String shelf, String id, String body) {
+  acceptedHere++;
+  if (body == 'not json') throw const FormatException('unreadable');
 }
 
 void main() {
@@ -159,6 +168,29 @@ void main() {
     expect(await again.open('a.etr', sealed), [1, 2, 3, 4]);
   });
 
+  test('WP4-B3: a backup carries the book\'s lineage at the end of its id, '
+      'so the header keeps its keys', () async {
+    expect(source.meta(BookLineage.key), isNull);
+    final first = await LedgerBackup.readHeader(await backup());
+    // Given with the first backup, and kept for the next.
+    final kept = source.meta(BookLineage.key)!;
+    expect(first.lineage, kept.toRadixString(36));
+    final revision = source.revision;
+    final file = await backup();
+    expect(source.revision, revision, reason: 'not counted as a change');
+    final header = await LedgerBackup.readHeader(file);
+    expect(header.lineage, kept.toRadixString(36));
+    expect(header.backupId, startsWith('b-'));
+    expect(header.toJson().keys, isNot(contains('lineage')));
+    // A restore takes none with it: the vault gives the book a new one.
+    final restored = await restore(file);
+    expect(restored.meta(BookLineage.key), isNull);
+    expect(BookLineage.inId('0190c1d2-aaaa-7bbb-8ccc-123456789abc'), isNull);
+    expect(BookLineage.inId('x~ABC'), isNull);
+    expect(BookLineage.inId('x~1z'), '1z');
+    expect(BookLineage.fresh(), inInclusiveRange(0, (1 << 48) - 1));
+  });
+
   test('a backup restores the same records, in order', () async {
     final file = await backup();
     final header = await LedgerBackup.readHeader(file);
@@ -219,6 +251,17 @@ void main() {
     expect((await restore(fresh, using: opened)).count, source.count);
   });
 
+  test('R138-2: the longest header a valid keyring makes is within '
+      'mostHeader, and the reach is the magic, the length and that', () {
+    // The longest keyring text Keyring.parse takes, all quotes: each is
+    // written into the header as two bytes, the most an ASCII one takes.
+    final keyring = '"' * (256 * 1024);
+    expect(() => Keyring.parse('$keyring "'), throwsA(isA<KeyringException>()));
+    final quoted = utf8.encode(jsonEncode({'keyring': keyring}));
+    expect(quoted.length + 1024, lessThan(LedgerBackup.mostHeader));
+    expect(LedgerBackup.headerReach, 8 + 4 + LedgerBackup.mostHeader);
+  });
+
   test('the header is read from the start of a backup alone, within its '
       'reach, and a start too short or not a backup is refused', () async {
     final old = await backup();
@@ -243,6 +286,26 @@ void main() {
     );
     expect(
       () => LedgerBackup.headerOf('hello, this is not a backup'.codeUnits),
+      fails(BackupProblem.invalidFormat),
+    );
+  });
+
+  test('R145-1: the first 12 bytes say exactly how far the header goes, '
+      'and one longer than mostHeader is refused', () async {
+    final file = await backup();
+    final bytes = file.readAsBytesSync();
+    final end = LedgerBackup.headerExtent(
+      bytes.sublist(0, LedgerBackup.headerStart),
+    );
+    expect(end, 8 + 4 + frames(file)[1].length);
+    expect(LedgerBackup.headerOf(bytes.sublist(0, end)).backupEpoch, 1);
+    expect(
+      () => LedgerBackup.headerExtent(bytes.sublist(0, 11)),
+      fails(BackupProblem.invalidFormat),
+    );
+    final long = [...bytes.sublist(0, 8), 0, 0x10, 0, 1];
+    expect(
+      () => LedgerBackup.headerExtent(long),
       fails(BackupProblem.invalidFormat),
     );
   });
@@ -354,4 +417,162 @@ void main() {
       fails(BackupProblem.invalidContent),
     );
   });
+
+  test('R155-1: a restore checks and writes its records on a worker, '
+      'none on the caller\'s isolate (DAT-03)', () async {
+    acceptedHere = 0;
+    final file = await backup();
+    final target = await restore(file, accept: countingAccept);
+    expect(rowsOf(target), rowsOf(source));
+    expect(acceptedHere, 0);
+    // Still seen, there: a record it refuses fails the restore.
+    source.write((w) => w.put('entry', 'broken', 'not json'));
+    await expectLater(
+      restore(await backup(), accept: countingAccept),
+      fails(BackupProblem.invalidContent),
+    );
+    expect(acceptedHere, 0);
+  });
+
+  test('R157-2: an accept that cannot be sent to the worker fails the '
+      'restore as a BackupException before anything is read or written; '
+      'one over plain values is sent and seen', () async {
+    final file = await backup();
+    final header = await LedgerBackup.readHeader(file);
+    final unlocked = await codec.unlockWithRecovery(
+      header.keyring,
+      keys.recoveryCode,
+    );
+    final port = RawReceivePort();
+    addTearDown(port.close);
+    final target = open();
+    addTearDown(target.close);
+    await expectLater(
+      LedgerBackup.restore(
+        file: file,
+        keys: unlocked,
+        into: target,
+        // Holds a port: no isolate message may carry one.
+        accept: (shelf, id, body) => port.hashCode,
+      ),
+      throwsA(
+        isA<BackupException>()
+            .having((e) => e.problem, 'problem', BackupProblem.invalidContent)
+            .having((e) => e.detail, 'detail', 'accept'),
+      ),
+    );
+    expect(target.count, 0);
+    expect(target.busyApart, isFalse);
+    // Left as it was: a restore into it goes in.
+    const refused = 'broken';
+    await LedgerBackup.restore(
+      file: file,
+      keys: unlocked,
+      into: target,
+      accept: (shelf, id, body) {
+        if (id == refused) throw const FormatException('unreadable');
+      },
+    );
+    expect(rowsOf(target), rowsOf(source));
+  });
+
+  test('PRF-07: a whole backup verifies; one cut short at a frame, or '
+      'checked with another key, does not', () async {
+    final file = await backup();
+    final header = await LedgerBackup.verify(file, keys.unlocked);
+    expect(header.rows, 31);
+    // Cut before its end chunk: every frame left whole, so only the end
+    // the totals are in tells it.
+    final cut = File('${directory.path}/cut.etb');
+    final parts = frames(file);
+    writeFrames(cut, parts.sublist(0, parts.length - 1));
+    await expectLater(
+      LedgerBackup.verify(cut, keys.unlocked),
+      fails(BackupProblem.invalidFormat),
+    );
+    // Nothing after its header.
+    writeFrames(cut, parts.sublist(0, 2));
+    await expectLater(
+      LedgerBackup.verify(cut, keys.unlocked),
+      fails(BackupProblem.invalidFormat),
+    );
+    // Cut inside a frame, as a write cut short by a power cut.
+    final bytes = file.readAsBytesSync();
+    cut.writeAsBytesSync(bytes.sublist(0, bytes.length - 10));
+    await expectLater(
+      LedgerBackup.verify(cut, keys.unlocked),
+      fails(BackupProblem.invalidFormat),
+    );
+    final other = await codec.create(password);
+    await expectLater(
+      LedgerBackup.verify(file, other.unlocked),
+      fails(BackupProblem.authenticationFailed),
+    );
+  });
+
+  test('PRF-07: a file is settled on the disk by a flush of a file opened '
+      'on it (fsync), not by its sink alone', () async {
+    final file = File('${directory.path}/settled.etb')..writeAsStringSync('x');
+    final flushed = <String>[];
+    await LedgerBackup.settle(_Watched(file.path, flushed));
+    expect(flushed, [file.path]);
+    expect(file.readAsStringSync(), 'x');
+    // The backup is settled before it is handed back to be renamed.
+    final source = File('lib/src/ledger_backup/ledger_backup.dart')
+        .readAsStringSync();
+    final settling = source.substring(
+      source.indexOf('  Future<void> settled() async {'),
+      source.indexOf('/// Reads length-prefixed frames'),
+    );
+    expect(settling, contains('    await LedgerBackup.settle(written);\n'));
+    // Every file written is settled before the headers are handed back.
+    final writing = source.substring(
+      source.indexOf(' _framesOf({'),
+      source.indexOf('static Future<int> _sealRows('),
+    );
+    expect(
+      writing,
+      contains('      await sealer.settled();\n    }\n    return headers;'),
+    );
+  });
+}
+
+/// A file whose handles note in [flushed] each flush asked of them.
+final class _Watched implements File {
+  _Watched(String path, this.flushed) : _file = File(path);
+
+  final File _file;
+  final List<String> flushed;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async =>
+      _Flushes(await _file.open(mode: mode), () => flushed.add(path));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+final class _Flushes implements RandomAccessFile {
+  _Flushes(this._handle, this._flushed);
+
+  final RandomAccessFile _handle;
+  final void Function() _flushed;
+
+  @override
+  Future<RandomAccessFile> flush() async {
+    await _handle.flush();
+    _flushed();
+    return this;
+  }
+
+  @override
+  Future<void> close() => _handle.close();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 }
