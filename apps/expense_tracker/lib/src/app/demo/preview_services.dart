@@ -48,9 +48,6 @@ final class DemoBackupManager implements KeepsNoFiles {
   DateTime? get cloudCopyAt => null;
 
   @override
-  DateTime? get googleTakenAt => null;
-
-  @override
   Future<FileText?> readFile() async => null;
 
   @override

@@ -89,20 +89,25 @@ class PlanSection extends StatelessWidget {
   /// the month has cost and 設定預算. With its figure.
   (String, Widget) _budgetTile() {
     final (year, m) = month;
-    final spent = ledger.reportService.expense(year, m);
     final budgets = ledger.budgetSpending.budgetService;
-    final limit = budgets.allowance(
-      ledger.budgets.forCategory(allSpending),
-      year,
-      m,
-    );
+    // What is spent, allowed and warned at, read once from the service
+    // as 更多, the home widget and 預算管理 read it (review 159, R159-9);
+    // the month's spending alone when no whole budget is set.
+    final whole = budgets.wholeBudget(year, m);
+    final spent = whole?.spent ?? ledger.reportService.expense(year, m);
     final (gone, days) = budgets.daysGone(year, m);
     final today = ledger.today;
     final current = today.year == year && today.month == m;
     // 本月 only when the month shown is this month.
     final shown = monthWord(year, m, today: today);
-    final status = budgets.wholeStatus(year, m);
-    final used = limit <= 0 ? 0 : percent(spent, limit);
+    final status = whole == null
+        ? null
+        : budgetStatus(
+            spent: whole.spent,
+            limit: whole.allowed,
+            warningPercent: whole.warning,
+          );
+    final used = whole == null ? 0 : percent(whole.spent, whole.allowed);
     final figure = ledger.money(status == null ? spent : budgetFigure(status));
     return (
       figure,

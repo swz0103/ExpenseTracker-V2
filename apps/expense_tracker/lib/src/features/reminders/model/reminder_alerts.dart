@@ -4,6 +4,7 @@ import 'package:core/foundation_values.dart'
     show BusinessDate, NameId, NameSalt;
 
 import 'package:design/display/amount.dart';
+import 'package:ledger_budgets/calc/budget_status.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/reminder_messages.dart';
@@ -185,29 +186,34 @@ List<BudgetCrossing> budgetCrossings(
         : '「${budget.category}」預算';
     // The tag Android keeps names the budget by an id, never its name.
     final tag = budgetTag(budget.category, preferences.noticeSalt);
-    final BudgetCrossing crossing;
-    if (spent > allowed) {
-      crossing = (
-        key: '$month|$id|over',
-        named: '$month|${budget.category}|over',
-        tag: tag,
-        title: '$name已${StatusWords.over}',
-        text: book.amountsHidden
-            ? ''
-            : '已用 ${groupDigits(spent)}，超出 ${groupDigits(spent - allowed)}',
-      );
-    } else if (spent * 100 >= budget.warning * allowed) {
-      crossing = (
-        key: '$month|$id|${budget.warning}',
-        named: '$month|${budget.category}|${budget.warning}',
-        tag: tag,
-        title: '$name已用 $share%',
-        text: book.amountsHidden ? '' : '還剩 ${groupDigits(allowed - spent)}',
-      );
-    } else {
-      continue;
+    // Over or near as every screen says it (budgetStatus), not a second
+    // copy of its lines (review 159, R159-8).
+    switch (budgetStatus(
+      spent: spent,
+      limit: allowed,
+      warningPercent: budget.warning,
+    )) {
+      case BudgetOver(:final by):
+        found.add((
+          key: '$month|$id|over',
+          named: '$month|${budget.category}|over',
+          tag: tag,
+          title: '$name已${StatusWords.over}',
+          text: book.amountsHidden
+              ? ''
+              : '已用 ${groupDigits(spent)}，超出 ${groupDigits(by)}',
+        ));
+      case BudgetNear(:final left):
+        found.add((
+          key: '$month|$id|${budget.warning}',
+          named: '$month|${budget.category}|${budget.warning}',
+          tag: tag,
+          title: '$name已用 $share%',
+          text: book.amountsHidden ? '' : '還剩 ${groupDigits(left)}',
+        ));
+      case BudgetWithin():
+        break;
     }
-    found.add(crossing);
   }
   return found;
 }

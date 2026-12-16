@@ -517,9 +517,11 @@ class BackupHero extends StatelessWidget {
     final warn = !on || stale;
     final color = warn ? SettingsColors.warning : SettingsColors.backup;
     final at = this.at;
-    final days = at == null
-        ? null
-        : AppClock.now().difference(at.toLocal()).inDays;
+    final now = AppClock.now();
+    final days = at == null ? null : now.difference(at.toLocal()).inDays;
+    // Noted after the phone's clock (COR-02): stale, but how long ago is
+    // not known, so no count of days (review 159, R159-10).
+    final ahead = at != null && at.isAfter(now);
     final small = !on
         ? (at == null
               ? BackupWords.none
@@ -531,6 +533,8 @@ class BackupHero extends StatelessWidget {
         label ??
         (at == null
             ? BackupWords.none
+            : stale && ahead
+            ? BackupWords.checkClock
             : stale && days != null
             ? BackupWords.daysWithout(countOf(days, CountUnit.days))
             : _BackupSectionState._when(at));

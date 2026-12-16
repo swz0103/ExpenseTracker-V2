@@ -7,6 +7,7 @@ import 'lock_parts.dart';
 import 'package:design/words/words.dart';
 
 import '../../../../core/messages/key_messages.dart';
+import '../../../../core/messages/lock_messages.dart' show LockWords;
 
 /// Opening a ledger with the recovery code given when it was made, when
 /// the password is forgotten. The code is shown as typed: it is read off
@@ -67,7 +68,7 @@ class RecoveryView extends StatelessWidget {
       problem: problem,
       waiting: waiting,
       extras: [
-        LockLink('改用密碼', onPassword, busy: busy),
+        LockLink(LockWords.usePassword, onPassword, busy: busy),
         if (back != null)
           LockLink(Words.back, back, busy: busy, key: Keys.back),
       ],

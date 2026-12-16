@@ -2,8 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:core/foundation_values.dart' show UtcInstant;
+import 'package:core/app_core.dart' show FixedClock;
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:expense_tracker/src/core/messages/backup_messages.dart';
+import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
@@ -539,5 +543,39 @@ void main() {
       await tap(tester, '取消');
       expect(backup.on, isFalse);
     });
+  });
+
+  group('上次備份', () {
+    // Noon, 2026-11-23, on the phone's clock.
+    final now = DateTime(2026, 11, 23, 12);
+    Future<void> hero(WidgetTester tester, DateTime at) async {
+      AppClock.use(FixedClock(UtcInstant(now.toUtc())));
+      addTearDown(AppClock.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Scaffold(body: BackupHero(at: at, on: true, stale: true)),
+        ),
+      );
+    }
+
+    testWidgets('five days without a backup says so', (tester) async {
+      await hero(tester, now.subtract(const Duration(days: 5)));
+      expect(find.text('已經 5 天沒備份'), findsOneWidget);
+    });
+
+    for (final (ahead, name) in [
+      (const Duration(hours: 3), 'hours'),
+      (const Duration(days: 2), 'days'),
+    ]) {
+      testWidgets('review 159 R159-10: a backup noted $name after the '
+          "phone's clock (COR-02) asks to check the time, with no count of "
+          'days', (tester) async {
+        await hero(tester, now.add(ahead));
+        expect(find.textContaining('沒備份'), findsNothing);
+        expect(find.text(BackupWords.checkClock), findsOneWidget);
+        expect(find.textContaining('上次 '), findsOneWidget);
+      });
+    }
   });
 }
