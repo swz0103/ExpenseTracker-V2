@@ -903,17 +903,23 @@ final class EncryptedDatabase implements RowStore {
     PagedHooks hooks = const PagedHooks(),
   }) async {
     for (var attempt = 1; ; attempt++) {
-      await _untilQuiet(hooks.openWaitMost);
-      // Nothing else writes in this turn: no work apart, no transaction
-      // open, and a paged read's worker only reads.
-      _settlePaged();
-      final start = _guarded(
-        () => startPagedRead(
-          _db,
-          _pagedNext++,
-          most: attempt < tries ? aside : null,
-        ),
-      );
+      // Registered in the very turn it is found quiet: a work apart
+      // started after the look and before the start (by the caller, in
+      // the same turn, or by work queued before) would otherwise have it
+      // registered inside its transaction, the records it changed before
+      // then read new and the rest as they were.
+      final start = await _untilQuiet(hooks.openWaitMost, () {
+        // Nothing else writes in this turn: no work apart, no
+        // transaction open, and a paged read's worker only reads.
+        _settlePaged();
+        return _guarded(
+          () => startPagedRead(
+            _db,
+            _pagedNext++,
+            most: attempt < tries ? aside : null,
+          ),
+        );
+      });
       _paging++;
       var reading = true;
       void release() {
@@ -950,20 +956,23 @@ final class EncryptedDatabase implements RowStore {
   /// Waits until no work apart writes (it would change the book) and no
   /// transaction is open on this connection: one of this isolate, a
   /// write whose callback started the read, or the journal posted afresh
-  /// here ([SqlPostingStore.begin]). Started inside it, the registration
-  /// and the triggers would fall into that transaction, and a rollback
-  /// would take them back with it: the read going on with nothing kept
-  /// aside, under the revision it started at, and its place never freed
-  /// (review 157 R157-1). As a page waits for one open beside it, at
-  /// most [most] ([pagedOpenWaitMost]): one never ended fails the read.
-  Future<void> _untilQuiet(Duration most) async {
+  /// here ([SqlPostingStore.begin]); then runs [start] in that same turn,
+  /// before anything else can start a work apart or a transaction.
+  /// Started inside one, the registration and the triggers would fall
+  /// into that transaction: what it changed before read new, the rest
+  /// as it was, under the revision before it; and a rollback would take
+  /// them back with it, the read going on with nothing kept aside and
+  /// its place never freed (review 157 R157-1). As a page waits for one
+  /// open beside it, at most [most] ([pagedOpenWaitMost]): one never
+  /// ended fails the read.
+  Future<R> _untilQuiet<R>(Duration most, R Function() start) async {
     final waited = Stopwatch()..start();
     while (true) {
       while (busyApart) {
         await idle;
       }
       _requireOpen();
-      if (_db.autocommit) return;
+      if (_db.autocommit) return start();
       if (waited.elapsed > most) {
         throw StateError('A write stayed open beside the paged read.');
       }
