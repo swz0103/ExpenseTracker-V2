@@ -66,7 +66,7 @@ items:
       - apps/expense_tracker/test/core/ledger/persistence/codec/market_days_test.dart
   # Decision D59: a foreign balance held is valued at the bank's buying
   # rate, one owed at its selling rate; valuationSide is the one rule,
-  # MarketDataReader.valueAtHome and the journal's valuer ask it.
+  # MarketDataReader.valueAtHomeOn and the journal's valuer ask it.
   - id: fx-valuation-side
     what: 外幣餘額用銀行買入價或賣出價估值
     layer: core

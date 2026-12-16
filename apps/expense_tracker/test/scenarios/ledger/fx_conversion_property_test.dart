@@ -60,21 +60,6 @@ void main() {
         final day = today.subtract(Duration(days: random.nextInt(150) - 20));
         final at = '$amount $from>$to $day';
         expect(
-          market.toHome(amount, from),
-          oldToHome(market, amount, from),
-          reason: 'toHome $at',
-        );
-        expect(
-          market.valueAtHome(amount, from),
-          oldValueAtHome(market, amount, from),
-          reason: 'valueAtHome $at',
-        );
-        expect(
-          market.convert(amount, from, to),
-          oldConvert(market, amount, from, to),
-          reason: 'convert $at',
-        );
-        expect(
           market.toHomeOn(amount, from, day),
           oldToHomeOn(market, amount, from, day),
           reason: 'toHomeOn $at',
