@@ -65,8 +65,11 @@ const foldedField = 'folded';
 
 /// The figures of the day row [body]. Throws a [FormatException] for a
 /// row that cannot be read.
-DayFigures dayFiguresOf(String body) {
-  final json = jsonDecode(body);
+DayFigures dayFiguresOf(String body) => dayFiguresFrom(jsonDecode(body));
+
+/// The figures of a day row decoded, [json]: [dayFiguresOf] of a body
+/// already decoded.
+DayFigures dayFiguresFrom(Object? json) {
   if (json is! Map<String, Object?>) throw const FormatException('day');
   final on = json[fetchedField] ?? const <String, Object?>{};
   if (on is! Map<String, Object?>) throw const FormatException(fetchedField);
