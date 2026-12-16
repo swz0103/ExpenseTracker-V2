@@ -4,7 +4,7 @@
 
 ## 現況
 
-數字不抄在這裡（抄了就會過時）：每次 CI 的 `V2 integration validation` › `flutter-host` 摘要有一張「現況」表，由 `tooling/architecture_checks/bin/status.dart` 量出，以它為準。表裡有：
+數字不抄在這裡（抄了就會過時）：每次 CI 的 `V2 integration validation` › `flutter-app` 摘要有一張「現況」表，由 `tooling/architecture_checks/bin/status.dart` 量出，以它為準。表裡有：
 
 | 項目 | 怎麼量、往哪裡走 |
 | --- | --- |
