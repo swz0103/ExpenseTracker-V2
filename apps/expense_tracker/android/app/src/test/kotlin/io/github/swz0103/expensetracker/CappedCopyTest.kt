@@ -41,6 +41,21 @@ class CappedCopyTest {
     }
 
     @Test
+    fun theCapIsInBytesAndAPieceIsNeverWrittenPastIt() {
+        // Review 155 R155-8: one reader for the file copy, the server's
+        // answer and the market's lists.
+        val out = ByteArrayOutputStream()
+        val input = ByteArrayInputStream(ByteArray(CappedCopy.PIECE * 2 + 1))
+        try {
+            CappedCopy.capped(input, out, CappedCopy.PIECE * 2L) { FileTooLarge(0) }
+            org.junit.Assert.fail("read past the cap")
+        } catch (e: FileTooLarge) {
+            assertEquals(CappedCopy.PIECE * 2, out.size())
+        }
+        assertEquals(5L, CappedCopy.capped(ByteArrayInputStream(ByteArray(5)), ByteArrayOutputStream(), 5) { FileTooLarge(5) })
+    }
+
+    @Test
     fun drivesAnswerIsReadUpToItsCap() {
         // SEC-05: the background upload read Drive's answer whole.
         assertEquals("{}", DriveUploader.body(ByteArrayInputStream("{}".toByteArray())))

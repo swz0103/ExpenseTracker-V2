@@ -71,8 +71,8 @@ internal class DriveUploader(
             val bearer = access() ?: throw NotAllowed()
             val connection = URL(url).openConnection() as HttpURLConnection
             try {
-                connection.connectTimeout = 20_000
-                connection.readTimeout = 300_000
+                connection.connectTimeout = CONNECT_WAIT_MS
+                connection.readTimeout = ANSWER_WAIT_MS
                 // A redirect would carry the token and the backup on to
                 // wherever it points: none is followed.
                 connection.instanceFollowRedirects = false
@@ -308,6 +308,19 @@ internal class DriveUploader(
          * id, a page of backups' names or an error's few lines (SEC-05).
          */
         const val MAX_ANSWER = 1024 * 1024
+
+        /**
+         * How long a connection to Drive may take to open, in ms: the
+         * app's own (`BoundedHttps.connectionWait`, 20 s).
+         */
+        const val CONNECT_WAIT_MS = 20_000
+
+        /**
+         * How long Drive's answer is waited for, in ms: an upload sends a
+         * part of the backup first; the app's own (`IoDriveHttp.answerWait`,
+         * 5 minutes). Both held to the app's by kotlin_mirrors_test.
+         */
+        const val ANSWER_WAIT_MS = 300_000
 
         /** Drive's answer [input] as text, at most [MAX_ANSWER] bytes. */
         fun body(input: java.io.InputStream): String =

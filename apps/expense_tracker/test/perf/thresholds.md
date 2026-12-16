@@ -1194,3 +1194,50 @@ of every block. A block built again measures nothing (`wordsLaidOut`
 unchanged, `report_blocks_test`); a new change is measured once. Where
 the phone draws text bold it is now measured in bold as `Text` draws it
 (w700), not at w800, so it is no longer measured wider than drawn.
+
+## Review 155: an import's duplicate check (`modules/import_export/test/calc/import_matching_index_test.dart`, R155-5)
+
+Rule 2 of the matching (an entry of the book stands for one line of a
+file with no 編號) looked a line up by walking its month and making
+every entry's `sameEntryKey` again, once for `_heldAs` (twice for a
+line marked 改記支出), once for a positive 支出 of a signed file
+(`_claimBookedAsSpending`) and once for a line with no 類型 held the
+other way round (`_heldTheOtherWay`). `SameEntries` makes each month's
+keys once, when a line of it is first looked for, and hands the
+entries the same as a key in the month's order: whichever the walk
+stopped at, the look stops at. The gate counts `sameEntryKeysMade`.
+
+| (one month, a CSV of the bank's) | before | after | limit |
+|---|---|---|---|
+| keys made, 3,000 entries, 500 lines none in the book | 1,500,500 | 3,500 | M + 2L = 4,000 |
+| keys made, 3,000 entries, 500 lines all in the book | 657,132 | 3,500 | 4,000 |
+| keys made, 300 entries, 100 lines (either) | 30,100 / 11,162 | 400 | 500 |
+| time, 3,000 / 500 (information, one run on a busy host) | 656 / 624 ms | 57 / 40 ms | — |
+
+The outcome is the scan's to the line: 1,000 random books and files
+(marks of 改記支出, refunds, two the same in the book or the file,
+signed and plain 支出, lines with no 類型 read either way, two months)
+read as the build before the index read them
+(`import_matching_index.golden.txt`, written by it).
+
+## Review 155: what the background backup opens in the phone's folder (`FolderMarksTest.kt`, R155-6)
+
+To let go of what the plan does not keep, the job told the folder's
+backups apart by the revision and lineage in each one's header, read
+through the folder's provider at every run: two openings a file (the
+header's length, then the header). The headers never change once
+written; `FolderMarks` keeps what was read in `delivered.json`
+(`marks`, by document id and last change, for one folder and one set of
+versions read) and reads only the copy just written and any file new or
+changed. Counted on a fake folder after a year of daily backups (7 days,
+4 weeks, 6 months: 14 files kept, 17 at most), the write itself aside:
+
+| openings per run | before | after |
+|---|---|---|
+| the list | 1 | 1 |
+| the copy read back | 2 | 2 |
+| the others' headers | 2 × 14 = 28 (2 × 17 = 34 at most) | 0 (2 a file new or changed) |
+| in all | 31 (37 at most) | 3 |
+
+What is let go is the same as when every header is read, for 400 days
+of runs (`whatIsLetGoIsTheSameAsWhenEveryHeaderIsRead`).
