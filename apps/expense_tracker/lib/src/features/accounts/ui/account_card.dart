@@ -227,7 +227,8 @@ class AccountCard extends StatelessWidget {
         return ('還欠你', ledger.money(balance), '');
       case AccountKind.bank || AccountKind.wallet || AccountKind.cash:
         if (account.foreign) {
-          final home = ledger.marketData.toHome(balance, account.currency);
+          // The account's worth today as the net worth counts it (ARC-06).
+          final home = ledger.balanceService.ratedWorthOf(account);
           return (
             '餘額',
             ledger.moneyIn(balance, account.currency),

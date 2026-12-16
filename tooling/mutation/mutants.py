@@ -379,20 +379,20 @@ M('balance',RB,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((da
 M('balance',RB,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
 M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, until: day);','final worth = worthOf(a, until: day);')  # 10
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
-M('balance',BS,'if (_accounts.byId(id)?.kind == kind) total += owed;','total += owed;')  # 12
+M('balance',BS,'return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);','return _market.valueAtHome(balance(a.id, until: day), a.currency);')  # 12 ARC-06: today's worth at the rates map alone (cardDebt gone)
 M('balance',BS,'owedBy[a.id] = -worth;','owedBy[a.id] = worth;')  # 13
 M('balance',BS,'Duration(days: 7 * (weeks - 1))','Duration(days: 7 * weeks)')
 M('balance',BS,'final end = last.isAfter(today) ? today : last;','final end = last;')  # 15 planned this week
 M('balance',BS,'running.until(start.subtract(const Duration(days: 1)));','running.until(start);')  # 16
 M('balance',BS,'final last = start.add(const Duration(days: 6));','final last = start.add(const Duration(days: 7));')  # 17
 M('balance',BS,'final worth = worthOf(a, until: day);','final worth = worthOf(a);')  # 18
-M('balance',BS,'_market.rateOf(a.currency) == null &&','_market.rateOf(a.currency) != null &&')
+M('balance',BS,'ratedWorthOf(a) == null &&','ratedWorthOf(a) != null &&')
 M('balance',BS,'        when identical(from, own)) {','        ) {')
 M('balance',RB,'return low == 0 ? 0 : totals[low - 1];','return low == 0 ? 0 : totals[low == days.length ? low - 1 : low];')
 M('balance',BS,'return total + running.until(end);','return running.until(end);')
 M('balance',BS,'if (!countsOn(day, today)) continue;','')  # 23 flowOf as of today
 M('balance',RB,'if (!countsOn(at, day)) {','if (at.isAfter(day.add(const Duration(days: 1)))) {')  # 24 tomorrow counted
-M('balance',BS,'timesPrice(_holdings.sharesOn(h.code, day), h.price);','timesPrice(_holdings.sharesOn(h.code, _today()), h.price);')  # 25
+M('balance',BS,'counted: _holdings.sharesCountedOn(h.code, day),','counted: _holdings.sharesCountedOn(h.code, _today()),')  # 25
 M('balance',RB,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','final to = _firstAtOrAfter(last.microsecondsSinceEpoch);')
 M('balance',BS,"('flow', account, month.year, month.month, today),","('flow', account, month.year, month.month),")
 M('balance',BS,"        weeks,\n        _today(),\n      ), () => _weeklyChanges","        weeks,\n      ), () => _weeklyChanges")

@@ -72,6 +72,10 @@
 | 走勢圖 | 證交所、櫃買月報；上市股票較早的月份也查證交所年報（請求帶股票代號，[D137b](../decisions.md#d137b)）。讀過的月份以帳本金鑰封存在 `prices.sealed`（`PriceMonths`），金鑰不符（還原、重設金鑰後）就刪掉重抓 |
 | 匯率 | 臺灣銀行牌告 CSV，讀成 `FxRate`（整數比例） |
 
-匯率怎麼存：行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位。牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`packages/core/test/fx/fixed_point_test.dart`）。
+匯率怎麼存、怎麼換算：
+
+- 行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位。
+- 牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`packages/core/test/fx/fixed_point_test.dart`）。
+- 換算的算式只在 `packages/core/lib/fx/conversion.dart`；App 的 `MarketDataRepository` 只決定用哪一天的牌價。
 
 抓收盤價與牌告、比對後寫進行情列的是 App 的 `MarketSync`（`core/ledger/persistence/market_sync.dart`）；來源的讀法在 `infrastructure/market`。

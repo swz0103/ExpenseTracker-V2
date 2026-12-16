@@ -166,7 +166,9 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 
 1. **Ruleset Name** 隨意（例如 `main`），**Enforcement status** 選 Active。
 2. **Bypass list**：Add bypass › Repository admin，模式改成 **For pull requests only**。
-   - 整合驗證（`dart`、`flutter-host`）只在改到程式（`apps/`、`packages/`、`infrastructure/`、`tooling/`、`.github/`）時才跑。
+   - 整合驗證（`dart`、`flutter-host`）只在改到程式（`apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/`）時才跑。
+   - 這份清單由 `tooling/architecture_checks/test/workflow_paths_test.dart` 對照磁碟上的頂層資料夾檢查：有套件或 Gradle 建置檔的頂層資料夾都要在清單裡，新增的資料夾不會被漏掉。
+   - 這個例外只在 PR 頁只列出 `links`、而且 PR 只改文件時使用；改到程式的 PR 一律等整合驗證通過。
    - 只改文件的 PR 只有 `links`（`docs.yml`，每個 PR 都跑，檢查連結、錨點、摘要、反引號裡的路徑與段落長度），等它通過後再靠這個例外在 PR 頁勾「略過規則」合併；直接推到 main 仍然被擋。
 3. **Target branches**：Add target › Include default branch。
 4. **Rules** 勾選：
