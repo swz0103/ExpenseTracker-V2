@@ -77,5 +77,6 @@
 - 行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位。
 - 牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`packages/core/test/fx/fixed_point_test.dart`）。
 - 換算的算式只在 `packages/core/lib/fx/conversion.dart`；App 的 `MarketDataRepository` 只決定用哪一天的牌價。
+- `MarketDataReader` 只提供帶日期的換算（`toHomeOn`、`valueAtHomeOn`、`convertOn`，都經 `rateOn`）；淨資產、帳戶估值與定期收支的合計用同一個匯率（[D58](../decisions.md#d58)）。
 
 抓收盤價與牌告、比對後寫進行情列的是 App 的 `MarketSync`（`core/ledger/persistence/market_sync.dart`）；來源的讀法在 `infrastructure/market`。
