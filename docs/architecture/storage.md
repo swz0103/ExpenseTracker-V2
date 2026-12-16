@@ -60,6 +60,7 @@
 - SQLite 的錯誤訊息也可能是別的執行緒的，錯誤紀錄只留錯誤碼。
 - 讀取的 worker 只讀不寫：跑的每個語句都先確認是查詢（`SELECT`／`WITH` 開頭）且 `sqlite3_stmt_readonly`（`pagedSelect`）；`BEGIN`、`SAVEPOINT`、`ATTACH`、改設定的 `PRAGMA` 雖然 SQLite 也算唯讀，一樣擋下。
 - 讀取的登記、trigger 的建立與丟掉、釋放 native 記憶體，都不在交易裡做：在寫入的 callback 裡要求讀取，會等交易結束才開始；讀完的忘記與釋放也延到交易結束。
+- 「旁邊沒有 worker 在寫、也沒有交易開著」的檢查與讀取的登記在**同一輪**同步做完（`_untilQuiet` 直接呼叫登記），中間不 `await`。以前檢查完要隔一個 microtask 才登記，這空檔裡開始的 worker 寫入（呼叫端同一輪接著存一批、或先排進佇列的存檔）會讓登記落進它的交易：交易前半改的讀成新的、後半讀成舊的，revision 卻是交易前的，備份成了帳本從沒出現過的狀態（`paged_read_in_write_test.dart`「a work apart started just after a paged read is asked for」）。
 
 ## 外部資料
 
