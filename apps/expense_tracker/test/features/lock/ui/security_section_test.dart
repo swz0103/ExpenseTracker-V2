@@ -52,9 +52,6 @@ final class _StubBackupManager implements BackupManager {
   DateTime? get cloudCopyAt => null;
 
   @override
-  DateTime? get googleTakenAt => null;
-
-  @override
   DateTime? get exportedAt => null;
 
   @override
