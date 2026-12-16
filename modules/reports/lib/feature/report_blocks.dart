@@ -430,7 +430,12 @@ class CategoryBlock extends StatelessWidget {
               : null;
           final across = words == null
               ? 0.0
-              : _unscaledWidth(context, words, changeStyle);
+              : wordsWidth(
+                  context,
+                  words,
+                  changeStyle,
+                  scaler: TextScaler.noScaling,
+                );
           // A change wider than the block itself is left out: drawn, it
           // would run past the block's edge (review 146 MED-2).
           final shown = across <= box.maxWidth ? words : null;
@@ -500,22 +505,6 @@ class CategoryBlock extends StatelessWidget {
 /// A change on last year's same stretch as a block shows it: ▲ 12%.
 String _changeWords(int change) =>
     '${change >= 0 ? '▲' : '▼'} ${change.abs()}%';
-
-/// The width [words] take on one line in [style] at their own size, as
-/// a block's change is drawn (it does not grow with the phone's text).
-double _unscaledWidth(BuildContext context, String words, TextStyle style) {
-  final painter = TextPainter(
-    text: TextSpan(
-      text: words,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    ),
-    textDirection: Directionality.of(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
-}
 
 /// A dashed rule across, for an average.
 class DashesPainter extends CustomPainter {

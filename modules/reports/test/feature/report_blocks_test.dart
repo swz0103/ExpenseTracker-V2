@@ -1,3 +1,4 @@
+import 'package:design/type.dart' show wordsLaidOut;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,23 @@ void main() {
     );
     await show(tester);
     expect(find.bySemanticsLabel('飲食 40%，支出 8,800 元'), findsOneWidget);
+  });
+
+  // Review 155 R155-9: the change's width is the design system's
+  // (wordsWidth, unscaled as the change is drawn), measured once and kept:
+  // a block built again measures nothing.
+  testWidgets('R155-9: a block built again measures its change no more', (
+    tester,
+  ) async {
+    await show(tester, change: 12);
+    final first = wordsLaidOut;
+    // Another change is measured once, by the design system's measure.
+    await show(tester, change: 13);
+    expect(find.text('▲ 13%'), findsOneWidget);
+    expect(wordsLaidOut, first + 1);
+    await show(tester, change: 13, width: 170);
+    await show(tester, change: 13);
+    expect(wordsLaidOut, first + 1);
   });
 
   // R111-4: on a narrow block a change of millions of per cent, as a
