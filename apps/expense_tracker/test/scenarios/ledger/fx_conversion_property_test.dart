@@ -5,8 +5,8 @@ import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/core/ledger/repositories/market_data_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/fuzz.dart';
-import '../services/old_worth.dart';
+import '../../support/fuzz.dart';
+import '../../support/old_worth.dart';
 
 /// ARC-06 (`currency-fx`): the market repository's conversions are
 /// core's (`package:core/fx/conversion.dart`), the one conversion

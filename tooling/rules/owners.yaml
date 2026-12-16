@@ -42,7 +42,7 @@ items:
     status: owned
     guard:
       - packages/core/test/fx/conversion_test.dart
-      - apps/expense_tracker/test/core/ledger/repositories/fx_conversion_property_test.dart
+      - apps/expense_tracker/test/scenarios/ledger/fx_conversion_property_test.dart
       - tooling/architecture_checks/test/single_worth_test.dart
   # D58: the rates and closes of each day, and the one rule of which
   # day's a day takes (that day's, else the nearest earlier, else
@@ -242,7 +242,7 @@ items:
     target: apps/expense_tracker/lib/src/core/ledger/services/
     status: owned
     guard:
-      - apps/expense_tracker/test/core/ledger/services/single_worth_property_test.dart
+      - apps/expense_tracker/test/scenarios/ledger/single_worth_property_test.dart
       - apps/expense_tracker/test/core/ledger/services/dated_worth_test.dart
       - tooling/architecture_checks/test/single_worth_test.dart
   # Decision D24: T+2 counts the exchanges' open days: core's official
