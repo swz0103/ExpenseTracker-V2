@@ -166,7 +166,12 @@ void main() {
   test('B3: the month-end forecast is never below nothing', () {
     expectHolds(
       property('B3', (l) {
-        for (final today in [day(2026, 10, 9), day(2026, 10, 20)]) {
+        // The month's last day too: it read a negative forecast (TST-03).
+        for (final today in [
+          day(2026, 10, 9),
+          day(2026, 10, 20),
+          day(2026, 10, 31),
+        ]) {
           final b = replay(l.entries.all.toList(), today: today);
           final spent = b.reportService.expense(2026, 10);
           final f = BudgetService.of(b.budgetSpending)
@@ -176,7 +181,7 @@ void main() {
         return null;
       }, seeds: _seeds),
     );
-    final l = replay([
+    List<Entry> refunded() => [
       entryOf(
         'a',
         day(2026, 9, 20),
@@ -194,11 +199,19 @@ void main() {
         category: '購物',
         refundOf: 'a',
       ),
-    ], today: day(2026, 10, 20));
-    expect(
-      BudgetService.of(l.budgetSpending)
-          .forecast(l.reportService.expense(2026, 10), 2026, 10),
-      0,
-    );
+    ];
+    // A September purchase given back in October: October's spending is
+    // -3,000, forecast at nothing on any day, the last one too (it read
+    // -3,000 there, TST-03).
+    for (final today in [day(2026, 10, 20), day(2026, 10, 31)]) {
+      final l = replay(refunded(), today: today);
+      expect(l.reportService.expense(2026, 10), -3000);
+      expect(
+        BudgetService.of(l.budgetSpending)
+            .forecast(l.reportService.expense(2026, 10), 2026, 10),
+        0,
+        reason: '${today.day}',
+      );
+    }
   });
 }
