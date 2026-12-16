@@ -40,6 +40,8 @@ SELECT max(seq) AS seq FROM rows
     => SEARCH rows
 SELECT min(seq) AS seq FROM rows
     => SEARCH rows
+SELECT name FROM sqlite_temp_master WHERE type = 'trigger' ORDER BY name
+    => SCAN sqlite_temp_master | USE TEMP B-TREE FOR ORDER BY
 SELECT shelf, id, seq, body FROM rows WHERE +shelf IN (?) AND seq > ? ORDER BY seq LIMIT ?
     => SEARCH rows USING INTEGER PRIMARY KEY (rowid>?)
 SELECT shelf, id, seq, body FROM rows WHERE shelf = ?
