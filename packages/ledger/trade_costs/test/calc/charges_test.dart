@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:core/foundation_values.dart';
 import 'package:ledger_trade_costs/calc/charges.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
@@ -93,6 +95,22 @@ void main() {
     expect(supplementaryPremium(ntd(19999), paidOn: paidOn), ntd(0));
     expect(supplementaryPremium(ntd(20000), paidOn: paidOn), ntd(422));
     expect(supplementaryPremium(ntd(12345678), paidOn: paidOn), ntd(211000));
+  });
+
+  test('a board lot is 1,000 shares: one fewer pays the odd-lot minimum', () {
+    expect(boardLotShares, 1000);
+    final charges = TaiwanTradeCharges();
+    expect(charges.fee(ntd(1000), shares('1000')), ntd(20));
+    expect(charges.fee(ntd(1000), shares('999')), ntd(1));
+  });
+
+  test('the premium cap and the board lot are not written in the '
+      'functions again (R160-6)', () {
+    final source = File('lib/calc/charges.dart').readAsStringSync();
+    expect(source, isNot(contains('10000000')));
+    expect(source, isNot(contains('BigInt.from(1000)')));
+    expect(source, contains('BigInt.from(rates.premiumCap)'));
+    expect(source, contains('BigInt.from(boardLotShares)'));
   });
 
   test('a negative amount traded is refused (mutation review 11)', () {

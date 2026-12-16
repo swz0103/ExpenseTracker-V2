@@ -15,6 +15,7 @@ final class TaiwanRates {
     required this.bondEtfTax,
     required this.premiumBasisPoints,
     required this.premiumThreshold,
+    required this.premiumCap,
   });
 
   final BusinessDate from;
@@ -29,6 +30,10 @@ final class TaiwanRates {
 
   /// In whole New Taiwan dollars.
   final int premiumThreshold;
+
+  /// The most of one payment the premium is taken on, in whole New
+  /// Taiwan dollars: a payment past it pays the premium on this much.
+  final int premiumCap;
 
   /// Oldest first, each row the law as enacted from its date; a date past
   /// the last row takes the last row. Day-trade tax is halved from
@@ -45,6 +50,7 @@ final class TaiwanRates {
       bondEtfTax: 10,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
+      premiumCap: 10000000,
     ),
     TaiwanRates._(
       from: BusinessDate(2017, 1, 1),
@@ -54,6 +60,7 @@ final class TaiwanRates {
       bondEtfTax: 0,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
+      premiumCap: 10000000,
     ),
     TaiwanRates._(
       from: BusinessDate(2017, 4, 28),
@@ -63,6 +70,7 @@ final class TaiwanRates {
       bondEtfTax: 0,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
+      premiumCap: 10000000,
     ),
     TaiwanRates._(
       from: BusinessDate(2021, 1, 1),
@@ -72,6 +80,7 @@ final class TaiwanRates {
       bondEtfTax: 0,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
+      premiumCap: 10000000,
     ),
     TaiwanRates._(
       from: BusinessDate(2027, 1, 1),
@@ -81,6 +90,7 @@ final class TaiwanRates {
       bondEtfTax: 10,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
+      premiumCap: 10000000,
     ),
     TaiwanRates._(
       from: BusinessDate(2028, 1, 1),
@@ -90,6 +100,7 @@ final class TaiwanRates {
       bondEtfTax: 10,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
+      premiumCap: 10000000,
     ),
   ]);
 
