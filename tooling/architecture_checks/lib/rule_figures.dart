@@ -30,3 +30,25 @@ Map<String, int> ownerStatuses(String root) {
   }
   return counts;
 }
+
+/// The app's ledger (`lib/src/core/ledger`) as ADR-0012 measures it: its
+/// Dart files, their lines, and how many import a Flutter library (only
+/// `foundation.dart` is allowed, by layers_test).
+({int files, int lines, int flutter}) ledgerFigures(String root) {
+  final dir = Directory(
+    p.join(root, 'apps', 'expense_tracker', 'lib', 'src', 'core', 'ledger'),
+  );
+  final flutterImport = RegExp(
+    r'''^\s*(import|export)\s+['"]package:flutter/''',
+    multiLine: true,
+  );
+  var files = 0, lines = 0, flutter = 0;
+  for (final f in dir.listSync(recursive: true)) {
+    if (f is! File || !f.path.endsWith('.dart')) continue;
+    final text = f.readAsStringSync();
+    files++;
+    lines += const LineSplitter().convert(text).length;
+    if (flutterImport.hasMatch(text)) flutter++;
+  }
+  return (files: files, lines: lines, flutter: flutter);
+}
