@@ -680,10 +680,8 @@ final class EncryptedDatabase implements RowStore {
   void thaw() => _frozen = false;
 
   void _requireUnfrozen() {
-    if (_frozen) throw StateError(_frozenWhy);
+    if (_frozen) throw StateError('Store is frozen while it is copied.');
   }
-
-  static const _frozenWhy = 'Store is frozen while it is copied.';
 
   /// Whether the file can still be read and written: not [close]d, nor
   /// to be closed once a write apart is done.
@@ -1333,7 +1331,7 @@ final class ApartStore implements RowStore {
   bool _wrote = false;
 
   void _writing(void Function(RowWriter writer) changes, bool counts) {
-    if (_frozen) throw StateError(EncryptedDatabase._frozenWhy);
+    if (_frozen) throw StateError('Store is frozen while it is copied.');
     EncryptedDatabase._transaction(_db, changes, counts: counts);
     _wrote = true;
   }
