@@ -38,7 +38,15 @@ typedef Market = ({
 
 /// The closes and board last fetched, from [rows] of [marketShelf].
 /// Throws for a row that cannot be read.
-Market marketFrom(List<StoredRow> rows) => _marketFrom(rows, {});
+Market marketFrom(List<StoredRow> rows) => _marketFrom([
+  for (final row in rows) (row.id, () => jsonDecode(row.body)),
+], {});
+
+/// Throws for the [marketShelf] row [id] that cannot be read, as
+/// [marketFrom] does, from its body already decoded, [json]: a restore's
+/// check decodes each record once (review 155 R155-1).
+void checkMarketRow(String id, Object? json) =>
+    _marketFrom([(id, () => json)], {});
 
 /// The closes and board last fetched, from [rows] of [marketShelf]: each
 /// day row read once, each of the few latest rows (the closes, the
@@ -73,11 +81,13 @@ Market readMarket(
       report(error, stack);
     }
   }
-  return _marketFrom(latest, days);
+  return _marketFrom([
+    for (final row in latest) (row.id, () => jsonDecode(row.body)),
+  ], days);
 }
 
 Market _marketFrom(
-  List<StoredRow> rows,
+  List<(String, Object? Function())> rows,
   Map<BusinessDate, DayFigures> dayRows,
 ) {
   final prices = <String, double>{};
@@ -113,14 +123,14 @@ Market _marketFrom(
     }
   }
 
-  for (final row in rows) {
+  for (final (id, decoded) in rows) {
     // A day's rates and closes (D58), read below.
-    if (marketDayOf(row.id) case final day?) {
-      dayRows[day] = dayFiguresOf(row.body);
+    if (marketDayOf(id) case final day?) {
+      dayRows[day] = dayFiguresFrom(decoded());
       continue;
     }
-    final json = jsonDecode(row.body) as Map<String, Object?>;
-    switch (row.id) {
+    final json = decoded() as Map<String, Object?>;
+    switch (id) {
       case 'quotes':
         for (final MapEntry(:key, :value) in part(json, 'prices').entries) {
           prices[key] = (value! as num).toDouble();
