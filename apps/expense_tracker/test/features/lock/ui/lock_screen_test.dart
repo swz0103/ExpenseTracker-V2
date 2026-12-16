@@ -29,6 +29,12 @@ import '../../../support/places.dart';
 
 const password = 'correct horse battery';
 
+/// How long `settle` waits for what it is asked, unless the screen is busy.
+const _settleFor = Duration(seconds: 5);
+
+/// The real time let pass between two frames while `settle` waits.
+const _settleStep = Duration(milliseconds: 5);
+
 void main() {
   late Directory directory;
   late LedgerVault vault;
@@ -77,12 +83,17 @@ void main() {
   /// for to its end however long it takes, as a loaded machine can make
   /// it: what [done] asks about is then decided by that work, not by how
   /// fast it ran. Otherwise about 5 s.
+  ///
+  /// The work goes on a step at a time: a file read in real time, then
+  /// what follows it only once the screen is drawn again. So it is drawn
+  /// again after each few milliseconds, not each tenth of a second, which
+  /// made a restore of some sixty steps take six seconds (review 159
+  /// R159-6); the 5 s are counted on a clock, as they were long.
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     bool busy() => find.byType(BusyMark).evaluate().isNotEmpty;
-    for (var i = 0; !done() && (i < 50 || busy()); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
+    final waited = Stopwatch()..start();
+    while (!done() && (waited.elapsed < _settleFor || busy())) {
+      await tester.runAsync(() => Future<void>.delayed(_settleStep));
       await tester.pump();
     }
   }

@@ -24,7 +24,8 @@
 | 計時以外的測試（CI 的跑法） | `flutter test --exclude-tags timing` |
 | 只跑計時關卡（CI 的跑法：一次一個檔案、不收集覆蓋率；超過門檻只重新量測一次（不重跑整個測試，正確性檢查失敗就直接失敗），連續兩次超標才失敗，量測輸出存在 `build/timing.txt`，CI 留成 `timing` artifact） | `flutter test --tags timing --concurrency=1` |
 | 只看規則 | `flutter test test/rules`；`tooling/architecture_checks` 與 `tooling/rules` 裡的 `dart test`；根目錄的 `dart run tooling/rules/bin/check.dart`（架構規則與基線） |
-| 只看版面 | `flutter test test/rules/layout_common_test.dart` |
+| 只看版面 | `flutter test test/rules/layout_common_test.dart`（深色與 200% 在 `layout_common_dark_test.dart`） |
+| 快速迴圈（略過固定種子的隨機測試，CI 照跑） | `flutter test --exclude-tags timing,fuzz` |
 | 分析與排版 | `flutter analyze`、`dart format lib test` |
 | 網頁預覽 | `flutter run -d chrome -t lib/main_preview.dart` |
 | 截圖 | `flutter test tool/screenshots`（`SHOTS_ONLY=頁名,頁名` 只拍幾頁，`SHOTS_TEXT=200` 用 Android 最大字級），存到 `build/screenshots` |
