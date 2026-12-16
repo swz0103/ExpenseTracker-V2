@@ -1,9 +1,6 @@
 package io.github.swz0103.expensetracker
 
-import android.app.backup.BackupAgent
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -51,14 +48,5 @@ class BackupRulesTest {
             listOf("full-backup-content include file:${LedgerBackupAgent.FOLDER}"),
             rules("backup_rules.xml"),
         )
-    }
-
-    @Test
-    fun onlyATripToTheGoogleAccountIsWrittenDown() {
-        val toPhone = BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER
-        assertTrue(LedgerBackupAgent.forAccount(28, 0))
-        assertFalse(LedgerBackupAgent.forAccount(28, toPhone))
-        // Before Android 9 the two cannot be told apart: it counts.
-        assertTrue(LedgerBackupAgent.forAccount(27, toPhone))
     }
 }

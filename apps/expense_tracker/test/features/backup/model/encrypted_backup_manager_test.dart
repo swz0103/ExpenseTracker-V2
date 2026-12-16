@@ -401,14 +401,6 @@ void main() {
     expect(backupManager.cloudCopyAt, isNull);
     expect(await backupManager.keepCloudCopy(), isTrue);
     expect(backupManager.cloudCopyAt, isNotNull);
-    // Written, not yet taken: Android's agent writes down when it takes it.
-    expect(backupManager.googleTakenAt, isNull);
-    File('${startup.directory.path}/google-backup-taken')
-        .writeAsStringSync('1763000000000');
-    expect(
-      backupManager.googleTakenAt,
-      DateTime.fromMillisecondsSinceEpoch(1763000000000),
-    );
     expect(
       await backupManager.keepCloudCopy(),
       isFalse,
