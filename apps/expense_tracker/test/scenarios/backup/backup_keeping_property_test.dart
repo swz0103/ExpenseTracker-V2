@@ -11,6 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// that cannot be read, a book from before backups carried their history,
 /// and two phones writing the same book's backups into one folder
 /// (reviews 119, 122 and 130).
+///
+/// The thousands of histories are tagged `fuzz` (dart_test.yaml): a quick
+/// loop may leave them out with `--exclude-tags fuzz`; CI and the full
+/// run (`--exclude-tags timing`) run them (review 159 R159-7). The cases
+/// written out and the reviews' fixed histories below are not.
 void main() {
   test('thousands of histories: every prune keeps what it promises', () {
     var prunes = 0;
@@ -18,7 +23,7 @@ void main() {
       prunes += _History(seed).run();
     }
     expect(prunes, greaterThan(50000));
-  });
+  }, tags: ['fuzz']);
 
   test('the cases BackupPlanTest.kt keeps alike are what the app keeps '
       '(written again with WRITE_BACKUP_CASES=1)', () {
