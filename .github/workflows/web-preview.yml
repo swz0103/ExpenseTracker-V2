@@ -12,6 +12,7 @@ on:
       - '.github/workflows/web-preview.yml'
       - 'apps/**'
       - 'infrastructure/**'
+      - 'modules/**'
       - 'packages/**'
   pull_request:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - '.github/workflows/web-preview.yml'
       - 'apps/**'
       - 'infrastructure/**'
+      - 'modules/**'
       - 'packages/**'
   workflow_dispatch:
 
