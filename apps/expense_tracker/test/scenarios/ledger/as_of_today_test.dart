@@ -188,6 +188,10 @@ final _readers = <String, Object? Function(Book)>{
   'expense': (b) => b.reports.expense(2026, 10),
   'expense of the card': (b) => b.reports.expense(2026, 10, account: 'card'),
   'totalsOf': (b) => b.reports.totalsOf(b.entries.all),
+  'flowOfEntries of a person': (b) =>
+      b.reports.flowOfEntries(b.entries.all, 'amy'),
+  'flowOfEntries of the card': (b) =>
+      b.reports.flowOfEntries(b.entries.all, 'card'),
   'dividends': (b) => b.reports.dividends(2026, 10),
   'spentOn today': (b) => b.reports.spentOn(day),
   'spentOn tomorrow': (b) => b.reports.spentOn(_tomorrow),

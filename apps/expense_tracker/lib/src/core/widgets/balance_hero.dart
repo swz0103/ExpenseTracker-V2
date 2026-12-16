@@ -36,6 +36,9 @@ class BalanceHero extends StatelessWidget {
     this.rate = true,
     this.size,
     this.hides = false,
+    this.inLabel = Words.income,
+    this.outLabel = Words.expense,
+    this.currency,
   });
 
   /// Writes the amounts, as dots while they are hidden.
@@ -59,6 +62,19 @@ class BalanceHero extends StatelessWidget {
 
   /// The figure's size; [TextSize.big] when null.
   final double? size;
+
+  /// The names under the bar of what came in and what went out: 收入 and
+  /// 支出, or 流入 and 流出 for one account's money (R159-1).
+  final String inLabel;
+  final String outLabel;
+
+  /// The currency every figure is in; null for NT\$.
+  final String? currency;
+
+  String _money(int value) => switch (currency) {
+    final code? => ledger.moneyIn(value, code),
+    null => ledger.money(value),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +105,9 @@ class BalanceHero extends StatelessWidget {
           const SizedBox(height: Space.s2),
           _Ends(
             ends: [
-              (Words.income, ledger.money(income), AppColors.positive),
+              (inLabel, _money(income), AppColors.positive),
               if (middle case (final n, final v)) (n, v, AppColors.ink),
-              (Words.expense, ledger.money(expense), AppColors.negative),
+              (outLabel, _money(expense), AppColors.negative),
             ],
           ),
         ],
@@ -115,7 +131,7 @@ class BalanceHero extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            ledger.money(left),
+            _money(left),
             style: TextStyle(
               fontSize: size ?? TextSize.big,
               fontWeight: FontWeight.w800,

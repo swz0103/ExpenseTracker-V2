@@ -72,9 +72,12 @@ final class EntryBulkEdits {
   /// the same currency, and the refunds of that spending that went back
   /// where it was paid with it (D126). Entries the ledger would refuse
   /// there, such as instalment purchases off a card, stay where they are.
+  /// Returns how many of [entries] moved, as a list counts what was
+  /// picked: not the transfers moved along with a spending (R159-2).
   int moveToAccount(Iterable<Entry> entries, String id) {
     final into = _accounts.resolve(id);
     final moved = <Entry>[];
+    var picked = 0;
     for (final e in [...entries]) {
       if (!EntryBookkeeping.plain(e) || e.account == id) continue;
       if (_accounts.resolve(e.account).currency != into.currency) continue;
@@ -89,9 +92,10 @@ final class EntryBulkEdits {
         continue;
       }
       moved.addAll([for (final (_, next) in group) next]);
+      picked++;
     }
     _replaceAll(moved);
-    return moved.length;
+    return picked;
   }
 
   /// Renames or merges a tag across every entry; an empty [to] removes it.

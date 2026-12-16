@@ -31,6 +31,11 @@ abstract final class FlowWords {
   /// What takes the search and the filters away.
   static const clearFilters = '清除篩選';
 
+  /// 紀錄 narrowed to one account: its sums are the money that came into
+  /// and left that account, not income and spending (R159-1).
+  static const inflow = '流入';
+  static const outflow = '流出';
+
   /// The preview's 重設範例資料: asked first, with what it clears.
   static const resetSampleAsk = '重設範例資料？';
   static const resetSampleBody = '目前的變更會清除';
