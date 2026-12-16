@@ -11,7 +11,14 @@ Checks, and names each failure as `file:line: why`:
   hyphens, a repeated heading numbered);
 - every document under docs/ but an ADR opens with its `# ` title and a
   `> ` summary line (docs/conventions.md, 寫法);
-- every ADR under docs/adr/ is in docs/README.md's table.
+- every ADR under docs/adr/ is in docs/README.md's table;
+- every repository path written as code (`docs/a.md`,
+  `test/rules/layers_test.dart`, `layers_test`) names a file or folder
+  that is there, so a document cannot keep naming a test that was
+  deleted (DOC-01): see [code_paths] for what is read as a path;
+- no paragraph, list item or table cell of a document read through
+  (docs/, the READMEs) is longer than [PARAGRAPH_MOST] characters
+  (DOC-06): a longer one is split into a list.
 
 Links to the web (http:, https:, mailto:) are not followed. Code spans
 and fenced code are not read for links. Standard library only.
@@ -39,6 +46,40 @@ _INLINE = re.compile(r'!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^
 _REFERENCE = re.compile(r'^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s+.*)?$')
 _HEADING = re.compile(r'^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$')
 _HTML_ANCHOR = re.compile(r'<a\s+(?:name|id)="([^"]+)"', re.IGNORECASE)
+
+# The longest a paragraph, a list item or a table cell may be, in
+# characters of its text (a link's target not counted): about five lines
+# on a phone, three sentences of this repository's Chinese.
+PARAGRAPH_MOST = 400
+
+# The documents the paragraph limit holds: the pages under docs/ and
+# every README, CONTRIBUTING and SECURITY, written to be read through.
+# Left out: the release notes (history, kept as written) and the records
+# a test keeps beside itself (known_defects/STATUS.md, thresholds.md).
+HISTORY = ('docs/CHANGELOG.md',)
+_READ_THROUGH = ('README.md', 'CONTRIBUTING.md', 'SECURITY.md')
+
+
+def _read_through(path):
+    if path.as_posix() in HISTORY:
+        return False
+    return path.parts[0] == 'docs' or path.name in _READ_THROUGH
+
+# Files of a known kind, named as code: each must be in the repository.
+_FILE_KINDS = (
+    '.dart', '.py', '.kt', '.kts', '.md', '.yml', '.yaml', '.sh', '.ps1',
+)
+# The folders a path names first that make it a repository path: the
+# repository's own, and a package's (`lib/`, `test/`), the app's
+# (`core/`, `features/`, `app/`) and Android's.
+_PATH_ROOTS = {
+    'apps', 'packages', 'infrastructure', 'modules', 'tooling', 'docs',
+    '.github', 'lib', 'test', 'tool', 'bin', 'android', 'core',
+    'features', 'app',
+}
+_PATH_TEXT = re.compile(r'^[A-Za-z0-9_.][A-Za-z0-9_./-]*$')
+_TEST_NAME = re.compile(r'^[a-z0-9_]+_test$')
+_LIST_ITEM = re.compile(r'^\s*(?:[-*+]|\d+[.)])\s+')
 
 
 def markdown_files(root):
@@ -184,12 +225,146 @@ def check_adr_index(root, files):
     ]
 
 
+def repository_paths(root):
+    """Every file the repository keeps and every folder holding one, as
+    posix paths from [root]: git's list in a checkout, else what is on
+    disk (the tests' small trees)."""
+    try:
+        out = subprocess.run(
+            ['git', 'ls-files', '-z'], cwd=root, capture_output=True, check=True,
+        ).stdout.decode('utf-8')
+        names = [n for n in out.split('\0') if n]
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        names = []
+    if not names:
+        names = [
+            p.relative_to(root).as_posix()
+            for p in root.rglob('*')
+            if p.is_file() and '.git' not in p.parts
+        ]
+    paths = set()
+    for name in names:
+        paths.add(name)
+        parts = name.split('/')
+        for i in range(1, len(parts)):
+            paths.add('/'.join(parts[:i]))
+    return paths
+
+
+def _ignored(root, path):
+    """Whether git leaves [path] out on purpose (a file a person makes,
+    such as key.properties, or one a build writes)."""
+    try:
+        return subprocess.run(
+            ['git', 'check-ignore', '-q', '--no-index', path],
+            cwd=root, capture_output=True,
+        ).returncode == 0
+    except FileNotFoundError:
+        return False
+
+
+def code_paths(text):
+    """(line number, path) of each code span of [text] read as a path of
+    the repository: one word of path characters (no space, no `<名稱>`,
+    no `*`) that either begins with a folder of [_PATH_ROOTS] (`lib/src`,
+    `docs/adr/`), or ends in a file kind of [_FILE_KINDS], or names a
+    test (`layers_test`). A `:line` or `#anchor` after it is dropped.
+    A path the phone or a build makes (`files/cloud/`, `update.json`)
+    begins with no such folder and is not read."""
+    for number, line in prose_lines(text, blank_code=False):
+        for match in _CODE_SPAN.finditer(line):
+            span = match.group(0).strip('`').strip()
+            span = re.sub(r'(:\d+(-\d+)?|#[^/]*)$', '', span)
+            if span.startswith('./'):
+                span = span[2:]
+            if not _PATH_TEXT.match(span) or '..' in span:
+                continue
+            first = span.split('/')[0]
+            if _TEST_NAME.match(span):
+                yield number, span
+            elif '/' in span and first in _PATH_ROOTS:
+                yield number, span
+            elif span.endswith(_FILE_KINDS) and '/' not in span:
+                yield number, span
+
+
+def check_code_paths(root, files):
+    paths = repository_paths(root)
+    names = {p.rsplit('/', 1)[-1] for p in paths}
+    problems = []
+    for path in files:
+        text = (root / path).read_text(encoding='utf-8')
+        for number, span in code_paths(text):
+            bare = span.rstrip('/')
+            if _TEST_NAME.match(bare):
+                found = any(f'{bare}{kind}' in names for kind in ('.dart', '.py'))
+            elif '/' not in bare:
+                found = bare in names
+            else:
+                here = (path.parent / bare).as_posix()
+                found = (
+                    bare in paths or here in paths
+                    or any(p.endswith('/' + bare) for p in paths)
+                )
+            if not found and not _ignored(root, bare):
+                problems.append(f'{path}:{number}: `{span}`: no such file in the repository')
+    return problems
+
+
+def paragraphs(text):
+    """(line number, text) of each paragraph, list item and table cell
+    of [text] outside fenced code; headings, quotes' marks and links'
+    brackets and targets left out (a link counts as its words)."""
+    current = None
+    out = []
+    for number, line in prose_lines(text, blank_code=False):
+        stripped = line.strip()
+        if not stripped or _HEADING.match(line) or stripped.startswith('|') \
+                or _LIST_ITEM.match(line) or stripped.startswith('<'):
+            if current:
+                out.append((current[0], ' '.join(current[1])))
+                current = None
+        if not stripped or _HEADING.match(line) or stripped.startswith('<'):
+            continue
+        if stripped.startswith('|'):
+            for cell in stripped.strip('|').split('|'):
+                out.append((number, cell.strip()))
+            continue
+        stripped = _LIST_ITEM.sub('', stripped).lstrip('> ').strip()
+        if current is None:
+            current = (number, [stripped])
+        else:
+            current[1].append(stripped)
+    if current:
+        out.append((current[0], ' '.join(current[1])))
+    for number, para in out:
+        yield number, re.sub(r'!?\[([^\]]*)\]\([^)]*\)', r'\1', para)
+
+
+def check_paragraphs(root, files):
+    problems = []
+    for path in files:
+        if not _read_through(path):
+            continue
+        for number, para in paragraphs((root / path).read_text(encoding='utf-8')):
+            if len(para) > PARAGRAPH_MOST:
+                problems.append(
+                    f'{path}:{number}: a paragraph of {len(para)} characters '
+                    f'(at most {PARAGRAPH_MOST}): split it into a list'
+                )
+    return problems
+
+
 def check(root, files):
     files = [
         f for f in files
         if f.suffix == '.md' and not f.as_posix().startswith(VERBATIM)
     ]
-    return check_links(root, files) + check_summaries(root, files) + check_adr_index(root, files)
+    return (
+        check_links(root, files) + check_summaries(root, files)
+        + check_adr_index(root, files) + check_code_paths(root, files)
+        + check_paragraphs(root, files)
+    )
 
 
 def main():
@@ -199,7 +374,7 @@ def main():
         print(problem)
     if problems:
         sys.exit(f'{len(problems)} problems in {len(files)} Markdown files')
-    print(f'{len(files)} Markdown files: every link leads somewhere, every document opens with its summary.')
+    print(f'{len(files)} Markdown files: every link and path leads somewhere, every document opens with its summary, no paragraph is too long.')
 
 
 if __name__ == '__main__':

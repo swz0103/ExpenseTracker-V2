@@ -94,6 +94,63 @@ class CheckDocsTest(unittest.TestCase):
             'apps/expense_tracker/assets/licenses/X.md': '[l](LICENSE)\n',
         }), [])
 
+    def test_a_path_written_as_code_must_be_there(self):
+        got = self.problems({
+            'README.md': '# R\n\n'
+                         '`docs/a.md` `test/rules/layers_test.dart` `layers_test` '
+                         '`lib/src/x.dart:12` `docs/a.md#t` `./tool/move.py`\n'
+                         '`test/rules/naming_test.dart` and `code_size_test`\n'
+                         'and `gone.dart`, `tooling/gone/`\n',
+            'docs/a.md': '# A\n\n> s\n',
+            'apps/x/test/rules/layers_test.dart': '',
+            'apps/x/lib/src/x.dart': '',
+            'apps/x/tool/move.py': '',
+        })
+        self.assertEqual(got, [
+            'README.md:4: `test/rules/naming_test.dart`: no such file in the repository',
+            'README.md:4: `code_size_test`: no such file in the repository',
+            'README.md:5: `gone.dart`: no such file in the repository',
+            'README.md:5: `tooling/gone/`: no such file in the repository',
+        ])
+
+    def test_what_is_not_a_repository_path_is_not_read(self):
+        self.assertEqual(self.problems({
+            'README.md': '# R\n\n'
+                         '`files/cloud/` `update.json` `modules/<名稱>/lib/calc/` '
+                         '`lib/*.dart` `package:flutter/foundation.dart` '
+                         '`Ledger.today` `a b/c.dart` `../x/y.dart` `x_test()`\n\n'
+                         '```\n`test/gone_test.dart`\n```\n',
+        }), [])
+
+    def test_a_path_from_the_document_folder_is_found(self):
+        self.assertEqual(self.problems({
+            'docs/README.md': '# I\n\n> s\n\n`adr/0001-a.md` `docs/adr/`\n\n'
+                              '[1](adr/0001-a.md)\n',
+            'docs/adr/0001-a.md': '# ADR\n',
+        }), [])
+
+    def test_a_paragraph_a_list_item_or_a_cell_too_long(self):
+        long = '字' * 401
+        just = '字' * 400
+        got = self.problems({
+            'docs/a.md': '# A\n\n> s\n\n'
+                         f'{just}\n\n'
+                         f'{"字" * 200}\n{"字" * 200}\n\n'
+                         f'- {just}\n- {long}\n'
+                         f'| a | b |\n| --- | --- |\n| {long} | x |\n\n'
+                         f'[{just}](https://x.y/{"z" * 50})\n\n'
+                         f'```\n{long}\n```\n',
+            'docs/CHANGELOG.md': f'# C\n\n> s\n\n{long}\n',
+            'tooling/x/README.md': f'# X\n\n{long}\n',
+            'apps/x/test/STATUS.md': f'# S\n\n{long}\n',
+        })
+        self.assertEqual(got, [
+            'docs/a.md:7: a paragraph of 401 characters (at most 400): split it into a list',
+            'docs/a.md:11: a paragraph of 401 characters (at most 400): split it into a list',
+            'docs/a.md:14: a paragraph of 401 characters (at most 400): split it into a list',
+            'tooling/x/README.md:3: a paragraph of 401 characters (at most 400): split it into a list',
+        ])
+
     def test_the_repository_passes(self):
         files = check_docs.markdown_files(check_docs.ROOT)
         self.assertGreater(len(files), 10)
