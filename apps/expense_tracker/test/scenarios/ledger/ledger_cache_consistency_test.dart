@@ -6,6 +6,8 @@ import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.d
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/worth_today.dart';
+
 /// Keeps nothing; the ledger under test only has to accept its batches.
 final class _Nowhere implements LedgerDataSource {
   @override
@@ -56,7 +58,7 @@ void main() {
       'search2 ${ids(l.entryQueryService.search('家用'))}',
       'main ${l.accounts.main}',
       'open ${l.accounts.open.map((a) => a.id)}',
-      'assets ${l.balanceService.assets}',
+      'assets ${l.balanceService.heldOn(today)}',
       'netWorth ${l.balanceService.netWorthAt(today)} ${l.balanceService.netWorthAt(DateTime.utc(2026, 8))}',
       'byUseOut ${l.reportService.categoriesByUse(income: false)}',
       'byUseIn ${l.reportService.categoriesByUse(income: true)}',
