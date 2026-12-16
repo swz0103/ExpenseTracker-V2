@@ -244,8 +244,7 @@ internal object BackupPlan {
     /** When a backup named [name] in the phone's folder was taken, by its name (yyyyMMdd-HHmm, the phone's clock); null without one. */
     fun takenAt(name: String, plan: Handed, zone: TimeZone = TimeZone.getDefault()): Long? {
         if (!name.startsWith(plan.phonePrefix)) return null
-        val stamp = Regex("^(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})")
-            .find(name.substring(plan.phonePrefix.length)) ?: return null
+        val stamp = STAMP.find(name.substring(plan.phonePrefix.length)) ?: return null
         val (y, mo, d, h, mi) = stamp.destructured
         val calendar = Calendar.getInstance(zone)
         calendar.clear()
@@ -253,10 +252,19 @@ internal object BackupPlan {
         return calendar.timeInMillis
     }
 
+    /**
+     * How a backup's name in the phone's folder writes when it was taken,
+     * after the ledger's prefix ([takenAt]); made once, not per name
+     * (review 155, R155-6).
+     */
+    private val STAMP = Regex("^(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})")
+
+    /** How Drive writes when a file last changed ([driveTime]). */
+    private val DRIVE_TIME = Regex("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?Z$")
+
     /** When Drive says a file last changed ([text], RFC 3339 in UTC, as Drive writes it); null when it is not so written. */
     fun driveTime(text: String): Long? {
-        val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?Z$")
-            .find(text) ?: return null
+        val m = DRIVE_TIME.find(text) ?: return null
         val v = m.groupValues
         val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         calendar.clear()

@@ -126,6 +126,16 @@ void main() {
     );
     expect(text(valueOf(uploader, 'LINEAGE')), DriveBackup.lineageProperty);
     expect(whole(valueOf(uploader, 'MAX_ANSWER')), IoDriveHttp.maxAnswerBytes);
+    // Review 155 R155-8: the waits are named, and the app's own.
+    expect(
+      whole(valueOf(uploader, 'CONNECT_WAIT_MS')),
+      BoundedHttps.connectionWait.inMilliseconds,
+    );
+    expect(
+      whole(valueOf(uploader, 'ANSWER_WAIT_MS')),
+      IoDriveHttp.answerWait.inMilliseconds,
+    );
+    expect(uploader, isNot(matches(RegExp(r'Timeout = \d'))));
     for (final (kt, dart) in [
       ('FOLDER_TYPE', '_folderType'),
       ('API', '_api'),
@@ -143,11 +153,87 @@ void main() {
       'reads it', () {
     final worker = read('$main/MarketWorker.kt');
     expect(whole(valueOf(worker, 'LIMIT')), marketResponseLimit);
+    // In bytes, as the app counts it (review 155 R155-8): the one capped
+    // reader of the native side, on the body's bytes, not its characters.
+    expect(body(worker, 'fun readCapped('), contains('InputStream'));
+    expect(body(worker, 'fun readCapped('), contains('CappedCopy.answer'));
+    // The job waits no less than the app (10 s a phase), and says why.
+    final transport = read(
+      '../../infrastructure/market/lib/src/market_adapters/io_transports.dart',
+    );
+    final seconds = int.parse(
+      RegExp(r'seconds:\s*(\d+)')
+          .firstMatch(valueOf(transport, 'timeout'))![1]!,
+    );
+    for (final name in ['CONNECT_WAIT_MS', 'READ_WAIT_MS']) {
+      expect(
+        whole(valueOf(worker, name)),
+        greaterThanOrEqualTo(seconds * 1000),
+        reason: name,
+      );
+    }
+    expect(worker, isNot(matches(RegExp(r'Timeout = \d'))));
     final kept = CachedMarketTransport.kept;
     expect(texts(valueOf(worker, 'names')), kept.keys.toSet());
     expect(texts(valueOf(worker, 'hosts')), {
       for (final uri in kept.values) uri.host,
     });
+  });
+
+  test('a handler reads files and JSON only off the main thread (AND-07, '
+      'review 155 R155-7)', () {
+    // What reads a file or parses JSON, called from a handler: only inside
+    // the work an `OffMain` runs, never on the main thread it answers on.
+    final io = RegExp(
+      r'readText\(|readBytes\(|JSONObject\(|SummaryWidget\.updateAll|'
+      r'BackupWorker\.schedule|MarketWorker\.schedule',
+    );
+    final offMain = RegExp(
+      r'(?:offMain|OffMain\.\w+\([^)]*\))\.(?:answer|run)\(',
+    );
+
+    /// [code] without the blocks an `OffMain` runs: from the first `{`
+    /// after each call, to the brace that closes it.
+    String onMain(String code) {
+      final out = StringBuffer();
+      var from = 0;
+      for (final m in offMain.allMatches(code)) {
+        if (m.start < from) continue;
+        out.write(code.substring(from, m.start));
+        final open = code.indexOf('{', m.end);
+        var depth = 0;
+        var at = open;
+        for (; at < code.length; at++) {
+          if (code[at] == '{') depth++;
+          if (code[at] == '}' && --depth == 0) break;
+        }
+        from = at + 1;
+      }
+      return out.toString() + code.substring(from.clamp(0, code.length));
+    }
+
+    final handlers = [
+      for (final dir in [main, sideload])
+        for (final f in Directory(dir).listSync())
+          if (f.path.endsWith('Handler.kt')) f.path,
+    ];
+    expect(handlers, isNotEmpty);
+    for (final path in handlers) {
+      final found = io.allMatches(onMain(read(path))).map((m) => m[0]);
+      expect(found, isEmpty, reason: path);
+    }
+    // The rule sees what it is for: the widgets' refresh off the main
+    // thread is found when it is not.
+    expect(
+      io.hasMatch(onMain('fun f() { SummaryWidget.updateAll(context) }')),
+      isTrue,
+    );
+    expect(
+      io.hasMatch(
+        onMain('offMain.answer(result, "w") { SummaryWidget.updateAll(c) }'),
+      ),
+      isFalse,
+    );
   });
 
   test('UpdateWorker.kt reads update.json as the app does', () {

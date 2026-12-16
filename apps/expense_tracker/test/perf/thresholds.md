@@ -1184,3 +1184,25 @@ The outcome is the scan's to the line: 1,000 random books and files
 signed and plain 支出, lines with no 類型 read either way, two months)
 read as the build before the index read them
 (`import_matching_index.golden.txt`, written by it).
+
+## Review 155: what the background backup opens in the phone's folder (`FolderMarksTest.kt`, R155-6)
+
+To let go of what the plan does not keep, the job told the folder's
+backups apart by the revision and lineage in each one's header, read
+through the folder's provider at every run: two openings a file (the
+header's length, then the header). The headers never change once
+written; `FolderMarks` keeps what was read in `delivered.json`
+(`marks`, by document id and last change, for one folder and one set of
+versions read) and reads only the copy just written and any file new or
+changed. Counted on a fake folder after a year of daily backups (7 days,
+4 weeks, 6 months: 14 files kept, 17 at most), the write itself aside:
+
+| openings per run | before | after |
+|---|---|---|
+| the list | 1 | 1 |
+| the copy read back | 2 | 2 |
+| the others' headers | 2 × 14 = 28 (2 × 17 = 34 at most) | 0 (2 a file new or changed) |
+| in all | 31 (37 at most) | 3 |
+
+What is let go is the same as when every header is read, for 400 days
+of runs (`whatIsLetGoIsTheSameAsWhenEveryHeaderIsRead`).

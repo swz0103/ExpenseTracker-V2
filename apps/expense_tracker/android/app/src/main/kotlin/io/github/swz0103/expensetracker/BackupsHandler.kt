@@ -9,20 +9,25 @@ import io.flutter.plugin.common.MethodChannel
  * left in the outbox (BackupWorker.kt;
  * lib/src/app/android/background_backup_adapter.dart), and the one that
  * fetches the market's lists while the ledger needs them (MarketWorker.kt;
- * lib/src/app/android/market_cache_adapter.dart).
+ * lib/src/app/android/market_cache_adapter.dart). Off the main thread
+ * (AND-07, review 155 R155-7): scheduling reads background.json and asks
+ * WorkManager, at every leaving of the app; one after the other, in the
+ * order asked, so a job turned on then off ends off.
  */
 class BackupsHandler(private val activity: FragmentActivity) : ChannelHandler {
+    private val offMain = OffMain.serial(activity)
+
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
-        val schedule: (Boolean) -> Unit = when (call.method) {
-            "backgroundBackups" -> { on -> BackupWorker.schedule(activity.applicationContext, on) }
-            "marketJob" -> { on -> MarketWorker.schedule(activity.applicationContext, on) }
+        val market = when (call.method) {
+            "backgroundBackups" -> false
+            "marketJob" -> true
             else -> return false
         }
-        try {
-            schedule(call.argument<Boolean>("on") == true)
-            result.success(null)
-        } catch (e: Exception) {
-            result.error("backups", e.message, ScanFault.kind(e.javaClass.simpleName))
+        val context = activity.applicationContext
+        val on = call.argument<Boolean>("on") == true
+        offMain.answer(result, "backups") {
+            if (market) MarketWorker.schedule(context, on) else BackupWorker.schedule(context, on)
+            null
         }
         return true
     }

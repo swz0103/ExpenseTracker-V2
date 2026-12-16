@@ -32,24 +32,33 @@ class SummaryWidget : AppWidgetProvider() {
     }
 
     companion object {
-        /** Shows the snapshot again on every widget on the home screen. */
+        /**
+         * Shows the snapshot again on every widget on the home screen:
+         * widget.json read once for both kinds (review 155, R155-7). Off
+         * the main thread ([WidgetsHandler]).
+         */
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            for (provider in listOf(SummaryWidget::class.java, QuickWidget::class.java)) {
-                val ids = manager.getAppWidgetIds(ComponentName(context, provider))
-                if (ids.isEmpty()) continue
-                val views = views(context, small = provider == QuickWidget::class.java)
-                for (id in ids) manager.updateAppWidget(id, views)
-            }
+            WidgetView.drawPlaced(
+                listOf(SummaryWidget::class.java, QuickWidget::class.java).map { provider ->
+                    (provider == QuickWidget::class.java) to manager.getAppWidgetIds(ComponentName(context, provider))
+                },
+                shown = { shown(context) },
+                draw = { shown, small -> views(context, shown, small) },
+            ) { ids, views -> for (id in ids) manager.updateAppWidget(id, views) }
         }
+
+        /** What the widget shows now, of widget.json. */
+        private fun shown(context: Context): WidgetView.Shown = WidgetView.of(read(context), currentMonth(), today())
 
         /**
          * The widget at every size: from Android 12 the launcher picks the
          * largest that fits; before it, the full widget, or one row high
          * when [small] (記一筆, placed before the two were one).
          */
-        fun views(context: Context, small: Boolean = false): RemoteViews {
-            val shown = WidgetView.of(read(context), currentMonth(), today())
+        fun views(context: Context, small: Boolean = false): RemoteViews = views(context, shown(context), small)
+
+        private fun views(context: Context, shown: WidgetView.Shown, small: Boolean): RemoteViews {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                 return if (small) compact(context, shown, R.layout.quick_widget) else full(context, shown)
             }
@@ -165,6 +174,25 @@ class SummaryWidget : AppWidgetProvider() {
 
 /** What 本月概況 shows for a snapshot; kept apart from Android to be tested. */
 internal object WidgetView {
+    /**
+     * Each kind of widget [placed] (whether the one-row 記一筆, and its
+     * ids on the home screen) given the views [draw] makes of what is
+     * [shown], with [update]: what is shown worked out once for all of
+     * them, and not at all when none is placed (review 155, R155-7).
+     */
+    fun <V> drawPlaced(
+        placed: List<Pair<Boolean, IntArray>>,
+        shown: () -> Shown,
+        draw: (Shown, Boolean) -> V,
+        update: (IntArray, V) -> Unit,
+    ) {
+        val now by lazy(LazyThreadSafetyMode.NONE, shown)
+        for ((small, ids) in placed) {
+            if (ids.isEmpty()) continue
+            update(ids, draw(now, small))
+        }
+    }
+
     /**
      * A later day of the snapshot's month, as the app worked it out when
      * it wrote the snapshot (`ahead` in widget.json): the week, today's
