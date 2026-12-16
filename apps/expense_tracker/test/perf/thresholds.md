@@ -1159,3 +1159,17 @@ unchanged by it (2026-12-15, after): `heap_gate_test` 380 KB per 1,000
 entries (limit 400); `memory_peak_gate_test` opening 300k +427 MB heap,
 +487 MB RSS (limits 520 / 560, 412–454 / 468–492 before), backup +2 /
 +2 MB.
+
+## Review 155: work per touch and per frame on the charts (counts)
+
+Not timing gates: each figure is counted in a widget test on the host, the
+same on every machine. A chart's text layouts are those `layoutText`
+records while `debugLaidOutText` is set (`packages/design/lib/paint.dart`);
+a rebuild is an element built again (`debugOnRebuildDirtyWidget`).
+
+| action | before | after | limit (test) |
+|---|---|---|---|
+| 個股走勢圖: a drag of 30 moves over ten years of closes (2,610) with a buy each month (120): buys read (WP8-B: the first buy's day read once per list of buys, not by `_from` in each `_dotOf`) | 392,760 (13,092 a move) | 0 | 0 (`holding_price_chart_touch_test`) |
+| the same, 1年 picked after it: buys read | 14,640 | 120 | 2 a buy |
+| the same drag: elements built again (WP8-B: what the finger reads is a `ValueNotifier` heard by the reading and the line alone) | 1,167 (`Segments` 27, `LegendKey` 27: the whole card each move) | 141 (the reading and the line) | `Segments`, `LegendKey` 0 |
+| the same drag: price labels laid out / left undisposed | 108 / 108 | 108 / 0 | 5 a paint / 0 |
