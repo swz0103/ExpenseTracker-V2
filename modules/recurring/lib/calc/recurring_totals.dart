@@ -27,14 +27,16 @@ final class RecurringTotals {
     return sum;
   }
 
-  /// 本月合計 of the running [income] or spending items: what this
-  /// month's days of each come to, those let go (略過) left out (review
-  /// 67 1). A yearly item counts only in the month it falls.
+  /// 本月合計 of the running [income] or spending items: this month's
+  /// days ([monthPlan]) added up as each day's 合計 is ([onDay]), so the
+  /// month is always the sum of its days (review 158, R158-6): those let
+  /// go (略過) left out (review 67 1), and those before an item's first
+  /// open month, which the book does not ask for (R90-4). A yearly item
+  /// counts only in the month it falls.
   int thisMonth({required bool income}) {
     var sum = 0;
-    for (final r in _book.items) {
-      if (!r.active || r.income != income) continue;
-      sum += _book.worth(r) * r.dueIn(today.year, today.month).length;
+    for (final day in monthPlan(_book, today.year, today.month).values) {
+      sum += onDay(day, income: income);
     }
     return sum;
   }
