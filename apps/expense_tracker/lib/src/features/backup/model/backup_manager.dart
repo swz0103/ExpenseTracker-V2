@@ -20,12 +20,6 @@ abstract interface class BackupManager implements LedgerKeys {
   /// account was last written; null before the first.
   DateTime? get cloudCopyAt;
 
-  /// When Android last took that copy to the person's Google account
-  /// (LedgerBackupAgent.kt writes it down); null before the first. Android
-  /// does it about once a day, while the phone charges on Wi-Fi, and only
-  /// with backup turned on in the phone's settings.
-  DateTime? get googleTakenAt;
-
   /// Saves [bytes] as a file named [name] outside the app, as
   /// [exportFile] does. False when the person cancels.
   Future<bool> exportBytes(String name, List<int> bytes);

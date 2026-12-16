@@ -149,6 +149,10 @@ abstract final class BackupWords {
   static String lastAt(String at) => '上次 $at';
   static String daysWithout(String days) => '已經 $days沒備份';
 
+  /// 上次備份's card when the last backup was noted after the phone's
+  /// clock (COR-02): how long ago is not known.
+  static const checkClock = '請檢查手機時間';
+
   /// 總覽's reminder while neither way of backing up is on (UX-02): the
   /// ledger is only on this phone. A tap opens 備份與還原; it can be
   /// closed for good, and goes once a way is on.

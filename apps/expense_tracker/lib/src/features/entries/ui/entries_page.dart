@@ -278,7 +278,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// The search box's look: a white pill with a magnifier, and a clear
   /// button once something is typed.
   InputDecoration _searchDecoration() => InputDecoration(
-    hintText: '搜尋備註、商家、標籤、金額',
+    hintText: '搜尋備註、商家、分類、標籤、金額',
     hintMaxLines: hintLines(context),
     isDense: true,
     filled: true,

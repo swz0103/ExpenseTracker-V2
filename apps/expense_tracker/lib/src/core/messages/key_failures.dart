@@ -10,6 +10,7 @@ import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 
 import '../platform/startup_state.dart';
+import 'key_messages.dart' show KeyWords;
 import 'lock_messages.dart';
 
 /// The words of the ledger's keys, in one place: passwords and their rule,
@@ -65,7 +66,7 @@ String describeKeyProblem(Object error) => switch (error) {
       PasswordProblem.allDigits => _allDigits,
       _ => _tooShort(minimum ?? _policy.minimumLength),
     },
-  _ => '沒有完成，請再試一次',
+  _ => KeyWords.notDoneTryAgain,
 };
 
 /// The words for a change the keys refused ([KeyringException]), or null

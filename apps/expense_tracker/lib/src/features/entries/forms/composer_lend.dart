@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design/dialogs.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
@@ -54,7 +55,12 @@ extension ComposerLendPickers on ComposerState {
               options: [
                 for (final a in form.people)
                   Option(a.id, a.name, Glyph.heart, AppColors.muted),
-                const Option(adding, '新增對象', Glyph.add, AppColors.muted),
+                const Option(
+                  adding,
+                  Words.addPerson,
+                  Glyph.add,
+                  AppColors.muted,
+                ),
               ],
             ),
           );

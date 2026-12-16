@@ -11,6 +11,7 @@
 | 程式、測試檔、行覆蓋率 | `apps/expense_tracker` 的 lib、test 與 `flutter test --coverage`；各套件的覆蓋率下限在 `tooling/coverage_floors.json`，CI 低於下限就失敗 |
 | 從未執行的類別與函式 | `tooling/architecture_checks/uncovered.txt`，只准變少 |
 | 依賴整個 `Ledger`、轉成基本型別 | 語法樹量出，只准變少 |
+| 帳本（`core/ledger`） | 檔數、行數、用到 Flutter 的檔數；[ADR-0012](adr/0012-ledger-stays-in-the-app.md) 重新評估時看它與 ADR 寫的測試時間指令 |
 | 長函式 | 規則 `D3-function-length` 的基線（超過 80 行、沒寫例外的），只准變少 |
 | 畫面中文字串 | 規則 `B9-text-literals` 的基線，只准變少；目標 0.25.0 前 500 以下（[D170](decisions.md#d170)） |
 | 單一來源 | `tooling/rules/owners.yaml` 的 owned／scattered／planned；scattered 只准變少 |
