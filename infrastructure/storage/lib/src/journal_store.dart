@@ -807,16 +807,22 @@ final class SqlPostingStore implements PostingStore {
       cache: _db.select('PRAGMA cache_size').single.values.single,
       synchronous: _db.select('PRAGMA synchronous').single.values.single,
     );
-    _db.execute('PRAGMA cache_size = $_fillCache');
-    _db.execute('PRAGMA synchronous = NORMAL');
-    _db.execute('BEGIN IMMEDIATE');
+    // The settings are put back whatever fails, BEGIN included: left at
+    // NORMAL, the store's saves would return before the disk has them
+    // (review 160 R160-2). A transaction rolled back only if it is the
+    // fill's own: one already open when BEGIN is refused is not.
+    var begun = false;
     try {
+      _db.execute('PRAGMA cache_size = $_fillCache');
+      _db.execute('PRAGMA synchronous = NORMAL');
+      _db.execute('BEGIN IMMEDIATE');
+      begun = true;
       for (final name in _journalIndexes.keys) {
         _dropIndex(name);
       }
       clear();
     } catch (_) {
-      _rollBack();
+      if (begun) _rollBack();
       _restore(was);
       rethrow;
     }
@@ -856,10 +862,15 @@ final class SqlPostingStore implements PostingStore {
   /// back as it was once the book is in.
   static const _fillCache = -65536;
 
-  /// Puts the connection's settings back as the store set them.
+  /// Puts the connection's settings back as the store set them. The
+  /// safety level is set only when it changed: SQLite refuses to set it
+  /// inside a transaction, as when [begin] found one already open.
   void _restore(_Pragmas was) {
-    _db.execute('PRAGMA synchronous = ${was.synchronous}');
     _db.execute('PRAGMA cache_size = ${was.cache}');
+    final now = _db.select('PRAGMA synchronous').single.values.single;
+    if (now != was.synchronous) {
+      _db.execute('PRAGMA synchronous = ${was.synchronous}');
+    }
   }
 
   /// Writes [part], its intents numbered from [next] in the order they

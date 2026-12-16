@@ -6,6 +6,7 @@ import 'package:vault/backup_security.dart';
 
 import '../ledger_backup/book_lineage.dart';
 import '../problems.dart';
+import 'rows_to_copy.dart';
 
 /// An unlocked ledger: its keys and its open database.
 final class OpenVault {
@@ -441,12 +442,11 @@ final class LedgerVault {
     // A write of the ledger's own running on a worker is waited for:
     // the store is not read under it (review 143). A read apart (a
     // backup) lets it be read, and is not waited for. What the copy
-    // takes is read at once, with nothing awaited in between, and from
-    // then on the store takes no write until the swap closes it: one
-    // after the read would not reach the copy, and is refused rather
-    // than lost (review 147 MED-2).
-    final rows = await _rowsOf(open.store);
-    open.store.freeze();
+    // takes is read and the store frozen in one step ([rowsToCopy]), and
+    // from then on the store takes no write until the swap closes it:
+    // one after the read would not reach the copy, and is refused rather
+    // than lost (review 147 MED-2, review 160 R160-4).
+    final rows = await rowsToCopy(open.store);
     final revision = open.store.revision;
     final book = open.store.meta(EncryptedDatabase.bookVersionKey);
     final goingOn = _goingOn(open.store);
@@ -473,18 +473,6 @@ final class LedgerVault {
     // is due by the rhythm (review 26).
     staging.write((w) => w.continueRevision(revision));
     await _sealAgain(old, next);
-  }
-
-  /// Every record of [store], once no write runs apart there.
-  static Future<List<StoredRow>> _rowsOf(EncryptedDatabase store) async {
-    while (true) {
-      try {
-        return store.rows();
-      } on StateError {
-        if (!store.busyApart) rethrow;
-        await store.idle;
-      }
-    }
   }
 
   /// Whether [a] and [b] seal files alike: the same database key.
