@@ -60,9 +60,7 @@ object InboxWriter {
         if (public.size != 32) return false
         val folder = File(context.filesDir, "inbox").apply { mkdirs() }
         val name = "${System.currentTimeMillis()}-${random.nextInt(1 shl 30)}.json"
-        val next = File(folder, "$name.new")
-        next.writeTextSynced(seal(public, plain))
-        return next.renameTo(File(folder, name))
+        return File(folder, name).replaceSynced(seal(public, plain), File(folder, "$name.new"))
     }
 
     private const val ALPHABET =
