@@ -50,6 +50,7 @@
 - 一個模組一個 commit，行為不變。
 - 搬檔用 App 的 `apps/expense_tracker/tool/move.py`（`git mv`，歷史跟著檔走），套件前綴換成模組的 `package:<套件名>/`，模組內的 import 由它改寫。
 - 模組外的 import 改成入口；其他寫到路徑的地方跟著改：規則設定、`owners.yaml`、`baseline.json`、變異測試錨點、文件。
+- `apps/expense_tracker/test/baseline/` 的四個測試（預算、匯入、發票、貸款）只有 import 行改成入口，記錄的行為一字未改；依 CONTRIBUTING 的規則，這類改動在 commit 訊息寫 `Baseline-Change:` 說明。
 - 搬的過程中規則同時認得新舊兩種位置；七個都搬完後拿掉舊的位置。
 
 ## 後果
