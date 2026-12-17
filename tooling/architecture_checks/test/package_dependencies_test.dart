@@ -88,12 +88,7 @@ const moduleSurface = {
     'model/import_reads.dart',
     'model/words.dart',
   },
-  'ledger_investments': {
-    'calc/returns.dart',
-    'feature/investments_module.dart',
-    'model/investments_book.dart',
-    'model/trade_reads.dart',
-  },
+  'ledger_investments': {'ledger_investments.dart', 'feature.dart'},
   'ledger_loans': {
     'calc/loan_plan.dart',
     'calc/loan_progress.dart',

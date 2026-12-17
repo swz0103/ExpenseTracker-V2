@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_investments/model/words.dart';
+import 'package:ledger_investments/src/model/words.dart';
 
 void main() {
   test('the words put their figures in place', () {

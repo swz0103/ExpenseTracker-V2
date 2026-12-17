@@ -3,9 +3,9 @@ import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_investments/feature/holding_page.dart';
-import 'package:ledger_investments/feature/investments.dart';
-import 'package:ledger_investments/feature/investments_module.dart';
+import 'package:ledger_investments/src/feature/holding_page.dart';
+import 'package:ledger_investments/src/feature/investments.dart';
+import 'package:ledger_investments/src/feature/investments_module.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_investments.dart';

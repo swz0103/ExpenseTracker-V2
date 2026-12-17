@@ -1,6 +1,6 @@
 import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_investments/feature/investments_hero.dart';
+import 'package:ledger_investments/src/feature/investments_hero.dart';
 
 import '../support/fake_investments.dart';
 
