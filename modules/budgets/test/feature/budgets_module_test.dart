@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_budgets/feature/budgets_module.dart';
-import 'package:ledger_budgets/feature/budgets_page.dart';
+import 'package:ledger_budgets/src/feature/budgets_module.dart';
+import 'package:ledger_budgets/src/feature/budgets_page.dart';
 import 'package:ledger_entries/model/budget.dart';
 import 'package:shell/points.dart';
 

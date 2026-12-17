@@ -12,7 +12,7 @@ import 'package:expense_tracker/src/core/ledger/repositories/market_data_reposit
 import 'package:expense_tracker/src/core/ledger/repositories/recurring_repository.dart';
 import 'package:expense_tracker/src/core/ledger/services/balance_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/ledger_budget_spending.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/services/entry_query_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/entry_validator.dart';
 import 'package:expense_tracker/src/core/ledger/services/recurring_service.dart';

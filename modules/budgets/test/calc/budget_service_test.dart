@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/src/calc/budget_service.dart';
+import 'package:ledger_budgets/src/calc/budget_status.dart';
 import 'package:ledger_entries/model/budget.dart';
 import 'package:ledger_entries/model.dart';
 

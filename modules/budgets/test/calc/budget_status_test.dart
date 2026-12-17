@@ -1,4 +1,4 @@
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/src/calc/budget_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -3,8 +3,8 @@ import 'package:design/motion.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_budgets/feature/budgets_month_picker.dart';
-import 'package:ledger_budgets/feature/budgets_page.dart';
+import 'package:ledger_budgets/src/feature/budgets_month_picker.dart';
+import 'package:ledger_budgets/src/feature/budgets_page.dart';
 import 'package:ledger_entries/model/budget.dart';
 
 import '../support/fake_book.dart';

@@ -1,4 +1,4 @@
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
 
 import 'package:design/display/amount.dart';

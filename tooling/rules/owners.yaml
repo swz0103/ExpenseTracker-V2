@@ -416,9 +416,9 @@ items:
     owner:
       - packages/domain/lib/src/credit_cards/card_rules.dart
       - packages/domain/lib/src/investments/holding_rules.dart
-      - modules/budgets/lib/calc/budget_status.dart
+      - modules/budgets/lib/src/calc/budget_status.dart
       - modules/recurring/lib/calc/period_status.dart
-    target: packages/domain/lib/src/ + modules/budgets/lib/calc/ + modules/recurring/lib/calc/
+    target: packages/domain/lib/src/ + modules/budgets/lib/src/calc/ + modules/recurring/lib/calc/
     status: owned
   # Decision D64: the month-end forecast and the pace 預算 shows are
   # BudgetService.forecast and .pace; the page only shows them.
@@ -426,10 +426,10 @@ items:
     what: 預算額度與結轉
     layer: ledger
     owner:
-      - modules/budgets/lib/calc/budget_service.dart
-      - modules/budgets/lib/calc/budget_month.dart
+      - modules/budgets/lib/src/calc/budget_service.dart
+      - modules/budgets/lib/src/calc/budget_month.dart
       - packages/ledger/entries/lib/model/budget.dart
-    target: modules/budgets/lib/calc/
+    target: modules/budgets/lib/src/calc/
     status: owned
     guard:
       - modules/budgets/test/calc/budget_service_test.dart
@@ -741,8 +741,8 @@ items:
     what: 一筆紀錄算進哪些預算、存檔後是否超支
     layer: ledger
     owner:
-      - modules/budgets/lib/calc/budget_service.dart
-    target: modules/budgets/lib/calc/
+      - modules/budgets/lib/src/calc/budget_service.dart
+    target: modules/budgets/lib/src/calc/
     status: owned
     guard:
       - modules/budgets/test/calc/budget_service_test.dart

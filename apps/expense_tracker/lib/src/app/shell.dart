@@ -9,7 +9,7 @@ import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
 import 'package:design/motion.dart';
 import 'package:design/words/words.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../features/entries/forms/composer.dart';
 import 'composer_editors.dart';
