@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'dart:ui' show Paragraph;
+import 'dart:ui' show Paragraph, SemanticsAction;
 
 import 'package:design/paint.dart';
 import 'package:design/theme.dart' show Shade;
@@ -30,39 +30,42 @@ void main() {
     expect(picked, isNotNull);
   });
 
-  testWidgets('a screen reader reaches each stretch with its figures, and '
-      'picks one; a stretch ahead is not read', (tester) async {
-    final semantics = tester.ensureSemantics();
-    int? picked;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PeriodBars(
-            buckets: const [
-              PeriodBucket('9 月', 300, 100),
-              PeriodBucket('10 月', 0, 500),
-              PeriodBucket('11 月', 0, 0, ahead: true),
-            ],
-            selected: null,
-            onSelect: (i) => picked = i,
-            spoken: (b) => '${b.label}，收入 ${b.income}，支出 ${b.expense}',
+  testWidgets(
+    'a screen reader reaches each stretch with its figures; a stretch '
+    'ahead is not read',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      int? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PeriodBars(
+              buckets: const [
+                PeriodBucket('9 月', 300, 100),
+                PeriodBucket('10 月', 0, 500),
+                PeriodBucket('11 月', 0, 0, ahead: true),
+              ],
+              selected: null,
+              onSelect: (i) => picked = i,
+              spoken: (b) => '${b.label}，收入 ${b.income}，支出 ${b.expense}',
+            ),
           ),
         ),
-      ),
-    );
-    expect(find.bySemanticsLabel('9 月，收入 300，支出 100'), findsOneWidget);
-    expect(find.bySemanticsLabel('10 月，收入 0，支出 500'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('^11 月')), findsNothing);
-    tester.semantics.tap(find.semantics.byLabel('10 月，收入 0，支出 500'));
-    expect(picked, 1);
-    // A finger still reaches the bars under the nodes.
-    picked = null;
-    await tester.tapAt(
-      tester.getTopLeft(find.byType(PeriodBars)) + const Offset(5, 50),
-    );
-    expect(picked, 0);
-    semantics.dispose();
-  });
+      );
+      expect(find.bySemanticsLabel('9 月，收入 300，支出 100'), findsOneWidget);
+      expect(find.bySemanticsLabel('10 月，收入 0，支出 500'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^11 月')), findsNothing);
+      // Read, not pressed: a column is narrower than a finger's target.
+      final node = tester.getSemantics(find.bySemanticsLabel(RegExp('^10 月')));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      // A finger still reaches the bars under the nodes.
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(PeriodBars)) + const Offset(5, 50),
+      );
+      expect(picked, 0);
+      semantics.dispose();
+    },
+  );
 
   test('R92-8: a stretch whose refunds outweigh its spending has no bar '
       'below the baseline', () {
