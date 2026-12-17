@@ -1,10 +1,9 @@
 import 'package:kernel/kernel.dart';
 import 'package:ledger_budgets/feature.dart';
-import 'package:ledger_import_export/feature/import_export_module.dart';
+import 'package:ledger_import_export/feature.dart';
 import 'package:domain/data_exchange.dart' show FileText;
-import 'package:ledger_import_export/feature/import_looks.dart'
-    show ImportLooks;
-import 'package:ledger_import_export/model/import_reads.dart' show ImportFiles;
+import 'package:ledger_import_export/ledger_import_export.dart'
+    show ImportFiles;
 import 'package:ledger_cards/feature.dart';
 import 'package:ledger_investments/feature.dart';
 import 'package:ledger_loans/feature.dart';

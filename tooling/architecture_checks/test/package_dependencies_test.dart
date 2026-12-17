@@ -77,17 +77,7 @@ const compositionRoot = 'lib/src/app/modules.dart';
 const moduleSurface = {
   'ledger_budgets': {'ledger_budgets.dart', 'feature.dart'},
   'ledger_cards': {'ledger_cards.dart', 'feature.dart'},
-  'ledger_import_export': {
-    'calc/export_file.dart',
-    'calc/import_file.dart',
-    'calc/invoice_qr.dart',
-    'calc/invoices.dart',
-    'feature/import_export_module.dart',
-    'feature/import_looks.dart',
-    'model/import_book.dart',
-    'model/import_reads.dart',
-    'model/words.dart',
-  },
+  'ledger_import_export': {'ledger_import_export.dart', 'feature.dart'},
   'ledger_investments': {'ledger_investments.dart', 'feature.dart'},
   'ledger_loans': {'ledger_loans.dart', 'feature.dart'},
   'ledger_recurring': {'ledger_recurring.dart', 'feature.dart'},

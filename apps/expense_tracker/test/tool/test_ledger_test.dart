@@ -5,7 +5,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_sour
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
 import 'package:expense_tracker/src/app/ledger_import_reads.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/ledger_import_export.dart' hide addImport;
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter_test/flutter_test.dart';

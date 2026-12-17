@@ -2,7 +2,7 @@ import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/data_exchange.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/exchange_cells.dart';
+import 'package:ledger_import_export/src/calc/exchange_cells.dart';
 
 Entry entry(
   String id,

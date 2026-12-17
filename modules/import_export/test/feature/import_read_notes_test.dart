@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_import_export/calc/import.dart';
-import 'package:ledger_import_export/feature/import_read_notes.dart';
-import 'package:ledger_import_export/model/words.dart';
+import 'package:ledger_import_export/src/calc/import.dart';
+import 'package:ledger_import_export/src/feature/import_read_notes.dart';
+import 'package:ledger_import_export/src/model/words.dart';
 
 void main() {
   testWidgets('the panel of the lines left out says those beyond the ones '

@@ -7,8 +7,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/journal_rebuild.dart
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_import_export/calc/export_file.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/ledger_import_export.dart' hide addImport;
 import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';

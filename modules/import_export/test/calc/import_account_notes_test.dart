@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_account_notes.dart';
+import 'package:ledger_import_export/src/calc/import_account_notes.dart';
 
 void main() {
   test('review 129: a book\'s account is called by its name of no space '

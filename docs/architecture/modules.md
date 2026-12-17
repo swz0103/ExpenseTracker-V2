@@ -8,11 +8,12 @@
 
 | 部分 | 內容 | 規則 |
 | --- | --- | --- |
-| `modules/<名稱>/lib/calc/`（與 `lib/model/`） | 純計算、模組的讀取介面、模組的用詞（`lib/model/words.dart`） | 不碰 Flutter、平台、時鐘（規則 A4） |
-| `modules/<名稱>/lib/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
-| `modules/<名稱>/test/` | 每個 `lib/` 檔都有測試（規則 C1）；頁面用假的帳本測 | — |
+| `modules/<名稱>/lib/src/calc/`（與 `lib/src/model/`） | 純計算、模組的讀取介面、模組的用詞（`lib/src/model/words.dart`） | 不碰 Flutter、平台、時鐘（規則 A4） |
+| `modules/<名稱>/lib/src/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
+| `modules/<名稱>/lib/<套件名>.dart`、`lib/feature.dart`、`lib/testing.dart` | 入口檔，只有 `export`（[ADR-0016](../adr/0016-module-entry-files.md)）：給 App 的、給組裝點的、給模組外測試的 | 模組外只能 import 入口，不能碰 `src/` |
+| `modules/<名稱>/test/` | `lib/src/` 的每個檔都有測試（規則 C1）；頁面用假的帳本測 | — |
 
-模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（規則 B9；狀態用詞是 B7），數字、時鐘、例外照 B2、B3、E1。
+模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/src/model/words.dart`（規則 B9；狀態用詞是 B7），數字、時鐘、例外照 B2、B3、E1。
 
 ## 相依
 
@@ -198,9 +199,9 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 ### import_export
 
-- 「匯入與匯出」設定卡經 `ShellPoints.settings` 加到設定頁；匯入頁、預覽、`import_read_notes` 與設定卡在模組的 `lib/feature/`。
-- `lib/calc`：匯入的行（帳戶種類、支出正負號 [D139](../decisions.md#d139)、[D140](../decisions.md#d140)、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`。
-- `lib/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）。
+- 「匯入與匯出」設定卡經 `ShellPoints.settings` 加到設定頁；匯入頁、預覽、`import_read_notes` 與設定卡在模組的 `lib/src/feature/`。
+- `lib/src/calc`：匯入的行（帳戶種類、支出正負號 [D139](../decisions.md#d139)、[D140](../decisions.md#d140)、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`。
+- `lib/src/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）。
 - `importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。
 - 匯出單的各範圍筆數用 `exportCount` 從月份索引數，不收集紀錄；按下匯出才 `exportEntries`。
 - 匯入怎麼對應帳本、怎麼找帳戶，見 [匯入](import.md)。匯入欄位、備份區段要的話再加回。
@@ -208,9 +209,9 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ## 搬一個模組的步驟
 
 1. 先在原處修掉這個區域已知的錯數字，並加一個會抓到它的測試。
-2. 把純計算 `git mv` 到 `modules/<名稱>/lib/calc`，套件名不變；核心若用到它的常數，常數搬進核心（例：`maxLoanRate` 進 `ledger_entries` 的寫入規則）。
-3. 頁面搬進 `lib/feature/`，改讀 `PageContext`：需要的帳本數字若是 App 算的，在 `lib/model/` 宣告讀取介面，App 用原來的計算實作。
-4. 用詞搬進 `lib/model/words.dart`；頁面的測試用假的帳本放在模組的 `test/`，原本經 App 走的情境測試搬到 App 的 `test/scenarios/<名稱>/`。
-5. 在 `lib/feature/` 寫 `install`，把頁面、更多頁按鈕、帳戶頁、資產負債行加到擴充點；在 `app/modules.dart` 加一行，並在 `parity.dart` 的 `sheetRowKinds` 寫下 App 對這些行的分類。
+2. 把純計算 `git mv` 到 `modules/<名稱>/lib/src/calc`，套件名不變；核心若用到它的常數，常數搬進核心（例：`maxLoanRate` 進 `ledger_entries` 的寫入規則）。
+3. 頁面搬進 `lib/src/feature/`，改讀 `PageContext`：需要的帳本數字若是 App 算的，在 `lib/src/model/` 宣告讀取介面，App 用原來的計算實作。
+4. 用詞搬進 `lib/src/model/words.dart`；頁面的測試用假的帳本放在模組的 `test/`，原本經 App 走的情境測試搬到 App 的 `test/scenarios/<名稱>/`。
+5. 在 `lib/src/feature/` 寫 `install`，把頁面、更多頁按鈕、帳戶頁、資產負債行加到擴充點；在 `app/modules.dart` 加一行，並在 `parity.dart` 的 `sheetRowKinds` 寫下 App 對這些行的分類。
 6. 每個數字由比對守住：`checkParity` 在每本歷代測試帳本、示範帳本、刁鑽帳本上 0 個不同。
-7. 更新 `tooling/`（規則路徑、覆蓋率下限、CI 清單、變異測試）、模組圖與這一頁。
+7. 建入口檔（`lib/<套件名>.dart`、`lib/feature.dart`，測試要時加 `lib/testing.dart`），App 與它的測試只 import 入口；更新 `tooling/`（`moduleSurface`、規則路徑、覆蓋率下限、CI 清單、變異測試）、模組圖與這一頁。
