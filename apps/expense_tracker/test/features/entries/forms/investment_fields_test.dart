@@ -196,6 +196,22 @@ void main() {
     expect(ledger.holding('0056')!.shares, held + 50);
   });
 
+  testWidgets('shares given beside the cash count at par towards the '
+      'premium', (tester) async {
+    final count = ledger.entries.length;
+    await open(tester, type: EntryType.dividend);
+    await go(tester, ['股息', '0056 高股息', '股息金額']);
+    await type(tester, '15000');
+    await go(tester, ['配股、二代健保、備註', '配股', '配股增加']);
+    // 15,000 cash and 1,000 shares at NT\$10: 25,000, so 2.11% is 528,
+    // withheld from the cash.
+    await type(tester, '1000');
+    expect(find.textContaining('二代健保 528'), findsOneWidget);
+    await save(tester);
+    final made = added(count).single;
+    expect((made.amount, made.shares, made.tax), (15000, 1000, 528));
+  });
+
   testWidgets('a capital reduction takes shares away, no more than held', (
     tester,
   ) async {

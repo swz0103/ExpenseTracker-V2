@@ -9,8 +9,10 @@ import '../rules/taiwan_market_days.dart';
 ///
 /// A buy pays the [gross] and the broker's [fee]; a sale receives the
 /// gross less the fee and the securities transaction [tax]; a cash
-/// dividend the gross less the NHI premium withheld ([tax]); a capital
-/// reduction returns the gross. Money paid out is negative.
+/// dividend the gross less any [fee] taken on the way (a bank's
+/// remittance fee an import may carry) and the NHI premium withheld
+/// ([tax]); a capital reduction returns the gross. Money paid out is
+/// negative.
 int settlementAmount(
   TradeKind kind, {
   required int gross,
@@ -19,7 +21,7 @@ int settlementAmount(
 }) => switch (kind) {
   TradeKind.buy => -(gross + fee),
   TradeKind.sell => gross - fee - tax,
-  TradeKind.dividend => gross - tax,
+  TradeKind.dividend => gross - fee - tax,
   TradeKind.capitalReturn => gross,
 };
 

@@ -422,8 +422,15 @@ final class ComposeForm {
   /// A transfer between accounts kept in different currencies.
   bool get crossing => type == EntryType.transfer && currency != toCurrency;
 
-  /// The premium withheld from the cash dividend being written.
-  int get withheld => premium ?? dividendPremium(amount, date);
+  /// The premium withheld from the cash dividend being written, the
+  /// shares given beside it (配股) counted at par.
+  int get withheld =>
+      premium ??
+      dividendPremium(
+        amount,
+        date,
+        stockShares: shareChange && !reduce && !splitShares ? shares : 0,
+      );
 
   /// Why the entry cannot be kept yet; null when it can: the ledger's
   /// write rules, which the save asks again, on the entry as it stands
