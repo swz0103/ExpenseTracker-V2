@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_recurring/model/words.dart';
+import 'package:ledger_recurring/src/model/words.dart';
 
 /// The words of 定期交易 as the person reads them, the same as before the
 /// module moved them.

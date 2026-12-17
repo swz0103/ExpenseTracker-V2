@@ -1,6 +1,6 @@
 import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:ledger_recurring/calc/recurring_schedule.dart';
+import 'package:ledger_recurring/ledger_recurring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 定期交易's calendar: each day with what falls due, matched to its

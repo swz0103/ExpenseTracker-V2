@@ -155,7 +155,7 @@
     "modules/import_export/lib/feature/import_page.dart": 1,
     "modules/loans/lib/src/calc/loan_count.dart": 1,
     "modules/loans/lib/src/calc/loan_plan.dart": 1,
-    "modules/recurring/lib/feature/recurring_calendar.dart": 2,
+    "modules/recurring/lib/src/feature/recurring_calendar.dart": 2,
     "modules/reports/lib/calc/report.dart": 1,
     "modules/reports/lib/feature/report_blocks.dart": 1,
     "modules/reports/lib/feature/report_habits.dart": 1,

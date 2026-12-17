@@ -6,7 +6,7 @@ import 'package:design/words/status_words.dart';
 
 import '../../../core/ledger/ledger.dart';
 
-import 'package:ledger_recurring/model/words.dart' show rhythmOf;
+import 'package:ledger_recurring/ledger_recurring.dart' show rhythmOf;
 
 import 'package:design/display/date.dart';
 

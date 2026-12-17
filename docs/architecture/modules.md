@@ -172,8 +172,8 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ### recurring
 
 - 定期項目 `Recurring` 在 `packages/ledger/entries` 的 `model/recurring.dart`（App 的 `models.dart` 照舊轉出），模組與 App 的 core 都讀它。
-- `lib/calc`：每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）。
-- `lib/feature`：頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕，經 `RecurringBook`（`lib/model/recurring_reads.dart`）讀帳本。
+- `lib/src/calc`：每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）。
+- `lib/src/feature`：頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕，經 `RecurringBook`（`lib/src/model/recurring_reads.dart`）讀帳本。
 - App 的實作是 `app/ledger_recurring.dart` 的 `LedgerRecurring`：配對、折合新台幣、下一期、入帳草稿都是 `RecurringService` 的，略過、恢復是 `RecurringCommands` 的。類別圖示、被拒絕的說法與編輯表單由 `RecurringLooks` 交給模組。
 - 留在 App（入帳會經帳本寫紀錄）：`RecurringService`、`RecurringCommands`、`entry_bookkeeping.dart`、開帳時自動入帳與 `held_bookings` 的詢問、項目的表單（`recurring_editor` 等）。
 - 還沒用：`settings`。要的話再加回：提醒、備份區段、總覽區塊（啟動時產生紀錄的擴充點，見缺口）。
