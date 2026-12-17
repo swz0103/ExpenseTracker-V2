@@ -35,8 +35,8 @@ final class PeriodBucket {
 /// Every stretch still reads out when tapped or dragged over.
 ///
 /// With [spoken], a screen reader reaches each stretch not ahead on its
-/// own, in order, read as [spoken] words it, and picks it with a double
-/// tap.
+/// own, in order, read as [spoken] words it: to read, not to press, as
+/// a stretch's column is narrower than a finger's target.
 class PeriodBars extends StatefulWidget {
   const PeriodBars({
     super.key,
@@ -151,10 +151,7 @@ class _PeriodBarsState extends State<PeriodBars> {
                               : Semantics(
                                   container: true,
                                   selected: i == selected,
-                                  button: true,
                                   label: spoken(b),
-                                  onTap: () =>
-                                      onSelect(i == selected ? null : i),
                                   child: const SizedBox.expand(),
                                 ),
                         ),
