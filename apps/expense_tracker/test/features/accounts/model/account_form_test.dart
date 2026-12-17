@@ -2,6 +2,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.d
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
+import 'package:expense_tracker/src/features/accounts/model/account_form_doubts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/ledger_loans.dart';
 
@@ -916,6 +917,54 @@ void main() {
       form.balance = '9500';
       form.opening = '1.2.3';
       expect(form.openingProblem, isNotNull);
+    });
+  });
+
+  group('a new account that starts where a slip of the keys would put it '
+      'is asked about first', () {
+    Ledger empty() => Ledger(
+      today: DateTime.utc(2026, 12, 1),
+      accounts: const [],
+      categories: [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    test('a bank account below zero', () {
+      final form = AccountForm(empty())
+        ..name = '銀行'
+        ..balance = '-5000';
+      expect(form.problem, isNull, reason: 'it can be kept');
+      expect(form.saveDoubt, negativeOpeningWords);
+      form.balance = '5000';
+      expect(form.saveDoubt, isNull);
+    });
+
+    test('a card owing more than its limit', () {
+      final form = AccountForm(empty())
+        ..name = '卡'
+        ..kind = AccountKind.card
+        ..limit = '10000'
+        ..balance = '12000';
+      expect(form.saveDoubt, overLimitWords);
+      form.balance = '8000';
+      expect(form.saveDoubt, isNull);
+      form
+        ..balance = '12000'
+        ..limit = '';
+      expect(form.saveDoubt, isNull, reason: 'no limit, nothing past it');
+    });
+
+    test('an account being changed is not asked again', () {
+      final l = empty()
+        ..accountCommands.addAccount(
+          const Account('bank', '銀行', AccountKind.bank, -5000),
+        );
+      final form = AccountForm(l, old: l.account('bank'));
+      expect(form.saveDoubt, isNull);
     });
   });
 }

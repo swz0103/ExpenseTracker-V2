@@ -10,6 +10,7 @@ import 'package:ledger_recurring/ledger_recurring.dart' show rhythmOf;
 
 import 'package:design/display/date.dart';
 
+import '../../../core/messages/flow_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 
 import 'dart:math' show min;
@@ -24,7 +25,9 @@ final class RecurringForm {
     : name = old?.name ?? '',
       income = old?.income ?? false,
       amount = old?.amount ?? 0,
-      account = old?.account ?? ledger.accounts.open.first.id,
+      // None in a book with no open account: the form asks for one
+      // ([problem]) rather than failing to open.
+      account = old?.account ?? ledger.accounts.open.firstOrNull?.id ?? '',
       unit = old?.unit ?? RepeatUnit.month,
       every = old?.every ?? 1,
       end = old?.end,
@@ -211,6 +214,7 @@ final class RecurringForm {
   /// Why the item cannot be saved yet; null when it can: the ledger's
   /// write rules, which the save asks again.
   String? get problem {
+    if (account.isEmpty) return FlowWords.needAccountBody;
     final found = recurringIssues(
       amount: amount,
       every: every,

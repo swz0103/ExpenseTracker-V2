@@ -134,6 +134,16 @@ extension Lending on ComposeForm {
     ];
   }
 
+  /// One's own share changed: what is paid for each other person stays,
+  /// and the whole is the new share and theirs.
+  void setOwn(int value) {
+    final others = lent;
+    final theirs = amount - own;
+    setAmount(value + theirs);
+    lent = others;
+    lentWhole = false;
+  }
+
   /// Back to a spending all one's own.
   void stopLending() {
     lent = null;

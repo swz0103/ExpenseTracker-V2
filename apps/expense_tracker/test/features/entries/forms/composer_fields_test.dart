@@ -3,6 +3,7 @@
 /// asks, whose answer changes the loan's terms with the save (D145).
 library;
 
+import 'package:design/display/amount.dart' show CountUnit;
 import 'package:design/keys.dart';
 import 'package:ledger_loans/ledger_loans.dart' show LoanProgress;
 import 'package:design/theme.dart';
@@ -108,7 +109,11 @@ void main() {
     );
     expect(find.text('第 8 期'), findsOneWidget);
     expect(find.text('提前還款'), findsNothing);
+    final money = find.text(r'NT$', findRichText: true).evaluate().length;
     await go(tester, ['第幾期']);
+    // A period is counted, not paid: the keypad says 期, not NT\$.
+    expect(find.text(r'NT$', findRichText: true).evaluate().length, money);
+    expect(find.text(CountUnit.periods.word), findsOneWidget);
     await type(tester, '9');
     expect(find.text('第 9 期'), findsOneWidget);
     await save(tester);

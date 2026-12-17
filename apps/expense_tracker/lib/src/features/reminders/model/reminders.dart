@@ -178,14 +178,16 @@ final class ReminderBook implements Listenable {
       if (unposted.isEmpty) continue;
       final currency = account(r.account).currency;
       final amount = amountIn(r.amount, currency);
+      // Paid in or taken out: its account named the same way.
+      final verb = r.income ? '入帳' : '扣款';
       for (final d in unposted) {
         found.add(
           Reminder(
             key: key('r', r.id, d),
             day: d,
-            title: '${r.income ? '入帳' : '扣款'}：${r.name} $amount',
-            bare: '${r.income ? '入帳' : '扣款'}：${r.name}',
-            note: '定期交易，扣款帳戶：${account(r.account).name}',
+            title: '$verb：${r.name} $amount',
+            bare: '$verb：${r.name}',
+            note: '定期交易，$verb帳戶：${account(r.account).name}',
             recurring: r.id,
           ),
         );

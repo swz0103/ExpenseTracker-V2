@@ -7,6 +7,7 @@ import 'package:design/display/amount.dart';
 import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/amount_messages.dart' show usedShare;
 import '../../../core/messages/reminder_messages.dart';
 import 'coalesced_run.dart';
 import 'reminder_rules.dart';
@@ -208,7 +209,7 @@ List<BudgetCrossing> budgetCrossings(
           key: '$month|$id|${budget.warning}',
           named: '$month|${budget.category}|${budget.warning}',
           tag: tag,
-          title: '$name已用 $share%',
+          title: '$name${usedShare(share)}',
           text: book.amountsHidden ? '' : '還剩 ${groupDigits(left)}',
         ));
       case BudgetWithin():
@@ -423,7 +424,9 @@ final class Notifier {
       return;
     }
     for (final c in fresh) {
-      // Ids 700 to 763, apart from the alerts' and the test's (990).
+      // Ids 700 to 763, apart from the alerts' and the test's (990). Two
+      // budgets that share one still show apart: the phone keys a
+      // notification by its tag and id, and each budget's tag is its own.
       await port.post(
         Alert(
           AppClock.now(),

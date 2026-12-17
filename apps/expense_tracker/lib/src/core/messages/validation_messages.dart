@@ -35,6 +35,25 @@ String categoryGoneWords(String name) => '分類「$name」已不在，請重新
 /// removed (review 44 3).
 const personGoneWords = '代墊的對象已封存或刪除，請重新選擇';
 
+/// Why a tag picked or typed is not put on an entry that already holds
+/// the [most] it may.
+String tooManyTagsWords(int most) => '一筆最多 $most 個標籤';
+
+/// Asked before a new cash, bank or payment account is kept below zero:
+/// more often a slip of the keys than an overdraft.
+const negativeOpeningWords = '期初餘額是負數，確定要儲存嗎？';
+
+/// Asked before a new card is kept owing more than its limit.
+const overLimitWords = '期初欠款超過信用額度，確定要儲存嗎？';
+
+/// The title of the editor of a new category: of income, or of
+/// spending.
+String newCategoryTitle({required bool income}) => income ? '新增收入分類' : '新增支出分類';
+
+/// Why a category is not kept without a name: 儲存 says so rather than
+/// doing nothing.
+const blankCategoryNameWords = '請輸入分類名稱';
+
 /// Why a category cannot be named [name]: the book keeps it for itself
 /// (review 43 7), a # being a tag's mark.
 String reservedCategoryWords(String name) =>

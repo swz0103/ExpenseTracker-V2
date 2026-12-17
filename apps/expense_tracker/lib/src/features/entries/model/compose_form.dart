@@ -515,7 +515,6 @@ final class ComposeForm {
     return [for (final e in made) e.inGroup(group)];
   }
 
-  /// The entry as the form now stands. A split of one part is kept as
   /// The recurring item the entry books: the opened entry's or the
   /// draft's, while it is still of the item's kind (spending or income).
   /// Made a transfer, a trade or the other kind, it books the item no
@@ -531,6 +530,7 @@ final class ComposeForm {
         : null;
   }
 
+  /// The entry as the form now stands. A split of one part is kept as
   /// none, unless [wholeSplit], for its part to be checked.
   Entry build({bool wholeSplit = false}) {
     final kind = type;

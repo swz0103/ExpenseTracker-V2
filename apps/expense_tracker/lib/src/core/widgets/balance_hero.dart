@@ -12,6 +12,7 @@ import 'package:design/haptics.dart';
 import 'package:design/theme.dart';
 import 'package:design/components.dart';
 
+import '../messages/amount_messages.dart' show percentShown;
 import 'shown_amounts.dart';
 
 import 'package:design/shape.dart';
@@ -141,7 +142,7 @@ class BalanceHero extends StatelessWidget {
           ),
         ),
         // No income, no rate: not 結餘率 0% (UX-04).
-        if (rate && income > 0) Pill('結餘率 $kept%'),
+        if (rate && income > 0) Pill('結餘率 ${percentShown(kept)}'),
       ],
     );
   }

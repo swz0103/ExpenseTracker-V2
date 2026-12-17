@@ -119,4 +119,32 @@ void main() {
     final found = reminderBookOf(ledger).reminders();
     expect(found.first.title, '扣款：房租 USD 1,234.50');
   });
+
+  test('an income item names the account it is paid into, not one it '
+      'is charged to', () {
+    Ledger book({required bool income}) => Ledger(
+      today: DateTime.utc(2026, 4, 3),
+      accounts: const [Account('bank', '薪轉戶', AccountKind.bank, 0)],
+      categories: [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: [
+        Recurring(
+          id: 'pay',
+          name: '薪水',
+          amount: 50000,
+          day: 5,
+          account: 'bank',
+          category: '薪資',
+          income: income,
+        ),
+      ],
+    );
+    final paid = reminderBookOf(book(income: true)).reminders().first;
+    expect(paid.title, '入帳：薪水 50,000');
+    expect(paid.note, '定期交易，入帳帳戶：薪轉戶');
+    final charged = reminderBookOf(book(income: false)).reminders().first;
+    expect(charged.note, '定期交易，扣款帳戶：薪轉戶');
+  });
 }

@@ -3,6 +3,8 @@ import 'package:design/keys.dart';
 import 'package:design/display/date.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/visit_messages.dart';
+import 'package:expense_tracker/src/features/tags/ui/tag_page.dart'
+    show tagRowLimit;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,6 +67,30 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a tag with more entries than its page lists says where '
+      'the rest are', (tester) async {
+    ledger = demoLedger();
+    for (var i = 0; i < tagRowLimit + 1; i++) {
+      ledger.entryCommands.add(
+        Entry(
+          id: 'coffee-$i',
+          date: DateTime.utc(2026, 9, 1 + i % 28),
+          type: EntryType.expense,
+          amount: 100,
+          account: 'bank',
+          category: '交通通勤',
+          tags: const ['咖啡'],
+        ),
+      );
+    }
+    await show(tester, 390, 1, book: ledger);
+    await go(tester, ['更多', '標籤與商家', '#咖啡']);
+    expect(find.text('紀錄 · ${tagRowLimit + 1} 筆'), findsOneWidget);
+    final note = find.text(onlyLatestWords(tagRowLimit, '咖啡'));
+    await tester.scrollUntilVisible(note, 2000);
+    expect(note, findsOneWidget);
+  });
 
   testWidgets('a tag\'s page lists its entries, and one tapped opens', (
     tester,

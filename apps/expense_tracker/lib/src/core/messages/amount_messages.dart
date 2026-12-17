@@ -21,12 +21,33 @@ String amountProblemMessage(AmountProblem problem) => switch (problem) {
   AmountProblem.otherCurrency => '寫的幣別和帳戶的不同',
 };
 
+/// The largest share a percent is written in figures: past it, as one
+/// slip of the keys can make it (a budget of 1, an amount with zeros too
+/// many), its digits say nothing more.
+const percentShownMost = 999;
+
+/// [value] as a percent, 55%; past [percentShownMost] either way, in
+/// words: 超過 999%, 低於 -999%. Only how it is written: the figures it
+/// comes from stay as they are.
+String percentShown(int value) => value > percentShownMost
+    ? '超過 $percentShownMost%'
+    : value < -percentShownMost
+    ? '低於 -$percentShownMost%'
+    : '$value%';
+
+/// The share of a budget spent, said as spent: 已用 55%, so it is not
+/// read as what is left beside 本月剩.
+String usedShare(int value) => '已用 ${percentShown(value)}';
+
 /// Why what was typed into an amount field is not an amount, said under
 /// the field; null when it is one or the field is left empty.
 String? typedProblem(AmountResult typed) => switch (typed) {
   AmountOk() || AmountRefused(problem: AmountProblem.empty) => null,
   AmountRefused(:final problem) => amountProblemMessage(problem),
 };
+
+/// Under 篩選's 最多 when it is below 最少: no entry could be both.
+const boundsReversedWords = '最多要大於或等於最少';
 
 /// A sign between figures read as a word: 減 for −, 加 for + or ＋.
 String spokenSign(String sign) => sign == '−' ? '減' : '加';

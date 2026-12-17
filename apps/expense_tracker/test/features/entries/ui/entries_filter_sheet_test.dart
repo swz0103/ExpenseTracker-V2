@@ -8,6 +8,8 @@ import 'dart:ui' show Tristate;
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/amount_messages.dart'
+    show boundsReversedWords;
 import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:design/words/words.dart';
@@ -46,6 +48,22 @@ void main() {
     await tester.pumpAndSettle();
     return got;
   }
+
+  testWidgets('a least above the most says so and is not applied, as it '
+      'could only leave the list empty', (tester) async {
+    final got = await open(tester);
+    await tester.enterText(find.byType(TextField).first, '5000');
+    await tester.enterText(find.byType(TextField).last, '100');
+    await tester.pump();
+    expect(find.text(boundsReversedWords), findsOneWidget);
+    await go(tester, ['套用']);
+    expect(got, isEmpty, reason: 'still open');
+    await tester.enterText(find.byType(TextField).last, '9000');
+    await tester.pump();
+    expect(find.text(boundsReversedWords), findsNothing);
+    await go(tester, ['套用']);
+    expect((got.single!.least, got.single!.most), (5000, 9000));
+  });
 
   testWidgets('a kind, an account, a category and bounds on the amount are '
       'applied together', (tester) async {

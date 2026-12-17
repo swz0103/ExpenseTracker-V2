@@ -2,8 +2,10 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/model/listed_days.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart'
     show searchPause;
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -190,5 +192,64 @@ void main() {
       ledger.entryQueryService.search(spending.category),
       contains(spending),
     );
+  });
+
+  testWidgets('a search or filter heads each day with the sum of the '
+      'entries it lists, not the whole day\'s', (tester) async {
+    final ledger = emptyBook();
+    final day = DateTime.utc(2026, 10, 4);
+    for (final (id, amount, note) in [
+      ('coffee', 140, '咖啡'),
+      ('lunch', 500, '午餐'),
+    ]) {
+      ledger.entryCommands.add(
+        Entry(
+          id: id,
+          date: day,
+          type: EntryType.expense,
+          amount: amount,
+          account: 'cash',
+          category: '飲食',
+          note: note,
+        ),
+      );
+    }
+    await show(tester, 360, 1, height: 800, book: ledger);
+    await go(tester, ['紀錄']);
+    expect(find.text('支出 640'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '咖啡');
+    await tester.pump(searchPause);
+    await tester.pumpAndSettle();
+    expect(find.text('支出 640'), findsNothing);
+    expect(find.text('支出 140'), findsOneWidget);
+  });
+
+  testWidgets('the months reach the latest entry written ahead, and no '
+      'further', (tester) async {
+    final ledger = emptyBook();
+    // The book's today is 2026-10-31; the rent is written for December.
+    ledger.entryCommands.add(
+      Entry(
+        id: 'rent',
+        date: DateTime.utc(2026, 12, 5),
+        type: EntryType.expense,
+        amount: 15000,
+        account: 'cash',
+        category: '飲食',
+        note: '房租',
+      ),
+    );
+    await show(tester, 360, 1, height: 800, book: ledger);
+    await go(tester, ['紀錄']);
+    final next = find.byTooltip(Words.nextMonth);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('2026 / 12'), findsOneWidget);
+    expect(find.text('房租'), findsOneWidget);
+    final arrow = find.ancestor(of: next, matching: find.byType(IconButton));
+    expect(tester.widget<IconButton>(arrow.first).onPressed, isNull);
+    expect(lastListedDay(ledger), DateTime.utc(2026, 12, 5));
   });
 }

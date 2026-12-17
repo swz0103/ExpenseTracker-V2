@@ -497,6 +497,20 @@ void main() {
     expect(ledger.entryQueryService.groupOf(made.first), hasLength(3));
   });
 
+  test('one\'s own share typed keeps what is paid for each other person, '
+      'and the whole follows', () {
+    final form = ComposeForm(withFriends(), type: EntryType.expense)
+      ..category = '飲食'
+      ..lendTo(['ann', 'bo'])
+      ..setAmount(1800)
+      ..setLent(1, 300);
+    expect(form.own, 900);
+    form.setOwn(500);
+    expect(form.own, 500);
+    expect(form.lent, [('ann', 600), ('bo', 300)]);
+    expect(form.amount, 1400);
+  });
+
   test('all of it paid for one person is a plain 代墊', () {
     final ledger = withFriends();
     final form = ComposeForm(ledger, type: EntryType.expense)

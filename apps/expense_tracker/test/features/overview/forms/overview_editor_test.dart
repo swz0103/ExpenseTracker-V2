@@ -103,5 +103,10 @@ void main() {
     await go(tester, ['恢復預設']);
     expect(preferences.overview, isNull);
     expect(listed(tester), ['預算與即將扣款', '每日紀錄', '投資行情', '財務分布', '收支對照']);
+
+    // 復原 takes its place (D82) and brings back the order kept before.
+    await go(tester, ['復原']);
+    expect(preferences.overview, ['flow', '!plan', 'daily']);
+    expect(listed(tester).first, '收支對照');
   });
 }

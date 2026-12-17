@@ -29,6 +29,22 @@ final class RecordRows {
     final flow = reports.flowOfEntries(counted, account);
     return (income: flow.inflow, expense: flow.outflow);
   }
+
+  /// Each day's [sums]: what the entries listed on it come to, so a
+  /// narrowed list heads its days as the balance above is summed.
+  Map<DateTime, ({int income, int expense})> daySums(
+    ReportService reports,
+    String? account,
+  ) {
+    final days = <DateTime, List<Entry>>{};
+    for (final e in counted) {
+      (days[e.date] ??= []).add(e);
+    }
+    return {
+      for (final MapEntry(key: day, value: entries) in days.entries)
+        day: RecordRows(const [], entries).sums(reports, account),
+    };
+  }
 }
 
 /// The entries 紀錄 lists before its filters, newest first: those of any

@@ -77,14 +77,7 @@ class EntryViewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     OneLine(kind, style: mutedSmall),
-                    WholeText(
-                      title,
-                      lines: 2,
-                      style: const TextStyle(
-                        fontSize: TextSize.title,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    _OpenedTitle(title),
                   ],
                 ),
               ),
@@ -96,10 +89,12 @@ class EntryViewCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               '${entrySign(e.type)}${ledger.moneyIn(e.amount, currency)}',
+              // The card shows a trade's traded value, so reads that.
               semanticsLabel: entrySpoken(
                 e,
                 currency: currency,
                 hidden: ledger.amounts.hidden,
+                gross: true,
               ),
               style: TextStyle(
                 fontSize: TextSize.big,
@@ -115,6 +110,42 @@ class EntryViewCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// An entry's title on its card: two lines, cut short past them; a tap
+/// shows it whole and another cuts it again. A long note is often the
+/// title, and is read here rather than in 編輯, where it could be
+/// changed by mistake.
+class _OpenedTitle extends StatefulWidget {
+  const _OpenedTitle(this.title);
+
+  final String title;
+
+  @override
+  State<_OpenedTitle> createState() => _OpenedTitleState();
+}
+
+class _OpenedTitleState extends State<_OpenedTitle> {
+  var _whole = false;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () => setState(() => _whole = !_whole),
+    // A screen reader reads it whole either way.
+    child: WholeText(
+      widget.title,
+      lines: _whole ? _allLines : 2,
+      style: const TextStyle(
+        fontSize: TextSize.title,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+
+  /// More lines than any title takes: the longest note the book keeps
+  /// fits.
+  static const _allLines = 1 << 16;
 }
 
 /// An entry looked at, [entry] as it stands: its marks ([marks], and 定期
