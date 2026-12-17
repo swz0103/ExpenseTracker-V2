@@ -169,7 +169,7 @@ class AccountCard extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.body,
               fontWeight: FontWeight.w700,
-              color: account.name.isEmpty ? AppColors.faint : AppColors.ink,
+              color: account.name.isEmpty ? AppColors.hint : AppColors.ink,
             ),
           ),
         ),

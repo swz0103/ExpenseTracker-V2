@@ -846,7 +846,7 @@ class _ImportPageState extends State<ImportPage> {
       trailing: RowFigure(
         looks.entryAmount(e, currency: _accountOf(e.account).currency),
         spoken: looks.entrySpoken(e, currency: _accountOf(e.account).currency),
-        color: ticked ? looks.entryTone(e) : AppColors.faint,
+        color: ticked ? looks.entryTone(e) : AppColors.hint,
       ),
     );
   }

@@ -276,11 +276,14 @@ class _WeekStrip extends StatelessWidget {
         AppColors.investment,
     ];
     // The chosen day in the app's own colour: solid on the light theme,
-    // a deep tint with a ring on the dark one.
+    // a deep tint with a ring on the dark one. A day of another month can
+    // still be chosen, so it reads (hint); only days to come are faint.
     final ink = picked
         ? chosenInk(AppColors.accent)
-        : future || outside
+        : future
         ? AppColors.faint
+        : outside
+        ? AppColors.hint
         : AppColors.ink;
     final tap = future ? null : () => onSelect(day);
     return ReadAsButton(

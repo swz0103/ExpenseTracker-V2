@@ -42,6 +42,17 @@ Color wordsOn(Color fill) {
   return contrastOf(dark, fill) >= onWhite ? dark : white;
 }
 
+/// A glyph on a solid [fill]: white where white reads at 3:1, as much
+/// as a mark needs (WCAG 1.4.11), otherwise whichever of white and near
+/// black reads better: near black on gold, olive and orange.
+Color marksOn(Color fill) {
+  const white = Color(0xFFFFFFFF);
+  const dark = Color(0xFF0F1A1F);
+  final onWhite = contrastOf(white, fill);
+  if (onWhite >= 3) return white;
+  return contrastOf(dark, fill) >= onWhite ? dark : white;
+}
+
 const _darkWords = Color(0xFF1A2228);
 
 /// How far apart [a] and [b] read, as WCAG counts it: 1 to 21.

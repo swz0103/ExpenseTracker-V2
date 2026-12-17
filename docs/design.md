@@ -95,6 +95,8 @@
 
 認得帳本的元件（紀錄列、帳戶選擇、計算機、金額顯示）在 `core/widgets/`。
 
+畫面上的負數一律用真正的減號 −（U+2212，`minusSign`），由 `display/amount.dart` 的 `groupDigits`、`amountIn`、`shownAmount` 等統一寫出，餘額、變化與支出並排時寫法一樣；輸入欄位（`plainIn`、`keyedAmount`）仍用連字號 -，讀螢幕時說「負」或「支出」，不念符號。
+
 頁面不寫白底加陰影的卡（白卡元件已退場，`app_design_syntax_test` 檢查）。
 
 ## 版面規則
