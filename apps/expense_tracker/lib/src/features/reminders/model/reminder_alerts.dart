@@ -4,7 +4,7 @@ import 'package:core/foundation_values.dart'
     show BusinessDate, NameId, NameSalt;
 
 import 'package:design/display/amount.dart';
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/reminder_messages.dart';

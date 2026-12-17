@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:design/findable.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
-import 'package:ledger_budgets/model/words.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../../../core/ledger/ledger.dart';
 

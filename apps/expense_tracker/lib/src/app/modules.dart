@@ -1,6 +1,5 @@
 import 'package:kernel/kernel.dart';
-import 'package:ledger_budgets/feature/budgets_book.dart' show BudgetsLooks;
-import 'package:ledger_budgets/feature/budgets_module.dart';
+import 'package:ledger_budgets/feature.dart';
 import 'package:ledger_import_export/feature/import_export_module.dart';
 import 'package:domain/data_exchange.dart' show FileText;
 import 'package:ledger_import_export/feature/import_looks.dart'

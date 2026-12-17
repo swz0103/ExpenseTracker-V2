@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_budgets/calc/budget_month.dart';
+import 'package:ledger_budgets/testing.dart';
 import 'package:expense_tracker/src/app/ledger_budgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -170,7 +170,7 @@ void main() {
     final found = <String>[];
     // The app's library and every module's, but the accessor's own file
     // (R116-6): no module makes one of its own either.
-    const owner = '../../modules/budgets/lib/calc/budget_service.dart';
+    const owner = '../../modules/budgets/lib/src/calc/budget_service.dart';
     final libraries = [
       Directory('lib'),
       for (final module in Directory('../../modules').listSync())

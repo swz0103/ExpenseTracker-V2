@@ -5,7 +5,7 @@
 /// of these asks the one predicate, `countsOn` (package ledger_entries).
 library;
 
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';

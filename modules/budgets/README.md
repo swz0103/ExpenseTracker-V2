@@ -10,10 +10,13 @@
 
 ## 對外入口
 
-| 入口 | 內容 |
-| --- | --- |
-| `feature/budgets_module.dart` | `BudgetsModule.install`、`BudgetsPages.budgets` |
-| `calc/budget_service.dart`、`calc/budget_status.dart` | 預算的數字與狀態（App 的總覽與桌面小工具也讀它） |
+程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔（[ADR-0016](../../docs/adr/0016-module-entry-files.md)），由 `package_dependencies_test` 守住。
+
+| 入口 | 給誰 | 匯出（`lib/src/` 下） |
+| --- | --- | --- |
+| `lib/ledger_budgets.dart` | App 的 `lib` | `calc/budget_service.dart`、`calc/budget_status.dart`、`model/budget_book.dart`、`model/words.dart` |
+| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/budgets_book.dart`、`feature/budgets_module.dart` |
+| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `calc/budget_month.dart` |
 
 ## 不做什麼
 

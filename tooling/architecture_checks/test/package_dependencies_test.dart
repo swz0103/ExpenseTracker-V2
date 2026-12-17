@@ -75,14 +75,7 @@ const compositionRoot = 'lib/src/app/modules.dart';
 /// While the modules move to `lib/src/` one by one, one not yet moved
 /// lists the libraries the app imports, as before.
 const moduleSurface = {
-  'ledger_budgets': {
-    'calc/budget_service.dart',
-    'calc/budget_status.dart',
-    'feature/budgets_book.dart',
-    'feature/budgets_module.dart',
-    'model/budget_book.dart',
-    'model/words.dart',
-  },
+  'ledger_budgets': {'ledger_budgets.dart', 'feature.dart'},
   'ledger_cards': {'ledger_cards.dart', 'feature.dart'},
   'ledger_import_export': {
     'calc/export_file.dart',

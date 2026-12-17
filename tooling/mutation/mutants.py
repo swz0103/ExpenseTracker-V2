@@ -448,7 +448,7 @@ M('report',RC+'comparison.dart','int get left => income - expense;','int get lef
 
 # ---------------- budget ----------------
 # The budgets' calc, in the budgets module (P4-4).
-BU = 'modules/budgets/lib/calc/budget_service.dart'
+BU = 'modules/budgets/lib/src/calc/budget_service.dart'
 M('budget',BU,'(current ? _today().day : days, days)','(days, days)')
 M('budget',BU,'final current = year == _today().year && month == _today().month;\n    return (current','final current = year == _today().year || month == _today().month;\n    return (current')  # 02
 M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed > days || passed == 0) return max(0, spent);')

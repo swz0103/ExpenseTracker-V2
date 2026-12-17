@@ -8,7 +8,7 @@ import 'package:expense_tracker/src/features/reminders/model/reminder_rules.dart
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
     show reminderBookOf;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 /// The plan the phone is handed: what is due, from as far back as a due
 /// date is still told to the horizon, and when it is handed again.
