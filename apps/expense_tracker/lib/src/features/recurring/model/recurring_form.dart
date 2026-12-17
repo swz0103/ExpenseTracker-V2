@@ -217,6 +217,7 @@ final class RecurringForm {
       day: _day,
       start: start,
       end: end,
+      currency: currency,
     );
     return found.isEmpty ? null : validationMessage(found.first);
   }

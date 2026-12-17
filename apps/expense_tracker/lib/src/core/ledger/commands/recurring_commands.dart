@@ -273,13 +273,15 @@ final class RecurringCommands {
     _context.keep(WriteBatch(recurring: [item]));
   }
 
-  /// Why the ledger's write rules would refuse [item].
-  static List<RecordIssue> _issuesOf(Recurring item) => recurringIssues(
+  /// Why the ledger's write rules would refuse [item], its amount in
+  /// its account's currency.
+  List<RecordIssue> _issuesOf(Recurring item) => recurringIssues(
     amount: item.amount,
     every: item.every,
     day: item.day,
     start: item.start,
     end: item.end,
+    currency: _accounts.byId(item.account)?.currency,
   );
 
   /// Gives each item never booked that has a start but no first month

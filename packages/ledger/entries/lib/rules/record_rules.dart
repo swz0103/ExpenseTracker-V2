@@ -1,5 +1,5 @@
 import '../model/account_kind.dart';
-import 'entry_rules.dart' show maxAmountAnyCurrency;
+import 'entry_rules.dart' show maxAmountAnyCurrency, maxAmountOf;
 import 'issues.dart';
 
 /// The highest yearly rate a loan is kept at, in hundredths of a
@@ -11,16 +11,19 @@ const maxLoanRate = 10000;
 /// Why a recurring item of these fields cannot be kept: an amount of
 /// nothing, an interval that would never move its dates on, a day no
 /// month has, an end before its start. [amount] is in the smallest unit
-/// of its account's currency.
+/// of its account's [currency], and no more than an entry of it may be
+/// ([maxAmountOf]), so every one it books can be kept; any currency's
+/// most when none is given.
 List<RecordIssue> recurringIssues({
   required int amount,
   required int every,
   required int day,
   DateTime? start,
   DateTime? end,
+  String? currency,
 }) => [
   if (amount <= 0) const MissingAmount(trade: false),
-  if (amount > maxAmountAnyCurrency) AmountTooLarge(maxAmountAnyCurrency),
+  if (amount > _mostIn(currency)) AmountTooLarge(_mostIn(currency)),
   ...recurringShapeIssues(every: every, day: day),
   if (start != null && end != null && end.isBefore(start))
     const EndsBeforeStart(),
@@ -45,12 +48,15 @@ List<RecordIssue> recurringShapeIssues({
 /// Why an account of these fields cannot be kept: no name, a card's days
 /// outside the month, a credit limit or a loan's [loanRate] below
 /// nothing, a loan's rate above 100%. A form that does not ask for the name passes none.
+/// A credit limit is no more than an amount of the account's [currency]
+/// may be ([maxAmountOf]).
 List<RecordIssue> accountIssues({
   String? name,
   int? closingDay,
   int? dueDay,
   int? limit,
   int? loanRate,
+  String? currency,
 }) => [
   if (name != null && name.trim().isEmpty) const BlankName(),
   ...accountShapeIssues(
@@ -58,6 +64,7 @@ List<RecordIssue> accountIssues({
     dueDay: dueDay,
     limit: limit,
     loanRate: loanRate,
+    currency: currency,
   ),
 ];
 
@@ -66,12 +73,15 @@ List<RecordIssue> accountIssues({
 /// nothing (a debt), but no further from it than the most kept. A loan's
 /// [loanRate] (hundredths of a percent a year) is never below nothing
 /// (D116) nor above [maxLoanRate], which is taken for a typo (D118).
+/// The most is that of the account's [currency] when given (as it is
+/// written), else any currency's (a record read back).
 List<RecordIssue> accountShapeIssues({
   int? closingDay,
   int? dueDay,
   int? limit,
   int? opening,
   int? loanRate,
+  String? currency,
 }) => [
   if (closingDay != null && (closingDay < 1 || closingDay > 31))
     const ClosingDayOutOfRange(),
@@ -80,10 +90,15 @@ List<RecordIssue> accountShapeIssues({
   if (loanRate != null && loanRate < 0) const NegativeLoanRate(),
   if (loanRate != null && loanRate > maxLoanRate)
     const LoanRateTooHigh(maxLoanRate),
-  if ((limit != null && limit > maxAmountAnyCurrency) ||
-      (opening != null && opening.abs() > maxAmountAnyCurrency))
-    AmountTooLarge(maxAmountAnyCurrency),
+  if ((limit != null && limit > _mostIn(currency)) ||
+      (opening != null && opening.abs() > _mostIn(currency)))
+    AmountTooLarge(_mostIn(currency)),
 ];
+
+/// The most an amount in [currency] may be, in its smallest unit; any
+/// currency's for none, as a record read back is checked.
+int _mostIn(String? currency) =>
+    currency == null ? maxAmountAnyCurrency : maxAmountOf(currency);
 
 /// Why an account of [kind] whose [balance] is that today cannot be
 /// archived: a person who still owes money, or is owed it (DEB-01).
@@ -95,8 +110,16 @@ List<RecordIssue> archiveIssues({
 ];
 
 /// Why a budget of [limit] warning at [warning] percent cannot be kept.
-List<RecordIssue> budgetIssues({required int limit, required int warning}) => [
+/// The limit is no more than an amount of [currency] may be, the
+/// currency a budget's spending is counted in when one is set (the
+/// book's home currency); any currency's when none is, as a budget read
+/// back is checked.
+List<RecordIssue> budgetIssues({
+  required int limit,
+  required int warning,
+  String? currency,
+}) => [
   if (limit < 0) const NegativeBudgetLimit(),
-  if (limit > maxAmountAnyCurrency) AmountTooLarge(maxAmountAnyCurrency),
+  if (limit > _mostIn(currency)) AmountTooLarge(_mostIn(currency)),
   if (warning < 1 || warning > 100) const WarningOutOfRange(),
 ];
