@@ -72,8 +72,6 @@ const compositionRoot = 'lib/src/app/modules.dart';
 /// nothing outside the module imports; what an entry exports is the
 /// module's surface, and adding an export is a decision about it. An
 /// entry the app no longer imports is taken off (the list only shrinks).
-/// While the modules move to `lib/src/` one by one, one not yet moved
-/// lists the libraries the app imports, as before.
 const moduleSurface = {
   'ledger_budgets': {'ledger_budgets.dart', 'feature.dart'},
   'ledger_cards': {'ledger_cards.dart', 'feature.dart'},
@@ -104,10 +102,6 @@ Set<String> entriesOf(String name) => {
   featureEntry,
   testingEntry,
 };
-
-/// Whether [module] has moved its insides to `lib/src/` (ADR-0016).
-bool moved(String module) =>
-    Directory(p.join(root, module, 'lib', 'src')).existsSync();
 
 final root = p.normalize(p.join(Directory.current.path, '..', '..'));
 
@@ -313,15 +307,10 @@ void main() {
     final missing = <String>[
       for (final module in modules)
         for (final dir in [
-          if (moved(module)) ...[
-            'lib/src/calc',
-            'lib/src/feature',
-            'lib/${mainEntry(pubspecOf(module).$1)}',
-            'lib/$featureEntry',
-          ] else ...[
-            'lib/calc',
-            'lib/feature',
-          ],
+          'lib/src/calc',
+          'lib/src/feature',
+          'lib/${mainEntry(pubspecOf(module).$1)}',
+          'lib/$featureEntry',
           'test',
         ])
           if (FileSystemEntity.typeSync(p.join(root, module, dir)) ==
@@ -334,7 +323,7 @@ void main() {
   test("a module's lib is its entries, which only export, and src", () {
     final offenders = <String>[];
     var entries = 0;
-    for (final module in modules.where(moved)) {
+    for (final module in modules) {
       final name = pubspecOf(module).$1;
       for (final f in Directory(p.join(root, module, 'lib')).listSync()) {
         final base = p.basename(f.path);
@@ -361,7 +350,7 @@ void main() {
       }
     }
     expect(offenders, isEmpty);
-    expect(entries, greaterThanOrEqualTo(2 * modules.where(moved).length));
+    expect(entries, greaterThanOrEqualTo(2 * modules.length));
   });
 
   test("outside a module, nothing imports its insides", () {
@@ -391,7 +380,7 @@ void main() {
           if (m == null) continue;
           final (name, library) = (m[1]!, m[2]!);
           final module = byName[name]!;
-          if (path.startsWith('$module/') || !moved(module)) continue;
+          if (path.startsWith('$module/')) continue;
           seen++;
           if (!entriesOf(name).contains(library)) {
             offenders.add('$path imports $name/$library');
@@ -400,7 +389,7 @@ void main() {
       }
     }
     expect(offenders, isEmpty, reason: 'import the entry, or export from it');
-    expect(seen, modules.any(moved) ? greaterThan(0) : 0);
+    expect(seen, greaterThan(0));
   });
 
   test("the app imports only a module's surface, which only shrinks", () {
@@ -443,9 +432,9 @@ void main() {
             '$module/lib/$library',
     ];
     expect(missing, isEmpty);
-    // A moved module's surface is its entries for the app.
+    // A module's surface is its entries for the app.
     final notEntries = [
-      for (final module in modules.where(moved))
+      for (final module in modules)
         for (final library in moduleSurface[pubspecOf(module).$1]!)
           if (library != mainEntry(pubspecOf(module).$1) &&
               library != featureEntry)
@@ -465,8 +454,7 @@ void main() {
       final text = f.readAsStringSync();
       for (final name in names) {
         // Either quote, an import or an export (review 46, 13).
-        if (!RegExp('[\'"]package:$name/(feature/|$featureEntry)')
-            .hasMatch(text)) {
+        if (!RegExp('[\'"]package:$name/$featureEntry').hasMatch(text)) {
           continue;
         }
         if (path == compositionRoot) {
