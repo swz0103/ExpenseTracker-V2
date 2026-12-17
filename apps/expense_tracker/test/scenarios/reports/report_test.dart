@@ -1,7 +1,6 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_reports/calc/report.dart';
-import 'package:ledger_reports/calc/report_period.dart';
+import 'package:ledger_reports/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';

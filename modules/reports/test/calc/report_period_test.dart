@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/calc/report_period.dart';
+import 'package:ledger_reports/src/calc/report_period.dart';
 
 void main() {
   final today = DateTime.utc(2026, 8, 17);

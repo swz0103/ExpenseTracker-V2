@@ -91,12 +91,7 @@ const moduleSurface = {
   'ledger_investments': {'ledger_investments.dart', 'feature.dart'},
   'ledger_loans': {'ledger_loans.dart', 'feature.dart'},
   'ledger_recurring': {'ledger_recurring.dart', 'feature.dart'},
-  'ledger_reports': {
-    'calc/period_tally.dart',
-    'feature/report_book.dart',
-    'feature/reports_module.dart',
-    'model/report_reads.dart',
-  },
+  'ledger_reports': {'ledger_reports.dart', 'feature.dart'},
 };
 
 /// A module's entry for the app's `lib/`, named after the package

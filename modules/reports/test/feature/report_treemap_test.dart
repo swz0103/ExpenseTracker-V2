@@ -7,11 +7,11 @@ import 'package:design/display/amount.dart' show groupDigits;
 import 'package:design/spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/calc/report.dart';
-import 'package:ledger_reports/calc/report_period.dart';
-import 'package:ledger_reports/feature/report_blocks.dart';
-import 'package:ledger_reports/feature/report_book.dart';
-import 'package:ledger_reports/feature/reports.dart';
+import 'package:ledger_reports/src/calc/report.dart';
+import 'package:ledger_reports/src/calc/report_period.dart';
+import 'package:ledger_reports/src/feature/report_blocks.dart';
+import 'package:ledger_reports/src/feature/report_book.dart';
+import 'package:ledger_reports/src/feature/reports.dart';
 
 import '../support/fake_reads.dart';
 import '../support/fake_source.dart';
