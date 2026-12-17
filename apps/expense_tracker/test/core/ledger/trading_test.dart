@@ -30,6 +30,21 @@ void main() {
     expect(dividendPremium(30000, day), 633);
   });
 
+  test('shares given beside the cash count at NT\$10 par towards the '
+      'premium and its threshold, withheld from the cash', () {
+    final day = DateTime.utc(2026, 10, 2);
+    // 15,000 cash and 1,000 shares given (10,000 at par): 25,000 x 2.11%
+    // = 527.5, rounded half up.
+    expect(dividendPremium(15000, day), 0);
+    expect(dividendPremium(15000, day, stockShares: 1000), 528);
+    // Below the threshold together: none.
+    expect(dividendPremium(15000, day, stockShares: 499), 0);
+    // 19,990 at par is 19,990 + 10 = 20,000.
+    expect(dividendPremium(10, day, stockShares: 1999), 10);
+    // Never more than the cash it is withheld from.
+    expect(dividendPremium(100, day, stockShares: 5000), 100);
+  });
+
   test('settlement is T+2 on market days, holidays skipped (D24)', () {
     BusinessDate d(int y, int m, int day) => BusinessDate(y, m, day);
     // Wed 2026-10-07: Thu 10-08 is day 1, Fri 10-09 (補假) and the

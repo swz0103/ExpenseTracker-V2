@@ -32,6 +32,15 @@ void main() {
       );
     });
 
+    test('a cash dividend with a fee taken on the way receives less it', () {
+      // An import's remittance fee of 10: 1,000 - 10 = 990, not 1,000.
+      expect(settlementAmount(TradeKind.dividend, gross: 1000, fee: 10), 990);
+      expect(
+        settlementAmount(TradeKind.dividend, gross: 25000, fee: 10, tax: 528),
+        24462,
+      );
+    });
+
     test('a capital reduction returns the gross, fee and tax aside', () {
       expect(
         settlementAmount(
