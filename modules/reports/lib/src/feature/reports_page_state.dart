@@ -291,9 +291,11 @@ class ReportsPageState extends State<ReportsPage> {
         ReportBlock(
           glyph: Glyph.calendar,
           color: _tabs[0].$3,
-          label: byMonth
-              ? ReportWords.monthlyAverage
-              : ReportWords.weeklyAverage,
+          label: !byMonth
+              ? ReportWords.weeklyAverage
+              : report.leavesOutRunning
+              ? ReportWords.monthlyAverageOver
+              : ReportWords.monthlyAverage,
           value: average,
           sub: _versus(report.expense, report.lastExpense),
         ),
@@ -344,6 +346,11 @@ class ReportsPageState extends State<ReportsPage> {
                     worth: report.worth,
                     selected: selected,
                     onSelect: (i) => _stretch.value = i,
+                    spoken: (b) => ReportWords.stretchSpoken(
+                      _stretchName(b),
+                      book.money(b.income),
+                      book.money(b.expense),
+                    ),
                   ),
                   const SizedBox(height: Space.s2),
                   ReportReadout(

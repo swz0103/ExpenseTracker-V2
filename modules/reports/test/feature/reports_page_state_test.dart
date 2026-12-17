@@ -61,6 +61,8 @@ void main() {
     expect(find.text('2026 年'), findsWidgets);
     expect(find.textContaining('預定 1 筆'), findsOneWidget);
     expect(find.textContaining('過去的股票市值'), findsOneWidget);
+    // October is under way: the average is of the months already over.
+    expect(find.text('已過月份平均支出'), findsOneWidget);
     for (final tab in ['分類', '比較', '習慣', '收支']) {
       await tester.tap(find.text(tab).first);
       await tester.pumpAndSettle();
@@ -113,6 +115,8 @@ void main() {
     await tester.tap(find.byTooltip('上一期'));
     await tester.pumpAndSettle();
     expect(find.text('2025 年'), findsWidgets);
+    // A year gone by: every month is over.
+    expect(find.text('平均每月支出'), findsOneWidget);
     await tester.tap(find.byTooltip('下一期'));
     await tester.pumpAndSettle();
     expect(find.text('2026 年'), findsWidgets);

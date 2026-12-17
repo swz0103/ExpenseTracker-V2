@@ -58,6 +58,7 @@ final class Report {
     required this.buckets,
     required this.peak,
     required this.perStretch,
+    required this.leavesOutRunning,
     required this.worthBefore,
     required this.worthNow,
     required this.worth,
@@ -149,6 +150,10 @@ final class Report {
           : passed.isEmpty
           ? 0
           : expense,
+      leavesOutRunning:
+          period.span != ReportSpan.month &&
+          whole.isNotEmpty &&
+          whole.length < passed.length,
       worthBefore: source.netWorthAt(from.subtract(const Duration(days: 1))),
       worthNow: source.netWorthAt(until),
       worth: [
@@ -195,6 +200,10 @@ final class Report {
   /// over; while none is over, what the one under way has spent so far.
   /// Rounded half away from zero.
   final int perStretch;
+
+  /// Whether [perStretch], over the months already over, leaves out a
+  /// month still under way: the page then names it as theirs.
+  final bool leavesOutRunning;
   final int worthBefore;
   final int worthNow;
 

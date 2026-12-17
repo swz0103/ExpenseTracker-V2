@@ -33,6 +33,10 @@ final class PeriodBucket {
 /// their labels, as ten years of months are, only every k-th is named, so
 /// none runs into another, and the one picked always (review 155 R155-3).
 /// Every stretch still reads out when tapped or dragged over.
+///
+/// With [spoken], a screen reader reaches each stretch not ahead on its
+/// own, in order, read as [spoken] words it, and picks it with a double
+/// tap.
 class PeriodBars extends StatefulWidget {
   const PeriodBars({
     super.key,
@@ -41,7 +45,11 @@ class PeriodBars extends StatefulWidget {
     required this.onSelect,
     this.worth = const [],
     this.height = 170,
+    this.spoken,
   });
+
+  /// What a screen reader says of a stretch: its name and figures.
+  final String Function(PeriodBucket bucket)? spoken;
 
   final List<PeriodBucket> buckets;
 
@@ -97,9 +105,10 @@ class _PeriodBarsState extends State<PeriodBars> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            return GestureDetector(
+            final bars = GestureDetector(
               // Picking by position means nothing to a screen reader, which
-              // reads the summary the page gives the chart.
+              // reads each stretch's own node ([PeriodBars.spoken]) and the
+              // summary the page gives the chart.
               excludeFromSemantics: true,
               onTapDown: (d) {
                 final i = (d.localPosition.dx / width * buckets.length).floor();
@@ -124,6 +133,35 @@ class _PeriodBarsState extends State<PeriodBars> {
                   ),
                 ),
               ),
+            );
+            final spoken = widget.spoken;
+            if (spoken == null) return bars;
+            // A node for each stretch over its own bars, holding no touch
+            // of its own: the finger still reaches the bars beneath.
+            return Stack(
+              children: [
+                bars,
+                Positioned.fill(
+                  child: Row(
+                    children: [
+                      for (final (i, b) in buckets.indexed)
+                        Expanded(
+                          child: b.ahead
+                              ? const SizedBox.shrink()
+                              : Semantics(
+                                  container: true,
+                                  selected: i == selected,
+                                  button: true,
+                                  label: spoken(b),
+                                  onTap: () =>
+                                      onSelect(i == selected ? null : i),
+                                  child: const SizedBox.expand(),
+                                ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             );
           },
         ),
