@@ -88,11 +88,15 @@ final class CardSummary {
     return ((debt + pending) / l).clamp(0, 1).toDouble();
   }
 
-  /// The share taken, as a whole percent; null without a limit.
+  /// The share taken, as a whole percent; null without a limit. Never
+  /// below 0: an overpaid card has taken none of it, the more it has to
+  /// spend said by [available]. Above 100 as it comes, so a book far
+  /// over a small limit says by how much.
   int? get usedPercent {
     final l = limit;
     if (l == null || l <= 0) return null;
-    return percent(debt + pending, l);
+    final taken = debt + pending;
+    return taken <= 0 ? 0 : percent(taken, l);
   }
 
   /// The share of the limit taken, in percent, from which a card is near

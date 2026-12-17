@@ -199,7 +199,7 @@ class AccountEditorState extends State<AccountEditor> {
               mainAxisSpacing: 6,
               crossAxisSpacing: 6,
               children: [
-                for (var day = 1; day <= 28; day++)
+                for (var day = 1; day <= 31; day++)
                   AccountDayKey(
                     day: day,
                     picked:
@@ -209,6 +209,8 @@ class AccountEditorState extends State<AccountEditor> {
                   ),
               ],
             ),
+            const SizedBox(height: Space.s3),
+            const Text(lateMonthDayHint, style: mutedSmall),
           ],
         ),
       ),

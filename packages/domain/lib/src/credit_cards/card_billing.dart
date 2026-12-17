@@ -157,15 +157,21 @@ final class CardSchedule {
       }
     }
     // Due on the first due day after the close: the same month when the
-    // due day comes later in it, otherwise the next.
+    // due day comes later in it, otherwise the next. Which is told by the
+    // days as set, not as a short month cuts them: a card closing on the
+    // 30th and due on the 31st is due the day after closing in February
+    // too, not a month later, once both fall on the 28th.
     final close = scheduledClose;
-    final (_, dueDay) = _daysOn(close);
-    var due = _day(close.year, close.month, dueDay);
-    if (due.compareTo(close) <= 0) {
-      final following = _month(close.year, close.month, 1);
-      due = _day(following.$1, following.$2, dueDay);
+    final (closingDay, dueDay) = _daysOn(close);
+    if (dueDay > closingDay) {
+      final due = _day(close.year, close.month, dueDay);
+      return (
+        close,
+        due.compareTo(close) > 0 ? due : close.addDays(dueDay - closingDay),
+      );
     }
-    return (close, due);
+    final following = _month(close.year, close.month, 1);
+    return (close, _day(following.$1, following.$2, dueDay));
   }
 
   /// Scheduled closes from three months before [date] to three after.
