@@ -18,6 +18,7 @@ String amountProblemMessage(AmountProblem problem) => switch (problem) {
   AmountProblem.ambiguous => '看不出是哪個數字，請寫成 1,234.50 這樣',
   AmountProblem.divisionByZero => '不能除以 0',
   AmountProblem.negative => '金額不能小於 0',
+  AmountProblem.otherCurrency => '寫的幣別和帳戶的不同',
 };
 
 /// Why what was typed into an amount field is not an amount, said under

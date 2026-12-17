@@ -81,6 +81,26 @@ void main() {
       // An unknown code is not read past.
       expect(cell.read('XYZ 12.50', 'USD'), isA<AmountRefused>());
     });
+
+    test('an amount named in another currency than the account\'s is '
+        'refused, never read in the account\'s', () {
+      for (final (text, currency) in [
+        ('USD 12.50', 'TWD'),
+        ('JPY 300', 'USD'),
+        ('TWD 100', 'JPY'),
+      ]) {
+        expect(
+          cell.read(text, currency),
+          isA<AmountRefused>().having(
+            (r) => r.problem,
+            'problem',
+            AmountProblem.otherCurrency,
+          ),
+          reason: '$text in $currency',
+        );
+      }
+      expect(cell.read('TWD 100', 'TWD').minorOrNull, 100);
+    });
   });
 
   test('counts: empty for 0, commas read, words refused', () {
@@ -90,6 +110,10 @@ void main() {
     expect(cell.read(''), 0);
     expect(cell.read('1,000'), 1000);
     expect(cell.read('很多'), isNull);
+    // A count is never below zero.
+    expect(cell.read('-5'), isNull);
+    expect(cell.read('-1,000'), isNull);
+    expect(cell.read('0'), 0);
   });
 
   test('flags: 是 or empty; other words say neither', () {
