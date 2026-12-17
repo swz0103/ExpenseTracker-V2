@@ -6,7 +6,7 @@ import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_investments/feature/holding_price_chart.dart';
+import 'package:ledger_investments/src/feature/holding_price_chart.dart';
 
 import '../support/fake_investments.dart';
 

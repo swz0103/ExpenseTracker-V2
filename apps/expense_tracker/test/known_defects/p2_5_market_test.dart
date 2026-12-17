@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
-import 'package:ledger_investments/calc/dividend_outlook.dart';
+import 'package:ledger_investments/testing.dart';
 import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market/market_data.dart';

@@ -24,7 +24,7 @@
     "apps/expense_tracker/lib/src/features/reminders/model/reminders.dart": 1,
     "modules/import_export/lib/feature/import_export_card.dart": 2,
     "modules/import_export/lib/model/words.dart": 1,
-    "modules/investments/lib/feature/investments.dart": 1
+    "modules/investments/lib/src/feature/investments.dart": 1
   },
   "B2-number-format": {
     "apps/expense_tracker/lib/src/core/diagnostics/performance_monitor.dart": 2,

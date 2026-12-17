@@ -155,9 +155,9 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 - 頁面：投資與股息（`investments.investments`）與持股頁（`investments.holding`，返回投資與股息）；更多頁的按鈕在財務報表之後（`MoreOrder.investments`）。
 - `Holding`、`Lot`、走勢圖的 `PriceLine` 與 `PriceHistory` 在 `packages/domain`（`investments.dart`；App 的 `models.dart`、`sync_job.dart` 照舊轉出）。
-- `lib/calc` 的報酬 `Returns`（XIRR、預估股息、配息月份）經 `TradeReads` 讀帳本，規則見下一段。
+- `lib/src/calc` 的報酬 `Returns`（XIRR、預估股息、配息月份）經 `TradeReads` 讀帳本，規則見下一段。
 - `DividendOutlook`：預計配息是本月與之後 12 個月共 13 根（[D156](../decisions.md#d156)，`monthsShown`），本月還沒領的也算，合計是一年內的，持股頁的「下次」就是第一根。
-- 頁面、持股卡片與走勢圖在 `lib/feature/`（較早的月份畫年均價，[D137b](../decisions.md#d137b)），經 `InvestmentsBook`（`lib/model/investments_book.dart`）讀帳本；頁面拿 `InvestmentsPageBook`（`reads` 與頁面的 `view`，今天與隱藏金額從 `view` 讀）。用詞在 `lib/model/words.dart`（含 `ChartWords`）。
+- 頁面、持股卡片與走勢圖在 `lib/src/feature/`（較早的月份畫年均價，[D137b](../decisions.md#d137b)），經 `InvestmentsBook`（`lib/src/model/investments_book.dart`）讀帳本；頁面拿 `InvestmentsPageBook`（`reads` 與頁面的 `view`，今天與隱藏金額從 `view` 讀）。用詞在 `lib/src/model/words.dart`（含 `ChartWords`）。
 - App 的實作是 `app/ledger_investments.dart`：持股是重放的 `HoldingReader`，交易清單是 `EntryQueryService`，股息是 `ReportService`，收盤價的狀態與走勢是 App 的行情 `SyncJob`；`returnsOf` 每天、每次紀錄或行情變動才換一份 `Returns`。
 - 留在 App：買進、賣出、股息經記帳表單寫入；持股重放與 `HoldingCommands`；券商費用（`ledger_trade_costs`，[D136](../decisions.md#d136)、[D146](../decisions.md#d146)）；行情與走勢的抓取（`market_feed.dart`、`price_months.dart`、Android 的 `MarketWorker`）。報酬與走勢的時間閘門仍在 App 的 `test/perf`。
 - 還沒用：`valuers`（仍是 App 的 `valueAsTheApp`）、`sheetClaims`。要的話再加回：記帳表單的種類（買進、賣出、股息）、編輯頁（分割、減資）、表單預設值（手續費與稅）、總覽區塊。
