@@ -63,6 +63,7 @@
 - 「旁邊沒有 worker 在寫、也沒有交易開著」的檢查與讀取的登記在**同一輪**同步做完（`_untilQuiet` 直接呼叫登記），中間不 `await`。以前檢查完要隔一個 microtask 才登記，這空檔裡開始的 worker 寫入（呼叫端同一輪接著存一批、或先排進佇列的存檔）會讓登記落進它的交易：交易前半改的讀成新的、後半讀成舊的，revision 卻是交易前的，備份成了帳本從沒出現過的狀態（`paged_read_in_write_test.dart`「a work apart started just after a paged read is asked for」）。
 - 重設金鑰讀出要複製的紀錄與 `freeze()` 在**同一步**同步做完（`rowsToCopy`）。以前是 `await` 讀完再在呼叫端 `freeze()`：讀取那一刻帳本本來就空閒時，呼叫端要到下一個 microtask 才續行，同一輪已排進的存檔會插進來寫進舊帳本，不在複製裡也沒被拒絕（`rows_to_copy_test.dart`，評審 160 R160-4）。
 - 凍結與「已寫入」通知（D102）對**每一條**寫記錄的路都成立：`write`、`writeApart`、`writingApart`，以及任何 `workApart` 裡經 `ApartStore.writeWith`／`write` 的寫入（開帳刪到期的「最近刪除」就是這條）。`workApart` 開始時帳本已凍結，worker 上的寫入丟 `StateError`；有寫入成功就通知一次，之後 work 失敗也照樣通知；只讀的 work 不通知（評審 160 R160-3）。
+- 清掉舊分錄（`letGoJournalApart`，[D174](../decisions.md#d174)）在 `workApart` 裡跑：刪除在自己的交易裡；`VACUUM` 不能在交易裡，也不能和逐頁讀取的 worker 同時跑，所以只在沒有逐頁讀取（`_paging == 0`）、帳本沒被凍結時做，否則留著 `journal.dropped` 等下次。`temp_store = MEMORY`，壓縮時暫存的整本副本在記憶體裡（加密檔不寫明文暫存檔），10 萬筆的帳本約幾十 MB、只有一次。
 - 分錄整本重建（`SqlPostingStore.begin`）先把快取調大、`synchronous` 改成 `NORMAL` 再 `BEGIN IMMEDIATE`；這兩個設定與 `BEGIN` 在同一個 `try` 裡，任何一步失敗都改回原值（`synchronous = FULL` 是「存檔回傳即落盤」的保證），而 `BEGIN` 沒開成時不 rollback 別人已開的交易（評審 160 R160-2）。
 
 ## 外部資料

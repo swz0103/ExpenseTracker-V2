@@ -361,6 +361,14 @@ phone.
 
 ## The journal of postings (host bench, work package 2.0)
 
+Since D174 (2026-12-17, ADR-0014 option B) the app keeps no journal
+(`keepsJournalInApp` false): nothing below runs for the person, and
+these limits gate the journal as it runs with the switch on (the tests,
+or a build with `KEEP_JOURNAL=true`). What the app gained by it is in
+"A book of 300,000 entries on the computer" (D174). As ADR-0014 says, a
+figure that improves with the journal off is not a regression: no limit
+here was raised or lowered for it.
+
 `journal_thresholds.json` holds the limits of `journal_bench_test.dart`
 (`BENCH=1 flutter test test/perf/journal_bench_test.dart`): a book of
 100,000 entries (70% spending, 2% of it in 3 instalments, 10% income, 15%
@@ -420,7 +428,8 @@ The two journal limits were provisional until the first CI emulator run
 the screen held at most 28 ms. They are now about twice those figures.
 
 The save gate (`save_scale_gate_test.dart`) counts the journal's update in
-the save it times, so a journal update that grows with the book fails it in
+the save it times (still, since D174: it gates the path with the switch
+on; the app's save is lighter), so a journal update that grows with the book fails it in
 CI on any machine. Posting the whole book afresh happens once (the first
 opening after this version, after a restore, after an older version wrote
 records, or when the posting rules change). `journal_rebuild_gate_test.dart`
@@ -1496,3 +1505,38 @@ change on a worker as the opening does, or in slices), not changed here.
 No limit is set: the figures are one host's, under load; compare runs of
 this bench on the same host, and read the import's add as the one that
 grows past a frame.
+
+### Without the journal (D174, WP13-A)
+
+Since D174 the bench measures the book as the app keeps it, with no
+journal; `JOURNAL=1` measures it as before, the journal kept. Without
+it, the journal the rebuild step just posted is let go after the opening
+(`let go`: once, as at the first opening of this version: the tables'
+rows deleted in one transaction on a worker, then `VACUUM`; its first
+moments fall in the opening's 20 ms tail), and the import is not followed
+by `import posted`. `save one` is the median of 15 saves of one entry,
+until kept and, with the journal, posted and compared. The import's
+hold was the journal brought up to the change on the screen's isolate
+(`JournalKeeper._apply`, above): without the journal it is gone.
+
+Same host as above, 2026-12-17, at 7352ebe, load 0.7–1.6 on 4 cores
+(every step still marked contended by the witness), one run of each;
+ms unless said:
+
+| step | 20k journal | 20k none | 100k journal | 100k none |
+|---|---|---|---|---|
+| open (held) | 21 | 55 | 35 | 14 |
+| let go, in all (held) | — | under 20 (1) | — | 225 (3) |
+| file before → after let go | — | 13.4 → 5.7 MiB | — | 68.5 → 28.2 MiB |
+| save one, median | 4.7 | 1.2 | 6.2 | 1.9 |
+| import, add (held) | 54 | 51 | 276 | 279 |
+| import, kept (held) | **1,746** | **14** | **9,349** | **103** |
+| import, kept (in all) | 942 | 1,056 | 6,990 | 6,114 |
+| import, posted (held) | 2 | — | 111 | — |
+
+A first run the same hour gave the same picture: import kept held 1,470
+→ 12 ms at 20,000 and 11,435 → 74 ms at 100,000; the file 70,132 →
+28,880 KiB (the file and its log: the journal, the log the rebuild left,
+and the records compacted). What is left of an import's hold is the
+book in memory taking the entries (`import add`, as before).
+
