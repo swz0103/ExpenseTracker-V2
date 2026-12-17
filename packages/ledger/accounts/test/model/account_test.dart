@@ -122,4 +122,33 @@ void main() {
     expect(other.closes, isEmpty);
     expect(other.history, isEmpty);
   });
+
+  test('copyWith empties a field named in cleared, and keeps the rest', () {
+    final plain = card.copyWith(
+      cleared: AccountOptional.values.toSet(),
+      name: '舊卡',
+    );
+    expect(
+      (
+        plain.icon,
+        plain.closingDay,
+        plain.dueDay,
+        plain.limit,
+        plain.principal,
+        plain.place,
+        plain.color,
+        plain.brokerDiscount,
+      ),
+      (null, null, null, null, null, null, null, null),
+    );
+    expect((plain.id, plain.name, plain.opening), ('card', '舊卡', -100));
+    // Only the one named: a card's limit taken off keeps its days.
+    final noLimit = card.copyWith(cleared: {AccountOptional.limit});
+    expect((noLimit.limit, noLimit.closingDay, noLimit.dueDay), (null, 5, 20));
+    // Cleared wins over a value given alongside it.
+    expect(
+      card.copyWith(limit: 9, cleared: {AccountOptional.limit}).limit,
+      isNull,
+    );
+  });
 }
