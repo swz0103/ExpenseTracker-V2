@@ -2,7 +2,7 @@ import 'package:design/display/shown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
-import 'package:ledger_loans/feature/debts_loan_card.dart';
+import 'package:ledger_loans/src/feature/debts_loan_card.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_book.dart';

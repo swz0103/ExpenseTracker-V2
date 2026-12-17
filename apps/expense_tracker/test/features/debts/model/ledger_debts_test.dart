@@ -5,7 +5,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/debts/model/ledger_debts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_loans/feature/loans_module.dart';
+import 'package:ledger_loans/feature.dart';
 
 import '../../../core/ledger/journal/posted_book.dart';
 

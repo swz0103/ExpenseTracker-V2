@@ -13,7 +13,7 @@ AREAS = {
  'domain':  ('packages/domain', 'dart test'),
  'balance': flt('test/core/ledger/services/balance_service_test.dart', ASOF),
  # The report service stays in the app; the report's calc is the reports
- # module's (modules/reports/lib/calc), read by the app's report tests.
+ # module's (modules/reports/lib/src/calc), read by the app's report tests.
  'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/scenarios/reports'),
  'budget':  ('modules/budgets', 'flutter test'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
@@ -173,7 +173,7 @@ M('trade',BD,"number.isEmpty ||","false ||")
 M('trade',CH,'const boardLotShares = 1000;','const boardLotShares = 100;')
 
 # ---------------- loans ----------------
-LP = 'modules/loans/lib/calc/loan_plan.dart'
+LP = 'modules/loans/lib/src/calc/loan_plan.dart'
 M('loans',LP,'final monthlyRateDivisor = BigInt.from(120000);','final monthlyRateDivisor = BigInt.from(100000);')
 M('loans',LP,'LoanRounding.halfUp => roundedDivide(numerator, denominator),','LoanRounding.halfUp => numerator ~/ denominator,')
 M('loans',LP,'LoanRounding.down => numerator ~/ denominator,','LoanRounding.down => (numerator + denominator - BigInt.one) ~/ denominator,')
@@ -198,7 +198,7 @@ M('loans',LP,'if (yearly == BigInt.zero) {','if (yearly <= BigInt.zero) {')
 M('loans',LP,'LoanRepay.principal => share,','LoanRepay.principal => share + 1,')
 M('loans',LP,'BigInt.from(owed) * yearly * BigInt.from(forMonths),','BigInt.from(owed) * yearly,')
 M('loans',LP,'owed -= principal;','owed -= interest;') if False else None
-RA = 'modules/loans/lib/model/rate.dart'
+RA = 'modules/loans/lib/src/model/rate.dart'
 M('loans',RA,'(next >= 5 ? 1 : 0)','(next > 5 ? 1 : 0)')
 M('loans',RA,'hundredths <= maxLoanRate =>','hundredths < maxLoanRate =>')
 M('loans',RA,'whole * 100 + kept','whole * 10 + kept')
@@ -410,8 +410,8 @@ M('report',RSV,'e.account == account)','e.account != account)')
 M('report',RSV,'for (final m in monthStarts(from, to)) {','for (final m in monthStarts(from, monthStart(to, -1))) {')  # 03
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (e.date.isAfter(from) && !e.date.isAfter(to)) yield e;')
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (!e.date.isBefore(from) && e.date.isBefore(to)) yield e;')
-M('report','modules/reports/lib/calc/comparison.dart','    tally.expense,\n','    tally.income,\n')  # 06: 比較 from the tallies (R93-3)
-M('report','modules/reports/lib/calc/period_tally.dart','_income += e.earning;','_income += e.amount;')  # 07
+M('report','modules/reports/lib/src/calc/comparison.dart','    tally.expense,\n','    tally.income,\n')  # 06: 比較 from the tallies (R93-3)
+M('report','modules/reports/lib/src/calc/period_tally.dart','_income += e.earning;','_income += e.amount;')  # 07
 M('report',RSV,'|| e.merchant.isEmpty) continue;',') continue;')
 M('report',RSV,'rows.sort((a, b) => b.$3.compareTo(a.$3));','rows.sort((a, b) => a.$3.compareTo(b.$3));')
 M('report',RSV,'rows.sort((a, b) => b.$2.compareTo(a.$2));','rows.sort((a, b) => a.$2.compareTo(b.$2));')
@@ -442,13 +442,13 @@ M('report',RSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.rem
 M('report',RSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
 M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.merchant] = (counts[e.merchant] ?? 0) + 2;')
 # The report's calc, in the reports module (P4-2).
-RC = 'modules/reports/lib/calc/'
+RC = 'modules/reports/lib/src/calc/'
 M('report',RC+'period_tally.dart','_expense += spent;','_expense -= spent;')
 M('report',RC+'comparison.dart','int get left => income - expense;','int get left => income + expense;')
 
 # ---------------- budget ----------------
 # The budgets' calc, in the budgets module (P4-4).
-BU = 'modules/budgets/lib/calc/budget_service.dart'
+BU = 'modules/budgets/lib/src/calc/budget_service.dart'
 M('budget',BU,'(current ? _today().day : days, days)','(days, days)')
 M('budget',BU,'final current = year == _today().year && month == _today().month;\n    return (current','final current = year == _today().year || month == _today().month;\n    return (current')  # 02
 M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed > days || passed == 0) return max(0, spent);')
@@ -578,9 +578,9 @@ M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      i
 M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 18, review 61
 
 # ---------------- card summary ----------------
-# The card's sums are the cards module's (modules/cards/lib/calc), read
+# The card's sums are the cards module's (modules/cards/lib/src/calc), read
 # over the app's ledger by the app's card tests.
-CSM = 'modules/cards/lib/calc/card_summary.dart'
+CSM = 'modules/cards/lib/src/calc/card_summary.dart'
 M('cardsummary',CSM,'(sum, e) => sum - _book.effect(e, card.id, at: e.date),','(sum, e) => sum + _book.effect(e, card.id, at: e.date),')
 M('cardsummary',CSM,'_book.billedPeriods(e, today);','_book.billedPeriods(e, today.subtract(const Duration(days: 1)));')
 M('cardsummary',CSM,'int unbilledOf(Entry e) => _book.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03

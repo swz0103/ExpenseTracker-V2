@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/calc/report_period.dart';
-import 'package:ledger_reports/feature/compare_section.dart';
+import 'package:ledger_reports/src/calc/report_period.dart';
+import 'package:ledger_reports/src/feature/compare_section.dart';
 
 import '../support/fake_reads.dart';
 import '../support/fake_source.dart';

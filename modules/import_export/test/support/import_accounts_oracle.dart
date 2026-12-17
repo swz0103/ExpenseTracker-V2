@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/src/calc/import_file.dart';
 
 import 'fake_book.dart';
 

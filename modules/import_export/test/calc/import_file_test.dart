@@ -3,10 +3,10 @@ import 'package:core/time/work_slice.dart';
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
-import 'package:ledger_import_export/model/import_book.dart';
-import 'package:ledger_import_export/model/import_reads.dart';
-import 'package:ledger_import_export/model/words.dart';
+import 'package:ledger_import_export/src/calc/import_file.dart';
+import 'package:ledger_import_export/src/model/import_book.dart';
+import 'package:ledger_import_export/src/model/import_reads.dart';
+import 'package:ledger_import_export/src/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_book.dart';

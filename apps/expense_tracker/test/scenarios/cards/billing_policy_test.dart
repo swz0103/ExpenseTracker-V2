@@ -3,7 +3,7 @@ import 'package:design/theme.dart';
 import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/testing.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

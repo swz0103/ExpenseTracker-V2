@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_recurring/calc/recurring_schedule.dart';
-import 'package:ledger_recurring/calc/recurring_totals.dart';
-import 'package:ledger_recurring/calc/subscriptions.dart';
+import 'package:ledger_recurring/src/calc/recurring_schedule.dart';
+import 'package:ledger_recurring/src/calc/recurring_totals.dart';
+import 'package:ledger_recurring/src/calc/subscriptions.dart';
 
 import 'package:ledger_entries/model/recurring.dart';
 

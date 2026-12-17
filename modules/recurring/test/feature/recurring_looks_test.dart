@@ -2,7 +2,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart' show Palette, ToolColors;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_recurring/feature/recurring_looks.dart';
+import 'package:ledger_recurring/src/feature/recurring_looks.dart';
 import 'package:ledger_entries/model/recurring.dart';
 import 'package:shell/book.dart';
 

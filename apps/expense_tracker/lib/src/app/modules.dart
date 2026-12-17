@@ -1,20 +1,14 @@
 import 'package:kernel/kernel.dart';
-import 'package:ledger_budgets/feature/budgets_book.dart' show BudgetsLooks;
-import 'package:ledger_budgets/feature/budgets_module.dart';
-import 'package:ledger_import_export/feature/import_export_module.dart';
+import 'package:ledger_budgets/feature.dart';
+import 'package:ledger_import_export/feature.dart';
 import 'package:domain/data_exchange.dart' show FileText;
-import 'package:ledger_import_export/feature/import_looks.dart'
-    show ImportLooks;
-import 'package:ledger_import_export/model/import_reads.dart' show ImportFiles;
-import 'package:ledger_cards/feature/cards_looks.dart' show CardsLooks;
-import 'package:ledger_cards/feature/cards_module.dart';
-import 'package:ledger_investments/feature/investments_module.dart';
-import 'package:ledger_loans/feature/loans_module.dart';
-import 'package:ledger_recurring/feature/recurring_looks.dart'
-    show RecurringLooks;
-import 'package:ledger_recurring/feature/recurring_module.dart';
-import 'package:ledger_reports/feature/report_book.dart' show ReportsLooks;
-import 'package:ledger_reports/feature/reports_module.dart';
+import 'package:ledger_import_export/ledger_import_export.dart'
+    show ImportFiles;
+import 'package:ledger_cards/feature.dart';
+import 'package:ledger_investments/feature.dart';
+import 'package:ledger_loans/feature.dart';
+import 'package:ledger_recurring/feature.dart';
+import 'package:ledger_reports/feature.dart';
 
 import '../core/ledger/journal/valuation.dart';
 import '../core/diagnostics/error_log.dart';

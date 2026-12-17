@@ -1,7 +1,7 @@
 import 'package:domain/credit_cards.dart' show BillDue;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart' show Account;
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/src/calc/card_summary.dart';
 import 'package:ledger_entries/model.dart';
 
 import '../support/fake_cards.dart';

@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_recurring/model/words.dart';
+import 'package:ledger_recurring/ledger_recurring.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

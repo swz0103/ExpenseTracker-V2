@@ -51,7 +51,7 @@ flowchart TB
 
 - `packages/*` 是純 Dart、不碰平台；例外是 `packages/shell`（畫面的擴充點）與 `packages/design`（設計系統），兩者是 Flutter 套件。
 - 不需要帳本狀態的計算一律放 `packages/domain`，App 只呼叫。
-- `modules/*` 是功能模組，各自是一個 Flutter 套件，只經擴充點接上 App；怎麼接見 [模組怎麼接上 App](architecture/modules.md)。
+- `modules/*` 是功能模組，各自是一個 Flutter 套件：頁面只經擴充點接上 App，App 的其餘部分只 import 模組的入口檔，內部在 `lib/src/`（[ADR-0016](adr/0016-module-entry-files.md)）；怎麼接見 [模組怎麼接上 App](architecture/modules.md)。
 - 誰可以列誰由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定；模組不能列別的模組（[D132](decisions.md#d132)）。
 - 套件不碰平台、各 lockfile 版本一致，也由 `tooling/architecture_checks` 檢查。
 
@@ -130,7 +130,7 @@ flowchart TB
 | core 各部分、功能之間、帳本內部的依賴方向；core 不 import 模組套件（經由 App 的 `lib/design_system/` 間接也不行，沒有例外清單）；只有 `openFullScreen` 推路由；範例帳本只在 `app/demo/` | `apps/expense_tracker/test/rules/layers_test.dart` |
 | 模型與帳本只用 Flutter 的 `foundation`；`persistence/` 不用 commands；App 的檔案超過 600 行要在檔頭寫明原因，寫了原因的檔案不能再變長 | `layers_test` |
 | App、每個模組與每個套件的 `lib/` 都不位移 32 位以上、不用超過 32 位的遮罩（網頁版的位元運算只有 32 位；例外寫 `Exception to web bits:`） | `layers_test` |
-| 套件與模組之間誰可以列誰、App 能用模組的哪些程式庫（`moduleSurface`，只准變短） | `tooling/architecture_checks/test/package_dependencies_test.dart` |
+| 套件與模組之間誰可以列誰、模組外只 import 入口檔、App 能用模組的哪些入口（`moduleSurface`，只准變短） | `tooling/architecture_checks/test/package_dependencies_test.dart` |
 | 模組圖就是 pubspec 的相依 | `tooling/architecture_checks/test/module_graph_test.dart` |
 | 架構規則（A、B、C、D、E 家族）：每個檔案幾處違規記在基線，只准變少；函式超過 80 行是規則 D3 | `tooling/rules`（`dart run tooling/rules/bin/check.dart`，基線 `tooling/rules/baseline.json`，見 [它的 README](../tooling/rules/README.md)） |
 | 色碼、字級數字、轉型、依賴整本帳本的檔數（模型為 0） | `tooling/architecture_checks/test/app_syntax_test.dart` |

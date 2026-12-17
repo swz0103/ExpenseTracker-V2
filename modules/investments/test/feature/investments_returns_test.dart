@@ -2,7 +2,7 @@ import 'package:design/paint.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_investments/feature/investments_returns.dart';
+import 'package:ledger_investments/src/feature/investments_returns.dart';
 
 import '../support/fake_investments.dart';
 

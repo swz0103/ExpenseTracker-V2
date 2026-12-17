@@ -4,7 +4,7 @@
 library;
 
 import 'package:design/keys.dart';
-import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
+import 'package:ledger_loans/ledger_loans.dart' show LoanProgress;
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';

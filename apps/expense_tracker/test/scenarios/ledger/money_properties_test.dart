@@ -3,10 +3,10 @@
 // worth (D63), the credit a card has taken (D67), a category with its
 // subcategories (D54), a refund that mirrors its purchase (D65), a
 // month-end forecast never below nothing (D64).
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/testing.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 

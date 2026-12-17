@@ -6,7 +6,7 @@ import 'package:ledger_accounts/model/loan_terms.dart';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/src/calc/loan_plan.dart';
 
 import '../support/progress.dart';
 

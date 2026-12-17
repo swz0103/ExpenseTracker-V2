@@ -1,7 +1,7 @@
 import 'package:domain/data_exchange.dart' show LineKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_lines.dart';
+import 'package:ledger_import_export/src/calc/import_lines.dart';
 
 Entry spent(String id, int day, {int amount = 100, String note = ''}) => Entry(
   id: id,

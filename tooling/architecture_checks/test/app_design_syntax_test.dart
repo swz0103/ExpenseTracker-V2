@@ -467,10 +467,10 @@ const _sizesPending = <String>{
   'src/features/accounts/forms/loan_cards.dart',
   'src/features/accounts/forms/account_editor_edit_card.dart',
   'src/features/accounts/forms/loan_blocks.dart',
-  'modules/loans/lib/feature/loan_page.dart',
-  'modules/loans/lib/feature/debts_page.dart',
-  'modules/loans/lib/feature/person_page.dart',
-  'modules/loans/lib/feature/debts_loan_card.dart',
+  'modules/loans/lib/src/feature/loan_page.dart',
+  'modules/loans/lib/src/feature/debts_page.dart',
+  'modules/loans/lib/src/feature/person_page.dart',
+  'modules/loans/lib/src/feature/debts_loan_card.dart',
 };
 
 /// Whether [node] is the value of a named argument [name].

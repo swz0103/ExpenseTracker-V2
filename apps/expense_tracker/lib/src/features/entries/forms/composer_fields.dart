@@ -12,7 +12,7 @@ import '../model/compose_form.dart';
 import '../../../core/ledger/ledger.dart' show LoanPrepay;
 import '../../../core/messages/validation_messages.dart';
 
-import 'package:ledger_loans/model/words.dart' show prepayName;
+import 'package:ledger_loans/ledger_loans.dart' show prepayName;
 
 import '../../../core/messages/installment_messages.dart';
 
