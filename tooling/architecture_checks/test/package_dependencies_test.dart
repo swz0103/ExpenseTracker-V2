@@ -89,14 +89,7 @@ const moduleSurface = {
     'model/words.dart',
   },
   'ledger_investments': {'ledger_investments.dart', 'feature.dart'},
-  'ledger_loans': {
-    'calc/loan_plan.dart',
-    'calc/loan_progress.dart',
-    'feature/loans_module.dart',
-    'model/debts_reads.dart',
-    'model/rate.dart',
-    'model/words.dart',
-  },
+  'ledger_loans': {'ledger_loans.dart', 'feature.dart'},
   'ledger_recurring': {
     'calc/recurring_schedule.dart',
     'feature/recurring_looks.dart',

@@ -2,7 +2,7 @@ import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue;
-import 'package:ledger_loans/model/debts_reads.dart';
+import 'package:ledger_loans/src/model/debts_reads.dart';
 import 'package:shell/book.dart';
 
 /// A book of a few accounts and entries, as a module's page reads it,

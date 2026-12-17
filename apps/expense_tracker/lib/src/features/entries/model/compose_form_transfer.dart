@@ -1,5 +1,5 @@
 import 'package:design/words/words.dart';
-import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
+import 'package:ledger_loans/ledger_loans.dart' show LoanProgress;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart';

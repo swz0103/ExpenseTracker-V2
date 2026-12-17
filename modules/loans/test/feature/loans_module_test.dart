@@ -1,11 +1,11 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:kernel/kernel.dart';
-import 'package:ledger_loans/feature/loans_module.dart';
+import 'package:ledger_loans/src/feature/loans_module.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
-import 'package:ledger_loans/feature/debts_page.dart';
-import 'package:ledger_loans/model/debts_reads.dart';
+import 'package:ledger_loans/src/feature/debts_page.dart';
+import 'package:ledger_loans/src/model/debts_reads.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_book.dart';

@@ -1,8 +1,8 @@
 // The loan figures the tests before D144 read, each now one reading of
 // a [LoanProgress] with no count of its own (the inferred fallback).
 import 'package:ledger_accounts/model/loan_terms.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:ledger_loans/calc/loan_progress.dart';
+import 'package:ledger_loans/src/calc/loan_plan.dart';
+import 'package:ledger_loans/src/calc/loan_progress.dart';
 
 LoanProgress _progress({
   required int? owed,

@@ -292,8 +292,8 @@ items:
     what: 貸款攤還表（每月利息、本金、餘額與進位方式）
     layer: ledger
     owner:
-      - modules/loans/lib/calc/loan_plan.dart
-    target: modules/loans/lib/calc/
+      - modules/loans/lib/src/calc/loan_plan.dart
+    target: modules/loans/lib/src/calc/
     status: owned
   # D142/D144/D145: a loan's terms and the facts of where it stands
   # (LoanStanding) are written once, beside Account in ledger_accounts:
@@ -315,10 +315,10 @@ items:
     what: 貸款利率的讀法與上限
     layer: ledger
     owner:
-      - modules/loans/lib/model/rate.dart
+      - modules/loans/lib/src/model/rate.dart
       - packages/ledger/entries/lib/rules/record_rules.dart
       - packages/core/lib/percent/percent.dart
-    target: modules/loans/lib/model/
+    target: modules/loans/lib/src/model/
     status: owned
   # 2.0: the day each instalment is billed is domain's
   # installmentBillingDays alone; the card cycle and the journal's

@@ -11,7 +11,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_sour
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_loans/feature/loans_module.dart';
+import 'package:ledger_loans/feature.dart';
 import 'package:ledger_postings/model/vocabulary.dart' show homeCurrency;
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
