@@ -18,6 +18,12 @@ final class FreshPostingStore implements PostingStore {
   /// Where each intent's postings start in [_postings], by its index.
   final _firstPosting = <int>[];
   final _byAccount = <AccountId, List<Posting>>{};
+
+  /// Accounts with a posting written out of book order (a line dated
+  /// later than its intent, such as an instalment billed in a later
+  /// month), and each one's postings sorted, until it changes again.
+  final _outOfOrder = <AccountId>{};
+  final _sorted = <AccountId, List<Posting>>{};
   final _byStream = <String, List<IntentRow>>{};
   var _accounts = <LedgerAccount>[];
   JournalMark? _mark;
@@ -67,7 +73,9 @@ final class FreshPostingStore implements PostingStore {
       }
     }
     while (_postings.length > to.postings) {
-      _byAccount[_postings.removeLast().account]!.removeLast();
+      final account = _postings.removeLast().account;
+      _byAccount[account]!.removeLast();
+      _sorted.remove(account);
     }
   }
 
@@ -91,7 +99,12 @@ final class FreshPostingStore implements PostingStore {
     }
     for (final p in postings) {
       _postings.add(p);
-      (_byAccount[p.account] ??= []).add(p);
+      final onAccount = _byAccount[p.account] ??= [];
+      if (onAccount.isNotEmpty && compareBookOrder(onAccount.last, p) > 0) {
+        _outOfOrder.add(p.account);
+      }
+      onAccount.add(p);
+      _sorted.remove(p.account);
     }
   }
 
@@ -121,7 +134,7 @@ final class FreshPostingStore implements PostingStore {
 
   @override
   List<Posting> postingsOf(AccountId account, {Position? before, Day? from}) {
-    final all = _byAccount[account] ?? const <Posting>[];
+    final all = _inBookOrder(account);
     if (before == null && from == null) return List.of(all);
     return [
       for (final p in all)
@@ -130,6 +143,14 @@ final class FreshPostingStore implements PostingStore {
             (from == null || p.date >= from))
           p,
     ];
+  }
+
+  /// The postings on [account] in book order: as written, unless one was
+  /// written out of order.
+  List<Posting> _inBookOrder(AccountId account) {
+    final all = _byAccount[account] ?? const <Posting>[];
+    if (!_outOfOrder.contains(account)) return all;
+    return _sorted[account] ??= [...all]..sort(compareBookOrder);
   }
 
   @override
@@ -182,6 +203,8 @@ final class FreshPostingStore implements PostingStore {
     _postings.clear();
     _firstPosting.clear();
     _byAccount.clear();
+    _outOfOrder.clear();
+    _sorted.clear();
     _byStream.clear();
     _mark = null;
   }

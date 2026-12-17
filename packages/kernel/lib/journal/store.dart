@@ -126,6 +126,18 @@ abstract interface class PostingStore {
 AccountSum addSums(AccountSum a, AccountSum b) =>
     (amount: a.amount + b.amount, quantity: a.quantity + b.quantity);
 
+/// Book order of two postings: by day, then the order their intents
+/// were kept, then line. The one order every store reads an account in.
+int compareBookOrder(Posting a, Posting b) {
+  final byPlace = comparePositions(
+    (date: a.date, seq: a.seq),
+    (date: b.date, seq: b.seq),
+  );
+  if (byPlace != 0) return byPlace;
+  final byIntent = a.intent.value.compareTo(b.intent.value);
+  return byIntent != 0 ? byIntent : a.line.compareTo(b.line);
+}
+
 /// What [postings], in book order, add up to on each day, in day order.
 List<(Day, int)> sumByDay(List<Posting> postings, {Day? from, Day? until}) {
   final days = <(Day, int)>[];

@@ -14,10 +14,11 @@ import 'fixed_point.dart' show rateScale, roundedBigQuotient, scaledRate;
 
 /// [minor] units of [currency] in whole NT$ at [rate] (NT$ for one unit
 /// of it): [minor] itself for NT$, whatever the rate; null without a
-/// rate.
+/// rate, or with one below zero (or not a number): a broken rate never
+/// turns an amount's sign.
 int? atHome(int minor, String currency, double? rate) {
   if (currency == Currency.ntd) return minor;
-  if (rate == null) return null;
+  if (rate == null || !(rate >= 0)) return null;
   // minor / unit × rate, in whole numbers.
   return roundedBigQuotient(
     BigInt.from(minor) * scaledRate(rate),
@@ -53,8 +54,8 @@ int? valueAtHome(
 /// [amount] of [from] in the smallest units of [to], through NT$: [from]
 /// at [fromRate] (the bank buys it of you), into [to] at [intoRate] (the
 /// bank sells it to you). The amount itself when [from] is [to]; null
-/// without a rate either side needs, or an [intoRate] of nothing or
-/// below.
+/// without a rate either side needs, a [fromRate] below zero, or an
+/// [intoRate] of nothing or below.
 int? convertThroughHome(
   int amount,
   String from,
@@ -64,7 +65,7 @@ int? convertThroughHome(
 }) {
   if (from == to) return amount;
   if (to == Currency.ntd) return atHome(amount, from, fromRate);
-  if (intoRate == null || intoRate <= 0) return null;
+  if (intoRate == null || !(intoRate > 0)) return null;
   // NT$ per unit of [from] (one for NT$ itself), over NT$ per unit of
   // [to], in whole numbers: amount / unit(from) × rate(from) / rate(to)
   // × unit(to).
@@ -72,7 +73,7 @@ int? convertThroughHome(
   if (from == Currency.ntd) {
     fromScaled = BigInt.from(rateScale);
   } else {
-    if (fromRate == null) return null;
+    if (fromRate == null || !(fromRate >= 0)) return null;
     fromScaled = scaledRate(fromRate);
   }
   return roundedBigQuotient(

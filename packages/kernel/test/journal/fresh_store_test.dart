@@ -3,6 +3,29 @@ import 'package:test/test.dart';
 
 import '../support/book.dart';
 
+/// An intent whose lines carry a later date of their own, as an
+/// instalment billed in a later month does.
+final class _Billed extends LedgerIntent {
+  _Billed(String id, Day date, int seq, this.billed, this.amount)
+    : super(id: IntentId(id), date: date, seq: seq);
+  static const kind = IntentType('billed');
+  final Day billed;
+  final int amount;
+  @override
+  IntentType get type => kind;
+}
+
+final class _BilledRule implements PostingRule<_Billed> {
+  const _BilledRule();
+  @override
+  Iterable<String> streams(_Billed intent) => const [];
+  @override
+  Posted post(_Billed intent, RuleContext context) => Lines([
+    Line(bank, -intent.amount, twd, date: intent.billed),
+    Line(food, intent.amount, twd, date: intent.billed),
+  ]);
+}
+
 void main() {
   test('a whole book posted afresh gives what the memory store gives', () {
     final fresh = FreshPostingStore();
@@ -68,6 +91,36 @@ void main() {
     );
     expect(fresh.postings, hasLength(memory.postingCount));
     expect(fresh.intent(const IntentId('in'))!.streams, ['jar']);
+  });
+
+  test('a line dated later than its intent is read in day order, as the '
+      'memory store reads it', () {
+    IntentRegistry withBilled() => registry()
+      ..register<_Billed>(
+        const IntentSpec(type: _Billed.kind, owner: owner, rule: _BilledRule()),
+      );
+    final fresh = FreshPostingStore();
+    final memory = MemoryPostingStore();
+    final intents = <LedgerIntent>[
+      _Billed('instalment', day(1, 1), 1, day(1, 20), 300),
+      Move('pay', day(1, 5), 2, from: food, to: bank, amount: 500),
+    ];
+    for (final store in [fresh, memory]) {
+      final journal = Journal(
+        registry: withBilled(),
+        accounts: tree(),
+        store: store,
+        source: (_) => null,
+      );
+      expect(journal.putAll(intents), isA<Written>());
+    }
+    expect(fresh.daySums(bank), [(day(1, 5), 500), (day(1, 20), -300)]);
+    expect(fresh.daySums(bank), memory.daySums(bank));
+    expect(fresh.postingsOf(bank), memory.postingsOf(bank));
+    expect(
+      fresh.postingsOf(bank, from: day(1, 10)),
+      memory.postingsOf(bank, from: day(1, 10)),
+    );
   });
 
   test('a refused batch leaves nothing behind; posting twice or taking '

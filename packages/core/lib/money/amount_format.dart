@@ -52,6 +52,8 @@ String fixedDecimals(double value, int decimals, {bool grouped = false}) {
 /// [value] times 10^[decimals] as a whole number, half away from zero,
 /// from the shortest decimal that names the double: 1.005 with 2 is 101
 /// (a double holds 1.005 as 1.00499...), 2.5 with 0 is 3, -2.5 is -3.
+/// Throws when the result is past a whole number's range rather than
+/// giving the nearest one.
 int roundHalfAwayFromZero(double value, int decimals) {
   if (value.isNaN || value.isInfinite) {
     throw ArgumentError.value(value, 'value', 'not a finite number');
@@ -60,7 +62,11 @@ int roundHalfAwayFromZero(double value, int decimals) {
   // Exponent forms (1e-7, 1.5e+21) are rare for amounts; work them out
   // through the double itself.
   if (written.contains('e')) {
-    final scaled = (value.abs() * powerOfTen(decimals)).round();
+    final product = value.abs() * powerOfTen(decimals);
+    if (product >= _beyondWhole) {
+      throw ArgumentError.value(value, 'value', 'too large');
+    }
+    final scaled = product.round();
     return value < 0 ? -scaled : scaled;
   }
   final parts = written.split('.');
@@ -73,8 +79,14 @@ int roundHalfAwayFromZero(double value, int decimals) {
       fraction.codeUnitAt(decimals) >= '5'.codeUnitAt(0)) {
     scaled += BigInt.one;
   }
+  if (!scaled.isValidInt) {
+    throw ArgumentError.value(value, 'value', 'too large');
+  }
   return value < 0 ? -scaled.toInt() : scaled.toInt();
 }
+
+/// 2^63 as a double: the first value a whole number cannot hold.
+const _beyondWhole = 9223372036854775808.0;
 
 String _group(String digits) {
   final grouped = StringBuffer();
