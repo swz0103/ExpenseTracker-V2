@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/app/ledger_cards.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/testing.dart';
 
 /// Review 104 #3: a plan running when the card's billing days change
 /// bills one instalment on every statement after, on the new days.

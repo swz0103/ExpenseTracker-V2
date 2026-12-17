@@ -3,7 +3,7 @@ import 'package:core/foundation_values.dart'
 import 'package:domain/credit_cards.dart' show BillDue, CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The day the card is looked at: the statement closing on 9/20 is the

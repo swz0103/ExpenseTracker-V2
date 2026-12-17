@@ -2,7 +2,7 @@ import 'package:design/keys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart' show Account;
-import 'package:ledger_cards/feature/card_page.dart';
+import 'package:ledger_cards/src/feature/card_page.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';
 
