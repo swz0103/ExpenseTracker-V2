@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_import_export/feature/import_export_card.dart';
-import 'package:ledger_import_export/feature/import_export_module.dart';
+import 'package:ledger_import_export/src/feature/import_export_card.dart';
+import 'package:ledger_import_export/src/feature/import_export_module.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_book.dart';

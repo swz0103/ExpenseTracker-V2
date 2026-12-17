@@ -450,8 +450,8 @@ items:
     what: 重複判斷（匯入、發票、定期對手動）
     layer: ledger
     owner:
-      - modules/import_export/lib/calc/import_reader.dart
-      - modules/import_export/lib/calc/invoices.dart
+      - modules/import_export/lib/src/calc/import_reader.dart
+      - modules/import_export/lib/src/calc/invoices.dart
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
     target: packages/domain/lib/src/data_exchange/
     status: scattered

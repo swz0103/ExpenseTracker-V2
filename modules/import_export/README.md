@@ -12,10 +12,13 @@
 
 ## 對外入口
 
-| 入口 | 內容 |
-| --- | --- |
-| `feature/import_export_module.dart` | `ImportExportModule.install` |
-| `calc/import_file.dart`、`calc/export_file.dart` | 匯入與匯出本身 |
+程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔（[ADR-0016](../../docs/adr/0016-module-entry-files.md)），由 `package_dependencies_test` 守住。
+
+| 入口 | 給誰 | 匯出（`lib/src/` 下） |
+| --- | --- | --- |
+| `lib/ledger_import_export.dart` | App 的 `lib` | `calc/export_file.dart`、`calc/import_file.dart`、`calc/invoice_qr.dart`、`calc/invoices.dart`、`model/import_book.dart`、`model/import_reads.dart`、`model/words.dart` |
+| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/import_export_module.dart`、`feature/import_looks.dart` |
+| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `calc/import.dart`、`feature/import_account_choices.dart` |
 
 ## 不做什麼
 

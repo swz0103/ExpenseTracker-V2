@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model/category.dart';
-import 'package:ledger_import_export/model/words.dart';
+import 'package:ledger_import_export/src/model/words.dart';
 
 void main() {
   test('掃發票 names an invoice already kept by its number', () {

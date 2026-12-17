@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/month_entries.dart';
+import 'package:ledger_import_export/src/calc/month_entries.dart';
 
 void main() {
   test('a month\'s entries are read by year and month', () {

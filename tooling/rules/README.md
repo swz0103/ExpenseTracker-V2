@@ -49,7 +49,7 @@ dart run tooling/rules/bin/check.dart --update
 | `B4-calendar-by-hand` | 在 `packages/core/lib/time` 之外自己算日期：`DateTime.utc(d.year, d.month, d.day)` 取日、`DateTime.utc(y, m + 1, 0)` 月底、`DateTime.utc(y, m ± n)` 跨月、`year * 12` 月份差（改用 `dayOf`、`monthEnd`、`monthStart`／`monthStarts`、`monthIndex`）；手寫的 `BusinessDate(…)` 也算：`BusinessDate(d.year, d.month + 1, 1)` 跨月（任何日都算，它不會進位，十二月會丟例外，改用 `nextMonthStart`）、`BusinessDate(d.year, d.month, 1)` 月初（改用 `monthStart`）、第 0 日與帶日的跨年 |
 | `B5-owned-values` | 有唯一負責者的值寫在負責者以外（清單在 `config.dart` 的 `ownedValues`：字型 `Nunito`、`APP_BUILD`、年份上限 9999、本國幣別代碼 `TWD`、原始碼與更新檔所在的倉庫網址） |
 | `B7-status-words` | 狀態用詞（已逾期、超支、已賣光、已入帳、已略過、已結清…，清單在 `config.dart` 的 `statusWords`）寫在狀態呈現檔 `design_system/display/status.dart` 與其用詞 `packages/design/lib/words/status_words.dart` 以外 |
-| `B9-text-literals` | 在功能與 `app/` 裡直接寫中文字串，而不是放進 `core/messages`、`packages/design/lib/words`（模組放進自己的 `lib/model/words.dart`） |
+| `B9-text-literals` | 在功能與 `app/` 裡直接寫中文字串，而不是放進 `core/messages`、`packages/design/lib/words`（模組放進自己的 `lib/src/model/words.dart`） |
 | `B10-group-digits` | 在顯示層（`design_system/display/`、`shown_amounts.dart`）以外用 `groupDigits(` 自己排數字，而不是用 `money`／`moneyIn`／`shares` |
 | `D2-no-part` | 使用 `part`／`part of` 把一個函式庫拆成多個檔 |
 | `D3-function-length` | 程式（任何 `lib/`）的函式、方法或建構子超過 80 行，旁邊又沒寫 `// Exception to function length: <原因>`（導入時已超過的記在基線，只准變少） |
