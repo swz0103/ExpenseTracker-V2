@@ -56,6 +56,41 @@ void main() {
     category: category,
   );
 
+  test('a recurring item, a budget and a credit limit in NT\$ are no larger '
+      'than an NT\$ entry may be; in US\$, cents, a hundred times as many', () {
+    final ledger = book();
+    // 999,999,999 is the most kept in NT\$, which has no cents.
+    const most = 999999999;
+    Recurring item(String account, int amount) => Recurring(
+      id: 'r$account',
+      name: '房租',
+      amount: amount,
+      day: 5,
+      account: account,
+      category: '居家',
+    );
+    expect(
+      () => ledger.recurringCommands.saveRecurring(item('bank', most + 1)),
+      throwsA(isA<RecordRefused>()),
+    );
+    ledger.recurringCommands.saveRecurring(item('bank', most));
+    expect(
+      () => ledger.budgetCommands.setBudget('飲食', most + 1),
+      throwsA(isA<RecordRefused>()),
+    );
+    ledger.budgetCommands.setBudget('飲食', most);
+    final card = ledger.account('card');
+    expect(
+      () =>
+          ledger.accountCommands.updateAccount(card.copyWith(limit: most + 1)),
+      throwsA(isA<RecordRefused>()),
+    );
+    ledger.accountCommands.addAccount(
+      const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+    );
+    ledger.recurringCommands.saveRecurring(item('usd', most + 1));
+  });
+
   test('editing a card keeps its moved closes and billing history', () async {
     final ledger = book();
     // The form builds the account afresh, without the dates it hides.

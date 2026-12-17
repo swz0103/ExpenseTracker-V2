@@ -222,6 +222,7 @@ final class AccountCommands {
       closingDay: account.closingDay,
       dueDay: account.dueDay,
       limit: account.limit,
+      currency: account.currency,
       loanRate: loan?.rate,
     );
     if (issues.isNotEmpty) throw RecordRefused(issues);
