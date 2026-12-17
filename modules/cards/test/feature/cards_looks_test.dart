@@ -1,7 +1,7 @@
 import 'package:design/glyphs.dart';
 import 'package:domain/credit_cards.dart' show BillPaid;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_cards/feature/cards_looks.dart';
+import 'package:ledger_cards/src/feature/cards_looks.dart';
 
 import '../support/fake_cards.dart';
 

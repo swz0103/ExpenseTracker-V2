@@ -578,9 +578,9 @@ M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      i
 M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 18, review 61
 
 # ---------------- card summary ----------------
-# The card's sums are the cards module's (modules/cards/lib/calc), read
+# The card's sums are the cards module's (modules/cards/lib/src/calc), read
 # over the app's ledger by the app's card tests.
-CSM = 'modules/cards/lib/calc/card_summary.dart'
+CSM = 'modules/cards/lib/src/calc/card_summary.dart'
 M('cardsummary',CSM,'(sum, e) => sum - _book.effect(e, card.id, at: e.date),','(sum, e) => sum + _book.effect(e, card.id, at: e.date),')
 M('cardsummary',CSM,'_book.billedPeriods(e, today);','_book.billedPeriods(e, today.subtract(const Duration(days: 1)));')
 M('cardsummary',CSM,'int unbilledOf(Entry e) => _book.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03

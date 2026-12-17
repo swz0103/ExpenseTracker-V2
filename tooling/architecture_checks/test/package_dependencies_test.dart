@@ -83,11 +83,7 @@ const moduleSurface = {
     'model/budget_book.dart',
     'model/words.dart',
   },
-  'ledger_cards': {
-    'feature/cards_looks.dart',
-    'feature/cards_module.dart',
-    'model/card_book.dart',
-  },
+  'ledger_cards': {'ledger_cards.dart', 'feature.dart'},
   'ledger_import_export': {
     'calc/export_file.dart',
     'calc/import_file.dart',

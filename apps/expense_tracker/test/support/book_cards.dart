@@ -7,7 +7,7 @@ import 'package:expense_tracker/src/core/ledger/services/statement_service.dart'
     as statements
     show entriesAfter, payByOf;
 import 'package:ledger_accounts/billing.dart';
-import 'package:ledger_cards/model/card_book.dart';
+import 'package:ledger_cards/ledger_cards.dart';
 
 import 'book.dart';
 

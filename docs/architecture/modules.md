@@ -145,7 +145,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ### cards
 
 - 卡片頁（`cards.card`）是每張信用卡的帳戶頁，從帳戶頁、搜尋、紀錄打開都一樣（路由仍是 `AccountRoute`）。
-- `lib/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）。
+- `lib/src/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/src/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）。
 - App 的實作是 `app/ledger_cards.dart` 的 `LedgerCards`：帳單是 `StatementService` 的；餘額、下期與未請款是 `BalanceService` 的；挪結帳日是 `AccountCommands.moveClose`。
 - `CardsLooks` 由 App 交給模組：類別圖示、帳戶動作、紀錄列、帳單狀態的說法（`cardBillWords`，帳戶頁與總覽也用）、選日子、被拒絕的說法與帳戶表單。
 - 留在 App：繳卡款與記一筆經記帳表單寫入；分期入帳（`card_cycle.dart`、分錄的分期修訂者）；`StatementService`（總覽、提醒、比對也讀）；帳期的命令（`AccountCommands`）。

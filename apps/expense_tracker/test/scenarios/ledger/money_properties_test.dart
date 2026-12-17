@@ -6,7 +6,7 @@
 import 'package:ledger_budgets/calc/budget_service.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/testing.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
