@@ -201,7 +201,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ### import_export
 
 - 「匯入與匯出」設定卡經 `ShellPoints.settings` 加到設定頁；匯入頁、預覽、`import_read_notes` 與設定卡在模組的 `lib/src/feature/`。
-- `lib/src/calc`：匯入的行（帳戶種類、支出正負號 [D139](../decisions.md#d139)、[D140](../decisions.md#d140)、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`。
+- `lib/src/calc`：匯入的行（帳戶種類、支出正負號 [D139](../decisions.md#d139)、[D140](../decisions.md#d140)、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices`、`importInvoicesApart` 與匯出 `toCsv`。
 - `lib/src/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）。
 - `importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。
 - 匯出單的各範圍筆數用 `exportCount` 從月份索引數，不收集紀錄；按下匯出才 `exportEntries`。

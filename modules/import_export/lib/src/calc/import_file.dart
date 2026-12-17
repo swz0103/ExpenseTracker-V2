@@ -184,6 +184,11 @@ Future<Import> importCsvApart(
   return found!;
 }
 
+/// The most characters of pasted text an import reads: about what the
+/// largest file it takes holds (a year of bank or e-invoice lines is far
+/// less), so a paste cannot hold the phone longer than a file could.
+const importPasteMaxChars = 10 * 1024 * 1024;
+
 /// From how many characters [importCsvApart] reads a file as CSV on a
 /// worker isolate: a shorter one is read in a few milliseconds.
 const readApartFrom = 100000;
@@ -309,6 +314,12 @@ Iterable<Import?> _importing(
     reading: untyped ? reading : null,
     mostlyNegative:
         SpendingSigns.of(blankNegative, blank) == SpendingSigns.signed,
+    // Most negative but too few to tell (review 70, 2): the negative ones
+    // read as income are asked about.
+    fewSigned:
+        chosen == null &&
+        negative * 2 > spending &&
+        SpendingSigns.of(negative, spending) == SpendingSigns.plain,
     signs: spending == 0
         ? SpendingSigns.none
         : chosen ?? SpendingSigns.of(negative, spending),
@@ -370,22 +381,87 @@ Entry invoiceEntry(
 /// [account] at the shop, noted with its invoice number; void ones and
 /// invoices already in the book are left out, and so is one the reader
 /// refuses, named. What is left out is listed in the order of the file.
-Import importInvoices(ImportBook book, String text, {required String account}) {
-  final found = _invoices(book, text, account: account);
+///
+/// The same pipeline as [importInvoicesApart], all at once: for the
+/// tests; the app imports with [importInvoicesApart].
+Import importInvoices(
+  ImportBook book,
+  String text, {
+  required String account,
+}) => _invoicing(
+  book,
+  text,
+  readInvoiceText(_invoiceText(book, text)),
+  account: account,
+).last!;
+
+/// [importInvoices] without holding the screen still, as
+/// [importCsvApart] reads a CSV: a long [text] is read by [apart] (on a
+/// worker isolate: `compute` of [readInvoiceText]), and the invoices are
+/// matched to the book a slice of time at a time, the screen drawn
+/// whenever [due] says a slice is spent.
+Future<Import> importInvoicesApart(
+  ImportBook book,
+  String text, {
+  required String account,
+  required Future<EInvoiceFile?> Function(InvoiceText read) apart,
+  required bool Function() due,
+}) async {
+  final read = _invoiceText(book, text);
+  final file = text.length < readApartFrom
+      ? readInvoiceText(read)
+      : await apart(read);
+  Import? found;
+  for (final step in _invoicing(book, text, file, account: account)) {
+    found = step;
+    if (due()) await Future<void>.delayed(Duration.zero);
+  }
+  return found!;
+}
+
+/// An e-invoice file's text, and the last day an invoice of it may be
+/// dated: what [readInvoiceText] reads, on a worker isolate for a long
+/// one.
+typedef InvoiceText = ({String text, BusinessDate latest});
+
+InvoiceText _invoiceText(ImportBook book, String text) =>
+    (text: text, latest: BusinessDate.of(latestEntryDay(book.today)));
+
+/// The invoices of [read] ([readableInvoiceFile]), or null for a file
+/// that cannot be read at all.
+EInvoiceFile? readInvoiceText(InvoiceText read) =>
+    readableInvoiceFile(read.text, latest: read.latest);
+
+/// The steps of importing the invoices of [file], read from [text], on
+/// [account]: null after each invoice, then what was found, last.
+Iterable<Import?> _invoicing(
+  ImportBook book,
+  String text,
+  EInvoiceFile? file, {
+  required String account,
+}) sync* {
+  Import? read;
+  for (final step in _invoices(book, text, file, account: account)) {
+    yield null;
+    read = step;
+  }
+  final found = read!;
   // Each is checked as one typed in would be: an invoice is in NT$, so a
   // foreign-currency account, for one, is refused rather than recorded at
   // the wrong value.
   if (book.account(account).currency != homeCode) {
-    return Import(
+    yield Import(
       const [],
       found.skipped + found.entries.length,
       problems: const [invoiceForeignAccountWords],
     );
+    return;
   }
   final kept = <Entry>[];
   final problems = [...found.problems];
   var skipped = found.skipped;
   for (final entry in found.entries) {
+    yield null;
     final failure = book.validate(entry, holdings: false);
     final problem = failure == null ? null : book.explain(failure);
     if (problem == null) {
@@ -395,20 +471,37 @@ Import importInvoices(ImportBook book, String text, {required String account}) {
       problems.add('${entry.merchant}：$problem');
     }
   }
-  return Import(kept, skipped, problems: problems);
+  yield Import(kept, skipped, problems: problems);
 }
 
-/// The invoices of [text] as spending on [account], those the reader
-/// refuses or the book has already left out, with why, by their lines.
-/// A CSV row the reader cannot read leaves the whole file out.
-Import _invoices(ImportBook book, String text, {required String account}) {
-  final file = readableInvoiceFile(
-    text,
-    latest: BusinessDate.of(latestEntryDay(book.today)),
-  );
+/// The invoices of [file], read from [text], as spending on [account],
+/// those the reader refuses or the book has already left out, with why,
+/// by their lines: null after each invoice, then what was found, last.
+/// A CSV row the reader cannot read leaves the whole file out; a text
+/// with no invoice line at all is said to be no e-invoice file, how many
+/// lines it has.
+Iterable<Import?> _invoices(
+  ImportBook book,
+  String text,
+  EInvoiceFile? file, {
+  required String account,
+}) sync* {
   // Said to the person as a problem of the file.
   if (file == null) {
-    return const Import([], 1, problems: [invoiceUnreadableWords]);
+    yield const Import([], 1, problems: [invoiceUnreadableWords]);
+    return;
+  }
+  if (file.invoices.isEmpty && file.refused.isEmpty) {
+    final lines = [
+      for (final line in text.split('\n'))
+        if (line.trim().isNotEmpty) line,
+    ].length;
+    yield Import(
+      const [],
+      lines,
+      problems: [if (lines > 0) invoiceNothingReadWords(lines)],
+    );
+    return;
   }
   final entries = <Entry>[];
   final left = <(int, String)>[
@@ -416,6 +509,7 @@ Import _invoices(ImportBook book, String text, {required String account}) {
       (line, '${number.isEmpty ? seller : number}：${invoiceRefusalWords(why)}'),
   ];
   for (final invoice in file.invoices) {
+    yield null;
     final BusinessDate(:year, :month, :day) = invoice.date;
     final date = DateTime.utc(year, month, day);
     final number = invoice.number;
@@ -447,7 +541,7 @@ Import _invoices(ImportBook book, String text, {required String account}) {
       final at = a.$2.$1.compareTo(b.$2.$1);
       return at != 0 ? at : a.$1.compareTo(b.$1);
     });
-  return Import(
+  yield Import(
     entries,
     left.length,
     problems: [for (final (_, (_, why)) in byLine) why],

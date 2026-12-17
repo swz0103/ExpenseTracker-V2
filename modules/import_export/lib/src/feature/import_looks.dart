@@ -5,7 +5,10 @@ import 'package:ledger_entries/model.dart' show Entry;
 import 'package:shell/book.dart';
 
 import '../calc/export_file.dart' show CsvExport;
-import '../calc/import_file.dart' show CsvRead;
+
+import 'package:domain/data_exchange.dart' show EInvoiceFile;
+
+import '../calc/import_file.dart' show CsvRead, InvoiceText;
 import '../model/import_book.dart';
 import '../model/import_reads.dart';
 
@@ -28,6 +31,7 @@ final class ImportLooks {
     required this.boardTooOld,
     required this.fileTooLarge,
     required this.readApart,
+    required this.readInvoicesApart,
     required this.sliceDue,
     required this.writeApart,
   });
@@ -88,6 +92,10 @@ final class ImportLooks {
   /// Reads a file's lines off the screen's isolate (`importCsvApart`'s
   /// `apart`).
   final Future<CsvRead> Function(String text) readApart;
+
+  /// Reads an e-invoice file off the screen's isolate
+  /// (`importInvoicesApart`'s `apart`).
+  final Future<EInvoiceFile?> Function(InvoiceText read) readInvoicesApart;
 
   /// A check, started now, of whether a slice of reading is spent
   /// (`importCsvApart`'s `due`).

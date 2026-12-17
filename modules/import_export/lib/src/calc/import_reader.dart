@@ -16,6 +16,7 @@ import '../model/import_book.dart';
 import '../model/words.dart';
 import 'exchange_cells.dart';
 import 'import.dart';
+import 'import_account_notes.dart' show keepableFileId;
 import 'import_accounts.dart';
 import 'import_lines.dart';
 import 'same_entries.dart';
@@ -30,6 +31,7 @@ final class ImportReader {
     this.signs = SpendingSigns.none,
     this.reading,
     this.mostlyNegative = false,
+    this.fewSigned = false,
     ImportAccounts? accounts,
   }) : accounts = accounts ?? ImportAccounts(book, fallback),
        _categoryByName = {
@@ -50,6 +52,12 @@ final class ImportReader {
   /// Whether the lines with no 類型 are mostly negative, counted as D139
   /// counts a signed file (review 110, R110-6).
   final bool mostlyNegative;
+
+  /// Whether most of the file's 支出 lines are negative but too few to
+  /// read it as [SpendingSigns.signed] ([signedSpendingAtLeast]), the
+  /// way not chosen by the person: a negative 支出 read as income is
+  /// then asked about, unticked, not booked as income in silence.
+  final bool fewSigned;
 
   /// The accounts the file's lines name, found or added (COR-01).
   final ImportAccounts accounts;
@@ -197,7 +205,8 @@ final class ImportReader {
   }
 
   /// The id the entry of a line takes: the 編號 [written], unless the
-  /// trash holds an entry of it; a new one when none is written. Null,
+  /// trash holds an entry of it or it is not of an id's shape
+  /// ([keepableFileId]); a new one when none is written. Null,
   /// with why, when the line cannot be kept for it.
   (String?, String?) _idOf(String written) {
     if (written.isEmpty) return (book.newId(), null);
@@ -211,7 +220,14 @@ final class ImportReader {
       _byFileId[written] = held;
       return (null, ImportLineWords.inBook);
     }
-    return (book.inTrash(written) ? book.newId() : written, null);
+    // One the book could not have made, or one in 最近刪除, is given a
+    // new id; the line is still found by what it wrote, as a 退款對象.
+    return (
+      book.inTrash(written) || !keepableFileId(written)
+          ? book.newId()
+          : written,
+      null,
+    );
   }
 
   /// The group the entries of the 群組 [written] are kept under: the one
@@ -325,16 +341,26 @@ final class ImportReader {
   /// given back and not yet another line's, is this one: claimed, and the
   /// line left out as in the book (review 80, 1). Whether one was.
   bool _claimBookedAsSpending(_Line l) {
+    // The same shop's first, else one where either names none
+    // ([sameShop]).
+    final shop = textRead(l.cell(ExchangeColumn.merchant));
+    Entry? found;
     for (final e in _same.of(l.day, _spendingKey(l)).reversed) {
       if (e.mark == EntryMark.readAsSpending &&
           !_claimed.contains(e.id) &&
+          sameShop(shop, e.merchant) &&
           book.refundsOf(e.id).isEmpty) {
-        _claim(e, asSpending: true);
-        if (l.fileId.isNotEmpty) _byFileId[l.fileId] = e;
-        return true;
+        if (textRead(e.merchant) == shop) {
+          found = e;
+          break;
+        }
+        found ??= e;
       }
     }
-    return false;
+    if (found == null) return false;
+    _claim(found, asSpending: true);
+    if (l.fileId.isNotEmpty) _byFileId[l.fileId] = found;
+    return true;
   }
 
   /// [l] as the spending it would be booked as: what [sameEntryKey] finds
@@ -517,6 +543,13 @@ final class ImportReader {
               reason: importSpendingRefusedWords(book.explain(otherFailure)),
               other: null,
             );
+    } else if (fewSigned &&
+        !l.blank &&
+        mark == null &&
+        named == LineKind.expense &&
+        kind == LineKind.refund &&
+        made.type == EntryType.income) {
+      _doubtful[made.id] = (reason: importFewSignedWords, other: null);
     }
     _byId[made.id] = made;
     if (fileId.isNotEmpty) _byFileId[fileId] = made;
@@ -524,17 +557,23 @@ final class ImportReader {
   }
 
   /// The entry of the book [made] is, not yet another line's: one marked
-  /// 改記支出 first for a line so marked, else one not so marked.
+  /// 改記支出 first for a line so marked, else one not so marked. Of
+  /// those, one at the same shop first, else one where the line or the
+  /// book names none ([sameShop]); never one at another shop.
   Entry? _heldAs(Entry made) {
     final same = _same.of(made.date, sameEntryKey(made));
+    final shop = textRead(made.merchant);
     Entry? held({required bool marked}) {
+      Entry? unnamed;
       for (final e in same.reversed) {
         if ((e.mark == EntryMark.readAsSpending) == marked &&
-            !_claimed.contains(e.id)) {
-          return e;
+            !_claimed.contains(e.id) &&
+            sameShop(shop, e.merchant)) {
+          if (textRead(e.merchant) == shop) return e;
+          unnamed ??= e;
         }
       }
-      return null;
+      return unnamed;
     }
 
     return made.mark == EntryMark.readAsSpending

@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:core/money/typed_text.dart' show plainText;
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_entries/model.dart';
 
@@ -142,7 +143,10 @@ enum SpendingSigns {
   };
 }
 
-/// What makes two entries the same for an import's duplicate check.
+/// What makes two entries the same for an import's duplicate check, but
+/// the shop ([sameShop]). The note as a file's line reads it ([textRead]):
+/// one the book keeps with a mark that cannot be seen is the same as the
+/// line the app's own export of it reads back as.
 Object sameEntryKey(Entry e) {
   _keysMade++;
   return (
@@ -150,11 +154,26 @@ Object sameEntryKey(Entry e) {
     e.type,
     e.amount,
     e.account,
-    e.note,
+    textRead(e.note),
     e.to,
     e.holding,
     e.shares,
   );
+}
+
+/// [words] as a line of a file reads them back (`ExchangeHeader.cell`):
+/// what cannot be seen taken out, and the spaces around them.
+String textRead(String words) =>
+    words.isEmpty ? words : plainText(words).trim();
+
+/// Whether a line naming the shop [line] may be the book's entry at the
+/// shop [held], for the duplicate check: the same shop, or one of them
+/// naming none, as a file written before shops were (or a bank's that
+/// writes none) does. Two shops named and not the same are two
+/// purchases, however alike the rest.
+bool sameShop(String line, String held) {
+  final (a, b) = (textRead(line), textRead(held));
+  return a.isEmpty || b.isEmpty || a == b;
 }
 
 var _keysMade = 0;

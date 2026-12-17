@@ -184,6 +184,12 @@ const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記
 /// purchase of the same shop for it to give back.
 const importPositiveSpendingWords = '正數支出，找不到同商家消費';
 
+/// Why the preview leaves a line unticked in a small file read as
+/// writing its spending positive though most of its 支出 are negative
+/// (too few to tell, `signedSpendingAtLeast`): a negative 支出 with no
+/// purchase of the same shop, read as income, may be spending.
+const importFewSignedWords = '負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號';
+
 /// Such a line when the book would refuse it as spending, saying [why]:
 /// it stays income, with nothing offered (review 80, 6).
 String importSpendingRefusedWords(String why) =>
@@ -205,6 +211,15 @@ String importMaybeBookedWords(Entry held) =>
 /// R94-2). Backing out is the page's back, which keeps nothing.
 String importMarkOnlyWords(int marked) =>
     '記下 ${countOf(marked, CountUnit.entries)}是改記的';
+
+/// Above the accounts and categories an import adds, when they are many
+/// (`Import.addsMany`): [accounts] and [categories] of them; and what is
+/// asked before 匯入, with its yes.
+String importManyAddedWords(int accounts, int categories) =>
+    '會新增 $accounts 個帳戶、$categories 個分類，數量很多，請確認檔案的欄位沒有對錯';
+String importManyAddedAsk(int accounts, int categories) =>
+    '要新增 $accounts 個帳戶、$categories 個分類嗎？';
+const importManyAddedYes = '仍要匯入';
 
 /// What the note says once the import is kept: the [entries] added and
 /// the [marked] purchases noted as booked from a line (review 94, R94-2).
@@ -307,6 +322,11 @@ const invoiceForeignAccountWords = '電子發票是新台幣，請選新台幣�
 
 /// An e-invoice file whose rows cannot be read.
 const invoiceUnreadableWords = '檔案格式看不懂';
+
+/// What was pasted or picked for e-invoices when no line of it is one:
+/// how many [lines] it has, and what the import reads.
+String invoiceNothingReadWords(int lines) =>
+    '這 $lines 行都不是電子發票：請用財政部「消費明細」CSV，或手機條碼載具的 M、D 行';
 
 /// Why a line of a file is left out, as 略過 N 行 lists it.
 abstract final class ImportLineWords {
@@ -562,6 +582,15 @@ abstract final class ImportPageWords {
   static const importInvoices = '匯入電子發票';
   static const importCsv = '匯入 CSV';
   static const clipboardEmpty = '剪貼簿是空的';
+
+  /// Pasted text longer than the import reads (`importPasteMaxChars`).
+  static const pastedTooLong = '貼上的文字太長，不能匯入，請分批貼上';
+
+  /// Under the card when nothing new was read, the lines skipped saying
+  /// why; and its buttons, to paste or pick again.
+  static const nothingRead = '沒有可以匯入的紀錄，原因請點「略過」';
+  static const pasteAgain = '重新貼上';
+  static const pickAgain = '重新選檔案';
   static const paste = '貼上';
   static const pickFile = '選檔案';
   static const example = '範例';
