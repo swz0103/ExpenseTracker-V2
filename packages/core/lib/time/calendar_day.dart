@@ -72,7 +72,14 @@ final class BusinessDate implements Comparable<BusinessDate> {
       '${year.toString().padLeft(4, '0')}${twoDigits(month)}${twoDigits(day)}';
 
   @override
-  int compareTo(BusinessDate other) => toString().compareTo(other.toString());
+  int compareTo(BusinessDate other) {
+    // By the numbers, not the written form: sorting a long history
+    // compares dates many times over.
+    if (year != other.year) return year.compareTo(other.year);
+    if (month != other.month) return month.compareTo(other.month);
+    return day.compareTo(other.day);
+  }
+
   @override
   bool operator ==(Object other) =>
       other is BusinessDate &&

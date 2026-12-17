@@ -38,6 +38,24 @@ void main() {
     ]);
     expect(BusinessDate.parse('2026-09-26'), BusinessDate(2026, 9, 26));
   });
+  test('compareTo orders by year, then month, then day', () {
+    final days = [
+      for (var i = 0; i < 800; i++)
+        BusinessDate(1999, 12, 20).addDays((i * 7919) % 900),
+    ];
+    for (final a in days.take(60)) {
+      for (final b in days) {
+        expect(
+          a.compareTo(b).sign,
+          a.toString().compareTo(b.toString()).sign,
+          reason: '$a vs $b',
+        );
+      }
+    }
+    expect(BusinessDate(2026, 1, 31).compareTo(BusinessDate(2026, 2, 1)), -1);
+    expect(BusinessDate(2026, 2, 1).compareTo(BusinessDate(2026, 2, 1)), 0);
+    expect(BusinessDate(2027, 1, 1).compareTo(BusinessDate(2026, 12, 31)), 1);
+  });
   test('weekday, weekend, adding days and counting between', () {
     // 2026-10-10 is a Saturday.
     final saturday = BusinessDate(2026, 10, 10);

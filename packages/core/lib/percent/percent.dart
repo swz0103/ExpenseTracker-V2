@@ -43,13 +43,14 @@ int ratioTenths(double ratio) => roundHalfAwayFromZero(ratio * 100, 1);
 bool isOver(int part, int whole) => part > whole;
 
 /// A rate in hundredths of a percent as a loan's form and its
-/// refusals show it: 215 as 2.15.
+/// refusals show it: 215 as 2.15, -5 as -0.05.
 String rateText(int? rate) {
   if (rate == null) return '';
-  final whole = rate ~/ 100;
-  final cents = rate % 100;
-  if (cents == 0) return '$whole';
+  final sign = rate < 0 ? '-' : '';
+  final whole = rate.abs() ~/ 100;
+  final cents = rate.abs() % 100;
+  if (cents == 0) return '$sign$whole';
   return cents % 10 == 0
-      ? '$whole.${cents ~/ 10}'
-      : '$whole.${'$cents'.padLeft(2, '0')}';
+      ? '$sign$whole.${cents ~/ 10}'
+      : '$sign$whole.${'$cents'.padLeft(2, '0')}';
 }

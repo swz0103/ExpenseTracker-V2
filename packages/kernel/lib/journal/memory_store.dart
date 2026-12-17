@@ -132,17 +132,6 @@ final class MemoryPostingStore implements PostingStore {
     }
   }
 
-  /// Book order: by day, then the order the intents were kept, then line.
-  static int _bookOrder(Posting a, Posting b) {
-    final byPlace = comparePositions(
-      (date: a.date, seq: a.seq),
-      (date: b.date, seq: b.seq),
-    );
-    if (byPlace != 0) return byPlace;
-    final byIntent = a.intent.value.compareTo(b.intent.value);
-    return byIntent != 0 ? byIntent : a.line.compareTo(b.line);
-  }
-
   @override
   List<IntentRow> inStream(String stream, {required Position from}) => [
     for (final id in _streams[stream] ?? const <IntentId>{})
@@ -163,7 +152,7 @@ final class MemoryPostingStore implements PostingStore {
                 (before == null ||
                     comparePositions((date: p.date, seq: p.seq), before) < 0))
               p,
-      ]..sort(_bookOrder);
+      ]..sort(compareBookOrder);
 
   @override
   List<(Day, int)> daySums(AccountId account, {Day? from, Day? until}) =>
@@ -177,7 +166,7 @@ final class MemoryPostingStore implements PostingStore {
                   (from == null || p.date >= from) &&
                   (until == null || p.date <= until))
                 p,
-        ]..sort(_bookOrder),
+        ]..sort(compareBookOrder),
       );
 
   @override
