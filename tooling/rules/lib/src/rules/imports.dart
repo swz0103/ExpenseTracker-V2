@@ -110,9 +110,7 @@ final class PureCalc extends FileRule {
   }
 
   static bool _inModuleCalc(String path) {
-    final pkg = modulePackageOf(path);
-    return pkg != null &&
-        modulePureFolders.any((dir) => path.startsWith('$pkg/$dir'));
+    return modulePureFolders.any((dir) => inModuleFolder(path, dir));
   }
 
   @override

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
@@ -64,12 +66,14 @@ const moduleMayList = {
 /// The app: the one file that names a module's feature.
 const compositionRoot = 'lib/src/app/modules.dart';
 
-/// The libraries of each module the app's `lib/` may import: the module's
-/// surface to the app, as it stands (ARC-05). A module's `lib/` is all
-/// importable, so without this list any of its files could become part
-/// of what the app leans on, and renaming it a change to the app. A
-/// library added here is a decision about the module's surface; one the
-/// app no longer imports is taken off (the list only shrinks).
+/// What the app's `lib/` imports of each module (ARC-05, ADR-0016): its
+/// entry files, the module's [mainEntry] and, at the composition root
+/// only, [featureEntry]. A module's insides are under `lib/src/`, which
+/// nothing outside the module imports; what an entry exports is the
+/// module's surface, and adding an export is a decision about it. An
+/// entry the app no longer imports is taken off (the list only shrinks).
+/// While the modules move to `lib/src/` one by one, one not yet moved
+/// lists the libraries the app imports, as before.
 const moduleSurface = {
   'ledger_budgets': {
     'calc/budget_service.dart',
@@ -124,6 +128,31 @@ const moduleSurface = {
   },
 };
 
+/// A module's entry for the app's `lib/`, named after the package
+/// (`ledger_budgets.dart`): its reads, values, calculations and words,
+/// exported from `src/calc/` and `src/model/` only, so no page.
+String mainEntry(String name) => '$name.dart';
+
+/// A module's entry for the composition root: its `install` and the looks
+/// the app gives it.
+const featureEntry = 'feature.dart';
+
+/// A module's entry for tests outside it (the app's scenarios, gates and
+/// baselines): what they check that the app's `lib/` does not use. Never
+/// imported by the app's `lib/`.
+const testingEntry = 'testing.dart';
+
+/// The entry files a module [name] may have, directly under its `lib/`.
+Set<String> entriesOf(String name) => {
+  mainEntry(name),
+  featureEntry,
+  testingEntry,
+};
+
+/// Whether [module] has moved its insides to `lib/src/` (ADR-0016).
+bool moved(String module) =>
+    Directory(p.join(root, module, 'lib', 'src')).existsSync();
+
 final root = p.normalize(p.join(Directory.current.path, '..', '..'));
 
 String _rel(String path) => p.relative(path, from: root).replaceAll(r'\', '/');
@@ -177,6 +206,25 @@ Map<String, bool> pathDependenciesOf(String package) {
           if (value is YamlMap && value['path'] is String) key as String: dev,
   };
 }
+
+/// Each import, export and part directive of [code], as its kind and URI,
+/// read from the syntax tree: a URI in a string (a test's fixture) is not
+/// a directive.
+List<(String, String)> directivesOf(String code) => [
+  for (final d in parseString(
+    content: code,
+    throwIfDiagnostics: false,
+  ).unit.directives)
+    if (d case UriBasedDirective(uri: StringLiteral(:final stringValue?)))
+      (
+        switch (d) {
+          ImportDirective() => 'import',
+          ExportDirective() => 'export',
+          _ => 'part',
+        },
+        stringValue,
+      ),
+];
 
 /// Whether a Dart file under [dirs] of [package] imports or exports
 /// `package:<name>/`.
@@ -305,14 +353,98 @@ void main() {
     expect(moduleMayList.contains('modules/cards'), isFalse);
   });
 
-  test('a module is lib/calc, lib/feature and test', () {
+  test('a module is lib/src/calc, lib/src/feature, its entries and test', () {
     final missing = <String>[
       for (final module in modules)
-        for (final dir in ['lib/calc', 'lib/feature', 'test'])
-          if (!Directory(p.join(root, module, dir)).existsSync())
+        for (final dir in [
+          if (moved(module)) ...[
+            'lib/src/calc',
+            'lib/src/feature',
+            'lib/${mainEntry(pubspecOf(module).$1)}',
+            'lib/$featureEntry',
+          ] else ...[
+            'lib/calc',
+            'lib/feature',
+          ],
+          'test',
+        ])
+          if (FileSystemEntity.typeSync(p.join(root, module, dir)) ==
+              FileSystemEntityType.notFound)
             '$module/$dir',
     ];
     expect(missing, isEmpty);
+  });
+
+  test("a module's lib is its entries, which only export, and src", () {
+    final offenders = <String>[];
+    var entries = 0;
+    for (final module in modules.where(moved)) {
+      final name = pubspecOf(module).$1;
+      for (final f in Directory(p.join(root, module, 'lib')).listSync()) {
+        final base = p.basename(f.path);
+        if (f is Directory && base == 'src') continue;
+        if (f is! File || !entriesOf(name).contains(base)) {
+          offenders.add('$module/lib/$base is not an entry');
+          continue;
+        }
+        entries++;
+        for (final directive in directivesOf(f.readAsStringSync())) {
+          final (kind, uri) = directive;
+          if (kind != 'export' || !uri.startsWith('src/')) {
+            offenders.add('$module/lib/$base: $kind $uri');
+          } else if (base == mainEntry(name) &&
+              !uri.startsWith('src/calc/') &&
+              !uri.startsWith('src/model/')) {
+            // No page through the app's entry: pages come in through the
+            // contribution points.
+            offenders.add('$module/lib/$base exports $uri');
+          } else if (!File(p.join(root, module, 'lib', uri)).existsSync()) {
+            offenders.add('$module/lib/$base exports missing $uri');
+          }
+        }
+      }
+    }
+    expect(offenders, isEmpty);
+    expect(entries, greaterThanOrEqualTo(2 * modules.where(moved).length));
+  });
+
+  test("outside a module, nothing imports its insides", () {
+    // The app (lib and tests), the packages, the other modules and the
+    // tools: `package:<module>/` names an entry file, never `src/`.
+    final byName = {for (final m in modules) pubspecOf(m).$1: m};
+    final uri = RegExp('^package:(${byName.keys.join('|')})/(.+)\$');
+    final offenders = <String>[];
+    var seen = 0;
+    for (final dir in [
+      'apps',
+      'packages',
+      'infrastructure',
+      'modules',
+      'tooling',
+    ]) {
+      for (final f in Directory(p.join(root, dir)).listSync(recursive: true)) {
+        if (f is! File ||
+            !f.path.endsWith('.dart') ||
+            f.path.contains('${p.separator}.dart_tool${p.separator}') ||
+            f.path.contains('${p.separator}build${p.separator}')) {
+          continue;
+        }
+        final path = _rel(f.path);
+        for (final (_, directive) in directivesOf(f.readAsStringSync())) {
+          final m = uri.firstMatch(directive);
+          if (m == null) continue;
+          final (name, library) = (m[1]!, m[2]!);
+          final module = byName[name]!;
+          if (path.startsWith('$module/') || !moved(module)) continue;
+          seen++;
+          if (!entriesOf(name).contains(library)) {
+            offenders.add('$path imports $name/$library');
+          }
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: 'import the entry, or export from it');
+    expect(seen, modules.any(moved) ? greaterThan(0) : 0);
   });
 
   test("the app imports only a module's surface, which only shrinks", () {
@@ -330,6 +462,9 @@ void main() {
         used[name]!.add(library);
         if (!moduleSurface[name]!.contains(library)) {
           offenders.add('lib/$path imports $name/$library');
+        }
+        if (library == testingEntry) {
+          offenders.add('lib/$path imports $name/$testingEntry');
         }
       }
     }
@@ -352,6 +487,15 @@ void main() {
             '$module/lib/$library',
     ];
     expect(missing, isEmpty);
+    // A moved module's surface is its entries for the app.
+    final notEntries = [
+      for (final module in modules.where(moved))
+        for (final library in moduleSurface[pubspecOf(module).$1]!)
+          if (library != mainEntry(pubspecOf(module).$1) &&
+              library != featureEntry)
+            '${pubspecOf(module).$1}/$library',
+    ];
+    expect(notEntries, isEmpty, reason: 'list only the entries');
   });
 
   test("the app reaches a module's feature only at its composition root", () {
@@ -365,7 +509,10 @@ void main() {
       final text = f.readAsStringSync();
       for (final name in names) {
         // Either quote, an import or an export (review 46, 13).
-        if (!RegExp('[\'"]package:$name/feature/').hasMatch(text)) continue;
+        if (!RegExp('[\'"]package:$name/(feature/|$featureEntry)')
+            .hasMatch(text)) {
+          continue;
+        }
         if (path == compositionRoot) {
           rooted++;
         } else {
