@@ -8,6 +8,7 @@ export 'src/encrypted_database.dart'
     hide readPagedWith, triggersOf, settlePagedOf, connectionOf;
 export 'src/no_space.dart';
 export 'src/paged_read.dart' show PagedSnapshot, pagedReadAside, pagedReadPage;
+export 'src/shelves_read.dart';
 export 'src/storage_problem.dart';
 
 // What a read or write of the file throws, as SQLite says it: told apart

@@ -23,7 +23,7 @@ flowchart LR
 | `journal/` | 分錄：紀錄對應成意圖（`BookMapping`，舊資料形狀 `OldShape`）、整本重放（`replayBook`）、與現行數字比對（`checkParity`）、需要使用者檢視的舊形狀紀錄（`recordsNeedingReview`，[D47](../decisions.md#d47)） | models、cache、repositories、services |
 | `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment bookSettings trash |
 | `cache/` | `Topic`（資料主題）、`TopicNotifier`、`QueryCache`（讀了哪些主題自動追蹤，主題變了才作廢） | — |
-| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`（只負責讀寫）、`MarketSync`（抓收盤價與牌告、比對後寫進行情列）、紀錄版本與升級、JSON 的編碼（`codec/`）；`JournalKeeper` 讓分錄跟著紀錄 | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork` |
+| `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`（只負責讀寫；一次變更寫成哪些列在 `BatchRows`，以名稱指分類的紀錄在 `NamedByName`，還原前的檢查在 `restore_check.dart`，[ADR-0015](../adr/0015-persistence-what-leaves-the-app.md)）、`MarketSync`（抓收盤價與牌告、比對後寫進行情列）、紀錄版本與升級、JSON 的編碼（`codec/`）；`JournalKeeper` 讓分錄跟著紀錄 | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork` |
 | `ledger.dart` | 只做組合與通知：`today` `newId` `watch(topics)` `settled` `problem` `amounts`；直接成員的清單在 [ADR-0008](../adr/0008-ledger-aggregates.md) | — |
 
 - 依賴只往下：models ← cache ← repositories ← services ← journal ← commands ← persistence 與 `ledger.dart`。
