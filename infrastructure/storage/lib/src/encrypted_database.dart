@@ -829,6 +829,36 @@ final class EncryptedDatabase implements RowStore {
     }
   });
 
+  /// Whether this file keeps anything of a journal of postings
+  /// ([journalKept]): what [letGoJournalApart] has to do. A row looked for
+  /// in each of its tables, cheap whatever the book's size.
+  bool get holdsJournal {
+    _requireOpen();
+    return _guarded(() => journalKept(_db));
+  }
+
+  /// Lets go of the journal of postings kept in this file and gives its
+  /// room back ([letGoJournal]), on a worker isolate through this same
+  /// connection, as [workApart]: the screen is never held, and nothing
+  /// else uses the store meanwhile. The file is compacted only with no
+  /// paged read under way ([readPaged]: a backup reading) and while it is
+  /// not [frozen] (being copied): else that is left, noted, to the next
+  /// call. [beforeCompacting]: tests only ([letGoJournal]).
+  Future<JournalLetGo> letGoJournalApart({
+    void Function() beforeCompacting = _nothing,
+  }) => workApart(_lettingGo(_paging == 0 && !_frozen, beforeCompacting));
+
+  static void _nothing() {}
+
+  /// Kept apart from the instance, so the closure sent to the worker
+  /// carries [compact] and [before], never `this`.
+  static Future<JournalLetGo> Function(ApartStore) _lettingGo(
+    bool compact,
+    void Function() before,
+  ) =>
+      (store) async =>
+          letGoJournal(store._db, compact: compact, beforeCompacting: before);
+
   /// Reads every record and the [revision] in one read transaction on a
   /// worker isolate, through this same connection, then runs [then] on
   /// that worker with what was read: a backup of a large book is read,

@@ -1,6 +1,6 @@
 # ADR-0014：分錄是紀錄算出的索引，畫面切換前有期限
 
-- 狀態：採用（2026-12-10；期限照第 4 點，[D169](../decisions.md#d169)）
+- 狀態：收起（2026-12-17，[D174](../decisions.md#d174)，第 4 點的結論）：沒有畫面讀分錄，正式版不再記分錄、不比對、開帳不重放；程式與開關（`SqlLedgerDataSource.keepsJournal`，App 的 `keepsJournalInApp`）保留，測試照舊開著跑；舊帳本既有的分錄在開帳後清掉。2027-03-31 再決定是否整個移除（選項 C）。原為採用（2026-12-10；期限照第 4 點，[D169](../decisions.md#d169)）
 - 相關：ADR-0001 第 2 節（單一模型）、ADR-0008（帳本聚合）、ADR-0012（帳本留在 App）；現況在 [帳本](../architecture/ledger.md#分錄跟著紀錄)
 
 ## 背景
@@ -38,3 +38,13 @@ ADR-0001 在 2026-10-21 拿掉雙模型，原因是「兩套各自計算、彼�
 - 新增一種紀錄或改一種紀錄的算法時，同一個 PR 要改它的分錄規則（`packages/ledger/postings`）與比對；`journalRules` 加一，開帳時整本重放一次。
 - 效能關卡（`save_parity_gate_test`、`save_scale_gate_test`）量的是含分錄的存檔；分錄拿掉時這些數字會變好，不是退步。
 - 期限到之前，[帳本](../architecture/ledger.md#分錄跟著紀錄)的「畫面還沒有讀分錄」與 roadmap 都要照實寫；切換或收起來時改這份 ADR 的狀態行。
+
+## 結論（2026-12-17，D174）
+
+擁有者選 B（提案見 WP10-E）：期限前沒有任何畫面讀分錄，照第 4 點收到開關後、正式版關閉。
+
+- **正式版**：`app/lifecycle_services.dart` 的 `keepsJournalInApp`（`bool.fromEnvironment('KEEP_JOURNAL')`，預設 false）傳給 `SqlLedgerDataSource.keepsJournal`。關著時存檔不記分錄、不記 `journal_owed`、不做背景比對（`journalParity` 不會出現）、開帳不重放也不補記、不做整本比對；`JournalKeeper` 不建立，「分錄空間不足」的提示（`QuietStep.journalFull`）也不會出現。
+- **舊分錄**：開帳後（不在開帳的路上）先在畫面 isolate 看一眼各分錄表有沒有資料（每表一列，任何大小都很快）；有，就在 worker（`EncryptedDatabase.letGoJournalApart`）用一個交易刪掉七個分錄表的內容、標記與比對紀錄，記下 `journal.dropped`，再 `VACUUM` 與 `wal_checkpoint(TRUNCATE)` 把空間還給手機，成功後拿掉記號。刪除失敗整個交易退回；`VACUUM` 失敗（手機空間不足）不改任何資料，記號留著，下次開帳再試；備份正在逐頁讀（`readPaged`）或帳本正在被複製（`frozen`）時先不壓縮。錯誤寫診斷紀錄「分錄清除」（`ErrorSteps.journalLetGo`）；讀到損毀頁照 [D102](../decisions.md#d102) 由紀錄重建帳本。資料表本身留著（每次打開都會照 D49 建好空表）。
+- **重開**：建置時加 `--dart-define=KEEP_JOURNAL=true`。清掉後沒有標記，App 照 [D49](../decisions.md#d49) 在 worker 整本重放一次（`journal_let_go_test`）。
+- **備份與降版**：備份本來就不含分錄，還原不受影響。降回 0.22.0 以前的版本：舊版打開時同樣建好空表、看到沒有標記就整本重放，不會讀錯。
+- **仍在的開發成本**：分錄程式、測試、效能關卡與「改紀錄要同一個 PR 改分錄規則」都還在（量的是開關打開的路）；要不要拆，2027-03-31 決定。

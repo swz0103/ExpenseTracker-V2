@@ -16,4 +16,10 @@ export 'src/storage_problem.dart';
 export 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 export 'src/journal_store.dart'
-    show JournalFill, KeptRow, PostedApart, SqlPostingStore;
+    show
+        JournalFill,
+        JournalLetGo,
+        KeptRow,
+        PostedApart,
+        SqlPostingStore,
+        journalDroppedKey;

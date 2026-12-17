@@ -4,6 +4,8 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:expense_tracker/main.dart' as app;
 import 'package:expense_tracker/src/app/app.dart';
+import 'package:expense_tracker/src/app/lifecycle_services.dart'
+    show keepsJournalInApp;
 import 'package:expense_tracker/src/app/production_startup.dart';
 import 'package:expense_tracker/src/features/lock/ui/lock_screen.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
@@ -285,8 +287,8 @@ Future<void> startFromMain(
     report['startup_skipped'] = 'a book is already in ${folder.path}';
     return;
   }
-  // The book as an earlier start left it: entries kept, journal posted.
-  // Written without the journal, whose comparison would hold them against
+  // The book as an earlier start left it: entries kept (and the journal
+  // posted, in a build that keeps one). Written without the journal, whose comparison would hold them against
   // the book loaded before they were written and log figures that differ
   // (分錄比對); the opening after posts and compares them.
   final (open, _) = await vault.create(_startPassword);
@@ -310,9 +312,12 @@ Future<void> startFromMain(
       ],
     ),
   );
-  final kept = SqlLedgerDataSource(open.store, keepsJournal: true);
+  // Opened as the app opens it: since D174 no journal is kept, so an
+  // earlier start left none (a journal kept only in a build that asks).
+  final kept = SqlLedgerDataSource(open.store, keepsJournal: keepsJournalInApp);
   await kept.load();
-  await kept.journal.settled;
+  if (kept.keepsJournal) await kept.journal.settled;
+  await kept.journalLetGo;
   open.close();
 
   // main() sets these for the app; put back for the bench.
