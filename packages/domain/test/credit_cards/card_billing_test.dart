@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:core/foundation_values.dart';
 import 'package:domain/credit_cards.dart';
 import 'package:test/test.dart';
@@ -306,6 +308,104 @@ void main() {
         ),
         fails(CreditCardError.invalidInput),
       );
+    });
+  });
+
+  group('closing and due days late in the month', () {
+    int gap(BusinessDate a, BusinessDate b) =>
+        b.asUtcMidnight.difference(a.asUtcMidnight).inDays;
+
+    BusinessDate clamp(int year, int month, int day) =>
+        BusinessDate(year, month, min(day, daysInMonth(year, month)));
+
+    test('a card due a few days after a close of the 28th to the 30th is '
+        'due as many days after it in every short month, leap years too', () {
+      // The days as set, in a month long enough: due 1 to 3 days after.
+      for (final (closing, due) in [
+        (28, 29),
+        (28, 31),
+        (29, 30),
+        (29, 31),
+        (30, 31),
+      ]) {
+        final schedule = CardSchedule(closingDay: closing, dueDay: due);
+        for (final year in [2027, 2028]) {
+          for (var month = 1; month <= 12; month++) {
+            final close = clamp(year, month, closing);
+            final (closesOn, dueOn) = schedule.datesOf(close);
+            final days = gap(closesOn, dueOn);
+            final why = '$closing/$due in $year-$month';
+            expect(days, inInclusiveRange(1, due - closing), reason: why);
+            // Due in the month of the close when the month has the day.
+            if (daysInMonth(year, month) > closing) {
+              expect(dueOn, clamp(year, month, due), reason: why);
+            }
+          }
+        }
+      }
+      final card = CardSchedule(closingDay: 30, dueDay: 31);
+      expect(
+        card.datesOf(BusinessDate(2027, 2, 28)).$2,
+        BusinessDate(2027, 3, 1),
+      );
+      expect(
+        card.datesOf(BusinessDate(2028, 2, 29)).$2,
+        BusinessDate(2028, 3, 1),
+      );
+      expect(
+        card.datesOf(BusinessDate(2027, 4, 30)).$2,
+        BusinessDate(2027, 5, 1),
+      );
+      expect(
+        card.datesOf(BusinessDate(2027, 1, 30)).$2,
+        BusinessDate(2027, 1, 31),
+      );
+      final leap = CardSchedule(closingDay: 28, dueDay: 29);
+      expect(
+        leap.datesOf(BusinessDate(2028, 2, 28)).$2,
+        BusinessDate(2028, 2, 29),
+      );
+      expect(
+        leap.datesOf(BusinessDate(2027, 2, 28)).$2,
+        BusinessDate(2027, 3, 1),
+      );
+      // The statement a February purchase is on is due the day after.
+      final feb = card.cycleFor(BusinessDate(2027, 2, 10));
+      expect(
+        (feb.closesOn, feb.dueOn),
+        (BusinessDate(2027, 2, 28), BusinessDate(2027, 3, 1)),
+      );
+    });
+
+    test('every pair of days keeps the dates it had, but where a short '
+        'month put the due day on the close', () {
+      // The rule before: the due day in the month of the close, once it
+      // falls after it, else the next month's.
+      BusinessDate before(BusinessDate close, int due) {
+        final same = clamp(close.year, close.month, due);
+        if (same.compareTo(close) > 0) return same;
+        final (y, m) = shiftMonth(close.year, close.month, 1);
+        return clamp(y, m, due);
+      }
+
+      for (var closing = 1; closing <= 31; closing++) {
+        for (var due = 1; due <= 31; due++) {
+          final schedule = CardSchedule(closingDay: closing, dueDay: due);
+          for (final year in [2027, 2028]) {
+            for (var month = 1; month <= 12; month++) {
+              final close = clamp(year, month, closing);
+              final collides =
+                  due > closing && clamp(year, month, due) == close;
+              if (collides) continue;
+              expect(
+                schedule.datesOf(close).$2,
+                before(close, due),
+                reason: '$closing/$due in $year-$month',
+              );
+            }
+          }
+        }
+      }
     });
   });
 }

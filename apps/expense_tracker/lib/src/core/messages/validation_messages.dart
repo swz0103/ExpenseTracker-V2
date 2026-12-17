@@ -17,6 +17,11 @@ const loanRateTooSmall = '利率最小是 0.01%';
 /// under its kinds, and when a change is refused.
 const kindChangeInUseWords = '已有紀錄的帳戶不能改類型';
 
+/// Under the days of the month a card closes or is paid on: a day a
+/// month does not have is its last day, and the due day keeps its
+/// distance from the close.
+const lateMonthDayHint = '選 29–31 日時，沒有這一天的月份以當月最後一天計';
+
 /// What is asked before an account nothing names starts over as the
 /// kind called [label] (D125): the title, the yes and the words under it.
 (String, String, String) kindChangeQuestion(String label) =>
