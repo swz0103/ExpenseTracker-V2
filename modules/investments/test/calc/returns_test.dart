@@ -415,6 +415,41 @@ void main() {
     final returns = Returns(book, today: book.today);
     expect(returns.rate(code: '2330'), isNull);
     expect(returns.rate(), isNull);
+    expect(returns.leavesOutStarting, isTrue);
+  });
+
+  test("everything's rate leaves a stock held from before the book began "
+      'out, and is that of the rest', () {
+    final book = FakeInvestments(
+      day: DateTime.utc(2026, 10, 9),
+      holdings: const [
+        Holding('2330', '台積電', shares: 1, price: 1, cost: 1, change: 0),
+        Holding('0056', '高股息', shares: 1000, price: 33, cost: 30000, change: 0),
+      ],
+      entries: [
+        trade('s', EntryType.sell, DateTime.utc(2026, 2), 200, shares: 1),
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 10, 9),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+      ],
+      started: {'2330'},
+    );
+    final returns = Returns(book, today: book.today);
+    expect(returns.rate(code: '2330'), isNull);
+    // 30,000 a year ago, 33,000 now: 10% a year.
+    expect(returns.rate(code: '0056'), closeTo(0.1, 1e-3));
+    expect(returns.rate(), closeTo(returns.rate(code: '0056')!, 1e-9));
+    expect(returns.leavesOutStarting, isTrue);
+    final plain = FakeInvestments(
+      holdings: book.holdings,
+      entries: [book.entries.last],
+    );
+    expect(Returns(plain, today: book.today).leavesOutStarting, isFalse);
   });
 
   test("R101-6: everything's rate is each stock's trades that count, a "

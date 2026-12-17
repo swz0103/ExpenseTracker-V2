@@ -63,6 +63,7 @@ void main() {
         children: [
           HoldingPriceChart(
             today: today,
+            record: keepFault,
             price: 610,
             prices: FakePrices(closes),
             code: '2330',
@@ -102,7 +103,7 @@ void main() {
     expect(laidOut.length, lessThanOrEqualTo(5 * (paints + 2)));
     expect(laidOut.where((p) => !p.debugDisposed), isEmpty);
     // The reading follows the finger: no longer the span's own words.
-    expect(find.text('從第一次買到現在'), findsNothing);
+    expect(find.text('股價漲跌 · 從第一次買到現在'), findsNothing);
     // A span picked anew reads each buy a bounded number of times.
     buys.reads = 0;
     await tester.tap(find.text('1年'));

@@ -1,6 +1,7 @@
 import 'package:ledger_investments/ledger_investments.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart' as instruments;
 
+import '../core/diagnostics/error_log.dart';
 import '../core/ledger/ledger.dart';
 import '../core/ledger/ledger.dart' as order show newestFirst;
 import '../core/platform/sync_job.dart';
@@ -149,6 +150,10 @@ final class LedgerInvestments implements InvestmentsBook {
     final PriceHistory history => history,
     _ => null,
   };
+
+  @override
+  void record(String what, Object error, [StackTrace? stack]) =>
+      ErrorLog.instance.record(what, error, stack);
 }
 
 /// The app's market feed as the pages hear it.

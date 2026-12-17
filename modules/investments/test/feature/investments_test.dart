@@ -134,6 +134,21 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('股息: a page left open past a month\'s end moves on with it', (
+    tester,
+  ) async {
+    final book = held()..today = DateTime.utc(2026, 10, 31);
+    await open(tester, book);
+    await tester.tap(find.text('股息').first);
+    await tester.pumpAndSettle();
+    expect(find.text('10 月領到'), findsOneWidget);
+    book.today = DateTime.utc(2026, 11, 1);
+    book.changes.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('11 月領到'), findsOneWidget);
+    expect(find.text('10 月領到'), findsNothing);
+  });
+
   testWidgets('at twice the text size the figures stand in a column', (
     tester,
   ) async {

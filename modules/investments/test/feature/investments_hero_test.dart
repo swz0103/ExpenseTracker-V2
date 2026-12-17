@@ -1,5 +1,6 @@
 import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_entries/model.dart' show EntryType;
 import 'package:ledger_investments/src/feature/investments_hero.dart';
 
 import '../support/fake_investments.dart';
@@ -18,6 +19,32 @@ void main() {
     expect(find.text('60,000'), findsOneWidget);
     expect(find.text('+10,000'), findsOneWidget);
     expect(find.text('資料不足'), findsOneWidget);
+  });
+
+  testWidgets('a stock held from before the book began leaves 年化 to the '
+      'rest, and says so', (tester) async {
+    final book = FakeInvestments(
+      day: DateTime.utc(2026, 10, 9),
+      holdings: const [
+        Holding('2330', '台積電', shares: 1, price: 1, cost: 1, change: 0),
+        Holding('0056', '高股息', shares: 1000, price: 33, cost: 30000, change: 0),
+      ],
+      entries: [
+        trade('s', EntryType.sell, DateTime.utc(2026, 2), 200, shares: 1),
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 10, 9),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+      ],
+      started: {'2330'},
+    );
+    await onScreen(tester, InvestHero(book: pageBook(book)));
+    expect(find.text('資料不足'), findsNothing);
+    expect(find.text('不含期初持股'), findsOneWidget);
   });
 
   testWidgets('a holding row opens its holding', (tester) async {

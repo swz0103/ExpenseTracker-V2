@@ -40,8 +40,13 @@ class HoldingPriceChart extends StatefulWidget {
     required this.code,
     required this.average,
     required this.buys,
+    required this.record,
     this.hidden = false,
   });
+
+  /// Keeps a fault reading the closes in the app's error log
+  /// ([InvestmentsBook.record]).
+  final void Function(String what, Object error, [StackTrace? stack]) record;
 
   /// Whether amounts are dotted (隱藏金額): the book's own direction is
   /// hidden with them. No average cost to set the close against (review
@@ -98,6 +103,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
   List<Entry>? get _buy => _finger.value.buy;
   var _loading = false;
 
+  /// Whether the last reading of the closes failed.
+  var _failed = false;
+
   /// The first buy's day, read once for each list of buys (R155-2).
   late var _first = _firstOf(widget.buys);
 
@@ -142,6 +150,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
     // A new span clears what the finger read.
     setState(() {
       _loading = true;
+      _failed = false;
       _finger.value = (day: null, buy: null);
     });
     final from = _from;
@@ -181,7 +190,23 @@ class _PriceChartState extends State<HoldingPriceChart> {
       });
     }
 
-    show(await feed.history(widget.code, from, onPartial: show), done: true);
+    final PriceLine all;
+    try {
+      all = await feed.history(widget.code, from, onPartial: show);
+    } catch (error, stack) {
+      // Kept in the app's error log (ErrorLog.record): what was drawn
+      // stays, and the chart says it could not read the rest rather than
+      // reading on and on.
+      widget.record(ChartWords.readingStep, error, stack);
+      if (mounted && asked == _asked) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+      return;
+    }
+    show(all, done: true);
   }
 
   /// Which [_load] is the latest.
@@ -247,7 +272,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
       }
 
       return Semantics(
-        label: ChartWords.title,
+        label: _spoken(closes),
         child: GestureDetector(
           onTapDown: (d) => touch(d.localPosition),
           onHorizontalDragUpdate: (d) => touch(d.localPosition),
@@ -280,6 +305,24 @@ class _PriceChartState extends State<HoldingPriceChart> {
       );
     },
   );
+
+  /// What a screen reader says of the line over [closes]: the span, its
+  /// first and last day, the last close and how far it moved, its size
+  /// alone while amounts are hidden, as [_change] shows it.
+  String _spoken(List<(DateTime, double)> closes) {
+    final (start, first) = closes.first;
+    final (end, last) = closes.last;
+    final ratio = first > 0 ? (last - first) / first : 0.0;
+    return ChartWords.spoken(
+      _span.label,
+      formatYMd(start),
+      formatYMd(end),
+      _price(last),
+      widget.hidden
+          ? tenthsPercent(ratioTenths(ratio).abs())
+          : ratioPercent(ratio),
+    );
+  }
 
   /// How far the price moved from [from] to [to], in per cent, red up and
   /// green down, after [prefix]; marked rough when [rough]. Its size
@@ -429,6 +472,8 @@ class _PriceChartState extends State<HoldingPriceChart> {
                   child: Text(
                     _loading
                         ? ChartWords.reading
+                        : _failed
+                        ? ChartWords.unreadable
                         : widget.prices != null
                         ? ChartWords.noCloses
                         : ChartWords.offline,
@@ -573,7 +618,8 @@ class _LinePainter extends CustomPainter {
     final width = size.width - gutter;
     double x(int i) => axis.x(closes[i].$1);
     final y = scale.y;
-    _paintLevels(canvas, width);
+    final (:averageAt, :priceAt) = _tagSpots(size.height);
+    _paintLevels(canvas, width, [?averageAt, ?priceAt]);
     final path = Path()..moveTo(0, y(closes.first.$2));
     for (var i = 1; i < closes.length; i++) {
       path.lineTo(x(i), y(closes[i].$2));
@@ -591,7 +637,7 @@ class _LinePainter extends CustomPainter {
         ..strokeWidth = 2.2
         ..strokeJoin = StrokeJoin.round,
     );
-    if (average > 0) {
+    if (averageAt != null) {
       final ay = y(average);
       final paint = Paint()
         ..color = dash
@@ -599,9 +645,9 @@ class _LinePainter extends CustomPainter {
       for (var dx = 0.0; dx < width; dx += 10) {
         canvas.drawLine(Offset(dx, ay), Offset(min(dx + 5, width), ay), paint);
       }
-      _paintTag(canvas, width, average, dash);
+      _paintTag(canvas, width, average, averageAt, dash);
     }
-    if (price > 0) _paintTag(canvas, width, price, line);
+    if (priceAt != null) _paintTag(canvas, width, price, priceAt, line);
     for (final (i, (day, close)) in closes.indexed) {
       if (!buys.contains(day)) continue;
       final at = Offset(x(i), y(close));
@@ -637,11 +683,35 @@ class _LinePainter extends CustomPainter {
     }
   }
 
+  /// The height of a price's tag in the gutter.
+  static const _tagHeight = 20.0;
+
+  /// Where the average's and the price's tags sit, each on its own line
+  /// but apart when the two prices are close, the higher above, so
+  /// neither covers the other; within the chart's [height]. Null for one
+  /// not drawn.
+  ({double? averageAt, double? priceAt}) _tagSpots(double height) {
+    final at = average > 0 ? scale.y(average) : null;
+    final now = price > 0 ? scale.y(price) : null;
+    if (at == null || now == null || (at - now).abs() >= _tagHeight) {
+      return (averageAt: at, priceAt: now);
+    }
+    const half = _tagHeight / 2;
+    final middle = ((at + now) / 2).clamp(
+      _tagHeight,
+      max(_tagHeight, height - _tagHeight),
+    );
+    final priceAbove = now <= at;
+    return (
+      averageAt: priceAbove ? middle + half : middle - half,
+      priceAt: priceAbove ? middle - half : middle + half,
+    );
+  }
+
   /// Three faint levels across the chart's [width], with their prices on
-  /// the right.
-  void _paintLevels(Canvas canvas, double width) {
+  /// the right, but where a price's tag is ([tagged]).
+  void _paintLevels(Canvas canvas, double width, List<double> tagged) {
     final y = scale.y;
-    final tagged = [if (average > 0) y(average), if (price > 0) y(price)];
     for (var k = 0; k < 3; k++) {
       final v = scale.low + (scale.high - scale.low) * (0.15 + k * 0.35);
       final at = y(v);
@@ -665,8 +735,15 @@ class _LinePainter extends CustomPainter {
     }
   }
 
-  /// The price [v] on a tag of [color] in the gutter right of [width].
-  void _paintTag(Canvas canvas, double width, double v, Color color) {
+  /// The price [v] on a tag of [color] in the gutter right of [width],
+  /// centred [at] down the chart.
+  void _paintTag(
+    Canvas canvas,
+    double width,
+    double v,
+    double at,
+    Color color,
+  ) {
     final text = layoutText(
       _label(v),
       TextStyle(
@@ -675,9 +752,8 @@ class _LinePainter extends CustomPainter {
         color: wordsOn(color),
       ),
     );
-    final at = scale.y(v);
     final box = RRect.fromRectAndRadius(
-      Rect.fromLTWH(width + 2, at - 10, gutter - 2, 20),
+      Rect.fromLTWH(width + 2, at - _tagHeight / 2, gutter - 2, _tagHeight),
       const Radius.circular(Radii.small),
     );
     canvas.drawRRect(box, Paint()..color = color);

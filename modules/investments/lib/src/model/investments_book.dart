@@ -64,6 +64,10 @@ abstract interface class InvestmentsBook implements TradeReads {
 
   /// Each stock's past daily closes, when [quotes] keeps them.
   PriceHistory? get prices;
+
+  /// Keeps a fault a page caught and went on from in the app's error log,
+  /// under [what] it was doing.
+  void record(String what, Object error, [StackTrace? stack]);
 }
 
 /// The closes the app fetches: whether it is at work, and why the last
