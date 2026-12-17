@@ -237,11 +237,16 @@ class _PersonSquare extends StatelessWidget {
     final color = nameColor(person.name);
     final ink = deepOf(color);
     // In the person's own currency (review 41): US\$125 is not 12,500.
-    final amount = Shown(book.amountsHidden)
-        .moneyIn(debts.owedFrom(person.id), person.currency);
-    final age = owed.isEmpty
-        ? LoansWords.nothingOwed
-        : oldestAge(book.today, owed.last.$1) ?? LoansWords.stillOwed;
+    final left = debts.owedFrom(person.id);
+    final amount = Shown(book.amountsHidden).moneyIn(left, person.currency);
+    // Owing with no sum of its own to date (a balance they started with)
+    // still owes: not 沒有欠款 beside 欠你 1,200.
+    final age = switch (owed) {
+      [] when left > 0 => LoansWords.stillOwed,
+      [] => LoansWords.nothingOwed,
+      [..., final last] =>
+        oldestAge(book.today, last.$1) ?? LoansWords.stillOwed,
+    };
     return ColorCard(
       color: color,
       radius: Radii.largeIncreased,

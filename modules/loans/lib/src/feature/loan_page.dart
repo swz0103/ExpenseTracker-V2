@@ -201,7 +201,9 @@ class LoanPage extends StatelessWidget {
               loan.id,
               principal: period.principal,
               interest: period.interest,
-              period: loan.months == null ? null : progress.nextPeriod,
+              // No 第 1 期 for a loan partly paid back whose periods paid
+              // are not known: the person says it, or adds the count.
+              period: loan.months == null ? null : progress.knownNextPeriod,
             ),
             null => _book.transferDrafts.payInto(loan.id),
           },
@@ -227,8 +229,10 @@ class LoanPage extends StatelessWidget {
           ? LoansWords.from(_book.account(e.account).name)
           : null,
       // Exception to amounts with their currency: a loan is kept in NT$
-      // (an account editor offers no other currency for a debt).
-      trailing: RowFigure(_shown.money(e.amount)),
+      // (an account editor offers no other currency for a debt). A
+      // payment from an account in another currency is what the loan
+      // received, not what left that account.
+      trailing: RowFigure(_shown.money(e.to == loan.id ? e.arrived : e.amount)),
     );
   }
 }

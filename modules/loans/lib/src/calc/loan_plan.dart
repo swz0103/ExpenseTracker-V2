@@ -1,4 +1,4 @@
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
 import 'package:core/money/rounded_divide.dart';
 import 'package:core/time/month_arithmetic.dart' show daysInMonth, monthIndex;
@@ -63,6 +63,10 @@ const longestKeptTerm = 600;
 ///   so its payment differs by what rounding gathered.
 /// * [LoanRepay.principal]: each month pays down `amount ~/ months`; what
 ///   the division leaves over goes with the last month.
+///
+/// The payment or principal a month is at least NT\$1: a few NT\$ over
+/// many months ends early, the schedule with the month that pays it off,
+/// rather than asking nothing month after month.
 /// * [LoanRepay.interest]: each month pays interest only and the last one
 ///   the loan as well. The rate never changes what is owed, so the months
 ///   are the steps of the exact interest so far, rounded: they add up to
@@ -95,7 +99,7 @@ List<LoanPeriod>? loanSchedule({
   final level = repay == LoanRepay.even
       ? keep ?? _levelPayment(amount, yearly, months)
       : 0;
-  final share = keep ?? amount ~/ months;
+  final share = keep ?? _evenShare(amount, months);
   final periods = <LoanPeriod>[];
   var owed = amount;
   for (var k = 1; k <= months; k++) {
@@ -119,7 +123,8 @@ List<LoanPeriod>? loanSchedule({
       principal: principal,
       balance: owed,
     ));
-    if (keep != null && owed == 0) break;
+    // Paid off: no month after asks nothing.
+    if (owed == 0) break;
   }
   return periods;
 }
@@ -145,7 +150,7 @@ LoanPeriod? loanFirstPeriod({
   ).toInt();
   final wanted = switch (repay) {
     LoanRepay.interest => 0,
-    LoanRepay.principal => keep ?? amount ~/ months,
+    LoanRepay.principal => keep ?? _evenShare(amount, months),
     LoanRepay.even =>
       (keep ?? _levelPayment(amount, yearly, months)) - interest,
   };
@@ -185,25 +190,39 @@ LoanPlan? loanPlan({
   );
 }
 
+/// The principal a month of [amount] paid back evenly over [months]
+/// (本金平均): what the division gives, at least NT$1, so a few NT$ over
+/// many months is paid off early rather than asking nothing month after
+/// month.
+int _evenShare(int amount, int months) => max(1, amount ~/ months);
+
 /// The level payment of an equal-payment loan, rounded once:
 /// `P r / (1 - (1 + r)^-n)` with `r = yearly / 120000`, which in whole
 /// numbers is `P yearly q^n / (120000 (q^n - 120000^n))` for
-/// `q = 120000 + yearly`. At no interest it is the even share.
+/// `q = 120000 + yearly`. At no interest it is the even share. At least
+/// NT\$1, so a few NT\$ over many months is paid off early rather than
+/// asking nothing month after month.
 int _levelPayment(int amount, BigInt yearly, int months) {
   final principal = BigInt.from(amount);
   if (yearly == BigInt.zero) {
-    return roundedQuotient(
-      principal,
-      BigInt.from(months),
-      loanInterestRounding,
-    ).toInt();
+    return max(
+      1,
+      roundedQuotient(
+        principal,
+        BigInt.from(months),
+        loanInterestRounding,
+      ).toInt(),
+    );
   }
   final grown = (monthlyRateDivisor + yearly).pow(months);
-  return roundedQuotient(
-    principal * yearly * grown,
-    monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months)),
-    loanInterestRounding,
-  ).toInt();
+  return max(
+    1,
+    roundedQuotient(
+      principal * yearly * grown,
+      monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months)),
+      loanInterestRounding,
+    ).toInt(),
+  );
 }
 
 /// How many of a loan's monthly payment days, counted from its first
