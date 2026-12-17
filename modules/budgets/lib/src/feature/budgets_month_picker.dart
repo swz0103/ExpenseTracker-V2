@@ -24,8 +24,8 @@ import 'package:design/words/words.dart';
 
 import 'budgets_page.dart';
 
-/// A year of months, each saying how much of its budget was used: red
-/// when over, gold from nine in ten.
+/// A year of months, each saying how much of its whole budget was used:
+/// red when over, gold from the budget's own warning share (提醒比例).
 class BudgetMonthPicker extends StatefulWidget {
   const BudgetMonthPicker({
     super.key,
