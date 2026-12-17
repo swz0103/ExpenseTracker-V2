@@ -44,7 +44,16 @@ flowchart LR
 
 ## 分錄跟著紀錄
 
-紀錄仍是唯一真相，寫入仍走上面那條路。分錄是由紀錄算出、可整批重建的索引，存在同一個加密檔的衍生資料表（`posting`、`month_sum`…），不進備份。畫面還沒有讀分錄；為什麼留著、何時切換、做不到時怎麼收，見 [ADR-0014](../adr/0014-journal-beside-records.md)。
+紀錄仍是唯一真相，寫入仍走上面那條路。分錄是由紀錄算出、可整批重建的索引，存在同一個加密檔的衍生資料表（`posting`、`month_sum`…），不進備份。沒有畫面讀分錄。
+
+**正式版不記分錄**（2026-12-17，[D174](../decisions.md#d174)，[ADR-0014](../adr/0014-journal-beside-records.md) 收起）：`app/lifecycle_services.dart` 的 `keepsJournalInApp`（預設 false）傳給 `SqlLedgerDataSource.keepsJournal`。關著時下面這一節都不跑：存檔不記分錄也不記 `journal_owed`、不比對、開帳不重放不補記、不整本比對，`JournalKeeper` 不建立。
+
+- **舊帳本的分錄**：開帳回傳後才做，不在開帳的路上（`_letJournalGo`）。先在畫面 isolate 看一眼七個分錄表與 `journal.*` meta 有沒有東西（`EncryptedDatabase.holdsJournal`，每表一列）；有就在 worker 上清掉（`letGoJournalApart` → `letGoJournal`）：一個交易刪掉各表內容、標記與比對紀錄並記下 `journal.dropped`，再 `VACUUM` 與 `wal_checkpoint(TRUNCATE)` 把空間還給手機，成功才拿掉記號。
+- 失敗不擋開帳也不動紀錄：交易整個退回；`VACUUM` 失敗（手機空間不足）不改資料、記號留著，下次開帳再試；有備份正在逐頁讀、或帳本正被複製時先不壓縮。錯誤寫診斷紀錄「分錄清除」；讀到損毀頁照 [D102](../decisions.md#d102) 由紀錄重建帳本。重複執行找不到事做（冪等）。清理進行中存檔會等它做完（同一條連線一次一個 worker），只發生在升級後第一次開帳。
+- 資料表本身留著：每次打開都會照 [D49](../decisions.md#d49) 建好空表，舊版 App 也一樣。
+- **重開**：`--dart-define=KEEP_JOURNAL=true`。清掉後沒有標記，開帳照 D49 在 worker 整本重放一次；降回舊版 App 也是同一條路。測試照舊用 `keepsJournal: true` 跑下面整節（`journal_let_go_test`）。
+
+以下是開關打開時（測試、或 `KEEP_JOURNAL=true` 的建置）的行為；為什麼留著程式、何時決定拆，見 [ADR-0014](../adr/0014-journal-beside-records.md)。
 
 **開帳時**：
 
