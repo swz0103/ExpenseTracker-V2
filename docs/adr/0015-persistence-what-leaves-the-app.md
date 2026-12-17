@@ -23,7 +23,7 @@ ADR-0012 決定 `Ledger`（`ChangeNotifier`、所有畫面的狀態）留在 App
 | `sql_ledger_data_source.dart` | `Ledger`、`LedgerDataSource`、`ErrorLog`、`PerformanceMonitor`、`ModuleRegistry` | 無 | 組出 `Ledger` 的地方 | **留**；本輪拆檔（見下） |
 | 帳本格式：`record_version`、`codec/*`、`book_migrations`、`book_apart`、`old_shapes_step`、`book_opening`、`market_rows`、`quarantine`、`upgrade_backup`、`write_batch`、`unit_of_work`，與本輪拆出的 `batch_rows`、`category_names`、`restore_check`、`opening_apart` | App 自己的模型 `Trashed`、`BrokerSettings`、`AutoFix`；`ErrorLog.instance`／`ErrorSteps`；`AppFault`；`book_opening` 另用 `trash_clock`、`holding_repository`；`old_shapes_step` 另用 `journal/` 與 `market_data_repository` | 無 | 知道紀錄 JSON 的形狀與升級：不是儲存細節 | **留**，將來整組搬到新套件（第二步） |
 | 「最近刪除」的計時：`trash_clock_kept.dart` | `TrashClock`、`WriteBatch`、`TrashExpiry`、`ErrorLog` | `visibleForTesting` | 保留期限的規則（COR-03）與它存在 meta 的方式 | **留**，和帳本格式同一步搬 |
-| 分錄守護：`journal_keeper`、`journal_rebuild`、`journal_faults`、`journal_compared`、`records_before`、`write_scope` | `Ledger`、`journal/`、`AppFault`、`ErrorLog`；`journal_compared` 只用 kernel | 無 | 分錄跟著紀錄 | **留**，等 ADR-0014 的結論（第三步） |
+| 分錄守護：`journal_keeper`、`journal_rebuild`、`journal_faults`、`journal_compared`、`records_before`、`write_scope` | `Ledger`、`journal/`、`AppFault`、`ErrorLog`；`journal_compared` 只用 kernel | 無 | 分錄跟著紀錄 | **留**，不搬：ADR-0014 已收起（[D174](../decisions.md#d174)，正式版關閉、程式保留），2027-03-31 決定是否整組刪除（第三步） |
 | 行情：`market_sync`、`rate_board_note` | 模型、`ErrorLog` | `mapEquals` | 抓、比對、寫進行情列 | **留**；`owners.yaml` 的 `market-refresh` 已定目標在 App 的 `features/investments/model/` |
 | `write_queue`、`ledger_data_source`、`damage_report` | `Ledger`、`ValueNotifier`、App 的錯誤處理 | `ValueNotifier` | 畫面與資料層之間的佇列與通知 | **留**（ADR-0012） |
 
@@ -53,7 +53,7 @@ ADR-0012 決定 `Ledger`（`ChangeNotifier`、所有畫面的狀態）留在 App
 | 步驟 | 何時 | 怎麼做 |
 | --- | --- | --- |
 | 二、帳本格式成套件 | 符合任一項：帳本格式要給 App 以外的程式用（例如電腦版匯入工具），或 ADR-0012 在無負載機器重量後決定搬出帳本 | 先解開三個依賴，再整組搬（見下方） |
-| 三、分錄守護 | ADR-0014 的期限結論寫回狀態行後 | 照上方決策第 3 點 |
+| 三、分錄守護 | ADR-0014 已收起（2026-12-17，D174）：這組不搬；2027-03-31 決定是否刪除（選項 C） | 照上方決策第 3 點 |
 | 不排 | — | `sql_ledger_data_source.dart`、`write_queue`、`ledger_data_source`、`damage_report` 留在 App，跟著 `Ledger`（ADR-0012） |
 
 第二步的做法：先在 App 內解開三個依賴，每項一個 PR、行為不變；三項都完成後才用 `git mv` 整組搬，測試跟著搬，改成 `dart test`。

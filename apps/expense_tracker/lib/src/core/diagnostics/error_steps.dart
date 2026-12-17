@@ -100,6 +100,10 @@ abstract final class ErrorSteps {
   /// Nothing the person sees reads it yet.
   static const journalUpdate = '分錄更新';
 
+  /// A journal of postings an earlier version kept could not be let go,
+  /// or its room given back (D174): tried again at the next opening.
+  static const journalLetGo = '分錄清除';
+
   /// The journal's sums differ from the figures the app shows: which
   /// figures, never an amount. Nothing the person sees reads it yet.
   static const journalParity = '分錄比對';

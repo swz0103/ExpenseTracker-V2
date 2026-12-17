@@ -47,6 +47,13 @@ import '../core/platform/app_files.dart';
 import 'modules.dart';
 import 'saved_choices.dart';
 
+/// Whether the app keeps the journal of postings beside the records: not
+/// since D174 (ADR-0014 option B), as no screen reads it; one an earlier
+/// version kept is let go as the book opens. The code stays, and the tests
+/// keep it (`keepsJournal: true`); `--dart-define=KEEP_JOURNAL=true` keeps
+/// it in a build, the book then posted afresh once (D49).
+const keepsJournalInApp = bool.fromEnvironment('KEEP_JOURNAL');
+
 /// What runs beside an open ledger for as long as the app is: closing
 /// prices, the calendar, notifications and the home-screen widget follow
 /// it; backups are taken and left for the background job; newer versions
@@ -115,29 +122,36 @@ final class LifecycleServices {
   final modules = ModuleRegistry(installModules);
 
   /// Where the book is kept, with the market's gateway.
-  late final dataSource =
-      SqlLedgerDataSource(
-          vault.store,
-          clock: AppClock.clock,
-          market: MarketDataGateway(
-            transport: _marketCache ?? _transport,
-            // The exchanges' snapshots are a few MiB of JSON.
-            decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
-          ),
-          // A book an earlier version kept is copied before it is brought up,
-          // and not brought up while the copy cannot be kept (D19).
-          beforeUpgrade: () =>
-              keepUpgradeBackup(backupManager.keepBeforeUpgrade),
-          keepsJournal: true,
-          modules: modules,
-        )
-        // A whole comparison of the journal is kept as made by this build:
-        // the next opening as it was compares nothing (R138-1).
-        ..journal.compared.build = currentBuild
-        ..journalFaults.damaged = startup.journalDamaged
-        // PRF-06: the phone found full holds the journal; the person is told
-        // to make room.
-        ..journalFaults.full = (() => quiet.failed(QuietStep.journalFull));
+  late final SqlLedgerDataSource dataSource = () {
+    final source =
+        SqlLedgerDataSource(
+            vault.store,
+            clock: AppClock.clock,
+            market: MarketDataGateway(
+              transport: _marketCache ?? _transport,
+              // The exchanges' snapshots are a few MiB of JSON.
+              decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
+            ),
+            // A book an earlier version kept is copied before it is brought
+            // up, and not brought up while the copy cannot be kept (D19).
+            beforeUpgrade: () =>
+                keepUpgradeBackup(backupManager.keepBeforeUpgrade),
+            keepsJournal: keepsJournalInApp,
+            modules: modules,
+          )
+          // Damage found in the journal's tables, as one is kept or let
+          // go, has the book made again from its records (D102).
+          ..journalFaults.damaged = startup.journalDamaged;
+    if (source.keepsJournal) {
+      // A whole comparison of the journal is kept as made by this build:
+      // the next opening as it was compares nothing (R138-1).
+      source.journal.compared.build = currentBuild;
+      // PRF-06: the phone found full holds the journal; the person is
+      // told to make room.
+      source.journalFaults.full = () => quiet.failed(QuietStep.journalFull);
+    }
+    return source;
+  }();
 
   Ledger? _ledger;
 
