@@ -8,7 +8,7 @@ import 'package:design/theme.dart';
 import 'package:expense_tracker/src/features/accounts/forms/loan_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/ledger_loans.dart';
 
 void main() {
   Future<void> show(

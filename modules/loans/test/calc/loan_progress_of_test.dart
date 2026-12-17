@@ -3,7 +3,7 @@
 // same facts given one by one.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model/loan_terms.dart';
-import 'package:ledger_loans/calc/loan_progress.dart';
+import 'package:ledger_loans/src/calc/loan_progress.dart';
 
 void main() {
   test('a progress made of a standing counts as one made of its facts', () {

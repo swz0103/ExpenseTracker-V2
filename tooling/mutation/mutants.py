@@ -173,7 +173,7 @@ M('trade',BD,"number.isEmpty ||","false ||")
 M('trade',CH,'const boardLotShares = 1000;','const boardLotShares = 100;')
 
 # ---------------- loans ----------------
-LP = 'modules/loans/lib/calc/loan_plan.dart'
+LP = 'modules/loans/lib/src/calc/loan_plan.dart'
 M('loans',LP,'final monthlyRateDivisor = BigInt.from(120000);','final monthlyRateDivisor = BigInt.from(100000);')
 M('loans',LP,'LoanRounding.halfUp => roundedDivide(numerator, denominator),','LoanRounding.halfUp => numerator ~/ denominator,')
 M('loans',LP,'LoanRounding.down => numerator ~/ denominator,','LoanRounding.down => (numerator + denominator - BigInt.one) ~/ denominator,')
@@ -198,7 +198,7 @@ M('loans',LP,'if (yearly == BigInt.zero) {','if (yearly <= BigInt.zero) {')
 M('loans',LP,'LoanRepay.principal => share,','LoanRepay.principal => share + 1,')
 M('loans',LP,'BigInt.from(owed) * yearly * BigInt.from(forMonths),','BigInt.from(owed) * yearly,')
 M('loans',LP,'owed -= principal;','owed -= interest;') if False else None
-RA = 'modules/loans/lib/model/rate.dart'
+RA = 'modules/loans/lib/src/model/rate.dart'
 M('loans',RA,'(next >= 5 ? 1 : 0)','(next > 5 ? 1 : 0)')
 M('loans',RA,'hundredths <= maxLoanRate =>','hundredths < maxLoanRate =>')
 M('loans',RA,'whole * 100 + kept','whole * 10 + kept')
