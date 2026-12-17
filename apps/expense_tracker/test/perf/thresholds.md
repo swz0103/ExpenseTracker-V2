@@ -323,7 +323,7 @@ openings):
 | | worker's own time | outside share | gate |
 |---|---|---|---|
 | as it is (split, `SameValues`) | 1,269–1,933 ms (8 runs) | 0.027–0.037 | passes |
-| second worker lost (`split: false` in `_openApart`) | 1,394 / 1,664 ms | 0.035 / 0.037 | fails: "half the entries on a second worker" |
+| second worker lost (`split: false` in `openBookApart`) | 1,394 / 1,664 ms | 0.035 / 0.037 | fails: "half the entries on a second worker" |
 | `SameValues` lost (`entryFromJson(j, refs)` in `decodeBook`) | 1,541 / 1,706 ms | 0.048 / 0.051 | fails: "accounts shared" (100,000 for 2) |
 
 After review 23's merge, with the host at load 0.6 for a moment (one-
