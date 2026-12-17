@@ -63,3 +63,4 @@ ADR 寫大的決定與理由；較小的決定逐條列在 [decisions.md](decisi
 | [0012](adr/0012-ledger-stays-in-the-app.md) | 帳本暫不移出成純 Dart 套件 | 有效 |
 | [0013](adr/0013-models-take-what-they-use.md) | 頁面拿帳本，模型只拿用到的部分 | 完成（2026-11-21：只量功能層） |
 | [0014](adr/0014-journal-beside-records.md) | 分錄是紀錄算出的索引；畫面改讀它的條件與期限 | 採用（2026-12-10，期限 0.25.0 或 2027-03-31，[D169](decisions.md#d169)） |
+| [0015](adr/0015-persistence-what-leaves-the-app.md) | 帳本的資料層哪些搬出 App、何時搬；`sql_ledger_data_source.dart` 拆檔 | 採用（2026-12-16，第一步已做） |

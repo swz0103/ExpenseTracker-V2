@@ -2,7 +2,7 @@
 
 - 狀態：採用（2026-11-19）
 - 部分由後來的模組化取代（2026-11-22 起）：紀錄的資料型別搬到 `packages/ledger/entries`，帳戶與分類搬到 `packages/ledger/accounts`（[D142](../decisions.md#d142)，2026-12-01），分錄核心是 `packages/kernel`，都是純 Dart 套件。`Ledger` 與它的 Repository、Service、Commands 仍在 App，本篇對它們的決定與重新評估的條件不變。
-- 相關：ADR-0003（分層規則）、ADR-0008（帳本聚合）
+- 相關：ADR-0003（分層規則）、ADR-0008（帳本聚合）、ADR-0015（資料層哪些搬出 App）
 
 ## 背景
 
