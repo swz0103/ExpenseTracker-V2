@@ -8,6 +8,8 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
+import '../../../core/messages/validation_messages.dart' show tooManyTagsWords;
+
 // Picking a merchant or tags: typed, or chosen from those used before.
 
 /// A merchant's name, typed or picked from those used before.
@@ -93,7 +95,11 @@ class _MerchantPickerState extends State<MerchantPicker> {
   }
 }
 
-/// Tags to put on an entry: those in use, and new ones.
+/// The most tags an entry holds.
+const maxEntryTags = 16;
+
+/// Tags to put on an entry: those in use, and new ones; past
+/// [maxEntryTags], it says so.
 class TagPicker extends StatefulWidget {
   const TagPicker({
     super.key,
@@ -114,6 +120,19 @@ class _TagPickerState extends State<TagPicker> {
   late final _picked = [...widget.initial];
   final _text = TextEditingController();
 
+  /// A tag was turned away for there being [maxEntryTags] already.
+  var _full = false;
+
+  /// Puts [tag] on, when there is room; says so when there is none.
+  void _pick(String tag) {
+    if (_picked.contains(tag)) return;
+    if (_picked.length < maxEntryTags) {
+      _picked.add(tag);
+    } else {
+      _full = true;
+    }
+  }
+
   @override
   void dispose() {
     _text.dispose();
@@ -124,7 +143,7 @@ class _TagPickerState extends State<TagPicker> {
     final tag = _text.text.trim().replaceAll('#', '');
     if (tag.isEmpty) return;
     setState(() {
-      if (!_picked.contains(tag) && _picked.length < 16) _picked.add(tag);
+      _pick(tag);
       _text.clear();
     });
   }
@@ -146,14 +165,20 @@ class _TagPickerState extends State<TagPicker> {
                 selected: _picked.contains(tag),
                 onSelected: (on) => setState(() {
                   if (on) {
-                    if (_picked.length < 16) _picked.add(tag);
+                    _pick(tag);
                   } else {
                     _picked.remove(tag);
+                    _full = false;
                   }
                 }),
               ),
           ],
         ),
+        if (_full)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s2),
+            child: Text(tooManyTagsWords(maxEntryTags), style: dangerText),
+          ),
         const SizedBox(height: Space.s3),
         Row(
           children: [

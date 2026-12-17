@@ -50,4 +50,16 @@ void main() {
     await show(tester, 1000, 300);
     expect(find.text('結餘率 70%'), findsOneWidget);
   });
+
+  testWidgets('a 結餘率 far below zero is said in words, the balance as it '
+      'is', (tester) async {
+    await show(tester, 52000, 1000017641);
+    expect(find.text('結餘率 低於 -999%'), findsOneWidget);
+    expect(find.textContaining('1923011'), findsNothing);
+    await show(tester, 1000, 20000);
+    expect(find.text('結餘率 -1900%'), findsNothing);
+    expect(find.text('結餘率 低於 -999%'), findsOneWidget);
+    await show(tester, 1000, 1500);
+    expect(find.text('結餘率 -50%'), findsOneWidget);
+  });
 }

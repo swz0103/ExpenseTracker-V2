@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:core/constants/category_colors.dart';
+
 import 'package:design/dialogs.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
@@ -13,6 +15,8 @@ import '../../../core/widgets/pickers.dart';
 import '../../../core/widgets/pickers_days.dart';
 import '../model/compose_form.dart';
 import '../../../core/messages/installment_messages.dart';
+import '../../../core/messages/problem_messages.dart';
+import '../../../core/messages/validation_messages.dart' show newCategoryTitle;
 import '../../../core/messages/scan_messages.dart';
 import '../../../core/platform/scan.dart';
 
@@ -30,6 +34,32 @@ import 'composer_state.dart';
 // invoice scanned and a receipt photo left over.
 
 extension ComposerPickers on ComposerState {
+  /// Makes a new category of the tab's kind and keeps it; its name, or
+  /// null when cancelled or refused, which is said in the form: a note
+  /// under the sheet would go unseen.
+  Future<String?> makeCategory() async {
+    final income = form.tab == ComposeMode.income;
+    final count = composerLedger.categories.all.length;
+    final made = await widget.categoryEditor(
+      context,
+      title: newCategoryTitle(income: income),
+      initial: Category(
+        '',
+        income ? 'income' : 'other',
+        nextCategoryColor(count),
+        income: income,
+      ),
+      colors: AppColors.categoryColors,
+      ledger: composerLedger,
+    );
+    if (made == null) return null;
+    if (!composerLedger.categoryCommands.addCategory(made)) {
+      sayNote(describeProblem(const NameTaken()));
+      return null;
+    }
+    return made.name.trim();
+  }
+
   Future<int?> askAmount(String title, int initial, {String unit = homeCode}) {
     return showCalculator(
       context,
@@ -197,8 +227,6 @@ extension ComposerPickers on ComposerState {
     update(() => form.receipt = name);
   }
 
-  /// Applies `change` while the form is still on screen: the field
-  /// builders in composer_fields.dart run it after a dialog closes.
   /// 掃發票: reads a paper e-invoice's left QR code (and its right one when
   /// the items go on there) and fills the form: the day, the total, its
   /// items and number in the note, tagged 發票, and a category guessed from

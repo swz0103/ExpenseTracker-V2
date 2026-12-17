@@ -25,6 +25,10 @@ import 'package:design/words/words.dart';
 
 import 'tags_page.dart';
 
+/// How many entries a tag's or a merchant's page lists, newest first:
+/// past it, the page says where the rest are.
+const tagRowLimit = 200;
+
 /// A tag's page or a merchant's: the big card with ⋯ (改名, 合併到…,
 /// 刪除), then its entries on a white board, each opening that entry.
 class TagPage extends StatelessWidget {
@@ -210,7 +214,7 @@ class TagPage extends StatelessWidget {
                 ),
               ),
               QuoteBoard([
-                for (final e in entries.take(200))
+                for (final e in entries.take(tagRowLimit))
                   QuoteRow(
                     lead: SquareIcon(
                       iconFor(ledger.category(e.category).icon),
@@ -223,6 +227,14 @@ class TagPage extends StatelessWidget {
                     onTap: () => nav.showEntry(e),
                   ),
               ]),
+              if (entries.length > tagRowLimit)
+                Padding(
+                  padding: const EdgeInsets.all(Space.s3),
+                  child: Text(
+                    onlyLatestWords(tagRowLimit, name),
+                    style: mutedSmall,
+                  ),
+                ),
             ],
           ],
         );

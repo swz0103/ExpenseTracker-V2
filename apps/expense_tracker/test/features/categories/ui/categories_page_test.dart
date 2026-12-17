@@ -1,6 +1,8 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/design_system.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/validation_messages.dart'
+    show blankCategoryNameWords;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,10 +71,14 @@ void main() {
     expect(find.text('已經有「居家生活」這個分類，可以改用合併'), findsOneWidget);
     expect(ledger.categories.all.length, before);
 
-    // No name: 儲存 does nothing.
+    // No name: 儲存 keeps the editor open and says what is missing, the
+    // name field ready to type in.
     await tester.enterText(find.byType(TextField), '   ');
     await go(tester, ['儲存']);
     expect(find.text('新增支出分類'), findsOneWidget);
+    expect(find.text(blankCategoryNameWords), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.focusNode?.hasFocus, isTrue);
 
     await go(tester, ['取消']);
     expect(find.text('新增支出分類'), findsNothing);

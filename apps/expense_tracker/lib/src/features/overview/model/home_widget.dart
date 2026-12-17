@@ -20,6 +20,7 @@ import '../../../core/platform/preference_choices.dart';
 import '../../../core/platform/replaced_files.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
+import '../../../core/messages/amount_messages.dart' show usedShare;
 import '../../../core/messages/widget_messages.dart';
 
 import 'package:core/time/utc_days.dart';
@@ -155,7 +156,7 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
     if (figures != WidgetFigures.amounts) {
       // No amount at all: the share used, and the week only as heights.
       return {
-        'figure': used == null ? '—' : '已用 $used%',
+        'figure': used == null ? '—' : usedShare(used),
         'detail': used == null
             ? noBudget
             : over
@@ -168,7 +169,7 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
         'weekTotal': '',
         'today': weekday,
         'shortLabel': '$m 月預算',
-        'shortFigure': used == null ? '—' : '已用 $used%',
+        'shortFigure': used == null ? '—' : usedShare(used),
       };
     }
     return {

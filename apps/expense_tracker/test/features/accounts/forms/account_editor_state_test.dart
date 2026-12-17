@@ -11,7 +11,7 @@ import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/validation_messages.dart'
-    show lateMonthDayHint;
+    show lateMonthDayHint, negativeOpeningWords;
 import 'package:expense_tracker/src/core/widgets/icons.dart';
 import 'package:expense_tracker/src/features/accounts/forms/account_editor.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
@@ -294,6 +294,23 @@ void main() {
     expect(ledger.trash.all.where((t) => t.entry.id == 'lunch'), isEmpty);
     expect(find.text('已刪除「備用金」'), findsOneWidget);
     expect(find.byKey(Keys.snack('復原')), findsNothing);
+  });
+
+  testWidgets('a new account below zero is asked about before it is kept', (
+    tester,
+  ) async {
+    final count = ledger.accounts.all.length;
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, '透支戶');
+    await tester.enterText(find.byType(TextField).at(1), '-5000');
+    await go(tester, ['儲存']);
+    expect(find.text(negativeOpeningWords), findsOneWidget);
+    await go(tester, [Words.cancel]);
+    expect(ledger.accounts.all, hasLength(count), reason: 'not kept');
+    await go(tester, ['儲存']);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    expect(added(count).opening, -5000);
   });
 
   testWidgets('a balance typed on an account is kept', (tester) async {

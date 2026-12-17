@@ -14,6 +14,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../../core/ledger/ledger.dart';
+import '../../../../core/messages/amount_messages.dart' show usedShare;
 import '../../../../core/widgets/entry_tile.dart';
 import '../../../../core/navigation/nav.dart';
 import '../../../../core/widgets/shown_amounts.dart';
@@ -174,7 +175,7 @@ class PlanSection extends StatelessWidget {
   Widget _tenths(int passed, bool current, int used) => _BesideOrUnder(
     children: [
       DayBar(passed: passed, days: 10, today: current, height: 10),
-      Text('$used%', style: mutedCaption),
+      Text(usedShare(used), style: mutedCaption),
     ],
   );
 

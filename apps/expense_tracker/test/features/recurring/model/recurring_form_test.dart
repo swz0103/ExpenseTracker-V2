@@ -3,6 +3,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/category_refs.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_fields.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/messages/flow_messages.dart';
 import 'package:expense_tracker/src/features/recurring/model/recurring_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -270,5 +271,25 @@ void main() {
     final saved = RecurringForm(book(), old: every).build();
     expect(recurringToJson(saved, refs), kept);
     expect(recurringToJson(saved), recurringToJson(every));
+  });
+
+  test('a book with no open account opens the form, which asks for one '
+      'rather than failing', () {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [
+        Account('old', '舊帳戶', AccountKind.bank, 0, archived: true),
+      ],
+      categories: [Category('居家', 'home', 0xFF5B8DB0)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final form = RecurringForm(ledger)..amount = 500;
+    expect(form.problem, FlowWords.needAccountBody);
+    expect(form.save(), isFalse);
+    expect(ledger.recurring.all, isEmpty);
   });
 }

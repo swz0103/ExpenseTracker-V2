@@ -79,18 +79,43 @@ AmountSense entrySense(Entry e) => switch (e.type) {
   _ => AmountSense.income,
 };
 
+/// What a trade or dividend is called when read out: 買進, 賣出, 股息 or
+/// 減資. They move money without being the month's spending or income,
+/// so they are not read as 支出 or 收入. Null for any other entry.
+String? tradeWord(Entry e) => switch (e.type) {
+  EntryType.buy => '買進',
+  EntryType.sell => '賣出',
+  EntryType.dividend when e.isReduction => '減資',
+  EntryType.dividend => Words.dividend,
+  _ => null,
+};
+
 /// What a screen reader says for [entryAmount]: 支出 200 元, 收入 52,000
-/// 元, 退款 300 元; 金額已隱藏 while [hidden].
+/// 元, 退款 300 元, and for a trade what reached or left its account,
+/// 買進 105,089 元; 金額已隱藏 while [hidden]. With [gross], a trade
+/// reads its traded value instead, for a screen that shows that.
 String entrySpoken(
   Entry e, {
   String currency = homeCode,
   bool hidden = false,
-}) => spokenAmount(
-  e.amount,
-  currency: currency,
-  sense: entrySense(e),
-  hidden: hidden,
-);
+  bool gross = false,
+}) {
+  final word = tradeWord(e);
+  if (word == null) {
+    return spokenAmount(
+      e.amount,
+      currency: currency,
+      sense: entrySense(e),
+      hidden: hidden,
+    );
+  }
+  final size = spokenAmount(
+    gross ? e.amount : e.settlement.abs(),
+    currency: currency,
+    hidden: hidden,
+  );
+  return '$word $size';
+}
 
 /// `−200`, `+52,000`, or a plain amount for transfers, in the [currency]
 /// of the entry's account. A trade or dividend shows what reached or left
@@ -123,10 +148,10 @@ class EntryFigure extends StatelessWidget {
     final currency = ledger.account(entry.account).currency;
     return RowFigure(
       ledger.orDots(entryAmount(entry, currency: currency)),
-      spoken: ledger.spoken(
-        entry.amount,
+      spoken: entrySpoken(
+        entry,
         currency: currency,
-        sense: entrySense(entry),
+        hidden: ledger.amounts.hidden,
       ),
     );
   }
@@ -229,11 +254,7 @@ class EntryTile extends StatelessWidget {
             sense: AmountSense.spending,
           )
         : back == 0
-        ? ledger.spoken(
-            entry.amount,
-            currency: currency,
-            sense: entrySense(entry),
-          )
+        ? entrySpoken(entry, currency: currency, hidden: ledger.amounts.hidden)
         : ledger.spoken(
             entry.amount - back,
             currency: currency,
