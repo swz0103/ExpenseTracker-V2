@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_recurring/calc/recurring_schedule.dart';
-import 'package:ledger_recurring/calc/recurring_totals.dart';
+import 'package:ledger_recurring/ledger_recurring.dart';
+import 'package:ledger_recurring/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Review 54 7: the recurring screens' sums, in NT$ at today's rate.

@@ -8,9 +8,7 @@ import 'package:ledger_import_export/model/import_reads.dart' show ImportFiles;
 import 'package:ledger_cards/feature.dart';
 import 'package:ledger_investments/feature.dart';
 import 'package:ledger_loans/feature.dart';
-import 'package:ledger_recurring/feature/recurring_looks.dart'
-    show RecurringLooks;
-import 'package:ledger_recurring/feature/recurring_module.dart';
+import 'package:ledger_recurring/feature.dart';
 import 'package:ledger_reports/feature/report_book.dart' show ReportsLooks;
 import 'package:ledger_reports/feature/reports_module.dart';
 

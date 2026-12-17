@@ -12,10 +12,13 @@
 
 ## 對外入口
 
-| 入口 | 內容 |
-| --- | --- |
-| `feature/recurring_module.dart` | `RecurringModule.install`、`RecurringPages` |
-| `calc/recurring_schedule.dart`、`calc/period_status.dart` | 到期日與狀態（App 的定期項目表單也讀） |
+程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔（[ADR-0016](../../docs/adr/0016-module-entry-files.md)），由 `package_dependencies_test` 守住。
+
+| 入口 | 給誰 | 匯出（`lib/src/` 下） |
+| --- | --- | --- |
+| `lib/ledger_recurring.dart` | App 的 `lib` | `calc/recurring_schedule.dart`、`model/recurring_reads.dart`、`model/words.dart` |
+| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/recurring_looks.dart`、`feature/recurring_module.dart` |
+| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `calc/period_status.dart`、`calc/recurring_totals.dart`、`calc/subscriptions.dart` |
 
 ## 不做什麼
 

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model/recurring.dart';
-import 'package:ledger_recurring/model/recurring_reads.dart';
+import 'package:ledger_recurring/src/model/recurring_reads.dart';
 
 import '../support/fake_reads.dart';
 

@@ -417,8 +417,8 @@ items:
       - packages/domain/lib/src/credit_cards/card_rules.dart
       - packages/domain/lib/src/investments/holding_rules.dart
       - modules/budgets/lib/src/calc/budget_status.dart
-      - modules/recurring/lib/calc/period_status.dart
-    target: packages/domain/lib/src/ + modules/budgets/lib/src/calc/ + modules/recurring/lib/calc/
+      - modules/recurring/lib/src/calc/period_status.dart
+    target: packages/domain/lib/src/ + modules/budgets/lib/src/calc/ + modules/recurring/lib/src/calc/
     status: owned
   # Decision D64: the month-end forecast and the pace 預算 shows are
   # BudgetService.forecast and .pace; the page only shows them.
@@ -442,8 +442,8 @@ items:
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
-      - modules/recurring/lib/calc/recurring_schedule.dart
-    target: modules/recurring/lib/calc/
+      - modules/recurring/lib/src/calc/recurring_schedule.dart
+    target: modules/recurring/lib/src/calc/
     status: scattered
     plan: "recurring_schedule.dart's due periods move into recurring_service (then packages/ledger/recurring); the editor asks it."
   - id: duplicate-detection
