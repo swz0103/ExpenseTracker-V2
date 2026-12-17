@@ -164,7 +164,9 @@ void main() {
             '(${large['search']} µs) of the demo book '
             '(${small['search']} µs)': Bound.atMost(
           large['search']! / max(small['search']!, 5000),
-          2,
+          // 2.5, not 2: CI's runners give 1.5–1.7 and gave 2.15–2.28 in
+          // one run (2026-12-17) with no change to the code.
+          2.5,
         ),
         // The first letter on a book just opened, its words keyed ahead
         // (PRF-03): as long as one after a save. Keyed at the letter,

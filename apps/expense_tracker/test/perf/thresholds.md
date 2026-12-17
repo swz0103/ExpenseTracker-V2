@@ -711,7 +711,7 @@ first letter searched for after a save (the least of three, as a ratio).
 
 | measured (Linux host, 2026-11-24) | limit |
 |---|---|
-| 隱藏金額 686 → 723 widgets (×1.05); a save 692 → 723 (×1.04); first letter after a save 88 → 82 ms (×0.93). Before: 577 → 3,572 and 610 → 3,605 widgets | ×1.5 widgets, ×2 time (set by the work package) |
+| 隱藏金額 686 → 723 widgets (×1.05); a save 692 → 723 (×1.04); first letter after a save 88 → 82 ms (×0.93). Before: 577 → 3,572 and 610 → 3,605 widgets | ×1.5 widgets, ×2.5 time (×2 set by the work package; raised 2026-12-17: CI's runners gave ×1.5–1.7, and ×2.15–2.28 in one run with no change to the code) |
 
 The first letter searched for on a book just opened (`cold`) is timed
 after the search text was keyed ahead, as the shell does after the first
@@ -857,7 +857,7 @@ after, nine runs. Making the kept tallies read-only (R107-1, views made
 once per tally, nothing copied) cost nothing measurable: 比較 at 100k
 301–389 µs with the tallies' maps handed out as they were against
 316–351 µs with views, and the year report (`year_report_gate_test`)
-2,232–3,716 µs against 2,295–3,482 µs over five alternating runs each.
+2,232–3,716 µs against 2,295–3,482 µs over five alternating runs each. The year report's gate is ×5 of a month report (×4 until 2026-12-17: CI's runners give ×3.4–3.5 and gave ×4.1 twice in one run with no change to the code; the year tallied again from its entries is about ×10).
 
 `usual()` reads the last 90 days, about 9,000 entries at 100k on this
 book, and is kept per revision and day; it is gated so it does not grow
