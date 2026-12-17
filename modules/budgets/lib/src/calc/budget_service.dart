@@ -1,5 +1,6 @@
 import 'dart:math' show max;
 
+import 'package:core/percent/percent.dart' show divideRounded;
 import 'package:core/time/utc_days.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show spendingUnder;
@@ -114,7 +115,13 @@ final class BudgetService {
     final (passed, days) = daysGone(year, month);
     final current = year == _today().year && month == _today().month;
     if (!current) {
-      return PastPace(days: days, perDay: spent ~/ days, saved: total - spent);
+      // Rounded as the forecast is; refunds above spending spent nothing
+      // a day, not less than nothing.
+      return PastPace(
+        days: days,
+        perDay: spent > 0 ? divideRounded(spent, days) : 0,
+        saved: total - spent,
+      );
     }
     final left = total - spent;
     final remaining = days - passed + 1;
@@ -309,8 +316,9 @@ sealed class BudgetPace {
   const BudgetPace();
 }
 
-/// A month gone by: what was spent a day over its [days], and what was
-/// [saved] against the budget (below nothing: over it).
+/// A month gone by: what was spent a day over its [days], rounded and
+/// never below nothing, and what was [saved] against the budget (below
+/// nothing: over it).
 final class PastPace extends BudgetPace {
   const PastPace({
     required this.days,
