@@ -70,6 +70,9 @@ Future<void> bench(
   final (open, _) = await vault.create('bench password');
   final dataSource = SqlLedgerDataSource(open.store);
   var ledger = await dataSource.load();
+  // The app keeps no journal (D174): what one left is let go after each
+  // opening, on a worker; the store is used directly only once that is done.
+  await dataSource.journalLetGo;
   final accounts = [
     for (final a in ledger.accounts.all)
       if (!a.kind.isDebt) a.id,
@@ -114,6 +117,7 @@ Future<void> bench(
   final loading = Stopwatch()..start();
   ledger = await dataSource.load();
   loading.stop();
+  await dataSource.journalLetGo;
   report[key('entries')] = count;
   report[key('write_ms')] = writing.elapsedMilliseconds;
   report[key('load_ms')] = loading.elapsedMilliseconds;
@@ -219,6 +223,7 @@ Future<void> bench(
     before + saved,
     reason: 'the entries did not reach the store',
   );
+  await dataSource.journalLetGo;
   report[key('save_shown_us')] = shown.elapsedMicroseconds;
   report[key('save_kept_us')] = kept.elapsedMicroseconds;
 

@@ -114,6 +114,24 @@ void main() {
     expect(again.journal.mark, (rules: journalRules, revision: again.revision));
   });
 
+  test('the book opened again while the journal is being let go waits for '
+      'it, and opens as it was', () async {
+    final seen = await keptWithJournal();
+    final store = reopen();
+    final source = SqlLedgerDataSource(store, clock: keptClock);
+    await source.load();
+    // Opened again as the letting go runs on its worker, as after an
+    // import or the lock screen: it waits, never finds the store busy.
+    for (var turn = 0; !store.busyApart; turn++) {
+      expect(turn, lessThan(10000), reason: 'the letting go never began');
+      await Future<void>.delayed(Duration.zero);
+    }
+    final again = await source.load();
+    expect(figures(again), seen);
+    await source.journalLetGo;
+    expect(store.holdsJournal, isFalse);
+  });
+
   test('an opening that finds the store closed before the journal is let go '
       'still opens, and the next opening lets it go', () async {
     await keptWithJournal();
