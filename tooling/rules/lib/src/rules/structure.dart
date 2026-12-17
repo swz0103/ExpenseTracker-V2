@@ -143,7 +143,8 @@ final class TestsExist extends Rule {
       }
     }
     // A ledger subject package or a module: every file of its lib/,
-    // folders and all.
+    // folders and all; of a module, not its entry files, which only
+    // export (ADR-0016).
     final ledgerPackages = {
       for (final path in paths)
         if (ledgerPackageOf(path) ?? modulePackageOf(path) case final pkg?) pkg,
@@ -155,6 +156,10 @@ final class TestsExist extends Rule {
       };
       for (final path in paths) {
         if (!path.startsWith('$pkg/lib/')) continue;
+        if (modulePackageOf(path) != null &&
+            !path.substring('$pkg/lib/'.length).contains('/')) {
+          continue;
+        }
         final base = p.posix.basenameWithoutExtension(path);
         if (!testNames.contains('${base}_test.dart')) {
           found.add(

@@ -102,9 +102,13 @@ Iterable<File> wordFiles(String root) => [
     for (final f in Directory(p.join(root, dir)).listSync())
       if (f is File && f.path.endsWith('.dart')) f,
   for (final m in Directory(p.join(root, 'modules')).listSync())
-    if (File(p.join(m.path, 'lib', 'model', 'words.dart')) case final f
-        when f.existsSync())
-      f,
+    for (final inside in [
+      ['lib', 'src'],
+      ['lib'],
+    ])
+      if (File(p.joinAll([m.path, ...inside, 'model', 'words.dart']))
+          case final f when f.existsSync())
+        f,
 ];
 
 /// Each constant of [code], a top-level one or a class's, whose value is
