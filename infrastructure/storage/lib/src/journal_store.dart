@@ -131,6 +131,99 @@ const _journalTables = [
   'account_key',
 ];
 
+/// The [meta] key noting that a journal was let go ([letGoJournal]) and
+/// the room it took is still to be given back to the phone: kept until
+/// the file is compacted, so a compaction that failed (a phone full, a
+/// backup reading meanwhile) is tried again at the next opening.
+const journalDroppedKey = 'journal.dropped';
+
+/// What [letGoJournal] did: whether it let a journal go ([cleared]), and
+/// whether it gave the room back ([compacted]).
+typedef JournalLetGo = ({bool cleared, bool compacted});
+
+/// Whether [db] keeps anything of a journal of postings: a row in any of
+/// its tables, its mark or a comparison kept, or the room of one let go
+/// still to be given back ([journalDroppedKey]). A row looked for in each
+/// table: cheap whatever the book's size.
+bool journalKept(Database db) =>
+    _journalRowsKept(db) ||
+    db
+        .select("SELECT 1 FROM meta WHERE key LIKE 'journal.%' LIMIT 1")
+        .isNotEmpty;
+
+bool _journalRowsKept(Database db) => _journalTables.any(
+  (table) => db.select('SELECT 1 FROM $table LIMIT 1').isNotEmpty,
+);
+
+/// Lets go of the journal of postings kept in [db], as the app does once
+/// it keeps none (decision D174, ADR-0014): every row of its tables, its
+/// mark and the comparison kept, in one transaction that also notes
+/// [journalDroppedKey]; the tables themselves stay, empty, as every
+/// opening makes them ([createJournalTables]). Then, when [compact] and
+/// one was let go now or before, the file is compacted (`VACUUM`) and its
+/// write-ahead log cut back, so the phone gets the room back, and the note
+/// is let go. Nothing is done twice: run again, it finds nothing.
+///
+/// A failure leaves the records as they were: the transaction is rolled
+/// back whole, and a `VACUUM` that fails (SQLITE_FULL on a full phone)
+/// changes nothing, the note kept for the next try. [beforeCompacting]
+/// runs just before the `VACUUM`: tests make it throw as a full phone
+/// would. Only with nothing else using the connection
+/// (`EncryptedDatabase.letGoJournalApart`). Should the journal be kept
+/// again, the mark it lacks has the book posted afresh (D49), as a
+/// version before D174 does when it opens the file.
+JournalLetGo letGoJournal(
+  Database db, {
+  required bool compact,
+  void Function() beforeCompacting = _nothingBefore,
+}) {
+  var cleared = false;
+  if (_journalRowsKept(db) ||
+      db
+          .select(
+            "SELECT 1 FROM meta WHERE key LIKE 'journal.%' "
+            "AND key <> '$journalDroppedKey' LIMIT 1",
+          )
+          .isNotEmpty) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      for (final table in _journalTables) {
+        db.execute('DELETE FROM $table');
+      }
+      db.execute(SqlPostingStore._forgetMark);
+      db.execute(
+        "INSERT INTO meta (key, value) VALUES ('$journalDroppedKey', 1) "
+        'ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      );
+      db.execute('COMMIT');
+    } catch (_) {
+      if (!db.autocommit) db.execute('ROLLBACK');
+      rethrow;
+    }
+    cleared = true;
+  }
+  final owed = db
+      .select("SELECT 1 FROM meta WHERE key = '$journalDroppedKey'")
+      .isNotEmpty;
+  if (!compact || !owed) return (cleared: cleared, compacted: false);
+  try {
+    beforeCompacting();
+    db.execute('VACUUM');
+  } finally {
+    // The log holds the whole file once compacted, or what a compaction
+    // that failed wrote: cut back either way, as far as it can be.
+    try {
+      db.select('PRAGMA wal_checkpoint(TRUNCATE)');
+    } on SqliteException {
+      // Cut back at the next checkpoint.
+    }
+  }
+  db.execute("DELETE FROM meta WHERE key = '$journalDroppedKey'");
+  return (cleared: cleared, compacted: true);
+}
+
+void _nothingBefore() {}
+
 Set<String> _columns(Database db, String table) => {
   for (final r in db.select('PRAGMA table_info($table)')) r['name'] as String,
 };
