@@ -8,7 +8,7 @@ import 'package:test/test.dart';
 
 /// A word is written once (review 138 R138-7): among the app's
 /// core/messages, the design system's words/ and each module's
-/// lib/model/words.dart, no two constants hold the same plain string.
+/// lib/src/model/words.dart, no two constants hold the same plain string.
 /// One that means the same is the other (`dueChannel = due`), or a shared
 /// word of the design system's `Words`; the same letters meaning another
 /// thing are listed in [_apart] with why.
@@ -102,13 +102,9 @@ Iterable<File> wordFiles(String root) => [
     for (final f in Directory(p.join(root, dir)).listSync())
       if (f is File && f.path.endsWith('.dart')) f,
   for (final m in Directory(p.join(root, 'modules')).listSync())
-    for (final inside in [
-      ['lib', 'src'],
-      ['lib'],
-    ])
-      if (File(p.joinAll([m.path, ...inside, 'model', 'words.dart']))
-          case final f when f.existsSync())
-        f,
+    if (File(p.join(m.path, 'lib', 'src', 'model', 'words.dart')) case final f
+        when f.existsSync())
+      f,
 ];
 
 /// Each constant of [code], a top-level one or a class's, whose value is

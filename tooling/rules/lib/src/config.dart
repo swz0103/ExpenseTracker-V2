@@ -65,15 +65,13 @@ String? ledgerPackageOf(String path) {
 const modulesDir = 'modules';
 
 /// Where a module's code is, under the module: its `lib/src/` (ADR-0016).
-/// While the modules move there one by one, `lib/` too.
-const moduleInside = ['lib/src/', 'lib/'];
+const moduleInside = 'lib/src/';
 
 /// Whether [path], under a module, is in its folder [folder] (`calc/`,
 /// `model/`, `feature/`) of [moduleInside].
 bool inModuleFolder(String path, String folder) {
   final pkg = modulePackageOf(path);
-  return pkg != null &&
-      moduleInside.any((inside) => path.startsWith('$pkg/$inside$folder'));
+  return pkg != null && path.startsWith('$pkg/$moduleInside$folder');
 }
 
 /// The module [path] belongs to, as `modules/<name>`, or null.
@@ -166,9 +164,7 @@ bool isModuleLib(String path) =>
 /// Whether [path] is a module's words file ([moduleWordsFile]).
 bool isModuleWords(String path) =>
     modulePackageOf(path) != null &&
-    moduleInside.any(
-      (inside) => path == '${modulePackageOf(path)}/$inside$moduleWordsFile',
-    );
+    path == '${modulePackageOf(path)}/$moduleInside$moduleWordsFile';
 
 /// The status words (rule B7): written as a string literal only by their
 /// owners; everywhere else they come from the status presentation.

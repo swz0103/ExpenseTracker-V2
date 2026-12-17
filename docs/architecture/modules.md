@@ -34,8 +34,9 @@
 
 **App 從哪裡碰模組**：
 
-- 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。
-- 模組的 `lib/` 整個都能被 import，所以 App 能用到哪些程式庫列在 `package_dependencies_test.dart` 的 `moduleSurface` 表：多 import 一個表上沒有的就失敗，表上有、App 已經不用的也要拿掉。表只會變短；要加一項，就是決定加大模組的對外面。
+- 模組外（App 的 `lib` 與測試、其他套件、工具）只 import 模組的入口檔，碰到 `src/` 就失敗（[ADR-0016](../adr/0016-module-entry-files.md)，`package_dependencies_test.dart`）。
+- App 的 `lib` 用主入口 `<套件名>.dart`（讀取介面、值、計算、用詞，不帶頁面）；只有組裝點 `lib/src/app/modules.dart` 用 `feature.dart`（單、雙引號、import 或 export 都算）；`testing.dart` 只給測試。
+- `moduleSurface` 表只列 App 的 `lib` 用到的入口，只會變短。入口檔多 `export` 一個檔，就是決定加大模組的對外面。
 
 ## 模組怎麼讀帳本
 

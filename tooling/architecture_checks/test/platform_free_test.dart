@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 
 /// The business rules run anywhere: no files, network, database or UI.
 /// The folders of their code: a package's `lib`, and of a module only
-/// its calculation and model (its `lib/feature` adds pages).
+/// its calculation and model (its `lib/src/feature` adds pages).
 const platformFree = [
   'packages/core/lib',
   'packages/domain/lib',
