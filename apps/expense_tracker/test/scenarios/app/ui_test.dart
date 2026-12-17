@@ -25,8 +25,8 @@ void main() {
   // Lay pages out with the app's own font, so widths match a phone.
   setUpAll(() async {
     for (final (family, files) in const [
-      ('Nunito', ['Nunito-Regular', 'Nunito-SemiBold', 'Nunito-Bold']),
-      ('NotoSansTC', ['NotoSansTC-Regular', 'NotoSansTC-Bold']),
+      ('Nunito', ['Nunito-Medium', 'Nunito-Bold', 'Nunito-ExtraBold']),
+      ('NotoSansTC', ['NotoSansTC-Medium', 'NotoSansTC-ExtraBold']),
     ]) {
       final loader = FontLoader(family);
       for (final file in files) {
