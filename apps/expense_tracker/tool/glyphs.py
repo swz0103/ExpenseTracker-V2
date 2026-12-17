@@ -1855,7 +1855,7 @@ def sheet(path_out, px=48):
                     (247, 242, 231))
     d = ImageDraw.Draw(out)
     try:
-        font = ImageFont.truetype("fonts/NotoSansTC-Regular.ttf", 13)
+        font = ImageFont.truetype("fonts/NotoSansTC-Medium.ttf", 13)
     except OSError:
         font = None
     colors = [(52, 70, 56), (139, 64, 59), (49, 93, 71), (82, 119, 126),
