@@ -9,8 +9,7 @@ import 'package:ledger_cards/feature.dart';
 import 'package:ledger_investments/feature.dart';
 import 'package:ledger_loans/feature.dart';
 import 'package:ledger_recurring/feature.dart';
-import 'package:ledger_reports/feature/report_book.dart' show ReportsLooks;
-import 'package:ledger_reports/feature/reports_module.dart';
+import 'package:ledger_reports/feature.dart';
 
 import '../core/ledger/journal/valuation.dart';
 import '../core/diagnostics/error_log.dart';

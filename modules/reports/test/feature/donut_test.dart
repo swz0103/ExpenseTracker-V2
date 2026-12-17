@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/feature/donut.dart';
+import 'package:ledger_reports/src/feature/donut.dart';
 
 void main() {
   testWidgets('a donut draws its parts', (tester) async {

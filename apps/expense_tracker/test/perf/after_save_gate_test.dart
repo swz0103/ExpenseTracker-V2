@@ -7,7 +7,7 @@ import 'dart:math';
 import 'package:expense_tracker/src/app/ledger_investments.dart' show returnsOf;
 import 'package:expense_tracker/src/app/ledger_reports.dart';
 import 'package:expense_tracker/src/app/review_list.dart';
-import 'package:ledger_reports/calc/comparison.dart' show sumsBetween;
+import 'package:ledger_reports/testing.dart' show sumsBetween;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
     show readHoldings;

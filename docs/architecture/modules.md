@@ -192,8 +192,8 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 ### reports
 
-- 財務報表頁與更多頁的按鈕在 `lib/feature/`；期間合計 `PeriodTally`、兩期比較與期間在 `lib/calc/`。
-- 經 `ReportReads`（`lib/model/report_reads.dart`）讀帳本；App 的實作是 `app/ledger_reports.dart` 的 `LedgerReports`：月合計 `tallyBetween`、`ReportService` 的加總、`BalanceService` 的淨資產。
+- 財務報表頁與更多頁的按鈕在 `lib/src/feature/`；期間合計 `PeriodTally`、兩期比較與期間在 `lib/src/calc/`。
+- 經 `ReportReads`（`lib/src/model/report_reads.dart`）讀帳本；App 的實作是 `app/ledger_reports.dart` 的 `LedgerReports`：月合計 `tallyBetween`、`ReportService` 的加總、`BalanceService` 的淨資產。
 - 要的話再加：`settings`、總覽區塊。
 
 ### import_export

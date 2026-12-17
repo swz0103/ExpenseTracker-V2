@@ -6,7 +6,7 @@ import 'package:design/theme.dart' show Shade;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderCustomPaint;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/feature/period_charts.dart';
+import 'package:ledger_reports/src/feature/period_charts.dart';
 
 void main() {
   testWidgets('the bars of the stretches pick one when tapped', (tester) async {
