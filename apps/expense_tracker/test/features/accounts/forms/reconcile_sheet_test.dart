@@ -116,6 +116,6 @@ void main() {
     await tester.tap(find.byKey(Keys.calc(Words.done)));
     await tester.pumpAndSettle();
     // 8 − (−500) = 508 more than the book.
-    expect(find.textContaining('帳上 -500，實際 8，差 508'), findsOneWidget);
+    expect(find.textContaining('帳上 −500，實際 8，差 508'), findsOneWidget);
   });
 }

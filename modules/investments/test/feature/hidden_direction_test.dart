@@ -219,7 +219,7 @@ void main() {
     await open(tester, book(up: true, hidden: false, day: -3000));
     final pill = tester.widget<Pill>(find.byType(Pill));
     expect(pill.color, AppColors.fall);
-    expect(pill.text, contains('-0.5%'));
+    expect(pill.text, contains('−0.5%'));
   });
 
   testWidgets('a holding gaining, shown: 賺了 on its block; hidden: 損益', (

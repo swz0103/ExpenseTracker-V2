@@ -134,7 +134,7 @@ class RecurringCalendar extends StatelessWidget {
       ink: single
           ? onColor
           : past && items.isEmpty
-          ? AppColors.faint
+          ? AppColors.hint
           : AppColors.ink,
     );
     final slot = _slot(

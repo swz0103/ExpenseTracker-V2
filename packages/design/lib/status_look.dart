@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import 'components/colours.dart';
 import 'glyphs.dart';
 import 'shape.dart';
 import 'spacing.dart';
@@ -35,7 +36,9 @@ final class StatusLook {
 }
 
 /// The one visual treatment of a status that asks for attention: its
-/// words on a small block of its colour.
+/// words on a small block of its colour, in the ink that reads on it at
+/// 4.5:1 ([wordsOn]: near black on gold), as large as the system's text
+/// size makes them.
 class StatusBadge extends StatelessWidget {
   const StatusBadge(this.look, {super.key});
 
@@ -55,11 +58,10 @@ class StatusBadge extends StatelessWidget {
       child: Text(
         look.words,
         semanticsLabel: look.spoken,
-        textScaler: TextScaler.noScaling,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: TextSize.caption,
           fontWeight: FontWeight.w800,
-          color: AppColors.onAccent,
+          color: wordsOn(look.color),
         ),
       ),
     );
