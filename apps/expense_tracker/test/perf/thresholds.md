@@ -115,7 +115,12 @@ inside the test. Run first, before the 3,600-entry book, so its folder
 reads and the Keystore are as cold as the bench can have them. The
 bench app is the sideload flavor: on a phone that already holds a book
 it measures nothing (`startup_skipped`), and a step that fails is
-reported as `startup_error` while the rest of the bench goes on. Not
+reported as `startup_error`, with the words then on the screen
+(`startup_screen`: which screen it stopped on; never the book's words or
+the password), while the rest of the bench goes on. The password is put
+in the field and sent as its enter key would, not through the test's
+text input: in the profile build that never reaches the field (the
+first CI run stopped there, WP9-C). Not
 measured on the host: a `flutter test` run has no engine drawing frames
 and no Keystore, so a figure there would not be this one. Once a few CI
 runs give figures, add `startup_lock_ms` and `startup_overview_ms` to
