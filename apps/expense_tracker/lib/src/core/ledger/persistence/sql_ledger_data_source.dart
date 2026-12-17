@@ -86,7 +86,9 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   final ModuleRegistry? _modules;
 
   /// Whether the journal of postings is kept beside the records, checked
-  /// against them and owed each change ([oweJournal]): as the app opens.
+  /// against them and owed each change ([oweJournal]). The app keeps none
+  /// (D174, ADR-0014): one an earlier version kept is let go as the book
+  /// opens ([journalLetGo]). Kept again, the book is posted afresh (D49).
   final bool keepsJournal;
 
   /// The journal kept beside the records, when [keepsJournal].
@@ -313,7 +315,11 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         StateError('${_aside.rows.length} rows set aside'),
       );
     }
-    if (keepsJournal) journal.open(ledger, posted: posting);
+    if (keepsJournal) {
+      journal.open(ledger, posted: posting);
+    } else {
+      _letJournalGo();
+    }
     lastOpening = (
       us: watch.elapsedMicroseconds,
       workerUs: worked?.us,
@@ -339,6 +345,26 @@ final class SqlLedgerDataSource implements LedgerDataSource {
           ErrorLog.instance.record(ErrorSteps.marketRead, error, stack);
         });
   }
+
+  /// Lets go of a journal of postings an earlier version kept, and gives
+  /// its room back, on a worker once the store is free, after the opening,
+  /// never on its way (D174): `EncryptedDatabase.letGoJournalApart`. A
+  /// failure is logged and tried again at the next opening; a page found
+  /// damaged is told as the journal's damage is (D102). Done when it is
+  /// let go or left ([journalLetGo]).
+  void _letJournalGo() {
+    journalLetGo =
+        _whenQuiet(() async {
+          if (_store.holdsJournal) await _store.letGoJournalApart();
+        }).catchError((Object error, StackTrace stack) {
+          ErrorLog.instance.record(ErrorSteps.journalLetGo, error, stack);
+          if (EncryptedDatabase.damageIn(error)) journalFaults(error);
+        });
+  }
+
+  /// Done once the journal an earlier version kept is let go or left
+  /// ([_letJournalGo]); at once when the journal is kept, or none was.
+  Future<void> journalLetGo = Future.value();
 
   /// Done once the market's fold the last [load] found is kept or left
   /// ([_keepFold]); at once when it found none.

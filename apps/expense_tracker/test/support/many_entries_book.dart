@@ -5,13 +5,17 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:storage/storage.dart';
 
-/// The book in [store], as the app opens it: the journal kept.
-SqlLedgerDataSource bookSource(EncryptedDatabase store, DateTime today) =>
-    SqlLedgerDataSource(
-      store,
-      clock: FixedClock(UtcInstant(today)),
-      keepsJournal: true,
-    );
+/// The book in [store], opened with the journal kept beside it unless
+/// [keepsJournal] is false (as the app opens it since D174).
+SqlLedgerDataSource bookSource(
+  EncryptedDatabase store,
+  DateTime today, {
+  bool keepsJournal = true,
+}) => SqlLedgerDataSource(
+  store,
+  clock: FixedClock(UtcInstant(today)),
+  keepsJournal: keepsJournal,
+);
 
 /// Whether the [i]th entry is an instalment purchase: one in 97, never a
 /// transfer, on the card ([fillManyEntries]).
