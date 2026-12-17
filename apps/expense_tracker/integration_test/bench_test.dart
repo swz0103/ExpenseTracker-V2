@@ -286,8 +286,11 @@ Future<void> startFromMain(
     return;
   }
   // The book as an earlier start left it: entries kept, journal posted.
+  // Written without the journal, whose comparison would hold them against
+  // the book loaded before they were written and log figures that differ
+  // (分錄比對); the opening after posts and compares them.
   final (open, _) = await vault.create(_startPassword);
-  final source = SqlLedgerDataSource(open.store, keepsJournal: true);
+  final source = SqlLedgerDataSource(open.store);
   final ledger = await source.load();
   final account = ledger.accounts.all.first.id;
   final category = ledger.categories.forEntries(income: false).first.name;
@@ -329,11 +332,26 @@ Future<void> startFromMain(
     final started = Stopwatch()..start();
     unawaited(app.main());
     report['startup_lock_ms'] = await until(find.byType(LockScreen), started);
-    // The opening animation, then the password form.
+    // The opening animation, then the password form, ready once it asks
+    // for the keyboard.
     await until(find.byType(TextField), started);
-    await tester.enterText(find.byType(TextField).first, _startPassword);
+    TextField field() => tester.widget<TextField>(find.byType(TextField).first);
+    while (!(field().focusNode?.hasFocus ?? false)) {
+      if (started.elapsed > const Duration(minutes: 2)) {
+        throw StateError('the password field never asked for the keyboard');
+      }
+      await tester.pump();
+    }
+    // Typed and sent as the keyboard's enter key would. Not through
+    // `tester.enterText` and `testTextInput.receiveAction`: this binding
+    // leaves the phone's own keyboard in place, and what they send goes to
+    // text input client -1, which only a build with asserts on lets
+    // through; in the profile build the bench runs, the password was
+    // never typed and the form never sent.
+    final password = field();
+    password.controller!.text = _startPassword;
     final unlocked = Stopwatch()..start();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    password.onSubmitted!(_startPassword);
     report['startup_overview_ms'] = await until(
       find.byType(AppShell),
       unlocked,
@@ -345,13 +363,32 @@ Future<void> startFromMain(
     }
   } on Object catch (error) {
     report['startup_error'] = '$error';
+    final screen = _wordsOnScreen();
+    report['startup_screen'] = screen;
     // ignore: avoid_print
-    print('start from main(): $error');
+    print('start from main(): $error\n  on the screen: $screen');
   } finally {
     await tester.pumpWidget(const SizedBox());
     FlutterError.onError = onError;
     PlatformDispatcher.instance.onError = onPlatformError;
   }
+}
+
+/// The words the screen shows, to tell which screen a step of
+/// [startFromMain] stopped on (WP9-C). Never what the book holds: once
+/// the shell shows, only that it does. Nor the password: a field's text
+/// is not a [Text], and the password is left out besides.
+String _wordsOnScreen() {
+  if (find.byType(AppShell).evaluate().isNotEmpty) {
+    return '(the shell, 總覽: its words are the book\'s, not given)';
+  }
+  final words = <String>[
+    for (final element in find.byType(Text).evaluate())
+      if (element.widget case Text(:final data, :final textSpan))
+        (data ?? textSpan?.toPlainText() ?? '').trim(),
+  ]..removeWhere((w) => w.isEmpty || w.contains(_startPassword));
+  final said = words.join(' | ');
+  return said.length > 600 ? '${said.substring(0, 600)}…' : said;
 }
 
 /// Entries kept one at a time, one every 2 ms, while a backup of [store]
