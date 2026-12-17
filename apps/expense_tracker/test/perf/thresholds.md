@@ -40,8 +40,27 @@ opening compares nothing.
 
 | key | unit | limit 3.6k / 10k / 100k |
 |---|---|---|
-| `first_screen_ms` | ms | 870 / 870 / 2,200, provisional until the first emulator run (by 2027-01-31 at the latest): then about twice the measured figure. 3.6k's `load_ms` limit plus its `reports_open_ms` limit (an opening, then a screen of the book drawn) is 870; the 10k book is held to the same, not to its own sum (620), since `load_ms` 400 > 150 is not by size and a larger book never has the tighter limit (review 142 LOW-6, `check_bench_test`) |
+| `first_screen_ms` | ms | 300 / 500 / 2,200 (WP9-C: calibrated on 40 CI emulator runs, below) |
 | `reopen_compares` | count | 0 / 0 / 0 (a count, not a time: the one limit that is 0, `check_bench_test`) |
+
+WP9-C (2026-12-16): the limits were provisional (870 / 870 / 2,200, set
+before any emulator run from 3.6k's `load_ms` plus `reports_open_ms`).
+The `emulator-benchmark` artifacts of the 40 successful runs of the
+emulator workflow from 2026-12-15 07:30 to 2026-12-16 14:01 UTC (commits
+3fe04d3 to c3eabcb, run 49488511275 to 49814258616) give:
+
+| book | `first_screen_ms` min / median / max | limit before | limit now |
+|---|---|---|---|
+| 3.6k | 24 / 39.5 / 149 | 870 | 300 (about twice the slowest) |
+| 10k | 50 / 97 / 244 | 870 | 500 (about twice the slowest) |
+| 100k | 516 / 890 / 1,904 | 2,200 | 2,200 (kept: twice the median, 1,780, would have failed 2 of the 40) |
+
+The slowest runs are the first two of the series (3fe04d3, e6b3748:
+149 / 160 / 1,844 and 105 / 143 / 1,904), on runners slow throughout
+(`100k_keep_one_p95_us` 2,716 and 2,399 µs there, against a median of
+1,125). A larger book still never has the tighter limit
+(`check_bench_test`). Lowering the 100k limit waits for its spread to
+narrow; raising any of them needs a reason, as above.
 
 On the host (`BENCH=1 flutter test test/perf/open_gate_test.dart`, 100k,
 load about 11 on 4 cores, every opening contended, 2026-12): until the
@@ -76,19 +95,48 @@ to be confirmed on the emulator with
 opening, it starts after these steps, so that run times the start from
 `main()` too (or reads Android's `Displayed` time) before and after.
 
+### The start from `main()` (WP9-C, PRF-10)
+
+`bench_test.dart`'s first test starts the app from its own `main()`
+(`startFromMain`), on a book of 3,600 entries with a password made in
+the app's own folder first, its journal kept, as an earlier start would
+leave it, with the production key derivation (`KeyringCodec()`):
+
+| key | what | measured | limit |
+|---|---|---|---|
+| `startup_lock_ms` | from calling `main()` until the first frame with the lock screen (the folder, the log, the fingerprint check, the screen privacy and the settings, then the vault's state read and the opening animation's first frame) | 待 CI artifact 校正 (awaiting the first CI run) | none yet |
+| `startup_overview_ms` | from the password's submission until the first frame with the shell (總覽): the key derived from the password, the book opened and its first screen built | 待 CI artifact 校正 | none yet |
+
+Frames are drawn as the bench pumps, so each figure is to within a frame
+(about 16 ms). It is not the process's own start: the engine and the
+Dart VM are up, and the test binding in place, before any test runs;
+Android's `Displayed` time would add those, and cannot be read from
+inside the test. Run first, before the 3,600-entry book, so its folder
+reads and the Keystore are as cold as the bench can have them. The
+bench app is the sideload flavor: on a phone that already holds a book
+it measures nothing (`startup_skipped`), and a step that fails is
+reported as `startup_error` while the rest of the bench goes on. Not
+measured on the host: a `flutter test` run has no engine drawing frames
+and no Keystore, so a figure there would not be this one. Once a few CI
+runs give figures, add `startup_lock_ms` and `startup_overview_ms` to
+`thresholds.json` at about twice the slowest, as `first_screen_ms`
+above, and use `startup_lock_ms` before and after a change to the steps
+before the first frame (review 148's 10–40 ms).
+
 ### The first-open journal rebuild (work package 2.0, D51)
 
-| key | unit | estimate 100k | limit 100k |
+| key | unit | measured 100k | limit 100k |
 |---|---|---|---|
 | `100k_journal_rebuild_ms` (every posting made afresh from the records, on worker isolates) | ms | 3,709 (CI emulator, 2026-11-24) | 7,500 |
 | `100k_journal_rebuild_held_ms` (the longest the screen's isolate was held meanwhile) | ms | 28 (CI emulator, 2026-11-24) | 60 |
 
-Not yet measured on the emulator: these two limits are twice an estimate
-from the host bench below (2,600–3,800 ms and 27–122 ms on the development
-VM), the rebuild scaled by about two for an emulator or a mid-range phone
-(the emulator's 100k load is close to the Galaxy A56's). Replace them with
-twice the first emulator run's figures; lowering is welcome, raising needs
-a reason as above. The 3.6k and 10k runs report the same figures, ungated.
+The two limits were first twice an estimate from the host bench below,
+then, since the first CI emulator run (2026-11-24, c172444), about twice
+its figures (see "The journal of postings"). Over the 40 CI runs of
+WP9-C's calibration (2026-12-15/16, above) the rebuild took 1,401 / 2,172
+/ 3,984 ms (min / median / max) and held the screen 9 / 17 / 41 ms: both
+limits stay, lowering is welcome, raising needs a reason as above. The
+3.6k and 10k runs report the same figures, ungated.
 
 PERF-3 (2026-11-25), after run 159 (389b6fe) failed with a hold of
 61 ms: `100k_journal_rebuild_held_ms` is one sample per CI run, the
@@ -1065,8 +1113,8 @@ measures another size, printed, not gated.
 
 Before the change, both read the store whole on a worker: every row
 (and, for the opening, every decoded map) was alive at once. After it,
-the backup reads the store a page of 1,000 rows at a time
-(`EncryptedDatabase.readPaged`), sealed as it is read: the gzipped
+the backup reads the store a page of rows at a time (`pagedReadPage`:
+1,000 then, 250 since WP12-B; `EncryptedDatabase.readPaged`), sealed as it is read: the gzipped
 chunk for each target, then the plain rows are dropped. The store is
 never held meanwhile (review 149 R149-1): a record changed or dropped
 while the backup reads is kept aside, as it was, in a table of the
@@ -1311,3 +1359,135 @@ L17 (before the triggers came at the opening), on review 156's machine:
 writes are now faster than L17's with no read as well, since a write no
 longer prepares a statement per record.
 
+## Saves beside a backup's paged read (`paged_read_save_bench_test.dart`, R160-1, WP12-B)
+
+A backup reads the book a page at a time on a worker through the
+screen's connection (`readPaged`); a save on the screen's isolate
+(`EncryptedDatabase.write`, synchronous) waits for the statement the
+worker is stepping, and a page a save lands in is read again (the
+worker's `_quietly`). Review 160 measured the tail beside the 1,000-row
+pages: p95 2–14 ms, max 8–34 ms (no read: p95 0.8–1.9 ms). A bench, not
+a gate (times on a shared host): `BENCH=1 dart test
+test/paged_read_save_bench_test.dart` in `infrastructure/storage`
+(`PAGES`, `ROUNDS`, `RECORDS`, `DIR`). 100,000 records of about 200
+bytes; each round reads the book once per page size, the sizes taking
+turns, with a save every 2 ms for as long as the read runs, then 50
+saves with no read, then the same read alone. Each save's wall time,
+and that time less the waits of its thread for a core
+(`/proc/thread-self/schedstat`), which the host's other work causes,
+not the read. The worker seals each page as a backup does (JSON,
+gzip).
+
+Development host, 4 cores, shared (other agents' builds and tests), the
+file on tmpfs (`DIR=/dev/shm`: the disk was shared too, its PSI `full`
+up to 49%, and on disk every page size, the saves with no read among
+them, had stalls of 25–440 ms from it), 3 runs of 5 rounds, load
+2.7–3.1, 2026-12-16. µs; "less waits" is the wall time less the waits
+for a core:
+
+| page | saves | p95 wall / less waits | p99 wall / less waits | max wall / less waits | read beside the saves | read alone |
+|---|---|---|---|---|---|---|
+| no read | 750 a run | 238–290 / 234–290 | 377–448 / 355–448 | 1,023–2,091 / 608–2,091 | — | — |
+| 1,000 (before) | 1,889–2,085 | 840–920 / 741–820 | 4,283–5,801 / 2,478–4,676 | 8,848–9,847 / 6,706–8,714 | 1,179–1,759 ms | 570–614 ms |
+| 500 | 1,240–1,444 | 1,024–1,356 / 718–916 | 4,797–6,209 / 3,216–5,374 | 8,967–12,207 / 6,566–9,960 | 845–1,440 ms | 581–625 ms |
+| 250 (now) | 1,202–1,307 | 757–951 / 694–888 | 1,948–2,631 / 1,025–1,575 | 7,893–9,609 / 7,893–9,609 | 757–1,158 ms | 545–611 ms |
+
+What decided it:
+
+- The tail. At 250 the p99 is about half that of 1,000 (less waits:
+  1.0–1.6 ms against 2.5–4.7 ms). The slowest save of each read comes
+  in the middle of the read at 1,000 (4 of 5 reads: 932–1,370 ms in),
+  a page being read; at 250 it comes at the read's start (3–6 ms in), where the
+  worker counts the book (`_countQuery`, one statement over the
+  smaller index, whatever the page size), so the max is about the same
+  at every size (5–9 ms on this host). That count is what is left of
+  the tail; a smaller page cannot shorten it.
+- The read itself. Alone, the three sizes take the same (545–625 ms):
+  more pages, each a few statements more, cost nothing measurable.
+  Beside saves the read at 250 is quicker (757–1,158 ms against
+  1,179–1,759 ms), since a save that lands in a page has a smaller page
+  read again.
+- The whole backup (`LedgerBackup.write`, 100,000 records, tmpfs, 12
+  each, the two sizes alternating, load 4.2–5.0): alone 704–1,032 ms at
+  250 (median 840) against 726–950 ms at 1,000 (median 783), within the
+  noise of this host; beside a save every 2 ms, 1,069–1,261 ms (median
+  1,154) against 1,217–2,364 ms (median 1,424).
+- Memory. A page is what a backup holds of the rows; at 250 a quarter as
+  many. The 300,000-entry gate above (`memory_peak_gate_test`, run
+  alternately, load 4.1–5.6): backup heap +7 and +53 MB, RSS +6 and +35
+  MB at 250; +19 and +39 MB, +8 and +25 MB at 1,000: the collections'
+  noise, both far under the limits (180 / 170).
+- Not two connections (review 160): the worker still reads through the
+  screen's own. `pagedReadAside` (2,000) counts records changed after
+  the page read so far, not pages: it does not move with the page size.
+  The tests that count pages give their own size (`paged_read_test`).
+
+The emulator bench measures the same since WP12-B, with the app's own
+backup and save (`keepBesideBackup`: `keep_beside_backup_p50_us`,
+`_p95_us`, `_max_us`, `_n`, at each book size), ungated: 待 CI artifact
+校正 (awaiting the first CI run). Once a few runs give figures, gate the
+p95 at 100k at about twice the slowest, as above; the aim is the tail
+within one frame (16.7 ms) on the emulator.
+
+
+## A book of 300,000 entries on the computer (`scale_300k_bench_test.dart`, WP9-D, PRF-05)
+
+A bench, not a gate, run at night or by hand, never in the ordinary
+`flutter test` (skipped without `BENCH`): `BENCH=1 flutter test
+test/perf/scale_300k_bench_test.dart` (about two and a half minutes;
+`SIZE=100000` for another size). The book is the memory gates' own
+(`many_entries_book.dart`: 300,000 entries over five years, a transfer in
+ten, an instalment purchase now and then, the journal kept), written on
+an isolate of its own first. Each step runs as the app runs it, once, and
+`timeHeld` gives the longest the screen's isolate was held (the widest
+gap of a 1 ms timer) and how busy the host was around it:
+
+- backup: `LedgerBackup.write`, the book read a page at a time on a worker;
+- restore: `LedgerBackup.restore` into an empty store, `accept:
+  SqlLedgerDataSource.check`;
+- rebuild: every posting made afresh on workers (`postApart` with
+  `postingWork`, as the first opening of a version does);
+- open (information): `load` with the journal kept;
+- export: 全部, `exportEntries` here, then `writeApart(exportOf(…))`;
+- import: as many CSV lines more, `importCsvApart` (read), then
+  `addImport` (add), what follows until `ledger.settled` (kept: the change
+  written apart, then the journal brought up to it), and
+  `journal.settled` (posted).
+
+Development host: Intel Xeon @ 2.10 GHz, 4 cores, 15 GiB, Linux, Flutter
+3.47.5 `flutter test` (JIT, asserts on), shared with other agents' builds
+and tests (load 4.3–4.5 on 4 cores, CPU PSI 2–70% around the steps, most
+steps marked contended by the witness), 2026-12-16, at 22ad9e7 (pages of
+250). Two runs at 300,000 (in the first, add and kept were one step) and
+one at 100,000; ms:
+
+| step | 300k held | 300k in all | 100k held | 100k in all |
+|---|---|---|---|---|
+| backup | 17 / 17 | 5,904 / 5,575 | 18 | 1,982 |
+| restore | 13 / 14 | 8,816 / 8,559 | 12 | 2,974 |
+| rebuild (分錄重建) | 18 / 14 | 7,474 / 7,283 | 8 | 2,575 |
+| open (information) | 54 / 44 | 3,996 / 3,395 | 28 | 1,269 |
+| export 全部 | 98 / 64 | 7,530 / 6,795 | 21 | 2,243 |
+| import, read | 226 / 156 | 13,276 / 12,010 | 61 | 4,074 |
+| import, add | 31,406 (add and kept) / 573 | 57,114 / 613 | 256 | 281 |
+| import, kept | — / 30,343 | — / 22,372 | 6,668 | 4,915 |
+| import, posted | — / 211 | — / 1,081 | 16 | 62 |
+
+Every whole-book step keeps the screen's isolate within a few frames at
+300,000 entries (backup, restore, rebuild 13–18 ms; the export 64–98 ms
+and the import's read 156–226 ms, both growing with the book: what is
+left is the collections of the isolate group and, for the export, taking
+the entries here). The import's add is not: `addImport` itself, the
+book in memory taking the entries, holds 256 ms at 100,000 and 573 ms at
+300,000; what follows holds the screen about 30 s in one piece at
+300,000 (6.7 s at 100,000, 1.2 s at 20,000). Not the write: the rows are made 8 ms at a time and kept on a
+worker (instrumented once at 20,000: the widest slice 19–23 ms). It is
+the journal brought up to the change on the screen's isolate in one call,
+`JournalKeeper._apply` (at 20,000: about 0.57 s mapping the entries,
+then 0.63 s in `Journal.putAll`, 1.2 s in all, instrumented once and
+taken out). `batch_write_gate_test` does not see it: its data source
+keeps no journal. A finding for a work package of its own (post a large
+change on a worker as the opening does, or in slices), not changed here.
+No limit is set: the figures are one host's, under load; compare runs of
+this bench on the same host, and read the import's add as the one that
+grows past a frame.

@@ -10,8 +10,15 @@ import 'package:sqlite3/sqlite3.dart';
 import 'encrypted_database.dart' show EncryptedDatabase, StoredRow;
 
 /// How many records a paged read ([EncryptedDatabase.readPaged]) reads
-/// at a time.
-const pagedReadPage = 1000;
+/// at a time. 250, not 1,000 (WP12-B, review 160 R160-1): a save on the
+/// screen's isolate waits for the page being read on the same
+/// connection, and a page a save lands in is read again; at 250 the
+/// saves' tail beside a backup's read is about half as long, the read
+/// itself as quick alone and quicker beside saves, its memory the same
+/// (`test/paged_read_save_bench_test.dart`; the figures in
+/// apps/expense_tracker/test/perf/thresholds.md, "Saves beside a
+/// backup's paged read").
+const pagedReadPage = 250;
 
 /// How many records a paged read keeps aside as they were when they are
 /// changed while it reads ([EncryptedDatabase.readPaged]), before it
