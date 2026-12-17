@@ -377,7 +377,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   Future<void> keep(WriteBatch batch) async {
     try {
       // A category made or renamed reads the records naming it as the
-      // change is written (_claimName): such a change is written at once.
+      // change is written (NamedByName.claim): such a change is written at
+      // once.
       if (_sizeOf(batch) >= _writeApartFrom && _names.claimed(batch).isEmpty) {
         await _writeApart(batch);
       } else {
