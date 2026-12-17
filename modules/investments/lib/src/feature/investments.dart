@@ -44,10 +44,12 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   /// 持股 or 股息.
   var _tab = 0;
 
-  late final _month = (
-    widget.book.view.today.year,
-    widget.book.view.today.month,
-  );
+  /// The book's month as of this build: a page left open past a month's
+  /// end moves on with it.
+  (int, int) get _month {
+    final today = widget.book.view.today;
+    return (today.year, today.month);
+  }
 
   /// 持股: the holdings by kind, with the cost and when the closes came.
   /// 持股, its cost, and when the closes came or why they did not.

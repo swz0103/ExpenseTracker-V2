@@ -82,6 +82,7 @@ class HoldingPage extends StatelessWidget {
                 for (final e in trades)
                   if (e.type == EntryType.buy && e.shares > 0) e,
               ],
+              record: book.reads.record,
             ),
             const SizedBox(height: Space.s3),
             Builder(

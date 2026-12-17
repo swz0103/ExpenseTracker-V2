@@ -37,6 +37,7 @@ void main() {
       children: [
         HoldingPriceChart(
           today: today,
+          record: keepFault,
           price: price,
           prices: prices,
           code: '2330',
@@ -55,13 +56,46 @@ void main() {
     expect(find.text('這段期間沒有收盤價'), findsOneWidget);
   });
 
+  testWidgets('a feed that fails says so and keeps the fault, rather than '
+      'reading on and on', (tester) async {
+    faults.clear();
+    await open(tester, FakePrices(PriceLine.none, fails: StateError('disk')));
+    await tester.pumpAndSettle();
+    expect(find.text('讀取收盤價…'), findsNothing);
+    expect(find.text('無法讀取收盤價，稍後再試'), findsOneWidget);
+    expect(faults, ['讀取收盤價']);
+    // What was drawn before the failure stays.
+    await tester.pumpWidget(const SizedBox());
+    final from = DateTime.utc(2025, 3, 3);
+    await open(
+      tester,
+      FakePrices(PriceLine.none, partial: days(from), fails: StateError('x')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
+    expect(find.text('無法讀取收盤價，稍後再試'), findsNothing);
+  });
+
+  testWidgets('a screen reader hears the span, its days, the last close '
+      'and how far it moved', (tester) async {
+    // 500 on 2026/9/9 to 530 on 2026/10/9: up 6.0%.
+    final from = DateTime.utc(2026, 9, 9);
+    await open(tester, FakePrices(days(from)), bought: const []);
+    await tester.tap(find.text('1月'));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('走勢圖，1月，2026/9/9 到 2026/10/9，最後收盤 530，+6.0%'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the line since the first buy, its spans, and a finger on it', (
     tester,
   ) async {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3)));
     await open(tester, prices);
     expect(prices.asked, [DateTime.utc(2025, 3, 3)]);
-    expect(find.text('從第一次買到現在'), findsOneWidget);
+    expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
     expect(find.text('現在'), findsOneWidget);
     final chart = find.byType(CustomPaint).last;
     // A day under the finger reads its close.
@@ -79,7 +113,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(prices.asked, hasLength(i + 2));
     }
-    expect(find.text('這段期間'), findsOneWidget);
+    expect(find.text('股價漲跌 · 這段期間'), findsOneWidget);
   });
 
   testWidgets('a finger on buys reads them, together on one day', (
@@ -241,6 +275,7 @@ void main() {
           children: [
             HoldingPriceChart(
               today: today,
+              record: keepFault,
               price: close[today],
               prices: FakePrices(waves),
               code: '2330',
@@ -274,12 +309,54 @@ void main() {
       isNot(await drawn(trough, hidden: false)),
     );
   });
+
+  testWidgets('today\'s price and the average close by are both named, '
+      'neither tag over the other', (tester) async {
+    // Closes from 500 to 1,100: 1,050 and 1,016 lie a few points apart.
+    final from = DateTime.utc(2025, 10, 9);
+    final line = PriceLine([
+      for (var d = from; !d.isAfter(today); d = d.add(const Duration(days: 1)))
+        (d, 500 + 600 * d.difference(from).inDays / 365),
+    ]);
+    await onScreen(
+      tester,
+      ListView(
+        children: [
+          HoldingPriceChart(
+            today: today,
+            record: keepFault,
+            price: 1050,
+            prices: FakePrices(line),
+            code: '2330',
+            average: 1016,
+            buys: const [],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chart = find.byType(CustomPaint).last;
+    final canvas = _Drawn();
+    tester
+        .widget<CustomPaint>(chart)
+        .painter!
+        .paint(canvas, tester.getSize(chart));
+    final tags = canvas.boxes;
+    expect(tags, hasLength(2));
+    final [average, price] = tags;
+    // The higher price above, and the two apart.
+    expect(price.bottom, lessThanOrEqualTo(average.top));
+    expect(price.top, greaterThanOrEqualTo(0));
+  });
 }
 
 /// A canvas that keeps what is drawn on it, each call with what it was
 /// given, so two charts can be set side by side.
 class _Drawn implements Canvas {
   final calls = <String>[];
+
+  /// The rounded boxes drawn: the price tags.
+  final boxes = <RRect>[];
 
   String _arg(Object? a) => switch (a) {
     final Path path => 'path ${path.getBounds()}',
@@ -290,6 +367,7 @@ class _Drawn implements Canvas {
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
+    boxes.addAll(invocation.positionalArguments.whereType<RRect>());
     calls.add(
       '${invocation.memberName} '
       '${invocation.positionalArguments.map(_arg).join(', ')}',

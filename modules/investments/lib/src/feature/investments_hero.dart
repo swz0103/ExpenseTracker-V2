@@ -50,7 +50,12 @@ class InvestHero extends StatelessWidget {
         InvestWords.yearly,
         rate == null ? '—' : book.yearly(rate),
         book.tone(rate ?? 0),
-        rate == null ? InvestWords.tooLittle : InvestWords.withDividends,
+        switch (rate) {
+          null => InvestWords.tooLittle,
+          _ when book.reads.returns.leavesOutStarting =>
+            InvestWords.withoutStarting,
+          _ => InvestWords.withDividends,
+        },
       ),
     ];
     return HeroCard(

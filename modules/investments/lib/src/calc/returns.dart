@@ -90,7 +90,9 @@ final class Returns {
   /// when null: every trade and dividend, and what is still held as if sold
   /// at today's close. Null when it cannot be worked out, as for shares
   /// held from before the book began, even once sold (their buying day
-  /// and cost are not among the flows).
+  /// and cost are not among the flows). Everything's leaves such stocks
+  /// out and is that of the rest ([leavesOutStarting]); null when there is
+  /// no rest.
   /// Only what counts [today] ([countsOn]): a trade an old book dated
   /// later joins on its day, as the holdings take it.
   /// Everything's is that of every stock an entry names
@@ -100,6 +102,14 @@ final class Returns {
   /// R101-6; noted by review 108, R108-8).
   double? rate({String? code}) =>
       _rates.containsKey(code) ? _rates[code] : (_rates[code] = _rate(code));
+
+  /// Whether everything's [rate] leaves out a stock held from before the
+  /// book began, whose cost is not known.
+  bool get leavesOutStarting => book.codes.any(
+    (c) =>
+        book.startedWith(c) &&
+        countedOn(book.tradesInBookOrder(c), today).any((e) => e.isInvestment),
+  );
 
   double? _rate(String? code) {
     // The investments that count, by stock, each from its own list in the
@@ -114,11 +124,15 @@ final class Returns {
         ],
     };
     if (code == null) invested.removeWhere((_, trades) => trades.isEmpty);
-    final codes = invested.keys.toSet();
     // A stock held from before the book began, sold since or not: what
     // its starting shares cost, and when, is not among the flows, so a
     // sale of them would count as money made from nothing (review 52 #1).
-    if (codes.any(book.startedWith)) return null;
+    // Its own rate is none; everything's is that of the other stocks, so
+    // one such stock does not take the whole book's away.
+    if (code != null && book.startedWith(code)) return null;
+    invested.removeWhere((c, _) => book.startedWith(c));
+    if (invested.isEmpty) return null;
+    final codes = invested.keys.toSet();
     final flows = <(DateTime, int)>[
       for (final trades in invested.values)
         for (final e in trades)

@@ -43,6 +43,10 @@ abstract final class InvestWords {
   static const tooLittle = '資料不足';
   static const withDividends = '含股息';
 
+  /// Under 年化 when stocks held from before the book began are left out:
+  /// their cost is not known.
+  static const withoutStarting = '不含期初持股';
+
   /// A holding's row: its shares and its gain.
   static String sharesAndGain(String shares, String gain) =>
       '$shares 股 · 損益 $gain';
@@ -129,12 +133,24 @@ abstract final class ChartWords {
   /// What a screen reader calls the chart.
   static const title = '走勢圖';
 
+  /// What a screen reader says of the line: 走勢圖，1年，2025/10/9 到
+  /// 2026/10/9，最後收盤 1,050，+12.3%.
+  static String spoken(
+    String span,
+    String from,
+    String to,
+    String close,
+    String change,
+  ) => '$title，$span，$from 到 $to，最後收盤 $close，$change';
+
   /// A buy under the finger: 買 1,000 股.
   static String bought(String shares) => '買 $shares 股';
 
   /// What the change is counted over: all of it, or the span picked.
-  static const sinceFirstBuy = '從第一次買到現在';
-  static const thisSpan = '這段期間';
+  /// Said as the share price's move, not the holding's return, which the
+  /// page shows apart (賺了).
+  static const sinceFirstBuy = '股價漲跌 · 從第一次買到現在';
+  static const thisSpan = '股價漲跌 · 這段期間';
 
   /// A day's close under the finger.
   static String close(String price) => '收盤 $price';
@@ -164,6 +180,10 @@ abstract final class ChartWords {
   static const reading = '讀取收盤價…';
   static const noCloses = '這段期間沒有收盤價';
   static const offline = '連上證交所、櫃買中心後才有走勢';
+  static const unreadable = '無法讀取收盤價，稍後再試';
+
+  /// What the error log calls a failed reading of the closes.
+  static const readingStep = '讀取收盤價';
 
   /// The legend's dots of the buys, and its dashed average.
   static const bought0 = '我買的時候';
