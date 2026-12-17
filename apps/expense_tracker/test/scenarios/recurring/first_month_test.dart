@@ -3,8 +3,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
     show reminderBookOf;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_recurring/calc/recurring_schedule.dart';
-import 'package:ledger_recurring/calc/recurring_totals.dart';
+import 'package:ledger_recurring/ledger_recurring.dart';
+import 'package:ledger_recurring/testing.dart';
 
 /// Review 90: the first month an item is asked for from does not roll
 /// forward with today (R90-1), nor jump ahead with a first booking written

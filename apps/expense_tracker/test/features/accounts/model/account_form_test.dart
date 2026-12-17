@@ -3,7 +3,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/calc/loan_progress.dart';
+import 'package:ledger_loans/ledger_loans.dart';
 
 /// Keeps nothing.
 final class _Nowhere implements LedgerDataSource {

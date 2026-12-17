@@ -1,6 +1,6 @@
 // Round 6 support: state fingerprints (every shown number + every record),
 // a book builder with recurring items, and a shrinker that keeps the setup.
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import 'dart:convert';
 import 'dart:math';

@@ -5,9 +5,8 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_reports/calc/report_period.dart';
+import 'package:ledger_reports/testing.dart';
 import 'package:expense_tracker/src/app/ledger_reports.dart';
-import 'package:ledger_reports/feature/reports.dart' show reportOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';

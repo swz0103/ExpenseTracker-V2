@@ -1,5 +1,5 @@
-import 'package:ledger_investments/calc/dividend_outlook.dart';
-import 'package:ledger_investments/calc/returns.dart';
+import 'package:ledger_investments/src/calc/dividend_outlook.dart';
+import 'package:ledger_investments/src/calc/returns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

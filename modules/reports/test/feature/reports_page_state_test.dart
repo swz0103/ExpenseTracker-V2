@@ -1,10 +1,11 @@
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/feature/report_blocks.dart' show CategoryBlock;
-import 'package:ledger_reports/feature/period_charts.dart' show PeriodBars;
-import 'package:ledger_reports/feature/report_book.dart' show ReportBook;
-import 'package:ledger_reports/feature/reports.dart';
+import 'package:ledger_reports/src/feature/report_blocks.dart'
+    show CategoryBlock;
+import 'package:ledger_reports/src/feature/period_charts.dart' show PeriodBars;
+import 'package:ledger_reports/src/feature/report_book.dart' show ReportBook;
+import 'package:ledger_reports/src/feature/reports.dart';
 
 import '../support/fake_reads.dart';
 import '../support/fake_source.dart';

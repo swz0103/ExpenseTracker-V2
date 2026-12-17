@@ -10,10 +10,13 @@
 
 ## 對外入口
 
-| 入口 | 內容 |
-| --- | --- |
-| `feature/cards_module.dart` | `CardsModule.install`、`CardsPages.card` |
-| `calc/card_summary.dart` | `CardSummary` |
+程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔（[ADR-0016](../../docs/adr/0016-module-entry-files.md)），由 `package_dependencies_test` 守住。
+
+| 入口 | 給誰 | 匯出（`lib/src/` 下） |
+| --- | --- | --- |
+| `lib/ledger_cards.dart` | App 的 `lib` | `model/card_book.dart` |
+| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/cards_looks.dart`、`feature/cards_module.dart` |
+| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `calc/card_summary.dart` |
 
 ## 不做什麼
 

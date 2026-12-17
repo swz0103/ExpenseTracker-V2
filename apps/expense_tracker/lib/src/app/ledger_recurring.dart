@@ -1,4 +1,4 @@
-import 'package:ledger_recurring/model/recurring_reads.dart';
+import 'package:ledger_recurring/ledger_recurring.dart';
 
 import '../core/ledger/ledger.dart';
 

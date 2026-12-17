@@ -18,8 +18,8 @@ import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form_periods.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
-import 'package:ledger_loans/feature/loan_page.dart' show progressOf;
+import 'package:ledger_loans/ledger_loans.dart' show LoanProgress;
+import 'package:ledger_loans/testing.dart' show progressOf;
 
 final class _Nowhere implements LedgerDataSource {
   @override

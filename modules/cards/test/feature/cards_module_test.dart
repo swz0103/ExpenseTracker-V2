@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_cards/feature/card_page.dart';
-import 'package:ledger_cards/feature/cards_module.dart';
+import 'package:ledger_cards/src/feature/card_page.dart';
+import 'package:ledger_cards/src/feature/cards_module.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:shell/points.dart';
 

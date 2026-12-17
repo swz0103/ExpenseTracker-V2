@@ -1,8 +1,8 @@
 import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_investments/calc/dividend_outlook.dart';
-import 'package:ledger_investments/calc/returns.dart';
+import 'package:ledger_investments/src/calc/dividend_outlook.dart';
+import 'package:ledger_investments/src/calc/returns.dart';
 
 import '../support/fake_investments.dart';
 

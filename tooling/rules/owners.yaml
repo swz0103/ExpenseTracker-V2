@@ -292,8 +292,8 @@ items:
     what: 貸款攤還表（每月利息、本金、餘額與進位方式）
     layer: ledger
     owner:
-      - modules/loans/lib/calc/loan_plan.dart
-    target: modules/loans/lib/calc/
+      - modules/loans/lib/src/calc/loan_plan.dart
+    target: modules/loans/lib/src/calc/
     status: owned
   # D142/D144/D145: a loan's terms and the facts of where it stands
   # (LoanStanding) are written once, beside Account in ledger_accounts:
@@ -315,10 +315,10 @@ items:
     what: 貸款利率的讀法與上限
     layer: ledger
     owner:
-      - modules/loans/lib/model/rate.dart
+      - modules/loans/lib/src/model/rate.dart
       - packages/ledger/entries/lib/rules/record_rules.dart
       - packages/core/lib/percent/percent.dart
-    target: modules/loans/lib/model/
+    target: modules/loans/lib/src/model/
     status: owned
   # 2.0: the day each instalment is billed is domain's
   # installmentBillingDays alone; the card cycle and the journal's
@@ -416,9 +416,9 @@ items:
     owner:
       - packages/domain/lib/src/credit_cards/card_rules.dart
       - packages/domain/lib/src/investments/holding_rules.dart
-      - modules/budgets/lib/calc/budget_status.dart
-      - modules/recurring/lib/calc/period_status.dart
-    target: packages/domain/lib/src/ + modules/budgets/lib/calc/ + modules/recurring/lib/calc/
+      - modules/budgets/lib/src/calc/budget_status.dart
+      - modules/recurring/lib/src/calc/period_status.dart
+    target: packages/domain/lib/src/ + modules/budgets/lib/src/calc/ + modules/recurring/lib/src/calc/
     status: owned
   # Decision D64: the month-end forecast and the pace 預算 shows are
   # BudgetService.forecast and .pace; the page only shows them.
@@ -426,10 +426,10 @@ items:
     what: 預算額度與結轉
     layer: ledger
     owner:
-      - modules/budgets/lib/calc/budget_service.dart
-      - modules/budgets/lib/calc/budget_month.dart
+      - modules/budgets/lib/src/calc/budget_service.dart
+      - modules/budgets/lib/src/calc/budget_month.dart
       - packages/ledger/entries/lib/model/budget.dart
-    target: modules/budgets/lib/calc/
+    target: modules/budgets/lib/src/calc/
     status: owned
     guard:
       - modules/budgets/test/calc/budget_service_test.dart
@@ -442,16 +442,16 @@ items:
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
-      - modules/recurring/lib/calc/recurring_schedule.dart
-    target: modules/recurring/lib/calc/
+      - modules/recurring/lib/src/calc/recurring_schedule.dart
+    target: modules/recurring/lib/src/calc/
     status: scattered
     plan: "recurring_schedule.dart's due periods move into recurring_service (then packages/ledger/recurring); the editor asks it."
   - id: duplicate-detection
     what: 重複判斷（匯入、發票、定期對手動）
     layer: ledger
     owner:
-      - modules/import_export/lib/calc/import_reader.dart
-      - modules/import_export/lib/calc/invoices.dart
+      - modules/import_export/lib/src/calc/import_reader.dart
+      - modules/import_export/lib/src/calc/invoices.dart
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
     target: packages/domain/lib/src/data_exchange/
     status: scattered
@@ -741,8 +741,8 @@ items:
     what: 一筆紀錄算進哪些預算、存檔後是否超支
     layer: ledger
     owner:
-      - modules/budgets/lib/calc/budget_service.dart
-    target: modules/budgets/lib/calc/
+      - modules/budgets/lib/src/calc/budget_service.dart
+    target: modules/budgets/lib/src/calc/
     status: owned
     guard:
       - modules/budgets/test/calc/budget_service_test.dart

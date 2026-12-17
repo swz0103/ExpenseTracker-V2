@@ -2,8 +2,8 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_lines.dart';
-import 'package:ledger_import_export/calc/same_entries.dart';
+import 'package:ledger_import_export/src/calc/import_lines.dart';
+import 'package:ledger_import_export/src/calc/same_entries.dart';
 
 import '../support/fake_book.dart';
 

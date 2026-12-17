@@ -1,6 +1,6 @@
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_reports/calc/period_tally.dart';
-import 'package:ledger_reports/calc/report.dart';
+import 'package:ledger_reports/src/calc/period_tally.dart';
+import 'package:ledger_reports/src/calc/report.dart';
 
 /// A book as a report reads it, from a list of [entries]: each sum is
 /// [PeriodTally]'s over the days asked, net worth what came in less what

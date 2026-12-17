@@ -1,7 +1,7 @@
 # ADR-0008：帳本拆成 Repository、Service 與 Commands，每份狀態只有一個擁有者
 
 - 狀態：採用（2026-11-15）；2026-11-19 完成；現況見 [帳本](../architecture/ledger.md)
-- 部分由模組化取代（2026-12）：`BudgetService` 搬到預算模組（`modules/budgets/lib/calc/`），帳本只給它讀帳本的窄介面 `Ledger.budgetSpending`；`Recurring`、`Budget`、`Account`、`Category` 的型別搬到 `packages/ledger/*`。其餘的角色與規則不變。
+- 部分由模組化取代（2026-12）：`BudgetService` 搬到預算模組（`modules/budgets/lib/src/calc/`），帳本只給它讀帳本的窄介面 `Ledger.budgetSpending`；`Recurring`、`Budget`、`Account`、`Category` 的型別搬到 `packages/ledger/*`。其餘的角色與規則不變。
 - 補充：ADR-0001、ADR-0003；名稱依 [conventions.md](../conventions.md)
 
 ## 背景

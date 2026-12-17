@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_investments/model/trade_reads.dart';
+import 'package:ledger_investments/src/model/trade_reads.dart';
 
 import '../support/fake_investments.dart';
 

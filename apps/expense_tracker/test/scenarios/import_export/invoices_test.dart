@@ -1,6 +1,6 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_import_export/calc/invoices.dart';
+import 'package:ledger_import_export/ledger_import_export.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A merchant's category and an invoice already kept, as an entry typed,

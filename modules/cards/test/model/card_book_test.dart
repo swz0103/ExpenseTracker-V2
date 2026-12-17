@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_cards/model/card_book.dart';
+import 'package:ledger_cards/src/model/card_book.dart';
 
 import '../support/fake_cards.dart';
 

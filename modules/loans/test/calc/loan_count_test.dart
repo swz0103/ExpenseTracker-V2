@@ -7,8 +7,8 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model/loan_terms.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:ledger_loans/calc/loan_progress.dart';
+import 'package:ledger_loans/src/calc/loan_plan.dart';
+import 'package:ledger_loans/src/calc/loan_progress.dart';
 
 /// A repayment as a probe books it: its day, what it paid in, whether
 /// booked whole (its interest inside), and the period it says, if any.

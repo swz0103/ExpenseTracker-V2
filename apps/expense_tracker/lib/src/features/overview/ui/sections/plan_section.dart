@@ -2,8 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';

@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
-import 'package:ledger_reports/calc/comparison.dart';
+import 'package:ledger_reports/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/app/ledger_reports.dart';
 

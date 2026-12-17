@@ -12,10 +12,13 @@
 
 ## 對外入口
 
-| 入口 | 內容 |
-| --- | --- |
-| `feature/loans_module.dart` | `LoansModule.install`、`LoansModule.owns`、`LoansPages` |
-| `calc/loan_plan.dart`、`calc/loan_progress.dart` | 攤還與貸款現況（App 的帳戶表單與記一筆的還款也讀） |
+程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔（[ADR-0016](../../docs/adr/0016-module-entry-files.md)），由 `package_dependencies_test` 守住。
+
+| 入口 | 給誰 | 匯出（`lib/src/` 下） |
+| --- | --- | --- |
+| `lib/ledger_loans.dart` | App 的 `lib` | `calc/loan_plan.dart`、`calc/loan_progress.dart`、`model/debts_reads.dart`、`model/rate.dart`、`model/words.dart` |
+| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/loans_module.dart` |
+| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `feature/loan_page.dart` |
 
 ## 不做什麼
 

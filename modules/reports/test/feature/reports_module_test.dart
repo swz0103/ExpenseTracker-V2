@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_reports/feature/reports.dart';
-import 'package:ledger_reports/feature/reports_module.dart';
+import 'package:ledger_reports/src/feature/reports.dart';
+import 'package:ledger_reports/src/feature/reports_module.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_reads.dart';

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_recurring/feature/recurring_rows.dart';
+import 'package:ledger_recurring/src/feature/recurring_rows.dart';
 import 'package:ledger_entries/model/recurring.dart';
-import 'package:ledger_recurring/model/words.dart';
+import 'package:ledger_recurring/src/model/words.dart';
 
 import '../support/fake_reads.dart';
 

@@ -1,4 +1,4 @@
-import 'package:ledger_recurring/calc/period_status.dart';
+import 'package:ledger_recurring/src/calc/period_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

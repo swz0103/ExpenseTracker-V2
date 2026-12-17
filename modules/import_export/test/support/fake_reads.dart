@@ -3,11 +3,11 @@ import 'package:domain/data_exchange.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/export_file.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
-import 'package:ledger_import_export/feature/import_looks.dart';
-import 'package:ledger_import_export/model/import_book.dart';
-import 'package:ledger_import_export/model/import_reads.dart';
+import 'package:ledger_import_export/src/calc/export_file.dart';
+import 'package:ledger_import_export/src/calc/import_file.dart';
+import 'package:ledger_import_export/src/feature/import_looks.dart';
+import 'package:ledger_import_export/src/model/import_book.dart';
+import 'package:ledger_import_export/src/model/import_reads.dart';
 import 'package:shell/book.dart';
 
 import 'fake_book.dart';

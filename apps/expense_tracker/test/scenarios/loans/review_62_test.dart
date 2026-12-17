@@ -5,8 +5,7 @@ import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form_transfer.dart'
     show feeCategoriesOf;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:ledger_loans/calc/loan_progress.dart';
+import 'package:ledger_loans/ledger_loans.dart';
 
 import '../../core/ledger/journal/posted_book.dart';
 

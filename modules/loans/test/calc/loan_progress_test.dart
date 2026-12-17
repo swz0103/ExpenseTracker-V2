@@ -5,9 +5,9 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model/loan_terms.dart';
-import 'package:ledger_loans/calc/loan_count.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:ledger_loans/calc/loan_progress.dart';
+import 'package:ledger_loans/src/calc/loan_count.dart';
+import 'package:ledger_loans/src/calc/loan_plan.dart';
+import 'package:ledger_loans/src/calc/loan_progress.dart';
 
 final _start = DateTime.utc(2020, 1, 5);
 

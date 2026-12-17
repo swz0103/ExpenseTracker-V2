@@ -1,5 +1,5 @@
 import 'package:core/foundation_values.dart' show YearMonth;
-import 'package:ledger_budgets/model/words.dart';
+import 'package:ledger_budgets/src/model/words.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/display/amount.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import.dart';
+import 'package:ledger_import_export/src/calc/import.dart';
 
 void main() {
   test('what an import changes the book by, by currency, NT\$ first; a '

@@ -8,11 +8,12 @@
 
 | 部分 | 內容 | 規則 |
 | --- | --- | --- |
-| `modules/<名稱>/lib/calc/`（與 `lib/model/`） | 純計算、模組的讀取介面、模組的用詞（`lib/model/words.dart`） | 不碰 Flutter、平台、時鐘（規則 A4） |
-| `modules/<名稱>/lib/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
-| `modules/<名稱>/test/` | 每個 `lib/` 檔都有測試（規則 C1）；頁面用假的帳本測 | — |
+| `modules/<名稱>/lib/src/calc/`（與 `lib/src/model/`） | 純計算、模組的讀取介面、模組的用詞（`lib/src/model/words.dart`） | 不碰 Flutter、平台、時鐘（規則 A4） |
+| `modules/<名稱>/lib/src/feature/` | 模組的頁面，與一個 `install(Contributions, ModuleHost, …)` 把東西加到擴充點 | 只經擴充點被 App 取用 |
+| `modules/<名稱>/lib/<套件名>.dart`、`lib/feature.dart`、`lib/testing.dart` | 入口檔，只有 `export`（[ADR-0016](../adr/0016-module-entry-files.md)）：給 App 的、給組裝點的、給模組外測試的 | 模組外只能 import 入口，不能碰 `src/` |
+| `modules/<名稱>/test/` | `lib/src/` 的每個檔都有測試（規則 C1）；頁面用假的帳本測 | — |
 
-模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/model/words.dart`（規則 B9；狀態用詞是 B7），數字、時鐘、例外照 B2、B3、E1。
+模組的 `lib/` 也受畫面規則管：中文只寫在 `lib/src/model/words.dart`（規則 B9；狀態用詞是 B7），數字、時鐘、例外照 B2、B3、E1。
 
 ## 相依
 
@@ -33,8 +34,9 @@
 
 **App 從哪裡碰模組**：
 
-- 只在組裝點 `lib/src/app/modules.dart` 提到模組的 `feature/`（單、雙引號、import 或 export 都算）。
-- 模組的 `lib/` 整個都能被 import，所以 App 能用到哪些程式庫列在 `package_dependencies_test.dart` 的 `moduleSurface` 表：多 import 一個表上沒有的就失敗，表上有、App 已經不用的也要拿掉。表只會變短；要加一項，就是決定加大模組的對外面。
+- 模組外（App 的 `lib` 與測試、其他套件、工具）只 import 模組的入口檔，碰到 `src/` 就失敗（[ADR-0016](../adr/0016-module-entry-files.md)，`package_dependencies_test.dart`）。
+- App 的 `lib` 用主入口 `<套件名>.dart`（讀取介面、值、計算、用詞，不帶頁面）；只有組裝點 `lib/src/app/modules.dart` 用 `feature.dart`（單、雙引號、import 或 export 都算）；`testing.dart` 只給測試。
+- `moduleSurface` 表只列 App 的 `lib` 用到的入口，只會變短。入口檔多 `export` 一個檔，就是決定加大模組的對外面。
 
 ## 模組怎麼讀帳本
 
@@ -145,7 +147,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ### cards
 
 - 卡片頁（`cards.card`）是每張信用卡的帳戶頁，從帳戶頁、搜尋、紀錄打開都一樣（路由仍是 `AccountRoute`）。
-- `lib/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）。
+- `lib/src/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/src/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）。
 - App 的實作是 `app/ledger_cards.dart` 的 `LedgerCards`：帳單是 `StatementService` 的；餘額、下期與未請款是 `BalanceService` 的；挪結帳日是 `AccountCommands.moveClose`。
 - `CardsLooks` 由 App 交給模組：類別圖示、帳戶動作、紀錄列、帳單狀態的說法（`cardBillWords`，帳戶頁與總覽也用）、選日子、被拒絕的說法與帳戶表單。
 - 留在 App：繳卡款與記一筆經記帳表單寫入；分期入帳（`card_cycle.dart`、分錄的分期修訂者）；`StatementService`（總覽、提醒、比對也讀）；帳期的命令（`AccountCommands`）。
@@ -155,9 +157,9 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 - 頁面：投資與股息（`investments.investments`）與持股頁（`investments.holding`，返回投資與股息）；更多頁的按鈕在財務報表之後（`MoreOrder.investments`）。
 - `Holding`、`Lot`、走勢圖的 `PriceLine` 與 `PriceHistory` 在 `packages/domain`（`investments.dart`；App 的 `models.dart`、`sync_job.dart` 照舊轉出）。
-- `lib/calc` 的報酬 `Returns`（XIRR、預估股息、配息月份）經 `TradeReads` 讀帳本，規則見下一段。
+- `lib/src/calc` 的報酬 `Returns`（XIRR、預估股息、配息月份）經 `TradeReads` 讀帳本，規則見下一段。
 - `DividendOutlook`：預計配息是本月與之後 12 個月共 13 根（[D156](../decisions.md#d156)，`monthsShown`），本月還沒領的也算，合計是一年內的，持股頁的「下次」就是第一根。
-- 頁面、持股卡片與走勢圖在 `lib/feature/`（較早的月份畫年均價，[D137b](../decisions.md#d137b)），經 `InvestmentsBook`（`lib/model/investments_book.dart`）讀帳本；頁面拿 `InvestmentsPageBook`（`reads` 與頁面的 `view`，今天與隱藏金額從 `view` 讀）。用詞在 `lib/model/words.dart`（含 `ChartWords`）。
+- 頁面、持股卡片與走勢圖在 `lib/src/feature/`（較早的月份畫年均價，[D137b](../decisions.md#d137b)），經 `InvestmentsBook`（`lib/src/model/investments_book.dart`）讀帳本；頁面拿 `InvestmentsPageBook`（`reads` 與頁面的 `view`，今天與隱藏金額從 `view` 讀）。用詞在 `lib/src/model/words.dart`（含 `ChartWords`）。
 - App 的實作是 `app/ledger_investments.dart`：持股是重放的 `HoldingReader`，交易清單是 `EntryQueryService`，股息是 `ReportService`，收盤價的狀態與走勢是 App 的行情 `SyncJob`；`returnsOf` 每天、每次紀錄或行情變動才換一份 `Returns`。
 - 留在 App：買進、賣出、股息經記帳表單寫入；持股重放與 `HoldingCommands`；券商費用（`ledger_trade_costs`，[D136](../decisions.md#d136)、[D146](../decisions.md#d146)）；行情與走勢的抓取（`market_feed.dart`、`price_months.dart`、Android 的 `MarketWorker`）。報酬與走勢的時間閘門仍在 App 的 `test/perf`。
 - 還沒用：`valuers`（仍是 App 的 `valueAsTheApp`）、`sheetClaims`。要的話再加回：記帳表單的種類（買進、賣出、股息）、編輯頁（分割、減資）、表單預設值（手續費與稅）、總覽區塊。
@@ -172,8 +174,8 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ### recurring
 
 - 定期項目 `Recurring` 在 `packages/ledger/entries` 的 `model/recurring.dart`（App 的 `models.dart` 照舊轉出），模組與 App 的 core 都讀它。
-- `lib/calc`：每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）。
-- `lib/feature`：頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕，經 `RecurringBook`（`lib/model/recurring_reads.dart`）讀帳本。
+- `lib/src/calc`：每期在哪（`recurringPeriodStatus`）、每月的月曆（`monthPlan`）、合計（`RecurringTotals`、`yearlyCosts`、`perMonth`）。
+- `lib/src/feature`：頁面（定期交易、管理固定項目、訂閱與固定支出、已暫停）與更多頁的按鈕，經 `RecurringBook`（`lib/src/model/recurring_reads.dart`）讀帳本。
 - App 的實作是 `app/ledger_recurring.dart` 的 `LedgerRecurring`：配對、折合新台幣、下一期、入帳草稿都是 `RecurringService` 的，略過、恢復是 `RecurringCommands` 的。類別圖示、被拒絕的說法與編輯表單由 `RecurringLooks` 交給模組。
 - 留在 App（入帳會經帳本寫紀錄）：`RecurringService`、`RecurringCommands`、`entry_bookkeeping.dart`、開帳時自動入帳與 `held_bookings` 的詢問、項目的表單（`recurring_editor` 等）。
 - 還沒用：`settings`。要的話再加回：提醒、備份區段、總覽區塊（啟動時產生紀錄的擴充點，見缺口）。
@@ -181,26 +183,26 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ### budgets
 
 - `Budget` 與讀取介面 `BudgetSpending` 在 `ledger_entries`：每月額度 `limitIn`、從哪個月起算 `countsIn`（`since` 唯一被讀的地方）、合併 `mergedWith`、提醒成數的選項 `warningChoices`；`BudgetSpending` 給預算、某月支出與紀錄、分類的上層。
-- `lib/model` 的 `BudgetBook`：預算管理頁另外要的分類、標籤、設定與刪除額度。
-- `lib/calc`：`BudgetService`（花了多少、結轉、月底預估、每日可花；同一帳本版本與同一天內記住每個預算每月花了多少；`BudgetService.of` 每個 `BudgetSpending` 留一份）、`BudgetMonth`、`budgetStatus`。
+- `lib/src/model` 的 `BudgetBook`：預算管理頁另外要的分類、標籤、設定與刪除額度。
+- `lib/src/calc`：`BudgetService`（花了多少、結轉、月底預估、每日可花；同一帳本版本與同一天內記住每個預算每月花了多少；`BudgetService.of` 每個 `BudgetSpending` 留一份）、`BudgetMonth`、`budgetStatus`。
 - 預算有沒有額度、用了幾成只在 `BudgetService` 算：`lines`（這個月有額度的預算與已用、可用；預算頁、提醒、提醒設定都讀它）、`allowanceAsSet`（編輯畫面存檔後會有的額度，含結轉）、`carriedIn`（結轉金額）、`barShare`（進度條填多少）。`BudgetLine` 在 `budget_service.dart`。
 - 存檔後的超支判斷 `touches` 和花費 `spentAgainst` 是同一條規則（轉帳手續費也算；對帳調整不算）；退款不判超支。
-- `lib/feature`：預算管理頁、額度表單、選月份（那年的 12 個 `BudgetMonth` 留到年份、帳本版本或日子變了才重算）與新增額度。
+- `lib/src/feature`：預算管理頁、額度表單、選月份（那年的 12 個 `BudgetMonth` 留到年份、帳本版本或日子變了才重算）與新增額度。
 - App 的 `Ledger.budgetSpending` 是 `core/ledger/services/ledger_budget_spending.dart`；總覽、提醒、桌面小工具、存檔後超支的震動都讀 `BudgetService.of(ledger.budgetSpending)`。頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。
 - 計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給。
 - 預算範圍、提醒、總覽區塊、備份區段等擴充點有需要時再加回。
 
 ### reports
 
-- 財務報表頁與更多頁的按鈕在 `lib/feature/`；期間合計 `PeriodTally`、兩期比較與期間在 `lib/calc/`。
-- 經 `ReportReads`（`lib/model/report_reads.dart`）讀帳本；App 的實作是 `app/ledger_reports.dart` 的 `LedgerReports`：月合計 `tallyBetween`、`ReportService` 的加總、`BalanceService` 的淨資產。
+- 財務報表頁與更多頁的按鈕在 `lib/src/feature/`；期間合計 `PeriodTally`、兩期比較與期間在 `lib/src/calc/`。
+- 經 `ReportReads`（`lib/src/model/report_reads.dart`）讀帳本；App 的實作是 `app/ledger_reports.dart` 的 `LedgerReports`：月合計 `tallyBetween`、`ReportService` 的加總、`BalanceService` 的淨資產。
 - 要的話再加：`settings`、總覽區塊。
 
 ### import_export
 
-- 「匯入與匯出」設定卡經 `ShellPoints.settings` 加到設定頁；匯入頁、預覽、`import_read_notes` 與設定卡在模組的 `lib/feature/`。
-- `lib/calc`：匯入的行（帳戶種類、支出正負號 [D139](../decisions.md#d139)、[D140](../decisions.md#d140)、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`。
-- `lib/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）。
+- 「匯入與匯出」設定卡經 `ShellPoints.settings` 加到設定頁；匯入頁、預覽、`import_read_notes` 與設定卡在模組的 `lib/src/feature/`。
+- `lib/src/calc`：匯入的行（帳戶種類、支出正負號 [D139](../decisions.md#d139)、[D140](../decisions.md#d140)、重複判斷）、欄位、發票（含 QR Code）、`Import`、讀檔器 `ImportReader`、`importCsv`、`importCsvApart`、`importInvoices` 與匯出 `toCsv`。
+- `lib/src/model/import_book.dart` 的 `ImportBook` 是匯入讀帳本的窄介面，App 依自己的帳本實作（`features/import_export/model/ledger_imports.dart` 的 `LedgerImports`，一個答案一個來源）。
 - `importCsvApart` 不碰平台與時鐘：在背景執行緒讀 CSV 的 `apart` 與何時讓畫面喘口氣的 `due` 由 App 給。
 - 匯出單的各範圍筆數用 `exportCount` 從月份索引數，不收集紀錄；按下匯出才 `exportEntries`。
 - 匯入怎麼對應帳本、怎麼找帳戶，見 [匯入](import.md)。匯入欄位、備份區段要的話再加回。
@@ -208,9 +210,9 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 ## 搬一個模組的步驟
 
 1. 先在原處修掉這個區域已知的錯數字，並加一個會抓到它的測試。
-2. 把純計算 `git mv` 到 `modules/<名稱>/lib/calc`，套件名不變；核心若用到它的常數，常數搬進核心（例：`maxLoanRate` 進 `ledger_entries` 的寫入規則）。
-3. 頁面搬進 `lib/feature/`，改讀 `PageContext`：需要的帳本數字若是 App 算的，在 `lib/model/` 宣告讀取介面，App 用原來的計算實作。
-4. 用詞搬進 `lib/model/words.dart`；頁面的測試用假的帳本放在模組的 `test/`，原本經 App 走的情境測試搬到 App 的 `test/scenarios/<名稱>/`。
-5. 在 `lib/feature/` 寫 `install`，把頁面、更多頁按鈕、帳戶頁、資產負債行加到擴充點；在 `app/modules.dart` 加一行，並在 `parity.dart` 的 `sheetRowKinds` 寫下 App 對這些行的分類。
+2. 把純計算 `git mv` 到 `modules/<名稱>/lib/src/calc`，套件名不變；核心若用到它的常數，常數搬進核心（例：`maxLoanRate` 進 `ledger_entries` 的寫入規則）。
+3. 頁面搬進 `lib/src/feature/`，改讀 `PageContext`：需要的帳本數字若是 App 算的，在 `lib/src/model/` 宣告讀取介面，App 用原來的計算實作。
+4. 用詞搬進 `lib/src/model/words.dart`；頁面的測試用假的帳本放在模組的 `test/`，原本經 App 走的情境測試搬到 App 的 `test/scenarios/<名稱>/`。
+5. 在 `lib/src/feature/` 寫 `install`，把頁面、更多頁按鈕、帳戶頁、資產負債行加到擴充點；在 `app/modules.dart` 加一行，並在 `parity.dart` 的 `sheetRowKinds` 寫下 App 對這些行的分類。
 6. 每個數字由比對守住：`checkParity` 在每本歷代測試帳本、示範帳本、刁鑽帳本上 0 個不同。
-7. 更新 `tooling/`（規則路徑、覆蓋率下限、CI 清單、變異測試）、模組圖與這一頁。
+7. 建入口檔（`lib/<套件名>.dart`、`lib/feature.dart`，測試要時加 `lib/testing.dart`），App 與它的測試只 import 入口；更新 `tooling/`（`moduleSurface`、規則路徑、覆蓋率下限、CI 清單、變異測試）、模組圖與這一頁。

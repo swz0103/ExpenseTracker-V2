@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_recurring/calc/subscriptions.dart';
+import 'package:ledger_recurring/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Keeps nothing.

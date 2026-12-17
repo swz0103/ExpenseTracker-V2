@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
-import 'package:ledger_loans/model/debts_reads.dart';
+import 'package:ledger_loans/src/model/debts_reads.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_book.dart';

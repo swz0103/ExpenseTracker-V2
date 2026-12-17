@@ -18,7 +18,7 @@ import 'package:core/foundation_values.dart'
 import 'package:design/display/amount.dart';
 import 'package:expense_tracker/design_system/display/status.dart';
 import 'package:expense_tracker/src/core/messages/widget_messages.dart';
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 /// Keeps nothing.
 final class _Nowhere implements LedgerDataSource {

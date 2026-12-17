@@ -26,8 +26,7 @@ import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart
 import 'package:core/foundation_values.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_import_export/calc/import.dart' show AccountQuestion;
-import 'package:ledger_import_export/feature/import_account_choices.dart';
+import 'package:ledger_import_export/testing.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
