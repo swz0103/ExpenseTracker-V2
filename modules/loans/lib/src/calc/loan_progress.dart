@@ -391,8 +391,44 @@ final class LoanProgress extends LoanStanding {
       rate: rate,
       months: short ? max(term - paid, longestKeptTerm) : term - paid,
       repay: repay,
-      keep: short ? prepay!.keep : null,
+      keep: short ? prepay!.keep : _keptAsTakenOut,
     );
+  }
+
+  /// Before a count ([counted]) of a loan partly paid back, the payment
+  /// ([LoanRepay.even]) or the principal a month ([LoanRepay.principal])
+  /// of the loan as taken out: what the bank still asks, as the page's
+  /// 每月約 ([shownPlan]) has it. Spreading what is owed over the whole
+  /// term again would ask less each month than the bank does, and the
+  /// 記一筆還款 draft would split a repayment unlike the page. Null with a
+  /// count, for a loan paying interest only, or for one owing no less
+  /// than it borrowed (its first period, as the schedule already is).
+  int? get _keptAsTakenOut {
+    if (counted || repay == LoanRepay.interest) return null;
+    final amount = borrowed;
+    final owing = owedTruly;
+    if (amount == null || owing == null || owing >= amount) return null;
+    final first = loanFirstPeriod(
+      amount: amount,
+      rate: rate,
+      months: months,
+      repay: repay,
+    );
+    if (first == null) return null;
+    return repay == LoanRepay.principal ? first.principal : first.payment;
+  }
+
+  /// The period a repayment made now pays ([nextPeriod]), when the loan
+  /// says it: with a count ([counted]), a period said by a repayment, or
+  /// nothing paid back yet. Null for a loan partly paid back with
+  /// neither, whose periods paid are not known: 記一筆還款 then proposes
+  /// none rather than 第 1 期.
+  int? get knownNextPeriod {
+    if (counted || periodsPaid > 0) return nextPeriod;
+    final amount = borrowed;
+    final owing = owedTruly;
+    if (amount == null || owing == null || owing >= amount) return nextPeriod;
+    return null;
   }
 
   /// The plan from here ([schedule]); null without a count to plan from
@@ -421,12 +457,12 @@ final class LoanProgress extends LoanStanding {
 
   /// The payment the page writes beside [shownPlan]: for 本金平均, whose
   /// payment falls each month, the one a repayment made now pays
-  /// ([thisPeriod], review 103) once there is a count; else the plan's
+  /// ([thisPeriod], review 103), as 記一筆還款 drafts it; else the plan's
   /// first. Null with no [shownPlan].
   int? get shownPayment {
     final shown = shownPlan;
     if (shown == null) return null;
-    if (repay != LoanRepay.principal || !counted) return shown.first;
+    if (repay != LoanRepay.principal) return shown.first;
     return thisPeriod?.payment ?? shown.first;
   }
 

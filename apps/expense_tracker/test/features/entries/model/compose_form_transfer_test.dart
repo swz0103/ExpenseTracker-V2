@@ -525,4 +525,34 @@ void main() {
     );
     _sameInKernel(ledger);
   });
+
+  test('a loan partly paid back with no count proposes no period, and its '
+      'bank payment is no prepayment', () {
+    // 400,000 at 2.5% over 60 months, 286,000 owed; no first payment day
+    // and no periods paid given: 7,099 a month, 596 of it interest now.
+    final ledger = Ledger(
+      today: _today,
+      loans: {
+        'old': const LoanTerms(rate: 250, months: 60, repay: LoanRepay.even),
+      },
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 500000),
+        Account('old', '車貸', AccountKind.loan, -286000, principal: 400000),
+      ],
+      categories: starterCategories(),
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.transfer,
+      draft: ledger.transferDrafts.payInto('old', amount: 7099 - 596),
+    );
+    expect(form.repaysLoan, isTrue);
+    expect(form.loanPeriod, isNull);
+    expect(form.prepaid, isNull);
+  });
 }

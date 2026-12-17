@@ -42,8 +42,9 @@ extension TransferFields on ComposeForm {
   /// For a repayment into a loan: the period it pays (D144). As the
   /// person set it for this loan; else as the entry opened or the draft
   /// has it, while it goes to the same loan; else, for a new repayment,
-  /// the loan's next period, as the 記一筆還款 draft proposes it (review
-  /// 82, 1), when the amount pays one: half a period's principal or more
+  /// the loan's next period when it is known
+  /// ([LoanProgress.knownNextPeriod]), as the 記一筆還款 draft proposes it
+  /// (review 82, 1), when the amount pays one: half a period's principal or more
   /// (review 84, 5). A small extra, or the second part of a split
   /// payment, proposes none, so the count reads it as one that says none.
   /// An entry opened again proposes none: the count reads it in the order
@@ -62,7 +63,7 @@ extension TransferFields on ComposeForm {
     final progress = LoanProgress.of(
       ledger.balanceService.loanStanding(ledger.account(to)),
     );
-    return progress.paysAPeriod(amount) ? progress.nextPeriod : null;
+    return progress.paysAPeriod(amount) ? progress.knownNextPeriod : null;
   }
 
   set loanPeriod(int? period) =>
