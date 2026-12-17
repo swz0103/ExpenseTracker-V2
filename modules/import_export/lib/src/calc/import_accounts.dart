@@ -560,7 +560,7 @@ final class ImportAccounts {
   /// 123, R123-7).
   String _made(String name, String? code, String fileId) {
     final steady =
-        keepableAccountId(fileId) &&
+        keepableFileId(fileId) &&
         !book.holdsAccount(fileId) &&
         !made.any((a) => a.id == fileId);
     final account = addedAccount(steady ? fileId : _newId(), name, code);

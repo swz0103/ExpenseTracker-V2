@@ -53,11 +53,12 @@ Map<String, List<Account>> accountsByName(List<Account> accounts) {
   return named;
 }
 
-/// Whether [id], an id a file gives an account, may be the id of one
-/// added: of letters, digits, `-` and `_` (the app's own are UUIDs), so
-/// never one the journal could read as another's part, as
-/// `X:instalments` (review 123, R123-7).
-bool keepableAccountId(String id) => _idShape.hasMatch(id);
+/// Whether [id], an id a file gives an account or an entry, may be the
+/// id of one added: of letters, digits, `-` and `_`, 64 at most (the
+/// app's own are UUIDs), so never one the journal could read as
+/// another's part, as `X:instalments` (review 123, R123-7), nor a path
+/// or a few thousand characters kept in every index.
+bool keepableFileId(String id) => _idShape.hasMatch(id);
 final _idShape = RegExp(r'^[0-9A-Za-z_-]{1,64}$');
 
 /// The questions [open], as the preview asks them of [book]: each

@@ -192,11 +192,16 @@ void main() {
     // then an earlier day's.
     final d = found.entries.firstWhere((e) => e.note == 'd').id;
     expect([of('e'), of('f'), of('g')], ['tie2', d, 'early']);
-    // None on or before its day, and none with that much left: income.
-    expect(
-      found.entries.where((e) => e.note == 'h' || e.note == 'i'),
-      everyElement(isA<Entry>().having((e) => e.refundOf, 'refundOf', isNull)),
-    );
+    // None on or before its day, and none with that much left: a line
+    // typed 退款 takes back a purchase or nothing, so it is left out and
+    // says why (only spending written negative is read as income when no
+    // purchase is found).
+    expect(found.entries.where((e) => e.note == 'h' || e.note == 'i'), isEmpty);
+    expect(found.entries, hasLength(7));
+    expect(found.problems, [
+      ImportLineWords.skipped(9, importNoOriginalWords),
+      ImportLineWords.skipped(10, importNoOriginalWords),
+    ]);
   });
 
   test('every transfer with a fee into a loan books it as the interest '

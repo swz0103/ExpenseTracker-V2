@@ -1,4 +1,5 @@
 import 'package:design/design_system.dart';
+import 'package:design/dialogs.dart' show confirm;
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/glyphs.dart';
@@ -167,18 +168,7 @@ class _ImportPageState extends State<ImportPage> {
     final reading = ++_reading;
     final Import found;
     try {
-      found = widget.invoices
-          ? importInvoices(book, _text, account: _account)
-          : await importCsvApart(
-              book,
-              _text,
-              fallback: _account,
-              signs: _signs,
-              reading: _untyped,
-              accounts: _chosenAccounts,
-              apart: looks.readApart,
-              due: looks.sliceDue(),
-            );
+      found = await _readOf(book);
     } on Object catch (error, stack) {
       // Kept in the app's error log by looks.record (ErrorLog.record).
       looks.record(importReadingWhatWords, error, stack);
@@ -242,12 +232,40 @@ class _ImportPageState extends State<ImportPage> {
     });
   }
 
+  /// [_text] read on [book], off the screen's isolate when long: as
+  /// e-invoices or as CSV, the way the person chose.
+  Future<Import> _readOf(ImportBook book) {
+    final looks = widget.book.looks;
+    return widget.invoices
+        ? importInvoicesApart(
+            book,
+            _text,
+            account: _account,
+            apart: looks.readInvoicesApart,
+            due: looks.sliceDue(),
+          )
+        : importCsvApart(
+            book,
+            _text,
+            fallback: _account,
+            signs: _signs,
+            reading: _untyped,
+            accounts: _chosenAccounts,
+            apart: looks.readApart,
+            due: looks.sliceDue(),
+          );
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
       showNote(context, ImportPageWords.clipboardEmpty);
+      return;
+    }
+    if (text.length > importPasteMaxChars) {
+      showNote(context, ImportPageWords.pastedTooLong);
       return;
     }
     _text = text;
@@ -333,11 +351,23 @@ class _ImportPageState extends State<ImportPage> {
     });
   }
 
-  void _add() {
+  Future<void> _add() async {
     final chosen = _chosen;
     if (chosen == null || chosen.entries.isEmpty && chosen.marking.isEmpty) {
       return;
     }
+    // Asked first only when it adds so many accounts and categories that
+    // a file read wrong is likelier, each of them to remove one by one
+    // after; any other import is told with 復原 (D82).
+    if (chosen.addsMany &&
+        !await confirm(
+          context,
+          importManyAddedAsk(chosen.accounts.length, chosen.categories.length),
+          importManyAddedYes,
+        )) {
+      return;
+    }
+    if (!mounted) return;
     // What the ledger refuses, such as a sale of shares not held by then,
     // is said here and nothing is added.
     late final void Function() undo;
@@ -526,6 +556,9 @@ class _ImportPageState extends State<ImportPage> {
       ),
       children: [
         _summary(found, chosen.totals((id) => _accountOf(id).currency)),
+        // Nothing new read: why, and the way to read something else.
+        if (!_waiting(found) && found.entries.isEmpty && found.marking.isEmpty)
+          _readAgain(found),
         // A file with no 類型 column: what its positive amounts are, asked
         // first (D155); once said, a tap reads it the other way.
         if (found.untyped) _untypedChoice(found),
@@ -570,10 +603,7 @@ class _ImportPageState extends State<ImportPage> {
           ),
         const SizedBox(height: Space.s2),
         _accountChoice(),
-        if (added.isNotEmpty) ...[
-          const SizedBox(height: Space.s2),
-          AddedNames(added, tint: _invoiceColor),
-        ],
+        if (added.isNotEmpty) _added(chosen, added),
         for (final MapEntry(key: day, value: group) in days) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -600,6 +630,67 @@ class _ImportPageState extends State<ImportPage> {
           ]),
         ],
       ],
+    );
+  }
+
+  /// The accounts and categories [chosen] adds, by their [names]; when
+  /// so many a file read wrong is likelier (one naming a new account and
+  /// category on every line), said above them.
+  Widget _added(Import chosen, List<String> names) => Padding(
+    padding: const EdgeInsets.only(top: Space.s2),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (chosen.addsMany) ...[
+          Text(
+            importManyAddedWords(
+              chosen.accounts.length,
+              chosen.categories.length,
+            ),
+            style: const TextStyle(
+              fontSize: TextSize.small,
+              fontWeight: FontWeight.w700,
+              color: AppColors.negative,
+            ),
+          ),
+          const SizedBox(height: Space.s2),
+        ],
+        AddedNames(names, tint: _invoiceColor),
+      ],
+    ),
+  );
+
+  /// What was read holds nothing to add: the one reason when there is
+  /// one, else where the reasons are, and 重新貼上 and 重新選檔案.
+  Widget _readAgain(Import found) {
+    final files = widget.book.reads.files;
+    final color = deepOf(_color);
+    Widget again(String label, VoidCallback onTap) => TextButton(
+      onPressed: onTap,
+      style: wordButton(color, minimumSize: Size(0, Space.target)),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            found.problems.length == 1
+                ? found.problems.single
+                : ImportPageWords.nothingRead,
+            style: mutedSmall,
+          ),
+          Wrap(
+            spacing: Space.s2,
+            children: [
+              again(ImportPageWords.pasteAgain, _paste),
+              if (files != null)
+                again(ImportPageWords.pickAgain, () => _pickFile(files)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

@@ -198,6 +198,7 @@ void installModules(Contributions contributions, ModuleHost host) {
       fileTooLarge: (error) =>
           error is PickedFileTooLarge ? error.maxBytes : null,
       readApart: readApart,
+      readInvoicesApart: readInvoicesApart,
       sliceDue: sliceDue,
       writeApart: writeApart,
     ),

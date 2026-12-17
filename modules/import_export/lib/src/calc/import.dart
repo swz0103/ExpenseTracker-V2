@@ -76,6 +76,12 @@ typedef AccountQuestion = ({
   bool joins,
 });
 
+/// How many accounts and categories together an import adds, at least,
+/// for it to be asked about first ([Import.addsMany]): more than a book
+/// of the app's own export brings into an empty one, as a rule, and far
+/// fewer than a file whose every line names its own.
+const manyAddedAtLeast = 30;
+
 /// What an import found: the entries to add, the accounts and categories
 /// they name that the book does not have yet, and the lines left out, as
 /// already in the book or unusable.
@@ -214,6 +220,16 @@ final class Import {
   final int skipped;
   final List<Account> accounts;
   final List<Category> categories;
+
+  /// Whether the import adds so many accounts and categories
+  /// ([manyAddedAtLeast]) that a file read wrong is likelier than a book
+  /// that has them: said in the preview and asked before 匯入, each left
+  /// to remove one by one after.
+  bool get addsMany => accounts.length + categories.length >= manyAddedAtLeast;
+
+  /// Whether 匯入 would change the book: an entry to add, or a purchase
+  /// to mark as booked from a line.
+  bool get addsAnything => entries.isNotEmpty || marking.isNotEmpty;
 
   /// The entries, by id, whose worth at home is an estimate at today's
   /// rate (R5, D123), as their row says ([importEstimatedWords]): how

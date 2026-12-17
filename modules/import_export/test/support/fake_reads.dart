@@ -174,6 +174,10 @@ final class FakeLooks {
       if (readError case final error?) throw error;
       return readCsvText(text);
     },
+    readInvoicesApart: (read) async {
+      if (readError case final error?) throw error;
+      return readInvoiceText(read);
+    },
     sliceDue: () =>
         () => false,
     writeApart: (export) async {

@@ -13,7 +13,7 @@ import 'package:ledger_import_export/src/feature/import_looks.dart';
 import 'package:ledger_import_export/src/feature/import_page.dart';
 import 'package:ledger_import_export/src/model/import_reads.dart';
 import 'package:ledger_import_export/src/calc/import_file.dart'
-    show UntypedReading, readApartFrom;
+    show UntypedReading, importPasteMaxChars, readApartFrom;
 import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
@@ -114,6 +114,43 @@ void main() {
     await tester.tap(find.byKey(Keys.snack('復原')));
     await tester.pumpAndSettle();
     expect(book.entries, isEmpty);
+  });
+
+  testWidgets('a file adding a great many accounts and categories says so, '
+      'and asks before adding them', (tester) async {
+    final lines = StringBuffer('日期,類型,金額,帳戶,分類\n');
+    for (var i = 0; i < 20; i++) {
+      lines.writeln('2026-10-03,支出,1,帳$i,類$i');
+    }
+    clipboard(tester, lines.toString());
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.text(importManyAddedWords(20, 20)), findsOneWidget);
+    // 取消 adds nothing.
+    await tap(tester, '匯入 20 筆');
+    expect(find.text(importManyAddedAsk(20, 20)), findsOneWidget);
+    await tester.tap(find.byKey(Keys.confirmCancel));
+    await tester.pumpAndSettle();
+    expect(book.entries, isEmpty);
+    // 仍要匯入 adds them.
+    await tap(tester, '匯入 20 筆');
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    expect(book.entries, hasLength(20));
+  });
+
+  testWidgets('a few accounts and categories added are not asked about', (
+    tester,
+  ) async {
+    clipboard(tester, csv);
+    await tester.pumpWidget(opener(made()));
+    await tap(tester, 'open');
+    await tap(tester, '貼上');
+    expect(find.textContaining('數量很多'), findsNothing);
   });
 
   testWidgets('hidden amounts are dots; nothing ticked adds nothing', (
@@ -220,6 +257,35 @@ void main() {
     await tester.pumpWidget(opener(made(), invoices: true));
     await tap(tester, 'open');
     expect(find.textContaining('紙本發票的 QR Code 請在「記一筆」按「掃發票」'), findsOneWidget);
+  });
+
+  testWidgets('pasted text with no invoice says so, and 重新貼上 reads the '
+      'clipboard again', (tester) async {
+    await tester.pumpWidget(opener(made(), invoices: true));
+    await tap(tester, 'open');
+    clipboard(tester, '這不是發票 hello,world\n123');
+    await tap(tester, '貼上');
+    expect(find.text(invoiceNothingReadWords(2)), findsOneWidget);
+    expect(find.text('略過 2 行 ⓘ'), findsOneWidget);
+    clipboard(
+      tester,
+      'M|手機條碼|x|2026/10/03|x|全聯|AB12345678|268|開立\n'
+      'D|AB12345678|1|鮮奶 2 瓶\n',
+    );
+    await tap(tester, ImportPageWords.pasteAgain);
+    expect(find.text('匯入 1 筆'), findsOneWidget);
+    expect(find.text(ImportPageWords.pasteAgain), findsNothing);
+  });
+
+  testWidgets('pasted text longer than an import reads is refused, said so', (
+    tester,
+  ) async {
+    await tester.pumpWidget(opener(made(), invoices: true));
+    await tap(tester, 'open');
+    clipboard(tester, 'x' * (importPasteMaxChars + 1));
+    await tap(tester, '貼上');
+    expect(find.text(ImportPageWords.pastedTooLong), findsOneWidget);
+    expect(find.text('貼上'), findsOneWidget);
   });
 
   group('invoices are paid from', () {
