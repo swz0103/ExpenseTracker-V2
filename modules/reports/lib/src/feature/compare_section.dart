@@ -37,8 +37,8 @@ enum _Against {
 /// 比較, on the page itself: the period so far against the same number
 /// of days just before it, the same days a year before, or days the
 /// person picks. Income, spending and what was left as paired bars, then
-/// the categories that moved the most, more to the right and less to
-/// the left of a middle line.
+/// the categories that moved the most as chips in their colours, each
+/// with its change: red for more spent, green for less.
 class CompareSection extends StatefulWidget {
   const CompareSection({super.key, required this.book, required this.period});
 

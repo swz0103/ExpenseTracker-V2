@@ -85,14 +85,18 @@ void main() {
     final quarter = of(ReportPeriod.of(ReportSpan.quarter, today));
     // July and August are over: (0 + 2000) / 2.
     expect(quarter.perStretch, 1000);
+    // September, under way, is left out, and the page names it so.
+    expect(quarter.leavesOutRunning, isTrue);
     expect(quarter.peak, 1);
     final ahead = of(ReportPeriod.of(ReportSpan.year, d(1, 1, 2027)));
     expect(ahead.peak, isNull);
     expect(ahead.perStretch, 0);
+    expect(ahead.leavesOutRunning, isFalse);
     expect(ahead.worth.every((w) => w == null), isTrue);
     // The month under way while none is over: what it spent so far.
     final first = of(ReportPeriod(ReportSpan.custom, d(9, 1), d(10, 1)));
     expect(first.perStretch, 1890);
+    expect(first.leavesOutRunning, isFalse);
     expect(
       Report.of(
         ReportPeriod.of(ReportSpan.month, d(10, 1)),

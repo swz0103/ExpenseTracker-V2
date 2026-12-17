@@ -75,6 +75,10 @@ abstract final class ReportWords {
   static const tapCategory = '點分類看紀錄';
   static const nothingInPeriod = '這段時間沒有紀錄';
   static const monthlyAverage = '平均每月支出';
+
+  /// [monthlyAverage] over the months already over, the one under way
+  /// left out.
+  static const monthlyAverageOver = '已過月份平均支出';
   static const weeklyAverage = '平均每週支出';
   static const highest = '支出最高';
   static const wholePeriod = '整段期間';
@@ -107,6 +111,10 @@ abstract final class ReportWords {
   static const leftShort = '餘';
   static String leftUntil(String day) => '結餘 · 至 $day';
   static String incomeOf(String amount) => '收入 $amount';
+
+  /// A stretch of 收支與淨資產's bars, as a screen reader says it.
+  static String stretchSpoken(String name, String income, String expense) =>
+      '$name，收入 $income，支出 $expense';
   static String withDividends(String amount) => '含股息 $amount';
 
   /// The block of the smallest categories together (D53).
