@@ -94,10 +94,9 @@ BookStanding standingOf(EncryptedDatabase store) {
 /// Runs the steps of [steps] the book in [store] has not been through,
 /// on [today], then notes its version, all in one transaction: a step
 /// that throws leaves the book as it was. Not a change of the book: no
-/// backup is due for it, and the records' revision stays. The journal's
-/// mark is forgotten in the same transaction (R112-2), so a journal kept
-/// beside the records is posted afresh from what the steps left at the
-/// next opening, never trusted for records it did not see written.
+/// backup is due for it, and the records' revision stays. (A journal of
+/// postings an earlier version kept, whose mark the steps once forgot
+/// here, R112-2, is let go with its mark once the book is open, D174.)
 /// Nothing is done for a book at or past the version of [steps].
 void bringUpBook(
   RowStore store, {
@@ -112,7 +111,6 @@ void bringUpBook(
       step(store, w, today);
     }
     w.setMeta(EncryptedDatabase.bookVersionKey, ladder.length);
-    store.journal.forgetMark();
   }, counts: false);
 }
 

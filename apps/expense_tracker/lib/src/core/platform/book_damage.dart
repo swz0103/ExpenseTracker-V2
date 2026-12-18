@@ -57,9 +57,9 @@ final class BookDamage {
 
   /// The open ledger's database was found damaged as the book was read
   /// (D94): it is closed. Where its records can still be read whole, the
-  /// damage was in the journal's tables, derived from them: the database
-  /// is made again from the records and opens again at once, the journal
-  /// posted afresh (D102); once a launch, so a book found damaged again
+  /// damage was in the tables of a journal an earlier version kept,
+  /// derived from them: the database is made again from the records and
+  /// opens again at once (D102); once a launch, so a book found damaged again
   /// is not made again and again (review 25). Else the app shows
   /// [Damaged], then the file is set aside as it is, never written over;
   /// a set-aside that fails is thrown, the app already showing
@@ -82,7 +82,8 @@ final class BookDamage {
     await _vault.setAsideDamaged();
   }
 
-  /// The journal's tables of the open ledger were found damaged (D102):
+  /// The tables of a journal of postings an earlier version kept in the
+  /// open ledger were found damaged as it was let go (D102, D174):
   /// noted first, so the next opening makes the database again should
   /// this one not finish, then as [bookDamaged]. Whether the report was
   /// acted on: false when no book is open ([bookOpen] false: locked

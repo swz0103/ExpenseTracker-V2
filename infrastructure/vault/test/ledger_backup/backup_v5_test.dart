@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:storage/old_journal.dart';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 import 'package:vault/backup_security.dart';
@@ -163,20 +164,17 @@ void main() {
     expect(into.meta(EncryptedDatabase.bookVersionKey), 2);
   });
 
-  test(
-    'the journal of postings stays out of a backup: restored, the book '
-    'has none, nor its mark, and is posted afresh at its first opening',
-    () async {
-      source.journal.keepMark((rules: 1, revision: source.revision));
-      final file = await write();
-      final into = open();
-      addTearDown(into.close);
-      await LedgerBackup.restore(file: file, keys: keys.unlocked, into: into);
-      expect(into.count, 3);
-      expect(into.journal.mark, isNull);
-      expect(into.journal.intentCount, 0);
-    },
-  );
+  test('the journal of postings an earlier version kept stays out of a '
+      'backup: restored, the book has none, nor its mark', () async {
+    keepOldJournal(source, intents: 2);
+    final file = await write();
+    final into = open();
+    addTearDown(into.close);
+    await LedgerBackup.restore(file: file, keys: keys.unlocked, into: into);
+    expect(into.count, 3);
+    expect(into.holdsJournal, isFalse);
+    expect(into.meta('journal.rules'), isNull);
+  });
 
   test('a backup of a book with no version restores none', () async {
     final file = await write();

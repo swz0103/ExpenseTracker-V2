@@ -30,12 +30,12 @@ final class ReviewItem {
   bool get canBeSeen => fixes.isNotEmpty && !seen;
 }
 
-/// What 待檢查紀錄 lists (D153), read off the whole book as the journal
-/// reads it, so put together here with the ledger: the records in an old shape for the
+/// What 待檢查紀錄 lists (D153), read off the whole book, so put
+/// together here with the ledger: the records in an old shape for the
 /// person to put right ([toFix]), each shape it has once, and those the
 /// book step put right by itself in the last [autoFixShownDays] days, to
-/// check ([autoFixed]). A record put right leaves [toFix] (the journal no
-/// longer finds its shape); one moved to 找不到的帳戶 stays in it until it
+/// check ([autoFixed]). A record put right leaves [toFix] (its shape is
+/// no longer found); one moved to 找不到的帳戶 stays in it until it
 /// is moved elsewhere, though the person may say 看過了 of it (D161).
 /// Worked out once per change of the records it
 /// rests on, as 更多 asks it at every change: from the records the ledger

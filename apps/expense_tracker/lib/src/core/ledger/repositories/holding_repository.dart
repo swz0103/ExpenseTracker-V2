@@ -35,8 +35,8 @@ abstract interface class HoldingReader {
   Holding? byCode(String code);
 
   /// Every stock held from the start or traded, as the trades leave it,
-  /// those [all] does not list included: what the journal's postings are
-  /// compared with.
+  /// those [all] does not list included: what net worth on a past day
+  /// counts.
   List<Holding> get every;
 
   /// Whether [code] has a fetched close, rather than the price it was last

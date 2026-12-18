@@ -19,22 +19,15 @@ import 'category_names.dart';
 import 'book_opening.dart';
 import 'market_rows.dart';
 import 'market_sync.dart';
-import 'journal_faults.dart';
-import 'journal_keeper.dart';
-import '../journal/module_registry.dart';
-import 'journal_rebuild.dart';
+import 'damage_report.dart';
 import 'opening_apart.dart';
 import 'ledger_data_source.dart';
-import '../journal/replay.dart' show KeptEntry, ReplayReport;
 import '../ledger.dart';
 import 'codec/category_refs.dart';
-import 'codec/row_decoding.dart';
 import 'quarantine.dart';
-import 'record_version.dart';
 import 'restore_check.dart';
 import 'upgrade_backup.dart';
 import 'trash_clock_kept.dart';
-import 'codec/record_json.dart';
 import 'codec/book_settings_json.dart';
 import '../../diagnostics/performance_monitor.dart';
 import '../../diagnostics/error_log.dart';
@@ -46,8 +39,8 @@ import '../../diagnostics/app_fault.dart';
 const _market = marketShelf;
 
 /// Up to this many rows a book is read and decoded here, on the screen's
-/// isolate (less than a frame); above it, or when the journal is kept, on
-/// a worker ([EncryptedDatabase.workApart]), as it is brought up there.
+/// isolate (less than a frame); above it, on a worker
+/// ([EncryptedDatabase.workApart]), as it is brought up there.
 const _decodeApart = bringUpApartFrom;
 
 /// How many rows a book is read at a time when it opens.
@@ -75,78 +68,12 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     this._readPage = readPage,
     this._writeApartFrom = writeApartFrom,
     this.beforeUpgrade,
-    this.keepsJournal = false,
-    this._modules,
   }) : _gateway = market;
 
-  /// The modules' contributions the journal's reader takes in
-  /// ([JournalKeeper]), installed once by the app's composition root and
-  /// shared with the screens; only the app's own valuer when not given.
-  final ModuleRegistry? _modules;
-
-  /// Whether the journal of postings is kept beside the records, checked
-  /// against them and owed each change ([oweJournal]). The app keeps none
-  /// (D174, ADR-0014): one an earlier version kept is let go as the book
-  /// opens ([journalLetGo]). Kept again, the book is posted afresh (D49).
-  final bool keepsJournal;
-
-  /// The journal kept beside the records, when [keepsJournal].
-  late final journal = JournalKeeper(
-    store: _store.journal,
-    revision: () => _store.revision,
-    entrySeqs: _entrySeqs,
-    recordOf: _keptEntry,
-    isOpen: () => _store.isOpen,
-    busy: () => _store.busyApart,
-    quiet: _quiet,
-    postApart: _postJournalApart,
-    fault: journalFaults.call,
-    owed: (after, upTo) => _store.journal.owed(after: after, upTo: upTo),
-    modules: _modules,
-  );
-
-  /// What a fault of the journal calls for: damage told (D102), the phone
-  /// found full told and the journal held this run (PRF-06).
-  final journalFaults = JournalFaults();
-
-  /// The whole journal posted afresh on a worker isolate (D51): from the
-  /// records as kept, those set aside as the book opened left out, the
-  /// mark of the records' revision kept last.
-  Future<ReplayReport> _postJournalApart(List<Holding> start) async {
-    journalFaults.check();
-    return _whenQuiet(
-      () => _store.postApart(
-        postingWork(
-          aside: {for (final r in _aside.rows) '${r.shelf}/${r.id}'},
-          start: start,
-        ),
-        mark: (rules: journalRules, revision: _store.revision),
-      ),
-    );
-  }
-
-  /// Where each entry kept stands, by id, read from the store: only
-  /// when the journal is posted afresh on this isolate (no worker).
-  Map<String, int> _entrySeqs() => {
-    for (final row in _store.rows(shelf: Collection.entry.name))
-      row.id: row.seq,
-  };
-
-  /// The entry kept as [id] and its place; null when there is none or
-  /// it cannot be read (a row set aside has no postings).
-  KeptEntry? _keptEntry(String id) {
-    final row = _store.row(Collection.entry.name, id);
-    if (row == null || _aside.holds(row.shelf, row.id)) return null;
-    final json = readableRecord(row.body);
-    if (json == null) return null;
-    try {
-      final entry = entryFromJson(upgradeRecord(row.shelf, json), _refs);
-      return (entry: entry, seq: row.seq);
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.journalUpdate, error, stack);
-      return null;
-    }
-  }
+  /// Told of damage found in the tables of a journal of postings an
+  /// earlier version kept, as it is let go ([journalLetGo]): the book is
+  /// made again from its records (D102).
+  final journalDamage = DamageReport();
 
   final EncryptedDatabase _store;
 
@@ -239,17 +166,14 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     if (await bringUp() case final no?) throw UpgradeHeld(no);
     final today = _today();
     final expiry = await _trash.read();
-    final Future<ReplayReport?>? posting;
     final DecodedBook book;
     OpeningWorked? worked;
-    if (keepsJournal || _store.count > _decodeApart) {
-      (:book, :worked, posting: posting) = await openBookApart(
+    if (_store.count > _decodeApart) {
+      (:book, :worked) = await openBookApart(
         _store,
         whenQuiet: _whenQuiet,
         today: today,
         expiry: expiry,
-        rules: () => keepsJournal && !journalFaults.held ? journalRules : null,
-        keepsJournal: keepsJournal,
       );
       if (worked.helperFault case final fault?) {
         // Opened all the same, later: the second worker's half was decoded
@@ -257,7 +181,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         ErrorLog.instance.record(ErrorSteps.openingHelper, StateError(fault));
       }
     } else {
-      posting = null;
       book = decodeBook(
         await rowsByShelf(_store, page: _readPage),
         expiry: expiry,
@@ -314,11 +237,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         StateError('${_aside.rows.length} rows set aside'),
       );
     }
-    if (keepsJournal) {
-      journal.open(ledger, posted: posting);
-    } else {
-      _letJournalGo();
-    }
+    _letJournalGo();
     lastOpening = (
       us: watch.elapsedMicroseconds,
       workerUs: worked?.us,
@@ -329,8 +248,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Keeps [fold], the months long gone of the market folded into a row
   /// each (`foldedMarket`), once no other isolate uses the store: after
-  /// the opening, never on its way (PERF-4), as a posting of the whole
-  /// book afresh can hold the store for seconds. The rows changed since
+  /// the opening, never on its way (PERF-4), as letting go of an old
+  /// journal can hold the store for seconds. The rows changed since
   /// it was worked out, it is left to the next opening
   /// (`foldStillApplies`). Done when it is kept or left ([folding]).
   void _keepFold(({List<RowChange> changes, Map<String, String> from}) fold) {
@@ -347,22 +266,23 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Lets go of a journal of postings an earlier version kept, and gives
   /// its room back, on a worker once the store is free, after the opening,
-  /// never on its way (D174): `EncryptedDatabase.letGoJournalApart`. A
-  /// failure is logged and tried again at the next opening; a page found
-  /// damaged is told as the journal's damage is (D102). Done when it is
-  /// let go or left ([journalLetGo]).
+  /// never on its way (D174; the app keeps none, ADR-0014):
+  /// `EncryptedDatabase.letGoJournalApart`. A failure is logged and tried
+  /// again at the next opening; a page found damaged is told
+  /// ([journalDamage], D102). Done when it is let go or left
+  /// ([journalLetGo]).
   void _letJournalGo() {
     journalLetGo =
         _whenQuiet(() async {
           if (_store.holdsJournal) await _store.letGoJournalApart();
         }).catchError((Object error, StackTrace stack) {
           ErrorLog.instance.record(ErrorSteps.journalLetGo, error, stack);
-          if (EncryptedDatabase.damageIn(error)) journalFaults(error);
+          if (EncryptedDatabase.damageIn(error)) journalDamage(error);
         });
   }
 
   /// Done once the journal an earlier version kept is let go or left
-  /// ([_letJournalGo]); at once when the journal is kept, or none was.
+  /// ([_letJournalGo]); at once when none was.
   Future<void> journalLetGo = Future.value();
 
   /// Done once the market's fold the last [load] found is kept or left
@@ -421,7 +341,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     } on Object catch (error) {
       throw DataSourceException(error);
     }
-    if (keepsJournal) journal.kept(batch);
   }
 
   static int _sizeOf(WriteBatch batch) =>
@@ -434,16 +353,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       batch.receipts.length +
       batch.dropped.length +
       batch.drafts.length;
-
-  /// Done once no other isolate uses the store (a write apart, a
-  /// backup's read, a posting afresh). The journal's keeper waits with it
-  /// and asks [EncryptedDatabase.busyApart] again in the same turn as it
-  /// works; every write here goes through [_whenQuiet].
-  Future<void> _quiet() async {
-    while (_store.busyApart) {
-      await _store.idle;
-    }
-  }
 
   /// Runs [then] once no other isolate uses the store (a write apart, or
   /// a backup's read), in the same turn as the last look at it: nothing,
@@ -461,7 +370,6 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   void _write(WriteBatch batch, {void Function(RowWriter writer)? also}) {
     final after = <void Function()>[];
     _store.write((w) {
-      if (keepsJournal && !batch.onlyDrafts) oweJournal(w, batch, _store.row);
       for (final _ in _rows.fill(
         batch,
         put: w.put,
@@ -508,7 +416,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     // A record's rows are made from what the store keeps of it (its
     // unknown fields, where it stood), so each is made while no worker
     // has the store, in the turn of the last look at it: a backup's read
-    // or a posting under way is waited for, not failed on.
+    // or an old journal being let go is waited for, not failed on.
     while (_store.busyApart
         ? await _whenQuiet(rows.moveNext)
         : rows.moveNext()) {

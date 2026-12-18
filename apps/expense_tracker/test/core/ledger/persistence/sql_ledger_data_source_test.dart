@@ -72,14 +72,28 @@ void main() {
     // A small book is read on this isolate: no worker's part.
     expect(here.lastOpening!.us, greaterThan(0));
     expect(here.lastOpening!.workerUs, isNull);
-    // The journal kept: read on a worker, which takes part of the time.
-    final apart = SqlLedgerDataSource(
-      opened,
-      clock: clock(),
-      keepsJournal: true,
-    );
-    await apart.load();
-    await apart.journal.settled;
+    // Past 2,000 rows: read on a worker, which takes part of the time.
+    final ledger = await here.load();
+    final account = ledger.accounts.all.first.id;
+    final category = ledger.categories.forEntries(income: false).first.name;
+    opened.write((w) {
+      for (var i = 0; i < 2001; i++) {
+        w.put(
+          'entry',
+          'e$i',
+          jsonEncode({
+            'id': 'e$i',
+            'date': '2026-09-04',
+            'type': 'expense',
+            'amount': 5,
+            'account': account,
+            'category': category,
+          }),
+        );
+      }
+    });
+    final apart = SqlLedgerDataSource(opened, clock: clock());
+    expect((await apart.load()).entries.all, hasLength(2001));
     final (:us, :workerUs, :split) = apart.lastOpening!;
     // A small book: no second worker.
     expect(split, isFalse);

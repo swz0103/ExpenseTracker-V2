@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
+import 'package:storage/old_journal.dart';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 import 'package:vault/backup_security.dart';
@@ -224,19 +225,13 @@ void main() {
       vault.databaseFile.writeAsBytesSync(bytes);
     }
 
-    /// A ledger with records and a posting of its journal beside them.
+    /// A ledger with records and, beside them, the journal of postings
+    /// a version before D174 kept.
     Future<void> withJournal() async {
       final (open, _) = await vault.create(password);
       keepOne(open);
+      keepOldJournal(open.store, intents: 1);
       open.close();
-      final keys = await keysNow();
-      sqlite3.open(vault.databaseFile.path)
-        ..execute('PRAGMA key = "x\'${StorageKey(keys.databaseKey).hex}\'"')
-        ..execute(
-          "INSERT INTO posting VALUES (1, 0, 1, 'TWD', 5, 0, 0, '', "
-          '20260101, 1)',
-        )
-        ..close();
     }
 
     test('two set aside at the same moment are both kept, in order', () async {
@@ -524,8 +519,8 @@ void main() {
       expect(opened.store.rows().single.id, 'cash');
     });
 
-    test('a journal found damaged is made again from the records, which '
-        'are all kept (D102)', () async {
+    test('a book whose old journal is found damaged is made again from the '
+        'records, which are all kept, with no journal (D102)', () async {
       await withJournal();
       await spoil('posting');
       final spoiled = vault.databaseFile.readAsBytesSync();
@@ -533,7 +528,7 @@ void main() {
       final opened = await vault.unlockWithPassword(password);
       addTearDown(opened.close);
       expect(opened.store.rows().single.id, 'cash');
-      expect(opened.store.journal.postingCount, 0, reason: 'posted afresh');
+      expect(opened.store.holdsJournal, isFalse, reason: 'made without it');
       expect(opened.store.integrityCheck(), 'ok');
       // The old file kept as it was, to send for a look (review 18).
       expect(vault.damagedCopies().single.readAsBytesSync(), spoiled);

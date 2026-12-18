@@ -28,7 +28,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
   /// [_ratesWanted] says, each time, whether it keeps an account in
   /// another currency.
   MarketFeed(
-    this._journal, {
+    this._source, {
     required this._changes,
     required this._holdings,
     required this._commands,
@@ -40,7 +40,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     _changes.addListener(_changed);
   }
 
-  final SqlLedgerDataSource _journal;
+  final SqlLedgerDataSource _source;
   final Listenable _changes;
   final HoldingReader _holdings;
   final HoldingCommands _commands;
@@ -133,26 +133,26 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     // none of the closes without shares held (no list is fetched for no
     // code), none of the rates without an account in another currency.
     final (quotes, rates) = await (
-      _journal.refreshQuotes(codes, reshapedBy: _holdings.reshapedBy),
-      wantsRates ? _journal.refreshRates() : Future.value(false),
+      _source.refreshQuotes(codes, reshapedBy: _holdings.reshapedBy),
+      wantsRates ? _source.refreshRates() : Future.value(false),
     ).wait;
     if (quotes || rates) _publish();
     return marketProblem(
-      missed: _journal.unquoted,
-      offline: _journal.exchangesUnreachable,
+      missed: _source.unquoted,
+      offline: _source.exchangesUnreachable,
       // A rate doubted by a fetch before the last account in another
       // currency went is no longer this ledger's problem (review 124
       // LOW-3).
       doubted: [
-        ..._journal.doubtfulCloses,
-        if (wantsRates) ..._journal.doubtfulRates,
+        ..._source.doubtfulCloses,
+        if (wantsRates) ..._source.doubtfulRates,
       ],
     );
   }
 
-  /// What the journal keeps of the market, given to the ledger.
+  /// What the book keeps of the market, given to the ledger.
   void _publish() {
-    final market = _journal.market();
+    final market = _source.market();
     _commands.setMarket(
       holdings: market.holdings,
       moves: market.moves,
@@ -202,7 +202,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     DateTime from, {
     void Function(PriceLine closes)? onPartial,
   }) async {
-    final gateway = _journal.gateway;
+    final gateway = _source.gateway;
     if (gateway == null) return PriceLine.none;
     await (_loaded ??= _load());
     final kept = _months[code] ??= {};
@@ -334,7 +334,7 @@ final class MarketFeed extends SyncJob implements PriceHistory {
     }
     final closes = [for (final month in months) ...?read[keyOf(month)]];
     if (changed) await _write();
-    if (await _journal.keepPastCloses(
+    if (await _source.keepPastCloses(
       code,
       closes,
       reshapedBy: _holdings.reshapedBy,

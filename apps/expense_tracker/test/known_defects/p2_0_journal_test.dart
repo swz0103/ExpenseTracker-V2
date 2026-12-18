@@ -1,5 +1,6 @@
-// The old shapes the journal of postings makes visible (work package
-// 2.0, JRN-01–10). Decision D47 kept their figures as the app shows them;
+// The old shapes the journal of postings made visible (work package
+// 2.0, JRN-01–10; the journal itself is gone, ADR-0014). Decision D47
+// kept their figures as the app shows them;
 // D153 lists every one on 待檢查紀錄 for the person to put right, the
 // figures unchanged until they do, and book step 9 puts JRN-01, 02, 05
 // (at a rate of the record's own day) and 09 right by itself
@@ -9,13 +10,12 @@
 // the shape and what to do.
 import 'dart:io';
 
-import 'package:expense_tracker/src/core/ledger/journal/old_shapes.dart';
+import 'package:expense_tracker/src/core/ledger/review/old_shapes.dart';
 import 'package:expense_tracker/src/core/messages/review_messages.dart';
 import 'package:expense_tracker/src/app/review_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../core/ledger/journal/posted_book.dart';
-import '../scenarios/ledger/journal/awkward_book.dart' show openKept;
+import '../scenarios/ledger/review/awkward_book.dart' show openKept;
 
 void main() {
   late Directory scratch;
@@ -52,9 +52,6 @@ void main() {
             ReviewMessages.actionOf(shape),
           )),
         );
-        // Until it is put right, the journal posts it as the app counts it.
-        final parity = await parityOf(ledger);
-        expect(parity.shapes[shape], greaterThanOrEqualTo(1));
       },
     );
   }

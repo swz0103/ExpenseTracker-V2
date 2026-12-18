@@ -55,8 +55,8 @@ Map<String, List<Account>> accountsByName(List<Account> accounts) {
 
 /// Whether [id], an id a file gives an account or an entry, may be the
 /// id of one added: of letters, digits, `-` and `_`, 64 at most (the
-/// app's own are UUIDs), so never one the journal could read as
-/// another's part, as `X:instalments` (review 123, R123-7), nor a path
+/// app's own are UUIDs), so never one an id made of another's could be
+/// read as, as `X:instalments` once was (review 123, R123-7), nor a path
 /// or a few thousand characters kept in every index.
 bool keepableFileId(String id) => _idShape.hasMatch(id);
 final _idShape = RegExp(r'^[0-9A-Za-z_-]{1,64}$');

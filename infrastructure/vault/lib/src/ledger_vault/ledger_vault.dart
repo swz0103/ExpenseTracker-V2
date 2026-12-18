@@ -117,8 +117,9 @@ final class LedgerVault {
   /// first launch interrupted), and opens as a new book (D102).
   File get _recordsKept => File('${directory.path}/ledger.db.kept');
 
-  /// Kept when the journal's tables were found damaged: the next opening
-  /// makes the database again from its records first ([salvage]).
+  /// Kept when the tables of the journal an earlier version kept were
+  /// found damaged: the next opening makes the database again from its
+  /// records first ([salvage]).
   File get _journalDamaged => File('${directory.path}/journal.damaged');
 
   /// A ledger is here: its keyring, or a complete replacement that a
@@ -665,8 +666,9 @@ final class LedgerVault {
   }
 
   /// Makes the database here again from its records alone, closed (D102):
-  /// a page found damaged in the journal's tables, which are derived from
-  /// the records and posted afresh when missing, costs nothing kept.
+  /// a page found damaged in the tables of the journal an earlier
+  /// version kept, derived from the records and kept no more, costs
+  /// nothing kept.
   /// Every record and the book's version are read from it on a worker,
   /// so a large book does not hold the screen still, and written into a
   /// new database, checked and put in its place as a restore is

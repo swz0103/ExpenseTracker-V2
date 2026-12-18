@@ -2,22 +2,21 @@ import 'package:flutter/widgets.dart';
 import 'package:kernel/kernel.dart' show Contributions;
 import 'package:shell/points.dart';
 
-import '../core/ledger/journal/module_registry.dart';
+import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
 import 'ledger_book.dart';
-import 'modules.dart';
 
 /// What the modules add to the screens: their pages, their buttons on 更多
 /// and the pages of their accounts, from the modules installed once
-/// ([ModuleRegistry]) and shared with the journal's reader.
+/// ([ModuleRegistry]).
 final class ModulePages {
   ModulePages(this.contributions);
 
   /// The modules of [registry], or, with none (a preview, a test), as
   /// `installModules` installs them.
   factory ModulePages.installed([ModuleRegistry? registry]) =>
-      ModulePages((registry ?? ModuleRegistry(installModules)).contributions);
+      ModulePages((registry ?? ModuleRegistry()).contributions);
 
   final Contributions contributions;
 

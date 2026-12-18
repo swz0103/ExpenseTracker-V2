@@ -112,7 +112,6 @@ jobs:
             'packages/kernel',
             'packages/ledger/entries',
             'packages/ledger/accounts',
-            'packages/ledger/postings',
             'packages/ledger/trade_costs',
             'infrastructure/storage',
             'infrastructure/vault',
@@ -142,7 +141,6 @@ jobs:
             packages/core packages/domain packages/kernel \
             packages/ledger/entries \
             packages/ledger/accounts \
-            packages/ledger/postings \
             packages/ledger/trade_costs \
             infrastructure/storage infrastructure/vault infrastructure/market
 

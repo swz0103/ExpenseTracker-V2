@@ -25,10 +25,9 @@
 | [apps/expense_tracker](../apps/expense_tracker/README.md) | App 本身：組裝各模組、帳本、畫面、Android 端 |
 | [packages/core](../packages/core/README.md) | 金額、幣別、匯率、日期、時鐘等共用的值型別 |
 | [packages/domain](../packages/domain/README.md) | 記帳規則的純函式 |
-| [packages/kernel](../packages/kernel/README.md) | 分錄（posting）的核心與擴充點 |
+| [packages/kernel](../packages/kernel/README.md) | 模組的擴充點（`Contributions`）與擁有者 |
 | [packages/ledger/entries](../packages/ledger/entries/README.md) | 一筆紀錄是什麼、能不能寫進帳本 |
 | [packages/ledger/accounts](../packages/ledger/accounts/README.md) | 帳戶、分類、信用卡出帳規則、貸款條件 |
-| [packages/ledger/postings](../packages/ledger/postings/README.md) | 每種紀錄記成哪些分錄 |
 | [packages/ledger/trade_costs](../packages/ledger/trade_costs/README.md) | 股票手續費、稅、交割 |
 | [packages/design](../packages/design/README.md) | 設計系統：顏色、字級、元件、共用用詞 |
 | [packages/shell](../packages/shell/README.md) | 畫面骨架：模組的擴充點與模組看得到的帳本 |
@@ -62,6 +61,6 @@ ADR 寫大的決定與理由；較小的決定逐條列在 [decisions.md](decisi
 | [0011](adr/0011-version-numbers.md) | 版號只在發布時升，三碼各在什麼時候變 | 有效（2026-11-21 改寫：PR 可不升版） |
 | [0012](adr/0012-ledger-stays-in-the-app.md) | 帳本暫不移出成純 Dart 套件 | 有效 |
 | [0013](adr/0013-models-take-what-they-use.md) | 頁面拿帳本，模型只拿用到的部分 | 完成（2026-11-21：只量功能層） |
-| [0014](adr/0014-journal-beside-records.md) | 分錄是紀錄算出的索引；畫面改讀它的條件與期限 | 採用（2026-12-10，期限 0.25.0 或 2027-03-31，[D169](decisions.md#d169)） |
-| [0015](adr/0015-persistence-what-leaves-the-app.md) | 帳本的資料層哪些搬出 App、何時搬；`sql_ledger_data_source.dart` 拆檔 | 採用（2026-12-16，第一步已做） |
+| [0014](adr/0014-journal-beside-records.md) | 分錄是紀錄算出的索引；畫面改讀它的條件與期限 | 已移除（2026-12-18；原採用於 2026-12-10，[D169](decisions.md#d169)） |
+| [0015](adr/0015-persistence-what-leaves-the-app.md) | 帳本的資料層哪些搬出 App、何時搬；`sql_ledger_data_source.dart` 拆檔 | 採用（2026-12-16，第一步已做；第三步隨分錄移除了結） |
 | [0016](adr/0016-module-entry-files.md) | 模組的公開面只剩入口檔，內部放 `lib/src` | 採用（2026-12-17，ARC-05；已搬完） |

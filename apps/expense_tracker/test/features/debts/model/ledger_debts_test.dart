@@ -1,13 +1,6 @@
-import 'dart:math' show max;
-
-import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/debts/model/ledger_debts.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kernel/kernel.dart';
-import 'package:ledger_loans/feature.dart';
-
-import '../../../core/ledger/journal/posted_book.dart';
 
 /// People and loans as the loans module reads them, from the book's own
 /// figures (debts.dart).
@@ -58,22 +51,9 @@ void main() {
   });
 
   test('review 46, 12: 更多 shows what people owe, the positive part of '
-      'the balance sheet\'s signed row of people', () async {
-    final ledger = book();
-    final b = await post(ledger);
-    final sheet = b.reader.balanceSheet(Day.of(BusinessDate.of(ledger.today)));
-    final people = sheet.rows.singleWhere(
-      (r) => r.row == LoansModule.peopleRow,
-    );
-    final values = b.reader
-        .netWorth(Day.of(BusinessDate.of(ledger.today)))
-        .values;
-    // Signed: 500 + 1,200 - 300 = 1,400.
-    expect(people.worth, 1400);
-    // Its positive part, person by person: 500 + 1,200 = 1,700.
-    expect(
-      people.accounts.fold(0, (sum, id) => sum + max(0, values[id] ?? 0)),
-      reads(ledger).owedByPeople(),
-    );
+      'each person\'s balance', () {
+    // Signed: 500 + 1,200 - 300 = 1,400; its positive part, person by
+    // person: 500 + 1,200 = 1,700.
+    expect(reads(book()).owedByPeople(), 1700);
   });
 }

@@ -122,9 +122,8 @@ final class ReportService {
   }
 
   /// Spending by category name from [from] to [to], summed from every
-  /// entry of those days: what the journal's figures are compared with
-  /// (`journal/parity.dart`); the screens read the month tallies
-  /// (`ReportReads.tallyBetween`, review 93, R93-3).
+  /// entry of those days: what the tests check the month tallies the
+  /// screens read against (`ReportReads.tallyBetween`, review 93, R93-3).
   Map<String, int> spendingBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
     for (final e in _between(from, to)) {

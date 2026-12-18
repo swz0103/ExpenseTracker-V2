@@ -1,10 +1,8 @@
-import '../model/day.dart';
 import '../model/ids.dart';
-import 'book_reader.dart';
 
 /// A named place owners add things to and the app reads from; the type
 /// is the contract every contribution meets. Anyone may declare one: the
-/// journal declares [valuers], a screen package may declare its blocks.
+/// shell declares the screens' (`ShellPoints`).
 ///
 /// With [keyOf], no two items of the point may share a key: a module
 /// installed twice, or two owners naming one backup section, is refused
@@ -109,25 +107,11 @@ final class ContributionSlot<T> {
   }
 }
 
-/// What [amount] of [unit] (a currency's minor units, or a quantity of a
-/// commodity) is worth in the book's own currency at the end of [asOf];
-/// null when this valuer does not know the unit.
-typedef Valuer = int? Function(String unit, BigInt amount, Day asOf);
-
-/// Where prices and rates come in, for net worth.
-const valuers = ContributionPoint<Valuer>('valuers');
-
 /// What the app gives a module as it installs it, besides the points
-/// (review 46, 10): the journal's [reader] (asked when needed, as the
-/// claims it reads by are being installed), a [setting] by key, and the
-/// app's [valuer] of stocks and currencies, which `installModules` adds
-/// to [valuers]. Installed for the screens alone, there is no reader and
-/// nothing is valued.
+/// (review 46, 10): a [setting] by key.
 final class ModuleHost {
-  const ModuleHost({this.valuer, this.reader, this.setting = _none});
+  const ModuleHost({this.setting = _none});
 
-  final Valuer? valuer;
-  final BookReader Function()? reader;
   final Object? Function(String key) setting;
 
   static Object? _none(String key) => null;

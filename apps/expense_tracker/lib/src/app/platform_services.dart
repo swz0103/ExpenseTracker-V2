@@ -7,7 +7,7 @@ import '../features/backup/model/backup_manager.dart';
 import '../features/backup/model/phone_backup.dart';
 import '../features/reminders/model/calendar_sync.dart';
 import '../features/entries/forms/receipt_images.dart';
-import '../core/ledger/journal/module_registry.dart';
+import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart' show AppRoute;
 import '../features/reminders/model/reminder_alerts.dart';
@@ -41,8 +41,8 @@ final class PlatformServices {
     this.modules,
   });
 
-  /// The modules as the app installed them once, shared with the
-  /// journal's reader; null in a preview, which installs its own.
+  /// The modules as the app installed them once; null in a preview,
+  /// which installs its own.
   final ModuleRegistry? modules;
 
   /// Told the page shown over the tabs each time it changes, so the lock

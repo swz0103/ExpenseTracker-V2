@@ -10,7 +10,6 @@ import 'dated_worth.dart';
 import 'running_balance.dart';
 
 import 'package:core/foundation_values.dart' show BusinessDate, startOfWeek;
-import 'package:core/time/month_arithmetic.dart' show maxYear, minYear;
 import 'package:core/time/utc_days.dart';
 
 /// Balances and worth: each account's on any day, what is owned and owed
@@ -127,11 +126,6 @@ final class BalanceService {
   DateTime? _lastDay(String account) =>
       // Exception to as-of-today: it looks for the entries dated ahead.
       _entries.ofAccount(account).lastOrNull?.date;
-
-  /// The balance of [account] at the end of [end], as [balance] works it
-  /// out, but not kept: for a pass over many days, such as the journal's
-  /// check, which would fill the cache with answers no screen asks.
-  int balanceThrough(String account, DateTime end) => _balanceOn(account, end);
 
   int _balanceOn(String account, DateTime end) {
     final running = _cache.remember((
@@ -315,50 +309,6 @@ final class BalanceService {
     return null;
   }
 
-  /// Builds the [RunningBalance] of each of [accounts] not built yet,
-  /// ahead of a pass that reads them day by day (the journal's check),
-  /// [pause] offered as it goes: worked out cold in one piece, from the
-  /// index of entries by account (itself made in one piece), the account
-  /// of a book of 100,000 entries held the screen some 150 ms as the
-  /// check after opening began (PRF-02). Their entries are gathered in one
-  /// pass ([gatherByAccount]); one is kept only when its account and
-  /// entries did not change meanwhile, else the first read builds it.
-  Future<void> prepareRunning(
-    Iterable<String> accounts,
-    Future<void> Function() pause,
-  ) async {
-    final cold = <String, (Account, int)>{};
-    for (final id in accounts) {
-      final own = _accounts.resolve(id);
-      final version = _entries.versionOf(id);
-      if (_followed(id, own, version) == null) cold[id] = (own, version);
-    }
-    if (cold.isEmpty) return;
-    // Exception to as-of-today: every change is kept on its day.
-    final gathered = await gatherByAccount(_entries.all, {...cold.keys}, pause);
-    for (final MapEntry(key: id, value: (own, version)) in cold.entries) {
-      RunningBalance? built;
-      var n = 0;
-      for (final step in _building(id, own, gathered[id]!)) {
-        built = step;
-        if (++n % 64 == 0) await pause();
-      }
-      if (built != null &&
-          identical(_accounts.resolve(id), own) &&
-          _entries.versionOf(id) == version) {
-        _built[id] = (version, own, built);
-      }
-    }
-  }
-
-  /// The days [account]'s balance changes on, from [from] on (every one
-  /// when null), in order, a day once for each change on it: from its
-  /// [RunningBalance], so a pass from a day on reads those days alone.
-  Iterable<DateTime> changeDays(String account, {DateTime? from}) =>
-      _runningOf(account)
-          .changesIn(from ?? DateTime.utc(minYear), DateTime.utc(maxYear))
-          .map((change) => change.$1);
-
   /// Brings [running], [id]'s as it stood, up to date with [changes], as
   /// [_buildRunning] would build it from the entries now: each entry's
   /// effect added on its day or taken away from it. False, with [running]
@@ -406,21 +356,14 @@ final class BalanceService {
     return true;
   }
 
-  RunningBalance _buildRunning(String id, Account own) =>
-      // Exception to as-of-today: every change is kept on its day; a
-      // balance counts those that count on its own ([RunningBalance.until]).
-      _building(id, own, _entries.ofAccount(id)).last!;
-
-  /// [buildRunning] of [id]'s [entries], each entry's effect as this
+  /// [buildRunning] of [id]'s entries, each entry's effect as this
   /// service works it out.
-  Iterable<RunningBalance?> _building(
-    String id,
-    Account own,
-    List<Entry> entries,
-  ) => buildRunning(
+  RunningBalance _buildRunning(String id, Account own) => buildRunning(
     id,
     own,
-    entries,
+    // Exception to as-of-today: every change is kept on its day; a
+    // balance counts those that count on its own ([RunningBalance.until]).
+    _entries.ofAccount(id),
     effect: (e) => _effectOn(own, e, id, e.date),
     cancelled: (e) => _cancelled(own, e),
   );

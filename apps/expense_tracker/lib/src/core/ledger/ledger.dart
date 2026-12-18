@@ -17,7 +17,7 @@ import 'commands/command_exceptions.dart';
 import 'commands/entry_commands.dart';
 import 'commands/holding_commands.dart';
 import 'commands/recurring_commands.dart';
-import 'journal/review.dart' as review;
+import 'review/review.dart' as review;
 import 'persistence/ledger_data_source.dart';
 import 'persistence/write_queue.dart';
 import 'repositories/account_repository.dart';
@@ -46,14 +46,14 @@ import 'services/entry_validator.dart';
 import 'services/integrity_service.dart';
 import 'services/recurring_service.dart';
 import 'services/report_service.dart';
-import 'journal/review_index.dart';
+import 'review/review_index.dart';
 import 'services/statement_service.dart';
 
 export 'card_cycle.dart';
 
 export 'package:ledger_accounts/billing.dart';
 
-export 'journal/review.dart' show NeedsReview;
+export 'review/review.dart' show NeedsReview;
 export 'cache/topic.dart';
 export 'commands/command_exceptions.dart';
 

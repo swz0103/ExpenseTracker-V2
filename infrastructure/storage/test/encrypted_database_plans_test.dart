@@ -12,7 +12,6 @@
 import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
-import 'package:storage/src/journal_store.dart' show createJournalTables;
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
@@ -38,13 +37,12 @@ Set<String> _unmeant(String sql, String plan) =>
 final _source = File('lib/src/encrypted_database.dart').readAsStringSync();
 
 /// A database of the store's own tables, made by the statements that
-/// make them in the store ([createStatements]) and the journal's.
+/// make them in the store ([createStatements]).
 Database _schema() {
   final db = sqlite3.openInMemory();
   for (final create in createStatements(_source)) {
     db.execute(create);
   }
-  createJournalTables(db);
   return db;
 }
 
@@ -71,8 +69,6 @@ void main() {
       rowsButQuery,
       firstPlaceQuery,
       lastPlaceQuery,
-      keptShelfQuery,
-      keptPagedQuery(1),
       ..._wholeOnPurpose.keys,
     ]) {
       expect(statements, contains(sql));

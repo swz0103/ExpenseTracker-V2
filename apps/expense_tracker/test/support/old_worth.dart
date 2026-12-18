@@ -6,7 +6,6 @@ import 'package:core/money/price.dart' show timesPrice;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/services/dated_worth.dart'
     show datedWorth;
-import 'package:kernel/kernel.dart' show wholeUnits;
 
 // The copies ARC-06 gathered into one, as they were before (caad79c):
 // kept here only for the property tests that show the one source gives
@@ -89,27 +88,6 @@ int _oldOwed(Ledger ledger, AccountKind kind) {
     if (ledger.accounts.byId(id)?.kind == kind) total += owed;
   }
   return total;
-}
-
-/// The journal's `appValuer` before: its own copy of the valuation of
-/// shares on a day.
-int? oldValuer(Ledger ledger, String unit, BigInt amount, DateTime day) {
-  final holdings = ledger.holdings;
-  return switch (holdings.everByCode(unit)) {
-    final h? =>
-      datedWorth(
-            holdings: holdings,
-            market: ledger.marketData,
-            code: unit,
-            day: day,
-            counted: wholeUnits(amount),
-          ) ??
-          timesPrice(
-            holdings.inTodaysShares(unit, day, wholeUnits(amount)),
-            h.price,
-          ),
-    null => oldValueAtHomeOn(ledger.marketData, amount.toInt(), unit, day) ?? 0,
-  };
 }
 
 // ---- MarketDataRepository's arithmetic before (currency-fx) ----

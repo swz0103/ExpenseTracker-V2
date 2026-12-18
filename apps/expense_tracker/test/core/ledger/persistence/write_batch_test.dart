@@ -166,7 +166,7 @@ void main() {
     apartFrom = 1;
     final ledger = await book();
     await ledger.settled;
-    // As a backup or the keeper's posting: the store is the worker's
+    // As a backup: the store is the worker's
     // while the change is made ready.
     final gate = WorkerGate();
     final busy = store!.workApart(gate.work);

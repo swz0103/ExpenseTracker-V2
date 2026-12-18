@@ -4,12 +4,8 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:expense_tracker/main.dart' as app;
 import 'package:expense_tracker/src/app/app.dart';
-import 'package:expense_tracker/src/app/lifecycle_services.dart'
-    show keepsJournalInApp;
 import 'package:expense_tracker/src/app/production_startup.dart';
 import 'package:expense_tracker/src/features/lock/ui/lock_screen.dart';
-import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
-import 'package:expense_tracker/src/core/ledger/persistence/journal_rebuild.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -98,22 +94,6 @@ Future<void> bench(
   final writing = Stopwatch()..start();
   await dataSource.keep(WriteBatch(entries: entries));
   writing.stop();
-  // The first opening after this version: every posting of the journal
-  // made afresh from the records, on worker isolates, while the screen's
-  // isolate only waits; the longest it was held then, in ms.
-  final rebuilding = Stopwatch();
-  final rebuilt = await timeHeld(() async {
-    rebuilding.start();
-    final posted = await open.store.postApart(
-      postingWork(aside: const {}, start: const []),
-      mark: (rules: journalRules, revision: open.store.revision),
-    );
-    rebuilding.stop();
-    return posted;
-  });
-  expect(rebuilt.result.unposted, isEmpty, reason: 'every entry posted');
-  report[key('journal_rebuild_ms')] = rebuilding.elapsedMilliseconds;
-  report[key('journal_rebuild_held_ms')] = rebuilt.heldUs ~/ 1000;
   final loading = Stopwatch()..start();
   ledger = await dataSource.load();
   loading.stop();
@@ -267,8 +247,8 @@ Future<void> bench(
 const _startPassword = 'bench start password';
 
 /// The app started as the phone starts it, from its own `main()`, on a
-/// book of 3,600 entries with a password in the app's own folder, its
-/// journal kept (WP9-C, PRF-10): how long from `main()` until the first
+/// book of 3,600 entries with a password in the app's own folder
+/// (WP9-C, PRF-10): how long from `main()` until the first
 /// frame with the lock screen (`startup_lock_ms`), and from the
 /// password's submission until the first frame with the shell, 總覽
 /// (`startup_overview_ms`: the key made from the password, the book
@@ -292,10 +272,7 @@ Future<void> startFromMain(
     report['startup_skipped'] = 'a book is already in ${folder.path}';
     return;
   }
-  // The book as an earlier start left it: entries kept (and the journal
-  // posted, in a build that keeps one). Written without the journal, whose comparison would hold them against
-  // the book loaded before they were written and log figures that differ
-  // (分錄比對); the opening after posts and compares them.
+  // The book as an earlier start left it: entries kept.
   final (open, _) = await vault.create(_startPassword);
   final source = SqlLedgerDataSource(open.store);
   final ledger = await source.load();
@@ -317,11 +294,9 @@ Future<void> startFromMain(
       ],
     ),
   );
-  // Opened as the app opens it: since D174 no journal is kept, so an
-  // earlier start left none (a journal kept only in a build that asks).
-  final kept = SqlLedgerDataSource(open.store, keepsJournal: keepsJournalInApp);
+  // Opened as the app opens it, then closed, as an earlier start left it.
+  final kept = SqlLedgerDataSource(open.store);
   await kept.load();
-  if (kept.keepsJournal) await kept.journal.settled;
   await kept.journalLetGo;
   open.close();
 
@@ -366,8 +341,8 @@ Future<void> startFromMain(
       find.byType(AppShell),
       unlocked,
     );
-    // The work an unlock starts (the app's own backup, the journal's
-    // check) done before the next test, then the app taken down.
+    // The work an unlock starts (the app's own backup) done before the
+    // next test, then the app taken down.
     for (var i = 0; i < 180; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
@@ -440,44 +415,20 @@ Future<void> keepBesideBackup(
   report[key('keep_beside_backup_max_us')] = each.last;
 }
 
-/// The book opened as the app opens it (PRF-10), its journal kept, by a
-/// build of the app: how long until the shell's first frame
-/// (`first_screen_ms`), and until the journal's work after the opening is
-/// done (`open_settled_ms`: the whole comparison, on this isolate in
-/// slices). Then opened again as it was: the comparison kept, nothing is
-/// compared (`reopen_compares`, review 138 R138-1), and how long until
-/// the journal's work is done then (`reopen_settled_ms`).
+/// The book opened as the app opens it (PRF-10), by a build of the app:
+/// how long until the shell's first frame (`first_screen_ms`).
 Future<void> firstScreen(
   WidgetTester tester,
   EncryptedDatabase store,
   Map<String, dynamic> report,
   String Function(String name) key,
 ) async {
-  Future<({int screen, int settled, int compares})> opening() async {
-    final watch = Stopwatch()..start();
-    var compares = 0;
-    final source = SqlLedgerDataSource(store, keepsJournal: true);
-    source.journal.compared
-      ..build = 1
-      ..onWhole = () => compares++;
-    final book = await source.load();
-    await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: book)));
-    final screen = watch.elapsedMilliseconds;
-    await source.journal.settled;
-    return (
-      screen: screen,
-      settled: watch.elapsedMilliseconds,
-      compares: compares,
-    );
-  }
-
-  final first = await opening();
-  final again = await opening();
-  report[key('first_screen_ms')] = first.screen;
-  report[key('open_settled_ms')] = first.settled;
-  report[key('open_compares')] = first.compares;
-  report[key('reopen_settled_ms')] = again.settled;
-  report[key('reopen_compares')] = again.compares;
+  final watch = Stopwatch()..start();
+  final source = SqlLedgerDataSource(store);
+  final book = await source.load();
+  await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: book)));
+  report[key('first_screen_ms')] = watch.elapsedMilliseconds;
+  await source.journalLetGo;
 }
 
 /// How many saves the save frame is measured over first.

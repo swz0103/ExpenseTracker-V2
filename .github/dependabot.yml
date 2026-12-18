@@ -31,7 +31,6 @@ updates:
       - /packages/kernel
       - /packages/ledger/accounts
       - /packages/ledger/entries
-      - /packages/ledger/postings
       - /packages/ledger/trade_costs
       - /packages/shell
       - /tooling/architecture_checks

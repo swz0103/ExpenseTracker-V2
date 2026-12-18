@@ -22,7 +22,6 @@ const strictPackages = [
   'modules/recurring',
   'modules/cards',
   'modules/investments',
-  'packages/ledger/postings',
   'packages/ledger/trade_costs',
   'packages/shell',
   'packages/design',

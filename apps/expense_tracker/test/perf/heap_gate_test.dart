@@ -6,7 +6,6 @@ import 'dart:io';
 import 'dart:isolate' as isolates show Isolate;
 
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
-import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 import 'package:vm_service/vm_service.dart';
@@ -15,7 +14,7 @@ import 'package:vm_service/vm_service_io.dart';
 import '../support/many_entries_book.dart';
 
 /// What a book of 100,000 entries keeps in memory once open, as the app
-/// opens it (the journal kept and posted, the search's words worked out):
+/// opens it (the search's words worked out):
 /// the heap the book adds after a full collection, read through the VM
 /// service, which the same book gives to within a few MB on any run. RSS
 /// is not gated: the same book opened twice differs by hundreds of MB,
@@ -68,7 +67,7 @@ void main() {
         store.close();
         return valid;
       });
-      expect(valid, isTrue, reason: 'the journal found the book written');
+      expect(valid, isTrue, reason: 'the book holds every entry written');
       final store = EncryptedDatabase.open(file, StorageKey.fromHex(key));
       addTearDown(() {
         store.close();
@@ -79,14 +78,10 @@ void main() {
       final before = await _heap(vm, id);
       final kept = bookSource(store, today);
       final ledger = await kept.load();
-      // The journal compared with the book before the heap is read: what
-      // the comparison made is gone, and it found the book in parity.
-      await kept.journal.settled;
       await ledger.entryQueryService.prepareSearch(() async => true);
       final rss = ProcessInfo.currentRss >> 20;
       final after = await _heap(vm, id);
       expect(ledger.entries.length, count);
-      expect(kept.journal.lastParity, isNot(isA<OutOfParity>()));
       expect(ErrorLog.instance.entries.length, logged);
 
       final kbPerThousand = (after.used - before.used) / 1024 / (count / 1000);

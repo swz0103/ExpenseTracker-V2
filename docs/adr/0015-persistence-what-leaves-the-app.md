@@ -1,6 +1,6 @@
 # ADR-0015：帳本的資料層（persistence）哪些搬出 App、何時搬
 
-- 狀態：採用（2026-12-16，ARC-03；第一步已做）
+- 狀態：採用（2026-12-16，ARC-03；第一步已做；第三步以刪除了結：2026-12-18 分錄整組移除，見 [ADR-0014](0014-journal-beside-records.md)）
 - 相關：ADR-0003（分層規則）、ADR-0012（帳本留在 App）、ADR-0014（分錄的期限）；現況在 [帳本](../architecture/ledger.md#分層)
 
 ## 背景
@@ -23,7 +23,7 @@ ADR-0012 決定 `Ledger`（`ChangeNotifier`、所有畫面的狀態）留在 App
 | `sql_ledger_data_source.dart` | `Ledger`、`LedgerDataSource`、`ErrorLog`、`PerformanceMonitor`、`ModuleRegistry` | 無 | 組出 `Ledger` 的地方 | **留**；本輪拆檔（見下） |
 | 帳本格式：`record_version`、`codec/*`、`book_migrations`、`book_apart`、`old_shapes_step`、`book_opening`、`market_rows`、`quarantine`、`upgrade_backup`、`write_batch`、`unit_of_work`，與本輪拆出的 `batch_rows`、`category_names`、`restore_check`、`opening_apart` | App 自己的模型 `Trashed`、`BrokerSettings`、`AutoFix`；`ErrorLog.instance`／`ErrorSteps`；`AppFault`；`book_opening` 另用 `trash_clock`、`holding_repository`；`old_shapes_step` 另用 `journal/` 與 `market_data_repository` | 無 | 知道紀錄 JSON 的形狀與升級：不是儲存細節 | **留**，將來整組搬到新套件（第二步） |
 | 「最近刪除」的計時：`trash_clock_kept.dart` | `TrashClock`、`WriteBatch`、`TrashExpiry`、`ErrorLog` | `visibleForTesting` | 保留期限的規則（COR-03）與它存在 meta 的方式 | **留**，和帳本格式同一步搬 |
-| 分錄守護：`journal_keeper`、`journal_rebuild`、`journal_faults`、`journal_compared`、`records_before`、`write_scope` | `Ledger`、`journal/`、`AppFault`、`ErrorLog`；`journal_compared` 只用 kernel | 無 | 分錄跟著紀錄 | **留**，不搬：ADR-0014 已收起（[D174](../decisions.md#d174)，正式版關閉、程式保留），2027-03-31 決定是否整組刪除（第三步） |
+| 分錄守護：`journal_keeper`、`journal_rebuild`、`journal_faults`、`journal_compared`、`records_before`、`write_scope` | `Ledger`、`journal/`、`AppFault`、`ErrorLog`；`journal_compared` 只用 kernel | 無 | 分錄跟著紀錄 | 已刪除（2026-12-18）：ADR-0014 收起後（[D174](../decisions.md#d174)）提早照選項 C 整組移除；`opening_apart.dart` 留下大帳本在 worker 上讀的部分，`journal_let_go` 留在 storage |
 | 行情：`market_sync`、`rate_board_note` | 模型、`ErrorLog` | `mapEquals` | 抓、比對、寫進行情列 | **留**；`owners.yaml` 的 `market-refresh` 已定目標在 App 的 `features/investments/model/` |
 | `write_queue`、`ledger_data_source`、`damage_report` | `Ledger`、`ValueNotifier`、App 的錯誤處理 | `ValueNotifier` | 畫面與資料層之間的佇列與通知 | **留**（ADR-0012） |
 
@@ -45,7 +45,7 @@ ADR-0012 決定 `Ledger`（`ChangeNotifier`、所有畫面的狀態）留在 App
      - 原檔：組出帳本、寫入交易、等 worker 讓出資料庫。
    - 對外介面全部不變：`SqlLedgerDataSource.check`、`checkRestored`、`shelvesRead`、`keepsJournal`、建構子參數都照舊，只是轉呼叫新檔。
 2. **帳本格式整組搬到一個新套件，不放進 storage。** storage 的界線是「不懂資料內容」；帳本格式懂，硬塞進去會讓 storage 依賴 `ledger_entries`、`ledger_accounts`。新套件依賴 storage 與 `packages/ledger/*`，App 依賴它。名稱與位置（`infrastructure/` 下）在第二步開始時定。
-3. **分錄守護等 ADR-0014。** 分錄若在期限內被畫面採用，`journal_compared.dart`（只用 kernel 的 `PostingStore`）搬到 `packages/kernel`，其餘依賴 `Ledger` 的留在 App。分錄若收到功能開關後，這組不搬，正式版關掉後再看要不要刪。在那之前搬，可能是白搬。
+3. **分錄守護等 ADR-0014。** 分錄若在期限內被畫面採用，journal_compared.dart（只用 kernel 的 `PostingStore`）搬到 `packages/kernel`，其餘依賴 `Ledger` 的留在 App。分錄若收到功能開關後，這組不搬，正式版關掉後再看要不要刪。在那之前搬，可能是白搬。
 4. **行情不搬進 `infrastructure/market`。** market 只管「來源怎麼讀」，不碰資料庫；把 `MarketSync` 放進去會讓 market 依賴 storage。照 `owners.yaml` 的計畫留在 App。
 
 ## 何時、怎麼搬（後續步驟）
@@ -53,7 +53,7 @@ ADR-0012 決定 `Ledger`（`ChangeNotifier`、所有畫面的狀態）留在 App
 | 步驟 | 何時 | 怎麼做 |
 | --- | --- | --- |
 | 二、帳本格式成套件 | 符合任一項：帳本格式要給 App 以外的程式用（例如電腦版匯入工具），或 ADR-0012 在無負載機器重量後決定搬出帳本 | 先解開三個依賴，再整組搬（見下方） |
-| 三、分錄守護 | ADR-0014 已收起（2026-12-17，D174）：這組不搬；2027-03-31 決定是否刪除（選項 C） | 照上方決策第 3 點 |
+| 三、分錄守護 | 已刪除（2026-12-18）：ADR-0014 收起（D174）後提早照選項 C 整組移除，沒有搬 | 照上方決策第 3 點 |
 | 不排 | — | `sql_ledger_data_source.dart`、`write_queue`、`ledger_data_source`、`damage_report` 留在 App，跟著 `Ledger`（ADR-0012） |
 
 第二步的做法：先在 App 內解開三個依賴，每項一個 PR、行為不變；三項都完成後才用 `git mv` 整組搬，測試跟著搬，改成 `dart test`。

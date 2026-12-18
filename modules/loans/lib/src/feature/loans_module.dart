@@ -21,49 +21,18 @@ abstract final class LoansModule {
   /// Who the module's contributions are from.
   static const owner = OwnerId('loans');
 
-  /// The balance sheet's row of the loans taken out: what is left on
-  /// them, below nothing.
-  static const loansRow = 'loans.loans';
-
-  /// The balance sheet's row of the people paid for (代墊): signed, so a
-  /// person the book owes (paid them back more than they were lent)
-  /// lowers it. 更多 and 代墊與借貸 show what people owe, the positive
-  /// part only ([DebtsReads.owedByPeople]); the two are compared by the
-  /// app's parity check (review 46, 12).
-  static const peopleRow = 'loans.people';
-
-  /// The kinds of account the module claims, for the balance sheet and
-  /// for their pages, wherever an account is opened from.
+  /// The kinds of account the module claims, for their pages, wherever
+  /// an account is opened from.
   static const kinds = {AccountKind.loan, AccountKind.receivable};
 
-  /// Whether an account of the journal is one the module owns: its tag
-  /// is its kind, as the book's accounts are posted. The app checks its
-  /// own classification against it (review 46, 1).
-  static bool owns(LedgerAccount account) => _kindOf(account) != null;
-
-  static AccountKind? _kindOf(LedgerAccount account) {
-    for (final kind in kinds) {
-      if (account.tag == kind.name) return kind;
-    }
-    return null;
-  }
-
-  /// Adds the module's contributions to [contributions]: the loan
-  /// accounts and the people's accounts claimed for the balance sheet
-  /// (the journal values them), its pages, its button on 更多 and the
-  /// pages of its accounts. [debts] reads people and loans from the
+  /// Adds the module's contributions to [contributions]: its pages, its
+  /// button on 更多 and the pages of its accounts. [debts] reads people and loans from the
   /// book a page is given; [host] is what the app gives every module.
   static void install(
     Contributions contributions,
     ModuleHost host, {
     required DebtsReads Function(BookView book) debts,
   }) {
-    contributions.on(sheetClaims)
-      ..add(owner, SheetClaim(row: loansRow, claims: _is(AccountKind.loan)))
-      ..add(
-        owner,
-        SheetClaim(row: peopleRow, claims: _is(AccountKind.receivable)),
-      );
     contributions.on(ShellPoints.pages)
       ..add(
         owner,
@@ -136,7 +105,4 @@ abstract final class LoansModule {
       _ => const SizedBox.shrink(),
     };
   }
-
-  static bool Function(LedgerAccount) _is(AccountKind kind) =>
-      (account) => account.tag == kind.name;
 }

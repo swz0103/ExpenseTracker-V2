@@ -10,12 +10,12 @@ import 'package:yaml/yaml.dart';
 /// dependencies, by folder): the direction every arrow of
 /// docs/architecture.md 模組 points. A package not named here fails the
 /// test until it is: its place is a decision, not an accident. The
-/// ledger's subject packages are in an order (trade_costs, entries,
-/// postings): each may list only those before it.
+/// ledger's subject packages are in an order (trade_costs, entries):
+/// each may list only those before it.
 const corePackages = {
   'packages/core': <String>{},
   'packages/domain': {'packages/core'},
-  'packages/kernel': {'packages/core'},
+  'packages/kernel': <String>{},
   // The screens' contribution points, on the design system (its
   // SettingTopic, ARC-02).
   'packages/shell': {
@@ -34,25 +34,18 @@ const corePackages = {
     'packages/domain',
     'packages/ledger/entries',
   },
-  'packages/ledger/postings': {
-    'packages/core',
-    'packages/domain',
-    'packages/kernel',
-    'packages/ledger/entries',
-    'packages/ledger/trade_costs',
-  },
-  'infrastructure/storage': {'packages/kernel'},
+  'infrastructure/storage': <String>{},
   'infrastructure/vault': {'infrastructure/storage'},
   'infrastructure/market': {'packages/core'},
 };
 
 /// What a module may list (D132): the core (`packages/core`, the
-/// journal's `packages/kernel`) and the shared data-type packages
+/// contribution registry `packages/kernel`) and the shared data-type packages
 /// (`packages/domain`, `packages/ledger/entries`, and since D142 the
 /// account record's `packages/ledger/accounts`), with the screens'
 /// `packages/shell` and the design system `packages/design`; never
-/// another module, the ledger's posting or trade-cost packages, the data
-/// packages or the app.
+/// another module, the ledger's trade-cost package, the data packages or
+/// the app.
 const moduleMayList = {
   'packages/core',
   'packages/kernel',
@@ -299,7 +292,6 @@ void main() {
       'packages/shell',
       'packages/design',
     });
-    expect(moduleMayList.contains('packages/ledger/postings'), isFalse);
     expect(moduleMayList.contains('modules/cards'), isFalse);
   });
 

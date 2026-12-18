@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:kernel/kernel.dart' show FreshPostingStore;
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
-import 'package:storage/src/encrypted_database.dart' show readPagedWith;
+import 'package:storage/old_journal.dart';
+import 'package:storage/src/encrypted_database.dart'
+    show connectionOf, readPagedWith;
 import 'package:storage/src/paged_read.dart'
     show PagedHooks, PagedStep, pagedSelect;
 import 'package:storage/storage.dart';
@@ -12,7 +13,7 @@ import 'package:test/test.dart';
 
 /// A paged read (`EncryptedDatabase.readPaged`) beside the other work on
 /// its one connection: writes that read what the connection says of the
-/// statement before, the journal posted afresh, a transaction left open
+/// statement before, an old journal let go, a transaction left open
 /// (review 153).
 void main() {
   late Directory dir;
@@ -66,40 +67,33 @@ void main() {
     },
   );
 
-  test('the journal posted afresh while a backup reads a page waits for '
-      'the page, never fails (review 153 R153-2)', () async {
+  test('an old journal let go while a backup reads a page is emptied, its '
+      'tables dropped once the read is done, never failing it (review 153 '
+      'R153-2)', () async {
     final store = withRows(3000, pad: ',"pad":"${'x' * 200}"');
-    var posted = 0;
-    final failed = <String>[];
-    final watch = Stopwatch()..start();
-    var backups = 0;
-    while (watch.elapsed < const Duration(seconds: 6) || backups < 3) {
-      var done = false;
-      final reading = store.readPaged(_count, tries: 1);
-      unawaited(reading.whenComplete(() => done = true));
+    keepOldJournal(store, intents: 100);
+    final started = '${dir.path}/started';
+    final go = '${dir.path}/go';
+    final reading = store.readPaged(_pausedAfterOne(started, go), page: 100);
+    while (!File(started).existsSync()) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
-      while (!done) {
-        try {
-          await store.postApart(_nothing, mark: (rules: 1, revision: 1));
-          posted++;
-        } on SqliteException catch (error) {
-          failed.add('${error.extendedResultCode}');
-        }
-      }
-      expect(await reading, 3000);
-      backups++;
     }
-    expect(posted, greaterThan(0));
-    expect(failed, isEmpty, reason: '${failed.length} of the posts failed');
+    // Dropping a table while a page is read would be refused
+    // (SQLITE_LOCKED): only the rows are let go meanwhile.
+    expect(await store.letGoJournalApart(), (cleared: true, compacted: false));
+    expect(store.holdsJournal, isTrue, reason: 'its tables and room owed');
+    File(go).createSync();
+    expect(await reading, 3000);
+    expect(await store.letGoJournalApart(), (cleared: false, compacted: true));
+    expect(store.holdsJournal, isFalse);
     store.close();
   });
 
   test('a read waiting for a transaction left open stops when the store '
       'closes (review 153 R153-3)', () async {
     final store = withRows(5);
-    // The journal posted afresh on this isolate holds its transaction
-    // open until it is finished: never here.
-    store.journal.begin();
+    // A transaction open on this isolate, never ended here.
+    connectionOf(store).execute('BEGIN');
     final reading = store.readPaged(_count, page: 2);
     await Future<void>.delayed(const Duration(milliseconds: 200));
     store.close();
@@ -126,7 +120,7 @@ void main() {
   test('what a paged read waits for beside it has a limit: a transaction '
       'never ended fails the read (review 153 R153-3)', () async {
     final store = withRows(5);
-    store.journal.begin();
+    connectionOf(store).execute('BEGIN');
     await expectLater(
       readPagedWith(
         store,
@@ -371,6 +365,23 @@ Future<int> _count(PagedSnapshot s) async {
   return n;
 }
 
+/// Reads a page, says so ([started]), waits for [go], then reads the
+/// rest: how many records.
+Future<int> Function(PagedSnapshot) _pausedAfterOne(
+  String started,
+  String go,
+) => (snapshot) async {
+  var n = 0;
+  for (final page in snapshot.pages) {
+    n += page.length;
+    if (!File(started).existsSync()) {
+      File(started).createSync();
+      _waitFor(go);
+    }
+  }
+  return n;
+};
+
 /// The pages gone through, then once more.
 Future<String> _twice(PagedSnapshot s) async {
   final first = s.pages.expand((p) => p).length;
@@ -380,15 +391,6 @@ Future<String> _twice(PagedSnapshot s) async {
   } on StateError {
     return 'refused after $first';
   }
-}
-
-/// A journal posted afresh with nothing in it.
-Future<PostedApart<int>> _nothing(
-  ReadKept rows,
-  void Function(FreshPostingStore part) add,
-) async {
-  add(FreshPostingStore());
-  return (result: 0, accounts: const <Never>[]);
 }
 
 /// Says each attempt, waits for the work apart to start, reads 14 pages

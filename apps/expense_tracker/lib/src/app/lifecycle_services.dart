@@ -17,7 +17,6 @@ import 'platform.dart';
 import 'quiet_failures.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
-import '../core/ledger/journal/module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
@@ -44,16 +43,9 @@ import '../features/reminders/model/reminder_alerts.dart';
 import '../features/reminders/ui/reminders_section.dart' show reminderBookOf;
 import '../features/settings/model/app_update.dart';
 import '../core/platform/app_files.dart';
-import 'modules.dart';
+import 'module_registry.dart';
 import 'saved_choices.dart';
 import '../core/messages/backup_messages.dart';
-
-/// Whether the app keeps the journal of postings beside the records: not
-/// since D174 (ADR-0014 option B), as no screen reads it; one an earlier
-/// version kept is let go as the book opens. The code stays, and the tests
-/// keep it (`keepsJournal: true`); `--dart-define=KEEP_JOURNAL=true` keeps
-/// it in a build, the book then posted afresh once (D49).
-const keepsJournalInApp = bool.fromEnvironment('KEEP_JOURNAL');
 
 /// What runs beside an open ledger for as long as the app is: closing
 /// prices, the calendar, notifications and the home-screen widget follow
@@ -118,9 +110,9 @@ final class LifecycleServices {
         )
       : null;
 
-  /// The modules, installed once (review 62 #9): the journal's reader
-  /// and the screens (PlatformServices.modules) share them.
-  final modules = ModuleRegistry(installModules);
+  /// The modules, installed once (review 62 #9), for the screens
+  /// (PlatformServices.modules).
+  final modules = ModuleRegistry();
 
   /// Where the book is kept, with the market's gateway.
   late final SqlLedgerDataSource dataSource = () {
@@ -137,20 +129,11 @@ final class LifecycleServices {
             // up, and not brought up while the copy cannot be kept (D19).
             beforeUpgrade: () =>
                 keepUpgradeBackup(backupManager.keepBeforeUpgrade),
-            keepsJournal: keepsJournalInApp,
-            modules: modules,
           )
-          // Damage found in the journal's tables, as one is kept or let
-          // go, has the book made again from its records (D102).
-          ..journalFaults.damaged = startup.journalDamaged;
-    if (source.keepsJournal) {
-      // A whole comparison of the journal is kept as made by this build:
-      // the next opening as it was compares nothing (R138-1).
-      source.journal.compared.build = currentBuild;
-      // PRF-06: the phone found full holds the journal; the person is
-      // told to make room.
-      source.journalFaults.full = () => quiet.failed(QuietStep.journalFull);
-    }
+          // Damage found in the tables of a journal an earlier version
+          // kept, as it is let go, has the book made again from its
+          // records (D102).
+          ..journalDamage.tell = startup.journalDamaged;
     return source;
   }();
 
