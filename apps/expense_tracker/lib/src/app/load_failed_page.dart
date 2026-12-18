@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:design/keys.dart';
 
 import '../core/diagnostics/error_log.dart';
 import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
+import '../core/platform/sensitive_clipboard.dart';
 
 import 'package:design/spacing.dart';
 
@@ -116,7 +116,7 @@ class DamagedBookPage extends StatelessWidget {
     onRestore: onRestore,
     onExport: () async {
       final messenger = ScaffoldMessenger.maybeOf(context);
-      await Clipboard.setData(ClipboardData(text: ErrorLog.instance.text));
+      await SensitiveClipboard.copyFlagged(ErrorLog.instance.text);
       messenger?.showSnackBar(const SnackBar(content: Text(startFailedCopied)));
     },
   );

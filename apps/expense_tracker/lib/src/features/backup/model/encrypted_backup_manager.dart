@@ -177,7 +177,8 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     }
   }
 
-  /// Where the weekly backups are kept.
+  /// Where the app's own backups are kept: one a week when the ledger
+  /// changed ([BackupRules.own]), as many as [BackupKeeping] keeps.
   Directory get _folder =>
       Directory('${_startup.directory.path}/${AppFiles.backups}');
 

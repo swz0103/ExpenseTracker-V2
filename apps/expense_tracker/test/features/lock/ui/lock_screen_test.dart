@@ -1131,6 +1131,25 @@ void main() {
       expect(find.text('已選好備份檔'), findsNothing);
     });
 
+    testWidgets('a file that cannot be copied in is said, not left '
+        'unanswered', (tester) async {
+      final startup = await backedUp(tester);
+      startup.lockToRestore();
+      await showWith(
+        tester,
+        startup,
+        RestoreSources(
+          pickFile: () async => throw StateError('the chooser went away'),
+        ),
+      );
+      await press(tester, '選擇備份檔');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('無法讀取選擇的檔案'), findsOneWidget);
+      // Free to pick again.
+      expect(find.text('選擇備份檔'), findsOneWidget);
+    });
+
     testWidgets('the lock screen is busy until a picked backup is copied '
         'in: a second pick is not started (review 60)', (tester) async {
       final startup = await backedUp(tester);

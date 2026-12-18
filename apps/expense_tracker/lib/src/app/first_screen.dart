@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../core/platform/startup_state.dart';
 
@@ -15,6 +14,7 @@ import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 import '../core/messages/loading_messages.dart';
 import '../core/platform/screen_privacy.dart';
+import '../core/platform/sensitive_clipboard.dart';
 
 /// What `main()` waits for before the first screen, each a step of its
 /// own, so a test can make each one fail (ARC-06).
@@ -160,7 +160,7 @@ class _StartFailedAppState extends State<StartFailedApp> {
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: ErrorLog.instance.text));
+    await SensitiveClipboard.copyFlagged(ErrorLog.instance.text);
     _messenger.currentState?.showSnackBar(
       const SnackBar(content: Text(startFailedCopied)),
     );

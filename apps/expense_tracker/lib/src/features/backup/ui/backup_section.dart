@@ -180,8 +180,12 @@ class _BackupSectionState extends State<BackupSection> {
   /// them now, or leaves them out from the next.
   Future<void> _drivePhotos(DriveSync drive, bool on) async {
     try {
-      await drive.setPhotos(on);
-      if (mounted && on) showNote(context, BackupWords.photosAdded);
+      final note = switch (await drive.setPhotos(on)) {
+        PhotosTurnedOn.sent => BackupWords.photosAdded,
+        PhotosTurnedOn.waiting => BackupWords.photosWaitWifi,
+        PhotosTurnedOn.later => null,
+      };
+      if (mounted && note != null) showNote(context, note);
     } on DriveException catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
       if (mounted) showNote(context, driveNote(error));

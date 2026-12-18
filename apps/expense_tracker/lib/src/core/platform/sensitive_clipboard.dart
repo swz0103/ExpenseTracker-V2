@@ -29,17 +29,24 @@ abstract final class SensitiveClipboard {
 
   /// Copies [text], to be taken off the clipboard after [keepFor].
   static Future<void> copy(String text) async {
+    await copyFlagged(text);
+    _copied = text;
+    _at = AppClock.now();
+    _timer?.cancel();
+    _timer = Timer(keepFor, () => unawaited(clearIfUnchanged()));
+    _listener ??= AppLifecycleListener(onResume: _resumed);
+  }
+
+  /// Copies [text] flagged sensitive, and leaves it there to be pasted
+  /// at the person's pace: the diagnostics, which name files and steps
+  /// though never sums, kept out of the phone's clipboard preview.
+  static Future<void> copyFlagged(String text) async {
     final copy = platformCopy;
     if (copy != null) {
       await copy(text);
     } else {
       await Clipboard.setData(ClipboardData(text: text));
     }
-    _copied = text;
-    _at = AppClock.now();
-    _timer?.cancel();
-    _timer = Timer(keepFor, () => unawaited(clearIfUnchanged()));
-    _listener ??= AppLifecycleListener(onResume: _resumed);
   }
 
   static void _resumed() {
