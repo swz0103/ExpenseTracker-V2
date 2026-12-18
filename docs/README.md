@@ -49,7 +49,7 @@
 
 ## 決策紀錄（ADR）
 
-ADR 寫大的決定與理由；較小的決定逐條列在 [decisions.md](decisions.md)（D1–D172）。每次大審查都重新檢討一次：過時的部分改寫（狀態行寫日期與改了什麼），整篇被取代、或只是某次改版紀錄的刪掉（細節留在 CHANGELOG 與 git 歷史）。`tooling/docs/check_docs.py` 與 `tooling/architecture_checks/test/docs_test.dart` 檢查每份都在這張表上、狀態行都在，文件之間的連結都找得到檔。
+ADR 寫大的決定與理由；較小的決定逐條列在 [decisions.md](decisions.md)（D1 起，最新的在檔尾）。每次大審查都重新檢討一次：過時的部分改寫（狀態行寫日期與改了什麼），整篇被取代、或只是某次改版紀錄的刪掉（細節留在 CHANGELOG 與 git 歷史）。`tooling/docs/check_docs.py` 與 `tooling/architecture_checks/test/docs_test.dart` 檢查每份都在這張表上、狀態行都在，文件之間的連結都找得到檔。
 
 | ADR | 決定 | 現況 |
 | --- | --- | --- |
