@@ -197,6 +197,17 @@ class _OptionCell<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final edge = ring;
     final radius = BorderRadius.circular(Radii.large);
+    // The tint and ring mark the pick to the eye; a screen reader is told
+    // it as selected.
+    return Semantics(
+      button: true,
+      selected: picked,
+      inMutuallyExclusiveGroup: true,
+      child: _cell(edge, radius),
+    );
+  }
+
+  Widget _cell(Color? edge, BorderRadius radius) {
     return Material(
       color: picked
           ? (edge == null ? AppColors.selected : edge.withValues(alpha: 0.12))
@@ -404,6 +415,15 @@ class _AccountChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
+    return Semantics(
+      button: true,
+      selected: picked,
+      inMutuallyExclusiveGroup: true,
+      child: _cell(radius),
+    );
+  }
+
+  Widget _cell(BorderRadius radius) {
     return Material(
       color: picked ? ring.withValues(alpha: 0.12) : AppColors.surface,
       shape: RoundedRectangleBorder(

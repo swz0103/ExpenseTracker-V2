@@ -209,5 +209,7 @@ class _WaterfallPainter extends CustomPainter {
       old.selected != selected ||
       old.grow != grow ||
       old.weeks != weeks ||
+      old.balance != balance ||
+      old.currency != currency ||
       old.hidden != hidden;
 }
