@@ -37,6 +37,10 @@ const _settleFor = Duration(seconds: 5);
 /// The real time let pass between two frames while `settle` waits.
 const _settleStep = Duration(milliseconds: 5);
 
+/// The most a screen showing its work is waited for: far beyond a key
+/// derived on a loaded machine, so only work that never ends meets it.
+const _busyFor = Duration(minutes: 2);
+
 void main() {
   late Directory directory;
   late LedgerVault vault;
@@ -95,11 +99,18 @@ void main() {
   /// R159-6); the 5 s are counted on a clock, as they were long.
   ///
   /// What is waited for must come: one that never does fails here, not
-  /// passes after 5 s waited for nothing (WP11-E).
+  /// passes after 5 s waited for nothing (WP11-E). Work that never ends
+  /// fails too, once [_busyFor] has gone by, rather than holding the run.
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     bool busy() => find.byType(BusyMark).evaluate().isNotEmpty;
     final waited = Stopwatch()..start();
     while (!done() && (waited.elapsed < _settleFor || busy())) {
+      if (waited.elapsed > _busyFor) {
+        fail(
+          'the screen showed its work for ${waited.elapsed} and never '
+          'ended it',
+        );
+      }
       await tester.runAsync(() => Future<void>.delayed(_settleStep));
       await tester.pump();
     }

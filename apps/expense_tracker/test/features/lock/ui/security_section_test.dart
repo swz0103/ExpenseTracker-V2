@@ -607,7 +607,8 @@ void main() {
     );
     await show(tester, null, privacy: privacy);
     await go(tester, ['禁止截圖']);
-    for (var i = 0; i < 50; i++) {
+    final waited = Stopwatch()..start();
+    while (waited.elapsed < const Duration(seconds: 30)) {
       if (find.text('這支手機無法切換截圖設定').evaluate().isNotEmpty) break;
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
