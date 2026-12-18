@@ -77,6 +77,12 @@ _PATH_ROOTS = {
     '.github', 'lib', 'test', 'tool', 'bin', 'android', 'core',
     'features', 'app',
 }
+# The folders at the top of the repository: a path that begins with one
+# is read from there.
+_TOP_FOLDERS = {
+    'apps', 'packages', 'infrastructure', 'modules', 'tooling', 'docs',
+    '.github',
+}
 _PATH_TEXT = re.compile(r'^[A-Za-z0-9_.][A-Za-z0-9_./-]*$')
 _TEST_NAME = re.compile(r'^[a-z0-9_]+_test$')
 _LIST_ITEM = re.compile(r'^\s*(?:[-*+]|\d+[.)])\s+')
@@ -302,10 +308,13 @@ def check_code_paths(root, files):
                 found = bare in names
             else:
                 here = (path.parent / bare).as_posix()
-                found = (
-                    bare in paths or here in paths
-                    or any(p.endswith('/' + bare) for p in paths)
-                )
+                found = bare in paths or here in paths
+                # A path from inside a package (`lib/src/x.dart`) may be
+                # any package's; one from a folder at the top of the
+                # repository is that folder's, not a file of the same name
+                # deeper down.
+                if not found and bare.split('/')[0] not in _TOP_FOLDERS:
+                    found = any(p.endswith('/' + bare) for p in paths)
             if not found and not _ignored(root, bare):
                 problems.append(f'{path}:{number}: `{span}`: no such file in the repository')
     return problems

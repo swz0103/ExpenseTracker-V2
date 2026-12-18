@@ -113,6 +113,14 @@ class CheckDocsTest(unittest.TestCase):
             'README.md:5: `tooling/gone/`: no such file in the repository',
         ])
 
+    def test_a_path_from_the_top_is_not_found_deeper_down(self):
+        self.assertEqual(self.problems({
+            'README.md': '# R\n\n`modules/x/lib/a.dart` `lib/a.dart`\n',
+            'apps/y/modules/x/lib/a.dart': '',
+        }), [
+            'README.md:3: `modules/x/lib/a.dart`: no such file in the repository',
+        ])
+
     def test_what_is_not_a_repository_path_is_not_read(self):
         self.assertEqual(self.problems({
             'README.md': '# R\n\n'

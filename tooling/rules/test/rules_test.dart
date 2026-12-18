@@ -570,6 +570,19 @@ void f(int m) {
         contains('padLeft'),
       ]);
     });
+    test('flags the clock read through an import prefix or torn off', () {
+      final v = run(rule, {
+        '$_app/src/features/a/x.dart': '''
+import 'dart:core' as core;
+final a = core.DateTime.now();
+final b = core.DateTime.now;
+final c = [1].map((_) => DateTime.now);
+final d = new core.DateTime.now();
+final e = clock.now();
+''',
+      });
+      expect(v.map((e) => e.line), [2, 3, 4, 5]);
+    });
     test('passes the owners and other paddings', () {
       expect(
         run(rule, {
@@ -729,6 +742,19 @@ void f(int n) {
         isEmpty,
       );
     });
+    test('the excuse needs a reason after it', () {
+      final v = run(rule, {
+        '$_app/src/a.dart':
+            '// Exception to function length\n'
+            'void bare() {\n${body(90)}\n}\n'
+            '// Exception to function length:\n'
+            'void empty() {\n${body(90)}\n}\n',
+      });
+      expect(v.map((e) => e.message), [
+        startsWith('bare is'),
+        startsWith('empty is'),
+      ]);
+    });
     test('counts a local function inside the one holding it', () {
       final v = run(rule, {
         '$_app/src/a.dart':
@@ -752,6 +778,18 @@ void f() {
 ''',
       });
       expect(v, hasLength(4));
+    });
+    test('a throw or record inside a closure made in the catch does not '
+        'handle it', () {
+      final v = run(rule, {
+        '$_app/src/a.dart': '''
+void f() {
+  try { g(); } catch (e) { later(() => throw StateError('x')); }
+  try { g(); } catch (e) { later(() { log.record('x', e); }); }
+}
+''',
+      });
+      expect(v, hasLength(2));
     });
     test('passes rethrow, throw, ErrorLog and record/report', () {
       expect(
