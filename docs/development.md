@@ -52,7 +52,7 @@ clone 之後依序：
 
 ## 套件升級
 
-每個發行版前做一次，記在下表：
+每個發行版前做一次，記在下表；Dependabot 的更新 PR 合併時也記一列。沒做的版本也寫一列，說明為什麼沒做：
 
 1. 每個有 `pubspec.lock` 的模組跑 `pub upgrade`（只在 `pubspec.yaml` 允許的範圍內動，lockfile 會變）。
 2. 每個模組的 analyze 與測試、App 的全部檢查與截圖比對都通過才留下。
@@ -63,6 +63,8 @@ clone 之後依序：
 | 日期 | 版本 | 升了什麼 | 升不上去的與原因 |
 | --- | --- | --- | --- |
 | 2026-11-19 | 0.18.0 | 架構檢查直接用的 analyzer 14.4 → 14.7（各模組必須同一版，`lockfile_consistency_test`）；全部模組的間接套件小版本：coverage 1.16、crypto 3.0.8、native_toolchain_c 0.19.6、vm_service 15.4、shelf 1.4.3 等；直接依賴都已是最新 | 3 個：`sqlite3` 固定 3.8.0（SQLCipher 的建置設定綁這一版，`infrastructure/storage`、`vault` 一起換）；`material_color_utilities`、`test_api` 由 Flutter SDK 鎖定，跟著升 Flutter |
+| 2026-11-20～11-21 | 0.18.1～0.22.0 | 沒有升級：這七版距 0.18.0 的升級只有一、兩天，各模組的 `pubspec.lock` 在這段期間沒有任何外部套件的版本變動（git 歷史） | 同 0.18.0 |
+| 2026-12-16 | 0.22.0 之後（未發布） | Dependabot #208：`test` 1.33.0 → 1.34.0（連帶 `test_api` 0.7.16、`test_core` 0.6.22，不再需要 `node_preamble`），十二個純 Dart 套件一起換（`lockfile_consistency_test`）；`unorm_dart` 0.3.3 → 0.3.4（`infrastructure/vault`，經它進到 App 的 lockfile）。這次只合併 Dependabot 的 PR，沒有跑整套 `pub upgrade` 與 `pub outdated` | `sqlite3` 仍固定 3.8.0（第 5 點）；其餘未重新清點，下次發行前的升級要補上 |
 
 ## 工具
 
@@ -117,7 +119,8 @@ Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時
 1. 改 `apps/expense_tracker/pubspec.yaml` 的版號（規則見 [ADR-0011](adr/0011-version-numbers.md)）；沒改版號的 PR 合併後不發布，等下一個升版的 PR 一起發。
 2. **`whats_new.txt` 與 `pubspec.yaml` 的版號一起改**：`apps/expense_tracker/whats_new.txt` 寫這一版給使用者看的三行以內，會出現在 App 的更新浮窗；沒改就會顯示上一版的內容。
 3. **[CHANGELOG.md](CHANGELOG.md) 的「未發布」段不為空**：把它改成這一版的標題（版號與一句話），上面留一個空的「未發布」。手機上值得留意的新行為寫進 [acceptance.md](acceptance.md)。
-4. PR 合併到 main：驗證通過後自動建置、簽章（`sign` 在 GitHub Environment `release-signing` 執行；四個 `ANDROID_PREVIEW_*` secret 目前仍在儲存庫層級，不可刪除，見 [D1](decisions.md#d1)），版號是新的才發布；GitHub 上保留最近 5 個 release（含 APK）可退回，更早的 release 刪掉、標籤保留；手機在 App 內就能更新。
+4. **README 的截圖不過時**：這一版改到 README 截圖裡的頁面（頁名、文字、版面）時，重產 `docs/images` 的六張圖：在 `apps/expense_tracker` 跑 `SHOTS_ONLY=<頁名,…> flutter test tool/screenshots`，再照 `tool/screenshots/frame_readme.py` 開頭寫的頁面與顏色把它們框起來。
+5. PR 合併到 main：驗證通過後自動建置、簽章（`sign` 在 GitHub Environment `release-signing` 執行；四個 `ANDROID_PREVIEW_*` secret 目前仍在儲存庫層級，不可刪除，見 [D1](decisions.md#d1)），版號是新的才發布；GitHub 上保留最近 5 個 release（含 APK）可退回，更早的 release 刪掉、標籤保留；手機在 App 內就能更新。
 
 手機接上電腦時（USB 偵錯，Claude 桌面版的遠端控制分享專案資料夾），可以在真機上跑模擬器的同一套 Android 測試：`cd apps/expense_tracker/android && ./gradlew :app:connectedSideloadDebugAndroidTest`。
 
