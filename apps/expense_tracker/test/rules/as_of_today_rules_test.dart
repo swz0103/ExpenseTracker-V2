@@ -37,6 +37,16 @@ void main() {
     expect(unpredicated('h.replay(_entries.all, today: t);'), []);
     expect(unpredicated('return book\n    .entries\n    .inMonth(y, m);'), [2]);
     expect(unpredicated('// for (final e in _entries.all)'), []);
+    // Only a whole line of comment is passed over: a read with a comment
+    // after it, or under a comment that is not the marked exception, is
+    // still a read.
+    expect(unpredicated('final x = _entries.all; // all of them'), [1]);
+    expect(unpredicated('// Every entry.\nfinal x = _entries.all;'), [2]);
+    expect(unpredicated('/* see */ final x = _entries.all;'), [1]);
+    // Handed to another call, or only named near countedOn, is not
+    // handed to it.
+    expect(unpredicated('countedOn(a, t); f(_entries.all);'), [1]);
+    expect(unpredicated('countedOn(f(), t) + _entries.all.length;'), [1]);
     expect(
       unpredicated(
         '// Exception to as-of-today: an export.\n'
