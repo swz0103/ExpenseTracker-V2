@@ -35,6 +35,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          # The whole history: the privacy policy's date is checked
+          # against the last commit that changed it.
+          fetch-depth: 0
       - name: The checker's own tests
         run: python3 tooling/docs/test_check_docs.py
       - name: Links, anchors and summaries

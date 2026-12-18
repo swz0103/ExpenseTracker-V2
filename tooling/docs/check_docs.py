@@ -18,7 +18,14 @@ Checks, and names each failure as `file:line: why`:
   deleted (DOC-01): see [code_paths] for what is read as a path;
 - no paragraph, list item or table cell of a document read through
   (docs/, the READMEs) is longer than [PARAGRAPH_MOST] characters
-  (DOC-06): a longer one is split into a list.
+  (DOC-06): a longer one is split into a list;
+- no document read through names a review by its number (評審 160,
+  R160-2, review 54): docs/conventions.md has the reason written
+  instead, since a reader has nowhere to look such a number up; the
+  release notes keep them;
+- the privacy policy's 「最後更新」 date is not older than the last
+  commit that changed it (Play and its readers go by that date); not
+  checked in a shallow clone, which does not know that commit.
 
 Links to the web (http:, https:, mailto:) are not followed. Code spans
 and fenced code are not read for links. Standard library only.
@@ -364,6 +371,62 @@ def check_paragraphs(root, files):
     return problems
 
 
+# A review named by its number: 評審 160, R160-2, review 54.
+_REVIEW_NUMBER = re.compile(r'評審\s*\d+|\bR\d+-\d+\b|\b[Rr]eview \d+')
+# Documents that still name one, each until it is rewritten.
+REVIEW_NUMBERS_PENDING = ('docs/decisions.md',)
+
+
+def check_review_numbers(root, files):
+    problems = []
+    for path in files:
+        if not _read_through(path) or path.as_posix() in REVIEW_NUMBERS_PENDING:
+            continue
+        text = (root / path).read_text(encoding='utf-8')
+        for number, line in prose_lines(text, blank_code=False):
+            for match in _REVIEW_NUMBER.finditer(line):
+                problems.append(
+                    f'{path}:{number}: names a review ({match.group(0)}): '
+                    'write the reason itself (docs/conventions.md)'
+                )
+    return problems
+
+
+PRIVACY = pathlib.Path('docs', 'privacy.md')
+_UPDATED = re.compile(r'最後更新：(\d{4}-\d{2}-\d{2})')
+
+
+def _git(root, *args):
+    try:
+        done = subprocess.run(
+            ['git', *args], cwd=root, capture_output=True, check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return done.stdout.decode('utf-8').strip()
+
+
+def check_privacy_date(root, files):
+    if PRIVACY not in files or _git(root, 'rev-parse', '--is-shallow-repository') != 'false':
+        return []
+    changed = _git(
+        root, 'log', '-1', '--format=%ad', '--date=format:%Y-%m-%d', '--',
+        PRIVACY.as_posix(),
+    )
+    if not changed:
+        return []
+    for number, line in enumerate((root / PRIVACY).read_text(encoding='utf-8').splitlines(), 1):
+        stated = _UPDATED.search(line)
+        if stated:
+            if stated.group(1) < changed:
+                return [
+                    f'{PRIVACY}:{number}: 最後更新 {stated.group(1)}, but the '
+                    f'policy was last changed {changed}: update the date'
+                ]
+            return []
+    return [f'{PRIVACY}:1: no 「最後更新：YYYY-MM-DD」 line']
+
+
 def check(root, files):
     files = [
         f for f in files
@@ -372,7 +435,8 @@ def check(root, files):
     return (
         check_links(root, files) + check_summaries(root, files)
         + check_adr_index(root, files) + check_code_paths(root, files)
-        + check_paragraphs(root, files)
+        + check_paragraphs(root, files) + check_review_numbers(root, files)
+        + check_privacy_date(root, files)
     )
 
 
@@ -383,7 +447,7 @@ def main():
         print(problem)
     if problems:
         sys.exit(f'{len(problems)} problems in {len(files)} Markdown files')
-    print(f'{len(files)} Markdown files: every link and path leads somewhere, every document opens with its summary, no paragraph is too long.')
+    print(f'{len(files)} Markdown files: every link and path leads somewhere, every document opens with its summary, no paragraph is too long, no review is named by its number, the privacy policy is dated.')
 
 
 if __name__ == '__main__':
