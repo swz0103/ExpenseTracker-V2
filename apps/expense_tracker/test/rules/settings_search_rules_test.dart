@@ -92,9 +92,6 @@ void main() {
     ReminderTopics.phone: 'once the phone has said how it stands',
   };
 
-  /// The topics each page built, over every way it was shown.
-  final built = <SettingsDestination, Set<SettingTopic>>{};
-
   /// What [page] offers search with the services the settings were
   /// opened with.
   List<SettingTopic> offered(WidgetTester tester, SettingsDestination page) =>
@@ -110,7 +107,6 @@ void main() {
   ) {
     final (loose, topics) = look(tester);
     expect(loose, isEmpty, reason: '${page.label}: not found by search');
-    (built[page] ??= {}).addAll(topics);
     for (final topic in topics) {
       expect(
         topicsOn(page),
@@ -146,56 +142,32 @@ void main() {
     SettingsDestination.backup: '沒有自動備份',
   };
 
-  for (final MapEntry(key: page, value: card) in paths.entries) {
-    testWidgets('${page.label}: every setting is found by search', (
-      tester,
-    ) async {
-      await show(tester, 400, 1);
-      await go(tester, ['更多', '設定', card]);
-      check(tester, page, offered(tester, page));
-    });
-  }
-
-  for (final page in [
-    SettingsDestination.reminders,
-    SettingsDestination.security,
-  ]) {
-    testWidgets('${page.label}, with a password, a fingerprint and a '
-        'calendar: every setting is found by search', (tester) async {
-      final dir = Directory.systemTemp.createTempSync('settings-search-');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      await show(
-        tester,
-        400,
-        1,
-        book: reviewLedger(),
-        keys: ReviewKeys(),
-        calendar: CalendarSync(FakeCalendars(), dir),
-      );
-      await go(tester, ['更多', '設定', page.label]);
-      check(tester, page, offered(tester, page));
-    });
-  }
-
-  for (final page in [
-    SettingsDestination.reminders,
-    SettingsDestination.security,
-  ]) {
-    testWidgets('${page.label}, with no password and no calendar: search '
-        'offers only the settings shown (review 39 #4)', (tester) async {
-      await show(tester, 400, 1);
-      await go(tester, ['更多', '設定', page.label]);
-      check(tester, page, offered(tester, page));
-    });
-  }
-
-  testWidgets('備份與還原 with Google Drive and a folder: every setting is '
-      'found by search', (tester) async {
+  /// 備份與還原 with Google Drive and a folder, shown alone; what search
+  /// offers on it.
+  Future<List<SettingTopic>> backupWithBoth(WidgetTester tester) async {
     final preferences = BackupSettings();
     Future<void> withBackup(
       Future<void> Function(File) use, {
       bool withPhotos = true,
     }) async {}
+    DriveSync drive() => DriveSync(
+      DriveBackup(
+        FakeDrive(),
+        token: ({required interactive}) async => 'token',
+        forget: (_) async {},
+      ),
+      preferences,
+      withBackup: withBackup,
+      revision: () => 1,
+      ledger: 'L1',
+    );
+    PhoneBackup phone() => PhoneBackup(
+      FakeFolder(),
+      preferences,
+      withBackup: withBackup,
+      revision: () => 1,
+      ledger: 'L1',
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: appTheme(),
@@ -205,24 +177,8 @@ void main() {
             child: SingleChildScrollView(
               child: BackupSection(
                 backupManager: DemoBackupManager(),
-                drive: DriveSync(
-                  DriveBackup(
-                    FakeDrive(),
-                    token: ({required interactive}) async => 'token',
-                    forget: (_) async {},
-                  ),
-                  preferences,
-                  withBackup: withBackup,
-                  revision: () => 1,
-                  ledger: 'L1',
-                ),
-                phone: PhoneBackup(
-                  FakeFolder(),
-                  preferences,
-                  withBackup: withBackup,
-                  revision: () => 1,
-                  ledger: 'L1',
-                ),
+                drive: drive(),
+                phone: phone(),
                 preferences: preferences,
               ),
             ),
@@ -230,38 +186,98 @@ void main() {
         ),
       ),
     );
-    check(
-      tester,
+    return offeredOn(
       SettingsDestination.backup,
-      offeredOn(
-        SettingsDestination.backup,
-        PlatformServices(
-          backupManager: DemoBackupManager(),
-          drive: DriveSync(
-            DriveBackup(
-              FakeDrive(),
-              token: ({required interactive}) async => 'token',
-              forget: (_) async {},
-            ),
-            preferences,
-            withBackup: withBackup,
-            revision: () => 1,
-            ledger: 'L1',
-          ),
-          phone: PhoneBackup(
-            FakeFolder(),
-            preferences,
-            withBackup: withBackup,
-            revision: () => 1,
-            ledger: 'L1',
-          ),
-        ),
+      PlatformServices(
+        backupManager: DemoBackupManager(),
+        drive: drive(),
+        phone: phone(),
       ),
     );
-  });
+  }
 
-  test('each page builds every setting it lists, but those it cannot show '
-      'in a test', () {
+  /// Every way a page is shown here: its name, the page, and how it is
+  /// opened, answering what search offers on it.
+  final ways =
+      <
+        (
+          String,
+          SettingsDestination,
+          Future<List<SettingTopic>> Function(WidgetTester),
+        )
+      >[
+        for (final MapEntry(key: page, value: card) in paths.entries)
+          (
+            '${page.label}: every setting is found by search',
+            page,
+            (tester) async {
+              await show(tester, 400, 1);
+              await go(tester, ['更多', '設定', card]);
+              return offered(tester, page);
+            },
+          ),
+        for (final page in [
+          SettingsDestination.reminders,
+          SettingsDestination.security,
+        ])
+          (
+            '${page.label}, with a password, a fingerprint and a '
+                'calendar: every setting is found by search',
+            page,
+            (tester) async {
+              final dir = Directory.systemTemp.createTempSync(
+                'settings-search-',
+              );
+              addTearDown(() => dir.deleteSync(recursive: true));
+              await show(
+                tester,
+                400,
+                1,
+                book: reviewLedger(),
+                keys: ReviewKeys(),
+                calendar: CalendarSync(FakeCalendars(), dir),
+              );
+              await go(tester, ['更多', '設定', page.label]);
+              return offered(tester, page);
+            },
+          ),
+        for (final page in [
+          SettingsDestination.reminders,
+          SettingsDestination.security,
+        ])
+          (
+            '${page.label}, with no password and no calendar: search '
+                'offers only the settings shown (review 39 #4)',
+            page,
+            (tester) async {
+              await show(tester, 400, 1);
+              await go(tester, ['更多', '設定', page.label]);
+              return offered(tester, page);
+            },
+          ),
+        (
+          '備份與還原 with Google Drive and a folder: every setting is '
+              'found by search',
+          SettingsDestination.backup,
+          backupWithBoth,
+        ),
+      ];
+
+  for (final (name, page, open) in ways) {
+    testWidgets(name, (tester) async {
+      check(tester, page, await open(tester));
+    });
+  }
+
+  // Shows every way itself, so it holds when run alone or in any order.
+  testWidgets('each page builds every setting it lists, but those it '
+      'cannot show in a test', (tester) async {
+    final built = <SettingsDestination, Set<SettingTopic>>{};
+    for (final (_, page, open) in ways) {
+      await open(tester);
+      final (_, topics) = look(tester);
+      (built[page] ??= {}).addAll(topics);
+    }
     for (final page in SettingsDestination.values) {
       final missing = [
         for (final topic in topicsOn(page))
