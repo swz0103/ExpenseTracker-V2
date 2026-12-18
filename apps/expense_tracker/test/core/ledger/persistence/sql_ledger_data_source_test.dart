@@ -721,8 +721,14 @@ void main() {
         ],
       ),
     );
-    final loaded = await reopen();
+    // Read again by a source of its own, so its opening is the one timed.
+    final again = SqlLedgerDataSource(opened, clock: clock());
+    final loaded = await again.load();
     expect(loaded.entries.all, hasLength(2100));
+    // Decoded on a worker: the worker's part of the opening is timed.
+    final (:us, :workerUs, split: _) = again.lastOpening!;
+    expect(workerUs, isNotNull);
+    expect(workerUs, lessThanOrEqualTo(us));
   });
 
   test('a form put aside outlasts the app and keeps its photo', () async {

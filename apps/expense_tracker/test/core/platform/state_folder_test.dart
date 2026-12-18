@@ -21,7 +21,10 @@ import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 /// were for an older version.
 void main() {
   late Directory directory;
-  setUp(() => directory = Directory.systemTemp.createTempSync('state-'));
+  setUp(() {
+    ErrorLog.instance.clear();
+    directory = Directory.systemTemp.createTempSync('state-');
+  });
   tearDown(() => directory.deleteSync(recursive: true));
 
   File former() => File('${directory.path}/preferences.json');
@@ -459,9 +462,8 @@ void main() {
       // Something in the folder's place.
       final blocking = File('${directory.path}/settings')
         ..writeAsStringSync('');
-      final before = ErrorLog.instance.count;
       final c = await open();
-      expect(ErrorLog.instance.count, greaterThan(before));
+      expect(ErrorLog.instance.count, greaterThan(0));
       expect(c.app.appearance, Appearance.dark);
       expect(c.lock.autoLock, AutoLock.never);
       c.app.update(started: true);
@@ -589,7 +591,6 @@ void main() {
         'defaults for this run, in memory, nothing written; moved at the '
         'next start, nothing of it lost', () async {
       await writeFormer(formerPlain, formerPrivate);
-      final before = ErrorLog.instance.count;
       final c = await IOOverrides.runWithIOOverrides(() async {
         final c = await open();
         // A choice made in this run, as with a folder that cannot be
@@ -599,7 +600,7 @@ void main() {
         await c.saved;
         return c;
       }, _Unreadable({'preferences.json'}));
-      expect(ErrorLog.instance.count, greaterThan(before));
+      expect(ErrorLog.instance.count, greaterThan(0));
       expect(c.app.appearance, Appearance.light);
       expect(c.lock.autoLock, isNot(AutoLock.never));
       expect(Directory('${directory.path}/settings').existsSync(), isFalse);
@@ -724,12 +725,11 @@ void main() {
     });
   });
 
-  test('round trip: whatever 0.22 could keep is moved, read and written '
-      'again as it was, each key once', () async {
-    for (var seed = 0; seed < 40; seed++) {
-      for (final entry in directory.listSync()) {
-        entry.deleteSync(recursive: true);
-      }
+  // One test a seed, each in a folder of its own: forty in one test came
+  // near its time limit on a busy machine.
+  for (var seed = 0; seed < 40; seed++) {
+    test('round trip, seed $seed: whatever 0.22 could keep is moved, read '
+        'and written again as it was, each key once', () async {
       final (plainKept, privateKept) = _randomFormer(Random(seed));
       former().writeAsStringSync(jsonEncode(plainKept));
       formerSealed().writeAsBytesSync(
@@ -778,8 +778,8 @@ void main() {
       expect(await everyKept(), written, reason: 'again, seed $seed');
       expect(again.reminders.noticeSalt.value, privateKept['noticeSalt']);
       expect(again.backup.phoneFolderId, privateKept['phoneFolderId']);
-    }
-  });
+    });
+  }
 }
 
 /// A Keystore that opens what it sealed but will not seal while [refuse].

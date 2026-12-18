@@ -34,10 +34,10 @@ void main() {
 
   test('a form that cannot be read is kept in the error log, not passed '
       'over unseen', () {
-    final before = ErrorLog.instance.count;
+    ErrorLog.instance.clear();
     final drafts = DraftRepository({'buy': 'not json'});
     expect(drafts.receipts.toList(), isEmpty);
-    expect(ErrorLog.instance.count, before + 1);
+    expect(ErrorLog.instance.count, 1);
     expect(
       ErrorLog.instance.entries.first.$2,
       startsWith('暫存的表單：FormatException'),
