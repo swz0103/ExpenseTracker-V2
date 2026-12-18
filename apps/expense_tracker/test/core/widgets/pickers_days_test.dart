@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:flutter/material.dart';
@@ -83,5 +85,70 @@ void main() {
     await tester.tap(find.byTooltip(Words.previousMonth));
     await tester.pump();
     expect(find.text('2026 年 4 月'), findsWidgets);
+  });
+
+  testWidgets('今天, 昨天 and 前天 before the earliest day cannot be '
+      'picked either', (tester) async {
+    final picked = <DateTime>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DayChoices(
+              selected: DateTime.utc(2026, 4, 12),
+              today: DateTime.utc(2026, 4, 12),
+              earliest: DateTime.utc(2026, 4, 11),
+              latest: DateTime.utc(2026, 4, 12),
+              onPick: picked.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    // Whether the quick day [name] takes a tap.
+    bool open(String name) =>
+        tester
+            .widget<InkWell>(
+              find.ancestor(
+                of: find.text(name),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap !=
+        null;
+    expect([open('今天'), open('昨天'), open('前天')], [true, true, false]);
+    expect(picked, isEmpty);
+  });
+
+  testWidgets('a day is read out as its whole date, chosen or not, and '
+      'whether it can be', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DayChoices(
+              selected: DateTime.utc(2026, 4, 5),
+              earliest: DateTime.utc(2026, 4, 2),
+              latest: DateTime.utc(2026, 4, 12),
+              onPick: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final chosen = tester
+        .getSemantics(find.bySemanticsLabel('2026/4/5 週日'))
+        .getSemanticsData()
+        .flagsCollection;
+    expect(chosen.isSelected, Tristate.isTrue);
+    expect(chosen.isEnabled, Tristate.isTrue);
+    final before = tester
+        .getSemantics(find.bySemanticsLabel('2026/4/1 週三'))
+        .getSemanticsData()
+        .flagsCollection;
+    expect(before.isSelected, Tristate.isFalse);
+    expect(before.isEnabled, Tristate.isFalse);
+    semantics.dispose();
   });
 }

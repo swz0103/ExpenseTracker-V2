@@ -66,7 +66,8 @@ class _DayChoicesState extends State<DayChoices> {
         earliest != null &&
         monthIndex(first.year, first.month) <=
             monthIndex(earliest.year, earliest.month);
-    // The days written down most: picked at once, without the calendar.
+    // The days written down most: picked at once, without the calendar;
+    // one the form does not allow is shown, but cannot be picked.
     final today = widget.today;
     final quick = [
       if (today != null)
@@ -89,7 +90,7 @@ class _DayChoicesState extends State<DayChoices> {
                       day: day,
                       picked: day == widget.selected,
                       color: widget.color,
-                      onTap: () => widget.onPick(day),
+                      onTap: _allowed(day) ? () => widget.onPick(day) : null,
                     ),
                   ),
                 ],
@@ -124,11 +125,16 @@ class _DayChoicesState extends State<DayChoices> {
     );
   }
 
-  Widget _day(DateTime day, Set<DateTime> marked) {
+  /// Whether [day] may be chosen: from [DayChoices.earliest] to
+  /// [DayChoices.latest].
+  bool _allowed(DateTime day) {
     final earliest = widget.earliest;
-    final future =
-        day.isAfter(widget.latest) ||
-        (earliest != null && day.isBefore(earliest));
+    return !day.isAfter(widget.latest) &&
+        (earliest == null || !day.isBefore(earliest));
+  }
+
+  Widget _day(DateTime day, Set<DateTime> marked) {
+    final future = !_allowed(day);
     final picked = day == widget.selected;
     // Only the chosen day is filled; a day with entries has a dot.
     final ink = picked
@@ -137,6 +143,34 @@ class _DayChoicesState extends State<DayChoices> {
         ? AppColors.hint
         : AppColors.ink;
     final dotted = !picked && marked.contains(day);
+    // Read out as the whole date, whether it is the one chosen and
+    // whether it can be, not as a bare 17.
+    return Semantics(
+      button: true,
+      enabled: !future,
+      selected: picked,
+      inMutuallyExclusiveGroup: true,
+      label: '${formatYMd(day)} ${formatE(day)}',
+      // The cell's own tap, which the words left out would take with them.
+      onTap: future ? null : () => widget.onPick(day),
+      excludeSemantics: true,
+      child: _dayCell(
+        day,
+        picked: picked,
+        future: future,
+        ink: ink,
+        dotted: dotted,
+      ),
+    );
+  }
+
+  Widget _dayCell(
+    DateTime day, {
+    required bool picked,
+    required bool future,
+    required Color ink,
+    required bool dotted,
+  }) {
     return InkResponse(
       onTap: future ? null : () => widget.onPick(day),
       radius: 24,
@@ -201,11 +235,24 @@ class _QuickDay extends StatelessWidget {
   final DateTime day;
   final bool picked;
   final Color color;
-  final VoidCallback onTap;
+
+  /// Null for a day the form does not allow: its name in the calendar's
+  /// grey for such days, and it cannot be picked.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      selected: picked,
+      inMutuallyExclusiveGroup: true,
+      child: _chip(radius),
+    );
+  }
+
+  Widget _chip(BorderRadius radius) {
     return TintedChip(
       color: color,
       picked: picked,
@@ -227,7 +274,9 @@ class _QuickDay extends StatelessWidget {
                   style: TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w700,
-                    color: TintedChip.inkOf(color, picked: picked),
+                    color: onTap == null
+                        ? AppColors.hint
+                        : TintedChip.inkOf(color, picked: picked),
                   ),
                 ),
                 Text(formatMEd(day), style: mutedCaption),
