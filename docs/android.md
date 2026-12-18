@@ -158,7 +158,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
    - 申報：用途寫「使用者自己開啟的卡費與定期扣款到期提醒，需在指定的分鐘響」；Android 14 起新安裝預設不允許，App 已會引導到系統設定，被拒時照樣用不精準的鬧鐘。
    - 不宣告：在 `src/play/AndroidManifest.xml` 用 `tools:node="remove"` 拿掉 `SCHEDULE_EXACT_ALARM`；`Reminders.kt` 在 `canScheduleExactAlarms()` 為否時已改用 `setAndAllowWhileIdle`（不精準，Android 可能延後幾分鐘），「準時提醒」在 Play 版要隱藏或註明。
    - 不論哪一種，`REQUEST_INSTALL_PACKAGES` 都不在 Play 版裡（`play` job 已檢查）。
-4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md](privacy.md) 的資料流表逐項填。開發者沒有伺服器；送到證交所等的股票代號、使用者開啟的雲端硬碟與日曆同步，要依 Google 的定義判斷是否算「收集」或「分享」。隱私權政策網址填 `docs/privacy.md` 在 GitHub 的網址。
+4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md 的「Google Play 資料安全表單」](privacy.md#google-play-資料安全表單)逐項填，那裡寫了每一項的答案與理由（股票代號、雲端硬碟、日曆同步怎麼判斷）。隱私權政策網址見同一份的[「這份政策的公開網址」](privacy.md#這份政策的公開網址)。
 
 ## 分支保護
 
