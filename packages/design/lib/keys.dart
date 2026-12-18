@@ -41,6 +41,9 @@ abstract final class Keys {
   static Key recurringSkip(String id, DateTime day) =>
       ValueKey(('recurring-skip', id, day));
 
+  /// The dot under [day] in the day picker: the day has entries.
+  static Key dayMark(DateTime day) => ValueKey(('day-mark', day));
+
   /// 全部略過 on the question about recurring days waiting (R95-4).
   static const heldSkipAll = ValueKey('held:skip-all');
 

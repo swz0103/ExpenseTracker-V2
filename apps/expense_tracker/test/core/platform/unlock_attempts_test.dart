@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/unlock_attempts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
@@ -201,10 +202,17 @@ void main() {
     expect(await a.wait(), const Duration(seconds: 7));
   });
 
-  test('a file that cannot be read counts as none', () async {
+  // Counted as none, as a file taken away is: whoever can spoil the file
+  // can as well delete it, so a harsher reading would only punish a file
+  // a crash spoilt. What holds a guesser back is the key's derivation,
+  // not this count.
+  test('a file that cannot be read counts as none, and is noted', () async {
+    ErrorLog.instance.clear();
     file.writeAsStringSync('not json');
     final a = attempts();
     expect(a.failures, 0);
     expect(await a.wait(), Duration.zero);
+    expect(ErrorLog.instance.count, 1);
+    expect(ErrorLog.instance.entries.first.$2, startsWith('解鎖次數：'));
   });
 }

@@ -14,8 +14,10 @@ void main() {
     expect(AppClock.now().toUtc(), DateTime.utc(2027, 1, 1, 16, 1));
 
     AppClock.reset();
-    final phone = DateTime.now();
-    expect(AppClock.now().difference(phone).inSeconds.abs(), lessThan(5));
+    final before = DateTime.now();
+    final read = AppClock.now();
+    final after = DateTime.now();
+    expect(read.isBefore(before) || read.isAfter(after), isFalse);
     expect(AppClock.now().isUtc, isFalse);
   });
 

@@ -51,6 +51,28 @@ void main() {
     expect(find.text('結餘率 70%'), findsOneWidget);
   });
 
+  testWidgets('what is left is the figure, red when below nothing; what '
+      'came in and went out under the bar, each in its colour', (tester) async {
+    Color? colourOf(String words) =>
+        tester.widget<Text>(find.text(words)).style?.color;
+    await show(tester, 1000, 300);
+    expect(find.text('700'), findsOneWidget);
+    expect(colourOf('700'), AppColors.ink);
+    expect(colourOf('1,000'), AppColors.positive);
+    expect(colourOf('300'), AppColors.negative);
+    await show(tester, 1000, 1500);
+    expect(find.text('\u2212500'), findsOneWidget);
+    expect(colourOf('\u2212500'), AppColors.negative);
+    expect(colourOf('1,500'), AppColors.negative);
+    // Hidden, no amount is written at all.
+    book.amounts.toggle();
+    addTearDown(book.amounts.toggle);
+    await show(tester, 1000, 1500);
+    for (final figure in ['\u2212500', '1,000', '1,500']) {
+      expect(find.text(figure), findsNothing, reason: figure);
+    }
+  });
+
   testWidgets('a 結餘率 far below zero is said in words, the balance as it '
       'is', (tester) async {
     await show(tester, 52000, 1000017641);

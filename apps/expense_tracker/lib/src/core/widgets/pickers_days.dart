@@ -204,6 +204,7 @@ class _DayChoicesState extends State<DayChoices> {
                 ),
                 if (dotted)
                   Container(
+                    key: Keys.dayMark(day),
                     width: 4,
                     height: 4,
                     margin: const EdgeInsets.only(top: Space.half),
