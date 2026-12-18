@@ -163,6 +163,19 @@ def stale_anchors(mutants, root):
     return out
 
 
+
+def duplicates(mutants):
+    """Ids of each of [mutants] that makes the same change to the same
+    file as one before it: run twice, it would be counted twice."""
+    seen, out = {}, []
+    for mid, _, rel, old, new in mutants:
+        key = (rel, old, new)
+        if key in seen:
+            out.append((mid, seen[key]))
+        else:
+            seen[key] = mid
+    return out
+
 # Dart comments and string literals, blanked before braces are counted.
 _NOT_CODE = re.compile(
     r"//[^\n]*|r?'''.*?'''|r?\"\"\".*?\"\"\""
