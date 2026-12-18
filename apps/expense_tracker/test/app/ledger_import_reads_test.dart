@@ -92,8 +92,16 @@ void main() {
     // One negative 支出 is no evidence of a signed file: plain.
     final plain = find.textContaining(plainSpendingWords, findRichText: true);
     expect(plain, findsOneWidget);
+    // The way to read it the other way, on the reading's own line; the
+    // lone negative 支出 is held for a look and says so too (D185).
     expect(
-      find.textContaining(flipSpendingWords(signed: true), findRichText: true),
+      find.descendant(
+        of: find.byKey(Keys.importFlipSigns),
+        matching: find.textContaining(
+          flipSpendingWords(signed: true),
+          findRichText: true,
+        ),
+      ),
       findsOneWidget,
     );
     await tester.tap(find.byKey(Keys.importFlipSigns));
@@ -153,7 +161,8 @@ void main() {
               'text':
                   '日期,類型,金額,帳戶,備註\n'
                   '2026-10-01,支出,-300,銀行,早餐\n'
-                  '2026-10-02,支出,-80,銀行,午餐\n',
+                  '2026-10-02,支出,-80,銀行,午餐\n'
+                  '2026-10-03,支出,-120,銀行,晚餐\n',
             }
           : null,
     );
@@ -165,12 +174,14 @@ void main() {
     );
     await show(tester, 360, 1, book: demoLedger());
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
-    expect(find.text('匯入 2 筆'), findsOneWidget);
+    // Three negative 支出: a signed file, every line ticked. 早餐 is left
+    // out by hand, and stays out when the file is read the other way.
+    expect(find.text('匯入 3 筆'), findsOneWidget);
     await go(tester, ['早餐']);
-    expect(find.text('匯入 1 筆'), findsOneWidget);
+    expect(find.text('匯入 2 筆'), findsOneWidget);
     await tester.tap(find.byKey(Keys.importFlipSigns));
     await tester.pumpAndSettle();
-    expect(find.text('匯入 1 筆'), findsOneWidget);
+    expect(find.text('匯入 2 筆'), findsOneWidget);
   });
 
   group('D147: a positive 支出 of a signed file with no purchase of the '
