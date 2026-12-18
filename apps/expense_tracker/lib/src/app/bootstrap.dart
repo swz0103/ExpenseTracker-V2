@@ -56,6 +56,7 @@ import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
 import '../core/time/app_clock.dart';
 import '../core/platform/uptime.dart';
+import '../core/messages/shell_messages.dart';
 
 /// Follows [startup] through the one lock gate ([LockGate]): the lock
 /// screen until a ledger is open, then the app on that ledger. Every
@@ -412,11 +413,11 @@ class _OpenedLedgerState extends State<OpenedLedger>
     if (outcome.booked > 0) {
       showNote(
         context,
-        '已依通知上的確認記下 ${countOf(outcome.booked, CountUnit.entries)}',
+        ShellWords.inboxBooked(countOf(outcome.booked, CountUnit.entries)),
       );
     }
     if (outcome.review.isEmpty) return;
-    unawaited(_notice('通知上的確認', outcome.review.join('\n')));
+    unawaited(_notice(ShellWords.inboxHeading, outcome.review.join('\n')));
   }
 
   /// What the automatic booking did and left, told once (D61).

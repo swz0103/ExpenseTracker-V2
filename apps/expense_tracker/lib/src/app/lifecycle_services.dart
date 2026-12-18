@@ -46,6 +46,7 @@ import '../features/settings/model/app_update.dart';
 import '../core/platform/app_files.dart';
 import 'modules.dart';
 import 'saved_choices.dart';
+import '../core/messages/backup_messages.dart';
 
 /// Whether the app keeps the journal of postings beside the records: not
 /// since D174 (ADR-0014 option B), as no screen reads it; one an earlier
@@ -412,7 +413,7 @@ final class LifecycleServices {
       await backupManager.backUpIfDue();
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.weeklyBackup, error, stack);
-      say('每週自動備份沒有完成，可以到「設定」手動備份');
+      say(BackupWords.weeklyFailed);
     }
     collectOutbox();
     await phoneBackup();
@@ -423,7 +424,7 @@ final class LifecycleServices {
     } on DriveException catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
       if (error.problem != DriveProblem.offline) {
-        say('沒有備份到 Google 雲端硬碟，可以到「設定」重新連結');
+        say(BackupWords.driveFailed);
       }
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
@@ -440,7 +441,7 @@ final class LifecycleServices {
     if (problem == null || run.phoneWarned) return;
     run.phoneWarned = true;
     ErrorLog.instance.record(ErrorSteps.phoneBackup, problem);
-    say('沒有備份到手機資料夾，可以到「設定」重新選擇');
+    say(BackupWords.phoneFailed);
   }
 
   /// Looks for a newer version, and offers it at once, with what it

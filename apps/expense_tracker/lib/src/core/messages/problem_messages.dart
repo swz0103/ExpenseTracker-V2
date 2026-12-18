@@ -60,6 +60,10 @@ String? actionableProblem(Object error) => switch (error) {
   MoneyException(code: MoneyError.precision) => '金額的小數位數太多',
   MoneyException() => '請輸入有效的金額',
   PlatformException(code: 'busy') => '上一個檔案還在處理，請稍候再試',
+  // The web preview's saving of a file: it makes none, and says so rather
+  // than seeming to do nothing.
+  PlatformException(code: 'preview-keeps-no-files') =>
+    '網頁預覽不會產生檔案，請在 Android 版試用',
   _ => null,
 };
 
