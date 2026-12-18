@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import androidx.biometric.BiometricPrompt
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -42,6 +43,25 @@ object DeviceKeyBlob {
      */
     fun failure(error: Throwable): String =
         if (error is AEADBadTagException) "key-invalidated" else "keystore"
+
+    /**
+     * The app's word for [error], thrown making the fingerprint key's
+     * cipher ready. A key invalidated by a fingerprint added or removed
+     * is gone for good: it is [delete]d, so the next password unlock
+     * enrols a new one, and the app hears "key-invalidated" even when the
+     * deleting fails too. "keystore" for anything else, which a later try
+     * may mend: the key stays.
+     */
+    fun startFailure(error: Exception, delete: () -> Unit): String {
+        if (error !is KeyPermanentlyInvalidatedException) return "keystore"
+        try {
+            delete()
+        } catch (e: Exception) {
+            // Still gone for good; the next enrolment replaces it.
+            error.addSuppressed(e)
+        }
+        return "key-invalidated"
+    }
 
     /**
      * The app's word for a prompt that ended without a fingerprint:
