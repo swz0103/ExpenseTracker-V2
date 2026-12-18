@@ -10,8 +10,9 @@ import 'package:storage/storage.dart';
 
 /// How the book behaves as it grows, on the real encrypted store. Slow, so
 /// it only runs when asked for: `BENCH=1 flutter test test/scenarios/ledger/scale_bench_test.dart`.
-/// The times are printed, one line per size; nothing is asserted, so it is a
-/// measure to read, not a gate.
+/// The times are printed, one line per size. What the book reads back is
+/// checked, and each step is held under a loose ceiling that only a step
+/// gone badly wrong passes; the tight timing gates are in `test/perf`.
 void main() {
   final asked = Platform.environment['BENCH'] != null;
   final today = DateTime.utc(2026, 10, 4);
@@ -74,6 +75,8 @@ void main() {
         });
         ledger = loaded;
 
+        expect(ledger.entries.all, hasLength(count));
+
         final firstMonth = await time(
           () async => ledger.entries.inMonth(2026, 10),
         );
@@ -135,6 +138,49 @@ void main() {
             .where((e) => e.category == '吃飯')
             .length;
         store.close();
+
+        // What the book read back and worked out, against the entries made.
+        final made = [...entries, ledger.entries.byId('one')!];
+        expect(ledger.entries.all, hasLength(count + 1));
+        // The made entries in 飲食日常, and the one added: all now 吃飯.
+        expect(renamed, entries.where((e) => e.category == '飲食日常').length + 1);
+        expect(
+          ledger.balanceService.balance('a0'),
+          100000 +
+              made
+                  .where((e) => e.account == 'a0')
+                  .fold(
+                    0,
+                    (sum, e) =>
+                        sum +
+                        (e.type == EntryType.income ? e.amount : -e.amount),
+                  ),
+        );
+        expect(
+          ledger.entryQueryService.search('便當店'),
+          hasLength(made.where((e) => e.merchant == '便當店').length),
+        );
+        // Loose ceilings: minutes for the whole store, seconds for a read.
+        expect(
+          writeAll + open,
+          lessThan(const Duration(minutes: 5).inMicroseconds),
+        );
+        for (final (name, us) in [
+          ('month', firstMonth),
+          ('year', spendYear),
+          ('balance', balance),
+          ('netWorth', netWorth),
+          ('search', search1 + search2),
+          ('merchantStats', stats),
+          ('add', add),
+          ('rename', edit),
+        ]) {
+          expect(
+            us,
+            lessThan(const Duration(seconds: 30).inMicroseconds),
+            reason: name,
+          );
+        }
 
         // ignore: avoid_print
         print(

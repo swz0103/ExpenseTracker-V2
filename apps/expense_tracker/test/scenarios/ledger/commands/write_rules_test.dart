@@ -529,4 +529,47 @@ void main() {
       );
     });
   });
+
+  group('a refund gives back no more than the spending has left', () {
+    Entry refund(String id, int amount) => Entry(
+      id: id,
+      date: day(2026, 10, 4),
+      type: EntryType.income,
+      amount: amount,
+      account: 'bank',
+      refundOf: 'a',
+    );
+
+    test('exactly what is left is kept; NT\$1 more is refused', () {
+      final ledger = _book(entries: [_spend('a')]);
+      ledger.entryCommands.add(refund('r1', 40));
+      // 100 - 40 = 60 left: 61 is NT$1 too many.
+      expect(
+        () => ledger.entryCommands.add(refund('r2', 61)),
+        throwsA(_refused(RefundExceedsRemaining)),
+      );
+      expect([for (final e in ledger.entries.all) e.id], ['a', 'r1']);
+      ledger.entryCommands.add(refund('r2', 60));
+      expect(ledger.balanceService.balance('bank'), 1000 - 100 + 100);
+      // Nothing is left: even NT$1 more is refused.
+      expect(
+        () => ledger.entryCommands.add(refund('r3', 1)),
+        throwsA(_refused(RefundExceedsRemaining)),
+      );
+    });
+
+    test('a refund changed counts its own amount as left, no more', () {
+      final ledger = _book(entries: [_spend('a')]);
+      ledger.entryCommands.add(refund('r1', 40));
+      ledger.entryCommands.add(refund('r2', 50));
+      // r1 may grow to 100 - 50 = 50, not 51.
+      expect(
+        () => ledger.entryCommands.replace(refund('r1', 51)),
+        throwsA(_refused(RefundExceedsRemaining)),
+      );
+      expect(ledger.entries.byId('r1')?.amount, 40);
+      ledger.entryCommands.replace(refund('r1', 50));
+      expect(ledger.entries.byId('r1')?.amount, 50);
+    });
+  });
 }
