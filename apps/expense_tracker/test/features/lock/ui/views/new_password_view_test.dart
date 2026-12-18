@@ -1,4 +1,5 @@
 import 'package:design/keys.dart';
+import 'package:expense_tracker/src/core/messages/key_messages.dart';
 import 'package:expense_tracker/src/features/lock/ui/views/new_password_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,17 +79,26 @@ void main() {
   testWidgets('a failure to set it is told, and the form can be used again', (
     tester,
   ) async {
+    final tried = <String>[];
     await show(
       tester,
-      onSet: (password) async => throw StateError('disk full'),
+      onSet: (password) async {
+        tried.add(password);
+        throw StateError('disk full');
+      },
     );
     await type(tester, 'river-stone-42', 'river-stone-42');
     await press(tester);
     await tester.pumpAndSettle();
-    expect(set, isEmpty);
-    // The button answers again: a second press reaches onSet once more.
-    expect(tester.widget<Widget>(find.byKey(Keys.newPassword)), isNotNull);
+    expect(tried, ['river-stone-42']);
+    // Told in plain words, never the inner error.
+    expect(find.text(KeyWords.notDoneTryAgain), findsOneWidget);
     expect(find.textContaining('disk full'), findsNothing);
+    // The button answers again: a second press reaches onSet once more.
+    await press(tester);
+    await tester.pumpAndSettle();
+    expect(tried, ['river-stone-42', 'river-stone-42']);
+    expect(find.text(KeyWords.notDoneTryAgain), findsOneWidget);
   });
 
   testWidgets('opening without a password must be chosen and confirmed', (
