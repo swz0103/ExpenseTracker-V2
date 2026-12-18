@@ -1,4 +1,5 @@
-import 'package:design/display/amount.dart' show hiddenSpoken, stockPrice;
+import 'package:design/display/amount.dart'
+    show hiddenSpoken, priceMove, stockPrice;
 import 'package:design/display/shown.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -15,13 +16,15 @@ import '../support/review_book.dart';
 /// reader (R116-2, as R64-4 and R108-7 before it): every place a person
 /// reaches (places.dart, on the demo and the review book), and an entry
 /// looked at with each detail that holds an amount, opened with amounts
-/// hidden, writes no run of three digits or more in its words or in what
-/// a screen reader says, past what is no amount of the book:
+/// hidden, writes no run of three digits or more (its commas and decimal
+/// point aside, so `31.50` is four) in its words or in what a screen
+/// reader says, past what is no amount of the book:
 ///
 /// - a day, a month, a year or a time (`2026 / 10`, `2025/1/8`, `21:00`);
 /// - a share or a count (`12.0%`, `117 天`, `37 次`);
-/// - a stock's code (`2330`), and its price and the day's move on it
-///   (`1,050`, `▲ 4.00`): the market's, not the book's;
+/// - a stock's code (`2330`), and its price and the day's move on one
+///   share (`1,050`, `▲ 4.00`, or `4.00` with amounts hidden): the
+///   market's, not the book's;
 /// - the forms where an amount is typed or changed ([_forms]), which show
 ///   the figure being changed, as 記一筆 does;
 /// - the made-up figures of a sample ([_samples]).
@@ -31,6 +34,38 @@ import '../support/review_book.dart';
 /// 當日 0.8%, not 當日漲 or 當日跌 (R136-4, market_section_test).
 void main() {
   setUpAll(loadFonts);
+
+  test('the finder tells an amount from words that hold no amount', () {
+    // Amounts, however written: grouped, with cents, signed, in words.
+    for (final words in [
+      '1,234',
+      '餐飲 980',
+      'USD 31.50',
+      '−USD 12.50',
+      '早餐 4.50',
+      '¥ 1,234.5',
+    ]) {
+      expect(writesAmount(words, const []), isTrue, reason: words);
+    }
+    // No amount: days, times, shares, counts, a move, what is excused,
+    // and a short figure, which the books' amounts are chosen never to
+    // be (each of them has three digits or more).
+    for (final words in [
+      '2026 / 10',
+      '2025/1/8',
+      '21:00',
+      '12.0%',
+      '−3.5%',
+      '117 天',
+      '37 次',
+      '▲ 4.00',
+      '3 期 · 首期 ••••',
+      '45',
+    ]) {
+      expect(writesAmount(words, const []), isFalse, reason: words);
+    }
+    expect(writesAmount('台積電 2330', const ['2330']), isFalse);
+  });
 
   for (final place in _places) {
     testWidgets('${place.name}: with amounts hidden, no amount is shown or '
@@ -42,6 +77,8 @@ void main() {
         for (final h in _opened?.holdings.every ?? const <Holding>[]) ...[
           h.code,
           stockPrice(h.price),
+          // The day's move on one share: the market's, as the price is.
+          priceMove(h.shares == 0 ? 0 : h.change / h.shares),
         ],
       };
       final excused = {...market, ...?_samples[place.name]}.toList()
@@ -69,18 +106,8 @@ void main() {
           faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
           return;
         }
-        var left = words;
-        for (final known in excused) {
-          left = left.replaceAll(known, '');
-        }
-        for (final notAmount in _notAmounts) {
-          left = left.replaceAll(notAmount, '');
-        }
-        for (final run in RegExp(r'\d[\d,]*').allMatches(left)) {
-          if (run[0]!.replaceAll(',', '').length >= 3) {
-            faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
-            return;
-          }
+        if (writesAmount(words, excused)) {
+          faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
         }
       }
 
@@ -174,6 +201,22 @@ const _samples = <String, Set<String>>{
   // The calculator's key.
   '記一筆 計算機': {'000'},
 };
+
+/// Whether [words] write an amount: a run of three digits or more, its
+/// commas and decimal point aside (so 31.50 counts as one, of four), once
+/// what is [excused] and what is no amount ([_notAmounts]) is taken out.
+bool writesAmount(String words, List<String> excused) {
+  var left = words;
+  for (final known in excused) {
+    left = left.replaceAll(known, '');
+  }
+  for (final notAmount in _notAmounts) {
+    left = left.replaceAll(notAmount, '');
+  }
+  return RegExp(r'\d(?:[\d,.]*\d)?')
+      .allMatches(left)
+      .any((run) => run[0]!.replaceAll(RegExp('[,.]'), '').length >= 3);
+}
 
 /// Days, months, years, times, shares, counts and a price's move: words
 /// with figures in them that are no amount of the book.
