@@ -79,27 +79,30 @@ void main() {
       return ledger;
     }
 
-    bool kept(WidgetTester tester, Ledger ledger) {
-      final shown = find.byKey(Keys.save).evaluate().isNotEmpty;
-      final asked =
-          find.byType(AlertDialog).evaluate().isNotEmpty ||
-          find.byType(Dialog).evaluate().isNotEmpty;
-      final saved = ledger.drafts.of('expense') != null;
-      return shown || asked || saved;
+    /// What closing did: 記一筆 is still open, asking whether to throw
+    /// the change away, and nothing is kept until the person answers.
+    void asks(WidgetTester tester, Ledger ledger) {
+      expect(find.byKey(Keys.save), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('要捨棄修改嗎？'), findsOneWidget);
+      expect(find.byKey(Keys.confirm), findsOneWidget);
+      expect(find.byKey(Keys.confirmCancel), findsOneWidget);
+      expect(ledger.drafts.of('expense'), isNull);
+      expect(ledger.entries.all, hasLength(demoLedger().entries.all.length));
     }
 
-    testWidgets('the system back key asks, or keeps a draft', (tester) async {
+    testWidgets('the system back key asks first', (tester) async {
       final ledger = await open(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(kept(tester, ledger), isTrue);
+      asks(tester, ledger);
     });
 
-    testWidgets('a tap on the scrim asks, or keeps a draft', (tester) async {
+    testWidgets('a tap on the scrim asks first', (tester) async {
       final ledger = await open(tester);
       await tester.tapAt(const Offset(210, 20));
       await tester.pumpAndSettle();
-      expect(kept(tester, ledger), isTrue);
+      asks(tester, ledger);
     });
   });
 
