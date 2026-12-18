@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' show max;
 
+import 'package:storage/files.dart' show syncFolder;
 import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 
@@ -256,7 +257,7 @@ final class LedgerVault {
     }
     if (_completePending()) {
       await _placeStagedFiles();
-      if (await keyringFile.exists()) await _pending.rename(keyringFile.path);
+      if (await keyringFile.exists()) await _placeKeyring();
     } else {
       // Files of a copy that never went into place.
       await _dropStagedFiles();
@@ -306,7 +307,7 @@ final class LedgerVault {
         throw const VaultException(VaultProblem.missing);
       }
       await _placeStagedFiles();
-      await _pending.rename(keyringFile.path);
+      await _placeKeyring();
     }
     try {
       return Keyring.parse(await keyringFile.readAsString());
@@ -317,11 +318,21 @@ final class LedgerVault {
     }
   }
 
+  /// Renames the keyring written beside over the one in use, then asks
+  /// the disk to keep the folder's new name too ([syncFolder]): the
+  /// keyring's bytes were flushed as it was written, and without the
+  /// folder a power cut could bring back the old keyring for a database
+  /// already the new one's.
+  Future<void> _placeKeyring() async {
+    await _pending.rename(keyringFile.path);
+    syncFolder(directory);
+  }
+
   /// Writes the new file in full, then renames it over the old one, so a
   /// crash leaves either the old keyring or the new one, never half.
   Future<void> _write(Keyring keyring) async {
     await _pending.writeAsString(keyring.encode(), flush: true);
-    await _pending.rename(keyringFile.path);
+    await _placeKeyring();
   }
 
   /// Restores a backup as this device's ledger, all or nothing. [fill]
@@ -582,7 +593,7 @@ final class LedgerVault {
       // damage, not a first launch cut short.
       await _noteRecordsKept();
       await _placeStagedFiles();
-      await _pending.rename(keyringFile.path);
+      await _placeKeyring();
     } on Object {
       // Once the old database is gone, only going forward is left: the
       // next open finishes it ([_settle]).
