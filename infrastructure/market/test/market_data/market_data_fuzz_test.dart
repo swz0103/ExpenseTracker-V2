@@ -19,6 +19,9 @@ final class _Body implements MarketTransport {
 /// today. A few hundred cases here; `FUZZ_CASES=30000` for a nightly run.
 void main() {
   final cases = int.tryParse(Platform.environment['FUZZ_CASES'] ?? '') ?? 300;
+  // The default time limit is for the default count: a nightly run's
+  // limit grows with its cases.
+  final scaled = Timeout.factor(max(1, cases / 300) * 2);
   final today = BusinessDate(2026, 10, 4);
   const daily =
       '[{"Date":"1151002","Code":"2330","Name":"台積電",'
@@ -74,5 +77,5 @@ void main() {
         expect(day.date.compareTo(today), lessThanOrEqualTo(0));
       }
     }
-  });
+  }, timeout: scaled);
 }
