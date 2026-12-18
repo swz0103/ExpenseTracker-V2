@@ -373,14 +373,11 @@ def check_paragraphs(root, files):
 
 # A review named by its number: 評審 160, R160-2, review 54.
 _REVIEW_NUMBER = re.compile(r'評審\s*\d+|\bR\d+-\d+\b|\b[Rr]eview \d+')
-# Documents that still name one, each until it is rewritten.
-REVIEW_NUMBERS_PENDING = ('docs/decisions.md',)
-
 
 def check_review_numbers(root, files):
     problems = []
     for path in files:
-        if not _read_through(path) or path.as_posix() in REVIEW_NUMBERS_PENDING:
+        if not _read_through(path):
             continue
         text = (root / path).read_text(encoding='utf-8')
         for number, line in prose_lines(text, blank_code=False):
