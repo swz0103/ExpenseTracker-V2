@@ -131,6 +131,12 @@ void main() {
       expect(privacy, contains('沒有記歷史的備份，與這次讀不出內容的備份，App 都不刪'));
       expect(privacy, contains('每還原一次多一段歷史，約多 $perLine 份'));
       expect(privacy, isNot(contains('到第 8 段為止')));
+      // The app's own backups keep a few lineages only: they can be
+      // removed no other way than by uninstalling.
+      const own = BackupKeeping.ownLineages;
+      expect(privacy, contains('App 自己的備份最多 $own 段歷史'));
+      expect(privacy, contains('最多約 ${own * perLine} 份'));
+      expect(privacy, isNot(contains('App 自己的備份越多，沒有上限')));
     });
 
     test('WP4-B4: what the policy names is what BackupKeeping keeps, '
