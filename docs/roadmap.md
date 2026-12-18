@@ -24,23 +24,26 @@
 
 ## 待辦
 
-狀態：◐ 部分（寫明剩什麼）、☐ 待辦。
+狀態：✓ 完成（留一列說明在哪裡完成）、◐ 部分（寫明剩什麼）、☐ 待辦。
 
 | # | 內容 | 完成的定義 | 狀態 |
 | --- | --- | --- | --- |
 | 1 | 收斂多處計算的數字（ARC-06） | `owners.yaml` 的 scattered 依出錯時的傷害排：`balance-net-worth`（餘額與淨資產）、`currency-fx`（匯率換算）已收成一處並加 guard；下一個是 `ledger-reads`（讀取與彙總），照該項的 plan 收；其餘的跟著動到它的工作一起收。進度看 CI 摘要的「單一來源」 | ☐ |
-| 2 | 分錄的去留（[ADR-0014](adr/0014-journal-beside-records.md)、[D174](decisions.md#d174)） | 已收到開關後、正式版關閉，舊帳本的分錄開帳後清掉（2026-12-17）。剩：2027-03-31 決定是否整個移除（選項 C：保住「待檢查紀錄」、搬走 kernel 的模組登記後再拆） | ◐ |
-| 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 模擬器量 `main()` 到解鎖首幀、解鎖到總覽首幀，校正目前暫定的上限；30 萬筆的匯出、匯入、還原、分錄重建、備份在畫面執行緒最長占用多久，寫進 `thresholds.md` | ☐ |
+| 2 | 分錄的去留（[ADR-0014](adr/0014-journal-beside-records.md)、[D174](decisions.md#d174)、[D176](decisions.md#d176)） | 2026-12-18 整組移除，舊帳本的分錄開帳後刪表並釋放空間 | ✓ |
+| 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 30 萬筆的匯出、匯入、還原、備份在畫面執行緒最長占用多久已寫進 `thresholds.md`（分錄移除後最長是 10 萬筆匯入的 114 ms，[D208](decisions.md#d208)）。剩：模擬器累積 10 次 `Emulator timings` 後，用最慢的一次乘 2 設 `startup_lock_ms`、`startup_overview_ms`、`keep_beside_backup_p95_us` 的上限 | ◐ |
 | 4 | Android 真機行為 | 模擬器上已跑 Android 端的裝置測試（Keystore、通知與加密保存、鬧鐘、相片、背景備份）；剩雲端硬碟授權，要登入 Google 帳號，留給真機 | ◐ |
 | 5 | 真機自動測 | 手機接電腦後，在真機跑同一套 Android 測試與操作腳本，結果附截圖 | ☐ 需要作者接手機 |
 | 6 | 從未執行的程式 | `uncovered.txt` 從 35 降到 10；剩下的是程式進入點與 Android 轉接（由 #5 覆蓋）與只在網頁預覽的部分 | ◐ |
 | 7 | 畫面中文字串（規則 B9） | 不另開工作：動到一個檔就把它的中文字搬進 words／messages 檔，目標 0.25.0 前降到 500 以下（[D170](decisions.md#d170)） | ◐ |
-| 8 | 模組邊界與 App 瘦身（ARC-05、ARC-03） | 先決定各模組的公開入口與 `lib/src`，以及 `core/ledger/persistence` 哪些搬到 `infrastructure`；再照決定搬 | ☐ 先決策 |
+| 8 | 模組邊界與 App 瘦身（ARC-05、ARC-03） | 各模組的公開入口與 `lib/src` 已定（[ADR-0016](adr/0016-module-entry-files.md)）。剩：決定 `core/ledger/persistence` 哪些搬到 `infrastructure`，再照決定搬 | ◐ 先決策 |
 
 ## 需要作者
 
 - 手機接電腦（#5）。
-- Google Cloud 的 OAuth 同意畫面填上隱私權政策的網址（[privacy.md](privacy.md)）。
+- Google Cloud 的 OAuth 同意畫面與 Play Console 填上隱私權政策的網址；先確認 repo 是公開的、網址打得開（[privacy.md](privacy.md)、[D206](decisions.md#d206)）。
+- GitHub 的 main 規則（Settings › Rules › Rulesets › main › Require status checks）加上 `baseline-protection`（[development.md](development.md)）。
+- 放網頁預覽的地方（`refs/previews/web`）對 `.js`、`.wasm`、字型開 gzip 或 brotli：第一次載入可從 15.7 MB 降到約 6.8 MB。
+- 下次接上真機時，先看 [acceptance.md](acceptance.md) 的「下次接上真機時先看」。
 - 上架 Google Play 前決定是否換新的簽章金鑰（[D1](decisions.md#d1)、[D167](decisions.md#d167)）。
 
 ## 已知限制

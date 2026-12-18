@@ -174,6 +174,7 @@ class CheckDocsTest(unittest.TestCase):
             'docs/a.md:6: names a review (R160-2): write the reason itself (docs/conventions.md)',
             'docs/a.md:7: names a review (review 54): write the reason itself (docs/conventions.md)',
             'docs/a.md:8: names a review (R12-3): write the reason itself (docs/conventions.md)',
+            'docs/decisions.md:5: names a review (R159-1): write the reason itself (docs/conventions.md)',
         ])
 
     def git(self, root, *args, date=None):

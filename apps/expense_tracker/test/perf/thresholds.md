@@ -1569,3 +1569,13 @@ A first run the same hour gave the same picture: import kept held 1,470
 and the records compacted). What is left of an import's hold is the
 book in memory taking the entries (`import add`, as before).
 
+With the journal's code gone too (D176), the same bench on a quiet host
+(load 0.16–0.18 on 4 cores, 2026-12-18, one run) holds the screen's
+isolate at most 114 ms at 100,000 entries, in the import's add (114 of
+123 ms); every other step holds less (export 61, import kept 53, import
+read 22, open 9, backup 7, restore 3, let go 1). An import of 100,000
+entries is done once, and 114 ms is about seven frames, so the add stays
+on the screen's isolate as one undoable change rather than a book built
+on a worker and swapped in (decisions D208). No limit is set, for the
+same reason as above.
+
