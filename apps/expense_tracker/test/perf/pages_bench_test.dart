@@ -281,16 +281,18 @@ Future<void> _showTimed(
   Stopwatch first,
   Stopwatch settle,
 ) async {
-  // same as show(), with the first frame timed apart from settling
+  // As show() does, with the first frame (pumpWidget) and the settling
+  // after it (pumpAndSettle) timed apart.
   first
     ..reset()
     ..start();
-  final f = show(tester, 360, 1, height: 800, book: ledger);
-  // show() does pumpWidget then pumpAndSettle; time total instead
-  await f;
-  first.stop();
-  settle
-    ..reset()
-    ..start()
-    ..stop();
+  await show(
+    tester,
+    360,
+    1,
+    height: 800,
+    book: ledger,
+    built: first,
+    settled: settle,
+  );
 }

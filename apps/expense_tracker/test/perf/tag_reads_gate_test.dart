@@ -110,6 +110,7 @@ void main() {
           kept / old,
           _keptMost,
         ),
+        'the tag reads after a save, µs': Bound.atMost(saved1, _savedCeilingUs),
       });
     });
   }, timeout: const Timeout(Duration(minutes: 3)));
@@ -125,3 +126,9 @@ const _savedMost = 0.25;
 /// The largest share a build with nothing changed may take: no pass,
 /// about twice the worst measured.
 const _keptMost = 0.001;
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _savedCeilingUs = 7000;

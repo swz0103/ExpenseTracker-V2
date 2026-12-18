@@ -90,6 +90,30 @@ void main() {
     expect(judged, greaterThan(kept));
   });
 
+  // A gate the host is too busy to judge is skipped, not passed: under
+  // CI the host checks fail on it, and elsewhere they name how many were
+  // skipped, by the words held.dart writes.
+  test('the host checks fail an unjudged timing gate under CI and count '
+      'the skipped ones elsewhere', () {
+    final script = read('tooling/run-host-checks.ps1');
+    final held = read('apps/expense_tracker/test/support/held.dart');
+    final marker = RegExp(r"\$_ -match '([^']+)'")
+        .allMatches(script)
+        .map((m) => m.group(1)!);
+    expect(marker, contains('INCONCLUSIVE: host contended'));
+    expect(held, contains("'INCONCLUSIVE: host contended ("));
+    final summary = script.substring(
+      script.indexOf(r'if ($inconclusive.Count -gt 0) {'),
+    );
+    final failsUnderCi = summary.indexOf(r'if ($env:CI) {');
+    expect(failsUnderCi, isNot(-1));
+    expect(summary.indexOf('throw', failsUnderCi), greaterThan(failsUnderCi));
+    expect(
+      summary.indexOf('throw', failsUnderCi),
+      lessThan(summary.indexOf('Write-Warning')),
+    );
+  });
+
   test('the integration workflow keeps the timing output, passed or not', () {
     final workflow = loadYaml(
       read('.github/workflows/integration-validation.yml'),

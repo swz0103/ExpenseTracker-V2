@@ -81,6 +81,7 @@ void main() {
           now / old,
           _most,
         ),
+        'asking $_saves saves, µs': Bound.atMost(now, _ceilingUs),
       });
     });
   }, timeout: const Timeout(Duration(minutes: 5)));
@@ -148,6 +149,7 @@ void main() {
         ),
         // No step of the preparing holds longer than the cold save did.
         'step ($step µs) of cold': Bound.atMost(step / cold, _stepMost),
+        'prepared, µs': Bound.atMost(warm, _preparedCeilingUs),
       });
     });
   }, timeout: const Timeout(Duration(minutes: 5)));
@@ -168,3 +170,15 @@ const _stepMost = 0.35;
 /// The largest share of the old way the check may take: about twice the
 /// largest measured (thresholds.md).
 const _most = 0.25;
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _ceilingUs = 750000;
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _preparedCeilingUs = 6000;
