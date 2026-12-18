@@ -74,8 +74,15 @@ void main() {
   /// moves on a millisecond at each poll: a lock as the app leaves runs
   /// on a timer of it, which a poll that never moved it left waiting the
   /// whole 4 s, its condition never met.
+  ///
+  /// What is waited for must come: after 30 s of real time the test fails
+  /// saying so, rather than going on as if it had.
   Future<void> until(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 80 && !done(); i++) {
+    final waited = Stopwatch()..start();
+    while (!done()) {
+      if (waited.elapsed > const Duration(seconds: 30)) {
+        fail('waited ${waited.elapsed} for what never came');
+      }
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
@@ -391,7 +398,9 @@ void main() {
       lifecycle(tester, AppLifecycleState.inactive);
       // The lock finishes between inactive and resumed, before a frame:
       // the ledger's screens are still in the tree, its store closed.
-      for (var i = 0; i < 80 && startup.state is! Locked; i++) {
+      final waited = Stopwatch()..start();
+      while (startup.state is! Locked &&
+          waited.elapsed < const Duration(seconds: 30)) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
