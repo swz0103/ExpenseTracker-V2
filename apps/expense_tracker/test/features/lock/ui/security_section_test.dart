@@ -238,6 +238,24 @@ void main() {
     expect(backupManager.calls, 0);
   });
 
+  testWidgets('each field of the panel is named to a screen reader', (
+    tester,
+  ) async {
+    final backupManager = _StubBackupManager()..password = 'old secret';
+    await show(tester, backupManager);
+    final semantics = tester.ensureSemantics();
+    await tester.tap(find.byKey(Keys.password));
+    await tester.pumpAndSettle();
+    expect(
+      [
+        for (final field in find.byType(EditableText).evaluate())
+          tester.getSemantics(find.byWidget(field.widget)).label,
+      ],
+      ['目前的密碼', '新密碼', '再輸入一次'],
+    );
+    semantics.dispose();
+  });
+
   testWidgets('a new password against the rule is said in the panel '
       '(SEC-02, F97)', (tester) async {
     final backupManager = _StubBackupManager()..password = 'old secret';
@@ -290,6 +308,18 @@ void main() {
     expect(find.text('已設定密碼'), findsOneWidget);
     expect(find.text('已設定，點一下變更'), findsOneWidget);
     expect(find.text('現在鎖上'), findsOneWidget);
+  });
+
+  testWidgets('a first password whose recovery code cannot be made says '
+      'both, in a note not covered at once', (tester) async {
+    final backupManager = _StubBackupManager()
+      ..codeFails = StateError('keystore');
+    await show(tester, backupManager);
+    await change(tester, ['apple pie 1', 'apple pie 1']);
+    expect(backupManager.password, 'apple pie 1');
+    expect(find.text('新的救援碼'), findsNothing);
+    expect(find.text('已設定密碼，但救援碼沒有產生，請點「救援碼」再產生一組'), findsOneWidget);
+    expect(find.text('已設定密碼'), findsNothing);
   });
 
   testWidgets('changing the password says what it does not change', (

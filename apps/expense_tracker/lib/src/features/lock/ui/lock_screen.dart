@@ -325,13 +325,17 @@ class _LockScreenState extends State<LockScreen> {
     final String? picked;
     try {
       picked = await pick();
-    } on Object catch (error) {
-      if (mounted) setState(() => _busy = false);
-      // A file over the largest backup is not copied (review 56): said
-      // in the words of a backup too large.
+    } on Object catch (error, stack) {
+      // A file over the largest backup is said as too large (review 56);
+      // anything else is kept, and said as a file that could not be read.
       final words = describeUnlockFailure(error, recovery: false);
-      if (words == null || !mounted) rethrow;
-      setState(() => _problem = words);
+      const what = LockWords.notPicked;
+      if (words == null) ErrorLog.instance.record(what, error, stack);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = words ?? problemNote(what, error);
+      });
       return;
     }
     if (!mounted) return;

@@ -485,6 +485,76 @@ void main() {
     expect(await sync.backUpIfDue(), isTrue);
   });
 
+  test('photos turned on off Wi-Fi wait for it, and then go at the next '
+      'start on it, due or not', () async {
+    final preferences = await keptIn(BackupSettings(), directory);
+    var wifi = false;
+    final sentPhotos = <bool>[];
+    final sync = DriveSync(
+      drive(),
+      preferences,
+      withBackup: (use, {withPhotos = true}) async {
+        sentPhotos.add(withPhotos);
+        final file = backup('記帳本.etbk', 'x');
+        try {
+          await use(file);
+        } finally {
+          file.deleteSync();
+        }
+      },
+      revision: () => 1,
+      ledger: 'L1',
+      unmetered: () async => wifi,
+    );
+    addTearDown(sync.dispose);
+    preferences.update(driveLinked: true);
+    // Just backed up, the ledger unchanged since: not due by the clock.
+    preferences.driveBackup(DateTime.now(), 1);
+    expect(preferences.photosOnWifi, isTrue);
+    expect(await sync.setPhotos(true), PhotosTurnedOn.waiting);
+    expect(http.kept, isEmpty);
+    expect(preferences.drivePhotosWaiting, isTrue);
+    // Kept for the next start.
+    await preferences.saved;
+    expect(
+      (await keptIn(BackupSettings(), directory)).drivePhotosWaiting,
+      isTrue,
+    );
+    // Still on mobile data at the next start.
+    expect(await sync.backUpIfDue(), isFalse);
+    expect(http.kept, isEmpty);
+    wifi = true;
+    expect(await sync.backUpIfDue(), isTrue);
+    expect(sentPhotos, [true]);
+    expect(preferences.drivePhotosWaiting, isFalse);
+    // Not again until due.
+    expect(await sync.backUpIfDue(), isFalse);
+  });
+
+  test('photos turned on off Wi-Fi go at once when the person let them use '
+      'any network', () async {
+    final preferences = await keptIn(BackupSettings(), directory);
+    final sync = DriveSync(
+      drive(),
+      preferences,
+      withBackup: (use, {withPhotos = true}) async {
+        final file = backup('記帳本.etbk', 'x');
+        try {
+          await use(file);
+        } finally {
+          file.deleteSync();
+        }
+      },
+      revision: () => 1,
+      ledger: 'L1',
+      unmetered: () async => false,
+    );
+    addTearDown(sync.dispose);
+    preferences.update(driveLinked: true, photosOnWifi: false);
+    expect(await sync.setPhotos(true), PhotosTurnedOn.sent);
+    expect(http.kept, hasLength(1));
+  });
+
   testWidgets('a sign-in Google never answers gives up, and the next backup '
       'goes up', (tester) async {
     var answer = Completer<String?>();

@@ -20,11 +20,19 @@ abstract final class LockWords {
   /// back to the password.
   static const usePassword = '改用密碼';
 
+  /// The file chosen to restore could not be copied where the app reads
+  /// it (problemNote adds where its details are).
+  static const notPicked = '無法讀取選擇的檔案';
+
   /// A file chosen to restore whose header cannot be read as a backup's.
   static const notABackup = '這個檔案不是記帳本的備份';
 
   /// Over the unlock screen's dots (UX-11).
   static const typePassword = '輸入帳本密碼';
+
+  /// The unlock screen's button that opens with what was typed, where the
+  /// enter key may not be known to (the web preview).
+  static const open = '解鎖';
 
   /// Above the backups on Google Drive, to restore one.
   static const pickDriveBackup = '要還原哪一份備份';
