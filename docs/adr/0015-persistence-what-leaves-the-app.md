@@ -11,7 +11,7 @@ ADR-0012 決定 `Ledger`（`ChangeNotifier`、所有畫面的狀態）留在 App
 
 ## 量測（2026-12-16，cfbe90d）
 
-`core/ledger/persistence`：31 個檔、7,456 行（含 `codec/` 7 個檔 1,594 行）。用的判準和既有原則一樣（ADR-0001 的分層、ADR-0003 的依賴只往下、`infrastructure/storage/README.md` 的「不懂資料內容」）：
+`core/ledger/persistence` 當天是 31 個檔、7,456 行（含 `codec/` 7 個檔 1,594 行；數字是當天的，之後不再更新）。用的判準和既有原則一樣（ADR-0001 的分層、ADR-0003 的依賴只往下、`infrastructure/storage/README.md` 的「不懂資料內容」）：
 
 1. 依賴方向：infrastructure 不能依賴 App。檔案用到 App 的哪些東西，就是搬出去前要先解開的。
 2. 有沒有用到 Flutter：infrastructure 是純 Dart。

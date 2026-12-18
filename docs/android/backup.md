@@ -43,7 +43,7 @@
 
 **第二段：`BackupWorker.kt`**（WorkManager 週期工作，約每 6 小時、電量不低時；重開機後 WorkManager 自己排回）：
 
-- 照 `background.json` 判斷是否到期：手機資料夾每天或每週、雲端硬碟每週，帳本有變才送。
+- 照 `background.json` 判斷是否到期：手機資料夾每天或每週、雲端硬碟每天，帳本有變才送。
 - 用與 App 相同的檔名與整理規則寫進手機資料夾（`FolderFiles.kt`）；連上不計流量的網路時用不跳畫面的授權上傳雲端硬碟（`DriveUploader.kt`；`AuthorizationClient` 需要再次同意時就跳過）。
 - 結果與錯誤（只記類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`，App 打開或回到前景時併回設定。
 - 每個地方都有這個版本後，`outbox/` 裡的檔就刪掉。`outbox` 不進雲端備份也不隨裝置轉移。
