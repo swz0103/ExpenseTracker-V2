@@ -8,6 +8,8 @@ import 'package:expense_tracker/src/features/settings/ui/preferences_section.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/places.dart';
+
 void main() {
   testWidgets("券商手續費折扣 shows the discount and sets another", (tester) async {
     tester.view.physicalSize = const Size(420, 1600);
@@ -67,8 +69,7 @@ void main() {
       expect(find.text(choice), findsOneWidget, reason: choice);
     }
     expect(find.text('6 折'), findsWidgets);
-    await tester.tap(find.text('2.8 折'));
-    await tester.pumpAndSettle();
+    await go(tester, ['^2.8 折']);
     // Kept in the book (D146), so a backup carries it.
     expect(ledger.settings.broker.discount, 2800);
     expect(find.text('2.8 折'), findsWidgets);

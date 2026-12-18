@@ -12,5 +12,3 @@ src/app/android/keystore_adapter.dart::androidDeviceUnlock
 src/app/demo/launch.dart::_AppIcon
 src/app/demo/launch.dart::_HomeHandle
 src/app/demo/launch.dart::_HomeScreen
-src/app/demo/launch.dart::_OtherApp
-src/app/demo/launch.dart::_PreviewLaunchState
