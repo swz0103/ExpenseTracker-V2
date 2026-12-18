@@ -18,3 +18,5 @@ export 'package:ledger_entries/model/recurring.dart';
 export 'trashed.dart';
 export 'auto_fix.dart';
 export 'broker_settings.dart';
+export 'receipt_name.dart';
+export 'starter_accounts.dart';

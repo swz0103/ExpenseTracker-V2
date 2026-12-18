@@ -60,11 +60,15 @@ final class Startup extends ChangeNotifier {
 
   /// Opens with a typed secret through the attempt limit: refused with
   /// [UnlockDelayed] while a wait is on, and a wrong secret counted.
-  Future<OpenVault> _limited(Future<OpenVault> Function() open) async {
+  Future<OpenVault> _limited(Future<OpenVault> Function() open) =>
+      _counted(() => _watchDamage(open));
+
+  /// [attempt] through the attempt limit: a backup's secret is too.
+  Future<T> _counted<T>(Future<T> Function() attempt) async {
     final wait = await _attempts.wait();
     if (wait > Duration.zero) throw UnlockDelayed(wait);
     try {
-      return await _watchDamage(open);
+      return await attempt();
     } on KeyringException catch (error) {
       if (error.error == KeyringError.wrongSecret) await _attempts.failed();
       rethrow;
@@ -293,7 +297,7 @@ final class Startup extends ChangeNotifier {
   /// otherwise the password a version 3 backup still carries, or the
   /// backup passphrase. A backup opened by anything but the password
   /// leaves this phone's ledger asking for a new password
-  /// ([needsNewPassword]).
+  /// ([needsNewPassword]). Wrong ones count as wrong passwords do.
   ///
   /// [revisionAtLeast] is the most the app layer knows a backup of this
   /// phone's ledger to have been delivered or to wait at (the folder's,
@@ -314,11 +318,13 @@ final class Startup extends ChangeNotifier {
     final header = await LedgerBackup.readHeader(file);
     final keyring = header.keyring;
     final byPassword = !recovery && keyring.hasPassword;
-    final keys = byPassword
-        ? await codec.unlockWithPassword(keyring, secret)
-        : looksLikeRecoveryCode(secret) || !keyring.hasPassphrase
-        ? await codec.unlockWithRecovery(keyring, secret)
-        : await codec.unlockWithPassphrase(keyring, secret);
+    final keys = await _counted(
+      () => byPassword
+          ? codec.unlockWithPassword(keyring, secret)
+          : looksLikeRecoveryCode(secret) || !keyring.hasPassphrase
+          ? codec.unlockWithRecovery(keyring, secret)
+          : codec.unlockWithPassphrase(keyring, secret),
+    );
     final photos = StagedPhotos(_vault.stagedFiles);
     await _unseen.settled();
     final open = await _vault.restore(

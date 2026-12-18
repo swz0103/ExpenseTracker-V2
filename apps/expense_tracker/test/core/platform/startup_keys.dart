@@ -245,6 +245,24 @@ void startupKeyTests() {
       again.lock();
     });
 
+    test('wrong backup passwords count toward the wait, as wrong unlocks '
+        'do', () async {
+      final phone = startup();
+      for (var i = 0; i < 5; i++) {
+        await expectLater(
+          phone.restore(backup.path, 'not it $i'),
+          throwsA(const KeyringException(KeyringError.wrongSecret)),
+        );
+      }
+      expect(await phone.unlockWait(), greaterThan(Duration.zero));
+      // The right one waits as well, without being tried.
+      await expectLater(
+        phone.restore(backup.path, 'a passphrase for backups'),
+        throwsA(isA<UnlockDelayed>()),
+      );
+      expect(phone.state, isA<NeedsSetup>());
+    });
+
     test('a restore goes on from above the revision the app layer knows '
         'delivered (review 28)', () async {
       final phone = startup();

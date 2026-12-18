@@ -241,8 +241,8 @@ void main() {
       expect(again.reminders.budgetAlerted, {'2026-10|餐飲|80'});
     });
 
-    test('a Keystore that will not seal keeps them as before rather than '
-        'losing them', () async {
+    test('a Keystore that will not seal keeps them in memory, never in the '
+        'plain file', () async {
       final choices = await SavedChoices.open(
         directory,
         keystore: RefusingKeystore(),
@@ -251,7 +251,10 @@ void main() {
       final before = ErrorLog.instance.count;
       await choices.saved;
       expect(ErrorLog.instance.count, greaterThan(before));
-      expect(plain('backup')['phoneFolder'], folder);
+      // Still chosen for this run.
+      expect(choices.backup.phoneFolder, folder);
+      expect(plain('backup').keys, isNot(contains('phoneFolder')));
+      expect(everyPlain(), isNot(contains('王小明')));
       expect(settings('backup.sealed').existsSync(), isFalse);
     });
 

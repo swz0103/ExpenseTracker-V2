@@ -1,6 +1,6 @@
 import 'package:storage/storage.dart';
 
-import '../models/models.dart' show Category;
+import '../models/models.dart' show Category, isReceiptName;
 import 'book_opening.dart'
     show categoriesOnLoops, draftShelf, goneShelf, parentLoopProblem;
 import 'codec/book_settings_json.dart' show settingShelf;
@@ -93,7 +93,7 @@ bool _newer(Map<String, Object?> record) =>
 
 void _check(String collection, String id, String body, Object? json) {
   if (collection == Collection.receipt.name) {
-    if (!RegExp(r'^[\w.-]+$').hasMatch(body)) {
+    if (!isReceiptName(body)) {
       throw const FormatException('receipt');
     }
     return;

@@ -15,6 +15,7 @@ final class StatePart {
     this.name, {
     required this.keys,
     this.privateKeys = const [],
+    this.plainWhenUnsealed = const [],
     this.formerKeys = const [],
   });
 
@@ -28,6 +29,12 @@ final class StatePart {
   /// The keys that could say who the person is, sealed with the phone's
   /// Keystore.
   final List<String> privateKeys;
+
+  /// Of [privateKeys], those that say nothing of the person by themselves
+  /// (a random salt): kept in the plain file when the Keystore will not
+  /// seal, so they stay the same from one start to the next. The others
+  /// are then kept in memory only, never written plain.
+  final List<String> plainWhenUnsealed;
 
   /// Keys an older version kept, read and no longer written (震動's on or
   /// off before 0.20.0).
