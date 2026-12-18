@@ -102,6 +102,26 @@ void main() {
     ]);
   });
 
+  test('29 to 5, an amount that does not divide: the first instalment '
+      'carries what is left over', () {
+    final (ledger, at) = book(
+      closing: 29,
+      due: 12,
+      amount: 10000,
+      count: 3,
+      changedOn: d(3, 30),
+      newClosing: 5,
+      newDue: 25,
+    );
+    // 10,000 / 3 = 3,333 each, the NT$1 left over on 第 1 期.
+    expect(owed(ledger, at, [d(3, 29), d(4, 5), d(5, 5), d(6, 5)]), [
+      3334,
+      3333,
+      3333,
+      0,
+    ]);
+  });
+
   test('29 to 5, joined into the new close: the instalments follow it', () {
     final (ledger, at) = book(
       closing: 29,

@@ -127,13 +127,7 @@ void main() {
         fallback: 'bank',
         reading: reading,
       );
-      if (found.entries.isNotEmpty) {
-        expect(
-          again.entries.length,
-          lessThan(found.entries.length),
-          reason: 'case $i: imported twice',
-        );
-      }
+      expect(again.entries, isEmpty, reason: 'case $i: imported twice');
     }
   }, timeout: const Timeout(Duration(minutes: 10)));
 
