@@ -5,11 +5,11 @@ import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:kernel/kernel.dart' show FreshPostingStore, JournalMark;
 import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:sqlite3/sqlite3.dart';
 
-import 'journal_store.dart';
+import 'journal_let_go.dart';
+import 'old_journal.dart';
 import 'layout.dart';
 import 'paged_read.dart';
 import 'storage_problem.dart';
@@ -229,21 +229,6 @@ final class RowWriter {
 
   static const _dropRow = 'DELETE FROM rows WHERE shelf = ? AND id = ?';
 
-  /// Notes that this change keeps the record [id] of [shelf] (puts it in
-  /// place or takes it away), under the revision the change moves the
-  /// records to: what the journal of postings lacks until its mark moves
-  /// past it (`SqlPostingStore.owed`, PRF-08). A change that notes
-  /// nothing leaves the journal to be posted afresh should it fall
-  /// behind; one that does not count notes nothing. An empty [shelf] and
-  /// [id] note that the change kept nothing the journal reads.
-  void owe(String shelf, String id) {
-    _requireOpen();
-    _sql(
-      'INSERT OR IGNORE INTO journal_owed (revision, shelf, id) '
-      "SELECT value + 1, ?, ? FROM meta WHERE key = 'revision'",
-    ).execute([shelf, id]);
-  }
-
   /// Keeps [value] under [key] beside the records, such as the version
   /// the app last brought the book up to ([EncryptedDatabase.meta]).
   void setMeta(String key, int value) {
@@ -292,9 +277,6 @@ abstract interface class RowStore {
   /// The number kept under [key] beside the records, or null when none
   /// is ([RowWriter.setMeta]).
   int? meta(String key);
-
-  /// The journal of postings kept beside the records.
-  SqlPostingStore get journal;
 
   /// Applies [changes] in one transaction: all of them, or none when it
   /// throws. One that [counts] moves the revision on.
@@ -396,7 +378,7 @@ final class EncryptedDatabase implements RowStore {
 
   /// Whether [error], thrown by any read or write of the file, says a page
   /// of it is damaged: as told ([StorageProblem.damaged]) or as SQLite's
-  /// own error ([isDamage]), as the journal's tables throw it.
+  /// own error ([isDamage]).
   static bool damageIn(Object error) => switch (error) {
     StorageUnavailable(problem: StorageProblem.damaged) => true,
     final SqliteException e => isDamage(e),
@@ -446,10 +428,6 @@ final class EncryptedDatabase implements RowStore {
   /// up by every step it lacks, all in one transaction, as it opens; a
   /// new file is at version 0. A change of layout adds a step here and
   /// raises [schema].
-  ///
-  /// The journal's tables are not a step: they are derived, and an older
-  /// version, which knows nothing of them, must still open the file
-  /// (decision D49). They are made beside the ladder ([_create]).
   static const List<void Function(Database db)> _layout = [_createTables];
 
   /// The [meta] key the store keeps its [revision] under.
@@ -462,12 +440,6 @@ final class EncryptedDatabase implements RowStore {
 
   final Database _db;
   bool _closed = false;
-
-  /// The journal of postings kept beside the records, in this file and
-  /// derived from them ([createJournalTables]). Used as the records are:
-  /// never while a write runs apart, never once closed.
-  @override
-  late final SqlPostingStore journal = SqlPostingStore(_db, _requireOpen);
 
   /// A write ([writeApart]) or a read ([readApart]) running on another
   /// isolate through this connection; done when it is.
@@ -718,45 +690,12 @@ final class EncryptedDatabase implements RowStore {
   ) =>
       (store) async => store.write(changes, counts: counts);
 
-  /// Posts the whole journal afresh on a worker isolate through this same
-  /// connection, as [writeApart] writes records. [work] is given the
-  /// records kept, to read shelf by shelf as it needs them
-  /// ([ApartStore.kept]: shelf, id, place, body, in the order kept, a
-  /// page at a time) and posts them in memory, in parts it hands to `add`
-  /// as each is done, written there and then while the rest is posted; it
-  /// answers the account tree with its result. All of it is one
-  /// transaction, [mark] last in it ([SqlPostingStore.begin]), so a
-  /// journal posted only in part is never taken for the records' own.
-  /// Until it is done nothing else uses the store, as with [writeApart].
-  /// [work] must be sendable to an isolate: it carries what it needs,
-  /// never this store.
-  Future<T> postApart<T>(
-    Future<PostedApart<T>> Function(
-      ReadKept rows,
-      void Function(FreshPostingStore part) add,
-    )
-    work, {
-    required JournalMark mark,
-  }) => workApart(_posting(work, mark));
-
-  /// Kept apart from the instance, so the closure sent to the worker
-  /// carries [work] and [mark], never `this`.
-  static Future<T> Function(ApartStore) _posting<T>(
-    Future<PostedApart<T>> Function(
-      ReadKept rows,
-      void Function(FreshPostingStore part) add,
-    )
-    work,
-    JournalMark mark,
-  ) =>
-      (store) => store.post((add) => work(store.kept, add), mark: mark);
-
   /// Runs [work] on a worker isolate with this same connection
-  /// ([ApartStore]): what it reads, writes and posts there, in as many
+  /// ([ApartStore]): what it reads and writes there, in as many
   /// transactions as it makes, never holds the caller's isolate, and with
   /// it the screen, still. Until it is done ([idle]) nothing else may use
   /// the store, as with [writeApart]: one worker at a time, whichever of
-  /// [writeApart], [readApart], [postApart] or this asks (the others
+  /// [writeApart], [readApart], [letGoJournalApart] or this asks (the others
   /// throw a [StateError] meanwhile). [work] is sent to the worker, so it
   /// must carry only what can be sent: plain values, ports, never this
   /// store.
@@ -824,26 +763,26 @@ final class EncryptedDatabase implements RowStore {
     try {
       return await work(store);
     } finally {
-      store.journal.close();
       db.close();
     }
   });
 
-  /// Whether this file keeps anything of a journal of postings
-  /// ([journalKept]): what [letGoJournalApart] has to do. A row looked for
-  /// in each of its tables, cheap whatever the book's size.
+  /// Whether this file keeps anything of the journal of postings an
+  /// earlier version kept ([journalKept]): what [letGoJournalApart] has
+  /// to do. Its tables and its meta looked for, cheap whatever the book's
+  /// size.
   bool get holdsJournal {
     _requireOpen();
     return _guarded(() => journalKept(_db));
   }
 
-  /// Lets go of the journal of postings kept in this file and gives its
-  /// room back ([letGoJournal]), on a worker isolate through this same
-  /// connection, as [workApart]: the screen is never held, and nothing
-  /// else uses the store meanwhile. The file is compacted only with no
-  /// paged read under way ([readPaged]: a backup reading) and while it is
-  /// not [frozen] (being copied): else that is left, noted, to the next
-  /// call. [beforeCompacting]: tests only ([letGoJournal]).
+  /// Lets go of the journal of postings an earlier version kept in this
+  /// file and gives its room back ([letGoJournal]), on a worker isolate
+  /// through this same connection, as [workApart]: the screen is never
+  /// held, and nothing else uses the store meanwhile. Its tables are
+  /// dropped and the file compacted only with no paged read under way
+  /// ([readPaged]: a backup reading) and while it is not [frozen] (being
+  /// copied): else that is left, noted, to the next call. [beforeCompacting]: tests only ([letGoJournal]).
   Future<JournalLetGo> letGoJournalApart({
     void Function() beforeCompacting = _nothing,
   }) => workApart(_lettingGo(_paging == 0 && !_frozen, beforeCompacting));
@@ -950,10 +889,10 @@ final class EncryptedDatabase implements RowStore {
   /// brings it in ([reachPagedReads]), so with nothing written beside it
   /// no page is read twice (R154-2).
   ///
-  /// A statement that drops a table or an index (the journal posted
-  /// afresh) is refused while a page is being read
-  /// (SQLITE_LOCKED); [SqlPostingStore.begin] waits for the page
-  /// (review 153 R153-2).
+  /// A statement that drops a table or an index is refused while a page
+  /// is being read (SQLITE_LOCKED): an old journal's tables are dropped
+  /// only with no paged read under way ([letGoJournalApart], review 153
+  /// R153-2).
   Future<T> readPaged<T>(
     Future<T> Function(PagedSnapshot snapshot) then, {
     int page = pagedReadPage,
@@ -1021,8 +960,8 @@ final class EncryptedDatabase implements RowStore {
 
   /// Waits until no work apart writes (it would change the book) and no
   /// transaction is open on this connection: one of this isolate, a
-  /// write whose callback started the read, or the journal posted afresh
-  /// here ([SqlPostingStore.begin]); then runs [start] in that same turn,
+  /// write whose callback started the read; then runs [start] in that
+  /// same turn,
   /// before anything else can start a work apart or a transaction.
   /// Started inside one, the registration and the triggers would fall
   /// into that transaction: what it changed before read new, the rest
@@ -1124,7 +1063,6 @@ final class EncryptedDatabase implements RowStore {
       return;
     }
     _closed = true;
-    journal.close();
     _db.close();
   }
 
@@ -1133,8 +1071,8 @@ final class EncryptedDatabase implements RowStore {
   /// connection (a statement here might otherwise fall into its
   /// transaction and be rolled back with it); work apart done asks again
   /// through [close] (review 149 R149-2). With a transaction open here
-  /// (a write closing the store from its callback, the journal posted
-  /// afresh) the workers see the mark at once, through the one
+  /// (a write closing the store from its callback) the workers see the
+  /// mark at once, through the one
   /// connection, but a rollback would take it back: asked again once a
   /// write is done ([write]), or when a read ends (review 157 R157-1).
   void _stopPaging() {
@@ -1169,7 +1107,6 @@ final class EncryptedDatabase implements RowStore {
       throw const StorageUnavailable(StorageProblem.oldFormat);
     }
     bringUpLayout(db, _layout);
-    createJournalTables(db);
   }
 
   /// Version 0 to 1: the records' table and the store's own.
@@ -1289,6 +1226,21 @@ int settlePagedOf(EncryptedDatabase store) {
 @visibleForTesting
 Database connectionOf(EncryptedDatabase store) => store._db;
 
+/// Makes in [store] the journal of postings a version before D174 left
+/// ([keepOldJournalIn]) (tests only): [intents] intents in its tables,
+/// and its meta when [marked].
+@visibleForTesting
+void keepOldJournal(
+  EncryptedDatabase store, {
+  int intents = 3000,
+  bool marked = true,
+}) => keepOldJournalIn(
+  store._db,
+  revision: store.revision,
+  intents: intents,
+  marked: marked,
+);
+
 /// The triggers on the records of [store]'s connection (tests only): none
 /// while no paged read is registered (review 156 R156-1).
 @visibleForTesting
@@ -1299,30 +1251,8 @@ List<String> triggersOf(EncryptedDatabase store) => [
     row['name'] as String,
 ];
 
-/// How the work of posting afresh reads the records kept
-/// ([ApartStore.kept]): those on the shelves it names, in the order kept;
-/// [few] for shelves of few records, each read whole by its shelf.
-typedef ReadKept = Iterable<KeptRow> Function(List<String> shelves, {bool few});
-
-/// How many rows [ApartStore.kept] reads at a time.
+/// How many rows [ApartStore.pagedOn] reads at a time.
 const keptPage = 1000;
-
-/// How [ApartStore.kept] reads a page of the records on [shelves] shelves:
-/// through the order kept (the primary key) from the last place read.
-/// `+shelf` keeps the index of `UNIQUE (shelf, id)` out of it: through
-/// that index each page listed the whole shelf and sorted it to take its
-/// first [keptPage], 100 pages of 100,000 rows for 100,000 entries
-/// (review 144 R144-1: 4.2 s, 0.5 s through the primary key).
-String keptPagedQuery(int shelves) =>
-    'SELECT shelf, id, seq, body FROM rows WHERE +shelf IN '
-    '(${List.filled(shelves, '?').join(', ')}) AND seq > ? '
-    'ORDER BY seq LIMIT ?';
-
-/// How [ApartStore.kept] reads a shelf of few records whole: by its
-/// shelf, through the index of `UNIQUE (shelf, id)`, rather than through
-/// every record in the order kept, which a large book's entries fill
-/// (review 36 #2).
-const keptShelfQuery = 'SELECT shelf, id, seq, body FROM rows WHERE shelf = ?';
 
 /// How [ApartStore.rowsBut] reads every record but a shelf's: as the two
 /// ranges of the index of `UNIQUE (shelf, id)` on either side of it,
@@ -1366,10 +1296,6 @@ final class ApartStore implements RowStore {
     _wrote = true;
   }
 
-  /// The journal of postings, through this connection.
-  @override
-  late final SqlPostingStore journal = SqlPostingStore(_db);
-
   @override
   List<StoredRow> rows({String? shelf}) => EncryptedDatabase._rows(_db, shelf);
 
@@ -1389,54 +1315,6 @@ final class ApartStore implements RowStore {
   /// Every record, the revision, the book's version and the layout, as
   /// one read finds them.
   StoreSnapshot read() => EncryptedDatabase._snapshot(_db);
-
-  /// The records on [shelves], in the order kept, read [page] rows at a
-  /// time as they are gone through: what reads each body as it comes and
-  /// lets it go keeps only a page of them alive. Read all at once, the
-  /// bodies of 100,000 entries were all kept alive while they were read,
-  /// and each collection of the worker's young objects (shared with the
-  /// screen's isolate, one isolate group) copied them, holding the screen
-  /// still. Gone through within one transaction ([post]), every page is
-  /// of the same records. Shelves of [few] records, such as the accounts
-  /// and categories, are each read whole by their shelf instead
-  /// ([keptShelfQuery]): paged through the order kept, each page went
-  /// through the entries between them.
-  Iterable<KeptRow> kept(
-    List<String> shelves, {
-    int page = keptPage,
-    bool few = false,
-  }) sync* {
-    if (few) {
-      final rows = [
-        for (final shelf in shelves)
-          for (final r in _db.select(keptShelfQuery, [shelf]))
-            (
-              shelf: r['shelf'] as String,
-              id: r['id'] as String,
-              seq: r['seq'] as int,
-              body: r['body'] as String,
-            ),
-      ]..sort((a, b) => a.seq.compareTo(b.seq));
-      yield* rows;
-      return;
-    }
-    final query = keptPagedQuery(shelves.length);
-    // Every place is above 0 (AUTOINCREMENT, and a row put back takes a
-    // place one had).
-    for (var after = 0; ;) {
-      final rows = _db.select(query, [...shelves, after, page]);
-      for (final r in rows) {
-        yield (
-          shelf: r['shelf'] as String,
-          id: r['id'] as String,
-          seq: r['seq'] as int,
-          body: r['body'] as String,
-        );
-      }
-      if (rows.length < page) return;
-      after = rows.last['seq'] as int;
-    }
-  }
 
   /// Every record but those on [shelf], in the order kept: the shelves
   /// of few records, read whole, as a book opens, its entries read a
@@ -1468,7 +1346,7 @@ final class ApartStore implements RowStore {
 
   /// The records of [shelf] at places from [from] and before [before],
   /// in the order kept, read [page] at a time as they are gone through
-  /// (through the primary key, as [kept]): what lets each go once read
+  /// (through the primary key): what lets each go once read
   /// keeps only a page of them alive (WP4-L10, PRF-04).
   Iterable<StoredRow> pagedOn(
     String shelf, {
@@ -1515,25 +1393,6 @@ final class ApartStore implements RowStore {
   /// Applies [changes] in one transaction, as [EncryptedDatabase.write].
   void write(List<RowChange> changes, {bool counts = true}) =>
       _writing((w) => changes.forEach(w.apply), counts);
-
-  /// Posts the whole journal afresh in one transaction
-  /// ([SqlPostingStore.begin]): [work] posts, handing each part to `add`
-  /// as it is done, and answers the account tree with its result; [mark]
-  /// is kept last. Nothing is changed when it throws.
-  Future<T> post<T>(
-    Future<PostedApart<T>> Function(void Function(FreshPostingStore) add)
-    work, {
-    required JournalMark mark,
-  }) async {
-    final fill = journal.begin();
-    try {
-      final posted = await work(fill.add);
-      fill.finish(accounts: posted.accounts, mark: mark);
-      return posted.result;
-    } finally {
-      fill.abandon();
-    }
-  }
 }
 
 /// What a work apart threw after a write of records it kept there

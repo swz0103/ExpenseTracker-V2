@@ -71,12 +71,10 @@ void main() {
 
   test('an account is valued at home in one place (balance-net-worth)', () {
     // BalanceService.worthOf / ratedWorthOf / netWorth value an account;
-    // the journal's valuer values a currency it holds; the repository
-    // and its tracked reader only answer.
+    // the repository and its tracked reader only answer.
     expect(
       using(RegExp(r'\bvalueAtHome(On)?\('), {
         '${app}services/balance_service.dart',
-        '${app}journal/valuation.dart',
         '${app}repositories/market_data_repository.dart',
         '${app}services/tracked_readers.dart',
         // The arithmetic itself.
@@ -100,7 +98,7 @@ void main() {
   });
 
   test('shares held on a day are valued in one place (balance-net-worth)', () {
-    // sharesWorth: the net worth's and the journal's.
+    // sharesWorth: the net worth's.
     expect(
       using(RegExp(r'\b(datedWorth|inTodaysShares)\('), {
         '${app}services/dated_worth.dart',
@@ -114,7 +112,6 @@ void main() {
       using(RegExp(r'\bsharesWorth\('), {
         '${app}services/dated_worth.dart',
         '${app}services/balance_service.dart',
-        '${app}journal/valuation.dart',
       }),
       isEmpty,
     );

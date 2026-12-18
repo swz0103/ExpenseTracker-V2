@@ -1,4 +1,4 @@
-import '../ledger/journal/old_shapes.dart';
+import '../ledger/review/old_shapes.dart';
 import '../ledger/ledger.dart';
 
 /// The words of 待檢查紀錄 (D153), in one place: what each old shape is,

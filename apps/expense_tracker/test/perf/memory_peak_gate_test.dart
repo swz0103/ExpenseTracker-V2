@@ -65,7 +65,7 @@ void main() {
         store.close();
         return valid;
       });
-      expect(valid, isTrue, reason: 'the journal found the book written');
+      expect(valid, isTrue, reason: 'the book holds every entry written');
       final store = EncryptedDatabase.open(file, StorageKey.fromHex(key));
       addTearDown(() {
         store.close();
@@ -90,9 +90,7 @@ void main() {
       expect(header.rows, store.count);
       final (ledger, open) = await peakOf(uri, id, () async {
         final kept = bookSource(store, today);
-        final ledger = await kept.load();
-        await kept.journal.settled;
-        return ledger;
+        return kept.load();
       });
       expect(ledger.entries.length, count);
       // ignore: avoid_print

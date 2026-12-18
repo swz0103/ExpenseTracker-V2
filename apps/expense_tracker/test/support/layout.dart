@@ -114,9 +114,9 @@ abstract final class Layout {
     'cache/',
     'repositories/',
     'services/',
-    // The journal of postings beside the records: what the records are
-    // as intents, posted afresh, and checked against the services.
-    'journal/',
+    // The records an earlier version kept in a shape now refused, and
+    // the review of them.
+    'review/',
     'commands/',
   ];
   static const ledgerHelpers = [

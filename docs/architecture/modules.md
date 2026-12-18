@@ -19,11 +19,11 @@
 
 模組的 pubspec 只能列（[D132](../decisions.md#d132)）：
 
-- 核心：`packages/core`、分錄核心 `packages/kernel`；
+- 核心：`packages/core`、擴充點的登記簿 `packages/kernel`；
 - 共用的資料型別：`packages/domain`、`packages/ledger/entries`、帳戶與分類 `packages/ledger/accounts`（[D142](../decisions.md#d142)）；
 - 畫面：擴充點 `packages/shell`、設計系統 `packages/design`。
 
-不能列的：別的模組、`packages/ledger/postings`、`packages/ledger/trade_costs`、`infrastructure/*` 與 App。核心套件也不能列模組。
+不能列的：別的模組、`packages/ledger/trade_costs`、`infrastructure/*` 與 App。核心套件也不能列模組。
 
 **App 的 core 不 import 模組**，連經由 App 的 `lib/design_system/` 間接也不行，沒有例外清單（`layers_test` 從 core 沿 App 內的 import 一路找）。所以模組要用、core 也要用的東西放在共用套件：
 
@@ -57,9 +57,9 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 ## 安裝
 
-- `installModules(contributions, host)` 先放 App 自己的估值（`valueAsTheApp`，即 `ModuleHost.valuer`），再逐個 `install`。
-- `ModuleHost`（`packages/kernel`）給模組分錄的 `reader`、設定 `setting`、估值；畫面用的那一份沒有讀者也不估值。
-- 分錄的讀者每次讀都裝一份新的，所以 `install` 必須沒有副作用、可以重複裝在不同的登記簿；同一份登記簿裝兩次會被拒絕。
+- `installModules(contributions, host)` 逐個 `install`；App 只裝一份（`ModuleRegistry`）。
+- `ModuleHost`（`packages/kernel`）給模組設定 `setting`。分錄移除前它也給分錄的讀者與估值（`valuers`），已隨分錄拿掉（[ADR-0014](../adr/0014-journal-beside-records.md)）。
+- `install` 必須沒有副作用、可以裝在不同的登記簿；同一份登記簿裝兩次會被拒絕。
 
 ## 擴充點
 
@@ -70,18 +70,12 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 | 擴充點 | 宣告在 | 誰讀 |
 | --- | --- | --- |
-| `valuers`：股價、匯率估值 | `packages/kernel` | 分錄的淨值 |
-| `sheetClaims`：資產負債行（鍵是行名），見下方 | `packages/kernel` | 比對：每行的金額與帳戶，對照 App 自己的分類 `sheetRowKinds`（`parity.dart`），不是對照該行自己的清單 |
 | `ShellPoints.pages`：模組的頁面（`PageKey`、返回的上一頁） | `packages/shell` | App 外框（`ModuleRoute`） |
 | `ShellPoints.moreEntries`：更多頁的按鈕（群組 `MoreGroup`、順序、圖示由模組決定，顏色用 `ToolColors`） | `packages/shell` | 更多頁，和 App 自己的按鈕依順序排（見下方） |
 | `ShellPoints.accountPages`：哪種帳戶的頁面由哪個模組畫（每種一個） | `packages/shell` | App 外框：從帳戶頁、搜尋、紀錄打開帳戶時 |
 | `ShellPoints.settings`：設定與搜尋項目（鍵 `key`、搜尋用的 `topics`、頁內順序；`build` 拿到 `PageContext`，每張卡自己標 Findable） | `packages/shell` | 設定頁（`app/settings_page.dart`）畫模組的卡，設定的搜尋（`app/settings_search.dart`）找它的 `topics`；匯入與匯出的卡經它加上 |
 
-**資產負債行**（`sheetClaims`）：
-
-- 模組認領帳戶、核心估值；沒記過帳的帳戶也在行裡（0），估不出價的列在該行的 `unvalued`。
-- 不計入淨值的帳戶不在任何一行；沒人認領的落在「未認領」行，各行加總等於淨值。
-- 兩個模組認領同一帳戶時算在 `modules.dart` 先裝的那行，並被比對抓到。
+**資產負債行**（`sheetClaims`）與估值（`valuers`）只給分錄的資產負債表與淨值用，已隨分錄移除（[ADR-0014](../adr/0014-journal-beside-records.md)）。
 
 **更多頁的順序**：每個按鈕（模組的與 App 的）在組內的位置只寫在 `MoreOrder` 一張表（`packages/shell/lib/points.dart`）。
 
@@ -93,17 +87,16 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 ### 拿掉的擴充點與加回的形狀
 
-擴充點只宣告有使用者的。曾經先宣告、到模組化結束都沒有使用者的十一個已刪：總覽區塊 `overview`、記帳表單的 `composerKinds` 與 `composerFields`（及 `shell/composer.dart` 的 `Slot`、`Draft`、`EntryKind`、`ComposerField`）、`entryMarks`、`editors`、`importColumns`、`formDefaults`、`reminders`、`integrity`、`backupSections`、`budgetScopes`。其中三個名字和現有型別撞名（`EntryMark`、`BackupSection`、`BudgetScope`）。
+擴充點只宣告有使用者的。`valuers` 與 `sheetClaims` 隨分錄刪除。曾經先宣告、到模組化結束都沒有使用者的十一個已刪：總覽區塊 `overview`、記帳表單的 `composerKinds` 與 `composerFields`（及 `shell/composer.dart` 的 `Slot`、`Draft`、`EntryKind`、`ComposerField`）、`entryMarks`、`editors`、`importColumns`、`formDefaults`、`reminders`、`integrity`、`backupSections`、`budgetScopes`。其中三個名字和現有型別撞名（`EntryMark`、`BackupSection`、`BudgetScope`）。
 
 第一個使用者出現時照下面的形狀加回來，並在同一次改動接上讀它的畫面：
 
 - **記帳表單**：`Slot<T>`（`SlotId`、存取 JSON 的 `encode`/`decode`）與 `Draft`（依 slot 存值，不認得的 slot 原樣保留）；`EntryKind`（種類、名稱、順序、從草稿建紀錄、把紀錄打開成草稿）。
-- **表單欄位**：`ComposerField<T>`（slot、順序、適用的種類）。沒寫種類就是修訂欄位，由修訂者 `Journal.applicable` 決定顯示；只能經 `buildIn` 畫，型別跟著欄位。`Slot.id`、`Amender.slot` 與紀錄的修訂鍵是同一個 `SlotId`，並由測試檢查每個修訂欄位都有修訂者。
+- **表單欄位**：`ComposerField<T>`（slot、順序、適用的種類）。只能經 `buildIn` 畫，型別跟著欄位。（分錄還在時，沒寫種類的是修訂欄位，由分錄的修訂者決定顯示；分錄已移除。）
 - **其餘**：總覽區塊（鍵、名稱、預設順序）；紀錄列的標記；表單外的編輯頁（依 `IntentType`）；匯入欄位（`ImportColumn.of`：表頭、slot、讀格子）；表單預設值（`FormDefault.of`）；提醒（鍵、某天要提醒的）；帳本檢查；備份區段（鍵、版本、寫、讀）；預算範圍（鍵、名稱、算哪些帳戶）。
 
 ### 已知的缺口
 
-- 資產負債行只能整個帳戶認領：信用卡「未出帳分期」和已出帳金額在同一個負債帳戶，要嘛分期記在子帳戶，要嘛讓認領可以看分錄。卡片模組要接上 `sheetClaims` 前決定。
 - 加回提醒、表單預設值、備份區段時要補上：提醒要有 id、目標頁、金額與時間；表單預設值要知道哪些欄位是使用者填的、彼此的先後；備份區段要能非同步、有還原順序與清空。
 - 定期交易沒有「啟動時產生紀錄」的擴充點。
 
@@ -122,7 +115,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - 一張卡的結帳日與繳款日（某一期排定結帳日的，或現在設定的）、某天落在哪一期帳單、到哪天請了幾期，都問這一個介面。卡片頁的設定與帳戶頁都顯示同一個答案。
 - App 的預設是 `core/ledger/card_cycle.dart` 的 `ScheduleBilling`，照卡片自己的帳期答。`Ledger.billing` 交給帳單（`StatementService.statement`、`billedPeriods`）、卡片頁（`CardSummary` 的結帳日、繳款日、下次結帳）與帳戶頁（新增卡片時的「每月 N 日繳款」）。
 - `test/scenarios/cards/billing_policy_test.dart` 檢查三者一年半裡每天、每種卡（預設、改過日子、挪過結帳）都一致，換一個 policy 時三者一起跟著換。
-- 分期怎麼拆不在介面上：拆法只有一處，`domain` 的 `installmentShares`。餘額（`BalanceService` 經 `CardBilling` 的請款步驟）、分錄的分期修訂者與記帳表單的預覽都讀它；只讓一部分經 policy 會變成兩條路。
+- 分期怎麼拆不在介面上：拆法只有一處，`domain` 的 `installmentShares`。餘額（`BalanceService` 經 `CardBilling` 的請款步驟）與記帳表單的預覽都讀它；只讓一部分經 policy 會變成兩條路。
 - 要讓餘額也經 policy，等快取與讀者搬進共用套件時再把拆法一起放上介面。
 
 ## 各模組
@@ -150,7 +143,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - `lib/src/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/src/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）。
 - App 的實作是 `app/ledger_cards.dart` 的 `LedgerCards`：帳單是 `StatementService` 的；餘額、下期與未請款是 `BalanceService` 的；挪結帳日是 `AccountCommands.moveClose`。
 - `CardsLooks` 由 App 交給模組：類別圖示、帳戶動作、紀錄列、帳單狀態的說法（`cardBillWords`，帳戶頁與總覽也用）、選日子、被拒絕的說法與帳戶表單。
-- 留在 App：繳卡款與記一筆經記帳表單寫入；分期入帳（`card_cycle.dart`、分錄的分期修訂者）；`StatementService`（總覽、提醒、比對也讀）；帳期的命令（`AccountCommands`）。
+- 留在 App：繳卡款與記一筆經記帳表單寫入；分期入帳（`card_cycle.dart`）；`StatementService`（總覽、提醒也讀）；帳期的命令（`AccountCommands`）。
 - 還沒用：修訂者（分期）、`sheetClaims`（未出帳分期，見缺口）。要的話再加回：記帳表單的欄位（分期）、提醒（繳款日）、紀錄列的標記。
 
 ### investments
@@ -213,6 +206,6 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 2. 把純計算 `git mv` 到 `modules/<名稱>/lib/src/calc`，套件名不變；核心若用到它的常數，常數搬進核心（例：`maxLoanRate` 進 `ledger_entries` 的寫入規則）。
 3. 頁面搬進 `lib/src/feature/`，改讀 `PageContext`：需要的帳本數字若是 App 算的，在 `lib/src/model/` 宣告讀取介面，App 用原來的計算實作。
 4. 用詞搬進 `lib/src/model/words.dart`；頁面的測試用假的帳本放在模組的 `test/`，原本經 App 走的情境測試搬到 App 的 `test/scenarios/<名稱>/`。
-5. 在 `lib/src/feature/` 寫 `install`，把頁面、更多頁按鈕、帳戶頁、資產負債行加到擴充點；在 `app/modules.dart` 加一行，並在 `parity.dart` 的 `sheetRowKinds` 寫下 App 對這些行的分類。
-6. 每個數字由比對守住：`checkParity` 在每本歷代測試帳本、示範帳本、刁鑽帳本上 0 個不同。
+5. 在 `lib/src/feature/` 寫 `install`，把頁面、更多頁按鈕、帳戶頁加到擴充點；在 `app/modules.dart` 加一行。
+6. 每個數字由測試守住：搬之前的情境測試在搬之後照舊通過，數字不變。（分錄還在時，另由分錄的比對在歷代測試帳本、示範帳本、刁鑽帳本上確認 0 個不同。）
 7. 建入口檔（`lib/<套件名>.dart`、`lib/feature.dart`，測試要時加 `lib/testing.dart`），App 與它的測試只 import 入口；更新 `tooling/`（`moduleSurface`、規則路徑、覆蓋率下限、CI 清單、變異測試）、模組圖與這一頁。

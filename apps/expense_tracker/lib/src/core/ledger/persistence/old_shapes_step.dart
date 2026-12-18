@@ -11,8 +11,7 @@ import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/time/calendar_day.dart' show BusinessDate;
 import 'package:storage/storage.dart';
 
-import '../journal/book_mapping.dart';
-import '../journal/old_shapes.dart';
+import '../review/old_shapes.dart';
 import '../models/models.dart';
 import '../repositories/market_data_repository.dart';
 import '../../diagnostics/error_log.dart';
@@ -26,8 +25,8 @@ import 'write_batch.dart';
 
 /// The archived account of [missingAccountId] as step 9 makes it: an
 /// empty NT\$ bank account, as the app read an account the book does not
-/// keep before, and outside net worth, where the journal posted such
-/// records (R112-1): moving them into it changes no figure.
+/// keep before, and outside net worth, where such a record counted
+/// (R112-1): moving them into it changes no figure.
 const missingAccount = Account(
   missingAccountId,
   missingAccountName,
@@ -65,157 +64,202 @@ const missingAccount = Account(
 /// day, or today's standing in, is a guess the person makes in the form.
 /// Records in the trash are left as they are.
 void putOldShapesRight(RowStore store, RowWriter w, DateTime today) {
-  final accountShelf = Collection.account.name;
-  final entryShelf = Collection.entry.name;
-  final accounts = <String, Account>{};
-  // Every account with a row, read or set aside: none of them is missing.
-  final kept = <String>{};
-  for (final row in store.rows(shelf: accountShelf)) {
-    kept.add(row.id);
-    if (_read(row.body, accountFromJson) case final a?) {
-      accounts[a.id] = a;
-      kept.add(a.id);
-    }
+  final step = _PutRight(store, w, today);
+  for (final row in store.rows(shelf: Collection.entry.name)) {
+    step.entry(row);
   }
-  final categories = <Category>[];
-  for (final row in store.rows(shelf: Collection.category.name)) {
-    if (_read(row.body, categoryFromJson) case final c?) categories.add(c);
-  }
-  final rates = _ratesOf(store);
-  bool onTheDay(String code, DateTime day, {bool into = false}) {
-    if (code == homeCode) return true;
-    if (into) {
-      final selling = rates.rateOn(code, day, side: BoardSide.selling);
-      if (selling != null) return selling.found == FoundOn.theDay;
+  if (step.fixes.isEmpty) return;
+  final before = store.row(settingShelf, autoFixSettingId)?.body;
+  w.put(
+    settingShelf,
+    autoFixSettingId,
+    autoFixesBody([...autoFixesKept(before), ...step.fixes]),
+  );
+}
+
+/// [putOldShapesRight] as it goes through the book's entries: the
+/// accounts and categories read, the rates kept, and the fixes made.
+final class _PutRight {
+  _PutRight(RowStore store, this._w, this._today) : _rates = _ratesOf(store) {
+    for (final row in store.rows(shelf: _accountShelf)) {
+      _kept.add(row.id);
+      if (_read(row.body, accountFromJson) case final a?) {
+        _accounts[a.id] = a;
+        _kept.add(a.id);
+      }
     }
-    return rates.rateOn(code, day)?.found == FoundOn.theDay;
+    for (final row in store.rows(shelf: Collection.category.name)) {
+      if (_read(row.body, categoryFromJson) case final c?) _categories.add(c);
+    }
+    _shapesOf = OldShapes(accounts: _accounts.values, categories: _categories);
   }
 
+  static final _accountShelf = Collection.account.name;
+  static final _entryShelf = Collection.entry.name;
+
+  final RowWriter _w;
+  final DateTime _today;
+  final MarketDataRepository _rates;
+  final _accounts = <String, Account>{};
+
+  /// Every account with a row, read or set aside: none of them is missing.
+  final _kept = <String>{};
+  final _categories = <Category>[];
+
+  /// Made again only when 找不到的帳戶 joins the accounts.
+  late OldShapes _shapesOf;
   final fixes = <AutoFix>[];
-  void fixed(String id, AutoFixKind kind, {String? made, String? from}) => fixes
-      .add(AutoFix(entry: id, kind: kind, on: today, made: made, from: from));
-  // Made again only when 找不到的帳戶 joins the accounts.
-  var mapping = BookMapping(accounts: accounts.values, categories: categories);
-  for (final row in store.rows(shelf: entryShelf)) {
+
+  bool _onTheDay(String code, DateTime day, {bool into = false}) {
+    if (code == homeCode) return true;
+    if (into) {
+      final selling = _rates.rateOn(code, day, side: BoardSide.selling);
+      if (selling != null) return selling.found == FoundOn.theDay;
+    }
+    return _rates.rateOn(code, day)?.found == FoundOn.theDay;
+  }
+
+  void _fixed(String id, AutoFixKind kind, {String? made, String? from}) =>
+      fixes.add(
+        AutoFix(entry: id, kind: kind, on: _today, made: made, from: from),
+      );
+
+  /// The entry of [row], moved or put right where it can be.
+  void entry(StoredRow row) {
     // Each row decoded once (R112-5): read, then made an entry.
-    var json = readableRecord(row.body);
-    if (json == null) continue;
-    final read = _decoded(json, (j) => entryFromJsonBy(j, categories));
-    if (read == null) continue;
+    final json = readableRecord(row.body);
+    if (json == null) return;
+    final e = _decoded(json, (j) => entryFromJsonBy(j, _categories));
+    if (e == null) return;
     final named = [
       for (final key in const ['account', 'to'])
         if (json[key] case final String id when id.isNotEmpty) (key, id),
     ];
     // An account set aside: the record is left for a version that reads it.
-    if (named.any((n) => kept.contains(n.$2) && !accounts.containsKey(n.$2))) {
-      continue;
+    if (named.any(
+      (n) => _kept.contains(n.$2) && !_accounts.containsKey(n.$2),
+    )) {
+      return;
     }
     final missing = [
       for (final n in named)
-        if (!kept.contains(n.$2)) n,
+        if (!_kept.contains(n.$2)) n,
     ];
     // Two accounts not kept, or one named twice: left, listed.
-    if (missing.length > 1) continue;
-    final e = read;
-    var changed = false;
+    if (missing.length > 1) return;
     // JRN-09: the record moved, and nothing more done to it (R114-1). The
     // currency of the account it named is not known, so no rate of its
     // day can be read for it: JRN-01, 02 and 05 would be worked out as if
     // NT\$ had been sent or kept, and what arrived in a foreign account
-    // multiplied by a rate. Its figures stay as they were, as the
-    // journal read them before (D47).
+    // multiplied by a rate. Its figures stay as they were (D47).
     if (missing case [(final key, final id)]) {
-      if (!accounts.containsKey(missingAccountId)) {
-        accounts[missingAccountId] = missingAccount;
-        kept.add(missingAccountId);
-        mapping = BookMapping(
-          accounts: accounts.values,
-          categories: categories,
-        );
-        w.put(
-          accountShelf,
-          missingAccountId,
-          jsonEncode({...accountToJson(missingAccount), '_v': recordVersion}),
-        );
-      }
-      fixed(e.id, AutoFixKind.moved, from: id);
-      w.put(
-        entryShelf,
-        row.id,
-        jsonEncode({...json, key: missingAccountId, '_v': recordVersion}),
-      );
-      continue;
+      _move(row, json, e, key, id);
+    } else {
+      _putRight(row, json, e);
     }
+  }
+
+  /// [e], naming the account [id] under [key], which the book does not
+  /// keep: moved to 找不到的帳戶, made the first time.
+  void _move(
+    StoredRow row,
+    Map<String, Object?> json,
+    Entry e,
+    String key,
+    String id,
+  ) {
+    if (!_accounts.containsKey(missingAccountId)) {
+      _accounts[missingAccountId] = missingAccount;
+      _kept.add(missingAccountId);
+      _shapesOf = OldShapes(
+        accounts: _accounts.values,
+        categories: _categories,
+      );
+      _w.put(
+        _accountShelf,
+        missingAccountId,
+        jsonEncode({...accountToJson(missingAccount), '_v': recordVersion}),
+      );
+    }
+    _fixed(e.id, AutoFixKind.moved, from: id);
+    _w.put(
+      _entryShelf,
+      row.id,
+      jsonEncode({...json, key: missingAccountId, '_v': recordVersion}),
+    );
+  }
+
+  /// [e] put right where a rate of its very day is kept: its worth at
+  /// home, what arrived, a foreign fee made spending of its own.
+  void _putRight(StoredRow row, Map<String, Object?> json, Entry e) {
     // The shapes put right here are all of money in another currency: a
     // record wholly in NT\$ is not mapped (R112-5).
-    final currency = accounts[e.account]?.currency ?? homeCode;
-    final into = accounts[e.to]?.currency;
+    final currency = _accounts[e.account]?.currency ?? homeCode;
+    final into = _accounts[e.to]?.currency;
     final acrossOrForeign =
         currency != homeCode ||
         (e.type == EntryType.transfer && (into ?? homeCode) != currency);
-    final shapes = acrossOrForeign
-        ? mapping.map(e, 0).shapes
-        : const <OldShape>{};
+    if (!acrossOrForeign) return;
+    final shapes = _shapesOf.of(e);
+    var changed = json;
     if (shapes.contains(OldShape.foreignWithoutHome) &&
-        onTheDay(currency, e.date)) {
-      if (rates.toHomeOn(e.amount, currency, e.date) case final home?) {
-        json = {...json, 'home': home};
-        changed = true;
-        fixed(e.id, AutoFixKind.home);
+        _onTheDay(currency, e.date)) {
+      if (_rates.toHomeOn(e.amount, currency, e.date) case final home?) {
+        changed = {...changed, 'home': home};
+        _fixed(e.id, AutoFixKind.home);
       }
     }
     if (shapes.contains(OldShape.crossCurrencyWithoutReceived) &&
         into != null &&
-        onTheDay(currency, e.date) &&
-        onTheDay(into, e.date, into: true)) {
-      if (rates.convertOn(e.amount, currency, into, e.date) case final got?) {
-        json = {...json, 'received': got};
-        changed = true;
-        fixed(e.id, AutoFixKind.received);
+        _onTheDay(currency, e.date) &&
+        _onTheDay(into, e.date, into: true)) {
+      if (_rates.convertOn(e.amount, currency, into, e.date) case final got?) {
+        changed = {...changed, 'received': got};
+        _fixed(e.id, AutoFixKind.received);
       }
     }
     if (shapes.contains(OldShape.foreignTransferFee) &&
-        onTheDay(currency, e.date)) {
-      if (rates.toHomeOn(e.fee, currency, e.date) case final home?) {
-        final spent = Entry(
-          id: '${e.id}-fee',
-          date: e.date,
-          type: EntryType.expense,
-          amount: e.fee,
-          account: e.account,
-          category: e.feeAs ?? feeCategory,
-          note: e.note,
-          home: home,
-        );
-        w.put(
-          entryShelf,
-          spent.id,
-          jsonEncode({
-            ...entryToJsonBy(spent, categories),
-            '_v': recordVersion,
-          }),
-        );
-        json = {...json}..remove('fee');
-        if (accounts[e.to]?.kind != AccountKind.loan) {
-          json
-            ..remove('feeAs')
-            ..remove('feeAsId');
-        }
-        changed = true;
-        fixed(e.id, AutoFixKind.fee, made: spent.id);
+        _onTheDay(currency, e.date)) {
+      if (_rates.toHomeOn(e.fee, currency, e.date) case final home?) {
+        changed = _feeApart(changed, e, home);
       }
     }
-    if (changed) {
-      w.put(entryShelf, row.id, jsonEncode({...json, '_v': recordVersion}));
+    if (!identical(changed, json)) {
+      _w.put(
+        _entryShelf,
+        row.id,
+        jsonEncode({...changed, '_v': recordVersion}),
+      );
     }
   }
-  if (fixes.isEmpty) return;
-  final before = store.row(settingShelf, autoFixSettingId)?.body;
-  w.put(
-    settingShelf,
-    autoFixSettingId,
-    autoFixesBody([...autoFixesKept(before), ...fixes]),
-  );
+
+  /// [json], the record of [e], with its fee taken out as spending of its
+  /// own under the fee's category, worth [home] at home.
+  Map<String, Object?> _feeApart(Map<String, Object?> json, Entry e, int home) {
+    final spent = Entry(
+      id: '${e.id}-fee',
+      date: e.date,
+      type: EntryType.expense,
+      amount: e.fee,
+      account: e.account,
+      category: e.feeAs ?? feeCategory,
+      note: e.note,
+      home: home,
+    );
+    _w.put(
+      _entryShelf,
+      spent.id,
+      jsonEncode({...entryToJsonBy(spent, _categories), '_v': recordVersion}),
+    );
+    final out = {...json}..remove('fee');
+    if (_accounts[e.to]?.kind != AccountKind.loan) {
+      out
+        ..remove('feeAs')
+        ..remove('feeAsId');
+    }
+    _fixed(e.id, AutoFixKind.fee, made: spent.id);
+    return out;
+  }
 }
 
 /// Book step 10 (review 112): what the first release of step 9 left,

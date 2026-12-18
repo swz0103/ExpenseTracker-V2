@@ -1,4 +1,3 @@
-import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/features/debts/model/debts.dart';
@@ -6,8 +5,6 @@ import 'package:expense_tracker/src/features/entries/model/compose_form_transfer
     show feeCategoriesOf;
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../core/ledger/journal/posted_book.dart';
 
 final class _Nowhere implements LedgerDataSource {
   @override
@@ -18,7 +15,7 @@ final class _Nowhere implements LedgerDataSource {
 
 /// D131 (review 53, 1): a loan repayment's principal comes off what is
 /// owed and its interest is spending under 利息; the figures follow and
-/// the journal agrees.
+/// nothing needs review.
 void main() {
   Ledger book() => Ledger(
     today: DateTime.utc(2026, 10, 4),
@@ -54,7 +51,7 @@ void main() {
   });
 
   test('尚欠 falls by the principal, the interest is spending, and the '
-      'journal agrees', () async {
+      'payment needs no review', () async {
     final ledger = book();
     // A book with no 利息 yet is given it once, on the first repayment.
     expect(ledger.categories.byName('利息').id, isEmpty);
@@ -89,12 +86,7 @@ void main() {
     expect(spending.containsKey('其他支出'), isFalse);
     // Net worth: 88,688 - 1,191,188 = -1,102,500 (= -1,100,000 - 2,500).
     expect(balances.netWorthAt(ledger.today), -1102500);
-    final b = await post(ledger);
-    final parity = await checkParity(
-      today: figuresOf(ledger),
-      reader: b.reader,
-    );
-    expect(parity, isA<InParity>());
+    expect(ledger.recordsNeedingReview(), isEmpty);
   });
 
   test('review 76, 4: a payment with its interest apart is counted by its '

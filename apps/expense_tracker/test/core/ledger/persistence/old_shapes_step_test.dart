@@ -5,8 +5,7 @@ import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_steps.dart';
-import 'package:expense_tracker/src/core/ledger/journal/old_shapes.dart';
-import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
+import 'package:expense_tracker/src/core/ledger/review/old_shapes.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
@@ -18,8 +17,7 @@ import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
-import '../../../scenarios/ledger/journal/awkward_book.dart' show keptFile;
-import '../journal/posted_book.dart';
+import '../../../scenarios/ledger/review/awkward_book.dart' show keptFile;
 
 /// Book step 9 (D153): a book of version 8 holding the old shapes of
 /// JRN-01, 02, 05 and 09 has those it can put right put right once, at
@@ -200,12 +198,11 @@ void main() {
         ),
       ]),
     );
-    // Every figure of the app is the journal's; only the one left keeps
-    // an old shape.
-    final parity = await parityOf(ledger);
-    expect(parity, isA<InParity>());
-    expect(parity.shapes, {OldShape.foreignWithoutHome: 1});
-    expect(ledger.recordsNeedingReview().map((r) => r.record), ['bare-later']);
+    // Only the one left keeps an old shape.
+    expect(
+      [for (final r in ledger.recordsNeedingReview()) (r.record, r.shape)],
+      [('bare-later', OldShape.foreignWithoutHome)],
+    );
 
     // Opened again: nothing is done twice.
     final before = store!.row(settingShelf, autoFixSettingId)!.body;
@@ -1216,46 +1213,6 @@ void main() {
         {for (final f in gone.settings.autoFixes) (f.entry, f.kind)},
         {('edited', AutoFixKind.moved)},
       );
-    });
-
-    test('R114-1 step 11: a kept journal is posted afresh from what the '
-        'step wrote, in parity', () async {
-      final dir = Directory.systemTemp.createTempSync('jrn-r114-');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final s = EncryptedDatabase.open(File('${dir.path}/book.db'), key);
-      addTearDown(s.close);
-      final closing = transfer(
-        'closing',
-        missingAccountId,
-        'usd',
-        700000,
-        received: 2153846,
-      );
-      s.write((w) {
-        throughStep9(w, 2, [(closing, 'old-usd')]);
-        entry(w, closing);
-        w.setMeta(EncryptedDatabase.bookVersionKey, bookVersion);
-      });
-      Future<(Ledger, SqlLedgerDataSource)> open() async {
-        final source = SqlLedgerDataSource(s, clock: clock, keepsJournal: true);
-        final ledger = await source.load();
-        await source.journal.settled;
-        return (ledger, source);
-      }
-
-      // The journal of the book as release 2 left it, marked.
-      await open();
-      final marked = s.journal.mark!;
-      s.write(
-        (w) => w.setMeta(EncryptedDatabase.bookVersionKey, 10),
-        counts: false,
-      );
-      final (ledger, source) = await open();
-      expect(ledger.entries.byId('closing')!.received, isNull);
-      expect(s.revision, marked.revision);
-      expect(source.journal.lastReplay, isNotNull);
-      expect(source.journal.lastParity, isA<InParity>());
-      expect(ledger.balanceService.netWorth(today).net, 724000);
     });
   });
 

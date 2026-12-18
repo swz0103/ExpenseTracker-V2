@@ -24,24 +24,20 @@ shared CI runner does not fail the build but a real regression does.
 | `save.average_frame_build_time_millis` (frame build after a save) | ms | 1.8 / 2.1 / 6.5 | 4 / 5 / 13 |
 | `memory_mb` (RSS with the book loaded) | MiB | 232 / 286 / 475 | 470 / 580 / 950 |
 
-### The first screen and the comparison an opening saves (PRF-10, R138-1)
+### The first screen (PRF-10)
 
-`bench_test.dart` opens the book once more as the app does (the journal
-kept, by a build, `build: 1`), last, after every other figure (review 142
-LOW-6: its two openings no longer come before the backup and the memory
-read after it): `first_screen_ms`
-is from the opening until the shell's first frame; `open_settled_ms`
-until the journal's work after it is done (the whole comparison, on the
-screen's isolate in slices); then a second opening of the book as it was,
-`reopen_settled_ms`, and `reopen_compares`, how many whole comparisons it
-ran. The comparison found the same was kept with the journal
-(`PostingStore.checked`: rules, revision, build, day), so the second
-opening compares nothing.
+`bench_test.dart` opens the book once more as the app does, last, after
+every other figure (review 142 LOW-6: the opening no longer comes before
+the backup and the memory read after it): `first_screen_ms` is from the
+opening until the shell's first frame. While the app kept a journal of
+postings, it also timed the journal's work after the opening
+(`open_settled_ms`) and a second opening (`reopen_settled_ms`,
+`reopen_compares`: whole comparisons run, limit 0, R138-1); those figures
+and their limits went with the journal (ADR-0014).
 
 | key | unit | limit 3.6k / 10k / 100k |
 |---|---|---|
 | `first_screen_ms` | ms | 300 / 500 / 2,200 (WP9-C: calibrated on 40 CI emulator runs, below) |
-| `reopen_compares` | count | 0 / 0 / 0 (a count, not a time: the one limit that is 0, `check_bench_test`) |
 
 WP9-C (2026-12-16): the limits were provisional (870 / 870 / 2,200, set
 before any emulator run from 3.6k's `load_ms` plus `reports_open_ms`).
@@ -62,13 +58,11 @@ The slowest runs are the first two of the series (3fe04d3, e6b3748:
 (`check_bench_test`). Lowering the 100k limit waits for its spread to
 narrow; raising any of them needs a reason, as above.
 
-On the host (`BENCH=1 flutter test test/perf/open_gate_test.dart`, 100k,
-load about 11 on 4 cores, every opening contended, 2026-12): until the
+On the host, while the journal was kept (`open_gate_test`, 100k, load
+about 11 on 4 cores, every opening contended, 2026-12): until the
 journal settled 1,844 ms with the whole comparison, 1,269 ms opened as it
-was (575 ms less); the comparison alone (review 138's probe, the same book
-as `parity_hold_gate_test`) 239–342 ms before, none on the second
-opening after. `open_gate_test` checks the count: the first opening by a
-build compares once, the second none.
+was (575 ms less); the comparison alone 239–342 ms before, none on the
+second opening after.
 
 Before the first frame (R148-4, WP6-D): `main()`'s steps after the app's
 folder (the fingerprint check, the screen privacy, the settings) are
@@ -99,8 +93,7 @@ opening, it starts after these steps, so that run times the start from
 
 `bench_test.dart`'s first test starts the app from its own `main()`
 (`startFromMain`), on a book of 3,600 entries with a password made in
-the app's own folder first, its journal kept, as an earlier start would
-leave it, with the production key derivation (`KeyringCodec()`):
+the app's own folder first, as an earlier start would leave it, with the production key derivation (`KeyringCodec()`):
 
 | key | what | measured | limit |
 |---|---|---|---|
@@ -128,12 +121,13 @@ runs give figures, add `startup_lock_ms` and `startup_overview_ms` to
 above, and use `startup_lock_ms` before and after a change to the steps
 before the first frame (review 148's 10–40 ms).
 
-### The first-open journal rebuild (work package 2.0, D51)
+### The first-open journal rebuild (work package 2.0, D51; removed)
 
-| key | unit | measured 100k | limit 100k |
-|---|---|---|---|
-| `100k_journal_rebuild_ms` (every posting made afresh from the records, on worker isolates) | ms | 3,709 (CI emulator, 2026-11-24) | 7,500 |
-| `100k_journal_rebuild_held_ms` (the longest the screen's isolate was held meanwhile) | ms | 28 (CI emulator, 2026-11-24) | 60 |
+Removed with the journal (ADR-0014): `bench_test.dart` no longer posts
+the book, and `100k_journal_rebuild_ms` (limit 7,500 ms; 3,709 ms on the
+CI emulator, 2026-11-24) and `100k_journal_rebuild_held_ms` (limit
+60 ms; 28 ms then) left `thresholds.json`. What follows is the record of
+what they measured.
 
 The two limits were first twice an estimate from the host bench below,
 then, since the first CI emulator run (2026-11-24, c172444), about twice
@@ -315,9 +309,8 @@ under its 0.06. The gate now also:
 - limits the worker's own time (`workerUs`, the median of the clean
   openings since review 28; least of three before it) to 2,600 ms,
   about twice the least measured here (1,299 ms);
-- opens the book once more with the journal kept, as the app does (the
-  book sent as a copy, then posted on the worker), and checks the mark
-  and that every entry was posted.
+- (while the app kept a journal) opened the book once more with it
+  kept, and checked the mark and that every entry was posted.
 
 Measured 2026-11-24 (FIX-R24) on the development VM at load 5–9 on four
 cores (other agents' runs; a quiet host was not to be had), flutter
@@ -359,17 +352,18 @@ was 1,269–1,933 ms (median about 1,490) without it and 1,498–1,763 ms
 `r24-entry-halves-experiment`, to be measured again on a quiet host or a
 phone.
 
-## The journal of postings (host bench, work package 2.0)
+## The journal of postings (host bench, work package 2.0; removed)
 
-Since D174 (2026-12-17, ADR-0014 option B) the app keeps no journal
-(`keepsJournalInApp` false): nothing below runs for the person, and
-these limits gate the journal as it runs with the switch on (the tests,
-or a build with `KEEP_JOURNAL=true`). What the app gained by it is in
-"A book of 300,000 entries on the computer" (D174). As ADR-0014 says, a
-figure that improves with the journal off is not a regression: no limit
-here was raised or lowered for it.
+Since D174 (2026-12-17, ADR-0014 option B) the app keeps no journal,
+and its code has since been removed with the switch that kept it
+(`KEEP_JOURNAL`): journal_bench_test.dart, `journal_thresholds.json`
+and the gates named below (journal_rebuild_gate_test,
+save_parity_gate_test, save_scale_gate_test, parity_hold_gate_test,
+journal_writes_gate_test) are gone. A journal an earlier version kept
+is let go as the book opens (ADR-0014). What follows is the record of
+what was measured while they ran.
 
-`journal_thresholds.json` holds the limits of `journal_bench_test.dart`
+`journal_thresholds.json` holds the limits of journal_bench_test.dart
 (`BENCH=1 flutter test test/perf/journal_bench_test.dart`): a book of
 100,000 entries (70% spending, 2% of it in 3 instalments, 10% income, 15%
 transfers, 5% buys of three stocks; 100,017 intents, 212,340 postings) in
@@ -387,9 +381,9 @@ expect about two times these there (the emulator section above).
 | `rebuild_100k_ms` | from the start of that opening until every posting is written: the same worker posts the decoded entries (`postBook`, `journalApartChunk` at a time) into one transaction, indexes after, the mark last | 2,839–3,307 ms | 4,710–5,378 ms | 6,000 ms |
 | `rebuild_held_ms` | the longest the screen's isolate was held while the journal was posted (the book sent to it as a copy, then collected) | 90–113 ms | 266–315 ms (over its limit at this load) | 250 ms |
 | `repost_100k_ms` | posting the whole book afresh later, from the records alone (`postApart`: the posting rules changed, a change the keeper could not follow) | 2,662–2,794 ms | 3,429–6,197 ms | 6,000 ms |
-| `parity_held_share` | `parity_hold_gate_test.dart`: the journal's check of a 100,000-entry book in memory, on the screen's isolate in slices of `workSlice`: the longest the isolate is held, as a share of the whole check run at once (r13 F8). Since WP4-F (PRF-02) the first balance of an account worked out cold is built in slices too (`BalanceService.prepareRunning`), the journal's day sums are read three months a slice and the book's months found in a sliced pass; what is left in one piece is the app's own first month report and card statement (the indexes the screens build too) | — | 0.428 (84 of 197 ms, load ~15, 2026-11-24); after PRF-02, every pair contended (load 8–9, PSI 25–80%, 2026-12-09, not a basis): ratios 0.091–0.399, apart held 73–222 ms, at once 484–884 ms | 0.6 |
+| `parity_held_share` | parity_hold_gate_test.dart: the journal's check of a 100,000-entry book in memory, on the screen's isolate in slices of `workSlice`: the longest the isolate is held, as a share of the whole check run at once (r13 F8). Since WP4-F (PRF-02) the first balance of an account worked out cold is built in slices too (`BalanceService.prepareRunning`), the journal's day sums are read three months a slice and the book's months found in a sliced pass; what is left in one piece is the app's own first month report and card statement (the indexes the screens build too) | — | 0.428 (84 of 197 ms, load ~15, 2026-11-24); after PRF-02, every pair contended (load 8–9, PSI 25–80%, 2026-12-09, not a basis): ratios 0.091–0.399, apart held 73–222 ms, at once 484–884 ms | 0.6 |
 | `parity_held_ms` | the same gate's longest hold itself, in ms (review 18): the share stays the same as the book grows, the hold does not, so both are gated. Twice the slowest quiet run, 110 ms, as the rule above. Since review 23 (review 25 finding 8) both are judged on the clean pairs only: the median share and the median sliced hold of the pairs the host did not stall, so an absolute ms figure is no longer read on a busy host | — | 84 ms (2026-11-24, r13); 110 ms (review 18); 95–186 ms (three runs, load 7–10, 2026-11-24, not a basis) | 220 ms |
-| `save_check_share` | `save_parity_gate_test.dart` (WP4-F, PRF-01): a save of last week and the journal's check after it, settled, on a 100,000-entry book in the encrypted store, as a share of the whole check of the same book at once (what every save cost before: the check compared every day of every account). The save gate leaves the check out (`compares: false`). Not a ratio of two books' sizes: the whole check grows with the days the book spans (five years in both), not with its entries, so 3,600 against 100,000 entries was 2.2–6.2 before and 1.1–4.0 after, too close to tell. Judged as `mediansOf` (the median of the runs the host did not stall) | before: 0.95–1.86 (a save and its check 271–434 ms, the whole check 242–363 ms; load 4.4, every run contended, 2026-12-09) | after: 0.013–0.029 (a save and its check 5–13 ms, the whole check 307–640 ms; load 5, one run of nine clean, 2026-12-09) | 0.1 (about 3.5× the worst after, a tenth of the least before) |
+| `save_check_share` | save_parity_gate_test.dart (WP4-F, PRF-01): a save of last week and the journal's check after it, settled, on a 100,000-entry book in the encrypted store, as a share of the whole check of the same book at once (what every save cost before: the check compared every day of every account). The save gate leaves the check out (`compares: false`). Not a ratio of two books' sizes: the whole check grows with the days the book spans (five years in both), not with its entries, so 3,600 against 100,000 entries was 2.2–6.2 before and 1.1–4.0 after, too close to tell. Judged as `mediansOf` (the median of the runs the host did not stall) | before: 0.95–1.86 (a save and its check 271–434 ms, the whole check 242–363 ms; load 4.4, every run contended, 2026-12-09) | after: 0.013–0.029 (a save and its check 5–13 ms, the whole check 307–640 ms; load 5, one run of nine clean, 2026-12-09) | 0.1 (about 3.5× the worst after, a tenth of the least before) |
 | `save_posting_us` | one entry's posting and the journal's mark, one transaction, `synchronous=FULL` | 777–804 µs | 1,055–2,852 µs | 3,000 µs |
 | `every_balance_us` | every account's balance today, from the months' sums and this month's postings | 557–908 µs | 582–1,144 µs | 2,000 µs |
 | `month_report_us` | a month's income and spending by category | 38–55 µs | 44–63 µs | 130 µs |
@@ -427,12 +421,12 @@ The two journal limits were provisional until the first CI emulator run
 (2026-11-24, commit c172444): 3,709 ms to post 100,000 entries afresh,
 the screen held at most 28 ms. They are now about twice those figures.
 
-The save gate (`save_scale_gate_test.dart`) counts the journal's update in
+The save gate (save_scale_gate_test.dart) counts the journal's update in
 the save it times (still, since D174: it gates the path with the switch
 on; the app's save is lighter), so a journal update that grows with the book fails it in
 CI on any machine. Posting the whole book afresh happens once (the first
 opening after this version, after a restore, after an older version wrote
-records, or when the posting rules change). `journal_rebuild_gate_test.dart`
+records, or when the posting rules change). journal_rebuild_gate_test.dart
 (`journal_rebuild_block`) gates the longest hold of the screen's isolate
 while a 50,000-entry book is posted afresh, as a share of posting it at
 once there, judged as every share gate is (below, "How a timing gate is
@@ -451,7 +445,7 @@ slice. The limit was not raised.
 
 ## How a timing gate is judged (review 23)
 
-The gates below, the journal's, the opening's, the save's, the index's,
+The gates below, the opening's, the save's, the index's,
 the page's and the scale scenario are tagged `timing` (dart_test.yaml).
 CI and `tooling/run-host-checks.ps1` run the rest of the app's suite at
 the default concurrency with coverage, then
@@ -467,14 +461,14 @@ run says `OVER ITS LIMIT ONCE` in its output. The host checks write what the gat
 `build/timing.txt`, which CI keeps as the `timing` artifact, passed or
 not. So that the coverage CI reads (by declaration and
 the app's line floor) misses nothing, what only these files reached has
-a test of its own in the ordinary suite (review 27): the journal posted
-here a chunk at a time (`journal_keeper_test`), a large book opened on
-two workers (`journal_rebuild_test`), a long CSV read on a worker and
+a test of its own in the ordinary suite (review 27): a large book opened
+on two workers (`opening_apart_test`), a long CSV read on a worker and
 the import's apart/at-once agreement (`import_file_test`), and the
 records page's search (`entries_page_test`).
 
-A share gate (`journal_rebuild_block`, `batch_write_block`,
-`import_block`, `backup_read_block`, `parity_held`) is judged in
+A share gate (`batch_write_block`, `import_block`, `backup_read_block`;
+`journal_rebuild_block` and `parity_held` until the journal was removed)
+is judged in
 `test/support/held.dart`:
 
 - **One timer**: `timeHeld`, a 1 ms timer whose widest gap is the hold,
@@ -493,8 +487,8 @@ A share gate (`journal_rebuild_block`, `batch_write_block`,
   two runs a moment apart, so a slow drift of the host's load falls on
   both. A pair either of whose samples is contended is dropped.
 - **The verdict**: the median ratio of at least three clean pairs against
-  the limit (and for `parity_held` also the median hold of the clean
-  sliced runs against `parity_held_ms`). When the verdict is not a pass
+  the limit (and for `parity_held`, while it ran, also the median hold of
+  the clean sliced runs against `parity_held_ms`). When the verdict is not a pass
   and at least half the pairs were contended, pairs are taken on to nine
   and all clean ones judged together; a failure on clean pairs gets no
   second chance. Fewer than three clean pairs is `INCONCLUSIVE: host
@@ -1047,7 +1041,10 @@ now: three runs of the gate):
 | `markSeen` | 2,625 ms | 5–7 ms | 500 ms |
 | `autoFixesSeenBody` (the row read and written whole) | 1,430 ms | 110–117 ms | 500 ms |
 
-## Review 144: transactions per action (`journal_writes_gate_test.dart`, R144-4, R144-5)
+## Review 144: transactions per action (journal_writes_gate_test.dart, R144-4, R144-5; removed)
+
+Removed with the journal (ADR-0014); kept as the record of what it
+counted.
 
 A count, not a time: every transaction is synced to the disk
 (`synchronous=FULL`) on the screen's isolate, 2–30 ms each on a phone and
@@ -1083,7 +1080,8 @@ intent, at that intent).
 ## What an open book keeps (`heap_gate_test.dart`, WP4-M1, PRF-04)
 
 The heap a book of 100,000 entries adds once open as the app opens it
-(the journal kept and posted, the search's words worked out), read
+(the search's words worked out; until the journal was removed, with the
+journal kept and posted, which the limit was set with), read
 through the VM service after a full collection: the same book gives the
 same figure to within a few hundred KB on every run, whatever the host's
 load. It runs only when asked (`MEMORY_GATE=1 flutter test
@@ -1094,10 +1092,9 @@ memory` alone loads every test file to find it, about 19 minutes (review
 `MEMORY_GATE_COUNT=300000` measures another size, printed, not gated.
 The book is written on an isolate of its own first, so what the writing
 made is not counted, and added as an import adds it, the write rules
-checked: the journal finds it in parity, as the app finds a valid book
-(its instalment purchases on a credit card; review 147 LOW-2: on cash and
-bank, refused by `InstallmentsOffCard`, and written past the book the
-journal was compared with, every run logged `figures differ`).
+checked: the book holds every entry written (its instalment purchases
+on a credit card; review 147 LOW-2: on cash and bank they were refused
+by `InstallmentsOffCard`, and every run logged `figures differ`).
 
 RSS is printed beside it, as information only: the same 300,000-entry
 book opened twice read 587 and 924 MB after opening (PRF-04 probe,
@@ -1252,7 +1249,7 @@ records through the two ranges of the shelf index on either side of
 `entry` (`rowsButQuery`, `ORDER BY +seq`), and splits at the middle of
 the places kept (`splitPlace` of `ApartStore.ends`: `min(seq)` and
 `max(seq)`, one row each). Where the split falls only shares the work;
-each entry is still read once, in order (`journal_rebuild_test`).
+each entry is still read once, in order (`opening_apart_test`).
 `encrypted_database_plans_test` keeps every plan of the store's
 statements (`SCAN rows` only for the whole snapshot and the count).
 
@@ -1480,22 +1477,23 @@ A bench, not a gate, run at night or by hand, never in the ordinary
 test/perf/scale_300k_bench_test.dart` (about two and a half minutes;
 `SIZE=100000` for another size). The book is the memory gates' own
 (`many_entries_book.dart`: 300,000 entries over five years, a transfer in
-ten, an instalment purchase now and then, the journal kept), written on
-an isolate of its own first. Each step runs as the app runs it, once, and
+ten, an instalment purchase now and then), written on an isolate of its
+own first. Each step runs as the app runs it, once, and
 `timeHeld` gives the longest the screen's isolate was held (the widest
 gap of a 1 ms timer) and how busy the host was around it:
 
 - backup: `LedgerBackup.write`, the book read a page at a time on a worker;
 - restore: `LedgerBackup.restore` into an empty store, `accept:
   SqlLedgerDataSource.check`;
-- rebuild: every posting made afresh on workers (`postApart` with
-  `postingWork`, as the first opening of a version does);
-- open (information): `load` with the journal kept;
+- rebuild (until the journal was removed): every posting made afresh on
+  workers;
+- open (information): `load`, then an earlier version's journal of an
+  intent for each entry let go (`let go`);
 - export: 全部, `exportEntries` here, then `writeApart(exportOf(…))`;
 - import: as many CSV lines more, `importCsvApart` (read), then
-  `addImport` (add), what follows until `ledger.settled` (kept: the change
-  written apart, then the journal brought up to it), and
-  `journal.settled` (posted).
+  `addImport` (add), and what follows until `ledger.settled` (kept: the
+  change written apart; until the journal was removed, the journal
+  brought up to it, then `journal.settled`, posted).
 
 Development host: Intel Xeon @ 2.10 GHz, 4 cores, 15 GiB, Linux, Flutter
 3.47.5 `flutter test` (JIT, asserts on), shared with other agents' builds
@@ -1538,8 +1536,10 @@ grows past a frame.
 ### Without the journal (D174, WP13-A)
 
 Since D174 the bench measures the book as the app keeps it, with no
-journal; `JOURNAL=1` measures it as before, the journal kept. Without
-it, the journal the rebuild step just posted is let go after the opening
+journal (`JOURNAL=1` measured it as before, the journal kept, until the
+journal was removed; since then the journal let go is one an earlier
+version left, made by the bench). Without it, the journal the rebuild
+step just posted was let go after the opening
 (`let go`: once, as at the first opening of this version: the tables'
 rows deleted in one transaction on a worker, then `VACUUM`; its first
 moments fall in the opening's 20 ms tail), and the import is not followed

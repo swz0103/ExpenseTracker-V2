@@ -293,7 +293,7 @@ void main() {
     bool letGo = true,
     bool foreign = false,
     Future<void> Function(Duration gap) pause = _noPause,
-    void Function(SqlLedgerDataSource journal)? journal,
+    void Function(SqlLedgerDataSource source)? opened,
   }) async {
     final vault = LedgerVault(
       directory.createTempSync('book-'),
@@ -312,7 +312,7 @@ void main() {
             )
           : null,
     );
-    journal?.call(dataSource);
+    opened?.call(dataSource);
     final ledger = await dataSource.load();
     ledger.accountCommands.addAccount(
       const Account('broker', '證券戶', AccountKind.bank, 500000),
@@ -450,7 +450,7 @@ void main() {
         exchanges,
         held: ['2330'],
         foreign: true,
-        journal: (j) => source = j,
+        opened: (j) => source = j,
       );
       await feed.refresh(force: true);
       source.doubtfulRates = const ['USD'];

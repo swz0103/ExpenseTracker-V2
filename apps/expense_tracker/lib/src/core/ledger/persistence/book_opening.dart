@@ -1,5 +1,3 @@
-import 'dart:convert' show jsonEncode;
-
 import 'package:ledger_entries/rules.dart' show namesOnLoops;
 import 'package:core/time/calendar_day.dart' show BusinessDate;
 import 'package:storage/storage.dart';
@@ -16,11 +14,11 @@ import 'record_version.dart';
 import '../repositories/holding_repository.dart'
     show ReadHoldings, readHoldings;
 import 'write_batch.dart' show Collection;
-import '../trash_clock.dart' show TrashClock, TrashCut;
+import 'trash_expiry.dart';
+import '../trash_clock.dart' show TrashClock;
 import 'codec/book_settings_json.dart' show settingShelf;
 
-/// The shelf noting when each record was deleted, by `collection/id`.
-const goneShelf = 'gone';
+export 'trash_expiry.dart' show TrashExpiry, goneShelf, noteGoneAt;
 
 /// The shelf of the forms put aside in the composer, by tab.
 const draftShelf = 'draft';
@@ -30,8 +28,7 @@ const draftShelf = 'draft';
 /// why, and what opening it drops from the file.
 ///
 /// Plain values only, so it is made on a worker isolate and sent to the
-/// screen's (decision D51: the book is decoded once, there, for the
-/// screens and the journal both).
+/// screen's (decision D51: the book is decoded once, there).
 final class DecodedBook {
   DecodedBook._({
     required this.accounts,
@@ -98,15 +95,13 @@ final class DecodedBook {
 
   /// Where each of [entries] stands in the order written, beside it (its
   /// row's place): for the screens' book, which takes the entries in that
-  /// order without a lookup by id, and for the journal, which posts each
-  /// entry at its place (`postBook`). Never a map by id: one was built
-  /// on every opening, sent to the screen's isolate and kept there, for
-  /// a posting that reads the places from the rows anyway.
+  /// order without a lookup by id. Never a map by id: one was built on
+  /// every opening, sent to the screen's isolate and kept there.
   final List<int> entryPlaces;
 
   /// What opening drops from the file: the entries in the trash longer
   /// than it keeps them, their receipts, and the notes of deletions as
-  /// old; and the entries of the trash stamped anew (`_StampAnew`). One
+  /// old; and the entries of the trash stamped anew (`StampAnew`). One
   /// write, a change of the book ([expiredCounts]) only when an entry goes
   /// for good.
   final List<RowChange> expired;
@@ -127,46 +122,6 @@ Map<String, List<StoredRow>> shelvesOf(Iterable<StoredRow> rows) {
   return shelves;
 }
 
-/// What has expired as a book opens ([decodeBook]), by the trash's count
-/// of time as it stands: the entries of the trash it lets go of, and the
-/// notes of deletions as old ([noteGoneAt]).
-typedef TrashExpiry = TrashCut;
-
-/// Whether a note of a deletion, [note] as read, is let go by [cut]: once
-/// [TrashClock.goneAt] by the count it was written under
-/// (`BookTrashCount.note`), never by the phone's clock (review 139,
-/// LOW-2). One under another count, or none (from a version before the
-/// count, or a backup restored), is never let go: it is stamped anew as
-/// the book opens ([_noteStampedAnew]) and kept its whole time from then.
-/// One that cannot be read is left as it is.
-bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
-  {'at': num _, 'clock': final int clock, 'counted': final int counted}
-      when clock == cut.clock =>
-    // Exception to the motion scale: a kept count of time, not a movement.
-    TrashClock.goneAt(cut, (clock: clock, at: Duration(milliseconds: counted))),
-  _ => false,
-};
-
-/// [note], a note of a deletion not written under [cut]'s count, stamped
-/// with the count as it stands (review 142, LOW-2): one a version before
-/// the count wrote (`{'at': ms}`) was written while the same count ran,
-/// perhaps yesterday, and aged from the count's start it would go at
-/// once in a book counted past 30 days. One of [cut]'s count without
-/// its time counted (damaged) is stamped anew too, else it would be
-/// neither let go nor stamped, kept for good (review 145 R145-7). Null
-/// for one of [cut]'s count, or one that cannot be read.
-Map<String, Object?>? _noteStampedAnew(TrashCut cut, Object? note) =>
-    switch (note) {
-      {'clock': final int clock, 'counted': int _} when clock == cut.clock =>
-        null,
-      final Map<String, Object?> kept when kept['at'] is num => {
-        ...kept,
-        'clock': cut.clock,
-        'counted': cut.elapsed.inMilliseconds,
-      },
-      _ => null,
-    };
-
 /// Reads the book from its rows by shelf, as this version reads it: each
 /// record decoded, brought up to this version and read; a row that is not
 /// a JSON object, that a later version wrote, or that cannot be read is
@@ -174,7 +129,7 @@ Map<String, Object?>? _noteStampedAnew(TrashCut cut, Object? note) =>
 /// opens. [expiry], the trash's count of time, tells what has expired:
 /// the entries of the trash it lets go of ([TrashClock.goneAt],
 /// [dueOfTrash]) and the notes of deletions as old ([noteGoneAt]); and
-/// stamps the entries of the trash it has not stamped (`_StampAnew`);
+/// stamps the entries of the trash it has not stamped (`StampAnew`);
 /// none drops and stamps nothing. [entryRows], the entries' rows, are
 /// gone through once, as they are decoded, in place of the entry shelf
 /// of [shelves]: a page at a time as a book opens (WP4-L10). [entryTail],
@@ -189,28 +144,185 @@ DecodedBook decodeBook(
   DecodedRecords? entryTail,
   Iterable<StoredRow>? entryRows,
 }) {
-  final aside = Quarantine();
   final unreadable = {for (final c in Collection.values) c: Quarantine()};
-  final json = _records(shelves, unreadable, entryTail, entryRows);
+  final reader = _RecordReader(
+    shelves,
+    _records(shelves, unreadable, entryTail, entryRows),
+    entryRows,
+  );
   // One copy of what entries repeat, for the whole book.
   final same = SameValues();
+  // What each category id stands for first: a category's parent and every
+  // other record name theirs through it.
+  final categoryNames = reader.categoryNames();
+  final refs = CategoryRefs()..fill(categoryNames);
+  final categories = reader.withoutLoops(
+    reader.read(Collection.category, (j) => categoryFromJson(j, refs)),
+  );
+  final anew = StampAnew(expiry);
+  final trash = _trashOf(shelves, reader, anew, refs, same);
+  final expired = ExpiredAt(expiry, trash, shelves[goneShelf]);
+  // Each entry's place in the order written, beside it: its row's.
+  final entryPlaces = <int>[];
+  final entries = reader.read(
+    Collection.entry,
+    (j) => entryFromJson(j, refs, same),
+    seqs: entryPlaces,
+  );
+  final (folded, holdings) = _marketAsOf(shelves, today, entries);
+  reader.dropFaulty(holdings, entries, entryPlaces);
+  final accountRows = reader.read(
+    Collection.account,
+    (json) => (accountFromJson(json), loanTermsFromJson(json)),
+  );
+  return DecodedBook._(
+    accounts: [for (final (a, _) in accountRows) a],
+    loans: {for (final (a, terms) in accountRows) a.id: ?terms},
+    categories: categories,
+    entries: entries,
+    entryPlaces: entryPlaces,
+    budgets: reader.read(Collection.budget, (j) => budgetFromJson(j, refs)),
+    recurring: reader.read(
+      Collection.recurring,
+      (j) => recurringFromJson(j, refs),
+    ),
+    trash: [
+      for (final t in trash.reversed)
+        if (!expired.ids.contains(t.entry.id)) t,
+    ],
+    market: folded.rows,
+    receipts: _bodiesOn(shelves, Collection.receipt.name),
+    drafts: _bodiesOn(shelves, draftShelf),
+    settings: _bodiesOn(shelves, settingShelf),
+    // Those that cannot be read at all first, shelf by shelf, then those
+    // read but refused, in the order they were met.
+    aside: [
+      for (final c in Collection.values) ...[
+        ...unreadable[c]!.rows,
+        // The tail's after the head's, as when all are decoded here.
+        if (c == Collection.entry) ...?entryTail?.aside,
+      ],
+      ...reader.aside.rows,
+    ],
+    namesOf: reader.namesOf,
+    categoryNames: categoryNames,
+    expired: [...expired.changes, ...anew.changes(trash), ...expired.noted],
+    // Only an entry gone for good is a change of the book.
+    expiredCounts: expired.ids.isNotEmpty,
+    holdings: holdings,
+    marketFolds: (changes: folded.changes, from: folded.from),
+  );
+}
+
+/// The market as kept, the months long gone folded into a row each as
+/// of [today], and the holdings of [entries] replayed as of it: neither
+/// folded nor replayed without a day. A row that cannot be read is told
+/// when the market is read (`readMarket`), on the screen's isolate.
+(
+  ({List<StoredRow> rows, List<RowChange> changes, Map<String, String> from}),
+  ReadHoldings?,
+)
+_marketAsOf(
+  Map<String, List<StoredRow>> shelves,
+  DateTime? today,
+  List<Entry> entries,
+) {
+  final kept = shelves[marketShelf] ?? const <StoredRow>[];
+  if (today == null) {
+    return ((rows: kept, changes: const [], from: const {}), null);
+  }
+  final folded = foldedMarket(kept, BusinessDate.of(today));
+  return (
+    folded,
+    readHoldings(
+      holdingsOf(readMarket(folded.rows, history: false)),
+      entries,
+      today,
+    ),
+  );
+}
+
+/// Each row's body on [shelf] of [shelves], by id.
+Map<String, String> _bodiesOn(
+  Map<String, List<StoredRow>> shelves,
+  String shelf,
+) => {
+  for (final row in shelves[shelf] ?? const <StoredRow>[]) row.id: row.body,
+};
+
+/// The entries of the trash as read ([StampAnew] stamping those with no
+/// stamp of the count), each with its row's place: an entry moved to the
+/// trash keeps it (D75).
+List<Trashed> _trashOf(
+  Map<String, List<StoredRow>> shelves,
+  _RecordReader reader,
+  StampAnew anew,
+  CategoryRefs refs,
+  SameValues same,
+) {
+  final places = {
+    for (final row in shelves[Collection.trash.name] ?? const <StoredRow>[])
+      row.id: row.seq,
+  };
+  return [
+    for (final t in reader.read(
+      Collection.trash,
+      (j) => anew.read(j, trashedFromJson(j, refs, same)),
+    ))
+      Trashed(
+        t.entry,
+        t.on,
+        order: places[t.entry.id],
+        letGo: t.letGo,
+        spentOn: t.spentOn,
+        since: t.since,
+      ),
+  ];
+}
+
+/// Reads the records of a shelf ([read]): each row's record decoded
+/// (as `_records` decodes them) and read, one that cannot be read or that breaks the shape
+/// rules set aside ([aside]), and what each record names by name noted
+/// ([namesOf]). The entries' rows are those given, when they are.
+final class _RecordReader {
+  _RecordReader(this._shelves, this._json, this._entryRows);
+
+  final Map<String, List<StoredRow>> _shelves;
+  final Map<Collection, _RecordAt> _json;
+  final Iterable<StoredRow>? _entryRows;
+  final aside = Quarantine();
   final namesOf = <String, Set<String>>{};
-  final collected = <String>{};
-  String? collect(String name) {
-    collected.add(name);
+  final _collected = <String>{};
+
+  /// Each category's id and name, as kept.
+  List<(String, String)> categoryNames() => [
+    for (final (i, row)
+        in (_shelves[Collection.category.name] ?? const []).indexed)
+      if (_json[Collection.category]!(i, row) case {
+        'id': final String id,
+        'name': final String name,
+      })
+        (id, name),
+  ];
+
+  String? _collect(String name) {
+    _collected.add(name);
     return null;
   }
 
+  /// The records of [collection] read [from] their JSON, in row order,
+  /// each row's place added to [seqs] beside it.
   List<T> read<T>(
     Collection collection,
     T Function(Map<String, Object?>) from, {
     List<int>? seqs,
   }) {
     final read = <T>[];
+    final entryRows = _entryRows;
     final rows = collection == Collection.entry && entryRows != null
         ? entryRows
-        : shelves[collection.name] ?? const <StoredRow>[];
-    final recordAt = json[collection]!;
+        : _shelves[collection.name] ?? const <StoredRow>[];
+    final recordAt = _json[collection]!;
     for (final (i, row) in rows.indexed) {
       final record = recordAt(i, row);
       if (record == null) continue;
@@ -235,33 +347,21 @@ DecodedBook decodeBook(
       }
       read.add(value);
       seqs?.add(row.seq);
-      namesToIds(row.shelf, record, collect);
-      if (collected.isNotEmpty) {
-        namesOf['${row.shelf}/${row.id}'] = {...collected};
-        collected.clear();
+      namesToIds(row.shelf, record, _collect);
+      if (_collected.isNotEmpty) {
+        namesOf['${row.shelf}/${row.id}'] = {..._collected};
+        _collected.clear();
       }
     }
     return read;
   }
 
-  // What each category id stands for first: a category's parent and every
-  // other record name theirs through it.
-  final categoryNames = [
-    for (final (i, row)
-        in (shelves[Collection.category.name] ?? const []).indexed)
-      if (json[Collection.category]!(i, row) case {
-        'id': final String id,
-        'name': final String name,
-      })
-        (id, name),
-  ];
-  final refs = CategoryRefs()..fill(categoryNames);
-  var categories = read(Collection.category, (j) => categoryFromJson(j, refs));
-  // Categories each other's parents (D103): no form writes them, and no
-  // total could say what they sit under; set aside like any record of a
-  // shape the app never writes.
-  final looped = categoriesOnLoops(categories);
-  if (looped.isNotEmpty) {
+  /// [categories] but those each other's parents (D103): no form writes
+  /// them, and no total could say what they sit under; set aside like any
+  /// record of a shape the app never writes.
+  List<Category> withoutLoops(List<Category> categories) {
+    final looped = categoriesOnLoops(categories);
+    if (looped.isEmpty) return categories;
     for (final c in looped) {
       aside.record(
         Collection.category.name,
@@ -271,78 +371,21 @@ DecodedBook decodeBook(
       );
       namesOf.remove('${Collection.category.name}/${c.id}');
     }
-    categories = [
+    return [
       for (final c in categories)
         if (!looped.contains(c)) c,
     ];
   }
-  // Each with its row's place: an entry moved to the trash keeps it (D75).
-  final trashPlaces = {
-    for (final row in shelves[Collection.trash.name] ?? const <StoredRow>[])
-      row.id: row.seq,
-  };
-  final anew = _StampAnew(expiry);
-  final trash = [
-    for (final t in read(
-      Collection.trash,
-      (j) => anew.read(j, trashedFromJson(j, refs, same)),
-    ))
-      Trashed(
-        t.entry,
-        t.on,
-        order: trashPlaces[t.entry.id],
-        letGo: t.letGo,
-        spentOn: t.spentOn,
-        since: t.since,
-      ),
-  ];
-  final expiredIds = expiry == null
-      ? const <String>{}
-      : dueOfTrash(trash, (t) => TrashClock.goneAt(expiry, t.since));
-  final gone = shelves[goneShelf] ?? const <StoredRow>[];
-  final notes = expiry == null
-      ? const <Object?>[]
-      : decodeBodies([for (final row in gone) row.body]).values;
-  final forgotten = [
-    if (expiry != null)
-      for (final (i, row) in gone.indexed)
-        if (noteGoneAt(expiry, notes[i])) row.id,
-  ];
-  final notedAnew = [
-    if (expiry != null)
-      for (final (i, row) in gone.indexed)
-        if (_noteStampedAnew(expiry, notes[i]) case final note?)
-          RowChange.put(goneShelf, row.id, jsonEncode(note)),
-  ];
-  // Each entry's place in the order written, beside it: its row's.
-  var entryPlaces = <int>[];
-  var entries = read(
-    Collection.entry,
-    (j) => entryFromJson(j, refs, same),
-    seqs: entryPlaces,
-  );
-  final kept = shelves[marketShelf] ?? const <StoredRow>[];
-  // A row that cannot be read is told when the market is read
-  // (`readMarket`), on the screen's isolate.
-  final folded = today == null
-      ? (
-          rows: kept,
-          changes: const <RowChange>[],
-          from: const <String, String>{},
-        )
-      : foldedMarket(kept, BusinessDate.of(today));
-  final market = folded.rows;
-  final holdings = today == null
-      ? null
-      : readHoldings(
-          holdingsOf(readMarket(market, history: false)),
-          entries,
-          today,
-        );
-  if (holdings != null && holdings.faulty.isNotEmpty) {
-    // A trade the holdings could not work in, whatever it threw, is set
-    // aside like any record that cannot be read; the holdings already
-    // leave it out.
+
+  /// A trade the [holdings] could not work in, whatever it threw, set
+  /// aside like any record that cannot be read, and taken out of
+  /// [entries] and its [places]; the holdings already leave it out.
+  void dropFaulty(
+    ReadHoldings? holdings,
+    List<Entry> entries,
+    List<int> places,
+  ) {
+    if (holdings == null || holdings.faulty.isEmpty) return;
     holdings.faulty.forEach((id, error) {
       aside.record(
         Collection.entry.name,
@@ -356,104 +399,15 @@ DecodedBook decodeBook(
       for (final (i, e) in entries.indexed)
         if (!holdings.faulty.containsKey(e.id)) i,
     ];
-    entries = [for (final i in kept) entries[i]];
-    entryPlaces = [for (final i in kept) entryPlaces[i]];
+    final keptEntries = [for (final i in kept) entries[i]];
+    final keptPlaces = [for (final i in kept) places[i]];
+    entries
+      ..clear()
+      ..addAll(keptEntries);
+    places
+      ..clear()
+      ..addAll(keptPlaces);
   }
-  final accountRows = read(
-    Collection.account,
-    (json) => (accountFromJson(json), loanTermsFromJson(json)),
-  );
-  return DecodedBook._(
-    accounts: [for (final (a, _) in accountRows) a],
-    loans: {for (final (a, terms) in accountRows) a.id: ?terms},
-    categories: categories,
-    entries: entries,
-    entryPlaces: entryPlaces,
-    budgets: read(Collection.budget, (j) => budgetFromJson(j, refs)),
-    recurring: read(Collection.recurring, (j) => recurringFromJson(j, refs)),
-    trash: [
-      for (final t in trash.reversed)
-        if (!expiredIds.contains(t.entry.id)) t,
-    ],
-    market: market,
-    receipts: {
-      for (final row in shelves[Collection.receipt.name] ?? const <StoredRow>[])
-        row.id: row.body,
-    },
-    drafts: {
-      for (final row in shelves[draftShelf] ?? const <StoredRow>[])
-        row.id: row.body,
-    },
-    settings: {
-      for (final row in shelves[settingShelf] ?? const <StoredRow>[])
-        row.id: row.body,
-    },
-    // Those that cannot be read at all first, shelf by shelf, then those
-    // read but refused, in the order they were met.
-    aside: [
-      for (final c in Collection.values) ...[
-        ...unreadable[c]!.rows,
-        // The tail's after the head's, as when all are decoded here.
-        if (c == Collection.entry) ...?entryTail?.aside,
-      ],
-      ...aside.rows,
-    ],
-    namesOf: namesOf,
-    categoryNames: categoryNames,
-    expired: [
-      for (final id in expiredIds) ...[
-        RowChange.drop(Collection.trash.name, id),
-        RowChange.drop(Collection.receipt.name, id),
-      ],
-      for (final id in forgotten) RowChange.drop(goneShelf, id),
-      ...anew.changes(trash),
-      ...notedAnew,
-    ],
-    // Only an entry gone for good is a change of the book.
-    expiredCounts: expiredIds.isNotEmpty,
-    holdings: holdings,
-    marketFolds: (changes: folded.changes, from: folded.from),
-  );
-}
-
-/// The entries of the trash with no stamp of the book's count of time
-/// ([TrashCut]), stamped anew as the book opens (review 139, LOW-4): one
-/// brought up from a version before the count, of a backup restored, or
-/// written by a version that stamps none. The count never lets such an
-/// entry go ([TrashClock.goneAt]); stamped with the count as it stands,
-/// it is kept its whole time from now, never let go at once by a count
-/// already long. Its row is written again as it was read, the stamp
-/// aside, and keeps its place. The count is kept on its own as it is
-/// read (`keptTrashClock`): a stamp ahead of the count kept, or of a count
-/// not kept, only keeps the entry longer.
-final class _StampAnew {
-  _StampAnew(this._cut);
-
-  final TrashCut? _cut;
-
-  /// The records stamped anew, by entry id.
-  final _records = <String, Map<String, Object?>>{};
-
-  /// [t], read from [record]: stamped by the count, as it stands, where
-  /// it is not.
-  Trashed read(Map<String, Object?> record, Trashed t) {
-    final cut = _cut;
-    if (cut == null || t.since?.clock == cut.clock) return t;
-    _records[t.entry.id] = {
-      ...record,
-      'clock': cut.clock,
-      'at': cut.elapsed.inMilliseconds,
-    };
-    return t.stamped((clock: cut.clock, at: cut.elapsed));
-  }
-
-  /// The rows to write again, of the entries read into [trash]: never
-  /// one set aside.
-  Iterable<RowChange> changes(List<Trashed> trash) => [
-    for (final t in trash)
-      if (_records[t.entry.id] case final record?)
-        RowChange.put(Collection.trash.name, t.entry.id, jsonEncode(record)),
-  ];
 }
 
 /// The record of each row of [shelves] but the receipts, by shelf, by

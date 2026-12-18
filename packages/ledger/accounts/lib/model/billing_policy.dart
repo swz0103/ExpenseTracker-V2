@@ -14,8 +14,8 @@ typedef BillingDays = ({int closing, int due});
 /// The statements, a card's page and 帳戶 each read the one policy
 /// the app gives them, so they cannot tell a card's days apart. How a
 /// purchase is split into instalments is not asked here: it is domain's
-/// `installmentShares` alone, which the balances, the journal and the
-/// composer all read (review 96 #4).
+/// `installmentShares` alone, which the balances and the composer both
+/// read (review 96 #4).
 abstract interface class BillingPolicy {
   /// The closing and due day of [card]'s statement scheduled to close on
   /// [close], a close on the card's schedule (not the day a moved close

@@ -19,7 +19,7 @@ List<int> installmentShares(int total, int count) {
 /// statements joined across a change of billing days and the days in
 /// effect after a change are all the schedule's own (review 104 #3: never
 /// a day of the month carried over from before a change). The one
-/// schedule the balances and the journal both bill instalments by.
+/// schedule the balances and the card's statements bill instalments by.
 ///
 /// A plan that would run past the last month a date may be in (an import
 /// near the year 9999) bills the rest on the last close there rather than
@@ -41,7 +41,7 @@ List<BusinessDate> installmentBillingDays(
 /// day and amount, in the order kept, worked through by day. The answer
 /// is, for each refund in the order given, the changes it makes to what
 /// is billed on each day (more billed positive), which come to nothing.
-/// The one rule the balances and the journal both follow.
+/// The one rule the balances and the card's statements follow.
 List<List<(BusinessDate, int)>> refundedInstalments(
   List<(BusinessDate, int)> schedule,
   List<(BusinessDate, int)> refunds,

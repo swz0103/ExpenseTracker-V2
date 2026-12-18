@@ -10,7 +10,7 @@ import 'held.dart';
 ///
 /// Only the measurement is taken again. The test is never run again (no
 /// `retry` in dart_test.yaml): what the gate checks is right, a book's
-/// size, the parity, the problems found, fails at once wherever it is
+/// size, the problems found, fails at once wherever it is
 /// written, a failed `expect` inside [measure] included, and an
 /// inconclusive verdict is not measured again ([expectShare] decides).
 /// [said] takes what is said of the first measurement (printed by

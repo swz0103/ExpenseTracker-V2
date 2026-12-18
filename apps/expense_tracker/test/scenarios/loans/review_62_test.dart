@@ -1,4 +1,3 @@
-import 'package:expense_tracker/src/core/ledger/journal/parity.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
@@ -6,8 +5,6 @@ import 'package:expense_tracker/src/features/entries/model/compose_form_transfer
     show feeCategoriesOf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/ledger_loans.dart';
-
-import '../../core/ledger/journal/posted_book.dart';
 
 final class _Nowhere implements LedgerDataSource {
   @override
@@ -153,21 +150,23 @@ void main() {
     expect(spendCats, contains('貸款利息'));
   });
 
-  test('R62 #3b parity and shapes with the income 利息', () async {
+  test('R62 #3b a repayment saved beside the income 利息 needs no review', () {
     final l = loanBook(
       cats: [
         ...starterCategories(),
         Category('利息', 'coins', 0xFF000000, income: true),
       ],
     );
-    l.entryCommands.add(
-      l.transferDrafts
-          .repay('house', principal: 2500, interest: 2500)
-          .withId('pay'),
+    saveForm(
+      l,
+      ComposeForm(
+        l,
+        type: EntryType.transfer,
+        draft: l.transferDrafts.repay('house', principal: 2500, interest: 2500),
+      ),
     );
-    final b = await post(l);
-    final parity = await checkParity(today: figuresOf(l), reader: b.reader);
-    expect(parity.shapes, isEmpty);
+    expect(l.entries.length, 1);
+    expect(l.recordsNeedingReview(), isEmpty);
   });
 
   // Review 62, #4 (LOW-MEDIUM): 利息 renamed; the next repayment brings a second

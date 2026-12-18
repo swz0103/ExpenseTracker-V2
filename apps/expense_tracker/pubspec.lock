@@ -245,13 +245,6 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
-  ledger_postings:
-    dependency: "direct main"
-    description:
-      path: "../../packages/ledger/postings"
-      relative: true
-    source: path
-    version: "0.1.0"
   ledger_recurring:
     dependency: "direct main"
     description:

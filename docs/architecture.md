@@ -20,13 +20,12 @@ flowchart TB
   cards["modules/cards<br/>信用卡模組"]
   investments["modules/investments<br/>投資模組"]
   importexport["modules/import_export<br/>匯入匯出模組"]
-  postings["packages/ledger/postings<br/>各種紀錄怎麼記成分錄"]
   accounts["packages/ledger/accounts<br/>帳戶與分類"]
   entries["packages/ledger/entries<br/>紀錄的資料型別：交易、預算、定期"]
   tradecosts["packages/ledger/trade_costs<br/>交易的費稅"]
-  kernel["packages/kernel<br/>分錄核心：寫入路徑、讀取加總"]
+  kernel["packages/kernel<br/>模組的擴充點與擁有者"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & storage & market & domain & postings & accounts & entries & tradecosts & kernel & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
+  app --> vault & storage & market & domain & accounts & entries & tradecosts & kernel & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
   design --> core
   loans --> kernel & shell & design & entries & accounts & core
   reports --> kernel & shell & design & entries & core
@@ -37,13 +36,10 @@ flowchart TB
   importexport --> kernel & shell & design & accounts & domain & entries & core
   shell --> kernel & design & entries
   vault --> storage
-  storage --> kernel
-  postings --> kernel & domain & entries & tradecosts & core
   accounts --> domain & entries & core
   entries --> tradecosts & core
   tradecosts --> core
   market --> core
-  kernel --> core
   domain --> core
 ```
 
@@ -60,7 +56,7 @@ flowchart TB
 | 頁 | 寫什麼 |
 | --- | --- |
 | [模組怎麼接上 App](architecture/modules.md) | 模組的資料夾與相依、怎麼讀帳本、安裝與擴充點、各模組搬了什麼、還留在 App 的 |
-| [帳本](architecture/ledger.md) | `core/ledger` 的分層、一筆寫入與一次讀取怎麼走、分錄、帳本在記憶體裡、最近刪除的計時 |
+| [帳本](architecture/ledger.md) | `core/ledger` 的分層、一筆寫入與一次讀取怎麼走、舊形狀紀錄的檢查、舊版分錄的清除、帳本在記憶體裡、最近刪除的計時 |
 | [匯入](architecture/import.md) | CSV 的每一行怎麼對應帳本、怎麼找帳戶、分隔字、沒有類型的檔案 |
 | [資料、金鑰與備份](architecture/storage.md) | 資料格式與升級、加密與備份、外部資料的來源 |
 | [Android](android.md) | 平台那一側：權限、背景工作、建置與發布 |

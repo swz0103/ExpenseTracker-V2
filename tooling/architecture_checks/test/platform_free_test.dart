@@ -26,7 +26,6 @@ const platformFree = [
   'modules/cards/lib/src/model',
   'modules/investments/lib/src/calc',
   'modules/investments/lib/src/model',
-  'packages/ledger/postings/lib',
   'packages/ledger/trade_costs/lib',
 ];
 
