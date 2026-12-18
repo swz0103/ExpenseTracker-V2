@@ -29,7 +29,10 @@ dart run tooling/rules/bin/check.dart --update
 ```
 
 `--update` 不會讓任何數字變大。真的要接受新增的違規（例如搬檔案造成的）才加
-`--allow-growth`，並在 PR 說明原因。
+`--allow-growth`，並在 commit 訊息加一行 `Baseline-Change: <原因>`。PR 的
+`baseline-protection` 檢查拿 PR 基底的 `baseline.json`、`tooling/coverage_floors.json`、
+`tooling/mutation/baseline.json`、`tooling/architecture_checks/uncovered.txt`
+比對：數字變大、門檻變低或清單多一行，沒有這一行就失敗。
 
 路徑設定全部在 `lib/src/config.dart`；搬動程式碼時只改那一個檔案。
 `owners.yaml` 是「單一來源」登記表（規則 B1）：每一項各自今天由誰負責、目標位置在哪、

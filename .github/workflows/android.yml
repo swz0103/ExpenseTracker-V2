@@ -112,16 +112,18 @@ jobs:
       - name: Dependency locks
         # Every Gradle run below checks the Android libraries' versions
         # against the lockfiles (CI-1, android/app/build.gradle.kts): a
-        # version or library they do not list fails the build. Gradle checks
-        # a lockfile only once it is committed, so until gradle-locks.yml
-        # has written the first ones this only says nothing is checked yet.
+        # version or library they do not list fails the build. The
+        # lockfiles are committed and gradle-locks.yml keeps them current
+        # (its drift check); Gradle checks a lockfile only while it exists,
+        # so one gone missing fails here rather than checking nothing.
         working-directory: apps/expense_tracker/android
         run: |
           if [ -f app/gradle.lockfile ]; then
             echo 'Checked against:'
             find . -name '*.lockfile' -not -path '*/build/*' | sort
           else
-            echo '::notice::No Gradle lockfiles are committed yet: the Android dependencies are not checked. Run the Gradle locks workflow (gradle-locks.yml) and commit its artifact.'
+            echo '::error::app/gradle.lockfile is missing: the Android dependencies would not be checked. Run the Gradle locks workflow (gradle-locks.yml) and commit its artifact.'
+            exit 1
           fi
       - name: The build number is above the latest release's
         # A build number not above the published one would be refused by

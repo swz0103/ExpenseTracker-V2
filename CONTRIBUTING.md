@@ -12,7 +12,7 @@
 
 ## 規則檢查器與基線
 
-- `tooling/rules` 檢查架構規則，現有的違規記在 `baseline.json`，只准變少：新增違規會失敗，改善了也要用 `--update` 更新基線。不要用 `--allow-growth`。
+- `tooling/rules` 檢查架構規則，現有的違規記在 `baseline.json`，只准變少：新增違規會失敗，改善了也要用 `--update` 更新基線。不要用 `--allow-growth`；真的要用時，commit 訊息要有 `Baseline-Change: <原因>`，否則 PR 的 `baseline-protection` 檢查會失敗（覆蓋率門檻、變異分數與未覆蓋清單也一樣，只准收緊）。
 - 每件事只能有一個來源（登記在 `tooling/rules/owners.yaml`）：新增一個來源就登記進去，不要留下重複的實作或轉接的殼。
 - 純計算放 `packages/`（不碰 Flutter、不讀時鐘、不做 I/O）；一個功能的頁面與計算放 `modules/` 的模組（模組之間不互相依賴）；App 只負責組合。各套件做什麼見 [docs/README.md](docs/README.md#每個套件的-readme)。
 - 決定為什麼這樣做：大的在 ADR，逐條的在 [docs/decisions.md](docs/decisions.md)；程式註解提到「D 編號」時指的是那裡。

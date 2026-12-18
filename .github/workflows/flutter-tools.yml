@@ -5,6 +5,9 @@ name: Flutter tools
 # pubspec.lock of every pubspec changed since main (a dependency added, a
 # package moved), then pushes the result to tools/<name>-done to be taken
 # in. Pushes made with the workflow's own token start no further workflows.
+# The job that runs `flutter pub get` (and so the packages' hooks) has a
+# read-only token; a second job, which runs nothing from the branch, takes
+# its changes as a patch and pushes them.
 on:
   push:
     branches:
@@ -12,7 +15,7 @@ on:
       - '!tools/**-done'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: flutter-tools-${{ github.ref }}
@@ -26,6 +29,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          # This job runs the branch's code: no token in .git/config.
+          persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           flutter-version: '3.47.5'
@@ -52,16 +57,42 @@ jobs:
               if [ -d "$dir/$part" ]; then dart format "$dir/$part"; fi
             done
           done
+      - name: Keep the changes as a patch
+        run: |
+          set -euo pipefail
+          # Tools may touch analysis options; they stay as written.
+          git checkout -- $(git ls-files '*analysis_options.yaml')
+          git add -A
+          git status --short
+          git diff --cached --binary > "$RUNNER_TEMP/tools.patch"
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tools-patch
+          path: ${{ runner.temp }}/tools.patch
+          if-no-files-found: error
+          retention-days: 1
+
+  push:
+    needs: tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # v8.0.2.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: tools-patch
+          path: ${{ runner.temp }}/tools
       - name: Push the result
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # Tools may touch analysis options; they stay as written.
-          git checkout -- $(git ls-files '*analysis_options.yaml')
-          git add -A
-          git status --short
-          if ! git diff --cached --quiet; then
+          if [ -s "$RUNNER_TEMP/tools/tools.patch" ]; then
+            git apply --index "$RUNNER_TEMP/tools/tools.patch"
             git commit -q -m 'Format and refresh lockfiles'
           fi
           git push --force origin "HEAD:refs/heads/${GITHUB_REF_NAME}-done"

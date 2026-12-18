@@ -174,9 +174,11 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 4. **Rules** 勾選：
    - Restrict deletions、Block force pushes（預設已勾）。
    - Require a pull request before merging：Required approvals 設 0（只有一個人時，作者不能核准自己的 PR），其餘子選項不勾。
-   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`（名字要 CI 跑過才搜得到；`build` 有 App 與網頁預覽兩個，都要過；`flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過，所以這兩個不必另加）。
+   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`、`baseline-protection`（名字要 CI 跑過才搜得到；`baseline-protection` 只在 PR 跑，擋住沒寫 `Baseline-Change:` 就改基準測試或放寬棘輪的 PR；`build` 有 App 與網頁預覽兩個，都要過；`flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過，所以這兩個不必另加）。
 5. 不要勾 Restrict creations／updates（會擋到 CI 與工作分支）、Require linear history（合併 commit 會被擋）、Require signed commits、Require deployments、code scanning 與 Copilot 審查。
 6. 按 Create。之後 PR 頁會列出這幾項必過的檢查，沒全綠前合併按鈕不能按。
+7. 不列為必要的檢查：`osv`（`supply-chain.yml`）與 `locks`（`gradle-locks.yml`）只在改到鎖檔時才跑，列為必要會讓沒改鎖檔的 PR 永遠等不到它們；它們失敗時 PR 頁照樣是紅的，不要在紅燈時合併。`emulator` 與夜間的變異測試不在 PR 上跑。
+8. 這份設定存在 GitHub，不在版本庫裡；改了上面的清單，就照這裡在 Settings › Rules › Rulesets 改那條 ruleset 的 Required status checks。
 
 ## 本機建置
 

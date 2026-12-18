@@ -20,7 +20,7 @@
 
 | 做什麼 | 指令 |
 | --- | --- |
-| 全部測試 | `flutter test`（計時關卡也一起跑；電腦忙時它們會標成略過並印出「INCONCLUSIVE」，不會算通過） |
+| 全部測試 | `flutter test`（計時關卡也一起跑；電腦忙時它們印出「INCONCLUSIVE」：在 CI（有 `CI` 環境變數）上算失敗，本機標成略過；`tooling/run-host-checks.ps1` 最後一行列出每個套件略過幾個，不會算通過） |
 | 計時以外的測試（CI 的跑法） | `flutter test --exclude-tags timing` |
 | 只跑計時關卡（CI 的跑法：一次一個檔案、不收集覆蓋率；超過門檻只重新量測一次（不重跑整個測試，正確性檢查失敗就直接失敗），連續兩次超標才失敗，量測輸出存在 `build/timing.txt`，CI 留成 `timing` artifact） | `flutter test --tags timing --concurrency=1` |
 | 只看規則 | `flutter test test/rules`；`tooling/architecture_checks` 與 `tooling/rules` 裡的 `dart test`；根目錄的 `dart run tooling/rules/bin/check.dart`（架構規則與基線） |
@@ -75,10 +75,10 @@
 | --- | --- | --- |
 | `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試（含 `tooling/rules` 的 `repo_test.dart`：規則檢查器對整個 repo）、覆蓋率下限、變異測試錨點；`flutter-modules`：`shell`、`design`、每個模組的檢查與覆蓋率下限；`flutter-app`（與 `flutter-modules` 同時跑）：已知缺陷（有略過的才開旗標重跑）、其他時區、App 的檢查與計時關卡、記憶體關卡、狀態摘要與宣告覆蓋率與 App 的覆蓋率下限（`after_app_tests.dart`，一個行程）、截圖；`flutter-host`：兩者都通過才通過（分支規則要的必過檢查）；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
 | `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
-| `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | 建網頁預覽 |
+| `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | `build` 以唯讀權限建網頁預覽並存成 artifact；main 的由不建置、只有寫入權的 `store` 推到 `refs/previews/web` |
 | `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
 | `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |
-| `Supply chain`（`supply-chain.yml`） | PR 改到任一 `pubspec.lock`、Gradle lockfile 或本檔時；每週一 03:17 UTC；可手動 | `osv`：OSV 掃描所有鎖住的相依的已知弱點與授權 |
+| `Supply chain`（`supply-chain.yml`） | PR 改到任一 `pubspec.lock`、Gradle lockfile、`.github/` 的工作流程或 action、`tooling/licenses/`、`tooling/ci/` 時；每週一 03:17 UTC；可手動 | `osv`：OSV 掃描所有鎖住的相依的已知弱點（它的授權欄對 pub 套件多是 UNKNOWN，只供參考）；`licenses`：讀每個 Dart 套件自己的授權檔，不在 [允許清單](../tooling/licenses/README.md) 上就失敗；`pins`：每個以 SHA 釘住的 action 都要是它自己版本庫某個 release tag 的 commit，而且是旁邊註明的那一版（`tooling/ci/verify_action_pins.py`，要連網，所以不在一般 PR 檢查裡） |
 | `Mutation score (nightly)`（`mutation.yml`） | 每天 02:43 UTC；可手動 | `runner`：變異測試工具與錨點的自我測試；`area`：每一區把計算改壞一處，看測試抓不抓得到，分數不得低於 `tooling/mutation/baseline.json`；`alarm`（只在排程執行）：失敗時開或更新 issue「Nightly mutation score failed」，之後第一個通過的晚上留言並關閉 |
 | `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、ADR 都在 `docs/README.md` 的表上 |
 | `Flutter tools`（`flutter-tools.yml`） | push 到 `tools/*` 分支（`-done` 除外） | 代為更新 lockfile 與排版，推到 `tools/<名稱>-done` |
