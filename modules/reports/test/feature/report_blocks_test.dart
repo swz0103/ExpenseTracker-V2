@@ -2,9 +2,9 @@ import 'package:design/type.dart' show wordsLaidOut;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/feature/report_blocks.dart'
+import 'package:ledger_reports/src/feature/report_blocks.dart'
     show CategoryBlock, ReportHero;
-import 'package:ledger_reports/model/report_reads.dart';
+import 'package:ledger_reports/src/model/report_reads.dart';
 
 import '../support/fake_reads.dart';
 

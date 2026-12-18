@@ -18,11 +18,13 @@ import 'package:design/display/date.dart';
 /// When the backup at [path] was taken, how many records it holds and
 /// what opens it (`about`), and its header (`facts`), before any key. A
 /// file that is not a backup is said so, with no facts, and kept for the
-/// log.
-Future<({String about, BackupFacts? facts})> readBackupAbout(
+/// log; a path typed where no file is says nothing here, the restore
+/// saying it is not found.
+Future<({String? about, BackupFacts? facts})> readBackupAbout(
   LedgerFolder folder,
   String path,
 ) async {
+  if (!await File(path).exists()) return (about: null, facts: null);
   try {
     final header = await folder.peek(path);
     return (about: describeBackup(header), facts: header);

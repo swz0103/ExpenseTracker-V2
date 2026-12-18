@@ -138,6 +138,34 @@ void main() {
     store.close();
   });
 
+  test('a work apart started just after a paged read is asked for, the '
+      'store free: the read starts before it, never inside its '
+      'transaction (half of it read new, half as it was)', () async {
+    final store = withRows(10);
+    final signs = Directory('${dir.path}/signs')..createSync();
+    final revision = store.revision;
+    final read = store.readPaged(_revisionAndBodies, page: 5, tries: 1);
+    // In the same turn, as a save asked for at once does
+    // (SqlLedgerDataSource._whenQuiet finds the store free).
+    final work = store.workApart(_rewritesInHalves(signs.path));
+    // Held here until the work's first half is written, its transaction
+    // open: whatever the read does next, it does inside it.
+    final begun = File('${signs.path}/begun');
+    while (!begun.existsSync()) {
+      sleep(const Duration(milliseconds: 1));
+    }
+    // The second half once what is queued on this isolate (the read's
+    // start) is done.
+    Timer.run(() => File('${signs.path}/go').createSync());
+    await work;
+    final old = [for (var i = 0; i < 10; i++) 'e$i=v0'].join(',');
+    expect(await read, '$revision: $old');
+    expect(store.revision, revision + 1);
+    expect(triggersOf(store), isEmpty);
+    expect(registered(store), 0);
+    store.close();
+  });
+
   test(
     'a store closed inside a write that rolls back still stops the '
     'paged read under way, once the write is done (review 157 R157-1)',
@@ -191,3 +219,21 @@ void Function(PagedStep) _waitsAtSecondPage(String signs, SendPort at) {
     }
   };
 }
+
+/// Rewrites e0 to e9 in one transaction: the first half, then says so
+/// (`begun` in [signs]) and waits for `go` there, then the second half.
+Future<void> Function(ApartStore) _rewritesInHalves(String signs) =>
+    (store) async => store.writeWith((w) {
+      for (var i = 0; i < 5; i++) {
+        w.put('entry', 'e$i', 'NEW');
+      }
+      File('$signs/begun').createSync();
+      final go = File('$signs/go');
+      final waited = Stopwatch()..start();
+      while (!go.existsSync() && waited.elapsed.inSeconds < 10) {
+        sleep(const Duration(milliseconds: 1));
+      }
+      for (var i = 5; i < 10; i++) {
+        w.put('entry', 'e$i', 'NEW');
+      }
+    });

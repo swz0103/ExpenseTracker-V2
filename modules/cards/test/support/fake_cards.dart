@@ -6,8 +6,8 @@ import 'package:domain/credit_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_accounts/billing.dart';
 import 'package:ledger_accounts/model.dart' show Account, Category;
-import 'package:ledger_cards/feature/cards_looks.dart';
-import 'package:ledger_cards/model/card_book.dart';
+import 'package:ledger_cards/src/feature/cards_looks.dart';
+import 'package:ledger_cards/src/model/card_book.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue;
 import 'package:shell/book.dart';
@@ -47,6 +47,45 @@ final class FixedBilling implements BillingPolicy {
   int billedPeriods(Account card, Entry e, DateTime at) => 1;
 }
 
+/// A policy by the card's own days on the real schedule
+/// ([CardSchedule]): month ends, short months and leap years as the app
+/// bills them, where [FixedBilling] answers 2026's dates only.
+final class ScheduleOfDays implements BillingPolicy {
+  const ScheduleOfDays();
+
+  static CardSchedule _of(Account card) => CardSchedule(
+    closingDay: card.closingDay ?? CardSchedule.defaultClosingDay,
+    dueDay: card.dueDay ?? CardSchedule.defaultDueDay,
+  );
+
+  static (DateTime, DateTime, DateTime) _dates(CardCycle cycle) => (
+    cycle.startsAfter.addDays(1).asUtcMidnight,
+    cycle.closesOn.asUtcMidnight,
+    cycle.dueOn.asUtcMidnight,
+  );
+
+  @override
+  BillingDays billingDays(Account card, {DateTime? close}) {
+    final schedule = _of(card);
+    return (closing: schedule.closingDay, due: schedule.dueDay);
+  }
+
+  @override
+  (DateTime, DateTime, DateTime) statementOf(Account card, DateTime day) =>
+      _dates(_of(card).cycleFor(BusinessDate.of(day)));
+
+  @override
+  (DateTime, DateTime, DateTime) closedBy(Account card, DateTime day) {
+    final schedule = _of(card);
+    return _dates(
+      schedule.cycleFor(schedule.lastCloseOn(BusinessDate.of(day))),
+    );
+  }
+
+  @override
+  int billedPeriods(Account card, Entry e, DateTime at) => 1;
+}
+
 /// A spending on the card.
 Entry spend(
   String id,
@@ -80,7 +119,10 @@ final class FakeCards implements CardBook {
     this.plans = const [],
     this.hidden = false,
     this.refuse = false,
-  }) : card =
+    this.billing = const FixedBilling(),
+    DateTime? today,
+  }) : today = today ?? DateTime.utc(2026, 10, 25),
+       card =
            card ??
            const Account(
              'card',
@@ -111,10 +153,10 @@ final class FakeCards implements CardBook {
   final asked = <String>[];
 
   @override
-  BillingPolicy get billing => const FixedBilling();
+  final BillingPolicy billing;
 
   /// The book's day, as the page's view ([FakeFrame]) gives it.
-  DateTime get today => DateTime.utc(2026, 10, 25);
+  final DateTime today;
 
   @override
   bool contains(String id) => !gone && id == card.id;

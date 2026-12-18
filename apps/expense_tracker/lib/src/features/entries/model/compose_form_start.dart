@@ -1,6 +1,5 @@
 import 'package:design/words/words.dart';
-import 'package:ledger_import_export/calc/invoice_qr.dart';
-import 'package:ledger_import_export/calc/invoices.dart';
+import 'package:ledger_import_export/ledger_import_export.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart'

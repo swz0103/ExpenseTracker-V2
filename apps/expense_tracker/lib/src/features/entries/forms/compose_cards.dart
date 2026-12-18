@@ -181,7 +181,8 @@ class AllocationBar extends StatelessWidget {
 }
 
 /// A white card with a mark and what was chosen, such as the account or
-/// the day; [label] names it for a screen reader.
+/// the day; [label] names it for a screen reader, unless [value] starts
+/// with it already.
 class PickCard extends StatelessWidget {
   const PickCard({
     super.key,
@@ -237,7 +238,8 @@ class PickCard extends StatelessWidget {
         ),
       ),
     );
-    final said = '$label：$value';
+    // Words that already name the card (手續費 30) are read as they are.
+    final said = value.startsWith(label) ? value : '$label：$value';
     return onTap == null
         ? Semantics(label: said, excludeSemantics: true, child: card)
         : ReadAsButton(label: said, onTap: onTap, child: card);

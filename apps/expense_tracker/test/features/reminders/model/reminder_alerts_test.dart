@@ -8,6 +8,7 @@ import 'package:expense_tracker/src/features/reminders/model/reminder_rules.dart
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
     show reminderBookOf;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 /// The plan the phone is handed: what is due, from as far back as a due
 /// date is still told to the horizon, and when it is handed again.
@@ -303,6 +304,50 @@ void main() {
     final over = budgetCrossings(reminders, prefs).single;
     expect(over.title, contains('本月總預算'));
     expect(over.text, isEmpty);
+  });
+
+  test('review 159 R159-8: a budget notification says over or near exactly '
+      'when budgetStatus does, on either side of each line', () {
+    // 1,000 allowed, warning at 70, 80 and 100%: spent on each line and
+    // one either side of it.
+    for (final warning in [70, 80, 100]) {
+      for (final spent in [0, 699, 700, 701, 799, 800, 801, 999, 1000, 1001]) {
+        final ledger = Ledger(
+          today: today,
+          accounts: const [bank, card],
+          categories: [],
+          entries: [
+            if (spent > 0)
+              Entry(
+                id: 'spent',
+                date: today,
+                type: EntryType.expense,
+                amount: spent,
+                account: 'bank',
+                category: '其他',
+              ),
+          ],
+          holdings: const [],
+          budgets: [Budget(allSpending, 1000, warning: warning)],
+          recurring: const [],
+        );
+        final prefs = ReminderSettings()..update(budgetAlerts: true);
+        final told = budgetCrossings(reminderBookOf(ledger), prefs);
+        final reason = '$spent of 1,000, warning at $warning%';
+        switch (budgetStatus(
+          spent: spent,
+          limit: 1000,
+          warningPercent: warning,
+        )) {
+          case BudgetOver():
+            expect(told.single.key, endsWith('|over'), reason: reason);
+          case BudgetNear():
+            expect(told.single.key, endsWith('|$warning'), reason: reason);
+          case BudgetWithin():
+            expect(told, isEmpty, reason: reason);
+        }
+      }
+    }
   });
 }
 

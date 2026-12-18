@@ -6,7 +6,7 @@ void main() {
   test('amounts are written in their own currency', () {
     expect(amountIn(1234567, 'TWD'), '1,234,567');
     expect(amountIn(123450, 'USD'), 'USD 1,234.50');
-    expect(amountIn(-5, 'USD'), 'USD -0.05');
+    expect(amountIn(-5, 'USD'), 'USD −0.05');
     expect(amountIn(5000, 'JPY'), 'JPY 5,000');
     expect(plainIn(123450, 'USD'), '1234.50');
     expect(plainIn(-123450, 'USD'), '-1234.50');
@@ -26,9 +26,44 @@ void main() {
     expect(currencyLabel('TWD'), r'NT$');
     expect(currencyLabel('USD'), 'USD');
     expect(figuresIn(123450, 'USD'), '1,234.50');
-    expect(figuresIn(-5, 'USD'), '-0.05');
+    expect(figuresIn(-5, 'USD'), '−0.05');
     expect(figuresIn(5000, 'JPY'), '5,000');
     expect(figuresIn(1234567, 'TWD'), '1,234,567');
+  });
+
+  test('every amount shown below zero carries the one true minus sign', () {
+    // One minus for every screen: a balance (plain), a change (signed)
+    // and spending side by side read alike.
+    expect(minusSign, '\u2212');
+    final shown = [
+      groupDigits(-300),
+      amountIn(-300, 'TWD'),
+      figuresIn(-300, 'TWD'),
+      shownAmount(-300),
+      shownAmount(-300, sense: AmountSense.signed),
+      shownAmount(300, sense: AmountSense.spending),
+      signed(-300),
+      spent(300),
+    ];
+    for (final text in shown) {
+      expect(text, '−300', reason: text.codeUnits.toString());
+    }
+    expect(shortAmount(-125000), startsWith(minusSign));
+    expect(tenThousands(-52000), '−5.2');
+    expect(keyedResult(-1200, 0), '−1,200');
+    expect(keyedResult(-1250, 2), '−12.50');
+    expect(wholePercent(-1, 8), '−13%');
+    expect(ratioWholePercent(-0.125), '−13%');
+    expect(tenthsPercent(-9), '−0.9%');
+    // A field still takes the hyphen it can parse.
+    expect(plainIn(-300, 'TWD'), '-300');
+    expect(keyedAmount(-1200, 0), '-1200');
+    // A screen reader reads the sign in words, never the character.
+    expect(spokenAmount(-300), '負 300 元');
+    expect(
+      readOut('餘額 ${shownAmount(-300)}', -300, sense: AmountSense.plain),
+      '餘額 負 300 元',
+    );
   });
 
   test('signed and spent amounts carry a true minus sign', () {
@@ -47,7 +82,7 @@ void main() {
     expect(shortAmount(125000), '12.5萬');
     expect(shortAmount(1250000), '125萬');
     expect(shortAmount(8500), '8,500');
-    expect(shortAmount(-125000), '-12.5萬');
+    expect(shortAmount(-125000), '−12.5萬');
   });
 
   test('F06: counts are grouped like amounts', () {
@@ -84,7 +119,7 @@ void main() {
       expect(percentOf(9, 1000), '+0.9%');
       // 1 / 16 = 6.25% -> 6.3%; -1 / 8 = -12.5%.
       expect(percentOf(1, 16), '+6.3%');
-      expect(percentOf(-1, 8), '-12.5%');
+      expect(percentOf(-1, 8), '−12.5%');
       expect(percentOf(0, 8), '0.0%');
       expect(percentOf(5, 0), '0%');
     });
@@ -100,7 +135,7 @@ void main() {
       expect(ratioPercent(0.125), '+12.5%');
       // A holding's yearly rate (投資與股息).
       expect(ratioPercent(0.084), '+8.4%');
-      expect(ratioPercent(-0.04), '-4.0%');
+      expect(ratioPercent(-0.04), '−4.0%');
     });
     test('whole percent rounds half away from zero', () {
       // 1 / 8 = 12.5% -> 13%; truncated it was 12%.
@@ -181,7 +216,7 @@ void main() {
       expect(shownAmount(25000, sense: AmountSense.income), '+25,000');
       expect(shownAmount(300, currency: 'USD'), 'USD 3.00');
       expect(shownAmount(-300, sense: AmountSense.signed), '−300');
-      expect(shownAmount(-300), '-300');
+      expect(shownAmount(-300), '−300');
       expect(shownAmount(1, hidden: true), '••••');
     });
   });

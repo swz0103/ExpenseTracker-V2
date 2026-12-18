@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:core/constants/category_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -219,25 +218,7 @@ class ComposerState extends State<Composer>
   }
 
   @override
-  Future<String?> newCategory() async {
-    final income = form.tab == ComposeMode.income;
-    final count = composerLedger.categories.all.length;
-    final made = await widget.categoryEditor(
-      context,
-      title: income ? '新增收入分類' : '新增支出分類',
-      initial: Category(
-        '',
-        income ? 'income' : 'other',
-        nextCategoryColor(count),
-        income: income,
-      ),
-      colors: AppColors.categoryColors,
-      ledger: composerLedger,
-    );
-    if (made == null) return null;
-    if (!composerLedger.categoryCommands.addCategory(made)) return null;
-    return made.name.trim();
-  }
+  Future<String?> newCategory() => makeCategory();
 
   @override
   void split() => setState(form.toggleSplit);

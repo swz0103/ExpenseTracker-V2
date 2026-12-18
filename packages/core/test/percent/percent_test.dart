@@ -1,3 +1,4 @@
+import 'package:core/money/rounded_divide.dart';
 import 'package:core/percent/percent.dart';
 import 'package:test/test.dart';
 
@@ -54,5 +55,26 @@ void main() {
     expect(rateText(210), '2.1');
     expect(rateText(300), '3');
     expect(rateText(null), '');
+  });
+
+  test('rateText: a rate below zero keeps its figures and takes a sign', () {
+    // -0.05% and -2.15%, not 0.95 and -2.85 (floor division and modulo
+    // of a negative).
+    expect(rateText(-5), '-0.05');
+    expect(rateText(-215), '-2.15');
+    expect(rateText(-210), '-2.1');
+    expect(rateText(-300), '-3');
+  });
+
+  test('divideRounded rounds as roundedDivide does, the one rule', () {
+    for (var n = -41; n <= 41; n++) {
+      for (final d in [-7, -4, -2, -1, 1, 2, 3, 4, 7, 10]) {
+        expect(
+          divideRounded(n, d),
+          roundedDivide(BigInt.from(n), BigInt.from(d)).toInt(),
+          reason: '$n / $d',
+        );
+      }
+    }
   });
 }

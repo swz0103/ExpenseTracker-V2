@@ -1,7 +1,9 @@
 """Subsets Noto Sans TC to what the app draws (PRF-09, SEC-10).
 
-The full Noto Sans TC (Google Fonts' static Regular and Bold, about 6 MB
-each) holds about 16,000 ideographs; the app keeps:
+The full Noto Sans TC (Google Fonts' static Medium and ExtraBold, about
+6 MB each: the app's body text is a step heavier than Regular, and its
+bold a step heavier than Bold, so small text stays firm on a phone)
+holds about 16,000 ideographs; the app keeps:
 
 - every ideograph of Big5's first level (5,401 常用字, the characters of
   most text written in Taiwan) and Big5's symbols;
@@ -26,9 +28,11 @@ Traditional glyphs, never Simplified or Japanese ones. Run from
 apps/expense_tracker with fontTools installed, on the full fonts (not on
 the subsets this writes):
 
-    python3 tool/subset_fonts.py FULL_REGULAR.ttf FULL_BOLD.ttf
+    python3 tool/subset_fonts.py FULL_MEDIUM.ttf FULL_EXTRABOLD.ttf
 
-Writes fonts/NotoSansTC-Regular.ttf and fonts/NotoSansTC-Bold.ttf.
+Writes fonts/NotoSansTC-Medium.ttf and fonts/NotoSansTC-ExtraBold.ttf,
+each declared at its own weight in pubspec.yaml (500 and 800;
+test/rules/font_weights_test.dart checks it).
 """
 
 import pathlib
@@ -91,9 +95,9 @@ def kept(font_path):
     return sorted(c for c in cmap if not is_ideograph(c) or c in wanted)
 
 
-def main(regular, bold):
+def main(medium, extra_bold):
     # One set for both weights, so a character has both or neither.
-    codes = sorted(set(kept(regular)) & set(kept(bold)))
+    codes = sorted(set(kept(medium)) & set(kept(extra_bold)))
     options = subset.Options()
     options.layout_features = ["*"]
     options.name_IDs = ["*"]
@@ -101,8 +105,8 @@ def main(regular, bold):
     options.notdef_outline = True
     options.recalc_bounds = True
     for source, out in [
-        (regular, "fonts/NotoSansTC-Regular.ttf"),
-        (bold, "fonts/NotoSansTC-Bold.ttf"),
+        (medium, "fonts/NotoSansTC-Medium.ttf"),
+        (extra_bold, "fonts/NotoSansTC-ExtraBold.ttf"),
     ]:
         font = subset.load_font(source, options)
         subsetter = subset.Subsetter(options)

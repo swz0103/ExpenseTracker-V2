@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show AccountKind, TransferDrafts;
-import 'package:ledger_loans/feature/debts_page.dart';
-import 'package:ledger_loans/feature/person_page.dart';
+import 'package:ledger_loans/src/feature/debts_page.dart';
+import 'package:ledger_loans/src/feature/person_page.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_book.dart';
@@ -33,7 +33,10 @@ void main() {
     expect(find.text('別人欠你'), findsOneWidget);
     expect(find.text('1,200'), findsWidgets);
     expect(find.text('300,000'), findsWidgets);
-    expect(find.bySemanticsLabel(RegExp('^Amy，欠你 1,200，沒有欠款')), findsOneWidget);
+    // Owed from the start, with no sum of its own: still owed, never
+    // 沒有欠款 beside 欠你 1,200.
+    expect(find.bySemanticsLabel(RegExp('^Amy，欠你 1,200，還沒收回')), findsOneWidget);
+    expect(find.textContaining('沒有欠款'), findsNothing);
     await tester.tap(find.text('Amy'));
     await tester.tap(find.text('車貸'));
     expect(b.asked, ['open loans.account amy', 'open loans.account car']);

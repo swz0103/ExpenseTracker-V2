@@ -140,4 +140,60 @@ void main() {
       expect(check().exitCode, 1);
     });
   });
+
+  group('loosened', () {
+    test('a count of findings may only fall, a new one is a rise', () {
+      const before = '{"B3-clock": {"a.dart": 2}, "A4": {}}';
+      expect(
+        loosened(RatchetKind.counts, before, '{"B3-clock": {"a.dart": 1}}'),
+        isEmpty,
+      );
+      expect(
+        loosened(
+          RatchetKind.counts,
+          before,
+          '{"B3-clock": {"a.dart": 3}, "A4": {"b.dart": 1}}',
+        ),
+        ['B3-clock a.dart: 2 -> 3', 'A4 b.dart: 0 -> 1'],
+      );
+    });
+
+    test('a floor may only rise, and none may go', () {
+      const before = '{"core": 90, "domain": 80}';
+      expect(
+        loosened(RatchetKind.floors, before, '{"core": 91, "domain": 80}'),
+        isEmpty,
+      );
+      expect(loosened(RatchetKind.floors, before, '{"core": 89}'), [
+        'core: 90 -> 89',
+        'domain: 80 -> gone',
+      ]);
+      expect(loosened(RatchetKind.floors, before, ''), [
+        'core: 90 -> gone',
+        'domain: 80 -> gone',
+      ]);
+    });
+
+    test('a list may only lose lines; comments are not counted', () {
+      const before = '# a note\nmain.dart::main\nx.dart::y\n';
+      expect(
+        loosened(RatchetKind.lines, before, '# changed note\nx.dart::y\n'),
+        isEmpty,
+      );
+      expect(loosened(RatchetKind.lines, before, 'x.dart::y\nz.dart::w\n'), [
+        '+ z.dart::w',
+      ]);
+    });
+
+    test('a file the base does not have loosens nothing', () {
+      expect(loosened(RatchetKind.floors, null, '{}'), isEmpty);
+    });
+
+    test('every ratchet file is in the repository', () {
+      final root = p.normalize(p.join(Directory.current.path, '..', '..'));
+      for (final path in ratchetFiles.keys) {
+        expect(File(p.join(root, path)).existsSync(), isTrue, reason: path);
+      }
+    });
+  });
 }

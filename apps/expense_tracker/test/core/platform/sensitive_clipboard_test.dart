@@ -58,4 +58,18 @@ void main() {
     await tester.pump();
     expect(clip, '');
   });
+
+  testWidgets('the diagnostics are flagged sensitive but left to be pasted', (
+    tester,
+  ) async {
+    SensitiveClipboard.platformCopy = (text) async {
+      flagged.add(text);
+      clip = text;
+    };
+    await SensitiveClipboard.copyFlagged('log');
+    expect(flagged, ['log']);
+    await tester.pump(SensitiveClipboard.keepFor);
+    await tester.pump();
+    expect(clip, 'log');
+  });
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
+import 'package:storage/old_journal.dart';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 import 'package:vault/backup_security.dart';
@@ -224,19 +225,13 @@ void main() {
       vault.databaseFile.writeAsBytesSync(bytes);
     }
 
-    /// A ledger with records and a posting of its journal beside them.
+    /// A ledger with records and, beside them, the journal of postings
+    /// a version before D174 kept.
     Future<void> withJournal() async {
       final (open, _) = await vault.create(password);
       keepOne(open);
+      keepOldJournal(open.store, intents: 1);
       open.close();
-      final keys = await keysNow();
-      sqlite3.open(vault.databaseFile.path)
-        ..execute('PRAGMA key = "x\'${StorageKey(keys.databaseKey).hex}\'"')
-        ..execute(
-          "INSERT INTO posting VALUES (1, 0, 1, 'TWD', 5, 0, 0, '', "
-          '20260101, 1)',
-        )
-        ..close();
     }
 
     test('two set aside at the same moment are both kept, in order', () async {
@@ -440,6 +435,44 @@ void main() {
       expect(opened.store.count, 200);
     });
 
+    test(
+      'making the book again as it opens, failed for want of room, is '
+      'told to salvageFailed each time, the opening failing (WP11-E)',
+      () async {
+        // The staging database may hold 16 pages of 4096 bytes; the book
+        // holds 200 records of 1000 characters, about 50 pages.
+        final told = <Object>[];
+        final capped = LedgerVault(
+          vault.directory,
+          codec: codec,
+          stagingPageLimit: 16,
+          salvageFailed: (error, _) => told.add(error),
+        );
+        final (open, _) = await capped.create(password);
+        for (var i = 0; i < 200; i++) {
+          open.store.write((w) => w.put('note', '$i', 'x' * 1000));
+        }
+        open.close();
+        await capped.noteJournalDamaged();
+        for (var i = 1; i <= 2; i++) {
+          await expectLater(
+            capped.unlockWithPassword(password),
+            throwsA(predicate<Object>(isNoSpace, 'no space')),
+          );
+          expect(told, hasLength(i));
+          expect(isNoSpace(told.last), isTrue);
+        }
+        // Made again with room: nothing more told.
+        final opened = await LedgerVault(
+          vault.directory,
+          codec: codec,
+          salvageFailed: (error, _) => told.add(error),
+        ).unlockWithPassword(password);
+        addTearDown(opened.close);
+        expect(told, hasLength(2));
+      },
+    );
+
     test('a note that cannot be let go of on opening is told to '
         'noteFailed, and the book opens (review 29)', () async {
       await withJournal();
@@ -486,8 +519,8 @@ void main() {
       expect(opened.store.rows().single.id, 'cash');
     });
 
-    test('a journal found damaged is made again from the records, which '
-        'are all kept (D102)', () async {
+    test('a book whose old journal is found damaged is made again from the '
+        'records, which are all kept, with no journal (D102)', () async {
       await withJournal();
       await spoil('posting');
       final spoiled = vault.databaseFile.readAsBytesSync();
@@ -495,7 +528,7 @@ void main() {
       final opened = await vault.unlockWithPassword(password);
       addTearDown(opened.close);
       expect(opened.store.rows().single.id, 'cash');
-      expect(opened.store.journal.postingCount, 0, reason: 'posted afresh');
+      expect(opened.store.holdsJournal, isFalse, reason: 'made without it');
       expect(opened.store.integrityCheck(), 'ok');
       // The old file kept as it was, to send for a look (review 18).
       expect(vault.damagedCopies().single.readAsBytesSync(), spoiled);

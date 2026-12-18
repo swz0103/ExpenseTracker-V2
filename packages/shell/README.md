@@ -1,6 +1,6 @@
 # shell
 
-> 畫面的骨架（Flutter 套件）：App 的頁面讀取、模組加入的具型別擴充點，以及模組頁面拿到的那一小塊帳本。依賴 `core`、`design`、`kernel`、`ledger_entries`。
+> 畫面的骨架（Flutter 套件）：App 的頁面讀取、模組加入的具型別擴充點，以及模組頁面拿到的那一小塊帳本。依賴 `design`、`kernel`、`ledger_entries`。
 
 ## 做什麼
 

@@ -78,9 +78,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Lets the calendar's file be written and read, drawing, until [done].
+  /// Lets the calendar's file be written and read, drawing, until [done];
+  /// fails saying so if it has not come after 30 s of real time.
   Future<void> settle(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 50 && !done(); i++) {
+    final waited = Stopwatch()..start();
+    while (!done()) {
+      if (waited.elapsed > const Duration(seconds: 30)) {
+        fail('waited ${waited.elapsed} for what never came');
+      }
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );

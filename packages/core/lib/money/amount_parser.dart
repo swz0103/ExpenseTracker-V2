@@ -40,6 +40,9 @@ enum AmountProblem {
   /// A sum comes to less than zero where only amounts of zero or more
   /// are taken.
   negative,
+
+  /// Named in another currency (`USD 12.50`) than the one it is read in.
+  otherCurrency,
 }
 
 /// What a text or a sum comes to: an amount, or why it is not one.

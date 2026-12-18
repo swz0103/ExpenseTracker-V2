@@ -172,4 +172,54 @@ void main() {
       expect(budgetIssues(limit: 1, warning: 100), isEmpty);
     });
   });
+
+  group('a currency\'s own most, as it is written', () {
+    // NT\$ keeps whole dollars: 999,999,999 at most; US\$ cents, a hundred
+    // times as many units.
+    const ntMost = 999999999;
+    test('a recurring item in NT\$ no larger than an entry of it may be', () {
+      expect(
+        recurringIssues(amount: ntMost, every: 1, day: 5, currency: 'TWD'),
+        isEmpty,
+      );
+      expect(
+        recurringIssues(amount: ntMost + 1, every: 1, day: 5, currency: 'TWD'),
+        [isA<AmountTooLarge>().having((a) => a.max, 'max', ntMost)],
+      );
+      expect(
+        recurringIssues(amount: ntMost + 1, every: 1, day: 5, currency: 'USD'),
+        isEmpty,
+      );
+    });
+    test('a credit limit and an opening balance of the account\'s '
+        'currency', () {
+      expect(_types(accountIssues(limit: ntMost + 1, currency: 'TWD')), [
+        AmountTooLarge,
+      ]);
+      expect(accountIssues(limit: ntMost, currency: 'TWD'), isEmpty);
+      expect(
+        _types(accountShapeIssues(opening: -(ntMost + 1), currency: 'TWD')),
+        [AmountTooLarge],
+      );
+      expect(accountIssues(limit: ntMost + 1, currency: 'USD'), isEmpty);
+    });
+    test('a budget in the home currency', () {
+      expect(
+        _types(budgetIssues(limit: ntMost + 1, warning: 80, currency: 'TWD')),
+        [AmountTooLarge],
+      );
+      expect(
+        budgetIssues(limit: ntMost, warning: 80, currency: 'TWD'),
+        isEmpty,
+      );
+    });
+    test('read back with no currency, any currency\'s most still reads', () {
+      expect(budgetIssues(limit: ntMost + 1, warning: 80), isEmpty);
+      expect(accountShapeIssues(limit: ntMost + 1), isEmpty);
+      expect(
+        recurringShapeIssues(amount: ntMost + 1, every: 1, day: 5),
+        isEmpty,
+      );
+    });
+  });
 }

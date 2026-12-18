@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/src/calc/budget_service.dart';
+import 'package:ledger_budgets/src/calc/budget_status.dart';
 import 'package:ledger_entries/model/budget.dart';
 import 'package:ledger_entries/model.dart';
 
@@ -295,6 +295,16 @@ void main() {
     test('a month gone by: spent a day and saved', () {
       final pace = FakeBook().service.pace(3000, 4000, 2026, 9) as PastPace;
       expect((pace.days, pace.perDay, pace.saved), (30, 100, 1000));
+    });
+
+    test('a month gone by: spent a day rounded, never below nothing', () {
+      PastPace past(int spent) =>
+          FakeBook().service.pace(spent, 4000, 2026, 9) as PastPace;
+      // 2,999 / 30 = 99.97: 100 a day, as the forecast rounds.
+      expect(past(2999).perDay, 100);
+      expect(past(2984).perDay, 99);
+      // Refunds above spending: nothing a day, and all of it saved.
+      expect((past(-4700).perDay, past(-4700).saved), (0, 8700));
     });
   });
 

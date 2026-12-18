@@ -4,9 +4,7 @@
 /// A module's pages ([ShellPoints.pages]), its entry on 更多
 /// ([ShellPoints.moreEntries]), the accounts whose page is its
 /// ([ShellPoints.accountPages]) and its cards on 設定 with the topics
-/// search finds ([ShellPoints.settings]); with the balance sheet's rows
-/// ([sheetClaims]) and [valuers], which the core reads and the kernel
-/// therefore declares. Only points with a user are declared: the shapes
+/// search finds ([ShellPoints.settings]). Only points with a user are declared: the shapes
 /// once declared ahead of one (overview blocks, the composer's kinds and
 /// fields, entry marks, editors, import columns, form defaults,
 /// reminders, integrity checks, backup sections, budget scopes) are

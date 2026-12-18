@@ -3,7 +3,7 @@ import 'package:ledger_accounts/model/loan_terms.dart';
 import 'dart:math' show Random;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/src/calc/loan_plan.dart';
 
 import '../support/progress.dart';
 
@@ -113,9 +113,40 @@ void main() {
       months: 4,
       repay: LoanRepay.even,
     )!;
-    // 3 / 4 = 0.75 -> 1 a month: paid off in three, nothing in the last.
-    expect(schedule.map((p) => p.payment), [1, 1, 1, 0]);
-    expect(schedule.map((p) => p.balance), [2, 1, 0, 0]);
+    // 3 / 4 = 0.75 -> 1 a month: paid off in three, no month of nothing
+    // after.
+    expect(schedule.map((p) => p.payment), [1, 1, 1]);
+    expect(schedule.map((p) => p.balance), [2, 1, 0]);
+  });
+
+  test('a few NT\$ over many months: never a month asking nothing', () {
+    // 10 / 30 rounds to 0 a month; at least 1, paid off in ten months.
+    for (final repay in [LoanRepay.even, LoanRepay.principal]) {
+      final schedule = loanSchedule(
+        amount: 10,
+        rate: 0,
+        months: 30,
+        repay: repay,
+      )!;
+      expect(
+        schedule.map((p) => p.payment),
+        List.filled(10, 1),
+        reason: '$repay',
+      );
+      expect(schedule.last.balance, 0);
+      expect(
+        loanFirstPeriod(amount: 10, rate: 0, months: 30, repay: repay),
+        schedule.first,
+      );
+    }
+    // With a rate too small to round to any interest, the same.
+    final small = loanSchedule(
+      amount: 10,
+      rate: 1,
+      months: 30,
+      repay: LoanRepay.even,
+    )!;
+    expect(small.map((p) => p.payment), List.filled(10, 1));
   });
 
   test('the same each month at no interest: the last takes the rest', () {
@@ -257,16 +288,16 @@ void main() {
   test('a payment that would end the loan early pays no more than is owed '
       '(mutation review 11)', () {
     final schedule = loanSchedule(
-      amount: 10,
+      amount: 15,
       rate: 0,
-      months: 12,
+      months: 10,
       repay: LoanRepay.even,
     )!;
-    // 10 / 12 = 0.83 -> a payment of 1: the tenth month pays the last of
-    // it, and the two after pay nothing, never below nothing owed.
-    expect(schedule[9], (payment: 1, interest: 0, principal: 1, balance: 0));
-    expect(schedule[10], (payment: 0, interest: 0, principal: 0, balance: 0));
-    expect(schedule[11], (payment: 0, interest: 0, principal: 0, balance: 0));
+    // 15 / 10 = 1.5 -> a payment of 2: the eighth month pays the 1 left,
+    // never below nothing owed, and the schedule ends there.
+    expect(schedule.length, 8);
+    expect(schedule[6], (payment: 2, interest: 0, principal: 2, balance: 1));
+    expect(schedule[7], (payment: 1, interest: 0, principal: 1, balance: 0));
   });
 
   group('the current period (review 53, 2)', () {

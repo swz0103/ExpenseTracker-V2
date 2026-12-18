@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_account_notes.dart';
+import 'package:ledger_import_export/src/calc/import_account_notes.dart';
 
 void main() {
   test('review 129: a book\'s account is called by its name of no space '
@@ -15,11 +15,11 @@ void main() {
   });
 
   test('R123-7: an id of an account\'s shape only is kept', () {
-    expect(keepableAccountId('0190abcd-0000-7000-8000-000000000001'), isTrue);
-    expect(keepableAccountId('cash_1'), isTrue);
-    expect(keepableAccountId('a:b'), isFalse);
-    expect(keepableAccountId('L' * 65), isFalse);
-    expect(keepableAccountId(''), isFalse);
+    expect(keepableFileId('0190abcd-0000-7000-8000-000000000001'), isTrue);
+    expect(keepableFileId('cash_1'), isTrue);
+    expect(keepableFileId('a:b'), isFalse);
+    expect(keepableFileId('L' * 65), isFalse);
+    expect(keepableFileId(''), isFalse);
   });
 
   test('an account added: in the code named, else NT\$; a card in another '

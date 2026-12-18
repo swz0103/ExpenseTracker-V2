@@ -1,9 +1,14 @@
 name: Supply chain
 
-# Known vulnerabilities and licenses of every locked dependency (code audit
-# M-02): the Dart packages' pubspec.lock and the Android build's Gradle
-# lockfiles (CI-1) that osv-scanner knows by name (gradle.lockfile,
-# buildscript-gradle.lockfile). Runs when a lockfile
+# Known vulnerabilities of every locked dependency (code audit M-02): the
+# Dart packages' pubspec.lock and the Android build's Gradle lockfiles
+# (CI-1) that osv-scanner knows by name (gradle.lockfile,
+# buildscript-gradle.lockfile). OSV's license column is UNKNOWN for nearly
+# every pub package, so it only reports; the `licenses` job reads each
+# Dart package's own license file and fails on one not allowed
+# (tooling/licenses). The `pins` job checks each action pinned by SHA is
+# the commit of a release tag of the action's own repository
+# (tooling/ci/verify_action_pins.py). Runs when a lockfile or a workflow
 # changes, and weekly, because new advisories appear without any change
 # here.
 on:
@@ -12,7 +17,10 @@ on:
     paths:
       - '**/pubspec.lock'
       - 'apps/expense_tracker/android/**/*.lockfile'
-      - '.github/workflows/supply-chain.yml'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - 'tooling/licenses/**'
+      - 'tooling/ci/**'
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
@@ -28,10 +36,47 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # v2.7.0
-      - uses: google/osv-scanner-action/osv-scanner-action@b1d267aea5211fa648d9d442fa64b90dbdcbdd36
+      # v2.7.1
+      - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932
         with:
           scan-args: |-
             --licenses
             --recursive
             ./
+
+  licenses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      - name: The check's own tests
+        run: python3 tooling/licenses/test_check_licenses.py
+      - name: Fetch every locked package into the pub cache
+        # Only downloads: the license files are read, no package runs.
+        run: |
+          set -euo pipefail
+          flutter config --no-analytics
+          for lock in $(git ls-files '*pubspec.lock'); do
+            (cd "$(dirname "$lock")" && flutter pub get --enforce-lockfile > /dev/null)
+          done
+      - name: Every package's license is allowed
+        run: python3 -I tooling/licenses/check_licenses.py --list
+
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: The check's own tests
+        run: python3 tooling/ci/test_verify_action_pins.py
+      - name: Every pinned action is a release tag's commit
+        run: python3 -I tooling/ci/verify_action_pins.py

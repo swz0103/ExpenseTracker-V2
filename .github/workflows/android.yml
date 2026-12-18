@@ -101,6 +101,10 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+      # Six tries a download, about a minute in all, before Gradle gives up
+      # on Maven Central or Google's repository (HTTP 429 once failed a
+      # build); only on this runner.
+      - uses: ./.github/actions/gradle-retries
       # SQLite's prebuilt libraries, fetched with retries and checked against
       # the sha256 package:sqlite3 ships, before its build hook needs them
       # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
@@ -108,16 +112,18 @@ jobs:
       - name: Dependency locks
         # Every Gradle run below checks the Android libraries' versions
         # against the lockfiles (CI-1, android/app/build.gradle.kts): a
-        # version or library they do not list fails the build. Gradle checks
-        # a lockfile only once it is committed, so until gradle-locks.yml
-        # has written the first ones this only says nothing is checked yet.
+        # version or library they do not list fails the build. The
+        # lockfiles are committed and gradle-locks.yml keeps them current
+        # (its drift check); Gradle checks a lockfile only while it exists,
+        # so one gone missing fails here rather than checking nothing.
         working-directory: apps/expense_tracker/android
         run: |
           if [ -f app/gradle.lockfile ]; then
             echo 'Checked against:'
             find . -name '*.lockfile' -not -path '*/build/*' | sort
           else
-            echo '::notice::No Gradle lockfiles are committed yet: the Android dependencies are not checked. Run the Gradle locks workflow (gradle-locks.yml) and commit its artifact.'
+            echo '::error::app/gradle.lockfile is missing: the Android dependencies would not be checked. Run the Gradle locks workflow (gradle-locks.yml) and commit its artifact.'
+            exit 1
           fi
       - name: The build number is above the latest release's
         # A build number not above the published one would be refused by
@@ -208,6 +214,16 @@ jobs:
         # checks (UpdateGateTest.kt) belong to the sideload flavor.
         working-directory: apps/expense_tracker/android
         run: ./gradlew --no-daemon --quiet :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest
+      - name: Android Lint
+        # Android's own checks of the Kotlin code, the manifest and the
+        # resources, of both flavors: an error fails the build. The
+        # warnings there were when this step came are kept in
+        # android/app/lint-baseline.xml; a new one is shown here. On the
+        # debug builds the tests above compiled: Lint reads the same
+        # sources (src/main and each flavor's own) as for the release, and
+        # the release build checks its fatal issues itself (lintVital).
+        working-directory: apps/expense_tracker/android
+        run: ./gradlew --no-daemon --quiet :app:lintSideloadDebug :app:lintPlayDebug
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -318,6 +334,10 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/expense_tracker/android/**/*.gradle*', 'apps/expense_tracker/android/**/gradle-wrapper.properties', 'apps/expense_tracker/android/gradle.properties') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+      # Six tries a download, about a minute in all, before Gradle gives up
+      # on Maven Central or Google's repository (HTTP 429 once failed a
+      # build); only on this runner.
+      - uses: ./.github/actions/gradle-retries
       # SQLite's prebuilt libraries, fetched with retries and checked against
       # the sha256 package:sqlite3 ships, before its build hook needs them
       # (tooling/sqlite3_prebuilt/prefetch.py). The hook still checks them.
@@ -330,8 +350,7 @@ jobs:
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
           # The same build number in the app as in Android's versionCode,
-          # as the sideload APK has it: 設定 › 關於 shows it, and the
-          # journal's check is skipped only within one build (review 142
+          # as the sideload APK has it: 設定 › 關於 shows it (review 142
           # LOW-3).
           build=$((BUILD_BASE + GITHUB_RUN_NUMBER))
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)

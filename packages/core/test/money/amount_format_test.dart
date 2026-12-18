@@ -44,6 +44,14 @@ void main() {
     test('refuses what is not a number', () {
       expect(() => roundHalfAwayFromZero(double.nan, 2), throwsArgumentError);
     });
+    test('refuses a result too large for a whole number, never saturating', () {
+      // 1e19 x 100 is past 2^63 - 1: refused, not 9223372036854775807.
+      expect(() => roundHalfAwayFromZero(1e19, 2), throwsArgumentError);
+      expect(() => roundHalfAwayFromZero(-1e19, 2), throwsArgumentError);
+      expect(() => roundHalfAwayFromZero(1.5e21, 0), throwsArgumentError);
+      // The largest amount the books take is far inside.
+      expect(roundHalfAwayFromZero(999999999.99, 2), 99999999999);
+    });
   });
 
   group('trimmedDecimals: up to n decimals, no trailing zeros', () {

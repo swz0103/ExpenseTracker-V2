@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:core/money/price.dart' show timesPrice;
-import 'package:expense_tracker/src/core/ledger/journal/valuation.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/market_days.dart'
     show datedMarket;
@@ -11,7 +10,6 @@ import 'package:expense_tracker/src/core/ledger/services/dated_worth.dart';
 import 'package:expense_tracker/src/features/debts/model/debts.dart'
     show owedFromAll;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kernel/kernel.dart' show Day, quantityScale;
 
 import '../../support/fuzz.dart';
 import '../../support/old_worth.dart';
@@ -91,25 +89,6 @@ void main() {
       // The holdings' worth today, as the investments page shows it, is
       // the net worth's.
       expect(ledger.holdings.marketValue, todays.invested);
-      // The journal values a unit as the app does.
-      final valuer = appValuer(
-        holdings: ledger.holdings,
-        market: ledger.marketData,
-      );
-      for (final day in days) {
-        final asOf = Day.of(BusinessDate.of(day));
-        for (final unit in ['2330', '0050', 'USD', 'JPY', 'EUR', 'GBP']) {
-          final whole = random.nextInt(4000) - 1000;
-          final amount = BigInt.from(whole) * quantityScale;
-          final money = BigInt.from(whole * 100);
-          final isStock = ledger.holdings.everByCode(unit) != null;
-          expect(
-            valuer(unit, isStock ? amount : money, asOf),
-            oldValuer(ledger, unit, isStock ? amount : money, day),
-            reason: '$unit $whole $day',
-          );
-        }
-      }
     });
   }
 

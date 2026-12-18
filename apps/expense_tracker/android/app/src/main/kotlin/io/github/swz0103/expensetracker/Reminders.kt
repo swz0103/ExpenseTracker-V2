@@ -261,7 +261,6 @@ object Reminders {
     /** Takes away the reminders showing whose tag is not [wanted]
      *  ([clears]); the app's other notifications stay. */
     private fun clearShown(context: Context, wanted: Set<String>) {
-        if (Build.VERSION.SDK_INT < 23) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         for (shown in manager.activeNotifications) {
             if (clears(shown.tag, wanted)) manager.cancel(shown.tag, shown.id)
@@ -622,11 +621,23 @@ class ConfirmReceiver : BroadcastReceiver() {
  * then on). Taking that permission away stops the app and cancels its
  * alarms on the minute, and Android tells nothing of it: their inexact
  * twins still ring ([ReminderAlarms]), and the plan is armed again,
- * inexact, when the app is next opened or the phone restarts.
+ * inexact, when the app is next opened or the phone restarts. The
+ * home-screen widgets are shown again and their midnight alarm armed
+ * again too ([WidgetMidnight]).
  */
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in ACTIONS) ReceiverWork.of(this) { Reminders.scheduleKept(context) }
+        if (intent.action !in ACTIONS) return
+        ReceiverWork.of(this) {
+            try {
+                Reminders.scheduleKept(context)
+            } finally {
+                // A changed clock or time zone may have changed the day,
+                // and moves midnight; after a restart its alarm is gone.
+                SummaryWidget.updateAll(context)
+                WidgetMidnight.arm(context)
+            }
+        }
     }
 
     companion object {

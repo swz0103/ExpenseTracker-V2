@@ -32,6 +32,14 @@ void main() {
     expect(TaiwanRates.on(BusinessDate(2028, 1, 1)).dayTradeTax, 30);
   });
 
+  test('the premium is taken from NT\$20,000 on at most NT\$10 million, '
+      'in every row (R160-6)', () {
+    for (final rates in TaiwanRates.history) {
+      expect(rates.premiumThreshold, 20000, reason: '${rates.from}');
+      expect(rates.premiumCap, 10000000, reason: '${rates.from}');
+    }
+  });
+
   test('a day past the last row takes the last row', () {
     final far = TaiwanRates.on(BusinessDate(2040, 6, 1));
     expect(far, same(TaiwanRates.history.last));

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../core/widgets/shown_amounts.dart';
@@ -29,7 +30,7 @@ final class LendFields {
     final owed = _f.owedNow;
     // What they owe is in their own currency (review 42 #2).
     String theirs(int v) => _f.ledger.orDots(amountIn(v, _f.toCurrency));
-    final name = person?.name ?? '新增對象';
+    final name = person?.name ?? Words.addPerson;
     final String sub;
     if (person == null) {
       sub = '';
@@ -60,12 +61,18 @@ final class LendFields {
   /// more people and a cross back to one's own spending.
   Widget row() {
     final shares = _f.lent ?? const <(String, int)>[];
+    const mine = '自己';
     return UsualRow(
       lead: UsualChip(
         icon: Glyph.wallet,
-        name: '自己',
+        name: mine,
         amount: _f.ledger.orDots(amountIn(_f.own, _f.currency)),
-        onTap: _a.calculate,
+        // One's own share, as a person's chip asks for theirs.
+        onTap: () async {
+          if (_a.viewing) return;
+          final typed = await _a.ask(mine, _f.own, unit: _f.currency);
+          if (typed != null) _a.update(() => _f.setOwn(typed));
+        },
       ),
       [
         for (final (i, (person, value)) in shares.indexed)
@@ -77,7 +84,11 @@ final class LendFields {
                 ? null
                 : () async {
                     final name = _f.ledger.account(person).name;
-                    final typed = await _a.ask('幫$name付', value);
+                    final typed = await _a.ask(
+                      '幫$name付',
+                      value,
+                      unit: _f.currency,
+                    );
                     if (typed != null) _a.update(() => _f.setLent(i, typed));
                   },
           ),

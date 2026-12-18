@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:core/time/utc_days.dart' show monthEnd;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/export_file.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/src/calc/export_file.dart';
+import 'package:ledger_import_export/src/calc/import_file.dart';
 
 import '../support/fake_book.dart';
 

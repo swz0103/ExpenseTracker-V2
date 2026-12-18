@@ -30,6 +30,9 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
       'budgetAlerts',
     ],
     privateKeys: ['budgetAlerted', 'noticeSalt'],
+    // Random, naming nothing: a notice's tag must stay the same at each
+    // start, or the budgets' notices are taken away and posted anew.
+    plainWhenUnsealed: ['noticeSalt'],
   );
 
   @override

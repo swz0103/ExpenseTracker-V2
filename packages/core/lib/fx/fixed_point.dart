@@ -6,6 +6,8 @@
 /// (`package:core/money/price.dart`).
 library;
 
+import '../money/rounded_divide.dart' show roundedDivide;
+
 /// Steps of a rate: 1/1,000,000.
 const rateScale = 1000000;
 
@@ -14,10 +16,5 @@ BigInt scaledRate(double rate) => BigInt.from((rate * rateScale).round());
 
 /// [numerator] / [denominator] rounded half away from zero, for numbers
 /// too large for an int; [denominator] is positive.
-int roundedBigQuotient(BigInt numerator, BigInt denominator) {
-  final size = numerator.abs();
-  final whole = size ~/ denominator;
-  final rest = size % denominator;
-  final rounded = rest * BigInt.two >= denominator ? whole + BigInt.one : whole;
-  return (numerator.isNegative ? -rounded : rounded).toInt();
-}
+int roundedBigQuotient(BigInt numerator, BigInt denominator) =>
+    roundedDivide(numerator, denominator).toInt();

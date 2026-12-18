@@ -1,6 +1,6 @@
 import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_loans/model/words.dart';
+import 'package:ledger_loans/src/model/words.dart';
 
 void main() {
   test('how a loan is paid back, as the form names it', () {

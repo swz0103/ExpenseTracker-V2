@@ -3,7 +3,7 @@ import 'package:core/money/amount_parser.dart' show AmountProblem;
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart';
-import 'package:ledger_import_export/model/import_book.dart';
+import 'package:ledger_import_export/src/model/import_book.dart';
 
 /// A book of a few lists, as an import reads it: the app's rules stand
 /// in as each entry's shape ([entryShapeIssues]) and shares held by the

@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/core/widgets/tour.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../rules/accessibility_test.dart' show unstyled;
+import '../../support/accessibility_checks.dart' show unstyled;
 
 void main() {
   final top = GlobalKey();

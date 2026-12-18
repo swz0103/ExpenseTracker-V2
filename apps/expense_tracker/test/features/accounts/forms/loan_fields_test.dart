@@ -77,7 +77,8 @@ void main() {
       (terms.months, terms.repay, terms.payFrom),
       (60, LoanRepay.principal, 'bank'),
     );
-    expect(terms.rate, isNotNull);
+    // 2.5% kept in hundredths of a percent.
+    expect(terms.rate, 250);
     // The money paid out is owed, and now in the bank.
     expect(ledger.balanceService.balance(loan.id), -300000);
     expect(ledger.balanceService.balance('bank'), bank + 300000);

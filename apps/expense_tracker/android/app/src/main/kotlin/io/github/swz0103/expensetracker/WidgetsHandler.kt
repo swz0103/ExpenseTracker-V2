@@ -18,6 +18,8 @@ class WidgetsHandler(private val activity: FragmentActivity) : ChannelHandler {
         val context = activity.applicationContext
         offMain.answer(result, "widgets") {
             SummaryWidget.updateAll(context)
+            // Armed again here too: a force-stop takes the alarm away.
+            WidgetMidnight.arm(context)
             null
         }
         return true

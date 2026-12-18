@@ -221,4 +221,10 @@ void main() {
       expect(errors.single, isA<FileSystemException>());
     });
   });
+
+  test('the folder a file is renamed into is flushed too, where the '
+      'platform allows', () {
+    expect(syncFolder(folder), Platform.isWindows ? isFalse : isTrue);
+    expect(syncFolder(Directory('${folder.path}/not-there')), isFalse);
+  });
 }

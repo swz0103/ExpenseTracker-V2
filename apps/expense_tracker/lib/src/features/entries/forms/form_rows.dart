@@ -208,32 +208,35 @@ final class CategoryFields {
                   if (picked != null) _a.pickCategoryName(picked);
                 },
         ),
-      if (!_a.viewing && !splitting)
-        ChoiceStripItem(
-          label: Words.add,
-          icon: Glyph.add,
-          color: _a.color,
-          picked: false,
-          onTap: () async {
-            final made = await _a.newCategory();
-            if (made != null) _a.pickCategoryName(made);
-          },
-        ),
     ];
     final canSplit =
         expense && !_a.viewing && !_f.foreign && !lending && !_f.lending;
     return ChoiceStrip(
       items: items,
-      pinned: canSplit
-          ? ChoiceStripItem(
-              label: splitting ? '拆分中' : '拆分',
-              icon: Glyph.sliders,
-              color: AppColors.negative,
-              solid: splitting,
-              picked: false,
-              onTap: _a.split,
-            )
-          : null,
+      // Kept still: at the end of the slide, 新增 was off the screen, a
+      // sliver of it showing (as 拆分 would be).
+      pinned: [
+        if (!_a.viewing && !splitting)
+          ChoiceStripItem(
+            label: Words.add,
+            icon: Glyph.add,
+            color: _a.color,
+            picked: false,
+            onTap: () async {
+              final made = await _a.newCategory();
+              if (made != null) _a.pickCategoryName(made);
+            },
+          ),
+        if (canSplit)
+          ChoiceStripItem(
+            label: splitting ? '拆分中' : '拆分',
+            icon: Glyph.sliders,
+            color: AppColors.negative,
+            solid: splitting,
+            picked: false,
+            onTap: _a.split,
+          ),
+      ],
     );
   }
 }

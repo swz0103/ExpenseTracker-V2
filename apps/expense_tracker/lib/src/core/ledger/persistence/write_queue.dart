@@ -12,6 +12,11 @@ import 'ledger_data_source.dart';
 /// screens answer at once; when a change cannot be kept, it is reported
 /// through [problem], and once nothing else waits the book is read back
 /// and taken up again, so the screens show what was kept.
+///
+/// A change made before that read-back was built on the refused one (a
+/// refund of a purchase that never reached the disk), so it is not sent
+/// either: the data source always holds the book as it stood at one
+/// moment, never a later change without the one it rests on.
 final class WriteQueue {
   WriteQueue(
     this._dataSource, {
@@ -31,6 +36,9 @@ final class WriteQueue {
   /// Whether a refused change left the screens ahead of the data source.
   var _stale = false;
 
+  /// Why the screens are ahead, reported again for each change held back.
+  Object? _staleCause;
+
   /// Done once every change so far has reached the data source.
   Future<void> get settled => _chain;
 
@@ -47,13 +55,23 @@ final class WriteQueue {
   }
 
   Future<void> _keep(WriteBatch batch) async {
-    try {
-      await _dataSource.keep(batch);
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(ErrorSteps.bookWrite, error, stack);
+    if (_stale) {
+      // Built on a change the data source does not hold: held back until
+      // the read-back has brought the screens to what was kept.
       _refused++;
-      problem.value = KeepFailed(error);
-      _stale = true;
+      // Exception to error data: the earlier refusal's own error, held as
+      // it came, nothing put into it.
+      problem.value = KeepFailed(_staleCause!);
+    } else {
+      try {
+        await _dataSource.keep(batch);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.bookWrite, error, stack);
+        _refused++;
+        problem.value = KeepFailed(error);
+        _stale = true;
+        _staleCause = error;
+      }
     }
     if (--_waiting > 0 || !_stale) return;
     _stale = false;
@@ -71,6 +89,7 @@ final class WriteQueue {
       ErrorLog.instance.record(ErrorSteps.bookReload, error, stack);
       problem.value = ReloadFailed(error);
       _stale = true;
+      _staleCause = error;
     }
   }
 }

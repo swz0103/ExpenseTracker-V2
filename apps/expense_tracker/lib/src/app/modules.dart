@@ -1,22 +1,15 @@
 import 'package:kernel/kernel.dart';
-import 'package:ledger_budgets/feature/budgets_book.dart' show BudgetsLooks;
-import 'package:ledger_budgets/feature/budgets_module.dart';
-import 'package:ledger_import_export/feature/import_export_module.dart';
+import 'package:ledger_budgets/feature.dart';
+import 'package:ledger_import_export/feature.dart';
 import 'package:domain/data_exchange.dart' show FileText;
-import 'package:ledger_import_export/feature/import_looks.dart'
-    show ImportLooks;
-import 'package:ledger_import_export/model/import_reads.dart' show ImportFiles;
-import 'package:ledger_cards/feature/cards_looks.dart' show CardsLooks;
-import 'package:ledger_cards/feature/cards_module.dart';
-import 'package:ledger_investments/feature/investments_module.dart';
-import 'package:ledger_loans/feature/loans_module.dart';
-import 'package:ledger_recurring/feature/recurring_looks.dart'
-    show RecurringLooks;
-import 'package:ledger_recurring/feature/recurring_module.dart';
-import 'package:ledger_reports/feature/report_book.dart' show ReportsLooks;
-import 'package:ledger_reports/feature/reports_module.dart';
+import 'package:ledger_import_export/ledger_import_export.dart'
+    show ImportFiles;
+import 'package:ledger_cards/feature.dart';
+import 'package:ledger_investments/feature.dart';
+import 'package:ledger_loans/feature.dart';
+import 'package:ledger_recurring/feature.dart';
+import 'package:ledger_reports/feature.dart';
 
-import '../core/ledger/journal/valuation.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/messages/amount_messages.dart' show boardTooOldWords;
 import '../core/messages/problem_messages.dart';
@@ -45,18 +38,13 @@ import 'ledger_book.dart';
 
 /// The modules the app is built with, each taken in through the
 /// contribution points: the one place that names a module's feature
-/// (tooling/architecture_checks, package_dependencies_test). First the
-/// app's own valuer of stocks and currencies from [host], then each
-/// module, given [host]. Removing a module is its line here and its line
-/// in pubspec.yaml; its records stay, and the accounts it claimed fall to
-/// the balance sheet's unclaimed row.
+/// (tooling/architecture_checks, package_dependencies_test). Each module
+/// is given [host]. Removing a module is its line here and its line in
+/// pubspec.yaml; its records stay.
 ///
 /// The order of the lines is the order a point not read in an order of
-/// its own (the balance sheet's claims) takes them in: an account two
-/// modules claim counts in the first one's row, and the parity check
-/// names it as a boundary to mend.
+/// its own takes them in.
 void installModules(Contributions contributions, ModuleHost host) {
-  valueAsTheApp(contributions, host);
   LoansModule.install(
     contributions,
     host,
@@ -204,6 +192,7 @@ void installModules(Contributions contributions, ModuleHost host) {
       fileTooLarge: (error) =>
           error is PickedFileTooLarge ? error.maxBytes : null,
       readApart: readApart,
+      readInvoicesApart: readInvoicesApart,
       sliceDue: sliceDue,
       writeApart: writeApart,
     ),

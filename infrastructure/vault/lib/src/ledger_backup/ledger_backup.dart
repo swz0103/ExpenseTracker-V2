@@ -13,6 +13,14 @@ import 'book_lineage.dart';
 /// The authenticated facts about a backup. They are readable before any
 /// key is entered, and every chunk is bound to them, so a restore can warn
 /// when a backup is older than the ledger it would replace.
+///
+/// Plain on purpose, every field read before a key is had: [keyring] and
+/// [backupEpoch] say which key opens the rest; [createdAt] and [rows] are
+/// shown, and [revision] weighed, on the restore screen before a secret
+/// is typed; [revision] and the lineage in [backupId] are what Android's
+/// background job, which holds no key, keeps a folder's backups by;
+/// [layout] refuses a backup this build cannot keep before anything is
+/// written. docs/privacy.md says what this shows to one holding the file.
 final class BackupHeader {
   const BackupHeader({
     required this.backupId,
@@ -355,10 +363,9 @@ abstract final class LedgerBackup {
   /// system (PRF-07): a backup is renamed into place right after it is
   /// written, and a power cut could otherwise keep the new name over
   /// bytes never written. A file's sink only hands its bytes over; the
-  /// flush of a file opened on it asks the disk (fsync). The folder
-  /// itself cannot be so flushed from Dart (a folder is not opened as a
-  /// file), so the rename may be lost with the power: the backup before
-  /// it then stays, whole.
+  /// flush of a file opened on it asks the disk (fsync). The folder is
+  /// not flushed after the rename (storage's `syncFolder` could): a
+  /// rename lost with the power leaves the backup before it, whole.
   static Future<void> settle(File file) async {
     final handle = await file.open(mode: FileMode.append);
     try {

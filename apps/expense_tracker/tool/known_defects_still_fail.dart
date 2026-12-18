@@ -9,6 +9,12 @@
 //
 // The first run says which tests are known defects (skipped with the id in
 // the reason, `knownDefect`); the second runs them. Every one must fail.
+//
+//   dart run tool/known_defects_still_fail.dart --none-open build/kd-skipped.json
+//
+// succeeds only when the first run skipped no test as a known defect: the
+// second run (a minute of compiling with the flag) then has nothing to
+// check, and CI leaves it out (review 158 R158-2).
 import 'dart:convert';
 import 'dart:io';
 
@@ -88,8 +94,22 @@ List<String> staleKnownDefects(
 }
 
 void main(List<String> args) {
+  if (args.length == 2 && args[0] == '--none-open') {
+    final count = knownDefectTests(
+      reporterEvents(File(args[1]).readAsStringSync()),
+    ).length;
+    if (count == 0) {
+      stdout.writeln('No known-defect test is skipped: none is open.');
+      return;
+    }
+    stdout.writeln('$count known-defect tests are skipped: run them enabled.');
+    exit(1);
+  }
   if (args.length != 2) {
-    stderr.writeln('usage: known_defects_still_fail.dart SKIPPED ENABLED');
+    stderr.writeln(
+      'usage: known_defects_still_fail.dart SKIPPED ENABLED\n'
+      '       known_defects_still_fail.dart --none-open SKIPPED',
+    );
     exit(64);
   }
   final skipped = reporterEvents(File(args[0]).readAsStringSync());

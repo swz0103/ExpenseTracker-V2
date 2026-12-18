@@ -4,16 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// D41: a SQLite without threads is noted for 診斷, not passed over.
 void main() {
+  // Each test starts from an empty log: the log keeps at most 50 and
+  // counts a repeat on the one before, so a difference would mislead.
+  setUp(ErrorLog.instance.clear);
+
   test('the SQLite the tests run on has threads: nothing noted', () {
-    final before = ErrorLog.instance.count;
     expect(noteStoreThreading(), isTrue);
-    expect(ErrorLog.instance.count, before);
+    expect(ErrorLog.instance.count, 0);
   });
 
   test('one without threads is noted and the app goes on', () {
-    final before = ErrorLog.instance.count;
     expect(noteStoreThreading(serialized: false), isFalse);
-    expect(ErrorLog.instance.count - before, 1);
+    expect(ErrorLog.instance.count, 1);
     expect(
       ErrorLog.instance.entries.first.$2,
       '啟動：資料庫執行緒模式：StateError: Bad state: SQLite is built without threads',

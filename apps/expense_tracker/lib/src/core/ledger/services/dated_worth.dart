@@ -9,8 +9,7 @@ import '../repositories/market_data_repository.dart';
 /// at the holding's price today in today's shares
 /// ([HoldingReader.inTodaysShares]). The one valuation of shares held on
 /// a day (ARC-06, `balance-net-worth`): the app's net worth
-/// (`BalanceService.netWorth`, the shares then counted) and the
-/// journal's (`appValuer`, the shares its postings hold) both ask it.
+/// (`BalanceService.netWorth`, the shares then counted) asks it.
 int sharesWorth({
   required HoldingReader holdings,
   required MarketDataReader market,

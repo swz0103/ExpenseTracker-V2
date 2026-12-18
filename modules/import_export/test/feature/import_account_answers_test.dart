@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/feature/import_looks.dart';
-import 'package:ledger_import_export/feature/import_page.dart';
-import 'package:ledger_import_export/model/words.dart';
+import 'package:ledger_import_export/src/feature/import_looks.dart';
+import 'package:ledger_import_export/src/feature/import_page.dart';
+import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 import '../support/fake_reads.dart';

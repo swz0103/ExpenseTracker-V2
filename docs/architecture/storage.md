@@ -40,6 +40,7 @@
 - **每段歷史各自分層**，最新的一份一定留下，不同歷史互不影響：哪支手機整理、別段有幾份、時鐘怎麼調都一樣。所以連續還原兩次、或兩支手機寫同一個資料夾，都不會讓一支手機刪掉另一支的備份。
 - 沒有歷史的舊版備份與這次讀不出標頭的備份都不刪：分不出屬於哪段歷史，不拿來讓位；舊版升級後不再增加。
 - 每段最多約 17 份，每還原一次多一段。
+- App 自己的每週備份只有這支手機寫入，另外只留 3 段歷史（`BackupKeeping.ownLineages`）：剛寫好那份所在的一段，加上最新一份最晚寫的兩段；更早的整段刪除，最多約 51 份。手機資料夾與雲端可能有別支手機寫入，不設段數上限。
 - 剛寫好的那份一定留下；刪舊份前先把它讀回來確認完整（帳本 revision 與歷史都對），讀回不對就刪掉剛寫的那份。
 
 ### 備份怎麼讀帳本
@@ -60,6 +61,10 @@
 - SQLite 的錯誤訊息也可能是別的執行緒的，錯誤紀錄只留錯誤碼。
 - 讀取的 worker 只讀不寫：跑的每個語句都先確認是查詢（`SELECT`／`WITH` 開頭）且 `sqlite3_stmt_readonly`（`pagedSelect`）；`BEGIN`、`SAVEPOINT`、`ATTACH`、改設定的 `PRAGMA` 雖然 SQLite 也算唯讀，一樣擋下。
 - 讀取的登記、trigger 的建立與丟掉、釋放 native 記憶體，都不在交易裡做：在寫入的 callback 裡要求讀取，會等交易結束才開始；讀完的忘記與釋放也延到交易結束。
+- 「旁邊沒有 worker 在寫、也沒有交易開著」的檢查與讀取的登記在**同一輪**同步做完（`_untilQuiet` 直接呼叫登記），中間不 `await`。以前檢查完要隔一個 microtask 才登記，這空檔裡開始的 worker 寫入（呼叫端同一輪接著存一批、或先排進佇列的存檔）會讓登記落進它的交易：交易前半改的讀成新的、後半讀成舊的，revision 卻是交易前的，備份成了帳本從沒出現過的狀態（`paged_read_in_write_test.dart`「a work apart started just after a paged read is asked for」）。
+- 重設金鑰讀出要複製的紀錄與 `freeze()` 在**同一步**同步做完（`rowsToCopy`）。以前是 `await` 讀完再在呼叫端 `freeze()`：讀取那一刻帳本本來就空閒時，呼叫端要到下一個 microtask 才續行，同一輪已排進的存檔會插進來寫進舊帳本，不在複製裡也沒被拒絕（`rows_to_copy_test.dart`）。
+- 凍結與「已寫入」通知（D102）對**每一條**寫記錄的路都成立：`write`、`writeApart`、`writingApart`，以及任何 `workApart` 裡經 `ApartStore.writeWith`／`write` 的寫入（開帳刪到期的「最近刪除」就是這條）。`workApart` 開始時帳本已凍結，worker 上的寫入丟 `StateError`；有寫入成功就通知一次，之後 work 失敗也照樣通知；只讀的 work 沒有寫入，所以不通知。
+- 清掉舊版留下的分錄（`letGoJournalApart`，[D174](../decisions.md#d174)；分錄已整個移除，開帳不再建它的表）在 `workApart` 裡跑：刪除內容在自己的交易裡；拿掉表（`DROP TABLE`）與 `VACUUM` 不能和逐頁讀取的 worker 同時跑（`VACUUM` 也不能在交易裡），所以只在沒有逐頁讀取（`_paging == 0`）、帳本沒被凍結時做，否則留著 `journal.dropped` 等下次。`temp_store = MEMORY`，壓縮時暫存的整本副本在記憶體裡（加密檔不寫明文暫存檔），10 萬筆的帳本約幾十 MB、只有一次。
 
 ## 外部資料
 

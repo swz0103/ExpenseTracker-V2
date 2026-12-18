@@ -1,6 +1,20 @@
 import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:ledger_entries/model.dart' show AccountKind, homeCode;
 
+/// A field of an [Account] that may be empty, to empty with
+/// [Account.copyWith]'s `cleared`: a card's limit taken off, an icon put
+/// back to its kind's.
+enum AccountOptional {
+  icon,
+  closingDay,
+  dueDay,
+  limit,
+  principal,
+  place,
+  color,
+  brokerDiscount,
+}
+
 final class Account {
   const Account(
     this.id,
@@ -78,6 +92,9 @@ final class Account {
   /// Counted in the totals and net worth.
   final bool inNetWorth;
 
+  /// This account with each field given in place of its own; a field
+  /// left out (or given null) is kept. A field named in [cleared] is
+  /// emptied, whatever is given for it.
   Account copyWith({
     String? name,
     AccountKind? kind,
@@ -94,23 +111,32 @@ final class Account {
     int? place,
     int? color,
     int? brokerDiscount,
-  }) => Account(
-    id,
-    name ?? this.name,
-    kind ?? this.kind,
-    opening ?? this.opening,
-    icon: icon ?? this.icon,
-    closingDay: closingDay ?? this.closingDay,
-    dueDay: dueDay ?? this.dueDay,
-    limit: limit ?? this.limit,
-    archived: archived ?? this.archived,
-    inNetWorth: inNetWorth ?? this.inNetWorth,
-    currency: currency,
-    closes: closes ?? this.closes,
-    history: history ?? this.history,
-    principal: principal ?? this.principal,
-    place: place ?? this.place,
-    color: color ?? this.color,
-    brokerDiscount: brokerDiscount ?? this.brokerDiscount,
-  );
+    Set<AccountOptional> cleared = const {},
+  }) {
+    T? or<T>(AccountOptional field, T? given, T? own) =>
+        cleared.contains(field) ? null : given ?? own;
+    return Account(
+      id,
+      name ?? this.name,
+      kind ?? this.kind,
+      opening ?? this.opening,
+      icon: or(AccountOptional.icon, icon, this.icon),
+      closingDay: or(AccountOptional.closingDay, closingDay, this.closingDay),
+      dueDay: or(AccountOptional.dueDay, dueDay, this.dueDay),
+      limit: or(AccountOptional.limit, limit, this.limit),
+      archived: archived ?? this.archived,
+      inNetWorth: inNetWorth ?? this.inNetWorth,
+      currency: currency,
+      closes: closes ?? this.closes,
+      history: history ?? this.history,
+      principal: or(AccountOptional.principal, principal, this.principal),
+      place: or(AccountOptional.place, place, this.place),
+      color: or(AccountOptional.color, color, this.color),
+      brokerDiscount: or(
+        AccountOptional.brokerDiscount,
+        brokerDiscount,
+        this.brokerDiscount,
+      ),
+    );
+  }
 }

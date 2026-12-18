@@ -83,7 +83,7 @@ void main() {
   // review 142 MED-1) and every character of the app's code. A rarer
   // character typed in a note is drawn by the phone's own Chinese font.
   Map<String, Set<int>> weights() => {
-    for (final weight in ['Regular', 'Bold'])
+    for (final weight in ['Medium', 'ExtraBold'])
       weight: _coverage(File('fonts/NotoSansTC-$weight.ttf').readAsBytesSync()),
   };
 
@@ -104,8 +104,8 @@ void main() {
 
   test('both weights draw the same characters, the common ones at least', () {
     final both = weights();
-    expect(both['Bold'], both['Regular']);
-    final ideographs = both['Regular']!.where(
+    expect(both['ExtraBold'], both['Medium']);
+    final ideographs = both['Medium']!.where(
       (rune) => rune >= 0x4E00 && rune <= 0x9FFF,
     );
     // Big5's first level: 5,401 常用字 (tool/subset_fonts.py).

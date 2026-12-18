@@ -79,4 +79,34 @@ void main() {
       expect(high.toString(), contains('raise the floor'));
     });
   });
+
+  group('coverageFigure', () {
+    test('a report with no line says so', () {
+      expect(coverageFigure('SF:lib/a.dart\nend_of_record\n'), '（lcov 沒有任何行）');
+      expect(coverageFigure(''), '（lcov 沒有任何行）');
+    });
+    test('cuts to one decimal', () {
+      expect(
+        coverageFigure(
+          'SF:lib/a.dart\nDA:1,1\nDA:2,0\nDA:3,4\nend_of_record\n',
+        ),
+        '66.6%',
+      );
+    });
+  });
+
+  group('hitsByLibPath', () {
+    test('keys by the path from lib/ and leaves out a file outside one', () {
+      final skipped = <String>[];
+      final hits = hitsByLibPath(
+        'SF:C:\\app\\lib\\a.dart\nDA:3,2\nend_of_record\n'
+        'SF:/gen/plugin_registrant.dart\nDA:1,1\nend_of_record\n',
+        skipped: skipped.add,
+      );
+      expect(hits, {
+        'lib/a.dart': {3: 2},
+      });
+      expect(skipped, ['/gen/plugin_registrant.dart']);
+    });
+  });
 }

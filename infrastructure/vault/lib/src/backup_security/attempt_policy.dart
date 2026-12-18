@@ -23,9 +23,10 @@ final class AttemptPolicy {
 
   /// The rule the lock screen is held to.
   ///
-  /// Provisional numbers, waiting for the owner's decision: four free
-  /// tries, 30 seconds after the fifth wrong one, then longer with each,
-  /// an hour at most.
+  /// Four free tries, 30 seconds after the fifth wrong one, then longer
+  /// with each, an hour at most: kept as it is by decision
+  /// D34 (`docs/decisions.md#d34`), close to common banking apps. A
+  /// change to these numbers is a change of that decision.
   static const standard = AttemptPolicy([
     AttemptStep(failures: 5, wait: Duration(seconds: 30)),
     AttemptStep(failures: 6, wait: Duration(minutes: 1)),

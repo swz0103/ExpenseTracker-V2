@@ -89,6 +89,8 @@ const _notForms = <String, String>{
       'a one-field panel inside the account form, with 取消',
   'features/entries/forms/holding_choices.dart':
       'a choice inside the entry form, which is guarded',
+  'features/entries/forms/entry_view_card.dart':
+      'an entry looked at; its one state is whether the title shows whole',
   'features/entries/forms/merchant_tag_pickers.dart':
       'a choice inside the entry form, which is guarded',
   'features/entries/forms/people_choices.dart':

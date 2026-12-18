@@ -1,6 +1,6 @@
 // Budgets: what counts against a limit, the month-end forecast, and the
 // one-month carry-over. Figures are counted by hand beside each assertion.
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 

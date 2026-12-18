@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:design/design_system.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../model/overview_settings.dart';

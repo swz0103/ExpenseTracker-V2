@@ -1,4 +1,4 @@
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +32,33 @@ void main() {
           .allowance(ledger.budgets.forCategory('訂閱服務'), next.year, next.month),
       1000,
     );
+  });
+
+  test('a carried budget overspent last month allows its full limit, '
+      'not less', () {
+    final ledger = demoLedger();
+    final today = ledger.today;
+    ledger.budgetCommands.setBudget('訂閱服務', 1000, carry: true);
+    final budget = ledger.budgets.forCategory('訂閱服務');
+    final service = BudgetService.of(ledger.budgetSpending);
+    final spent = service.spentAgainst(budget, today.year, today.month);
+    // This month goes NT\$500 over its 1,000.
+    ledger.entryCommands.add(
+      Entry(
+        id: 'over',
+        date: today,
+        type: EntryType.expense,
+        amount: 1500 - spent,
+        account: ledger.accounts.main,
+        category: '訂閱服務',
+      ),
+    );
+    final now = BudgetService.of(ledger.budgetSpending);
+    expect(now.spentAgainst(budget, today.year, today.month), 1500);
+    final next = DateTime.utc(today.year, today.month + 1);
+    // Nothing is carried, and the 500 over is not taken off next month.
+    expect(now.carriedIn(budget, next.year, next.month), 0);
+    expect(now.allowance(budget, next.year, next.month), 1000);
   });
 
   test('what counts against a budget follows its kind', () {

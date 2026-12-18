@@ -75,11 +75,29 @@ final class DriveSync extends ChangeNotifier {
   }
 
   /// Adds the photos to the backups, sending one with them now, or
-  /// leaves them out from the next one.
-  Future<void> setPhotos(bool on) async {
-    _preferences.update(drivePhotos: on);
+  /// leaves them out from the next one. Off Wi-Fi while backups with the
+  /// photos keep to it ([photosOnWifi]), none is sent now: the first goes
+  /// at the next start on Wi-Fi ([backUpIfDue]), and
+  /// [PhotosTurnedOn.waiting] is answered for the person to be told.
+  Future<PhotosTurnedOn> setPhotos(bool on) async {
+    _preferences.update(drivePhotos: on, drivePhotosWaiting: false);
     notifyListeners();
-    if (on && linked) await backUpNow();
+    if (!on || !linked) return PhotosTurnedOn.later;
+    if (!await _onAllowedNetwork()) {
+      _preferences.update(drivePhotosWaiting: true);
+      notifyListeners();
+      return PhotosTurnedOn.waiting;
+    }
+    await backUpNow();
+    return PhotosTurnedOn.sent;
+  }
+
+  /// Whether a backup with the photos may go up now: on Wi-Fi, or on any
+  /// network when the person allowed it, or when the network cannot be
+  /// told (as in tests of other things).
+  Future<bool> _onAllowedNetwork() async {
+    final unmetered = _unmetered;
+    return !_preferences.photosOnWifi || unmetered == null || await unmetered();
   }
 
   /// A backup is going up. Shared by every [DriveSync] of this run, so a
@@ -123,20 +141,16 @@ final class DriveSync extends ChangeNotifier {
   /// shows Google's screens. True when one was sent.
   Future<bool> backUpIfDue({Duration every = BackupRules.drive}) async {
     if (!linked || _busy) return false;
-    final due = BackupRules.due(
-      backedUp,
-      _clock(),
-      every: every,
-      changed: _preferences.driveRevision != _revision(),
-    );
+    final due =
+        (photos && _preferences.drivePhotosWaiting) ||
+        BackupRules.due(
+          backedUp,
+          _clock(),
+          every: every,
+          changed: _preferences.driveRevision != _revision(),
+        );
     if (!due) return false;
-    final unmetered = _unmetered;
-    if (photos &&
-        _preferences.photosOnWifi &&
-        unmetered != null &&
-        !await unmetered()) {
-      return false;
-    }
+    if (photos && !await _onAllowedNetwork()) return false;
     await _send(interactive: false);
     return true;
   }
@@ -180,6 +194,7 @@ final class DriveSync extends ChangeNotifier {
         );
       }, withPhotos: photos);
       _preferences.driveBackup(_clock(), revision);
+      if (photos) _preferences.update(drivePhotosWaiting: false);
       // Linked before the account was kept: learnt with the next backup.
       if (account == null) await _learnAccount(interactive: interactive);
     } finally {
@@ -189,6 +204,18 @@ final class DriveSync extends ChangeNotifier {
       notifyListeners();
     }
   }
+}
+
+/// What turning on the photos for Drive did ([DriveSync.setPhotos]).
+enum PhotosTurnedOn {
+  /// A backup with them went up now.
+  sent,
+
+  /// Off Wi-Fi: the first backup with them waits for Wi-Fi.
+  waiting,
+
+  /// Turned off, or Drive is not linked: nothing went, nothing waits.
+  later,
 }
 
 /// The steps of a backup going to Google Drive, as the card says them.

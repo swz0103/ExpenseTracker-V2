@@ -254,9 +254,14 @@ final class BookTrashCount {
   /// Writes the count as it stands through [w] with [batch], when it puts
   /// entries in the trash: in the same write, or the one before, so a
   /// stamp is never kept ahead of the count kept (COR-03).
-  void keepWith(WriteBatch batch, RowWriter w) {
-    if (_clock case final count? when batch.trash.isNotEmpty) {
-      writeTrashClock(w, count);
-    }
-  }
+  void keepWith(WriteBatch batch, RowWriter w) =>
+      metaFor(batch).forEach(w.setMeta);
+
+  /// What [keepWith] writes for [batch], as the book's meta: none when it
+  /// stamps no entry. A plain map, for a write on a worker to carry in
+  /// the same transaction as the rows.
+  Map<String, int> metaFor(WriteBatch batch) => switch (_clock) {
+    final count? when batch.trash.isNotEmpty => trashClockMeta(count),
+    _ => const {},
+  };
 }

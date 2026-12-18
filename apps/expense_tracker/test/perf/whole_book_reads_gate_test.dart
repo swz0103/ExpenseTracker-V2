@@ -131,6 +131,8 @@ void main() {
           eight / oldEight,
           _allMost,
         ),
+        '記一筆\'s reads after a save, µs': Bound.atMost(five, _composerCeilingUs),
+        'the eight reads after a save, µs': Bound.atMost(eight, _allCeilingUs),
       });
     });
   }, timeout: const Timeout(Duration(minutes: 3)));
@@ -145,3 +147,15 @@ const _composerMost = 0.28;
 
 /// The largest share all eight may take after a save.
 const _allMost = 0.27;
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _composerCeilingUs = 25000;
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _allCeilingUs = 30000;

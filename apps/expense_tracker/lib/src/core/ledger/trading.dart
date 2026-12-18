@@ -1,3 +1,5 @@
+import 'dart:math' show max, min;
+
 import 'package:core/foundation_values.dart';
 import 'package:ledger_trade_costs/calc/charges.dart';
 export 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
@@ -76,17 +78,26 @@ int saleTax(
 }
 
 /// The NHI supplementary premium (二代健保) withheld from a cash dividend
-/// of [gross] paid on [paidOn]: 2.11% once one payment reaches NT$20,000.
-int dividendPremium(int gross, DateTime paidOn) {
+/// of [gross] paid on [paidOn], with [stockShares] given beside it (配股):
+/// 2.11% once one payment reaches NT$20,000. Shares given count at their
+/// par value, NT$10 each ([stockDividendPar]), towards the threshold and
+/// the premium alike, as the NHI counts a stock dividend; the premium is
+/// withheld from the cash, so never more than [gross].
+int dividendPremium(int gross, DateTime paidOn, {int stockShares = 0}) {
   if (gross <= 0) return 0;
+  final base = gross + max(0, stockShares) * stockDividendPar;
   try {
-    final premium = supplementaryPremium(_ntd(gross), paidOn: _day(paidOn));
-    return premium.minorUnits.toInt();
+    final premium = supplementaryPremium(_ntd(base), paidOn: _day(paidOn));
+    return min(premium.minorUnits.toInt(), gross);
   } on InvestmentException {
     // Before the rates on record: nothing to suggest.
     return 0;
   }
 }
+
+/// The par value of one share given as a stock dividend, in NT$: what
+/// the NHI counts it at ([dividendPremium]).
+const stockDividendPar = 10;
 
 /// When a trade on [day] settles: two exchange days later (T+2) on
 /// `taiwanMarketDays`, which skips weekends (make-up workdays too, as

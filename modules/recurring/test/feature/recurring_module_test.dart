@@ -2,10 +2,10 @@ import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
-import 'package:ledger_recurring/feature/recurring_looks.dart';
-import 'package:ledger_recurring/feature/recurring_module.dart';
+import 'package:ledger_recurring/src/feature/recurring_looks.dart';
+import 'package:ledger_recurring/src/feature/recurring_module.dart';
 import 'package:ledger_entries/model/recurring.dart';
-import 'package:ledger_recurring/model/recurring_reads.dart';
+import 'package:ledger_recurring/src/model/recurring_reads.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_reads.dart';
@@ -88,7 +88,16 @@ void main() {
       start: DateTime.utc(2025, 1, 25),
       end: DateTime.utc(2025, 2, 25),
     );
-    expect(RecurringModule.moreDetail(FakeBook([over]), today: today), '下一筆 ');
+    // Ended, it has no next day: none is due, never 下一筆 with no day.
+    expect(
+      RecurringModule.moreDetail(FakeBook([over]), today: today),
+      Words.noDue,
+    );
+    // Before one that has a day, the day of that one.
+    expect(
+      RecurringModule.moreDetail(FakeBook([over, rent]), today: today),
+      '下一筆 10/25',
+    );
     expect(RecurringModule.moreDetail(FakeBook([]), today: today), Words.noDue);
     // R95-3: a day of another year says its year.
     final yearly = Recurring(

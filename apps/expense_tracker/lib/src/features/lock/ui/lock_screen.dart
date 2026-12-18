@@ -101,12 +101,11 @@ class _LockScreenState extends State<LockScreen> {
     _ => false,
   };
 
-  /// When the chosen backup was taken and what it holds.
-  String? _about;
-
-  /// What the chosen backup says of itself, before any key; null until
-  /// one that can be read is chosen.
-  BackupFacts? _chosen;
+  /// The backup last read ([_describe]) at `path`: when it was taken and
+  /// what it holds, and what it says of itself before any key (`facts`,
+  /// null for one that cannot be read).
+  ({String path, String? about, BackupFacts? facts})? _read;
+  BackupFacts? get _chosen => _read?.facts;
 
   /// A backup without the password's slot (all since version 4) opens
   /// only with its recovery code or backup passphrase.
@@ -260,6 +259,10 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _submit() async {
+    // A path typed, not chosen, is read first: what opens it (WP11-E).
+    final path = _file.text.trim();
+    if (_restoring && path != _read?.path) await _describe(path);
+    if (!mounted) return;
     final secret = _password.text;
     final startup = widget.startup;
     final recovery = _recovery || _codeOnly;
@@ -287,7 +290,7 @@ class _LockScreenState extends State<LockScreen> {
     try {
       if (_restoring) {
         await startup.restore(
-          _file.text.trim(),
+          path,
           recovery ? secret.trim() : secret,
           recovery: recovery,
           revisionAtLeast: widget.sources.deliveredRevision?.call() ?? 0,
@@ -322,13 +325,17 @@ class _LockScreenState extends State<LockScreen> {
     final String? picked;
     try {
       picked = await pick();
-    } on Object catch (error) {
-      if (mounted) setState(() => _busy = false);
-      // A file over the largest backup is not copied (review 56): said
-      // in the words of a backup too large.
+    } on Object catch (error, stack) {
+      // A file over the largest backup is said as too large (review 56);
+      // anything else is kept, and said as a file that could not be read.
       final words = describeUnlockFailure(error, recovery: false);
-      if (words == null || !mounted) rethrow;
-      setState(() => _problem = words);
+      const what = LockWords.notPicked;
+      if (words == null) ErrorLog.instance.record(what, error, stack);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = words ?? problemNote(what, error);
+      });
       return;
     }
     if (!mounted) return;
@@ -350,12 +357,8 @@ class _LockScreenState extends State<LockScreen> {
   /// and what opens it, before that is asked for.
   Future<void> _describe(String path) async {
     final read = await readBackupAbout(widget.startup.folder, path);
-    if (mounted) {
-      setState(() {
-        _about = read.about;
-        _chosen = read.facts;
-      });
-    }
+    if (!mounted) return;
+    setState(() => _read = (path: path, about: read.about, facts: read.facts));
   }
 
   /// Lists the backups in 記帳本備份 on Google Drive, after Google's
@@ -470,7 +473,7 @@ class _LockScreenState extends State<LockScreen> {
       _restoring = false;
       _recovery = false;
       _problem = null;
-      _about = null;
+      _read = null;
       _file.clear();
       _password.clear();
     });
@@ -536,7 +539,7 @@ class _LockScreenState extends State<LockScreen> {
         onPickFile: widget.sources.pickFile == null ? null : _pickBackup,
         onPickDrive: widget.sources.drive == null ? null : _pickDrive,
         onBack: _back,
-        about: _about,
+        about: _read?.about,
         onPickKept:
             widget.startup.state is Locked &&
                 widget.startup.folder.keptBeforeRestore().isNotEmpty

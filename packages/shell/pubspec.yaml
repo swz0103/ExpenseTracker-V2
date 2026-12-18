@@ -7,8 +7,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  core:
-    path: ../core
   design:
     path: ../design
   kernel:

@@ -5,7 +5,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/widgets/entry_tile.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:expense_tracker/src/app/ledger_import_reads.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/ledger_import_export.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

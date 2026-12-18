@@ -15,7 +15,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
 import 'package:design/theme.dart';
 
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';

@@ -6,16 +6,17 @@ import 'package:design/spacing.dart';
 
 import 'compose_widgets.dart';
 
-// A row of choices that slides sideways, its last one pinned.
+// A row of choices that slides sideways, its last ones pinned.
 
 /// A row of [ChoiceStripItem]s that slides sideways, with [pinned] kept still
-/// at its right end after a thin line, so it is never pushed out of view.
+/// at its right end after a thin line, so they are never pushed out of
+/// view.
 /// With large text, the choices are a list two to a row instead.
 class ChoiceStrip extends StatelessWidget {
-  const ChoiceStrip({super.key, required this.items, this.pinned});
+  const ChoiceStrip({super.key, required this.items, this.pinned = const []});
 
   final List<Widget> items;
-  final Widget? pinned;
+  final List<Widget> pinned;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +27,7 @@ class ChoiceStrip extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: Space.s2),
         child: Column(
-          children: CardGrid.rowsOf([...items, ?still], gap: Space.s2),
+          children: CardGrid.rowsOf([...items, ...still], gap: Space.s2),
         ),
       );
     }
@@ -41,7 +42,7 @@ class ChoiceStrip extends StatelessWidget {
               child: Row(children: items),
             ),
           ),
-          if (still != null) ...[
+          if (still.isNotEmpty) ...[
             // Centred on the 50 dp squares beside it, not on their words.
             Container(
               width: 1,
@@ -53,7 +54,7 @@ class ChoiceStrip extends StatelessWidget {
               ),
               color: AppColors.line,
             ),
-            still,
+            ...still,
           ],
         ],
       ),

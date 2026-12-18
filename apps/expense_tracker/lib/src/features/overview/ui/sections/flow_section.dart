@@ -13,11 +13,11 @@ import 'package:design/words/words.dart';
 
 import 'package:core/time/utc_days.dart';
 
-/// 收支對照: six months of income and spending up to the page's month,
-/// with net worth as a line; a tap on a month reads it out.
 /// How many months 收支對照 shows, the one picked the last (review 51 5).
 const flowMonths = 6;
 
+/// 收支對照: six months of income and spending up to the page's month,
+/// with net worth as a line; a tap on a month reads it out.
 class FlowSection extends StatefulWidget {
   const FlowSection({super.key, required this.ledger, required this.month});
 

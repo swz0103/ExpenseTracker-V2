@@ -72,7 +72,7 @@
 - 公開的類別、函式都有 `///` 文件註解，用英文寫「它是什麼、什麼時候用」；畫面上的中文字直接寫在註解裡對照（例：`/// 定期交易: …`）。
 - 註解說「為什麼」，不重述程式在做什麼。
 - 畫面文字用繁體中文，短、不重複；同一件事全 App 同一個說法：用詞表在 `test/rules/glossary_rules_test.dart`（例如刪除的紀錄一律叫「最近刪除」，不叫回收區或垃圾桶；雲端硬碟自己的垃圾桶照 Google 的叫法）。
-- 畫面的中文字串放在各自的用詞檔（App 的 `core/messages`、模組的 `lib/model/words.dart`），不寫在 widget 裡（規則 B9，基線只准變少）。
+- 畫面的中文字串放在各自的用詞檔（App 的 `core/messages`、模組的 `lib/src/model/words.dart`），不寫在 widget 裡（規則 B9，基線只准變少）。
 
 ### 畫面
 
@@ -122,7 +122,7 @@
 - 摘要的長度不設上限，寫清楚比壓短重要。
 - 能用表格就用表格，能用條列就不寫長段落；一段不超過三句。一段、一個條列項或一格表格最多 400 字，太長就拆成條列。
 - 提到檔案或測試時寫成反引號裡的 repo 路徑（`docs/architecture.md`、`layers_test`），它必須存在；舉例用的路徑寫成 `<名稱>` 的樣子（`modules/<名稱>/lib/`）。
-- 提到決策時連到決策紀錄：`[D142](decisions.md#d142)`；不寫審查的編號（評審幾、R 幾），把理由本身寫出來。
+- 提到決策時連到決策紀錄：`[D142](decisions.md#d142)`；不寫審查的編號（評審幾、R 幾），把理由本身寫出來（`tooling/docs/check_docs.py` 擋下 docs/ 與各 README 裡的這類編號；CHANGELOG 例外）。
 - 以上（摘要、相對連結與 `#` 標題、反引號裡的路徑、段落長度）由 `tooling/docs/check_docs.py` 檢查（摘要不查 ADR，段落長度不查 CHANGELOG）；只改文件的 PR 也會跑（`.github/workflows/docs.yml`）。
 - 寫現在的狀態，不寫歷史；歷史在 CHANGELOG、ADR 與 git。
 - 同一件事只寫在一個地方，其他地方連結過去。

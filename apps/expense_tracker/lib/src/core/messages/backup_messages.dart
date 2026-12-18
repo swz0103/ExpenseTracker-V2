@@ -114,6 +114,15 @@ abstract final class BackupWords {
   static const codeForDrive = '在新手機還原雲端硬碟上的備份時要輸入它';
   static const backupFailed = '備份失敗';
   static const photosAdded = '已連同收據照片備份到雲端硬碟';
+
+  /// Backups by themselves that did not go, said once at the start or on
+  /// coming back: the app's own, to Google Drive, to the phone's folder.
+  static const weeklyFailed = '每週自動備份沒有完成，可以到「設定」手動備份';
+  static const driveFailed = '沒有備份到 Google 雲端硬碟，可以到「設定」重新連結';
+  static const phoneFailed = '沒有備份到手機資料夾，可以到「設定」重新選擇';
+
+  /// The photos turned on off Wi-Fi: the backup with them waits for it.
+  static const photosWaitWifi = '下次在 Wi-Fi 下打開 App 時，會連同收據照片備份';
   static const driveStopped = '已停止雲端硬碟備份';
   static const lastBackup = '上次備份';
   static const backingUp = '備份中…';
@@ -148,6 +157,10 @@ abstract final class BackupWords {
   /// 上次備份's card: when it was ([at]), or how many days ago.
   static String lastAt(String at) => '上次 $at';
   static String daysWithout(String days) => '已經 $days沒備份';
+
+  /// 上次備份's card when the last backup was noted after the phone's
+  /// clock (COR-02): how long ago is not known.
+  static const checkClock = '請檢查手機時間';
 
   /// 總覽's reminder while neither way of backing up is on (UX-02): the
   /// ledger is only on this phone. A tap opens 備份與還原; it can be

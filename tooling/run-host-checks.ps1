@@ -24,9 +24,10 @@ $checks = @(
     # The reports module: its page makes it a Flutter package; the year
     # report's timing gate stays with the app, which builds the books.
     @{ Path = 'modules/reports'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The budgets module: Flutter for its pages, without timing gates.
+    @{ Path = 'modules/budgets'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The import and export module: Flutter for its feature; the import's
     # timing gate stays with the app, which builds the books.
-    @{ Path = 'modules/budgets'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     @{ Path = 'modules/import_export'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The recurring module: Flutter for its pages; booking stays with the app.
     @{ Path = 'modules/recurring'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
@@ -37,7 +38,6 @@ $checks = @(
     # holdings' replay and fetching closes stay with the app, and so do the
     # returns' and charts' timing gates (test/perf).
     @{ Path = 'modules/investments'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
-    @{ Path = 'packages/ledger/postings'; Dirs = @('lib', 'test'); Coverage = $true },
     @{ Path = 'packages/ledger/trade_costs'; Dirs = @('lib', 'test'); Coverage = $true },
     # The screens' contribution points: a Flutter package without timing gates.
     @{ Path = 'packages/shell'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
@@ -140,8 +140,9 @@ foreach ($check in $selected) {
             if ($timingExit -ne 0) {
                 throw "$driver $($timingArguments -join ' ') failed with exit code $LASTEXITCODE."
             }
-            if (@($timingOutput | Where-Object { $_ -match 'INCONCLUSIVE' }).Count -gt 0) {
-                $inconclusive += $check.Path
+            $skippedGates = @($timingOutput | Where-Object { $_ -match 'INCONCLUSIVE: host contended' }).Count
+            if ($skippedGates -gt 0) {
+                $inconclusive += "$($check.Path) ($skippedGates skipped)"
             }
         }
         if ($check.ContainsKey('Memory')) {
@@ -181,7 +182,13 @@ foreach ($check in $selected) {
     }
 }
 if ($inconclusive.Count -gt 0) {
-    Write-Host "INCONCLUSIVE: the timing gates of $($inconclusive -join ', ') were skipped, the host too busy to judge them; every other selected host check passed ($($selected.Count) packages). Run them again on a quiet machine: flutter test --tags timing --concurrency=1"
+    # Under CI a gate the host was too busy to judge already fails its
+    # test (test/support/held.dart); a skip that got through anyway fails
+    # here, so a busy runner never turns a slowdown green.
+    if ($env:CI) {
+        throw "INCONCLUSIVE under CI: timing gates of $($inconclusive -join ', ') were not judged."
+    }
+    Write-Warning "INCONCLUSIVE: timing gates of $($inconclusive -join ', ') were skipped, NOT passed: the host was too busy to judge them. Every other selected host check passed ($($selected.Count) packages). Run them again on a quiet machine: flutter test --tags timing --concurrency=1"
 } else {
     Write-Host "Passed all selected host checks ($($selected.Count) packages). Device and cloud gates are separate."
 }

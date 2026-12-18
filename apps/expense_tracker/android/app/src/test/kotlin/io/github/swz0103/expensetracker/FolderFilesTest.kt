@@ -2,7 +2,10 @@ package io.github.swz0103.expensetracker
 
 import java.io.ByteArrayInputStream
 import java.io.InputStream
+import java.io.IOException
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,5 +66,24 @@ class FolderFilesTest {
             bytes.copyOf(70_000),
             FolderFiles.readUpTo(ByteArrayInputStream(bytes), 70_000),
         )
+    }
+
+    /** A write that fails keeps its own reason, even when taking the half file away fails too. */
+    @Test
+    fun aFailedCleanupDoesNotHideWhyTheWriteFailed() {
+        val written = IOException("disk full")
+        val revoked = SecurityException("permission revoked")
+        val thrown = FolderFiles.withCleanup(written) { throw revoked }
+        assertSame(written, thrown)
+        assertEquals(listOf(revoked), thrown.suppressed.toList())
+    }
+
+    @Test
+    fun theCleanupRuns() {
+        var cleaned = false
+        val failure = IOException("disk full")
+        assertSame(failure, FolderFiles.withCleanup(failure) { cleaned = true })
+        assertTrue(cleaned)
+        assertEquals(0, failure.suppressed.size)
     }
 }

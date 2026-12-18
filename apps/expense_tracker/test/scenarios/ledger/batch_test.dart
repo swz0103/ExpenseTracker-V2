@@ -54,4 +54,57 @@ void main() {
     expect(ledger.balanceService.balance('bank'), bank + total);
     expect(ledger.balanceService.balance('cash'), cash - total);
   });
+
+  test('R159-2: a batch counts the picked spending moved, not the shares '
+      'paid in it for others that move with it', () {
+    final ledger = demoLedger();
+    final person = ledger.accounts.open.firstWhere(
+      (a) => a.kind == AccountKind.receivable,
+    );
+    final today = ledger.today;
+    Entry paid(String id, String group) => Entry(
+      id: id,
+      date: today,
+      type: EntryType.expense,
+      amount: 600,
+      account: 'bank',
+      category: ledger.categories.forEntries(income: false).first.name,
+      group: group,
+    );
+    Entry lent(String id, String group) => Entry(
+      id: id,
+      date: today,
+      type: EntryType.transfer,
+      amount: 400,
+      account: 'bank',
+      to: person.id,
+      category: '',
+      group: group,
+    );
+    ledger.entryCommands.addAll([
+      paid('a-paid', 'ga'),
+      lent('a-lent', 'ga'),
+      paid('b-paid', 'gb'),
+      lent('b-lent', 'gb'),
+    ]);
+    // One picked spending written with a share: 1, not 2 (which 紀錄 told
+    // as 已改帳戶 2 筆，其餘 -1 筆不適用).
+    expect(
+      ledger.entryCommands.moveToAccount([
+        ledger.entries.byId('a-paid')!,
+      ], 'cash'),
+      1,
+    );
+    expect(ledger.entries.byId('a-lent')!.account, 'cash');
+    // A share picked on its own (as a list narrowed to the person shows
+    // it) is no spending to move: 1 of the 2 picked.
+    expect(
+      ledger.entryCommands.moveToAccount([
+        ledger.entries.byId('b-paid')!,
+        ledger.entries.byId('a-lent')!,
+      ], 'home-cash'),
+      1,
+    );
+    expect(ledger.entries.byId('b-lent')!.account, 'home-cash');
+  });
 }

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_import_export/feature/import_looks.dart';
+import 'package:ledger_import_export/src/feature/import_looks.dart';
 
 import '../support/fake_book.dart';
 import '../support/fake_reads.dart';

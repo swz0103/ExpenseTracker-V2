@@ -10,13 +10,11 @@ const unreadableBoard = {'Bad board', 'Bad rate'};
 
 /// The board of [fetched], or null when there is none. A board had but
 /// not readable, as against none had (no connection, a server down), is
-/// written to the diagnostics log.
+/// written to the diagnostics log, also when an older board stands in
+/// for it.
 BankRates? boardOrNoted(MarketResult<BankRates> fetched) {
-  final board = fetched.value;
-  if (board == null) {
-    if (fetched.reason case final why? when unreadableBoard.contains(why)) {
-      ErrorLog.instance.record(ErrorSteps.rateBoard, why);
-    }
+  if (fetched.reason case final why? when unreadableBoard.contains(why)) {
+    ErrorLog.instance.record(ErrorSteps.rateBoard, why);
   }
-  return board;
+  return fetched.value;
 }

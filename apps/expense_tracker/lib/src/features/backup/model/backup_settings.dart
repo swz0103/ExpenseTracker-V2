@@ -35,6 +35,7 @@ final class BackupSettings extends SavedState<BackupTopic> {
       'googleBackup',
       'driveBackedUp',
       'driveRevision',
+      'drivePhotosWaiting',
       'phoneDaily',
       'phoneBackedUp',
       'phoneRevision',
@@ -58,6 +59,7 @@ final class BackupSettings extends SavedState<BackupTopic> {
     _googleBackup = json.flag('googleBackup') ?? true;
     _driveBackedUp = DateTime.tryParse(json.text('driveBackedUp') ?? '');
     _driveRevision = json.whole('driveRevision');
+    _drivePhotosWaiting = json.flag('drivePhotosWaiting') ?? false;
     _phoneDaily = json.flag('phoneDaily') ?? false;
     _phoneBackedUp = DateTime.tryParse(json.text('phoneBackedUp') ?? '');
     _phoneRevision = json.whole('phoneRevision');
@@ -92,6 +94,9 @@ final class BackupSettings extends SavedState<BackupTopic> {
     'googleBackup': _googleBackup,
     'driveBackedUp': _driveBackedUp?.toUtc().toIso8601String(),
     'driveRevision': _driveRevision,
+    // Written only while it waits: a file of an older version, or one
+    // where nothing waits, reads the same as before.
+    if (_drivePhotosWaiting) 'drivePhotosWaiting': true,
     'phoneDaily': _phoneDaily,
     'phoneBackedUp': _phoneBackedUp?.toUtc().toIso8601String(),
     'phoneRevision': _phoneRevision,
@@ -126,6 +131,7 @@ final class BackupSettings extends SavedState<BackupTopic> {
       _googleBackup,
       _driveBackedUp,
       _driveRevision,
+      _drivePhotosWaiting,
       _driveAccount,
     ],
   };
@@ -146,7 +152,8 @@ final class BackupSettings extends SavedState<BackupTopic> {
   String? get phoneFolderId => _phoneFolderId;
   String? _phoneFolderId;
 
-  /// Backups to the phone's folder daily rather than weekly.
+  /// Backups to the phone's folder daily rather than weekly
+  /// (`BackupRules.phoneEvery`), when the ledger changed.
   bool get phoneDaily => _phoneDaily;
   var _phoneDaily = false;
 
@@ -186,7 +193,8 @@ final class BackupSettings extends SavedState<BackupTopic> {
   bool get googleBackup => _googleBackup;
   var _googleBackup = true;
 
-  /// Backups go up to Google Drive: by hand, and weekly by themselves.
+  /// Backups go up to Google Drive: by hand, and by themselves once a day
+  /// when the ledger changed (`BackupRules.drive`).
   bool get driveLinked => _driveLinked;
   var _driveLinked = false;
 
@@ -201,6 +209,12 @@ final class BackupSettings extends SavedState<BackupTopic> {
   /// ([handedDrive]).
   bool get photosOnWifi => _photosOnWifi;
   var _photosOnWifi = true;
+
+  /// The photos were added to the backups while off Wi-Fi: the first
+  /// backup with them waits for Wi-Fi ([photosOnWifi]), and goes at the
+  /// next start on it whether or not one is due by the clock.
+  bool get drivePhotosWaiting => _drivePhotosWaiting;
+  var _drivePhotosWaiting = false;
 
   /// When the last backup reached Google Drive.
   DateTime? get driveBackedUp => _driveBackedUp;
@@ -233,7 +247,9 @@ final class BackupSettings extends SavedState<BackupTopic> {
     bool? drivePhotos,
     bool? photosOnWifi,
     bool? googleBackup,
+    bool? drivePhotosWaiting,
   }) => change(() {
+    _drivePhotosWaiting = drivePhotosWaiting ?? _drivePhotosWaiting;
     _phoneDaily = phoneDaily ?? _phoneDaily;
     _driveLinked = driveLinked ?? _driveLinked;
     _drivePhotos = drivePhotos ?? _drivePhotos;

@@ -88,7 +88,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
 - `play` 是預留給 Google Play 的版本（還沒上架，套件名目前相同；上架前要做的事見「上架 Google Play 前」）。政策不允許 App 用 Play 以外的方式更新自己，所以它沒有 `REQUEST_INSTALL_PACKAGES`、沒有 `UpdateHandler`／`UpdateWorker`（`src/play` 只有空的 `SelfUpdate`）、沒有 `updates/` 的 FileProvider 路徑，也不會連網檢查更新，「關於」看不到更新的介面。
 - Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷這件事。
 
-`compileSdk`、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不跟著 Flutter 預設浮動。沒有 `key.properties`（在 `apps/expense_tracker/android/` 下）時，release 的 APK 與 Bundle 建置會失敗並說明原因；要建 debug 簽章的 release（CI 就是，之後由 `sign` 換簽章）要明確加 `-PallowDebugSignedRelease=true`。
+`compileSdk`（36.1，androidx.biometric 1.4.0 要求的次版本）、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不跟著 Flutter 預設浮動。沒有 `key.properties`（在 `apps/expense_tracker/android/` 下）時，release 的 APK 與 Bundle 建置會失敗並說明原因；要建 debug 簽章的 release（CI 就是，之後由 `sign` 換簽章）要明確加 `-PallowDebugSignedRelease=true`。
 
 ## 函式庫與授權
 
@@ -147,7 +147,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
 
 1. **套件名**：Play 採用 Play App Signing，Google 用自己的金鑰簽 Play 版，和側載版的簽章不同；兩者套件名相同時，手機上互相無法覆蓋，使用者只能先解除安裝（帳本在 App 的私有資料夾，會一起刪掉）。
    - `build.gradle.kts` 的 `play` flavor 已預留 `applicationIdSuffix`，只在明確加 `-PplayApplicationIdSuffix=.play` 時生效（例如 Play 版成為 `io.github.swz0103.expensetracker.play`，可與側載版並存，使用者用備份檔搬過去）。
-   - `res/xml/shortcuts.xml` 的 `targetPackage` 寫死了套件名，Play 版要有自己的一份（放 `src/play/res/xml/shortcuts.xml`）。
+   - 長按圖示的捷徑（`shortcuts.xml`）已跟著套件名走：範本在 `src/main/shortcuts/shortcuts.xml`，Gradle 每個建置把自己的 `applicationId` 填進 `targetPackage` 再產生 `res/xml/shortcuts.xml`，不用另做 Play 版的一份。
    - Google Cloud 的 Android OAuth 用戶端綁套件名與簽章 SHA-1：Play 版要另建一個，填新套件名與 Play Console「應用程式簽署」頁的 SHA-1（不是上傳金鑰的）。
    - `android.yml` 的 `play` job 加上 `-PplayApplicationIdSuffix=.play`，並把檢查改成新套件名。
 2. **簽章的位置**：Play 版的上傳金鑰（upload key）與側載版的正式金鑰分開，不要重用 `ANDROID_PREVIEW_*`。
@@ -158,7 +158,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
    - 申報：用途寫「使用者自己開啟的卡費與定期扣款到期提醒，需在指定的分鐘響」；Android 14 起新安裝預設不允許，App 已會引導到系統設定，被拒時照樣用不精準的鬧鐘。
    - 不宣告：在 `src/play/AndroidManifest.xml` 用 `tools:node="remove"` 拿掉 `SCHEDULE_EXACT_ALARM`；`Reminders.kt` 在 `canScheduleExactAlarms()` 為否時已改用 `setAndAllowWhileIdle`（不精準，Android 可能延後幾分鐘），「準時提醒」在 Play 版要隱藏或註明。
    - 不論哪一種，`REQUEST_INSTALL_PACKAGES` 都不在 Play 版裡（`play` job 已檢查）。
-4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md](privacy.md) 的資料流表逐項填。開發者沒有伺服器；送到證交所等的股票代號、使用者開啟的雲端硬碟與日曆同步，要依 Google 的定義判斷是否算「收集」或「分享」。隱私權政策網址填 `docs/privacy.md` 在 GitHub 的網址。
+4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md 的「Google Play 資料安全表單」](privacy.md#google-play-資料安全表單)逐項填，那裡寫了每一項的答案與理由（股票代號、雲端硬碟、日曆同步怎麼判斷）。隱私權政策網址見同一份的[「這份政策的公開網址」](privacy.md#這份政策的公開網址)。
 
 ## 分支保護
 
@@ -174,9 +174,11 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 4. **Rules** 勾選：
    - Restrict deletions、Block force pushes（預設已勾）。
    - Require a pull request before merging：Required approvals 設 0（只有一個人時，作者不能核准自己的 PR），其餘子選項不勾。
-   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`（名字要 CI 跑過才搜得到；`build` 有 App 與網頁預覽兩個，都要過）。
+   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`、`baseline-protection`（名字要 CI 跑過才搜得到；`baseline-protection` 只在 PR 跑，擋住沒寫 `Baseline-Change:` 就改基準測試或放寬棘輪的 PR；`build` 有 App 與網頁預覽兩個，都要過；`flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過，所以這兩個不必另加）。
 5. 不要勾 Restrict creations／updates（會擋到 CI 與工作分支）、Require linear history（合併 commit 會被擋）、Require signed commits、Require deployments、code scanning 與 Copilot 審查。
 6. 按 Create。之後 PR 頁會列出這幾項必過的檢查，沒全綠前合併按鈕不能按。
+7. 不列為必要的檢查：`osv`（`supply-chain.yml`）與 `locks`（`gradle-locks.yml`）只在改到鎖檔時才跑，列為必要會讓沒改鎖檔的 PR 永遠等不到它們；它們失敗時 PR 頁照樣是紅的，不要在紅燈時合併。`emulator` 與夜間的變異測試不在 PR 上跑。
+8. 這份設定存在 GitHub，不在版本庫裡；改了上面的清單，就照這裡在 Settings › Rules › Rulesets 改那條 ruleset 的 Required status checks。
 
 ## 本機建置
 

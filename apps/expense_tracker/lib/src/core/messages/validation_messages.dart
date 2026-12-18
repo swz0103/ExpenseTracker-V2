@@ -17,6 +17,11 @@ const loanRateTooSmall = '利率最小是 0.01%';
 /// under its kinds, and when a change is refused.
 const kindChangeInUseWords = '已有紀錄的帳戶不能改類型';
 
+/// Under the days of the month a card closes or is paid on: a day a
+/// month does not have is its last day, and the due day keeps its
+/// distance from the close.
+const lateMonthDayHint = '選 29–31 日時，沒有這一天的月份以當月最後一天計';
+
 /// What is asked before an account nothing names starts over as the
 /// kind called [label] (D125): the title, the yes and the words under it.
 (String, String, String) kindChangeQuestion(String label) =>
@@ -29,6 +34,25 @@ String categoryGoneWords(String name) => '分類「$name」已不在，請重新
 /// Why a form put aside cannot pay for a person since archived or
 /// removed (review 44 3).
 const personGoneWords = '代墊的對象已封存或刪除，請重新選擇';
+
+/// Why a tag picked or typed is not put on an entry that already holds
+/// the [most] it may.
+String tooManyTagsWords(int most) => '一筆最多 $most 個標籤';
+
+/// Asked before a new cash, bank or payment account is kept below zero:
+/// more often a slip of the keys than an overdraft.
+const negativeOpeningWords = '期初餘額是負數，確定要儲存嗎？';
+
+/// Asked before a new card is kept owing more than its limit.
+const overLimitWords = '期初欠款超過信用額度，確定要儲存嗎？';
+
+/// The title of the editor of a new category: of income, or of
+/// spending.
+String newCategoryTitle({required bool income}) => income ? '新增收入分類' : '新增支出分類';
+
+/// Why a category is not kept without a name: 儲存 says so rather than
+/// doing nothing.
+const blankCategoryNameWords = '請輸入分類名稱';
 
 /// Why a category cannot be named [name]: the book keeps it for itself
 /// (review 43 7), a # being a tag's mark.

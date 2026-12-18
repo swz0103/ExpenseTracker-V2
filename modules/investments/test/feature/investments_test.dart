@@ -2,10 +2,10 @@ import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_investments/feature/investments.dart';
-import 'package:ledger_investments/feature/investments_page_book.dart';
-import 'package:ledger_investments/feature/investments_returns.dart';
-import 'package:ledger_investments/model/investments_book.dart';
+import 'package:ledger_investments/src/feature/investments.dart';
+import 'package:ledger_investments/src/feature/investments_page_book.dart';
+import 'package:ledger_investments/src/feature/investments_returns.dart';
+import 'package:ledger_investments/src/model/investments_book.dart';
 
 import '../support/fake_investments.dart';
 
@@ -132,6 +132,21 @@ void main() {
         .first;
     await tester.tapAt(tester.getTopLeft(bars) + const Offset(20, 20));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('股息: a page left open past a month\'s end moves on with it', (
+    tester,
+  ) async {
+    final book = held()..today = DateTime.utc(2026, 10, 31);
+    await open(tester, book);
+    await tester.tap(find.text('股息').first);
+    await tester.pumpAndSettle();
+    expect(find.text('10 月領到'), findsOneWidget);
+    book.today = DateTime.utc(2026, 11, 1);
+    book.changes.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('11 月領到'), findsOneWidget);
+    expect(find.text('10 月領到'), findsNothing);
   });
 
   testWidgets('at twice the text size the figures stand in a column', (

@@ -15,6 +15,7 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
 import '../model/account_form.dart';
+import '../model/account_form_doubts.dart';
 import '../ui/account_card.dart' show cardKindLabel;
 import '../../../core/widgets/shown_amounts.dart';
 
@@ -119,12 +120,17 @@ class AccountEditorState extends State<AccountEditor> {
     super.dispose();
   }
 
-  void saveAccount() {
+  /// Keeps the account; one that starts where a slip of the keys would
+  /// put it ([SaveDoubt.saveDoubt]) is asked about first.
+  Future<void> saveAccount() async {
     final problem = accountForm.problem;
     if (problem != null) {
       setState(() => shownProblem = problem);
       return;
     }
+    final doubt = accountForm.saveDoubt;
+    if (doubt != null && !await confirm(context, doubt, Words.save)) return;
+    if (!mounted) return;
     if (accountForm.save()) EditGuard.close(context);
   }
 
@@ -199,7 +205,7 @@ class AccountEditorState extends State<AccountEditor> {
               mainAxisSpacing: 6,
               crossAxisSpacing: 6,
               children: [
-                for (var day = 1; day <= 28; day++)
+                for (var day = 1; day <= 31; day++)
                   AccountDayKey(
                     day: day,
                     picked:
@@ -209,6 +215,8 @@ class AccountEditorState extends State<AccountEditor> {
                   ),
               ],
             ),
+            const SizedBox(height: Space.s3),
+            const Text(lateMonthDayHint, style: mutedSmall),
           ],
         ),
       ),

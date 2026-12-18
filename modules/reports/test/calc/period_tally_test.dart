@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_reports/calc/period_tally.dart';
+import 'package:ledger_reports/src/calc/period_tally.dart';
 
 import '../support/fake_source.dart';
 

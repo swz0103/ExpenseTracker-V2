@@ -22,9 +22,10 @@ name: Gradle locks
 # (androidx.window, androidx.fragment, ...) are locked, so a Flutter bump
 # needs fresh lockfiles (R114-4).
 #
-# The first run, before any lockfile is committed, fails by design: every
-# lockfile is new. Until then android.yml's builds check nothing (Gradle
-# checks a lockfile only once it exists).
+# The lockfiles are committed (app/, app/buildscript-, buildscript- and
+# settings-gradle.lockfile); this run's drift check keeps them current, and
+# android.yml fails when app/gradle.lockfile is missing, since Gradle checks
+# a lockfile only while it exists.
 #
 # It reads the repository and writes nothing back: the lockfiles leave
 # only as the artifact, to be reviewed and committed like any change.
@@ -69,6 +70,10 @@ jobs:
           restore-keys: |
             gradle-locks-${{ runner.os }}-
             gradle-${{ runner.os }}-
+      # Six tries a download, about a minute in all, before Gradle gives up
+      # on Maven Central or Google's repository (HTTP 429 once failed a
+      # build); only on this runner.
+      - uses: ./.github/actions/gradle-retries
       - name: Write the locks
         id: write
         # The Android project as `flutter build` makes it (local.properties,

@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'sync_folder.dart';
+
 /// Writes [bytes] as [file], whole or not at all: written beside, as
 /// `<name>.<n>.new` with a new random `n` each time (so two writers never
-/// share a copy), flushed to the disk (fsync), then renamed over. A stop
+/// share a copy), flushed to the disk (fsync), renamed over, then the
+/// folder flushed too where the platform allows ([syncFolder]). A stop
 /// part way leaves the old file whole, never half a new one, and at worst
 /// the copy beside, which [clearReplaceLeftovers] takes away. A write or
 /// rename that fails takes its copy away and throws. The folder must be
@@ -21,6 +24,8 @@ Future<void> replaceFile(File file, List<int> bytes) async {
     }
     rethrow;
   }
+  // Whole either way: the old file or the new one after a power cut.
+  syncFolder(file.parent);
 }
 
 final _random = Random.secure();

@@ -106,6 +106,26 @@ void main() {
     s.dispose();
   });
 
+  test('D174: the app keeps no journal of postings; a save makes none '
+      'and the book opens with none', () async {
+    final s = services();
+    final ledger = await s.dataSource.load();
+    await s.dataSource.journalLetGo;
+    ledger.entryCommands.add(
+      Entry(
+        id: 'lunch',
+        date: DateTime.utc(2026, 3, 2),
+        type: EntryType.expense,
+        amount: 120,
+        account: ledger.accounts.all.first.id,
+        category: ledger.categories.forEntries(income: false).first.name,
+      ),
+    );
+    await ledger.settled;
+    expect(vault.store.holdsJournal, isFalse, reason: 'nothing posted or owed');
+    s.dispose();
+  });
+
   test('review 31: what is told once a run stays told across openings of '
       'the ledger, and a backup that failed on leaving is told after the '
       'unlock that follows', () async {

@@ -4,13 +4,14 @@
 
 ## 現況
 
-數字不抄在這裡（抄了就會過時）：每次 CI 的 `V2 integration validation` › `flutter-host` 摘要有一張「現況」表，由 `tooling/architecture_checks/bin/status.dart` 量出，以它為準。表裡有：
+數字不抄在這裡（抄了就會過時）：每次 CI 的 `V2 integration validation` › `flutter-app` 摘要有一張「現況」表，由 `tooling/architecture_checks/bin/status.dart` 量出，以它為準。表裡有：
 
 | 項目 | 怎麼量、往哪裡走 |
 | --- | --- |
 | 程式、測試檔、行覆蓋率 | `apps/expense_tracker` 的 lib、test 與 `flutter test --coverage`；各套件的覆蓋率下限在 `tooling/coverage_floors.json`，CI 低於下限就失敗 |
 | 從未執行的類別與函式 | `tooling/architecture_checks/uncovered.txt`，只准變少 |
 | 依賴整個 `Ledger`、轉成基本型別 | 語法樹量出，只准變少 |
+| 帳本（`core/ledger`） | 檔數、行數、用到 Flutter 的檔數；[ADR-0012](adr/0012-ledger-stays-in-the-app.md) 重新評估時看它與 ADR 寫的測試時間指令 |
 | 長函式 | 規則 `D3-function-length` 的基線（超過 80 行、沒寫例外的），只准變少 |
 | 畫面中文字串 | 規則 `B9-text-literals` 的基線，只准變少；目標 0.25.0 前 500 以下（[D170](decisions.md#d170)） |
 | 單一來源 | `tooling/rules/owners.yaml` 的 owned／scattered／planned；scattered 只准變少 |
@@ -23,23 +24,26 @@
 
 ## 待辦
 
-狀態：◐ 部分（寫明剩什麼）、☐ 待辦。
+狀態：✓ 完成（留一列說明在哪裡完成）、◐ 部分（寫明剩什麼）、☐ 待辦。
 
 | # | 內容 | 完成的定義 | 狀態 |
 | --- | --- | --- | --- |
 | 1 | 收斂多處計算的數字（ARC-06） | `owners.yaml` 的 scattered 依出錯時的傷害排：`balance-net-worth`（餘額與淨資產）、`currency-fx`（匯率換算）已收成一處並加 guard；下一個是 `ledger-reads`（讀取與彙總），照該項的 plan 收；其餘的跟著動到它的工作一起收。進度看 CI 摘要的「單一來源」 | ☐ |
-| 2 | 分錄的期限（[ADR-0014](adr/0014-journal-beside-records.md)、[D169](decisions.md#d169)） | 0.25.0 或 2027-03-31（先到者）前，畫面改讀分錄；做不到就把分錄收到功能開關後（正式版預設關） | ☐ |
-| 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 模擬器量 `main()` 到解鎖首幀、解鎖到總覽首幀，校正目前暫定的上限；30 萬筆的匯出、匯入、還原、分錄重建、備份在畫面執行緒最長占用多久，寫進 `thresholds.md` | ☐ |
+| 2 | 分錄的去留（[ADR-0014](adr/0014-journal-beside-records.md)、[D174](decisions.md#d174)、[D176](decisions.md#d176)） | 2026-12-18 整組移除，舊帳本的分錄開帳後刪表並釋放空間 | ✓ |
+| 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 30 萬筆的匯出、匯入、還原、備份在畫面執行緒最長占用多久已寫進 `thresholds.md`（分錄移除後最長是 10 萬筆匯入的 114 ms，[D208](decisions.md#d208)）。剩：模擬器累積 10 次 `Emulator timings` 後，用最慢的一次乘 2 設 `startup_lock_ms`、`startup_overview_ms`、`keep_beside_backup_p95_us` 的上限 | ◐ |
 | 4 | Android 真機行為 | 模擬器上已跑 Android 端的裝置測試（Keystore、通知與加密保存、鬧鐘、相片、背景備份）；剩雲端硬碟授權，要登入 Google 帳號，留給真機 | ◐ |
 | 5 | 真機自動測 | 手機接電腦後，在真機跑同一套 Android 測試與操作腳本，結果附截圖 | ☐ 需要作者接手機 |
 | 6 | 從未執行的程式 | `uncovered.txt` 從 35 降到 10；剩下的是程式進入點與 Android 轉接（由 #5 覆蓋）與只在網頁預覽的部分 | ◐ |
 | 7 | 畫面中文字串（規則 B9） | 不另開工作：動到一個檔就把它的中文字搬進 words／messages 檔，目標 0.25.0 前降到 500 以下（[D170](decisions.md#d170)） | ◐ |
-| 8 | 模組邊界與 App 瘦身（ARC-05、ARC-03） | 先決定各模組的公開入口與 `lib/src`，以及 `core/ledger/persistence` 哪些搬到 `infrastructure`；再照決定搬 | ☐ 先決策 |
+| 8 | 模組邊界與 App 瘦身（ARC-05、ARC-03） | 各模組的公開入口與 `lib/src` 已定（[ADR-0016](adr/0016-module-entry-files.md)）。剩：決定 `core/ledger/persistence` 哪些搬到 `infrastructure`，再照決定搬 | ◐ 先決策 |
 
 ## 需要作者
 
 - 手機接電腦（#5）。
-- Google Cloud 的 OAuth 同意畫面填上隱私權政策的網址（[privacy.md](privacy.md)）。
+- Google Cloud 的 OAuth 同意畫面與 Play Console 填上隱私權政策的網址；先確認 repo 是公開的、網址打得開（[privacy.md](privacy.md)、[D206](decisions.md#d206)）。
+- GitHub 的 main 規則（Settings › Rules › Rulesets › main › Require status checks）加上 `baseline-protection`（[development.md](development.md)）。
+- 放網頁預覽的地方（`refs/previews/web`）對 `.js`、`.wasm`、字型開 gzip 或 brotli：第一次載入可從 15.7 MB 降到約 6.8 MB。
+- 下次接上真機時，先看 [acceptance.md](acceptance.md) 的「下次接上真機時先看」。
 - 上架 Google Play 前決定是否換新的簽章金鑰（[D1](decisions.md#d1)、[D167](decisions.md#d167)）。
 
 ## 已知限制

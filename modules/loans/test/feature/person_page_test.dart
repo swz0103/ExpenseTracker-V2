@@ -1,7 +1,7 @@
 import 'package:design/keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_loans/feature/person_page.dart';
+import 'package:ledger_loans/src/feature/person_page.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_book.dart';

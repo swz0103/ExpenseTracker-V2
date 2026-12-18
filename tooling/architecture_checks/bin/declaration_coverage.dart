@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:architecture_checks/coverage_floors.dart';
 import 'package:path/path.dart' as p;
 
 /// Coverage by class and top-level function rather than by file: a file's
@@ -102,21 +103,12 @@ void main(List<String> args) {
   if (fresh.isNotEmpty || covered.isNotEmpty) exitCode = 1;
 }
 
-/// lib path → line → hits, from an lcov file.
-Map<String, Map<int, int>> _hits(File lcov) {
-  final hits = <String, Map<int, int>>{};
-  Map<int, int>? current;
-  for (final line in lcov.readAsLinesSync()) {
-    if (line.startsWith('SF:')) {
-      final path = line.substring(3).replaceAll(r'\', '/');
-      current = hits[path.substring(path.indexOf('lib/'))] = {};
-    } else if (line.startsWith('DA:') && current != null) {
-      final [at, count, ...] = line.substring(3).split(',');
-      current[int.parse(at)] = int.parse(count);
-    }
-  }
-  return hits;
-}
+/// lib path → line → hits, from an lcov file; a file outside any `lib/`
+/// is left out, with a warning.
+Map<String, Map<int, int>> _hits(File lcov) => hitsByLibPath(
+  lcov.readAsStringSync(),
+  skipped: (path) => stderr.writeln('$path is outside any lib/: left out'),
+);
 
 String? _name(CompilationUnitMember d) => switch (d) {
   ClassDeclaration() => d.namePart.typeName.lexeme,

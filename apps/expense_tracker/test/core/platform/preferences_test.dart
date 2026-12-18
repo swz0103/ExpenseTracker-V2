@@ -22,6 +22,7 @@ void main() {
   late Directory directory;
   late File former;
   setUp(() {
+    ErrorLog.instance.clear();
     directory = Directory.systemTemp.createTempSync('preferences-');
     former = File('${directory.path}/preferences.json');
   });
@@ -42,16 +43,14 @@ void main() {
     own()
       ..parent.createSync()
       ..writeAsStringSync('not json');
-    var before = ErrorLog.instance.count;
     final read = await open();
     expect(read.appearance, Appearance.system);
-    expect(ErrorLog.instance.count, before + 1);
+    expect(ErrorLog.instance.count, 1);
     expect(ErrorLog.instance.entries.first.$2, startsWith('讀取設定：'));
 
     // Where its folder should be there is a file: nothing can be written.
     // The change is kept for this run, and the fault for 診斷.
     File('${directory.path}/blocked').writeAsStringSync('x');
-    before = ErrorLog.instance.count;
     final unwritable = await keptIn(
       Preferences(),
       Directory('${directory.path}/blocked'),
@@ -59,7 +58,7 @@ void main() {
     unwritable.update(appearance: Appearance.dark);
     await unwritable.saved;
     expect(unwritable.appearance, Appearance.dark);
-    expect(ErrorLog.instance.count, before + 1);
+    expect(ErrorLog.instance.count, 2);
     expect(
       ErrorLog.instance.entries.first.$2,
       startsWith('儲存設定：FileSystemException: '),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/layout.dart';
@@ -5,8 +7,8 @@ import '../support/layout.dart';
 import '../support/rule_exceptions.dart';
 
 /// D81's glossary: one word for one thing in everything the person reads,
-/// the message catalogues (core/messages) and the words still written in
-/// place. Each variant below has the word to use instead. Words whose
+/// the message catalogues (core/messages), the words still written in
+/// place and the ledger packages' names. Each variant below has the word to use instead. Words whose
 /// choice depends on what is meant — 恢復 (archived), 復原 (just deleted,
 /// the trash) and 還原 (from a backup) — are not told apart by a test.
 ///
@@ -156,10 +158,20 @@ void main() {
     );
   });
 
+  test("review 159 R159-11: the glossary reads the ledger packages' names "
+      'too, shown to the person as they are', () {
+    final paths = [for (final f in _readFiles()) f.path.replaceAll(r'\\', '/')];
+    expect(
+      paths,
+      contains(endsWith('packages/ledger/entries/lib/model/entry.dart')),
+    );
+    expect(paths, contains(endsWith('packages/design/lib/words/words.dart')));
+  });
+
   test('what the person reads ends sentences by one rule: the message '
       'catalogues and the words still in place (D81, reviews 31 and 32)', () {
     final found = <String>[];
-    for (final f in Layout.screenFiles()) {
+    for (final f in _readFiles()) {
       for (final hit in sentenceEndsIn(f.readAsStringSync())) {
         found.add('${f.path}:$hit');
       }
@@ -174,7 +186,7 @@ void main() {
 
   test('what the person reads uses one word for one thing (D81)', () {
     final found = <String>[];
-    for (final f in Layout.screenFiles()) {
+    for (final f in _readFiles()) {
       if (_elsewhere.contains(f.path)) continue;
       for (final hit in variantsIn(f.readAsLinesSync())) {
         found.add('${f.path}:$hit');
@@ -188,3 +200,18 @@ void main() {
     }
   });
 }
+
+/// Every file whose words the person reads: the screens' ([Layout]) and
+/// the ledger packages', whose names (categories such as 其他支出, the
+/// kinds of entry) are shown as they are (review 159, R159-11).
+List<File> _readFiles() => [
+  ...Layout.screenFiles(),
+  for (final package in Directory(
+    '../../packages/ledger',
+  ).listSync()..sort((a, b) => a.path.compareTo(b.path)))
+    if (Directory('${package.path}/lib') case final lib when lib.existsSync())
+      for (final f in lib.listSync(
+        recursive: true,
+      )..sort((a, b) => a.path.compareTo(b.path)))
+        if (f is File && f.path.endsWith('.dart')) f,
+];

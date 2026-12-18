@@ -1,8 +1,10 @@
+import 'dart:math' show pow;
+
 import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_loans/feature/loan_page.dart';
+import 'package:ledger_loans/src/feature/loan_page.dart';
 import 'package:shell/book.dart';
 
 import '../support/fake_book.dart';
@@ -58,6 +60,41 @@ void main() {
     await tester.tap(find.text('記一筆還款'));
     await tester.tap(find.text('還款 9/10'));
     expect(b.asked, ['compose transfer bank>car', 'show pay']);
+  });
+
+  testWidgets('a payment from a US\$ account shows what the loan received', (
+    tester,
+  ) async {
+    // US$330.00 (33,000 cents) out of the account, NT$10,000 into the loan.
+    final fromUsd = TransferDrafts.between(
+      id: 'usd',
+      date: DateTime.utc(2026, 9, 12),
+      from: 'usd',
+      to: 'car',
+      amount: 33000,
+      received: 10000,
+    );
+    final b = FakeBook(
+      accounts: [
+        ...book().openAccounts(AccountKind.loan),
+        const BookAccount(
+          id: 'usd',
+          name: '美元',
+          kind: AccountKind.bank,
+          currency: 'USD',
+        ),
+      ],
+      balances: {'car': -80000},
+      entries: {
+        'car': [fromUsd],
+      },
+    );
+    await tester.pumpWidget(
+      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+    );
+    expect(find.text('從 美元'), findsOneWidget);
+    expect(find.text('10,000'), findsOneWidget);
+    expect(find.text('33,000'), findsNothing);
   });
 
   testWidgets('編輯 and 對帳 from its ⋯', (tester) async {
@@ -171,8 +208,10 @@ void main() {
     await tester.pumpWidget(
       onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
     );
-    // Without a start, the loan as taken out: 10,000 + 2,500 in month 1.
-    expect(find.text('本金平均 · 本月 12,500'), findsOneWidget);
+    // Without a start, the loan as taken out pays down 10,000 a month,
+    // with this month's interest on what is owed now (1,250), as the
+    // 記一筆還款 draft asks; not month 1's 2,500 on all 1,200,000.
+    expect(find.text('本金平均 · 本月 11,250'), findsOneWidget);
     await tester.pumpWidget(
       onPhone(LoanPage(page: started.page(), debts: started, loanId: 'car')),
     );
@@ -207,6 +246,64 @@ void main() {
     expect((draft.amount, draft.fee, draft.feeAs), (8812, 2500, '利息'));
     expect((draft.account, draft.to), ('bank', 'house'));
     expect(draft.amount + draft.fee, 11312);
+  });
+
+  group('a loan partly paid back, with no count of its own', () {
+    // 400,000 borrowed at 2.5% over 60 months, 286,000 still owed, no
+    // first payment day and no periods paid given.
+    FakeBook partly(String repay) => FakeBook(
+      accounts: [
+        BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+          principal: 400000,
+          rate: 250,
+          months: 60,
+          repay: repay,
+        ),
+      ],
+      balances: {'car': -286000},
+    );
+
+    // Worked out apart from the app, in floating point.
+    const r = 0.025 / 12;
+    final level = (400000 * r / (1 - pow(1 + r, -60))).round();
+    final interest = (286000 * r).round();
+
+    testWidgets('本息平均: 每月約 and the 記一筆還款 draft are the same '
+        'payment, and no period is proposed', (tester) async {
+      expect((level, interest), (7099, 596));
+      final b = partly('even');
+      await tester.pumpWidget(
+        onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      );
+      expect(find.text('本息平均 · 每月約 7,099'), findsOneWidget);
+      expect(find.text('填入目前已繳期數，計算會更準'), findsOneWidget);
+      await tester.tap(find.text('記一筆還款'));
+      final draft = b.drafted!;
+      // The bank's payment, its interest on what is owed now: not 286,000
+      // spread over 60 months again (5,076, as 第 1 期).
+      expect((draft.amount, draft.fee), (level - interest, interest));
+      expect(draft.amount + draft.fee, 7099);
+      expect(draft.loanPeriod, isNull);
+    });
+
+    testWidgets('本金平均: 本月 is what the draft asks', (tester) async {
+      final b = partly('principal');
+      await tester.pumpWidget(
+        onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      );
+      // 400,000 / 60 = 6,666 a month, with a month's interest on 286,000.
+      final payment = 400000 ~/ 60 + interest;
+      expect(payment, 7262);
+      expect(find.text('本金平均 · 本月 7,262'), findsOneWidget);
+      await tester.tap(find.text('記一筆還款'));
+      final draft = b.drafted!;
+      expect((draft.amount, draft.fee), (6666, interest));
+      expect(draft.loanPeriod, isNull);
+    });
   });
 
   FakeBook car({

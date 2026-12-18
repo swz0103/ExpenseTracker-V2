@@ -157,8 +157,9 @@ final class DownloadCancel {
 }
 
 /// Newer versions of the app, from the release the APKs are published on:
-/// looked for by hand in 設定 › 關於, and once a day at most by itself
-/// when allowed; downloaded, checked against their SHA-256 and handed to
+/// looked for by hand in 設定 › 關於, and by itself when allowed each time
+/// the app is opened or come back to, not again within [recheckAfter]
+/// ([checkIfDue]); downloaded, checked against their SHA-256 and handed to
 /// Android's installer, where the person confirms. Nothing of the ledger
 /// is sent: only the two files are fetched from GitHub.
 final class AppUpdate extends ChangeNotifier {

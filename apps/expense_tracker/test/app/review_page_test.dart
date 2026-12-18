@@ -4,7 +4,7 @@ import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/ledger_book.dart';
 import 'package:expense_tracker/src/app/module_pages.dart';
 import 'package:expense_tracker/src/app/more_page.dart';
-import 'package:expense_tracker/src/core/ledger/journal/old_shapes.dart';
+import 'package:expense_tracker/src/core/ledger/review/old_shapes.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/review_messages.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';

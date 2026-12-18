@@ -24,4 +24,18 @@ void main() {
     // 1.005 × 10,000 is 10,049.999999999998 as doubles: 10,050 steps.
     expect(scaledPrice(1.005), 10050);
   });
+
+  test('a price finer than 1/10,000 counts in full, as written', () {
+    // 1,000,000 x 0.00001234 = 12.34 -> 12, not 0 from a price cut to
+    // 1/10,000 first.
+    expect(timesPrice(1000000, 0.00001234), 12);
+    // 30,000 x 0.00005 = 1.5 -> 2; -1.5 -> -2.
+    expect(timesPrice(30000, 0.00005), 2);
+    expect(timesPrice(-30000, 0.00005), -2);
+    // 3 x 0.00005 = 0.00015: below one unit, 0.
+    expect(timesPrice(3, 0.00005), 0);
+    // 1e-7 is written in exponent form: 20,000,000 x 1e-7 = 2.
+    expect(timesPrice(20000000, 1e-7), 2);
+    expect(() => timesPrice(1, double.nan), throwsArgumentError);
+  });
 }

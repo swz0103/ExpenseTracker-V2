@@ -3,10 +3,10 @@
 // same facts given one by one.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model/loan_terms.dart';
-import 'package:ledger_loans/calc/loan_progress.dart';
+import 'package:ledger_loans/src/calc/loan_progress.dart';
 
 void main() {
-  test('a progress made of a standing counts as one made of its facts', () {
+  test('a progress made of a standing keeps every one of its facts', () {
     final start = DateTime.utc(2025, 1, 5);
     final today = DateTime.utc(2025, 7, 10);
     final paid = [
@@ -34,24 +34,6 @@ void main() {
       ),
     );
     final of = LoanProgress.of(standing);
-    final made = LoanProgress(
-      owed: 52000,
-      rate: 215,
-      months: 12,
-      repay: LoanRepay.even,
-      start: start,
-      today: today,
-      anchor: standing.anchor,
-      marks: standing.marks,
-      unmarked: standing.unmarked,
-      paid: paid,
-      whole: paid,
-      since: standing.since,
-      borrowed: 100000,
-      prepay: standing.prepay,
-    );
-    expect(of.periodsPaid, made.periodsPaid);
-    expect(of.plan, made.plan);
     expect(
       (of.owed, of.rate, of.months, of.repay, of.start, of.today),
       (52000, 215, 12, LoanRepay.even, start, today),
@@ -64,5 +46,34 @@ void main() {
       [of.marks, of.unmarked, of.paid, of.whole],
       [standing.marks, standing.unmarked, paid, paid],
     );
+  });
+
+  test('a progress made of a standing counts as worked out by hand', () {
+    // 120,000 at no interest over 12 months, first paid 1/5; the person
+    // said 6 periods paid as of 7/1, and 60,000 is owed.
+    final of = LoanProgress.of(
+      LoanStanding(
+        owed: 60000,
+        rate: 0,
+        months: 12,
+        repay: LoanRepay.even,
+        start: DateTime.utc(2025, 1, 5),
+        today: DateTime.utc(2025, 7, 10),
+        anchor: (periods: 6, asOf: DateTime.utc(2025, 7, 1)),
+        borrowed: 120000,
+      ),
+    );
+    // Six paid; 7/5, the seventh payment day, has come unpaid.
+    expect((of.periodsPaid, of.nextPeriod, of.overdue), (6, 7, 1));
+    // 60,000 over the six months left: 10,000 each, nothing of interest.
+    expect(of.plan, (first: 10000, last: 10000, interest: 0));
+    expect(of.schedule!.map((p) => p.balance), [
+      50000,
+      40000,
+      30000,
+      20000,
+      10000,
+      0,
+    ]);
   });
 }

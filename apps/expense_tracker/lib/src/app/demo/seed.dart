@@ -2,6 +2,19 @@ import '../../core/ledger/ledger.dart';
 
 import 'seed_history.dart';
 
+/// A ledger just made, as 建立新帳本 makes one: the starting categories,
+/// a cash and a bank account, and nothing written yet; on [today], the
+/// demo's own day when not given.
+Ledger emptyLedger({DateTime? today}) => Ledger(
+  today: today ?? DateTime.utc(2026, 10, 4),
+  accounts: starterAccounts(),
+  categories: starterCategories(),
+  entries: const [],
+  holdings: const [],
+  budgets: const [],
+  recurring: const [],
+);
+
 /// The preview's made-up book as of 2026-10-04, the same fixture as the
 /// approved web preview (v114): six months of salary, rent and everyday
 /// spending, a busy fourth of October, sixteen accounts and twelve

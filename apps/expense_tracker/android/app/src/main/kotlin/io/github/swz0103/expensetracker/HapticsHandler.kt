@@ -38,6 +38,12 @@ class HapticsHandler(private val activity: FragmentActivity) : ChannelHandler {
     }
 
     private fun vibrate(vibrator: Vibrator, kind: HapticKind) {
+        // VibrationEffect is Android 8's (API 26): Android 7 buzzes by length.
+        if (Build.VERSION.SDK_INT < 26) {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(kind.millis)
+            return
+        }
         val effect = if (Build.VERSION.SDK_INT >= 29) {
             VibrationEffect.createPredefined(kind.predefined)
         } else {

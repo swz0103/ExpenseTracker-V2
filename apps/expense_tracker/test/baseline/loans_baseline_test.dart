@@ -1,7 +1,6 @@
 // Loan plans (first and last payment, total interest) and how a loan
 // stands in the balances. Hand arithmetic is beside each figure.
-import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:ledger_loans/model/rate.dart';
+import 'package:ledger_loans/ledger_loans.dart';
 import 'package:core/percent/percent.dart' show rateText;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/debts/model/debts.dart';

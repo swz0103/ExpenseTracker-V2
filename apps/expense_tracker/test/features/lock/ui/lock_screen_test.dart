@@ -8,6 +8,8 @@ import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_steps.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:expense_tracker/src/features/lock/ui/views/lock_parts.dart';
+import 'package:expense_tracker/src/app/production_startup.dart'
+    show noteSalvageFailed;
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:expense_tracker/src/core/messages/lock_messages.dart';
@@ -29,6 +31,16 @@ import '../../../support/places.dart';
 
 const password = 'correct horse battery';
 
+/// How long `settle` waits for what it is asked, unless the screen is busy.
+const _settleFor = Duration(seconds: 5);
+
+/// The real time let pass between two frames while `settle` waits.
+const _settleStep = Duration(milliseconds: 5);
+
+/// The most a screen showing its work is waited for: far beyond a key
+/// derived on a loaded machine, so only work that never ends meets it.
+const _busyFor = Duration(minutes: 2);
+
 void main() {
   late Directory directory;
   late LedgerVault vault;
@@ -38,6 +50,8 @@ void main() {
     vault = LedgerVault(
       directory,
       codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
+      // As the app puts it together.
+      salvageFailed: noteSalvageFailed,
     );
   });
 
@@ -77,14 +91,30 @@ void main() {
   /// for to its end however long it takes, as a loaded machine can make
   /// it: what [done] asks about is then decided by that work, not by how
   /// fast it ran. Otherwise about 5 s.
+  ///
+  /// The work goes on a step at a time: a file read in real time, then
+  /// what follows it only once the screen is drawn again. So it is drawn
+  /// again after each few milliseconds, not each tenth of a second, which
+  /// made a restore of some sixty steps take six seconds (review 159
+  /// R159-6); the 5 s are counted on a clock, as they were long.
+  ///
+  /// What is waited for must come: one that never does fails here, not
+  /// passes after 5 s waited for nothing (WP11-E). Work that never ends
+  /// fails too, once [_busyFor] has gone by, rather than holding the run.
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     bool busy() => find.byType(BusyMark).evaluate().isNotEmpty;
-    for (var i = 0; !done() && (i < 50 || busy()); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
+    final waited = Stopwatch()..start();
+    while (!done() && (waited.elapsed < _settleFor || busy())) {
+      if (waited.elapsed > _busyFor) {
+        fail(
+          'the screen showed its work for ${waited.elapsed} and never '
+          'ended it',
+        );
+      }
+      await tester.runAsync(() => Future<void>.delayed(_settleStep));
       await tester.pump();
     }
+    if (!done()) fail('waited ${waited.elapsed} for what never came');
   }
 
   /// Presses what a screen reader calls [label], then draws.
@@ -735,13 +765,16 @@ void main() {
           .length;
       final faultsBefore = fingerprintFaults();
       final before = ErrorLog.instance.entries.first;
+      expect(before.$2, startsWith(ErrorSteps.salvageNotMade));
       startup.takeOpening();
       await show(tester, startup);
       // The fingerprint is being asked for: the opening's words stay.
       expect(find.text(LockWords.noSpace), findsOneWidget);
-      // Noted where the book is made again (counted again, the same as
-      // the first try), never as the fingerprint's fault.
+      // Noted where the book is made again, as the first try was (WP11-E:
+      // an opening's try was never noted), never as the fingerprint's
+      // fault.
       await settle(tester, () => ErrorLog.instance.entries.first != before);
+      expect(ErrorLog.instance.entries.first, isNot(before));
       await settle(
         tester,
         () => find.byKey(Keys.fingerprint).hitTestable().evaluate().isNotEmpty,
@@ -862,10 +895,15 @@ void main() {
       await tester.enterText(find.byType(TextField).first, backup.path);
       await tester.enterText(find.byType(TextField).last, password);
       await tester.testTextInput.receiveAction(TextInputAction.done);
+      // A path typed, not chosen: the backup is read as it is tried, and
+      // what was typed is said of its recovery code, never of this
+      // phone's keys (WP11-E).
       await settle(
         tester,
         () => find.text('救援碼的格式不對，請檢查是否少打或打錯字').evaluate().isNotEmpty,
       );
+      expect(find.text('救援碼的格式不對，請檢查是否少打或打錯字'), findsOneWidget);
+      expect(find.text('帳本的金鑰檔無法讀取，請從備份還原'), findsNothing);
       expect(startup.state, isA<Locked>());
       await tester.enterText(find.byType(TextField).last, code);
       // 完成 on the keyboard under the code restores.
@@ -998,6 +1036,56 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a backup whose path is typed is read as it is tried: one '
+        'older than the ledger it replaces asks first (WP11-E)', (
+      tester,
+    ) async {
+      final startup = await backedUp(tester);
+      // The ledger has grown since: kept just now with a record more.
+      final open = await tester.runAsync(
+        () => vault.unlockWithPassword(password),
+      );
+      open!.store.write((w) => w.put('entry', 'e1', '{"amount":1}'));
+      final keptFile = File('${elsewhere.path}/kept.etbk');
+      await tester.runAsync(
+        () => LedgerBackup.write(
+          store: open.store,
+          keys: open.keys,
+          file: keptFile,
+          backupId: 'kept',
+          createdAt: DateTime(2026, 11, 20, 9, 30),
+        ),
+      );
+      open.close();
+      final kept = await tester.runAsync(
+        () => LedgerBackup.readHeader(keptFile),
+      );
+      startup.lockToRestore(kept);
+      await show(tester, startup);
+      // No file chooser here: the path typed is never read before the try.
+      await tester.enterText(find.byType(TextField).first, backup.path);
+      await tester.enterText(find.byType(TextField).last, code);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      // Asked, or (as before WP11-E) restored without a word.
+      await settle(
+        tester,
+        () =>
+            find.text('備份比較舊').evaluate().isNotEmpty || startup.state is Ready,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('備份比較舊'), findsOneWidget);
+      expect(
+        find.textContaining('要還原的備份：0 筆（2026/11/3 21:03）'),
+        findsOneWidget,
+      );
+      await go(tester, ['取消']);
+      expect(startup.state, isA<Locked>());
+      // Read now: what opens it is said, the toggle to a password gone.
+      expect(find.text('這份備份要用救援碼打開（不是 App 的密碼）'), findsOneWidget);
+      expect(find.text('忘記密碼？用救援碼'), findsNothing);
+      startup.lock();
+    });
+
     testWidgets('the file picked says when it was taken and how much it '
         'holds; a file that is not a backup is said so', (tester) async {
       final startup = await backedUp(tester);
@@ -1052,6 +1140,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('這個檔案超過 4 GB，不是記帳本的備份'), findsOneWidget);
       expect(find.text('已選好備份檔'), findsNothing);
+    });
+
+    testWidgets('a file that cannot be copied in is said, not left '
+        'unanswered', (tester) async {
+      final startup = await backedUp(tester);
+      startup.lockToRestore();
+      await showWith(
+        tester,
+        startup,
+        RestoreSources(
+          pickFile: () async => throw StateError('the chooser went away'),
+        ),
+      );
+      await press(tester, '選擇備份檔');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('無法讀取選擇的檔案'), findsOneWidget);
+      // Free to pick again.
+      expect(find.text('選擇備份檔'), findsOneWidget);
     });
 
     testWidgets('the lock screen is busy until a picked backup is copied '

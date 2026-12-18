@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:design/display/shown.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../core/widgets/pickers.dart';
@@ -14,11 +15,13 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/entry_tile.dart';
+import '../model/listed_days.dart';
+import '../model/record_rows.dart';
+import 'day_heading_words.dart';
 import 'entries_filter_sheet.dart';
 import 'entries_search.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/balance_hero.dart';
-import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
@@ -26,7 +29,6 @@ import 'package:design/words/words.dart';
 
 import '../../../core/messages/flow_messages.dart';
 
-import 'package:core/time/utc_days.dart';
 import 'package:core/time/month_arithmetic.dart';
 
 /// How long the search waits after the last letter typed before the list
@@ -184,42 +186,41 @@ class _EntriesPageState extends State<EntriesPage> {
     final kept = _kept;
     if (kept != null && kept.key == key) return kept;
     final shown = _shown();
-    return _kept = _Shown(key, shown, ledger.reportService.totalsOf(shown));
+    final reports = ledger.reportService;
+    final account = _filter.account;
+    return _kept = _Shown(
+      key,
+      shown.rows,
+      shown.sums(reports, account),
+      // Narrowed, a day is headed with what its listed entries sum to,
+      // as the balance above is.
+      daySums: _words.isEmpty && _filter.count == 0
+          ? null
+          : shown.daySums(reports, account),
+    );
   }
 
   /// The month's entries, the chosen days', or every month's that match
-  /// the search; newest first. Entries are read from the ledger's months,
-  /// only those the month or the chosen days cover.
-  List<Entry> _shown() {
-    final (year, month) = _month;
-    final words = _words;
+  /// the search, that the filters let through; newest first. Entries are
+  /// read from the ledger's months, only those the month or the chosen
+  /// days cover. A group shows as one row by its spending, or its members
+  /// that match one by one when the spending does not ([recordRows]).
+  RecordRows _shown() {
     final ledger = widget.ledger;
     final filter = _filter;
     final range = filter.range;
-    final Iterable<Entry> source;
-    if (words.isNotEmpty) {
-      source = ledger.entryQueryService.search(words);
-    } else if (range != null) {
-      source = [
-        for (final m in monthStarts(
-          range.start,
-          monthStart(range.end),
-        ).toList().reversed)
-          // Exception to as-of-today: the list shows 預定 entries marked; its
-          // totals go through countedOn.
-          ...ledger.entries.inMonth(m.year, m.month),
-      ];
-    } else {
-      // Exception to as-of-today: the list shows 預定 entries marked; its totals
-      // go through countedOn.
-      source = ledger.entries.inMonth(year, month);
-    }
-    return [
-      // Entries written as one are shown as one, by the spending.
-      for (final e in source)
-        if (filter.shows(ledger, e) && !ledger.entryQueryService.isGroupTail(e))
-          e,
-    ];
+    return recordRows(
+      recordSource(
+        ledger.entries,
+        ledger.entryQueryService,
+        month: _month,
+        words: _words,
+        from: range?.start,
+        to: range?.end,
+      ),
+      (e) => filter.shows(ledger, e),
+      ledger.entryQueryService,
+    );
   }
 
   Future<void> _openFilter() async {
@@ -274,11 +275,18 @@ class _EntriesPageState extends State<EntriesPage> {
     );
   }
 
-  /// Moves [by] months, never past this one.
+  /// The last month the list goes to: this one, or a later one with an
+  /// entry written ahead in it.
+  (int, int) get _latest {
+    final last = lastListedDay(widget.ledger.entries, widget.ledger.today);
+    return (last.year, last.month);
+  }
+
+  /// Moves [by] months, never past [_latest].
   void _stepMonth(int by) {
-    final today = widget.ledger.today;
+    final (lastYear, lastMonth) = _latest;
     final (year, month) = shiftMonth(_month.$1, _month.$2, by);
-    if (monthIndex(year, month) > monthIndex(today.year, today.month)) return;
+    if (monthIndex(year, month) > monthIndex(lastYear, lastMonth)) return;
     Haptics.selection();
     setState(() => _month = (year, month));
   }
@@ -286,7 +294,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// The search box's look: a white pill with a magnifier, and a clear
   /// button once something is typed.
   InputDecoration _searchDecoration() => InputDecoration(
-    hintText: '搜尋備註、商家、標籤、金額',
+    hintText: '搜尋備註、商家、分類、標籤、金額',
     hintMaxLines: hintLines(context),
     isDense: true,
     filled: true,
@@ -328,7 +336,7 @@ class _EntriesPageState extends State<EntriesPage> {
         Words.records,
         trailing: MonthSwitch(
           month: _month,
-          latest: (ledger.today.year, ledger.today.month),
+          latest: _latest,
           onChanged: (m) => setState(() => _month = m),
         ),
       ),
@@ -352,6 +360,10 @@ class _EntriesPageState extends State<EntriesPage> {
                 },
           income: shown.income,
           expense: shown.expense,
+          // One account's: the money into and out of it, in its currency.
+          inLabel: account == null ? Words.income : FlowWords.inflow,
+          outLabel: account == null ? Words.expense : FlowWords.outflow,
+          currency: account == null ? null : ledger.account(account).currency,
           rate: false,
           size: 28,
         ),
@@ -406,26 +418,24 @@ class _EntriesPageState extends State<EntriesPage> {
   /// A line of the list: a day's heading with what was spent, or one of
   /// the day's entries, a slice of the day's card.
   Widget _line(_Line line) => switch (line) {
-    _Heading(:final day) => _heading(day),
-    _Row(:final entry, :final first, :final last) => GroupBox(
+    _Heading(:final day, :final sums) => _heading(day, sums),
+    _Row(:final entry, :final merge, :final first, :final last) => GroupBox(
       // None: a row's 編輯 and 刪除 reach the card's edges.
       padding: EdgeInsets.zero,
       top: first,
       bottom: last,
-      child: _tile(entry, last: last),
+      child: _tile(entry, merge: merge, last: last),
     ),
   };
 
-  Widget _heading(DateTime day) {
-    final ledger = widget.ledger;
-    final spent = ledger.reportService.spentOn(day);
-    return DayHeading(
-      day,
-      total: spent == 0 ? null : '支出 ${ledger.money(spent)}',
-    );
+  Widget _heading(DateTime day, ({int income, int expense})? sums) {
+    final l = widget.ledger;
+    final book = (l.reportService, l.accounts, Shown(l.amounts.hidden));
+    final words = dayHeadingWords(book, day, sums, account: _filter.account);
+    return DayHeading(day, total: words);
   }
 
-  Widget _tile(Entry e, {required bool last}) {
+  Widget _tile(Entry e, {required bool merge, required bool last}) {
     final ledger = widget.ledger;
     if (_picked.isNotEmpty) {
       return Container(
@@ -436,7 +446,7 @@ class _EntriesPageState extends State<EntriesPage> {
           ledger: ledger,
           entry: e,
           divider: !last,
-          merge: true,
+          merge: merge,
           onTap: () => _toggle(e),
         ),
       );
@@ -445,7 +455,7 @@ class _EntriesPageState extends State<EntriesPage> {
       ledger: ledger,
       entry: e,
       divider: !last,
-      merge: true,
+      merge: merge,
       onOpen: widget.nav.showEntry,
       onLongPress: () => _toggle(e),
     );
@@ -453,26 +463,41 @@ class _EntriesPageState extends State<EntriesPage> {
 }
 
 /// What the record list shows for one month, filter, search and day,
-/// with the [key] they make: the entries, as lines, and their sums.
+/// with the [key] they make: the rows, as lines, and their sums.
 final class _Shown {
-  _Shown(this.key, List<Entry> shown, ({int income, int expense}) totals)
-    : lines = _linesOf(shown),
-      income = totals.income,
-      expense = totals.expense;
+  _Shown(
+    this.key,
+    List<RecordRow> shown,
+    ({int income, int expense}) totals, {
+    Map<DateTime, ({int income, int expense})>? daySums,
+  }) : lines = _linesOf(shown, daySums),
+       income = totals.income,
+       expense = totals.expense;
 
   final Record key;
   final List<_Line> lines;
   final int income;
   final int expense;
 
-  /// Each day's heading, then its entries, newest first, one line each.
-  static List<_Line> _linesOf(List<Entry> shown) => [
-    for (final (i, e) in shown.indexed) ...[
-      if (i == 0 || shown[i - 1].date != e.date) _Heading(e.date),
+  /// Each day's heading, then its rows, newest first, one line each;
+  /// with [daySums], each heading carries what its listed entries sum to.
+  static List<_Line> _linesOf(
+    List<RecordRow> shown,
+    Map<DateTime, ({int income, int expense})>? daySums,
+  ) => [
+    for (final (i, (:entry, :merge)) in shown.indexed) ...[
+      if (i == 0 || shown[i - 1].entry.date != entry.date)
+        _Heading(
+          entry.date,
+          daySums == null
+              ? null
+              : daySums[entry.date] ?? (income: 0, expense: 0),
+        ),
       _Row(
-        e,
-        first: i == 0 || shown[i - 1].date != e.date,
-        last: i == shown.length - 1 || shown[i + 1].date != e.date,
+        entry,
+        merge: merge,
+        first: i == 0 || shown[i - 1].entry.date != entry.date,
+        last: i == shown.length - 1 || shown[i + 1].entry.date != entry.date,
       ),
     ],
   ];
@@ -481,19 +506,29 @@ final class _Shown {
 /// One line of the record list.
 sealed class _Line {}
 
-/// A day's date and what was spent on it.
+/// A day's date, and while the list is narrowed what its listed entries
+/// came to ([sums]); null when it is headed with the day's whole
+/// spending.
 final class _Heading extends _Line {
-  _Heading(this.day);
+  _Heading(this.day, this.sums);
 
   final DateTime day;
+  final ({int income, int expense})? sums;
 }
 
-/// One of a day's entries: a slice of the day's card, the [first] with
-/// its top corners and the [last] with its bottom ones.
+/// One of a day's rows: a slice of the day's card, the [first] with
+/// its top corners and the [last] with its bottom ones; [merge] as
+/// `RecordRow`'s `merge`.
 final class _Row extends _Line {
-  _Row(this.entry, {required this.first, required this.last});
+  _Row(
+    this.entry, {
+    required this.merge,
+    required this.first,
+    required this.last,
+  });
 
   final Entry entry;
+  final bool merge;
   final bool first;
   final bool last;
 }

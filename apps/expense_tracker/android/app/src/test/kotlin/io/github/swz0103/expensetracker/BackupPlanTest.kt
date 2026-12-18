@@ -162,12 +162,23 @@ class BackupPlanTest {
         // test/scenarios/backup/backup_keeping_property_test.dart wrote, of
         // histories with restores, clocks set wrong, unread files, backups
         // from before lineages and two phones, with what the app let go.
-        java.util.TimeZone.setDefault(utc)
-        val cases = BackupCases.read(java.io.File("../../test/fixtures/backup_keeping_cases.txt"))
+        // The app's fixtures folder, from Gradle (app/build.gradle.kts), so
+        // the test reads it from wherever it is run.
+        val fixtures = System.getProperty("expensetracker.fixtures")
+            ?: error("expensetracker.fixtures is not set: run the tests through Gradle.")
+        val cases = BackupCases.read(java.io.File(fixtures, "backup_keeping_cases.txt"))
         assertTrue(cases.size > 100)
-        for (case in cases) {
-            val gone = BackupPlan.beyond(case.backups, plan) { it == case.written }
-            assertEquals("case ${case.name}", case.gone, gone)
+        // In UTC as the app wrote them; the JVM's own zone is put back
+        // after, so no later test runs in a zone it did not choose.
+        val zone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(utc)
+        try {
+            for (case in cases) {
+                val gone = BackupPlan.beyond(case.backups, plan) { it == case.written }
+                assertEquals("case ${case.name}", case.gone, gone)
+            }
+        } finally {
+            java.util.TimeZone.setDefault(zone)
         }
     }
 

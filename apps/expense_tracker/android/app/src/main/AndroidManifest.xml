@@ -83,6 +83,11 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
+        <!-- The widgets shown again just after midnight (WidgetMidnight.kt):
+             only its own alarm reaches it. -->
+        <receiver
+            android:name=".WidgetMidnight"
+            android:exported="false" />
         <!-- The home-screen widget (QuickWidget.kt). -->
         <receiver
             android:name=".QuickWidget"

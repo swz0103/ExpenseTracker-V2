@@ -95,6 +95,7 @@ class _SecuritySectionState extends State<SecuritySection> {
       ),
     );
     if (done != true || !mounted) return;
+    var said = first ? KeyWords.passwordSet : KeyWords.passwordChanged;
     if (first) {
       try {
         // A ledger started without a password has had no code to show yet.
@@ -106,13 +107,13 @@ class _SecuritySectionState extends State<SecuritySection> {
         }
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.passwordChange, error, stack);
-        final note = problemNote(KeyWords.notReplaced, error);
-        if (mounted) showNote(context, note);
+        // Said in the one note that follows, not one the next would cover.
+        said = KeyWords.passwordSetNoCode;
       }
     }
     if (!mounted) return;
     setState(() {});
-    showNote(context, first ? KeyWords.passwordSet : KeyWords.passwordChanged);
+    showNote(context, said);
   }
 
   Future<void> _newRecovery(LedgerKeys keys) async {
@@ -538,15 +539,18 @@ class _SecretPanelState extends State<_SecretPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: TextSize.small,
-                fontWeight: FontWeight.w700,
-                color: deepOf(color),
+            // Read once, as the field's name: its hint carries the words.
+            ExcludeSemantics(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: TextSize.small,
+                  fontWeight: FontWeight.w700,
+                  color: deepOf(color),
+                ),
               ),
             ),
-            PasswordField(controller: controller, hint: '', plain: true),
+            PasswordField(controller: controller, hint: label, plain: true),
           ],
         ),
       ),

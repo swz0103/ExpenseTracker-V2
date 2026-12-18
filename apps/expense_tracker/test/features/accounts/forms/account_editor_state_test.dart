@@ -10,6 +10,8 @@ import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/validation_messages.dart'
+    show lateMonthDayHint, negativeOpeningWords;
 import 'package:expense_tracker/src/core/widgets/icons.dart';
 import 'package:expense_tracker/src/features/accounts/forms/account_editor.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
@@ -138,6 +140,20 @@ void main() {
     expect(card.color, isNotNull);
     expect(card.inNetWorth, isFalse);
     expect(gone, [false]);
+  });
+
+  testWidgets('a card closing at the month end is kept with the days of '
+      '29 to 31, and the picker says what a short month does', (tester) async {
+    final count = ledger.accounts.all.length;
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, '月底卡');
+    await go(tester, ['信用卡', '結帳日']);
+    expect(find.text(lateMonthDayHint), findsOneWidget);
+    await go(tester, ['30', '繳款日', '31']);
+    await tester.enterText(find.byType(TextField).last, '50000');
+    await go(tester, ['儲存']);
+    final card = added(count);
+    expect((card.closingDay, card.dueDay), (30, 31));
   });
 
   testWidgets('a foreign account is kept in its currency, from the whole '
@@ -278,6 +294,23 @@ void main() {
     expect(ledger.trash.all.where((t) => t.entry.id == 'lunch'), isEmpty);
     expect(find.text('已刪除「備用金」'), findsOneWidget);
     expect(find.byKey(Keys.snack('復原')), findsNothing);
+  });
+
+  testWidgets('a new account below zero is asked about before it is kept', (
+    tester,
+  ) async {
+    final count = ledger.accounts.all.length;
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, '透支戶');
+    await tester.enterText(find.byType(TextField).at(1), '-5000');
+    await go(tester, ['儲存']);
+    expect(find.text(negativeOpeningWords), findsOneWidget);
+    await go(tester, [Words.cancel]);
+    expect(ledger.accounts.all, hasLength(count), reason: 'not kept');
+    await go(tester, ['儲存']);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    expect(added(count).opening, -5000);
   });
 
   testWidgets('a balance typed on an account is kept', (tester) async {

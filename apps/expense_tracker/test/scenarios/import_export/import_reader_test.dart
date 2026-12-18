@@ -10,7 +10,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_shape.d
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart';
 import 'package:expense_tracker/src/app/ledger_import_reads.dart';
 import 'package:expense_tracker/src/features/import_export/model/ledger_imports.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
+import 'package:ledger_import_export/ledger_import_export.dart' hide addImport;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
@@ -127,13 +127,7 @@ void main() {
         fallback: 'bank',
         reading: reading,
       );
-      if (found.entries.isNotEmpty) {
-        expect(
-          again.entries.length,
-          lessThan(found.entries.length),
-          reason: 'case $i: imported twice',
-        );
-      }
+      expect(again.entries, isEmpty, reason: 'case $i: imported twice');
     }
   }, timeout: const Timeout(Duration(minutes: 10)));
 

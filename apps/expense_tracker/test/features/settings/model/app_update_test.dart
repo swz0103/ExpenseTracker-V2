@@ -92,6 +92,11 @@ final class _Port implements UpdatePort {
     }
   }
 
+  /// Notes the hash it was handed and answers [outcome]. The comparison
+  /// itself, a wrong hash refused as damaged before the APK is read, is
+  /// the phone's: UpdateGateTest.kt in the sideload flavor's unit tests,
+  /// which Android CI runs. Here the published hash is shown to reach the
+  /// phone, and each answer to be told.
   @override
   Future<UpdateInstall> install(File apk, String sha256) async {
     installed.add((apk.uri.pathSegments.last, sha256));

@@ -9,23 +9,15 @@ import 'package:shell/points.dart';
 
 /// The modules as the app installs them (review 46: 4, 7, 10).
 void main() {
-  int? one(String unit, BigInt amount, Day asOf) => 1;
-
-  test('the app values first, then each module; once per registry', () {
+  test('each module installs once per registry', () {
     final c = Contributions();
-    installModules(c, ModuleHost(valuer: one));
-    expect(c.of(valuers), hasLength(1));
-    expect(c.of(sheetClaims), isNotEmpty);
+    installModules(c, const ModuleHost());
+    expect(c.of(ShellPoints.pages), isNotEmpty);
     // Installed twice into one registry: refused, not counted twice.
     expect(
-      () => installModules(c, ModuleHost(valuer: one)),
+      () => installModules(c, const ModuleHost()),
       throwsA(isA<DuplicateContribution>()),
     );
-    // For the screens alone, nothing is valued.
-    final screens = Contributions();
-    installModules(screens, const ModuleHost());
-    expect(screens.of(valuers), isEmpty);
-    expect(screens.of(ShellPoints.pages), isNotEmpty);
   });
 
   test("every module page core names by its key is a page a module adds "

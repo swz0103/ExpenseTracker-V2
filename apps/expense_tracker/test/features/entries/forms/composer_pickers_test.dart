@@ -130,7 +130,7 @@ void main() {
     await amount(tester, '35');
     await go(tester, ['日期', '昨天']);
     expect(find.bySemanticsLabel(RegExp('日期：10/3')), findsOneWidget);
-    await go(tester, ['日期', '1']);
+    await go(tester, ['日期', '2026/10/1 週四']);
     await save(tester);
     expect(added(count).single.date, DateTime.utc(2026, 10, 1));
   });

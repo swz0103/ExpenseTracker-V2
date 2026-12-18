@@ -30,10 +30,17 @@ const scanRoots = [
   'packages/kernel/test',
   '$designDir/lib',
   '$designDir/test',
+
+  '$shellDir/lib',
+  '$shellDir/test',
   ledgerDir,
   modulesDir,
   infrastructureDir,
 ];
+
+/// The contribution points the app's screens read and modules add to: a
+/// Flutter package.
+const shellDir = 'packages/shell';
 
 /// The design system: a Flutter package of colours, type, controls,
 /// dialogs, how amounts and dates are written, and the shared words.
@@ -57,10 +64,22 @@ String? ledgerPackageOf(String path) {
   return subject.isEmpty ? null : '$prefix$subject';
 }
 
-/// The modules, `<modulesDir>/<name>/` each with `lib/calc/` (pure, rule
-/// A4), `lib/feature/` (what it adds to the contribution points) and
-/// `test/`; every file of their `lib/` needs a test (rule C1a).
+/// The modules, `<modulesDir>/<name>/` each with its entry files directly
+/// under `lib/` (exports only, ADR-0016) and its insides under
+/// [moduleInside]: `calc/` (pure, rule A4), `model/`, `feature/` (what it
+/// adds to the contribution points); and `test/`. Every file of the
+/// insides needs a test (rule C1a).
 const modulesDir = 'modules';
+
+/// Where a module's code is, under the module: its `lib/src/` (ADR-0016).
+const moduleInside = 'lib/src/';
+
+/// Whether [path], under a module, is in its folder [folder] (`calc/`,
+/// `model/`, `feature/`) of [moduleInside].
+bool inModuleFolder(String path, String folder) {
+  final pkg = modulePackageOf(path);
+  return pkg != null && path.startsWith('$pkg/$moduleInside$folder');
+}
 
 /// The module [path] belongs to, as `modules/<name>`, or null.
 String? modulePackageOf(String path) {
@@ -72,18 +91,18 @@ String? modulePackageOf(String path) {
       : '$prefix$name';
 }
 
-/// Whether [path] is code of the screens: the app's, the design system's
-/// or a module's feature. The rules about how screens write numbers, read
+/// Whether [path] is code of the screens: the app's, the design system's,
+/// the shell's contribution points or a module's feature. The rules about how screens write numbers, read
 /// the clock, catch errors and split files (B2, B3, D2, E1) look here.
 bool isScreenCode(String path) =>
     path.startsWith('$appLib/') ||
     path.startsWith('$designDir/lib/') ||
-    (modulePackageOf(path) != null &&
-        path.startsWith('${modulePackageOf(path)}/lib/feature/'));
+    path.startsWith('$shellDir/lib/') ||
+    inModuleFolder(path, 'feature/');
 
 /// The folders of a module's `lib/` that are pure calculation (rule A4):
 /// its feature may build on the shell's screens.
-const modulePureFolders = ['lib/calc/', 'lib/model/'];
+const modulePureFolders = ['calc/', 'model/'];
 
 /// Pure packages (rule A4) and the tests they must have (rule C1a).
 const purePackages = ['packages/core', 'packages/domain', 'packages/kernel'];
@@ -141,9 +160,9 @@ const textScopes = ['$appLib/src/features/', '$appLib/src/app/'];
 /// ([moduleWordsFile]).
 const textOwners = ['$appLib/src/core/messages/', '$designDir/lib/words/'];
 
-/// Each module's words, under its `lib/`: the one file of it that writes
-/// what the person reads (rules B7 and B9).
-const moduleWordsFile = 'lib/model/words.dart';
+/// Each module's words, under its insides ([moduleInside]): the one file
+/// of it that writes what the person reads (rules B7 and B9).
+const moduleWordsFile = 'model/words.dart';
 
 /// Whether [path] is under a module's `lib/`.
 bool isModuleLib(String path) =>
@@ -153,7 +172,7 @@ bool isModuleLib(String path) =>
 /// Whether [path] is a module's words file ([moduleWordsFile]).
 bool isModuleWords(String path) =>
     modulePackageOf(path) != null &&
-    path == '${modulePackageOf(path)}/$moduleWordsFile';
+    path == '${modulePackageOf(path)}/$moduleInside$moduleWordsFile';
 
 /// The status words (rule B7): written as a string literal only by their
 /// owners; everywhere else they come from the status presentation.

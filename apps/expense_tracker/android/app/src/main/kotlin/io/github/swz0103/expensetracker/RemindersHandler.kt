@@ -119,8 +119,7 @@ class RemindersHandler(private val activity: FragmentActivity) : ChannelHandler 
                     mapOf(
                         "notifications" to Reminders.allowed(activity),
                         "exact" to Reminders.exactAllowed(activity),
-                        "battery" to (Build.VERSION.SDK_INT < 23 ||
-                            power.isIgnoringBatteryOptimizations(activity.packageName)),
+                        "battery" to power.isIgnoringBatteryOptimizations(activity.packageName),
                     ),
                 )
             }

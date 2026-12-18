@@ -25,8 +25,8 @@ void main() {
       (const OwnerId('b'), 'two'),
     ]);
     expect(c.of(numbers), [3]);
-    expect(c.of(valuers), isEmpty);
-    expect(c.owned(valuers), isEmpty);
+    expect(c.of(const ContributionPoint<int>('none')), isEmpty);
+    expect(c.owned(const ContributionPoint<int>('none')), isEmpty);
     expect(words.name, 'words');
   });
 
@@ -74,14 +74,10 @@ void main() {
     expect(c.sorted(words), ['z', 'y']);
   });
 
-  test('a module host: without a reader or valuer, no setting', () {
+  test('a module host: no setting unless given one', () {
     const host = ModuleHost();
-    expect(host.valuer, isNull);
-    expect(host.reader, isNull);
     expect(host.setting('loans.rate'), isNull);
-    int? one(String unit, BigInt amount, Day asOf) => 1;
-    final valued = ModuleHost(valuer: one, setting: (key) => '$key!');
-    expect(valued.valuer!('USD', BigInt.one, Day.stored(20261125)), 1);
-    expect(valued.setting('a'), 'a!');
+    final given = ModuleHost(setting: (key) => '$key!');
+    expect(given.setting('a'), 'a!');
   });
 }

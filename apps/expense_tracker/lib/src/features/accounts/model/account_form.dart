@@ -15,9 +15,7 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 
-import 'package:ledger_loans/calc/loan_plan.dart';
-import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
-import 'package:ledger_loans/model/rate.dart';
+import 'package:ledger_loans/ledger_loans.dart';
 import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
 import '../../../core/messages/trade_messages.dart';

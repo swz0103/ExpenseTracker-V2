@@ -1,4 +1,5 @@
 import 'package:expense_tracker/src/app/load_failed_page.dart';
+import 'package:expense_tracker/src/core/platform/sensitive_clipboard.dart';
 import 'package:design/keys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -62,6 +63,22 @@ void main() {
     await tester.tap(find.byKey(Keys.loadFailed('export')));
     await tester.pump();
     expect(copied, isNotNull);
+    expect(find.text('已複製診斷資料'), findsOneWidget);
+  });
+
+  testWidgets('the diagnostics are copied flagged sensitive where the phone '
+      'can, kept out of its clipboard preview', (tester) async {
+    final flagged = <String>[];
+    SensitiveClipboard.platformCopy = (text) async => flagged.add(text);
+    addTearDown(() => SensitiveClipboard.platformCopy = null);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DamagedBookPage(onRetry: () {}, onRestore: () {}),
+      ),
+    );
+    await tester.tap(find.byKey(Keys.loadFailed('export')));
+    await tester.pump();
+    expect(flagged, hasLength(1));
     expect(find.text('已複製診斷資料'), findsOneWidget);
   });
 }

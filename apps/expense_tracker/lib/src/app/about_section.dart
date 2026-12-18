@@ -3,13 +3,13 @@ import '../core/messages/diagnostics_messages.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
-import 'package:flutter/services.dart';
 
 import 'package:design/display/amount.dart';
 
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 import '../core/diagnostics/performance_monitor.dart';
+import '../core/platform/sensitive_clipboard.dart';
 
 import 'package:design/dialogs.dart';
 import 'package:design/glyphs.dart';
@@ -85,7 +85,7 @@ class AboutSection extends StatelessWidget {
   ].join('\n');
 
   Future<void> _copy(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: _report));
+    await SensitiveClipboard.copyFlagged(_report);
     if (context.mounted) showNote(context, AboutWords.copied);
   }
 

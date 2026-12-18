@@ -119,15 +119,15 @@ void main() {
     });
     test("covers a module's calc and model, not its feature", () {
       final v = run(rule, {
-        'modules/loans/lib/calc/plan.dart': "import 'dart:io';\n",
-        'modules/loans/lib/model/rate.dart': 'final a = DateTime.now();\n',
-        'modules/loans/lib/feature/page.dart':
+        'modules/loans/lib/src/calc/plan.dart': "import 'dart:io';\n",
+        'modules/loans/lib/src/model/rate.dart': 'final a = DateTime.now();\n',
+        'modules/loans/lib/src/feature/page.dart':
             "import 'package:flutter/widgets.dart';\n",
         'modules/loans/test/calc/plan_test.dart': 'final a = DateTime.now();\n',
       });
       expect(v.map((e) => e.file), [
-        'modules/loans/lib/calc/plan.dart',
-        'modules/loans/lib/model/rate.dart',
+        'modules/loans/lib/src/calc/plan.dart',
+        'modules/loans/lib/src/model/rate.dart',
       ]);
     });
     test('passes pure code, the clock file and tests', () {
@@ -165,15 +165,16 @@ void f(double d, String s) {
     test("looks at the design system and a module's feature too", () {
       final v = run(rule, {
         'packages/design/lib/a.dart': 'void f(String s) { int.parse(s); }\n',
-        'modules/loans/lib/feature/b.dart':
+        'modules/loans/lib/src/feature/b.dart':
             'void f(String s) { int.parse(s); }\n',
         // A module's calculation and tests are not screens.
-        'modules/loans/lib/calc/c.dart': 'void f(String s) { int.parse(s); }\n',
+        'modules/loans/lib/src/calc/c.dart':
+            'void f(String s) { int.parse(s); }\n',
         'modules/loans/test/d_test.dart':
             'void f(String s) { int.parse(s); }\n',
       });
       expect(v.map((e) => e.file), [
-        'modules/loans/lib/feature/b.dart',
+        'modules/loans/lib/src/feature/b.dart',
         'packages/design/lib/a.dart',
       ]);
     });
@@ -569,6 +570,19 @@ void f(int m) {
         contains('padLeft'),
       ]);
     });
+    test('flags the clock read through an import prefix or torn off', () {
+      final v = run(rule, {
+        '$_app/src/features/a/x.dart': '''
+import 'dart:core' as core;
+final a = core.DateTime.now();
+final b = core.DateTime.now;
+final c = [1].map((_) => DateTime.now);
+final d = new core.DateTime.now();
+final e = clock.now();
+''',
+      });
+      expect(v.map((e) => e.line), [2, 3, 4, 5]);
+    });
     test('passes the owners and other paddings', () {
       expect(
         run(rule, {
@@ -589,10 +603,10 @@ void f(int m) {
     const rule = StatusWordLiterals();
     test("a module's statuses are worded in its words file only", () {
       final v = run(rule, {
-        'modules/loans/lib/feature/look.dart': "const a = '已結清';\n",
-        'modules/loans/lib/model/words.dart': "const a = '已結清';\n",
+        'modules/loans/lib/src/feature/look.dart': "const a = '已結清';\n",
+        'modules/loans/lib/src/model/words.dart': "const a = '已結清';\n",
       });
-      expect(v.map((e) => e.file), ['modules/loans/lib/feature/look.dart']);
+      expect(v.map((e) => e.file), ['modules/loans/lib/src/feature/look.dart']);
     });
     test('flags a status word in a plain, interpolated or nested literal', () {
       final v = run(rule, {
@@ -624,12 +638,12 @@ const d = '剩下';
     const rule = TextLiterals();
     test("a module's lib writes its words only in its words file", () {
       final v = run(rule, {
-        'modules/loans/lib/feature/page.dart': "const a = '代墊';\n",
-        'modules/loans/lib/model/words.dart': "const a = '代墊';\n",
+        'modules/loans/lib/src/feature/page.dart': "const a = '代墊';\n",
+        'modules/loans/lib/src/model/words.dart': "const a = '代墊';\n",
         'modules/loans/test/page_test.dart': "const a = '代墊';\n",
         'packages/design/lib/words/words.dart': "const a = '收入';\n",
       });
-      expect(v.map((e) => e.file), ['modules/loans/lib/feature/page.dart']);
+      expect(v.map((e) => e.file), ['modules/loans/lib/src/feature/page.dart']);
     });
     test('counts simple, interpolated and adjacent literals once each', () {
       final v = run(rule, {
@@ -697,7 +711,7 @@ void f(int n) {
             '  void m() {\n${body(81)}\n  }\n'
             '  A() {\n${body(81)}\n  }\n'
             '}\n',
-        'modules/x/lib/calc/b.dart': 'int g() {\n${body(90)}\n}\n',
+        'modules/x/lib/src/calc/b.dart': 'int g() {\n${body(90)}\n}\n',
       });
       expect(v.map((e) => e.message), [
         startsWith('top is 81 lines'),
@@ -728,6 +742,19 @@ void f(int n) {
         isEmpty,
       );
     });
+    test('the excuse needs a reason after it', () {
+      final v = run(rule, {
+        '$_app/src/a.dart':
+            '// Exception to function length\n'
+            'void bare() {\n${body(90)}\n}\n'
+            '// Exception to function length:\n'
+            'void empty() {\n${body(90)}\n}\n',
+      });
+      expect(v.map((e) => e.message), [
+        startsWith('bare is'),
+        startsWith('empty is'),
+      ]);
+    });
     test('counts a local function inside the one holding it', () {
       final v = run(rule, {
         '$_app/src/a.dart':
@@ -751,6 +778,18 @@ void f() {
 ''',
       });
       expect(v, hasLength(4));
+    });
+    test('a throw or record inside a closure made in the catch does not '
+        'handle it', () {
+      final v = run(rule, {
+        '$_app/src/a.dart': '''
+void f() {
+  try { g(); } catch (e) { later(() => throw StateError('x')); }
+  try { g(); } catch (e) { later(() { log.record('x', e); }); }
+}
+''',
+      });
+      expect(v, hasLength(2));
     });
     test('passes rethrow, throw, ErrorLog and record/report', () {
       expect(
@@ -857,15 +896,19 @@ void f() {
         'packages/ledger/trade_costs/lib/calc/settlement.dart',
       ]);
     });
-    test('every lib file of a module needs a test, its feature too', () {
+    test('every lib file of a module needs a test, its feature too, '
+        'not its entry files', () {
       final v = run(rule, {
-        'modules/loans/lib/calc/loan_plan.dart': '',
-        'modules/loans/lib/feature/loans_module.dart': '',
+        'modules/loans/lib/src/calc/loan_plan.dart': '',
+        'modules/loans/lib/src/feature/loans_module.dart': '',
         'modules/loans/test/calc/loan_plan_test.dart': '',
+        // Entry files only export (ADR-0016).
+        'modules/loans/lib/ledger_loans.dart': '',
+        'modules/loans/lib/feature.dart': '',
         'modules/README.md': '',
       });
       expect(v.map((e) => e.file), [
-        'modules/loans/lib/feature/loans_module.dart',
+        'modules/loans/lib/src/feature/loans_module.dart',
       ]);
     });
     test('passes when every file and feature is covered', () {

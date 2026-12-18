@@ -9,7 +9,7 @@ void main() {
   testWidgets('a card moves as soon as its handle is dragged, from anywhere '
       'on the handle', (tester) async {
     final ledger = demoLedger();
-    final first = walletAccounts(ledger).first;
+    final before = [for (final a in walletAccounts(ledger)) a.id];
     await tester.pumpWidget(
       MaterialApp(
         theme: appTheme(),
@@ -42,6 +42,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Keys.done));
     await tester.pumpAndSettle();
-    expect(walletAccounts(ledger).first.id, isNot(first.id));
+    // Dragged 200 down past three cards: the first lands fourth, and
+    // every other card keeps its place among the rest.
+    expect(before.first, 'bank');
+    expect(
+      [for (final a in walletAccounts(ledger)) a.id],
+      [...before.sublist(1, 4), before.first, ...before.sublist(4)],
+    );
   });
 }

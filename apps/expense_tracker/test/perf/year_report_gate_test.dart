@@ -5,9 +5,8 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_reports/calc/report_period.dart';
+import 'package:ledger_reports/testing.dart';
 import 'package:expense_tracker/src/app/ledger_reports.dart';
-import 'package:ledger_reports/feature/reports.dart' show reportOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/held.dart';
@@ -77,9 +76,12 @@ void main() {
         print('year $year µs, month $month µs');
       }
       return Bounded({
+        // 5, not 4: on CI's runners the ratio is 3.4–3.5 and reached 4.1
+        // twice in one run (2026-12-17) with no change to the code; the
+        // year tallied again from its entries is about ten times.
         'a year report ($year µs) of a month report ($month µs)': Bound.under(
           year / month,
-          4,
+          5,
         ),
       });
     });

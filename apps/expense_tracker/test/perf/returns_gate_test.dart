@@ -149,6 +149,7 @@ void main() {
               'changed share': changed / old,
               'kept share': kept / old,
               'next share': next / oldNext,
+              'changed, µs': changed.toDouble(),
             };
           });
           return Held(held.result, held.heldUs, held.load);
@@ -157,6 +158,7 @@ void main() {
           'changed share': _changedMost,
           'kept share': _keptMost,
           'next share': _nextMost,
+          'changed, µs': _changedCeilingUs,
         },
       ),
     );
@@ -177,3 +179,9 @@ const _keptMost = 0.0006;
 /// The largest share of the old next dividend a holding's may take after
 /// a save.
 const _nextMost = 0.003;
+
+/// A ceiling in µs on the reads after a save, whatever the old way takes:
+/// about ten times the largest measured (thresholds.md, "Loose ceilings
+/// beside the shares"). A share cannot see a slowdown of the code both
+/// ways share; this sees a large one.
+const _changedCeilingUs = 1500.0;

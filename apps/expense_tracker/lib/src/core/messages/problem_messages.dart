@@ -60,6 +60,10 @@ String? actionableProblem(Object error) => switch (error) {
   MoneyException(code: MoneyError.precision) => '金額的小數位數太多',
   MoneyException() => '請輸入有效的金額',
   PlatformException(code: 'busy') => '上一個檔案還在處理，請稍候再試',
+  // The web preview's saving of a file: it makes none, and says so rather
+  // than seeming to do nothing.
+  PlatformException(code: 'preview-keeps-no-files') =>
+    '網頁預覽不會產生檔案，請在 Android 版試用',
   _ => null,
 };
 
@@ -102,14 +106,9 @@ enum QuietStep {
   leftoverPhoto('相機拍的收據照片沒有找回', perBook: true),
 
   /// Deleting the receipt photos no entry keeps any more.
-  receiptSweep('不再使用的收據照片沒有清除', perBook: true),
+  receiptSweep('不再使用的收據照片沒有清除', perBook: true);
 
-  /// The book's own bookkeeping beside the records (its journal) could
-  /// not be brought up to date: the phone is full (PRF-06). It waits for
-  /// the next run of the app; said as what to do.
-  journalFull('帳本的背景整理暫停了', action: '手機空間不足，帳本的背景整理暫停了。請先清出一些空間，再重新打開 App');
-
-  const QuietStep(this.what, {this.perBook = false, this.action});
+  const QuietStep(this.what, {this.perBook = false});
 
   /// What did not happen.
   final String what;
@@ -118,10 +117,6 @@ enum QuietStep {
   /// restore or a key reset puts another book in its place (review 33).
   final bool perBook;
 
-  /// What the person can do about it, said in place of where the
-  /// details are; null when there is nothing to do but read them.
-  final String? action;
-
   /// The note the person reads.
-  String get note => action ?? failureNote(what);
+  String get note => failureNote(what);
 }

@@ -22,6 +22,20 @@ void main() {
     expect(atHome(100, 'USD', 0), 0);
   });
 
+  test('a rate below zero is no rate: refused, never turning the sign', () {
+    expect(atHome(100, 'USD', -32), isNull);
+    expect(atHome(100, 'USD', double.nan), isNull);
+    expect(valueAtHome(100, 'USD', buying: -32, selling: null), isNull);
+    expect(
+      convertThroughHome(100, 'USD', 'JPY', fromRate: -32, intoRate: 0.2),
+      isNull,
+    );
+    expect(
+      convertThroughHome(100, 'USD', 'JPY', fromRate: 32, intoRate: -0.2),
+      isNull,
+    );
+  });
+
   test('held at the buying rate, owed at the selling one, the buying rate '
       'standing in (D59)', () {
     expect(valuationRate(10, buying: 32, selling: 32.5), 32);

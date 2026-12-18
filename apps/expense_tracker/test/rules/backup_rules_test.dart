@@ -15,17 +15,36 @@ void main() {
 
   String read(String name) => File('$android/res/xml/$name').readAsStringSync();
 
-  /// The `<include domain=… path=…>` of [part] as `domain:path`; [part]
-  /// excludes nothing, so what is not included stays on the phone.
+  /// The `<include domain=… path=…>` of [part] as `domain:path`, its
+  /// attributes in either order; [part] excludes nothing, so what is not
+  /// included stays on the phone. An include read no other way fails
+  /// here rather than going unseen.
   Set<String> included(String part) {
     expect(part.contains('<exclude'), isFalse, reason: 'excludes');
-    return {
-      for (final m in RegExp(
-        r'<include\s+domain="([^"]+)"\s+path="([^"]+)"\s*/>',
-      ).allMatches(part))
-        '${m[1]}:${m[2]}',
-    };
+    final tags = RegExp(r'<include\b[^>]*>').allMatches(part).toList();
+    final found = <String>{};
+    for (final tag in tags) {
+      String? attribute(String name) =>
+          RegExp('\\b$name="([^"]*)"').firstMatch(tag[0]!)?[1];
+      final domain = attribute('domain');
+      final path = attribute('path');
+      expect(domain != null && path != null, isTrue, reason: tag[0]);
+      found.add('$domain:$path');
+    }
+    return found;
   }
+
+  test('the reader of the rules sees every include, however written', () {
+    expect(included('<include domain="file" path="cloud/"/>'), {'file:cloud/'});
+    expect(
+      included(
+        '<include path="cloud/" domain="file" />\n'
+        '<include\n  domain="sharedpref"\n  path="."\n/>',
+      ),
+      {'file:cloud/', 'sharedpref:.'},
+    );
+    expect(included('<full-backup-content></full-backup-content>'), isEmpty);
+  });
 
   String section(String text, String name) {
     final start = text.indexOf('<$name>');

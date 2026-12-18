@@ -33,15 +33,19 @@ final class DayCell extends CellCodec {
 /// An amount may name its currency first, by its code (`USD 12.50`): the
 /// app writes one for every amount kept in a currency other than NT\$
 /// (`coded`), so its own file says what each amount is in and reads back
-/// as it was (IMP-02). [codeOf] finds the code; [read] reads past it.
+/// as it was (IMP-02). [codeOf] finds the code; [read] reads past it, and
+/// refuses an amount whose code is not the currency it is read in
+/// ([AmountProblem.otherCurrency]): `USD 12.50` is never 13 NT\$.
 final class AmountCell extends CellCodec {
   const AmountCell();
 
   AmountResult read(String text, String currency) {
     final trimmed = text.trim();
-    var number = codeOf(trimmed) == null
-        ? trimmed
-        : trimmed.replaceFirst(_code, '');
+    final code = codeOf(trimmed);
+    if (code != null && code != currency) {
+      return const AmountRefused(AmountProblem.otherCurrency);
+    }
+    var number = code == null ? trimmed : trimmed.replaceFirst(_code, '');
     // An accountant's negative, `(1,200)` or `1,200-` (review 53 6), with
     // NT$ before it or inside it, `NT$(1,200)` or `(NT$1,200)` (review 66
     // 7): NT$ read past once.
@@ -92,10 +96,12 @@ final class CountCell extends CellCodec {
   const CountCell();
 
   /// The count written; 0 for an empty cell, null for one that is not a
-  /// whole number.
+  /// whole number of none or more (a count is never below zero).
   int? read(String text) {
     final digits = text.replaceAll(',', '').trim();
-    return digits.isEmpty ? 0 : int.tryParse(digits);
+    if (digits.isEmpty) return 0;
+    final count = int.tryParse(digits);
+    return count == null || count < 0 ? null : count;
   }
 
   String write(int count) => count == 0 ? '' : '$count';

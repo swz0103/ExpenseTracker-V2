@@ -109,6 +109,54 @@ void main() {
     expect(entrySpoken(pay), '收入 300 元');
   });
 
+  final buy = Entry(
+    id: 'buy',
+    date: day,
+    type: EntryType.buy,
+    amount: 105000,
+    account: 'bank',
+    category: '投資',
+    holding: '2330',
+    shares: 100,
+    fee: 89,
+  );
+  final sell = Entry(
+    id: 'sell',
+    date: day,
+    type: EntryType.sell,
+    amount: 110000,
+    account: 'bank',
+    category: '投資',
+    holding: '2330',
+    shares: 100,
+    fee: 156,
+    tax: 330,
+  );
+
+  test('a trade reads what reached its account, as 買進 or 賣出, not as '
+      'spending or income', () {
+    expect(entryAmount(buy), '−105,089');
+    expect(entrySpoken(buy), '買進 105,089 元');
+    expect(entryAmount(sell), '+109,514');
+    expect(entrySpoken(sell), '賣出 109,514 元');
+    expect(entrySpoken(sell, hidden: true), '賣出 金額已隱藏');
+    // The entry's own card shows the traded value, and reads that.
+    expect(entrySpoken(buy, gross: true), '買進 105,000 元');
+  });
+
+  testWidgets('a trade row reads the amount it shows', (tester) async {
+    final handle = tester.ensureSemantics();
+    final ledger = book();
+    await show(tester, ledger, buy);
+    expect(find.text('−105,089'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('買進 105,089 元')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('支出')), findsNothing);
+    await show(tester, ledger, sell);
+    expect(find.bySemanticsLabel(RegExp('賣出 109,514 元')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('收入')), findsNothing);
+    handle.dispose();
+  });
+
   test('F06: shares are counted with thousands commas', () {
     final split = Entry(
       id: 'split',

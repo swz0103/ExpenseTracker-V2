@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Only the app's paper colour while Flutter starts: the opening animation
-     draws the mark itself, so the system shows nothing of its own first. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/launch_background" />
-</layer-list>

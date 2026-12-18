@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model/category.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/invoices.dart';
+import 'package:ledger_import_export/src/calc/invoices.dart';
 
 Entry spent(
   DateTime day, {
