@@ -271,7 +271,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     final picked = await pickDateRange(
       context,
       first: DateTime.utc(2000),
-      last: lastListedDay(widget.ledger),
+      last: lastListedDay(widget.ledger.entries, widget.ledger.today),
       initial: _range,
       title: '日期區間',
     );

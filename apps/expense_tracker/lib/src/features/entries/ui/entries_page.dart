@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:design/display/shown.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../core/widgets/pickers.dart';
@@ -277,7 +278,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// The last month the list goes to: this one, or a later one with an
   /// entry written ahead in it.
   (int, int) get _latest {
-    final last = lastListedDay(widget.ledger);
+    final last = lastListedDay(widget.ledger.entries, widget.ledger.today);
     return (last.year, last.month);
   }
 
@@ -427,16 +428,12 @@ class _EntriesPageState extends State<EntriesPage> {
     ),
   };
 
-  Widget _heading(DateTime day, ({int income, int expense})? sums) =>
-      DayHeading(
-        day,
-        total: dayHeadingWords(
-          widget.ledger,
-          day,
-          sums,
-          account: _filter.account,
-        ),
-      );
+  Widget _heading(DateTime day, ({int income, int expense})? sums) {
+    final l = widget.ledger;
+    final book = (l.reportService, l.accounts, Shown(l.amounts.hidden));
+    final words = dayHeadingWords(book, day, sums, account: _filter.account);
+    return DayHeading(day, total: words);
+  }
 
   Widget _tile(Entry e, {required bool merge, required bool last}) {
     final ledger = widget.ledger;

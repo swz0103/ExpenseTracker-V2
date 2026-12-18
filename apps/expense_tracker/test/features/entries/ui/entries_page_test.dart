@@ -250,6 +250,9 @@ void main() {
     expect(find.text('房租'), findsOneWidget);
     final arrow = find.ancestor(of: next, matching: find.byType(IconButton));
     expect(tester.widget<IconButton>(arrow.first).onPressed, isNull);
-    expect(lastListedDay(ledger), DateTime.utc(2026, 12, 5));
+    expect(
+      lastListedDay(ledger.entries, ledger.today),
+      DateTime.utc(2026, 12, 5),
+    );
   });
 }
