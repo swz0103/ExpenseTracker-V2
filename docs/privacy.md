@@ -33,7 +33,7 @@
 | Google 雲端硬碟備份 | Google `www.googleapis.com`（權限 `drive.file`：只看得到 App 自己建立的檔案）；登入與授權由手機上的 Google Play 服務連到 Google（例如 `accounts.google.com`） | **加密後**的備份檔（AES-256-GCM，可選擇包含收據照片）、檔名，以及檔案屬性（`appProperties`）裡的帳本識別碼、備份金鑰的世代編號（`epoch`）與帳本歷史的隨機代碼（`lineage`）；Google 看不到內容 | 帳本有變動時每天一份；含照片的備份預設只在 Wi-Fi | 預設關閉；「設定 › 備份與還原 › Google 雲端硬碟」 |
 | 停用雲端硬碟備份 | Google `oauth2.googleapis.com` | 撤銷 App 的存取權杖 | 你按「不再備份到 Google 雲端硬碟」時 | — |
 | Android 系統備份 | 你的 Google 帳戶，以及換手機時的直接傳輸（換機直傳，由 Android 負責） | **加密後**的帳本副本（`files/cloud/記帳本.etbk`，不含照片、密碼與設定），以 App 密碼或救援碼加密 | 由 Android 決定，通常每天一次，而且要手機開了 Google 備份；換機時你選擇傳輸 App 資料 | Android 的「設定 › Google › 備份」 |
-| 日曆同步 | 手機上你選的日曆；**若是 Google 帳戶的日曆，Android 會把它同步到 Google 日曆** | 明文的事件標題與說明：**信用卡名稱**（「繳卡費：<卡名>」）、**定期項目名稱**、**扣款帳戶名稱**；金額預設不寫，要另外開「寫入金額」才寫 | 開啟日曆同步後，提醒有變動時 | 預設關閉；「設定 › 通知與提醒 › Google 日曆」 |
+| 日曆同步 | 手機上你選的日曆；**若是 Google 帳戶的日曆，Android 會把它同步到 Google 日曆** | 明文的事件標題與說明：**信用卡名稱**（「繳卡費：<卡名>」）、**定期項目名稱**、**扣款帳戶或入帳帳戶名稱**；金額預設不寫，要另外開「寫入金額」才寫 | 開啟日曆同步後，提醒有變動時 | 預設關閉；「設定 › 通知與提醒 › Google 日曆」 |
 | 電子發票 QR 掃描 | 手機上的 Google Play 服務 | 相機畫面在 Google Play 服務裡辨識，App 只收到掃出的文字 | 你按掃描時 | 不用掃描即可 |
 
 App **沒有**廣告、分析或追蹤 SDK，也沒有當機回報服務。Google 掃描元件附帶的使用統計回報元件（`com.google.android.datatransport`）已在 App 的設定裡移除，不會從 App 送出；Google Play 服務本身的行為依 Google 的政策。
