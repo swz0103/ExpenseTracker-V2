@@ -57,7 +57,7 @@ abstract final class PrivacyWords {
         '檢查新版（從 GitHub 安裝的版本）：從 GitHub 讀版本資訊、下載安裝檔，不送帳本內容。關閉「自動檢查新版本」後，只在打開「關於」時查。',
         'Google 雲端硬碟備份（預設關）：上傳加密後的備份檔到你雲端硬碟的「${BackupWords.driveFolder}」資料夾',
         'Android 系統備份：手機開了 Google 備份時，Android 會帶走一份加密的帳本（不含照片）',
-        'Google 日曆（預設關）：把卡名、定期項目名稱與扣款帳戶名寫進你選的日曆；Google 帳戶的日曆會同步到 Google。金額預設不寫。',
+        'Google 日曆（預設關）：把卡名、定期項目名稱與扣款帳戶或入帳帳戶名寫進你選的日曆；Google 帳戶的日曆會同步到 Google。金額預設不寫。',
         '掃描電子發票：由手機上的 Google Play 服務辨識',
       ],
     ),
