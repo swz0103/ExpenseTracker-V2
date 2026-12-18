@@ -57,7 +57,7 @@
 - 「本月概況」（`SummaryWidget.kt`）顯示 App 寫在 `filesDir/widget.json` 的文字，自己不讀帳本，所以帳本鎖著也能顯示。
 - App 在帳本變動後 1 秒、或改了設定時重寫這個檔（`lib/src/features/overview/model/home_widget.dart`），再經 `refreshWidgets` 通知小工具。讀檔、解析與畫小工具都在主執行緒外依序做，兩種小工具共用一次解析。
 - 選「只顯示百分比」時檔案裡只有百分比；選「不顯示數字」時檔案刪除。
-- 每 3 小時重畫一次，月份不是這個月就請使用者打開 App。
+- 每天午夜後重畫一次（`WidgetMidnight.kt`）：不用 Android 的定時更新（`updatePeriodMillis` 為 0），改設一個不精確、不喚醒手機的鬧鐘，手機午夜後第一次醒來時才畫，不需要權限。有小工具時才設；畫小工具、App 更新小工具、開機、改時間或時區時重設。月份不是這個月就請使用者打開 App。
 - `widget.json` 不進雲端備份也不隨裝置轉移；`WidgetViewTest.kt` 驗證顯示規則。
 
 ## 生物辨識解鎖

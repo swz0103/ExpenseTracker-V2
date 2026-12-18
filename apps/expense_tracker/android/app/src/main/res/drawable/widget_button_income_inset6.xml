@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The round mark of widget_button_income, 6dp in from each edge: the
+     button can be tapped across 48dp while the mark stays as small as the
+     widget's layout draws it. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/widget_button_income"
+    android:inset="6dp" />

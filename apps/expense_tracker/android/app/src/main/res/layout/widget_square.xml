@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 本月概況 made square (SummaryWidget.kt): what is left of the month's
-     budget over its bar, and round − and ＋ under it. -->
+     budget over its bar, and round − and ＋ under it: 36dp marks, each
+     tapped across 48dp, the bottom padding giving way to them. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingStart="14dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
         android:id="@+id/short_body"
@@ -21,7 +25,7 @@
             android:maxLines="1"
             android:text="10 月預算剩"
             android:textColor="@color/widget_muted"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
@@ -55,10 +59,9 @@
         android:orientation="horizontal">
     <TextView
         android:id="@+id/short_expense"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginEnd="6dp"
-        android:background="@drawable/widget_button_expense"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/widget_button_expense_inset6"
         android:contentDescription="記支出"
         android:gravity="center"
         android:text="−"
@@ -67,10 +70,9 @@
         android:textStyle="bold" />
     <TextView
         android:id="@+id/short_income"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginStart="6dp"
-        android:background="@drawable/widget_button_income"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/widget_button_income_inset6"
         android:contentDescription="記收入"
         android:gravity="center"
         android:text="＋"
