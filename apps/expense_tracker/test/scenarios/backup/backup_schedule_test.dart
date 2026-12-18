@@ -21,6 +21,7 @@ void main() {
   late Ledger ledger;
   late EncryptedBackupManager backups;
   late FixedClock clock;
+  late OpenVault vault;
 
   setUp(() async {
     clock = FixedClock(UtcInstant(DateTime.utc(2026, 10, 3, 4)));
@@ -34,7 +35,7 @@ void main() {
       check: SqlLedgerDataSource.check,
     );
     await startup.setUp('correct horse battery');
-    final vault = switch (startup.state) {
+    vault = switch (startup.state) {
       Ready(:final vault) => vault,
       _ => throw StateError('Not open'),
     };
@@ -99,6 +100,33 @@ void main() {
     };
     expect({for (final name in kept()) name.split('-')[1]}, expected);
     expect(months, hasLength(6));
+  });
+
+  test('each restore starts a lineage; the app keeps three of them, the '
+      'book\'s own whole, older ones go', () async {
+    final lineages = <String>[];
+    for (var restore = 0; restore < 5; restore++) {
+      // As a restore does: the book goes on in a new lineage.
+      vault.store.write(
+        (w) => w.setMeta(BookLineage.key, BookLineage.fresh()),
+        counts: false,
+      );
+      lineages.add(BookLineage.of(vault.store)!);
+      for (var week = 0; week < 2; week++) {
+        await change();
+        clock.advance(const Duration(days: 8));
+        expect(await backups.backUpIfDue(), isNotNull);
+      }
+    }
+    final held = <String?>{};
+    for (final name in kept()) {
+      final header = await LedgerBackup.readHeader(
+        File('${startup.directory.path}/backups/$name'),
+      );
+      held.add(header.lineage);
+    }
+    expect(held, lineages.skip(2).toSet());
+    expect(kept(), hasLength(2 * 3));
   });
 
   test(

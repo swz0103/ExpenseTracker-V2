@@ -17,8 +17,13 @@ void main() {
   List<T> keptOf<T>(
     List<KeptBackup<T>> backups, {
     bool Function(T item)? kept,
+    int? lineages,
   }) {
-    final gone = BackupKeeping.beyond(backups, kept: kept).toSet();
+    final gone = BackupKeeping.beyond(
+      backups,
+      kept: kept,
+      lineages: lineages,
+    ).toSet();
     return [
       for (final b in backups)
         if (!gone.contains(b.item)) b.item,
@@ -143,6 +148,55 @@ void main() {
       expect(after, contains(b.item));
     }
     expect(after.where((k) => k.startsWith('x')).length, lessThanOrEqualTo(17));
+  });
+
+  test('the app\'s own backups keep three lineages: the one just written '
+      'and the two used last; older ones go whole', () {
+    expect(BackupKeeping.ownLineages, 3);
+    // Five restores, each a lineage of ten daily backups, a month apart;
+    // the newest lineage is the book's own, its last backup just written.
+    final backups = [
+      for (var l = 0; l < 6; l++)
+        for (var i = 0; i < 10; i++) of('$l.$i', i, dayAt(l * 30 + i), 'L$l'),
+      // Older versions' backups and unread ones still never go.
+      of('old', 1, dayAt(0), null),
+      of('unread', null, dayAt(0), null),
+    ];
+    final kept = keptOf(
+      backups,
+      kept: (b) => b == '5.9',
+      lineages: BackupKeeping.ownLineages,
+    );
+    final lineagesKept = {
+      for (final k in kept)
+        if (k.contains('.')) k.split('.').first,
+    };
+    expect(lineagesKept, {'5', '4', '3'});
+    expect(kept, containsAll(['5.9', '4.9', '3.9', 'old', 'unread']));
+    // Each lineage kept is still tiered as before.
+    expect(
+      kept.where((k) => k.startsWith('4.')),
+      keptOf([
+        for (final b in backups)
+          if (b.lineage == 'L4') b,
+      ]),
+    );
+    // Without the limit, every lineage stays.
+    expect({
+      for (final k in keptOf(backups, kept: (b) => b == '5.9'))
+        if (k.contains('.')) k.split('.').first,
+    }, hasLength(6));
+  });
+
+  test('the lineage of the one just written stays whatever its clock '
+      'said', () {
+    final backups = [
+      for (var l = 0; l < 4; l++) of('$l', l, dayAt(100 + l), 'L$l'),
+      // Written now by a clock set a year back.
+      of('now', 1, dayAt(-365), 'N'),
+    ];
+    final kept = keptOf(backups, kept: (b) => b == 'now', lineages: 2);
+    expect(kept, ['3', 'now']);
   });
 
   test('review 130 #6: those written before backups carried a lineage are '
