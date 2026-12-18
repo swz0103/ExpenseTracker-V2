@@ -11,8 +11,19 @@
 | PowerShell 7（`pwsh`） | 7 以上 | `tooling/run-host-checks.ps1`：一次跑每個模組的 pub get、格式、analyze、測試與覆蓋率；CI 的 `dart`、`flutter-modules`、`flutter-app` 工作也用它 |
 | Python 3 | 3（CI 用 ubuntu-latest 內建的），只用標準程式庫；`subset_fonts.py` 另需 `fontTools` | 文件檢查 `tooling/docs/`、變異測試 `tooling/mutation/`、開源授權聲明 `tool/google_notices.py`、`tool/notice_files.py`，以及下面「工具」表裡的 Python 腳本 |
 
+- 硬體：記憶體 8 GB 以上（Android 建置時 Gradle 最多用 3 GB heap、Kotlin 編譯器另一份；實測 Kotlin 測試加 Lint 與 release 的 R8 在 2 GB 也能完成，Gradle 行程最高約 1.9 GB）。記憶體較少時在 `~/.gradle/gradle.properties` 寫 `org.gradle.jvmargs=-Xmx2G -XX:MaxMetaspaceSize=1G`，它優先於專案的設定。磁碟至少留 15 GB 給 Flutter、Android SDK、Gradle 快取與建置輸出。
 - 每個模組各有 `pubspec.lock`，一律 `pub get --enforce-lockfile`；Android 的相依由 Gradle lockfile 鎖住（`Gradle locks` 工作流程產生）。
 - 沒有 Flutter 時：把分支推到 `tools/<名稱>`，`Flutter tools` 工作流程會更新 lockfile 並排版到 `tools/<名稱>-done`。
+
+## 快速上手
+
+clone 之後依序：
+
+1. 裝好上表的 Flutter、Android SDK 與 JDK 17、Python 3（要跑全部模組的檢查再裝 PowerShell 7）。
+2. `cd apps/expense_tracker && flutter pub get --enforce-lockfile`（同時寫好 `android/local.properties`）。
+3. `flutter test --exclude-tags timing`：App 的測試（CI 的跑法）。
+4. 在根目錄 `python3 tooling/docs/check_docs.py` 與 `(cd tooling/rules && dart run bin/check.dart)`：文件與架構規則。
+5. Android：`flutter build apk --debug --flavor sideload` 會產生 `gradlew`；之後 `cd android && ./gradlew :app:testSideloadDebugUnitTest :app:lintSideloadDebug`（Kotlin 測試與 Lint）。
 
 ## 常用指令
 
@@ -30,6 +41,7 @@
 | 網頁預覽 | `flutter run -d chrome -t lib/main_preview.dart` |
 | 截圖 | `flutter test tool/screenshots`（`SHOTS_ONLY=頁名,頁名` 只拍幾頁，`SHOTS_TEXT=200` 用 Android 最大字級），存到 `build/screenshots` |
 | 效能基準（需要時才跑） | `BENCH=1 flutter test test/perf/`：10 萬筆的寫入與開帳本、帳本運算、總覽一幀；`scale_300k_bench_test.dart` 量 30 萬筆的匯出、匯入、還原、分錄重建、備份時主執行緒最久被占住多久（約 5 分鐘；預設照正式版不記分錄，`JOURNAL=1` 量記分錄的舊路）；儲存層 `BENCH=1 dart test test/paged_read_save_bench_test.dart` 量備份分頁讀取中存一筆的延遲（數字與量法見 `test/perf/thresholds.md`） |
+| Android Lint（CI 的跑法；錯誤會讓建置失敗，加入時就有的警告記在 `android/app/lint-baseline.xml`，新的警告會列出來） | `cd android && ./gradlew :app:lintSideloadDebug :app:lintPlayDebug` |
 | Android 單元測試（本機沒有 SDK 時：裝 `cmdline-tools` 與 `platforms;android-36.1`、`build-tools;36.0.0`，`local.properties` 寫 `sdk.dir`；`gradlew` 由 `flutter build` 產生，或在空資料夾 `gradle wrapper --gradle-version 9.9.3` 後複製過來） | `cd android && ./gradlew :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest` |
 | 本機建置 APK（沒有 `android/key.properties` 時 release 會失敗；只想試裝時加 `-PallowDebugSignedRelease=true`，產出以 debug 金鑰簽署，不能覆蓋正式版） | `flutter build apk --release --flavor sideload -PallowDebugSignedRelease=true --target-platform android-arm64 --split-debug-info=build/symbols` |
 | 本機建置 Play 版（App Bundle；還沒上架，只用來檢查它沒有自我更新） | `flutter build appbundle --release --flavor play -PallowDebugSignedRelease=true` |
@@ -74,7 +86,7 @@
 | 工作流程（檔案） | 什麼時候 | 做什麼 |
 | --- | --- | --- |
 | `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試（含 `tooling/rules` 的 `repo_test.dart`：規則檢查器對整個 repo）、覆蓋率下限、變異測試錨點；`flutter-modules`：`shell`、`design`、每個模組的檢查與覆蓋率下限；`flutter-app`（與 `flutter-modules` 同時跑）：已知缺陷（有略過的才開旗標重跑）、其他時區、App 的檢查與計時關卡、記憶體關卡、狀態摘要與宣告覆蓋率與 App 的覆蓋率下限（`after_app_tests.dart`，一個行程）、截圖；`flutter-host`：兩者都通過才通過（分支規則要的必過檢查）；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
-| `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
+| `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、Android Lint（兩個版本；有錯誤就失敗）、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
 | `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | `build` 以唯讀權限建網頁預覽並存成 artifact；main 的由不建置、只有寫入權的 `store` 推到 `refs/previews/web` |
 | `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
 | `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |

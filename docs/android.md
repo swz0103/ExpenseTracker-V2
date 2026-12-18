@@ -147,7 +147,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
 
 1. **套件名**：Play 採用 Play App Signing，Google 用自己的金鑰簽 Play 版，和側載版的簽章不同；兩者套件名相同時，手機上互相無法覆蓋，使用者只能先解除安裝（帳本在 App 的私有資料夾，會一起刪掉）。
    - `build.gradle.kts` 的 `play` flavor 已預留 `applicationIdSuffix`，只在明確加 `-PplayApplicationIdSuffix=.play` 時生效（例如 Play 版成為 `io.github.swz0103.expensetracker.play`，可與側載版並存，使用者用備份檔搬過去）。
-   - `res/xml/shortcuts.xml` 的 `targetPackage` 寫死了套件名，Play 版要有自己的一份（放 `src/play/res/xml/shortcuts.xml`）。
+   - 長按圖示的捷徑（`shortcuts.xml`）已跟著套件名走：範本在 `src/main/shortcuts/shortcuts.xml`，Gradle 每個建置把自己的 `applicationId` 填進 `targetPackage` 再產生 `res/xml/shortcuts.xml`，不用另做 Play 版的一份。
    - Google Cloud 的 Android OAuth 用戶端綁套件名與簽章 SHA-1：Play 版要另建一個，填新套件名與 Play Console「應用程式簽署」頁的 SHA-1（不是上傳金鑰的）。
    - `android.yml` 的 `play` job 加上 `-PplayApplicationIdSuffix=.play`，並把檢查改成新套件名。
 2. **簽章的位置**：Play 版的上傳金鑰（upload key）與側載版的正式金鑰分開，不要重用 `ANDROID_PREVIEW_*`。

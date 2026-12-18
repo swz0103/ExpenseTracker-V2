@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="shortcut_expense">記支出</string>
-    <string name="shortcut_income">記收入</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The long-press shortcuts' labels, used by the res/xml/shortcuts.xml
+         Gradle writes (src/main/shortcuts), which Lint does not read. -->
+    <string name="shortcut_expense" tools:ignore="UnusedResources">記支出</string>
+    <string name="shortcut_income" tools:ignore="UnusedResources">記收入</string>
     <string name="widget_description">一點就記支出或收入</string>
     <string name="summary_widget_description">本月預算、本週每天花多少，一點就記一筆；可以拉小</string>
 </resources>
